@@ -1,0 +1,409 @@
+using RoslynSentinel.Common;
+using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Services.Basic.Refactoring;
+using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tools.Core;
+
+namespace RoslynSentinel.Tests.Tools.Basic;
+
+// MoveMember unresolvedSites forwarding modes at the tool surface: the move applies with a kept [Obsolete] forwarder, then the
+// retarget phase rewrites the call sites it can derive. Engine rules (initializer derivation, refusal reasons) are tested in
+// Tests.Engines.Basic (ForwarderDeriveInitializerTests). In-memory (InMemoryWorkspace).
+[TestFixture]
+[Parallelizable(ParallelScope.All)]
+public sealed class MoveMemberUnresolvedSitesTests
+{
+    private const string FileName = "Refactor.cs";
+
+    // Old holds a New field (the forwarder receiver) and one instance method M that moves to New.
+    private const string RefactorSource = """
+        namespace Shapes;
+
+        public interface IWs
+        {
+        }
+
+        public sealed class Ws : IWs
+        {
+        }
+
+        public static class Make
+        {
+            public static T Create<T>(IWs ws) where T : class => (T)System.Activator.CreateInstance(typeof(T), ws)!;
+        }
+
+        public class New
+        {
+            public New(IWs ws)
+            {
+            }
+
+            public int Base(int x) => x;
+        }
+
+        public class Old
+        {
+            private readonly New _new;
+
+            public Old(IWs ws)
+            {
+                _new = new New(ws);
+            }
+
+            public int M(int x) => x + 1;
+        }
+        """;
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task ForwardUnresolved_RetargetsResolvableSitesAndKeepsForwarderForTheRest()
+    {
+        const string callerA = """
+            namespace Shapes;
+
+            public class CallerA
+            {
+                private readonly New _new = new New(new Ws());
+                private readonly Old _old = new Old(new Ws());
+
+                public int Run() => _old.M(1);
+            }
+            """;
+        const string callerB = """
+            namespace Shapes;
+
+            public class CallerB
+            {
+                private readonly Old _old = new Old(new Ws());
+
+                public int Run() => _old.M(1);
+            }
+            """;
+        using var workspace = InMemoryWorkspace.Create((FileName, RefactorSource), ("CallerA.cs", callerA), ("CallerB.cs", callerB));
+        var callerBBefore = workspace.ReadText("CallerB.cs");
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+
+        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", unresolvedSites: UnresolvedSitesMode.forwardUnresolved);
+
+        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var summary = result.SuccessData!;
+        Assert.That(summary.ChangeId, Is.Not.Null, "The move and the retarget apply as two changes, each with a change id.");
+        Assert.That(workspace.ReadText("CallerA.cs"), Does.Contain("_new.M(1)").And.Not.Contain("_old.M(1)"), "CallerA holds a New field, so its call site is rewritten.");
+        Assert.That(workspace.ReadText("CallerB.cs"), Is.EqualTo(callerBBefore), "CallerB holds no New receiver, so its call site stays on the forwarder and the file is unchanged.");
+        Assert.That(workspace.ReadText(FileName), Does.Contain("this._new.M(x)"), "The [Obsolete] forwarder stays for the site that could not be retargeted.");
+        Assert.That(summary.OtherData.Any(item => item.Source == OtherDataItem.Sources.MoveMemberRetarget), Is.True, "The retarget phase reports through the MoveMemberRetarget source.");
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task IntroduceThenForward_IntroducesReceiverAndRemovesForwarders()
+    {
+        const string caller = """
+            namespace Shapes;
+
+            public class Caller
+            {
+                private readonly Old _old = new Old(new Ws());
+
+                public int Run() => _old.M(1);
+            }
+            """;
+        using var workspace = InMemoryWorkspace.Create((FileName, RefactorSource), ("Caller.cs", caller));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+
+        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", unresolvedSites: UnresolvedSitesMode.introduceThenForward);
+
+        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var summary = result.SuccessData!;
+        var callerText = workspace.ReadText("Caller.cs");
+        Assert.That(callerText, Does.Contain("new New(new Ws())"), "The introduced receiver copies the holder's creation shape with the type swapped.");
+        Assert.That(callerText, Does.Contain(".M(1)").And.Not.Contain("_old.M(1)"), "The call site is rewritten to the introduced receiver.");
+        Assert.That(workspace.ReadText(FileName), Does.Not.Contain("Obsolete"), "Every reference was retargeted, so the forwarders are removed.");
+        var changeIdItem = summary.OtherData.Single(item => item.Source == OtherDataItem.Sources.MoveMemberRetargetChangeId);
+        Assert.That(changeIdItem.Message, Is.Not.Empty.And.Not.EqualTo(summary.ChangeId), "The second change id is reported as its own item.");
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task IntroduceThenForward_LocalHolder_KeepsForwarderAndListsGroup()
+    {
+        const string caller = """
+            namespace Shapes;
+
+            public class Caller
+            {
+                public int Run()
+                {
+                    var old = new Old(new Ws());
+                    return old.M(1);
+                }
+            }
+            """;
+        using var workspace = InMemoryWorkspace.Create((FileName, RefactorSource), ("Caller.cs", caller));
+        var callerBefore = workspace.ReadText("Caller.cs");
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+
+        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", unresolvedSites: UnresolvedSitesMode.introduceThenForward);
+
+        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(workspace.ReadText("Caller.cs"), Is.EqualTo(callerBefore), "A local holder is not rewritten; its call site stays on the forwarder.");
+        Assert.That(workspace.ReadText(FileName), Does.Contain("this._new.M(x)"), "The forwarder stays for the unresolved site.");
+        Assert.That(result.SuccessData!.OtherData.Count(item => item.Source == OtherDataItem.Sources.MoveMemberRetarget), Is.EqualTo(2),
+            "One summary item plus one per-file group line for the site left on the forwarder.");
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task ForwardMode_NewClassTarget_LeavesCallersOnForwarders()
+    {
+        const string refactor = """
+            namespace Shapes;
+
+            public class Old
+            {
+                public int M(int x) => x + 1;
+            }
+            """;
+        const string caller = """
+            namespace Shapes;
+
+            public class Caller
+            {
+                private readonly Old _old = new Old();
+
+                public int Run() => _old.M(1);
+            }
+            """;
+        using var workspace = InMemoryWorkspace.Create((FileName, refactor), ("Caller.cs", caller));
+        var callerBefore = workspace.ReadText("Caller.cs");
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+
+        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "Fresh", unresolvedSites: UnresolvedSitesMode.forwardUnresolved);
+
+        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(workspace.ReadText("Caller.cs"), Is.EqualTo(callerBefore), "The new target's forwarder is not recognised by the retarget, so the caller stays on it.");
+        Assert.That(result.SuccessData!.OtherData.Any(item => item.Source == OtherDataItem.Sources.MoveMemberRetarget), Is.True, "The retarget phase reports through the MoveMemberRetarget source.");
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task ForwardMode_WithKeepOldMember_IsRefusedInvalidArgument()
+    {
+        using var workspace = InMemoryWorkspace.Create((FileName, RefactorSource));
+        var before = workspace.ReadText(FileName);
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+
+        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", oldMember: MoveMemberOldMember.keepDelegator, unresolvedSites: UnresolvedSitesMode.forwardUnresolved);
+
+        Assert.That(result.IsError, Is.True, "A forwarding mode with a keep oldMember must be refused.");
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused forwarding mode must not write.");
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task ForwardMode_WithAutoResolveCallSitesFalse_IsRefusedInvalidArgument()
+    {
+        using var workspace = InMemoryWorkspace.Create((FileName, RefactorSource));
+        var before = workspace.ReadText(FileName);
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+
+        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", autoResolveCallSites: false, unresolvedSites: UnresolvedSitesMode.forwardUnresolved);
+
+        Assert.That(result.IsError, Is.True, "A forwarding mode with autoResolveCallSites false must be refused.");
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused forwarding mode must not write.");
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    [Category("MessageTextSubject")]
+    public async Task ForwardMode_PropertyMember_IsRefusedBeforeAnyWrite()
+    {
+        const string refactor = """
+            namespace Shapes;
+
+            public interface IWs
+            {
+            }
+
+            public sealed class Ws : IWs
+            {
+            }
+
+            public class New
+            {
+                public New(IWs ws)
+                {
+                }
+            }
+
+            public class Old
+            {
+                private readonly New _new;
+
+                public Old(IWs ws)
+                {
+                    _new = new New(ws);
+                }
+
+                public int Value { get; set; }
+            }
+            """;
+        using var workspace = InMemoryWorkspace.Create((FileName, refactor));
+        var before = workspace.ReadText(FileName);
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+
+        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["Value"], "New", unresolvedSites: UnresolvedSitesMode.forwardUnresolved);
+
+        Assert.That(result.IsError, Is.True, "A property cannot keep a forwarder, so the forwarding mode must refuse it.");
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(result.ErrorData?.Message, Does.Contain(UnresolvedSitesText.ForwardModeRefuseRetry), "The refusal carries the one-call retry (the wording under test).");
+        Assert.That(result.ErrorData?.Message, Does.Contain(nameof(UnresolvedSitesMode.refuse)), "The retry names the refuse mode.");
+        Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "The refusal happens before any write.");
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task RetargetPhaseCompileFailure_KeepsMoveAndReportsRefusal()
+    {
+        // New takes (IWs, int), so the derived receiver new New(new Ws()) does not bind in the retarget phase.
+        const string refactor = """
+            namespace Shapes;
+
+            public interface IWs
+            {
+            }
+
+            public sealed class Ws : IWs
+            {
+            }
+
+            public class New
+            {
+                public New(IWs ws, int count)
+                {
+                }
+            }
+
+            public class Old
+            {
+                private readonly New _new;
+
+                public Old(IWs ws)
+                {
+                    _new = new New(ws, 1);
+                }
+
+                public int M(int x) => x + 1;
+            }
+            """;
+        const string caller = """
+            namespace Shapes;
+
+            public class Caller
+            {
+                private readonly Old _old = new Old(new Ws());
+
+                public int Run() => _old.M(1);
+            }
+            """;
+        using var workspace = InMemoryWorkspace.Create((FileName, refactor), ("Caller.cs", caller));
+        var callerBefore = workspace.ReadText("Caller.cs");
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+
+        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", unresolvedSites: UnresolvedSitesMode.introduceThenForward);
+
+        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var summary = result.SuccessData!;
+        Assert.That(summary.ChangeId, Is.Not.Null, "The phase 1 move stays applied.");
+        Assert.That(workspace.ReadText(FileName), Does.Contain("this._new.M(x)"), "The forwarder stays, so the caller still compiles.");
+        Assert.That(workspace.ReadText("Caller.cs"), Is.EqualTo(callerBefore), "The retarget phase is refused as a whole; the caller is unchanged.");
+        Assert.That(summary.OtherData.Any(item => item.Source == OtherDataItem.Sources.MoveMemberRetarget && item.Severity == FindingSeverity.Warning), Is.True,
+            "The refused retarget phase is reported as a Warning through the MoveMemberRetarget source.");
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task DryRun_ForwardMode_RunsOnlyThePreMovePhase()
+    {
+        const string caller = """
+            namespace Shapes;
+
+            public class Caller
+            {
+                private readonly Old _old = new Old(new Ws());
+
+                public int Run() => _old.M(1);
+            }
+            """;
+        using var workspace = InMemoryWorkspace.Create((FileName, RefactorSource), ("Caller.cs", caller));
+        var refactorBefore = workspace.ReadText(FileName);
+        var callerBefore = workspace.ReadText("Caller.cs");
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+
+        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", dryRun: true, unresolvedSites: UnresolvedSitesMode.introduceThenForward);
+
+        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var summary = result.SuccessData!;
+        Assert.That(summary.DryRun, Is.True, "The summary must be flagged as a dry run.");
+        Assert.That(summary.ChangeId, Is.Null, "A dry run applies nothing, so it has no change id.");
+        Assert.That(workspace.ReadText(FileName), Is.EqualTo(refactorBefore), "A dry run must not write the source file.");
+        Assert.That(workspace.ReadText("Caller.cs"), Is.EqualTo(callerBefore), "A dry run must not write the caller.");
+        Assert.That(summary.OtherData.Any(item => item.Source == OtherDataItem.Sources.MoveMemberRetarget), Is.True, "The retarget phase is reported as not previewed.");
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task IntroduceThenForward_GenericResolvedInitializer_ReportsRegistrationFact()
+    {
+        const string caller = """
+            namespace Shapes;
+
+            public class Caller
+            {
+                private readonly Old _old = Make.Create<Old>(new Ws());
+
+                public int Run() => _old.M(1);
+            }
+            """;
+        using var workspace = InMemoryWorkspace.Create((FileName, RefactorSource), ("Caller.cs", caller));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+
+        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", unresolvedSites: UnresolvedSitesMode.introduceThenForward);
+
+        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(workspace.ReadText("Caller.cs"), Does.Contain("Make.Create<New>(new Ws())"), "The derived generic-helper receiver swaps the type argument.");
+        Assert.That(workspace.ReadText(FileName), Does.Not.Contain("Obsolete"), "Every reference was retargeted, so the forwarders are removed.");
+        // Three MoveMemberRetarget items: the phase summary, the old-class receiver note (forwarders were removed) and the
+        // registration fact for the generic-helper initializer. The fact is identified by this count only (no typed field).
+        Assert.That(result.SuccessData!.OtherData.Count(item => item.Source == OtherDataItem.Sources.MoveMemberRetarget), Is.EqualTo(3));
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task ForwardUnresolved_GenericHolder_WritesNoInitializerAndNoRegistrationFact()
+    {
+        const string caller = """
+            namespace Shapes;
+
+            public class Caller
+            {
+                private readonly Old _old = Make.Create<Old>(new Ws());
+
+                public int Run() => _old.M(1);
+            }
+            """;
+        using var workspace = InMemoryWorkspace.Create((FileName, RefactorSource), ("Caller.cs", caller));
+        var callerBefore = workspace.ReadText("Caller.cs");
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+
+        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", unresolvedSites: UnresolvedSitesMode.forwardUnresolved);
+
+        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(workspace.ReadText("Caller.cs"), Is.EqualTo(callerBefore), "Without a New receiver the holder is not rewritten and no initializer is derived.");
+        // Two items: the phase summary and one per-file group line for the site left on the forwarder (no removal, no fact).
+        Assert.That(result.SuccessData!.OtherData.Count(item => item.Source == OtherDataItem.Sources.MoveMemberRetarget), Is.EqualTo(2));
+    }
+}

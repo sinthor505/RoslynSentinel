@@ -8,7 +8,9 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Engines.Basic.TypeFiles;
+using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618
@@ -137,6 +139,39 @@ public class MoveMemberToolMultiAgentRefusalTests
         var result = await tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", oldMember: MoveMemberOldMember.keepDelegator);
 
         Assert.That(result.ErrorData?.Message ?? string.Empty, Does.Not.Contain(MultiAgentMarker), "SingleAgent mode must not be refused by the MultiAgent check");
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task MultiAgent_ForwardMode_IsNotRefusedByTheModeCheck()
+    {
+        AgentOperatingModeOptions.Configure(new[] { "--operating-mode=multi-agent" });
+        var source = Lines(
+            "namespace Example;",
+            "",
+            "public class New",
+            "{",
+            "    public int Base(int x) => x;",
+            "}",
+            "",
+            "public class Old",
+            "{",
+            "    private readonly New _new = new New();",
+            "",
+            "    public int M(int x) => x + 1;",
+            "}");
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [(FileName, source)]);
+        _workspaceManager.SetTestSolution(solution);
+        var validation = Support.Basic.TestTools.Create<ValidationEngine>(_workspaceManager);
+        var tools = CreateTools(new MemberMoveEngine(_workspaceManager, validation), Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager), validation);
+
+        var result = await tools.MoveMemberTool(reason: "test message", FileName, "Old", ["M"], "New", unresolvedSites: UnresolvedSitesMode.forwardUnresolved);
+
+        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(result.SuccessData!.OtherData.Any(item => item.Source == OtherDataItem.Sources.MoveMemberRetarget), Is.True, "The retarget phase reports through the MoveMemberRetarget source.");
+        var text = await ReadCommittedRefactorText();
+        Assert.That(text, Does.Contain("public int M(int x) => x + 1;"), "The move applied: M is in New.");
+        Assert.That(text, Does.Not.Contain("this._new.M(x)"), "No caller references the forwarder, so the retarget phase removes it.");
     }
 
     /// <summary>
