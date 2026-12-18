@@ -17,6 +17,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Core;
 
 #pragma warning disable CS8618
@@ -135,7 +136,7 @@ public class FoldOnReadToolTests
         using var manager = NewManager(file, Original);
         var tools =Support.Basic.TestTools.WorkspaceTools(manager);
 
-        var result = await tools.GetMethodSourceTool(reason: "test fold method source", file, "X");
+        var result = await TestCall.Run(() => tools.GetMethodSourceTool(reason: "test fold method source", file, "X"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(((MethodSourceResult)result.SuccessData!).Source, Does.Contain("=> 3"));

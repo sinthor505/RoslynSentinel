@@ -13,6 +13,7 @@ using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 
@@ -52,7 +53,7 @@ public class GetMethodSourceTests
     [Test]
     public async Task GetMethodSource_ExistingMethod_ReturnsSourceAndSignatureAsync()
     {
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Bar");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Bar"));
 
         Assert.That(!result.IsError, Is.True);
         var data = (MethodSourceResult)result.SuccessData!;
@@ -80,7 +81,7 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", ctorDocPath, "WithCtor");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", ctorDocPath, "WithCtor"));
 
         Assert.That(!result.IsError, Is.True);
         var data = (MethodSourceResult)result.SuccessData!;
@@ -92,7 +93,7 @@ public class GetMethodSourceTests
     {
         var missingPath = Path.Combine(Path.GetDirectoryName(_documentPath)!, "DoesNotExist.cs");
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", missingPath, "Bar");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", missingPath, "Bar"));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NotFound"));
@@ -101,7 +102,7 @@ public class GetMethodSourceTests
     [Test]
     public async Task GetMethodSource_MethodNameNotInFile_ReturnsMethodNotFoundAsync()
     {
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "NoSuchMethod");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "NoSuchMethod"));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NotFound"));
@@ -121,7 +122,7 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Qux");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Qux"));
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData!.Message;
@@ -141,7 +142,7 @@ public class GetMethodSourceTests
             new[] { ("Props.cs", "public class Props\n{\n    public int Size { get; set; }\n}\n", propDocPath) });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", propDocPath, "Size");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", propDocPath, "Size"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Does.Contain("Member(reason:"));
@@ -158,7 +159,7 @@ public class GetMethodSourceTests
             new[] { ("Local.cs", "public class Holder\n{\n    public int Outer()\n    {\n        int Inner(int y)\n        {\n            return y * 2;\n        }\n        return Inner(3);\n    }\n}\n", localDocPath) });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", localDocPath, "Inner");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", localDocPath, "Inner"));
 
         Assert.That(result.IsError, Is.False);
         var data = (MethodSourceResult)result.SuccessData!;
@@ -177,7 +178,7 @@ public class GetMethodSourceTests
             new[] { ("Twice.cs", "public class Two\n{\n    public int First()\n    {\n        int Helper(int a) { return a; }\n        return Helper(1);\n    }\n\n    public int Second()\n    {\n        int Helper(int b) { return b + 1; }\n        return Helper(2);\n    }\n}\n", localDocPath) });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", localDocPath, "Helper");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", localDocPath, "Helper"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NotFound"));
@@ -191,7 +192,7 @@ public class GetMethodSourceTests
     [Test]
     public async Task GetMethodSource_QualifiedName_MessageAsksForBareNameAsync()
     {
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Foo.Bar");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Foo.Bar"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Does.Contain("pass the bare method name"));
@@ -200,7 +201,7 @@ public class GetMethodSourceTests
     [Test]
     public async Task GetMethodSource_NameExistsNowhere_MessageListsFileMethodsAsync()
     {
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "NoSuchMethod");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "NoSuchMethod"));
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData!.Message;
@@ -222,7 +223,7 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "SomeClass");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "SomeClass"));
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData!.Message;
@@ -233,7 +234,7 @@ public class GetMethodSourceTests
     [Test]
     public async Task GetMethodSource_MethodNameWrongCase_ReturnsMethodNotFoundWithRowForCorrectNameAsync()
     {
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "bar");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "bar"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null);
@@ -254,7 +255,7 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "run", containerName: "A");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "run", containerName: "A"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null);
@@ -291,7 +292,7 @@ public class GetMethodSourceTests
             new[] { (Path.GetFileName(path), fileSource, path) });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", path, methodName);
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", path, methodName));
 
         Assert.That(result.IsError, Is.False);
         var data = (MethodSourceResult)result.SuccessData!;
@@ -318,7 +319,7 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Bar");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Bar"));
 
         Assert.That(!result.IsError, Is.True);
         var data = (MethodSourceResult)result.SuccessData!;
@@ -338,7 +339,7 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null);
@@ -369,8 +370,8 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var resultB = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run", containerName: "B");
-        var resultA = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run", containerName: "A");
+        var resultB = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run", containerName: "B"));
+        var resultA = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run", containerName: "A"));
 
         Assert.That(!resultB.IsError, Is.True);
         Assert.That(((MethodSourceResult)resultB.SuccessData!).Source, Does.Contain("=> 2"));
@@ -390,7 +391,7 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("Ambiguous"));
@@ -401,7 +402,7 @@ public class GetMethodSourceTests
         var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates, Has.Count.EqualTo(2));
 
-        var narrowed = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run", containerName: "A");
+        var narrowed = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run", containerName: "A"));
 
         Assert.That(narrowed.IsError, Is.True);
         Assert.That(narrowed.ErrorData!.ErrorCode, Is.EqualTo("Ambiguous"));
@@ -421,7 +422,7 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("Ambiguous"));
@@ -444,7 +445,7 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var ambiguous = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run");
+        var ambiguous = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run"));
 
         Assert.That(ambiguous.IsError, Is.True);
         var hint = System.Text.RegularExpressions.Regex.Match(ambiguous.ErrorData!.Message, @"startLine: (\d+), endLine: (\d+)");
@@ -474,7 +475,7 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "A");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "A"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null);
@@ -498,7 +499,7 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Get");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Get"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null);
@@ -520,7 +521,7 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run"));
 
         Assert.That(!result.IsError, Is.True);
         var data = (MethodSourceResult)result.SuccessData!;
@@ -540,8 +541,8 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var bare = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Get", containerName: "Box");
-        var withParameter = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Get", containerName: "Box<T>");
+        var bare = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Get", containerName: "Box"));
+        var withParameter = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Get", containerName: "Box<T>"));
 
         Assert.That(!bare.IsError, Is.True);
         Assert.That(((MethodSourceResult)bare.SuccessData!).Source, Does.Contain("default!"));
@@ -561,7 +562,7 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run", containerName: "B");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run", containerName: "B"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null);
@@ -589,7 +590,7 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run", containerName: "Nope");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run", containerName: "Nope"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null);
@@ -611,7 +612,7 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "A", containerName: "A");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "A", containerName: "A"));
 
         Assert.That(!result.IsError, Is.True);
         var data = (MethodSourceResult)result.SuccessData!;
@@ -630,8 +631,8 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var dotted = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run", containerName: "Outer.Inner");
-        var bare = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run", containerName: "Inner");
+        var dotted = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run", containerName: "Outer.Inner"));
+        var bare = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run", containerName: "Inner"));
 
         Assert.That(!dotted.IsError, Is.True);
         Assert.That(((MethodSourceResult)dotted.SuccessData!).Source, Does.Contain("=> 1"));
@@ -652,7 +653,7 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run", containerName: "Outer.Missing");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run", containerName: "Outer.Missing"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null);
@@ -677,7 +678,7 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run(int x)");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run(int x)"));
 
         Assert.That(result.IsError, Is.False);
         var data = (MethodSourceResult)result.SuccessData!;
@@ -697,7 +698,7 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run(string)");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run(string)"));
 
         Assert.That(result.IsError, Is.False);
         var data = (MethodSourceResult)result.SuccessData!;
@@ -717,7 +718,7 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run(double)");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run(double)"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -737,7 +738,7 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Missing(int)");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Missing(int)"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -756,7 +757,7 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Svc(int)");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Svc(int)"));
 
         Assert.That(result.IsError, Is.False);
         var data = (MethodSourceResult)result.SuccessData!;
@@ -776,7 +777,7 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run(int)", containerName: "B");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run(int)", containerName: "B"));
 
         Assert.That(result.IsError, Is.False);
         var data = (MethodSourceResult)result.SuccessData!;
@@ -796,7 +797,7 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run(System.Text.StringBuilder)");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run(System.Text.StringBuilder)"));
 
         Assert.That(result.IsError, Is.False);
         var data = (MethodSourceResult)result.SuccessData!;
@@ -816,7 +817,7 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run<T>(T)");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run<T>(T)"));
 
         Assert.That(result.IsError, Is.False);
         var data = (MethodSourceResult)result.SuccessData!;
@@ -836,7 +837,7 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Get(int)");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Get(int)"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null);
@@ -860,7 +861,7 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));

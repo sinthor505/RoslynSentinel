@@ -11,6 +11,7 @@ using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tools.Basic;
 
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Tools.Core;
 
@@ -455,7 +456,7 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
             Path.Combine(_tempDir, "TestProj.csproj"),
             new[] { ("Big.cs", fileText, docPath) }));
 
-        var read = await _tools.GetMethodSourceTool(reason: "test message", docPath, "Huge");
+        var read = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", docPath, "Huge"));
 
         Assert.That(read.IsError, Is.False, read.ErrorData?.Message);
         var data = (MethodSourceResult)read.SuccessData!;
@@ -482,7 +483,7 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
             Path.Combine(_tempDir, "TestProj.csproj"),
             new[] { ("Big.cs", fileText, docPath) }));
 
-        var method = await _tools.GetMethodSourceTool(reason: "test message", docPath, "Huge");
+        var method = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", docPath, "Huge"));
         var range = await TestTools.WorkspaceTools(_workspaceManager).ReadFileTool(reason: "test message", docPath, startLine: 4);
 
         var (_, methodWire) = await MarshalAsync(method);

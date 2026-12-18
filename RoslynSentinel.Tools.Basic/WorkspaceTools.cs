@@ -335,7 +335,7 @@ public class WorkspaceTools
 
     // ── Phase 1 -> Low-level fallback tools ──────────────────────────────────
     // Non-tool delegator: the GetMethodSource [McpServerTool] lives on WorkspaceReadNavigationTools.
-    public Task<SentinelCallToolResult<MethodSourceResult>> GetMethodSourceTool(
+    public Task<MethodSourceResult> GetMethodSourceTool(
         ToolCallReason reason, string filePath, string methodName, string? containerName = null, CancellationToken cancellationToken = default)
         => _readNavTools.GetMethodSourceTool(reason, filePath, methodName, containerName, cancellationToken);
 
@@ -356,7 +356,7 @@ public class WorkspaceTools
         => ToolCall.RunAsync("ReadFile", _logger, () => _fileEdit.ReadFile(reason, filePath, startLine, endLine, memberName, containerName, showLineEndings, preferredTarget, cancellationToken));
 
     // Non-tool delegator: the GetFileOutline [McpServerTool] lives on WorkspaceReadNavigationTools.
-    public Task<SentinelCallToolResult<FileOutlineResult>> GetFileOutlineTool(
+    public Task<FileOutlineResult> GetFileOutlineTool(
         ToolCallReason reason, string filePath, string? containerName = null, ListAllKind kind = ListAllKind.all, CancellationToken cancellationToken = default)
         => _readNavTools.GetFileOutlineTool(reason, filePath, containerName, kind, cancellationToken);
 

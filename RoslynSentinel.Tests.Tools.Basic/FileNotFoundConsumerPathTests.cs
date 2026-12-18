@@ -150,7 +150,7 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task GetFileOutline_MisspeltFile_ReturnsCandidateText()
     {
-        var result = await _tools.GetFileOutlineTool(reason: "test message", NearPath);
+        var result = await TestCall.Run(() => _tools.GetFileOutlineTool(reason: "test message", NearPath));
 
         Assert.That(result.IsError, Is.True);
         AssertCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
@@ -159,7 +159,7 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task GetFileOutline_NonExistentFile_ReturnsNoCandidateText()
     {
-        var result = await _tools.GetFileOutlineTool(reason: "test message", NonePath);
+        var result = await TestCall.Run(() => _tools.GetFileOutlineTool(reason: "test message", NonePath));
 
         Assert.That(result.IsError, Is.True);
         AssertNoCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));

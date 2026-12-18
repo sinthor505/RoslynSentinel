@@ -20,6 +20,7 @@ using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Core;
 
 #pragma warning disable CS8618
@@ -163,7 +164,7 @@ public class ComprehensiveToolTests
         // was the root cause behind a live agent skipping OrderStatus.cs entirely while adding
         // summary comments to every other file in a solution.
         SetSource("namespace N;\npublic enum Status\n{\n    Pending,\n    Shipped\n}", "Status.cs");
-        var result = await _workspaceTools.GetFileOutlineTool(reason: "test message", "Status.cs");
+        var result = await TestCall.Run(() => _workspaceTools.GetFileOutlineTool(reason: "test message", "Status.cs"));
 
         Assert.That(!result.IsError, Is.True);
         var types = ((FileOutlineResult)result.SuccessData!).Types;

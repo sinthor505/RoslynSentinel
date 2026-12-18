@@ -55,7 +55,7 @@ public class FileBareNameAutoResolveTests
     [Test]
     public async Task GetFileOutline_UniqueBareName_ResolvesToTheLoadedFileAndCarriesFileResolvedFinding()
     {
-        var result = await _tools.GetFileOutlineTool(reason: "test message", "Unique.cs");
+        var result = await TestCall.Run(() => _tools.GetFileOutlineTool(reason: "test message", "Unique.cs"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(result.SuccessData!.Types, Is.Not.Empty);
@@ -65,7 +65,7 @@ public class FileBareNameAutoResolveTests
     [Test]
     public async Task GetMethodSource_UniqueBareName_ResolvesToTheLoadedFileAndCarriesFileResolvedFinding()
     {
-        var result = await _tools.GetMethodSourceTool(reason: "test message", "Unique.cs", "Value");
+        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", "Unique.cs", "Value"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(result.SuccessData!.Source, Does.Contain("Value"));
@@ -86,7 +86,7 @@ public class FileBareNameAutoResolveTests
     [Test]
     public async Task GetFileOutline_AmbiguousBareName_ReturnsFileNotFoundListingBothPaths()
     {
-        var result = await _tools.GetFileOutlineTool(reason: "test message", "Dup.cs");
+        var result = await TestCall.Run(() => _tools.GetFileOutlineTool(reason: "test message", "Dup.cs"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NotFound"));

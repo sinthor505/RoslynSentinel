@@ -52,25 +52,25 @@ public class WorkspaceReadNavigationTools
     [Produces(DataTag.SourceCode)]
     // hint-ok: const [Description] text cannot call ToolCallHint; names the continuation call for a cut method read
     [Description("Returns a method's or constructor's full source text and attributes. For a constructor, pass the class name. If readScope.continuationOffset is set, continue with ReadFile(startLine: that value, endLine: readScope.returnedFromLine + readScope.lineCount - 1).")]
-    public Task<SentinelCallToolResult<MethodSourceResult>> GetMethodSourceTool(
+    public Task<MethodSourceResult> GetMethodSourceTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.MethodName, required: true)][Description(ToolParams.MethodNameWithSignature)] string methodName,
         // Optional on purpose: every existing call names a method that is unique in its file and passes no container.
         [Consumes(DataTag.SymbolName, required: false)][Description("Optional. Narrows the search to the type that declares the method (generic arguments optional: 'Box' or 'Box<T>'; every given segment of 'Outer.Inner' must match, case included). A name that is still declared more than once returns an Ambiguous error listing every candidate; the first match is never returned.")] string? containerName = null,
         CancellationToken cancellationToken = default)
-        => ToolCall.RunAsync("GetMethodSource", _logger, () => _service.GetMethodSource(reason, filePath, methodName, containerName, cancellationToken));
+        => _service.GetMethodSource(reason, filePath, methodName, containerName, cancellationToken);
 
     [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]
     [McpServerTool(Name = "GetFileOutline", ReadOnly = true)]
     [Produces(DataTag.Report)]
     [Description("Returns a structural outline of a file: types with their members, 1-based line ranges, and signature/contextSnippet on overloads (no bodies).")]
-    public Task<SentinelCallToolResult<FileOutlineResult>> GetFileOutlineTool(
+    public Task<FileOutlineResult> GetFileOutlineTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Description("Outline only this type and its members; simple name (all types with that name) or Outer.Inner.")][Consumes(DataTag.ContainingType, required: false)] string? containerName = null,
         [Description(ToolParams.ListAllKindValues)][ExternalInputRequired(DataTag.SymbolKind, required: false)] ListAllKind kind = ListAllKind.all,
         CancellationToken cancellationToken = default)
-        => ToolCall.RunAsync("GetFileOutline", _logger, () => _service.GetFileOutline(reason, filePath, containingType: containerName, kind: kind, cancellationToken: cancellationToken));
+        => _service.GetFileOutline(reason, filePath, containingType: containerName, kind: kind, cancellationToken: cancellationToken);
 
     [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]
     [McpServerTool(Name = "ListAll", ReadOnly = true)]
