@@ -347,7 +347,7 @@ public class Caller
         SetFiles(("Svc.cs", SvcSource));
         var tools = CreateSignatureTools();
 
-        var result = await tools.ConstructorParameterTool(reason: "test", "Svc.cs", AddRemoveViewAction.remove, "Svc", "config", callSiteFixups: new() { ["*"] = "cfg" });
+        var result = await TestCall.Run(() => tools.ConstructorParameterTool(reason: "test", "Svc.cs", AddRemoveViewAction.remove, "Svc", "config", callSiteFixups: new() { ["*"] = "cfg" }));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -360,7 +360,7 @@ public class Caller
         SetFiles(("Svc.cs", SvcSource), ("Caller.cs", SimpleCaller), ("Other.cs", OtherCaller));
         var tools = CreateSignatureTools();
 
-        var result = await tools.ConstructorParameterTool(reason: "test", "Svc.cs", AddRemoveViewAction.add, "Svc", "config", "Config", dryRun: true, callSiteFixups: new() { ["Other.cs:*"] = "cfg" });
+        var result = await TestCall.Run(() => tools.ConstructorParameterTool(reason: "test", "Svc.cs", AddRemoveViewAction.add, "Svc", "config", "Config", dryRun: true, callSiteFixups: new() { ["Other.cs:*"] = "cfg" }));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.UnresolvedCallSites));
@@ -376,7 +376,7 @@ public class Caller
         SetFiles(("Svc.cs", SvcSource), ("Caller.cs", SimpleCaller));
         var tools = CreateSignatureTools();
 
-        var result = await tools.ConstructorParameterTool(reason: "test", "Svc.cs", AddRemoveViewAction.add, "Svc", "config", "Config", dryRun: true, callSiteFixups: new() { ["*"] = "new Config()" });
+        var result = await TestCall.Run(() => tools.ConstructorParameterTool(reason: "test", "Svc.cs", AddRemoveViewAction.add, "Svc", "config", "Config", dryRun: true, callSiteFixups: new() { ["*"] = "new Config()" }));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message + " " + result.ErrorData?.Detail);
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);

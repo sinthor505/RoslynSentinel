@@ -78,7 +78,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     public async Task MethodSignatureView_MisspeltMethod_OffersTheNearMethodAndKeepsTheSearchedFact()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var result = await SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), MethodParameterAction.view, "ComputeTotl");
+        var result = await TestCall.Run(() => SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), MethodParameterAction.view, "ComputeTotl"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
@@ -92,7 +92,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     public async Task MethodSignatureView_NoSimilarMethod_StatesTheNoCandidateFact()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var result = await SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), MethodParameterAction.view, AlienName);
+        var result = await TestCall.Run(() => SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), MethodParameterAction.view, AlienName));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
@@ -108,7 +108,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var result = await SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), MethodParameterAction.add, "ComputeTotl", paramName: "extra", paramType: "int");
+        var result = await TestCall.Run(() => SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), MethodParameterAction.add, "ComputeTotl", paramName: "extra", paramType: "int"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertCandidate(result.ErrorData?.Message ?? string.Empty, "ComputeTotal", "methodName");
@@ -121,7 +121,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var result = await SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), MethodParameterAction.add, AlienName, paramName: "extra", paramType: "int");
+        var result = await TestCall.Run(() => SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), MethodParameterAction.add, AlienName, paramName: "extra", paramType: "int"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
@@ -134,7 +134,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var result = await SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), MethodParameterAction.remove, "ComputeTotl", paramName: "tax");
+        var result = await TestCall.Run(() => SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), MethodParameterAction.remove, "ComputeTotl", paramName: "tax"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertCandidate(result.ErrorData?.Message ?? string.Empty, "ComputeTotal", "methodName");
@@ -147,7 +147,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var result = await SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), MethodParameterAction.remove, AlienName, paramName: "tax");
+        var result = await TestCall.Run(() => SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), MethodParameterAction.remove, AlienName, paramName: "tax"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));

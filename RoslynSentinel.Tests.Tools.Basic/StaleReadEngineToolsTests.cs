@@ -181,8 +181,8 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(fileA, External);
             var tools = new RefactoringSignatureTools(TestTools.RefactoringSignatureService(manager));
 
-            var result = await tools.RenameSymbolTool(
-                reason: "test message", projectName: ProjectName, docCommentId: "T:T.A", newName: "Renamed");
+            var result = await TestCall.Run(() => tools.RenameSymbolTool(
+                reason: "test message", projectName: ProjectName, docCommentId: "T:T.A", newName: "Renamed"));
 
             AssertStaleRead(result, Path.GetFileName(fileA));
             Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(External), "the stale file must be left untouched");

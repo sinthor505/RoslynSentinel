@@ -34,7 +34,7 @@ public sealed class DryRunLineChangesTests
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var before = workspace.ReadText("Order.cs");
         var tools = BatteryToolFactory.CreateRefactoringSignatureTools(workspace.Manager);
-        var result = await tools.ChangeAccessibilityTool(reason: "test message", workspace.PathOf("Order.cs"), "OrderId", AccessibilityLevel.@internal, dryRun: true);
+        var result = await TestCall.Run(() => tools.ChangeAccessibilityTool(reason: "test message", workspace.PathOf("Order.cs"), "OrderId", AccessibilityLevel.@internal, dryRun: true));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         AssertPlausibleDryRunLineChanges(result.SuccessData!);
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(before), "A dry run must not write the file.");

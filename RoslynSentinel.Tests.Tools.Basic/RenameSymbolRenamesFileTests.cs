@@ -118,7 +118,7 @@ public class RenameSymbolRenamesFileTests
             _currentSolution().GetDocumentIdsWithFilePath(new FilePathWrapper(PathOf(name))).Length;
 
         public Task<SentinelCallToolResult<object>> RenameAsync(string docCommentId, string newName) =>
-            Tools.RenameSymbolTool(reason: "test message", projectName: ProjectName, docCommentId: docCommentId, newName: newName);
+            TestCall.Run(() => Tools.RenameSymbolTool(reason: "test message", projectName: ProjectName, docCommentId: docCommentId, newName: newName));
 
         public void Dispose()
         {
@@ -334,7 +334,7 @@ public class RenameSymbolRenamesFileTests
     {
         using var h = new Harness(("Calc.cs", "namespace T;\r\npublic class Calc\r\n{\r\n}\r\n"));
 
-        var result = await h.Tools.RenameSymbolTool(reason: "test message", projectName: ProjectName, docCommentId: "T:T.Calc", newName: "StandardCalc", dryRun: true);
+        var result = await TestCall.Run(() => h.Tools.RenameSymbolTool(reason: "test message", projectName: ProjectName, docCommentId: "T:T.Calc", newName: "StandardCalc", dryRun: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         using (Assert.EnterMultipleScope())
@@ -439,7 +439,7 @@ public class RenameSymbolRenamesFileTests
         using var h = Harness.OnDisk(("Calc.cs", "namespace T;\r\npublic class Calc\r\n{\r\n}\r\n"));
         ToolCallContext.Set(new ToolCallContext("agentA", null, "RenameSymbol", null, long.MaxValue));
 
-        var result = await h.Tools.RenameSymbolTool(reason: "test message", projectName: ProjectName, docCommentId: "T:T.Calc", newName: "StandardCalc", dryRun: true);
+        var result = await TestCall.Run(() => h.Tools.RenameSymbolTool(reason: "test message", projectName: ProjectName, docCommentId: "T:T.Calc", newName: "StandardCalc", dryRun: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(h.RealManager.EditEffects.Find("Calc").Where(e => e.Kind == EditEffectKind.FileMoved), Is.Empty, "a dry run moves nothing, so it records no move");
@@ -450,7 +450,7 @@ public class RenameSymbolRenamesFileTests
     {
         using var h = new Harness(("Calc.cs", "namespace T;\r\npublic class Calc\r\n{\r\n}\r\n"));
 
-        var result = await h.Tools.RenameSymbolTool(reason: "test message", projectName: ProjectName, docCommentId: "T:T.Calc", newName: "StandardCalc", dryRun: true);
+        var result = await TestCall.Run(() => h.Tools.RenameSymbolTool(reason: "test message", projectName: ProjectName, docCommentId: "T:T.Calc", newName: "StandardCalc", dryRun: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(FileMoveMemory.Shared.TryGetCurrentPath(h.PathOf("Calc.cs"), out _, out _), Is.False, "nothing was moved, so nothing is remembered");

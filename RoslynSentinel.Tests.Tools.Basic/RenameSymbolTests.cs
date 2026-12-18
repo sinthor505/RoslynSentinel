@@ -34,7 +34,7 @@ public sealed class RenameSymbolTests
         // "GetLabel" is declared on both Order and IService in SimpleSource -> disambiguate.
         var located = await symbolNavEngine.LocateSymbolAsync("GetLabel", containingType: "Order");
         var handle = located.Single();
-        var result = await tools.RenameSymbolTool(reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "GetDisplayLabel");
+        var result = await TestCall.Run(() => tools.RenameSymbolTool(reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "GetDisplayLabel"));
         Assert.That(result, Is.Not.Null);
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var orderText = workspace.ReadText("Order.cs");
@@ -48,7 +48,7 @@ public sealed class RenameSymbolTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
-        var result = await tools.RenameSymbolTool(reason: "test message", projectName: "TestProj", docCommentId: "M:TestProj.Order.NoSuchSymbol", newName: "NewName");
+        var result = await TestCall.Run(() => tools.RenameSymbolTool(reason: "test message", projectName: "TestProj", docCommentId: "M:TestProj.Order.NoSuchSymbol", newName: "NewName"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
         // FakeWorkspaceManager shares the production not-found path (SymbolWireResolver): the wanted name is echoed and, with no
@@ -71,7 +71,7 @@ public sealed class RenameSymbolTests
         var symbolNavEngine = provider.GetRequiredService<SymbolNavigationEngine>();
         var located = await symbolNavEngine.LocateSymbolAsync("Alpha", containingType: "Widget");
         var handle = located.Single();
-        var result = await tools.RenameSymbolTool(reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "Beta");
+        var result = await TestCall.Run(() => tools.RenameSymbolTool(reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "Beta"));
         var errorText = $"{result.ErrorData?.Message}\n{result.ErrorData?.Detail}";
         var diag = $"errorText=[{errorText}]";
         Assert.That(result.IsError, Is.True, diag);
@@ -93,7 +93,7 @@ public sealed class RenameSymbolTests
         var located = await symbolNavEngine.LocateSymbolAsync("GetLabel", containingType: "Order");
         var handle = located.Single();
 
-        var result = await tools.RenameSymbolTool(reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "GetLabel");
+        var result = await TestCall.Run(() => tools.RenameSymbolTool(reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "GetLabel"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var view = (RenameSymbolView)result.SuccessData!;

@@ -110,8 +110,8 @@ public class DeclarationToolTests
         using var original = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         using var merged = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
 
-        var expected = await BuildTools(original.Manager).Signature.ChangeAccessibilityTool(
-            reason: "parity original", filePath: original.PathOf(FixtureRelativePath), targetName: "MethodOne", accessibility: level, cancellationToken: default);
+        var expected = await TestCall.Run(() => BuildTools(original.Manager).Signature.ChangeAccessibilityTool(
+            reason: "parity original", filePath: original.PathOf(FixtureRelativePath), targetName: "MethodOne", accessibility: level, cancellationToken: default));
         var actual = await BuildTools(merged.Manager).Declaration.DeclarationTool(
             reason: "parity merged", operation: DeclarationOperation.accessibility, filePath: merged.PathOf(FixtureRelativePath), targetName: "MethodOne",
             accessibility: level, cancellationToken: default);
@@ -127,8 +127,8 @@ public class DeclarationToolTests
         using var original = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         using var merged = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
 
-        var expected = await BuildTools(original.Manager).Signature.ChangeAccessibilityTool(
-            reason: "parity original", filePath: original.PathOf(FixtureRelativePath), targetName: "MethodOne", accessibility: AccessibilityLevel.@public, dryRun: true, cancellationToken: default);
+        var expected = await TestCall.Run(() => BuildTools(original.Manager).Signature.ChangeAccessibilityTool(
+            reason: "parity original", filePath: original.PathOf(FixtureRelativePath), targetName: "MethodOne", accessibility: AccessibilityLevel.@public, dryRun: true, cancellationToken: default));
         var actual = await BuildTools(merged.Manager).Declaration.DeclarationTool(
             reason: "parity merged", operation: DeclarationOperation.accessibility, filePath: merged.PathOf(FixtureRelativePath), targetName: "MethodOne",
             accessibility: AccessibilityLevel.@public, dryRun: true, cancellationToken: default);

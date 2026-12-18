@@ -161,9 +161,9 @@ namespace MyApp.Services
         var symbolNavEngine = Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager);
         var handle = (await symbolNavEngine.LocateSymbolAsync($"OldM{id}")).Single();
 
-        var result = await _refactoringSignatureTools.RenameSymbolTool(
+        var result = await Support.Basic.TestCall.Run(() => _refactoringSignatureTools.RenameSymbolTool(
             reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!,
-            newName: $"NewM{id}");
+            newName: $"NewM{id}"));
         Assert.That(!result.IsError, Is.True);
         var json = System.Text.Json.JsonSerializer.Serialize(result);
         Assert.That(json, Contains.Substring($"NewM{id}"));
@@ -182,8 +182,8 @@ namespace MyApp.Services
         var symbolNavEngine = Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager);
         var handle = (await symbolNavEngine.LocateSymbolAsync("OldQ")).Single();
 
-        var result = await _refactoringSignatureTools.RenameSymbolTool(
-            reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "NewQ");
+        var result = await Support.Basic.TestCall.Run(() => _refactoringSignatureTools.RenameSymbolTool(
+            reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "NewQ"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(result.SuccessData?.GetType().GetProperty("callSitesNote"), Is.Null, "the text callSitesNote is replaced by the typed callSites");
@@ -214,8 +214,8 @@ namespace MyApp.Services
         var symbolNavEngine = Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager);
         var handle = (await symbolNavEngine.LocateSymbolAsync("OldR")).Single();
 
-        var result = await _refactoringSignatureTools.RenameSymbolTool(
-            reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "NewR");
+        var result = await Support.Basic.TestCall.Run(() => _refactoringSignatureTools.RenameSymbolTool(
+            reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "NewR"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var note = RewrittenLineMemory.Shared.Explain(path, "public void U() { OldR(); }", (await _workspaceManager.ReadCommittedTextAsync(path))!);

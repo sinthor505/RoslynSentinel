@@ -26,7 +26,7 @@ public class RefactoringSignatureTools
     [McpServerTool(Name = "RenameSymbol")]
     [Produces(DataTag.ChangeId)]
     [Description("Renames a symbol and all its references; also renames the file when it is named after the renamed top-level type (fileRenamed). Returns changeId, updatedHandle, residualMentions (summary of old-name hits it couldn't reach; rows via details). Types/members: does not touch using directives (use UsingDirective). Namespace: docCommentId N:Ns.Name, newName = new last segment. Or target any symbol, including a parameter or local, by filePath + contextSnippet + symbolName.")]
-    public Task<SentinelCallToolResult<object>> RenameSymbolTool(
+    public Task<object> RenameSymbolTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("New name for the symbol. Must be a valid C# identifier.")] string newName,
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: required with docCommentId, optional with filePath.
@@ -45,13 +45,13 @@ public class RefactoringSignatureTools
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default) =>
-        ToolCall.RunAsync("RenameSymbol", _logger, () => _service.RenameSymbol(reason, projectName, docCommentId, newName, dryRun, returnDiff, requestParams, cancellationToken,
-            filePath, contextSnippet, lineBefore, lineAfter, symbolName, renameCounterparts));
+        _service.RenameSymbol(reason, projectName, docCommentId, newName, dryRun, returnDiff, requestParams, cancellationToken,
+            filePath, contextSnippet, lineBefore, lineAfter, symbolName, renameCounterparts);
 
     [McpServerTool(Name = "MethodSignature")]
     [Produces(DataTag.ChangeId)]
     [Description("Add, remove, or view a method's parameters (any method; ConstructorParameter handles DI constructor parameters with a backing field). For overloaded methods, combine methodName with contextSnippet/lineBefore/lineAfter.")]
-    public Task<SentinelCallToolResult<object>> MethodSignatureTool(
+    public Task<object> MethodSignatureTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Description("add (needs paramName+paramType): appends a parameter to the end of the list. remove (needs paramName): " + ToolParams.RemoveLastParameter + " the operation refuse. view: lists parameters (name, type, default). " + ToolParams.ParamsModifierActions)]
@@ -72,12 +72,12 @@ public class RefactoringSignatureTools
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default,
         [Description(ToolParams.NullDefaultLead + " (use instead of defaultValue:\"null\")." + ToolParams.NullDefaultTail)] bool nullDefault = false) =>
-        ToolCall.RunAsync("MethodSignature", _logger, () => _service.MethodSignature(reason, filePath, operation, methodName, paramName, paramType, defaultValue, contextSnippet, lineBefore, lineAfter, autoStage: true, dryRun, returnDiff, cancellationToken, nullDefault));
+        _service.MethodSignature(reason, filePath, operation, methodName, paramName, paramType, defaultValue, contextSnippet, lineBefore, lineAfter, autoStage: true, dryRun, returnDiff, cancellationToken, nullDefault);
 
     [McpServerTool(Name = "ChangeAccessibility")]
     [Produces(DataTag.ChangeId)]
     [Description("Sets the accessibility of a type or member to the given level, replacing whatever is present. For overloaded members, provide contextSnippet and optionally lineBefore/lineAfter. Accessibility only (others: ModifyModifier, ModifyAttribute). Returns changeId.")]
-    public Task<SentinelCallToolResult<AppliedChangeSummary>> ChangeAccessibilityTool(
+    public Task<AppliedChangeSummary> ChangeAccessibilityTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Consumes(DataTag.SymbolName, required: true)] string targetName,
@@ -90,12 +90,12 @@ public class RefactoringSignatureTools
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default) =>
-        ToolCall.RunAsync("ChangeAccessibility", _logger, () => _service.ChangeAccessibility(reason, filePath, targetName, accessibility, contextSnippet, lineBefore, lineAfter, autoStage: true, dryRun, returnDiff, cancellationToken));
+        _service.ChangeAccessibility(reason, filePath, targetName, accessibility, contextSnippet, lineBefore, lineAfter, autoStage: true, dryRun, returnDiff, cancellationToken);
 
     [McpServerTool(Name = "ConstructorParameter")]
     [Produces(DataTag.ChangeId)]
     [Description("Add, remove, or view DI constructor parameters on a class. For same-named classes in one file, combine className with contextSnippet/lineBefore/lineAfter; with several constructors the snippet selects the constructor. add accepts defaultValue/nullDefault so existing call sites that omit the argument keep compiling.")]
-    public Task<SentinelCallToolResult<object>> ConstructorParameterTool(
+    public Task<object> ConstructorParameterTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Description("add (needs paramName+paramType): creates a private readonly field, parameter and body assignment; creates a constructor if none exists. remove (needs paramName): deletes the parameter and its assignment; the backing field is deleted only if nothing else in the class uses it. view: lists constructor parameters and their backing fields.")]
@@ -119,5 +119,5 @@ public class RefactoringSignatureTools
         CancellationToken cancellationToken = default,
         [Description(ToolParams.NullDefaultLead + " (use instead of defaultValue:\"null\")." + ToolParams.NullDefaultTail)] bool nullDefault = false,
         [Description("add only. Supplies the new parameter's argument at existing constructor call sites " + ToolParams.CallSiteTargets + " " + ToolParams.CallSiteKeys + " an exact line beats FilePath:*, which beats *. Value: the argument expression for that site (e.g. \"config\", \"_config\" or \"new SentinelConfiguration()\"); appended as a named argument when the site uses named arguments or omits trailing optional parameters. " + ToolParams.CallSiteFallback + " exact key.")] Dictionary<string, string>? callSiteFixups = null) =>
-        ToolCall.RunAsync("ConstructorParameter", _logger, () => _service.ConstructorParameter(reason, filePath, operation, className, paramName, paramType, fieldName, contextSnippet, lineBefore, lineAfter, autoStage: true, dryRun, returnDiff, cancellationToken, defaultValue, nullDefault, callSiteFixups));
+        _service.ConstructorParameter(reason, filePath, operation, className, paramName, paramType, fieldName, contextSnippet, lineBefore, lineAfter, autoStage: true, dryRun, returnDiff, cancellationToken, defaultValue, nullDefault, callSiteFixups);
 }

@@ -56,7 +56,7 @@ public sealed class RenameNamespaceTests
         using var manager = CreateWorkspace();
         var tools = Support.Basic.TestTools.RefactoringSignatureTools(manager);
 
-        var result = await tools.RenameSymbolTool(reason: "rename namespace segment", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Advanced");
+        var result = await TestCall.Run(() => tools.RenameSymbolTool(reason: "rename namespace segment", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Advanced"));
 
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         foreach (var path in new[] { LibFoo, LibBar, LibInner, AppConsumer, AppQualified, AppExtra })
@@ -81,7 +81,7 @@ public sealed class RenameNamespaceTests
         var tools = Support.Basic.TestTools.RefactoringSignatureTools(manager);
         var before = ReadText(manager, LibFoo);
 
-        var result = await tools.RenameSymbolTool(reason: "dotted new name", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Acme.Advanced");
+        var result = await TestCall.Run(() => tools.RenameSymbolTool(reason: "dotted new name", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Acme.Advanced"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("InvalidArgument"));
@@ -97,7 +97,7 @@ public sealed class RenameNamespaceTests
         var tools = Support.Basic.TestTools.RefactoringSignatureTools(manager);
         var before = ReadText(manager, AppConsumer);
 
-        var result = await tools.RenameSymbolTool(reason: "dry run namespace rename", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Advanced", dryRun: true);
+        var result = await TestCall.Run(() => tools.RenameSymbolTool(reason: "dry run namespace rename", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Advanced", dryRun: true));
 
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(ReadText(manager, AppConsumer), Is.EqualTo(before));
@@ -110,7 +110,7 @@ public sealed class RenameNamespaceTests
         using var manager = CreateWorkspace();
         var tools = Support.Basic.TestTools.RefactoringSignatureTools(manager);
 
-        var result = await tools.RenameSymbolTool(reason: "updated handle check", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Advanced");
+        var result = await TestCall.Run(() => tools.RenameSymbolTool(reason: "updated handle check", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Advanced"));
 
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Does.Contain("N:Acme.Advanced\""));
@@ -125,7 +125,7 @@ public sealed class RenameNamespaceTests
         using var manager = CreateWorkspace();
         var tools = Support.Basic.TestTools.RefactoringSignatureTools(manager);
 
-        var result = await tools.RenameSymbolTool(reason: "rename from downstream project", projectName: "App", docCommentId: "N:Acme.Basic", newName: "Advanced");
+        var result = await TestCall.Run(() => tools.RenameSymbolTool(reason: "rename from downstream project", projectName: "App", docCommentId: "N:Acme.Basic", newName: "Advanced"));
 
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         foreach (var path in new[] { LibFoo, LibBar, LibInner, AppConsumer, AppQualified, AppExtra })

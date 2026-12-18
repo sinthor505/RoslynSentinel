@@ -84,12 +84,12 @@ public sealed class RenameSymbolSnippetRouteTests
             "Downstream", new[] { ("Use.cs", Crlf(useSource)) });
         var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
 
-        var result = await tools.RenameSymbolTool(
+        var result = await TestCall.Run(() => tools.RenameSymbolTool(
             reason: "test message",
             newName: "label",
             filePath: workspace.PathOf("Upstream/Lib.cs"),
             contextSnippet: "public static string Show(string value) => \"[\" + value + \"]\";",
-            symbolName: "value");
+            symbolName: "value"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(ViewOf(result).ChangeId, Is.Not.Null);
@@ -113,14 +113,14 @@ public sealed class RenameSymbolSnippetRouteTests
         using var workspace = InMemoryWorkspace.Create(("Api.cs", ApiText));
         var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
 
-        var result = await tools.RenameSymbolTool(
+        var result = await TestCall.Run(() => tools.RenameSymbolTool(
             reason: "test message",
             newName: "Scope",
             projectName: "InMemoryProject",
             docCommentId: "M:TestProj.Api.Find",
             filePath: workspace.PathOf("Api.cs"),
             contextSnippet: "public static string Find(string? containingType = null) => containingType ?? \"\";",
-            symbolName: "containingType");
+            symbolName: "containingType"));
 
         Assert.That(result.IsError, Is.True);
         ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
@@ -134,7 +134,7 @@ public sealed class RenameSymbolSnippetRouteTests
         using var workspace = InMemoryWorkspace.Create(("Api.cs", ApiText));
         var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
 
-        var result = await tools.RenameSymbolTool(reason: "test message", newName: "Scope");
+        var result = await TestCall.Run(() => tools.RenameSymbolTool(reason: "test message", newName: "Scope"));
 
         Assert.That(result.IsError, Is.True);
         ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
@@ -148,11 +148,11 @@ public sealed class RenameSymbolSnippetRouteTests
         using var workspace = InMemoryWorkspace.Create(("Api.cs", ApiText));
         var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
 
-        var result = await tools.RenameSymbolTool(
+        var result = await TestCall.Run(() => tools.RenameSymbolTool(
             reason: "test message",
             newName: "Scope",
             filePath: workspace.PathOf("Api.cs"),
-            contextSnippet: "public static string Find(string? containingType = null) => containingType ?? \"\";");
+            contextSnippet: "public static string Find(string? containingType = null) => containingType ?? \"\";"));
 
         Assert.That(result.IsError, Is.True);
         ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
@@ -172,13 +172,13 @@ public sealed class RenameSymbolSnippetRouteTests
         var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
 
         // Renaming left to right duplicates the existing parameter: the compile gate refuses it, dry run included.
-        var result = await tools.RenameSymbolTool(
+        var result = await TestCall.Run(() => tools.RenameSymbolTool(
             reason: "test message",
             newName: "right",
             filePath: workspace.PathOf("Pair.cs"),
             contextSnippet: "public static string Join(string left, string right) => left + right;",
             symbolName: "left",
-            dryRun: dryRun);
+            dryRun: dryRun));
 
         Assert.That(result.IsError, Is.True);
         ErrorAssert.Is(result.ErrorData, FailureCode.ValidationFailed);
@@ -192,12 +192,12 @@ public sealed class RenameSymbolSnippetRouteTests
         using var workspace = InMemoryWorkspace.Create(("Api.cs", ApiText));
         var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
 
-        var result = await tools.RenameSymbolTool(
+        var result = await TestCall.Run(() => tools.RenameSymbolTool(
             reason: "test message",
             newName: "Scope",
             filePath: workspace.PathOf("Api.cs"),
             contextSnippet: "public static string Find(string? containingType = null) => containingType ?? \"\";",
-            symbolName: "containingType");
+            symbolName: "containingType"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         // A parameter has no doc-comment id, so no updatedHandle is returned. The "no Renamed edit effect" half of this plan's
@@ -222,12 +222,12 @@ public sealed class RenameSymbolSnippetRouteTests
         using var workspace = InMemoryWorkspace.Create(("Api.cs", Crlf(literalSource)));
         var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
 
-        var result = await tools.RenameSymbolTool(
+        var result = await TestCall.Run(() => tools.RenameSymbolTool(
             reason: "test message",
             newName: "Scope",
             filePath: workspace.PathOf("Api.cs"),
             contextSnippet: "public static string Find(string? containingType = null) => containingType ?? \"containingType\";",
-            symbolName: "containingType");
+            symbolName: "containingType"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         // The literal is reported, never rewritten (D6).
@@ -260,12 +260,12 @@ public sealed class RenameSymbolSnippetRouteTests
         using var workspace = InMemoryWorkspace.Create(("Finder.cs", Crlf(finderSource)));
         var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
 
-        var result = await tools.RenameSymbolTool(
+        var result = await TestCall.Run(() => tools.RenameSymbolTool(
             reason: "test message",
             newName: "label",
             filePath: workspace.PathOf("Finder.cs"),
             contextSnippet: "public string Find(string value) => value;",
-            symbolName: "value");
+            symbolName: "value"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(workspace.ReadText("Finder.cs"), Is.EqualTo(Crlf(finderRenamed)));
@@ -284,12 +284,12 @@ public sealed class RenameSymbolSnippetRouteTests
         var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
 
         // No projectName is passed: the snippet route resolves the file's own project.
-        var result = await tools.RenameSymbolTool(
+        var result = await TestCall.Run(() => tools.RenameSymbolTool(
             reason: "test message",
             newName: "Scope",
             filePath: workspace.PathOf("Api.cs"),
             contextSnippet: "public static string Find(string? containingType = null) => containingType ?? \"\";",
-            symbolName: "containingType");
+            symbolName: "containingType"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(workspace.ReadText("Api.cs"), Is.EqualTo(Crlf(ApiFindRenamed)));
@@ -302,12 +302,12 @@ public sealed class RenameSymbolSnippetRouteTests
         using var workspace = InMemoryWorkspace.Create(("Api.cs", ApiText));
         var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
 
-        var result = await tools.RenameSymbolTool(
+        var result = await TestCall.Run(() => tools.RenameSymbolTool(
             reason: "test message",
             newName: "Scope",
             filePath: workspace.PathOf("Api.cs"),
             contextSnippet: "public static string Find(string? containingType = null) => containingType ?? \"\";",
-            symbolName: "nosuch");
+            symbolName: "nosuch"));
 
         Assert.That(result.IsError, Is.True);
         ErrorAssert.Is(result.ErrorData, FailureCode.NotFound);
@@ -322,12 +322,12 @@ public sealed class RenameSymbolSnippetRouteTests
         var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
 
         // "containingType" is both the label of Find's parameter and the value (Run's parameter) on this line.
-        var ambiguous = await tools.RenameSymbolTool(
+        var ambiguous = await TestCall.Run(() => tools.RenameSymbolTool(
             reason: "test message",
             newName: "Scope",
             filePath: workspace.PathOf("Api.cs"),
             contextSnippet: "Find(containingType: containingType)",
-            symbolName: "containingType");
+            symbolName: "containingType"));
 
         ErrorAssert.Is(ambiguous.ErrorData, FailureCode.Ambiguous);
         Assert.That(workspace.ReadText("Api.cs"), Is.EqualTo(ApiText));
@@ -345,12 +345,12 @@ public sealed class RenameSymbolSnippetRouteTests
             var freshTools = Support.Basic.TestTools.RefactoringSignatureTools(fresh.Manager);
 
             var selection = row.Selections!.Single();
-            var result = await freshTools.RenameSymbolTool(
+            var result = await TestCall.Run(() => freshTools.RenameSymbolTool(
                 reason: "test message",
                 newName: "Scope",
                 filePath: MapIntoWorkspace(workspace, fresh, selection.FilePath!),
                 contextSnippet: selection.ContextSnippet,
-                symbolName: "containingType");
+                symbolName: "containingType"));
 
             Assert.That(result.IsError, Is.False, $"row at line {row.Line}: {result.ErrorData?.Message}");
             Assert.That(fresh.ReadText("Api.cs"), Is.EqualTo(Crlf(expectedAfterRow[index])), $"row at line {row.Line}");
@@ -374,13 +374,13 @@ public sealed class RenameSymbolSnippetRouteTests
         var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
         const string snippet = "public static string Find(string? containingType = null)";
 
-        var refused = await tools.RenameSymbolTool(
+        var refused = await TestCall.Run(() => tools.RenameSymbolTool(
             reason: "test message",
             projectName: "ProjectC",
             newName: "Scope",
             filePath: sharedPath,
             contextSnippet: snippet,
-            symbolName: "containingType");
+            symbolName: "containingType"));
 
         ErrorAssert.Is(refused.ErrorData, FailureCode.InvalidArgument);
         var message = refused.ErrorData!.Message;
@@ -397,13 +397,13 @@ public sealed class RenameSymbolSnippetRouteTests
         }
 
         // The ready call for ProjectA succeeds as one call: the projectName picks that copy of the linked file.
-        var retry = await tools.RenameSymbolTool(
+        var retry = await TestCall.Run(() => tools.RenameSymbolTool(
             reason: "test message",
             projectName: "ProjectA",
             newName: "Scope",
             filePath: sharedPath,
             contextSnippet: snippet,
-            symbolName: "containingType");
+            symbolName: "containingType"));
 
         Assert.That(retry.IsError, Is.False, retry.ErrorData?.Message);
     }
@@ -439,12 +439,12 @@ public sealed class RenameSymbolSnippetRouteTests
         using var workspace = InMemoryWorkspace.Create(files);
         var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
 
-        var ambiguous = await tools.RenameSymbolTool(
+        var ambiguous = await TestCall.Run(() => tools.RenameSymbolTool(
             reason: "test message",
             newName: "Scope",
             filePath: workspace.PathOf("Caller.cs"),
             contextSnippet: "Api.Find(label: label)",
-            symbolName: "label");
+            symbolName: "label"));
 
         ErrorAssert.Is(ambiguous.ErrorData, FailureCode.Ambiguous);
         var rows = ambiguous.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().OrderBy(r => Path.GetFileName(r.FilePath)).ToList();
@@ -457,12 +457,12 @@ public sealed class RenameSymbolSnippetRouteTests
             var freshTools = Support.Basic.TestTools.RefactoringSignatureTools(fresh.Manager);
             var selection = rows[index].Selections!.Single();
 
-            var result = await freshTools.RenameSymbolTool(
+            var result = await TestCall.Run(() => freshTools.RenameSymbolTool(
                 reason: "test message",
                 newName: "Scope",
                 filePath: MapIntoWorkspace(workspace, fresh, selection.FilePath!),
                 contextSnippet: selection.ContextSnippet,
-                symbolName: "label");
+                symbolName: "label"));
 
             Assert.That(result.IsError, Is.False, $"row {index}: {result.ErrorData?.Message}");
             Assert.That(fresh.ReadText("Api.cs"), Is.EqualTo(Crlf(expectedAfterRow[index].Lib)), $"row {index}");
@@ -493,12 +493,12 @@ public sealed class RenameSymbolSnippetRouteTests
         using var workspace = InMemoryWorkspace.Create(("Money.cs", Crlf(moneySource)));
         var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
 
-        var result = await tools.RenameSymbolTool(
+        var result = await TestCall.Run(() => tools.RenameSymbolTool(
             reason: "test message",
             newName: "Total",
             filePath: workspace.PathOf("Money.cs"),
             contextSnippet: "public sealed record Money(decimal Amount)",
-            symbolName: "Amount");
+            symbolName: "Amount"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(workspace.ReadText("Money.cs"), Is.EqualTo(Crlf(moneyRenamed)));
@@ -554,12 +554,12 @@ public sealed class RenameSymbolSnippetRouteTests
         using var workspace = InMemoryWorkspace.Create(("Ext.cs", Crlf(extSource)));
         var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
 
-        var result = await tools.RenameSymbolTool(
+        var result = await TestCall.Run(() => tools.RenameSymbolTool(
             reason: "test message",
             newName: "Double",
             filePath: workspace.PathOf("Ext.cs"),
             contextSnippet: "public static class Ext { public static string Twice(this string s) => s + s; public static string Use() => \"x\".Twice(); }",
-            symbolName: "Twice");
+            symbolName: "Twice"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(workspace.ReadText("Ext.cs"), Is.EqualTo(Crlf(extRenamed)));
@@ -584,12 +584,12 @@ public sealed class RenameSymbolSnippetRouteTests
             "Downstream", new[] { ("Use.cs", Crlf(useSource)) });
         var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
 
-        var result = await tools.RenameSymbolTool(
+        var result = await TestCall.Run(() => tools.RenameSymbolTool(
             reason: "test message",
             newName: "Display",
             filePath: workspace.PathOf("Downstream/Use.cs"),
             contextSnippet: "public static string Go() => Lib.Show(value: \"x\");",
-            symbolName: "Show");
+            symbolName: "Show"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(ViewOf(result).UpdatedHandle?.ProjectName, Is.EqualTo("Upstream"));

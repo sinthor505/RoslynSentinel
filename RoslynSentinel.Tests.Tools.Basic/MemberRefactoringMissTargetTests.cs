@@ -119,12 +119,12 @@ public sealed class MemberRefactoringMissTargetTests
     [Test]
     [Category("RefactoringSignatureTools")]
     public Task ChangeAccessibility_MisspeltTarget_OffersTheNearTargetAndWritesNothingAsync() =>
-        AssertMissAsync(w => SignatureTools(w).ChangeAccessibilityTool(reason: "test message", w.PathOf(FileName), "ComputeTotl", AccessibilityLevel.@private), "ComputeTotal", "targetName");
+        AssertMissAsync(w => TestCall.Run(() => SignatureTools(w).ChangeAccessibilityTool(reason: "test message", w.PathOf(FileName), "ComputeTotl", AccessibilityLevel.@private)), "ComputeTotal", "targetName");
 
     [Test]
     [Category("RefactoringSignatureTools")]
     public Task ChangeAccessibility_NoSimilarTarget_StatesTheNoCandidateFactAndWritesNothingAsync() =>
-        AssertMissAsync(w => SignatureTools(w).ChangeAccessibilityTool(reason: "test message", w.PathOf(FileName), AlienName, AccessibilityLevel.@private), null, "targetName");
+        AssertMissAsync(w => TestCall.Run(() => SignatureTools(w).ChangeAccessibilityTool(reason: "test message", w.PathOf(FileName), AlienName, AccessibilityLevel.@private)), null, "targetName");
 
     // ---- ModifyModifier add / remove: AddModifierAsync, RemoveModifierAsync (target lookup) ----
 
