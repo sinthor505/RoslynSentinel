@@ -427,6 +427,18 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         get; set;
     }
 
+    // Test-only fault injection: runs in OnDebounceTimerElapsed right after the pending-change snapshot is taken and before the snapshotted keys are removed.
+    internal Action? AfterPendingSnapshotForTest
+    {
+        get; set;
+    }
+
+    // Test-only fault injection: runs in the ApplyProposedChangesCoreAsync finally right after the write lease is disposed, inside the try whose finally releases _solutionLock.
+    internal Action? AfterWriteLeaseDisposeForTest
+    {
+        get; set;
+    }
+
     /// <summary>
     /// Clears the drift list, indicating the AI has acknowledged and synced with disk.
     /// </summary>
@@ -1511,6 +1523,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             await _solutionLock.WaitAsync();
             acquired = true;
             changes = _pendingChanges.Keys.ToList();
+            AfterPendingSnapshotForTest?.Invoke();
             // Remove only what was snapshotted: an event added meanwhile stays queued and has re-armed the timer.
             foreach (var changed in changes)
             {
@@ -2623,6 +2636,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 {
                     await writeLease.DisposeAsync();
                 }
+                AfterWriteLeaseDisposeForTest?.Invoke();
             }
             finally
             {
