@@ -1,6 +1,6 @@
 # Plan: Remove five role interfaces from PersistentWorkspaceManager and IWorkspaceManager (P2)
 
-**Status:** IN PROGRESS 2026-12-18. Steps 1-9 done (2acbcc4d, 2c552f3f, 50e76c54, 11242909, 8e7e7cdd, 17a92cc9, 314e4aad, 2d3178da, 96fa40bc). Five role interfaces leave PWM and `IWorkspaceManager`; callers move to `Breakers`, `RateLimiter` and `ObservedContent` accessors in 14 steps; 17 questions settled.
+**Status:** IN PROGRESS 2026-12-18. Steps 1-11 done (2acbcc4d, 2c552f3f, 50e76c54, 11242909, 8e7e7cdd, 17a92cc9, 314e4aad, 2d3178da, 96fa40bc, 04494279, 06a21b73). Five role interfaces leave PWM and `IWorkspaceManager`; callers move to `Breakers`, `RateLimiter` and `ObservedContent` accessors in 14 steps; 17 questions settled.
 
 **Part of:** [proposal_pwm_composition_facade.md](../proposals/proposal_pwm_composition_facade.md), phase P2 (cut to its small-to-medium moves; the scoped ledger and the symbol resolver are a follow-up plan).
 
@@ -326,6 +326,7 @@ Sizing (implementer-tiers.json: depth lane `implementer` cap tier 1 = 3 files / 
   `Search(mode: text, query: "\(IObservedContentLedger\)", includeTests: true)` has no hit.
 - Defaults: `RecordWholeFileObservedAsync` (extension on `IWorkspaceManager`, 2 callers) is unchanged; any other site is fixed the same way and listed in the report.
 - Effort: M
+- Done: 04494279 (`RetargetForwarderCallers` retargeted 65 real sites, 9 production and 56 test, in one apply with `File:*` fixups; the first dry run failed CS0103 because `File:*` swapped the fake receiver at `StaleReadGuardTests:710`, fixed with a `File:Line` key; the 4 cast sites were refused as `NonSimpleReceiver` and fixed with a `ReplaceSnippet` batch; the 3 `fake.RecordObserved` sites in the parity test lines 63-78 stay on the fake's own method (per-agent isolation test); `ObservedContentLedgerStoreTests` needed no change, it is typed as the ledger; `IWorkspaceManager_FakeAndPersistent_ComposeIObservedContentLedger` deleted as the plan says; `ExpectedInterfaceCount` 14 confirmed by running the snapshot test)
 
 ### Step 11 - Breaker cleanup and the no-role-interface test T2
 - Files: `RoslynSentinel.Common/CallGuards/ICircuitBreaker.cs`; `RoslynSentinel.Tests.Server/PersistentWorkspaceRegistrationTests.cs`; `RoslynSentinel.Tests/OperationBlobWriterTests.cs`.
@@ -339,6 +340,7 @@ Sizing (implementer-tiers.json: depth lane `implementer` cap tier 1 = 3 files / 
 - Done when: `Build` 0 errors with no new warning against `docs/known-build-warnings.*.txt`; `RunTest` `UnrecoverableBreakerTests`, `OrientationBreakerTests`, `OperationBlobWriterTests`, `PersistentWorkspaceRegistrationTests` pass.
 - Defaults: a class that needs an explicit implementation only because of the removed redeclaration is fixed in place, not with a new interface member.
 - Effort: S
+- Done: 06a21b73 (the `ICircuitBreaker.cs` batch had to include the `RecordingBreaker` deletion in the same `ReplaceSnippet` call, otherwise the compile gate rejected it with CS0539; `ExpectedInterfaceCount` stays 14, the snapshot test passes; T2 added; the full `Tests.Server` fast suite and `LayeringRatchetTests` pass)
 
 ### Step 12 - Reference docs
 - Files: `docs/current/references/reference_architecture_map.md` (lines 196-199 and 281-282: PWM no longer implements the roles; the field is `_observedLedger`; also the project-table row near line 26 if it names the roles); `docs/current/references/reference_common_family_map.md`
