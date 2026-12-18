@@ -1,6 +1,6 @@
 # Plan: move the ChangeSignature cluster to ChangeSignatureEngine and extract the phases of ChangeSignatureAsync
 
-**Status:** APPROVED 2026-12-17. Move the ChangeSignature cluster into `ChangeSignatureEngine` (one `MoveMember`) and extract the phases of `ChangeSignatureAsync`; 15 steps, Batched.
+**Status:** IN PROGRESS 2026-12-18. Steps 1-3 done (Step 1 baseline at b904ce47b, Step 2 86d1cb210, Step 3 694aa5903). Move the ChangeSignature cluster into `ChangeSignatureEngine` (one `MoveMember`) and extract the phases of `ChangeSignatureAsync`; 15 steps, Batched.
 
 **Part of:** [finding_class_split_candidates_from_code_metrics.md](../findings/finding_class_split_candidates_from_code_metrics.md), item 6 (SignatureEditEngine). This plan does the "ChangeSignature operation class" half of the split and decomposes the method; the constructor-parameter and params editors stay a later plan.
 
@@ -160,7 +160,7 @@ Safety net (run by the dispatcher at the end of every code step, one `RunTest` a
 `RunTest(scope: project, scopeName: "RoslynSentinel.Tests.Engines.Basic", filter: "FullyQualifiedName~ChangeSignature|FullyQualifiedName~BasicRefactoringEngineFormatCharacterization|FullyQualifiedName~RefactoringEngineTests|FullyQualifiedName~RegressionTests")`
 (the vstest `|` is OR; if the tool rejects it run the four filters separately; about 200 tests plus the three extra classes, which this plan edits); `RoslynSentinel.Tests.Engines.Advanced`
 with `FullyQualifiedName~ChangeSignature` (BugFixTests, 11); `RoslynSentinel.Tests.Tools.Basic` with `FullyQualifiedName~ChangeSignature` (about 50);
-`RoslynSentinel.Tests.Services.Basic` with `FullyQualifiedName~EditEffectSliceFour`. After Step 5 also `RoslynSentinel.Tests.Ratchets` with
+`RoslynSentinel.Tests.Services.Basic` with `FullyQualifiedName~EditEffectMoveSignatureEmitterTests|FullyQualifiedName~EditEffectDeleteFileEmitterTests|FullyQualifiedName~EditEffectSeedAtLoadTests` (the classes of `EditEffectSliceFourTests.cs`; there is no class named `EditEffectSliceFour`; corrected at Step 1, 16 tests). After Step 5 also `RoslynSentinel.Tests.Ratchets` with
 `FullyQualifiedName~LayeringRatchetTests`. Baseline pin: Step 1 records the HEAD hash and the red list (the 2026-12-17 nightly had 9 red cref-retarget tests, another tool);
 a test red at Step 1 is not this plan's failure.
 
@@ -202,6 +202,10 @@ Steps 9-14 edit one file and are serial, so no skeleton step is needed (Q12). Ea
 - Done when: the tracker holds the hash and the red list. A red ChangeSignature test stops the run (a finding, not this plan's bug).
 - Defaults: a test red at baseline is excluded from "unchanged" comparisons by name; an unexplained red ChangeSignature test is a RESCOPE.
 - Effort: S. Lane: dispatcher.
+- Done: baseline at HEAD `b904ce47b` (2026-12-18), `Build` 0 errors, 75 warnings; no red tests. Safety net counts: `Tests.Engines.Basic` 303 passed (the four-filter OR form works); `Tests.Engines.Advanced` 11 passed; `Tests.Tools.Basic` 54 passed;
+  `Tests.Services.Basic` 16 passed. Plan/code mismatch fixed: there is no class `EditEffectSliceFour`; `EditEffectSliceFourTests.cs` holds the classes `EditEffectMoveSignatureEmitterTests`, `EditEffectDeleteFileEmitterTests`
+  and `EditEffectSeedAtLoadTests`, so the safety net filter for that project is `FullyQualifiedName~EditEffectMoveSignatureEmitterTests|FullyQualifiedName~EditEffectDeleteFileEmitterTests|FullyQualifiedName~EditEffectSeedAtLoadTests` (16 tests; the plan's filter matched 0).
+  `Tests.Ratchets` `LayeringRatchetTests` is added after Step 5 and has no baseline here.
 
 ### Step 2 - Skeleton class and DI registration
 - Files: `RoslynSentinel.Engines.Basic/SignatureEdit/ChangeSignatureEngine.cs` (new), `RoslynSentinel.Engines.Basic/EngineServiceCollectionExtensionsBasic.cs`.
@@ -213,6 +217,7 @@ Steps 9-14 edit one file and are serial, so no skeleton step is needed (Q12). Ea
 - Done when: `Build` 0 errors; `Search(mode: symbol, query: ChangeSignatureEngine)` finds the class and the registration.
 - Defaults: no `SentinelConfiguration` parameter (the old `_config` is never read); one summary line of XML doc at most.
 - Effort: S. Lane: implementer.
+- Done: 86d1cb210 (Build 0 errors, 75 warnings = baseline).
 
 ### Step 3 - Production receiver in CoreRefactoringService
 - Files: `RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs`, `RoslynSentinel.Tools.Basic/CoreRefactoringTools.cs`.
@@ -224,6 +229,7 @@ Steps 9-14 edit one file and are serial, so no skeleton step is needed (Q12). Ea
 - Done when: `Build` 0 errors; safety net green (dispatcher). `TestTools.cs:160-161,187-189` build both by `ActivatorUtilities` and need no edit.
 - Defaults: the new parameter is last and optional, so no existing call breaks.
 - Effort: S. Lane: implementer.
+- Done: 694aa5903 (Build 0 errors, 75 warnings = baseline; safety net green: 303 + 11 + 54 + 16, same as Step 1).
 
 ### Step 4 - Test fixtures hold a ChangeSignatureEngine
 - Files: the 18 test classes (all `RoslynSentinel.Tests.Engines.Basic/`, except `BugFixTests` in `RoslynSentinel.Tests.Engines.Advanced/`):
