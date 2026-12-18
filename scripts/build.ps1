@@ -111,21 +111,20 @@ $targetProject = Join-Path $repoRoot $flavorToProject[$Flavor]
 # applies broadly, hence the unconditional stop-everything approach below.)
 # Simplest correct fix: stop every RoslynSentinel* process up front, unconditionally, before any
 # build/test. Restarting anything stopped here is the caller's job once the script finishes.
-$allRunning = Get-Process | Where-Object { $_.ProcessName -like '*RoslynSentinel*' }
-$allRunning = $null # forcing all running processes to stop is no longer required
-if ($allRunning) {
-    Write-Host "Stopping all running RoslynSentinel processes before build/test (any of them can transitively lock this build):" -ForegroundColor Yellow
-    foreach ($proc in $allRunning) {
+$repoRunning = Get-Process | Where-Object { $_.ProcessName -Like '*RoslynSentinel*' -and $_.Path -NotLike '*RoslynSentinelInstances*' } | Select-Object Name, Path
+if ($repoRunning) {
+    Write-Host "Stopping all RoslynSentinel processes running in the repo root before build/test (any of them can transitively lock this build):" -ForegroundColor Yellow
+    foreach ($proc in $repoRunning) {
         Write-Host "  Stopping $($proc.ProcessName) (PID $($proc.Id))" -ForegroundColor Yellow
     }
     if (-not $Force) {
-        $answer = Read-Host "Stop all $(@($allRunning).Count) process(es) and continue? [y/N]"
+        $answer = Read-Host "Stop all $(@($repoRunning).Count) process(es) and continue? [y/N]"
         if ($answer -notin @('y', 'Y')) {
             Write-Host "Aborted. Re-run with -Force to skip this prompt, or stop the processes yourself." -ForegroundColor Yellow
             exit 1
         }
     }
-    $allRunning | Stop-Process -Force
+    $repoRunning | Stop-Process -Force
     Start-Sleep -Seconds 2
 }
 #endregion
