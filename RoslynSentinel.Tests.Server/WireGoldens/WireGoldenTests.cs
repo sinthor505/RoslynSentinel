@@ -400,7 +400,7 @@ public sealed class WireGoldenTests
             goldens.AddRange(CollectGoldens(both));
         }
 
-        await using (var mutation = await WireGoldenRig.StartAsync("Mutation", SmallFiles, fake => fake.RecordBatchOutcome(0, 21, 0, 0), wireShape: wireShape))
+        await using (var mutation = await WireGoldenRig.StartAsync("Mutation", SmallFiles, fake => fake.Breakers.Manual.RecordBatchOutcome(0, 21, 0, 0), wireShape: wireShape))
         {
             await ReadCalculatorHeadAsync(mutation, "ReadFile");
             goldens.AddRange(CollectGoldens(mutation));

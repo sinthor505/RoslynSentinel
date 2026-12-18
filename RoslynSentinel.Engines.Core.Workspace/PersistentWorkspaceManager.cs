@@ -44,7 +44,7 @@ namespace RoslynSentinel.Engines.Core.Workspace;
 /// <c>RoslynSentinel.Tests.TestSolutionFixture</c>, which stands up a disposable on-disk copy of
 /// the Samples/ContosoOrders scenario and loads it through this class.
 /// </summary>
-public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IManualCircuitBreaker, IWorkspaceHealthReporter, IWorkspaceMutator, ISymbolResolver, IScopedOperationLedger, IWorkspaceReader, IWorkspaceReloadFailureProvider, IEditAttributionLedgerProvider, IEditEffectIndexProvider, IObservedContentLedger, IEdgeGateLeaseSource, IBackgroundReloadSource
+public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceHealthReporter, IWorkspaceMutator, ISymbolResolver, IScopedOperationLedger, IWorkspaceReader, IWorkspaceReloadFailureProvider, IEditAttributionLedgerProvider, IEditEffectIndexProvider, IObservedContentLedger, IEdgeGateLeaseSource, IBackgroundReloadSource
 {
     private readonly ILogger<IWorkspaceManager> _logger;
     private readonly ActiveToolSurface? _activeToolSurface;
@@ -3353,54 +3353,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         _solutionLock.Dispose();
         GC.SuppressFinalize(this);
     }
-
-    // ── Circuit breaker public API ────────────────────────────────────────────
-
-    /// <summary>
-    /// Records the outcome of a batch operation and advances the circuit breaker state.
-    /// Call once per batch-first mutation tool after work completes.
-    /// Rollbacks are weighted 2× against plain failures (skips are benign and do not advance the streak).
-    /// </summary>
-    public void RecordBatchOutcome(int succeeded, int failed, int rolledBack, int skipped) =>
-        _mutationBreaker.RecordBatchOutcome(succeeded, failed, rolledBack, skipped);
-
-    /// <summary>
-    /// Returns a halt BatchResultSummary if the breaker is open (call at the top of every mutating tool).
-    /// Returns null when tools may proceed.
-    /// </summary>
-    public BatchResultSummary? CheckBreaker() => _mutationBreaker.CheckBreaker();
-
-    /// <summary>
-    /// Clears all circuit breaker state and re-enables mutating tools.
-    /// Manual only -> never auto-reset by design.
-    /// </summary>
-    void IManualCircuitBreaker.Reset() => _mutationBreaker.Reset();
-
-    // This class implements three distinct breakers (IManualCircuitBreaker,
-    // IAutomaticCircuitBreaker, IUnrecoverableBreaker) that each redeclare ICircuitBreaker's
-    // members with their own meaning -> there is no single correct answer for "IsTripped()" on the
-    // bare ICircuitBreaker view, so it isn't meant to be called through that type. Cast to the
-    // specific breaker interface instead.
-    private static NotSupportedException AmbiguousBreakerView() =>
-        new($"Ambiguous: cast to {nameof(IManualCircuitBreaker)}, {nameof(IAutomaticCircuitBreaker)} or {nameof(IUnrecoverableBreaker)} instead of calling through the base {nameof(ICircuitBreaker)}.");
-
-    bool ICircuitBreaker.IsTripped() => throw AmbiguousBreakerView();
-    string? ICircuitBreaker.StateMessage() => throw AmbiguousBreakerView();
-
-    /// <summary>True when the mutating-tools breaker is currently open.</summary>
-    bool IManualCircuitBreaker.IsTripped() => _mutationBreaker.IsTripped();
-
-    /// <summary>Same directive text as CheckBreaker()/GetBreakerStatus(); null when not tripped.</summary>
-    string? IManualCircuitBreaker.StateMessage() => _mutationBreaker.StateMessage();
-
-    /// <summary>Returns the current severity tier for inclusion in BatchResultSummary.</summary>
-    public string GetBreakerSeverity() => _mutationBreaker.GetBreakerSeverity();
-
-    /// <summary>Returns the human-readable directive for inclusion in BatchResultSummary.</summary>
-    public string GetBreakerDirective() => _mutationBreaker.GetBreakerDirective();
-
-    /// <summary>Returns a full snapshot of circuit breaker state for the get_breaker_status tool.</summary>
-    public BreakerStatusReport GetBreakerStatus() => _mutationBreaker.GetBreakerStatus();
 
     public FilePathWrapper ResolveFromWire(string? filepath)
     {

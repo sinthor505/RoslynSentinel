@@ -107,7 +107,7 @@ public class OrientationBreakerTests
     public void ManualBreaker_RenameFromResetBreakerToReset_BehavesIdenticallyToBefore()
     {
         using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        IManualCircuitBreaker manualBreaker = workspaceManager;
+        IManualCircuitBreaker manualBreaker = workspaceManager.Breakers.Manual;
 
         // Streak-trip threshold is 8 consecutive all-failure batches (BreakerStreakThreshold).
         for (int i = 0; i < 8; i++)
@@ -129,7 +129,7 @@ public class OrientationBreakerTests
     public void TwoBreakers_AreIndependent_TrippingOneDoesNotAffectTheOther()
     {
         using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        IManualCircuitBreaker manualBreaker = workspaceManager;
+        IManualCircuitBreaker manualBreaker = workspaceManager.Breakers.Manual;
         var automaticBreaker = workspaceManager.Breakers.Orientation;
 
         // Trip only the automatic (orientation) breaker.

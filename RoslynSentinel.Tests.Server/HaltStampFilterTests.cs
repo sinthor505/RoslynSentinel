@@ -165,10 +165,10 @@ public class HaltStampFilterTests
     {
         for (var i = 0; i < 8; i++)
         {
-            manager.RecordBatchOutcome(0, 1, 0, 0);
+            manager.Breakers.Manual.RecordBatchOutcome(0, 1, 0, 0);
         }
 
-        Assert.That(((IManualCircuitBreaker)manager).IsTripped(), Is.True, "Eight zero-success batches should have tripped the mutation breaker.");
+        Assert.That(manager.Breakers.Manual.IsTripped(), Is.True, "Eight zero-success batches should have tripped the mutation breaker.");
     }
 
     [Test]

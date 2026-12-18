@@ -166,7 +166,7 @@ public class UnrecoverableBreakerTests
         // reached this breaker the agent would have a reset button for a server defect.
         breaker.Trip("SyncInterface_sync", "bbb22222", "blob write failed");
 
-        ((IManualCircuitBreaker)manager).Reset();
+        manager.Breakers.Manual.Reset();
 
         Assert.That(breaker.IsTripped(), Is.True,
             "the unrecoverable halt must survive a mutation-breaker reset - it is not part of " +
@@ -201,7 +201,7 @@ public class UnrecoverableBreakerTests
         // fault through it would make the tool report a state its own description doesn't cover.
         breaker.Trip("Inline_field", "ddd44444", "blob write failed");
 
-        var status = manager.GetBreakerStatus();
+        var status = manager.Breakers.Manual.GetBreakerStatus();
 
         Assert.That(status.Open, Is.False,
             "the batch-failure breaker is a separate breaker and must not appear tripped");

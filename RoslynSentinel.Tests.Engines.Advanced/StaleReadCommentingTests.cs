@@ -161,7 +161,7 @@ public class StaleReadCommentingTests
         var path = PathOf("OrderService.cs");
         for (var i = 0; i < 8; i++)
         {
-            _workspaceManager.RecordBatchOutcome(0, 1, 0, 0);
+            _workspaceManager.Breakers.Manual.RecordBatchOutcome(0, 1, 0, 0);
         }
 
         var result = await _commentingTools.BulkCommentTool(

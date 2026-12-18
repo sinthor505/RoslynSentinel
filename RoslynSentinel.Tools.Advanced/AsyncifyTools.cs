@@ -114,7 +114,7 @@ public class AsyncifyTools
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default)
     {
-        _workspaceManager.ThrowIfOpen();
+        _workspaceManager.Breakers.Manual.ThrowIfOpen();
         return await ToolCall.RunAsync("FlagAsyncMigrationCandidates", _logger, () => _asyncifyService.FlagAsyncMigrationCandidates(scope, flagTargets, projectName, pattern, minScore, dryRun, forceRescan, requestParams, cancellationToken));
     }
 
@@ -157,7 +157,7 @@ public class AsyncifyTools
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default)
     {
-        _workspaceManager.ThrowIfOpen();
+        _workspaceManager.Breakers.Manual.ThrowIfOpen();
         return await ToolCall.RunAsync("BridgeAsyncMethods", _logger, () => _asyncifyService.BridgeAsyncMethodsTool(reason, targets, dryRun, maxItems, propagateCancellationTokens, requestParams, cancellationToken));
     }
 
@@ -179,7 +179,7 @@ public class AsyncifyTools
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default)
     {
-        _workspaceManager.ThrowIfOpen();
+        _workspaceManager.Breakers.Manual.ThrowIfOpen();
         return await ToolCall.RunAsync("UpliftCallers", _logger, () => _asyncifyService.UpliftCallersTool(reason, targets, dryRun, maxCallersPerMethod, propagateCancellationTokens, requestParams, cancellationToken));
     }
 
@@ -199,7 +199,7 @@ public class AsyncifyTools
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default)
     {
-        _workspaceManager.ThrowIfOpen();
+        _workspaceManager.Breakers.Manual.ThrowIfOpen();
         return await ToolCall.RunAsync("PropagateCancellationToken", _logger, () => _asyncifyService.PropagateCancellationTokenTool(reason, targets, dryRun, maxItems, requestParams, cancellationToken));
     }
 
@@ -220,7 +220,7 @@ public class AsyncifyTools
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default)
     {
-        _workspaceManager.ThrowIfOpen();
+        _workspaceManager.Breakers.Manual.ThrowIfOpen();
         return await ToolCall.RunAsync("AddCancellationToken", _logger, () => _asyncifyService.AddCancellationTokenTool(reason, targets, dryRun, maxItems, requestParams, cancellationToken));
     }
 
@@ -238,7 +238,7 @@ public class AsyncifyTools
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default)
     {
-        _workspaceManager.ThrowIfOpen();
+        _workspaceManager.Breakers.Manual.ThrowIfOpen();
         return await ToolCall.RunAsync("ExtractEventHandlers", _logger, () => _asyncifyService.ExtractEventHandlersTool(reason, targets, dryRun, requestParams, cancellationToken));
     }
 
@@ -260,7 +260,7 @@ public class AsyncifyTools
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default)
     {
-        _workspaceManager.ThrowIfOpen();
+        _workspaceManager.Breakers.Manual.ThrowIfOpen();
         return await ToolCall.RunAsync("EventHandlersToAsync", _logger, () => _asyncifyService.EventHandlersToAsyncTool(reason, projectName, dryRun, maxItems, propagateCancellationTokens, requestParams, cancellationToken));
     }
 
@@ -301,7 +301,7 @@ public class AsyncifyTools
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default)
     {
-        _workspaceManager.ThrowIfOpen();
+        _workspaceManager.Breakers.Manual.ThrowIfOpen();
         return await ToolCall.RunAsync("Asyncify", _logger, () => _asyncifyService.AsyncifyTool(reason, projectName, methodTargets, exclusions, dryRun, propagateCancellationTokens, maxMethods, maxCallersPerMethod, minScore, scoreThreshold, maxRuntimeSeconds, maxIterations, requestParams, cancellationToken));
     }
 
@@ -342,7 +342,7 @@ public class AsyncifyTools
         CancellationToken cancellationToken = default)
     {
         // Outside RunAsync: an open breaker must reach the caller as an exception, not as an envelope.
-        _workspaceManager.ThrowIfOpen();
+        _workspaceManager.Breakers.Manual.ThrowIfOpen();
         return await ToolCall.RunAsync("AsyncifyLoop", _logger, () => _asyncifyService.AsyncifyLoopTool(reason, projectName, methodTargets, exclusions, dryRun, propagateCancellationTokens, maxMethods, maxCallersPerMethod, minScore, scoreThreshold, maxRuntimeSeconds, maxIterations, maxLoops, cancellationToken));
     }
 

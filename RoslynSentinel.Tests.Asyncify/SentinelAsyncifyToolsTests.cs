@@ -328,7 +328,7 @@ public class Svc
         SetSource("public class C { public void M() {} }", "C.cs");
         for (var i = 0; i < 8; i++)
         {
-            _workspaceManager.RecordBatchOutcome(0, 1, 0, 0);
+            _workspaceManager.Breakers.Manual.RecordBatchOutcome(0, 1, 0, 0);
         }
 
         var calls = new (string Name, Func<Task> Call)[]

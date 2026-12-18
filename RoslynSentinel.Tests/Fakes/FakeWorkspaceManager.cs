@@ -30,7 +30,7 @@ namespace RoslynSentinel.Tests.Fakes;
 // undo throw NotImplementedException - extend as a test actually needs a member. If a test needs a real on-disk
 // solution (actual file I/O, MSBuild load, watcher behavior), use RoslynSentinel.Tests.TestSolutionFixture (backed by
 // PersistentWorkspaceManager) instead of this class.
-public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IManualCircuitBreaker, IWorkspaceHealthReporter, IWorkspaceMutator, IRateLimiter, ISymbolResolver, IScopedOperationLedger, IWorkspaceReader, IObservedContentLedger, IWorkspaceReloadFailureProvider
+public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceHealthReporter, IWorkspaceMutator, IRateLimiter, ISymbolResolver, IScopedOperationLedger, IWorkspaceReader, IObservedContentLedger, IWorkspaceReloadFailureProvider
 
 {
     private readonly ScopedOperationLedgerEngine _ledger = new();
@@ -391,7 +391,6 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
         Interlocked.Increment(ref _workspaceVersion);
         return new ApplyChangesResult(IsError: false, SucceededFiles: succeeded, FailedFiles: [], Summary: ApplyChangesResult.BuildSummary(succeeded.Count, deletePaths?.Count ?? 0, 0, 0, [], []), WorkspaceInSync: true, PreImages: preImages) with { OtherData = ApplyOtherData };
     }
-    public BatchResultSummary? CheckBreaker() => _mutationBreaker.CheckBreaker();
     // Under limit unless a test sets EnforceRateLimits; then the real ToolCallRateLimiter decides.
     public bool EnforceRateLimits { get; set; }
 
@@ -414,9 +413,6 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     public void Dispose()
     {
     }
-    public string GetBreakerDirective() => _mutationBreaker.GetBreakerDirective();
-    public string GetBreakerSeverity() => _mutationBreaker.GetBreakerSeverity();
-    public BreakerStatusReport GetBreakerStatus() => _mutationBreaker.GetBreakerStatus();
     // The fake has no disk scan, so the content-checked list is the same as the settable ExternalFileChanges list.
     public Task<List<string>> GetContentExternalFileChangesAsync(CancellationToken cancellationToken = default) => Task.FromResult(GetExternalFileChanges());
     public IEnumerable<string> GetDiagnostics() => throw new NotImplementedException();
@@ -463,13 +459,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
 
         throw new NotImplementedException("FakeWorkspaceManager has no disk load; use SetTestSolution or InMemoryWorkspace.");
     }
-    public void RecordBatchOutcome(int succeeded, int failed, int rolledBack, int skipped) => _mutationBreaker.RecordBatchOutcome(succeeded, failed, rolledBack, skipped);
     public Task RemoveDocumentByPathAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-    bool ICircuitBreaker.IsTripped() => throw new NotImplementedException();
-    string? ICircuitBreaker.StateMessage() => throw new NotImplementedException();
-    void IManualCircuitBreaker.Reset() => _mutationBreaker.Reset();
-    bool IManualCircuitBreaker.IsTripped() => _mutationBreaker.IsTripped();
-    string? IManualCircuitBreaker.StateMessage() => _mutationBreaker.StateMessage();
     public Task<ISymbol?> ResolveByDocCommentIdAsync(string symbolId, string projectName, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     public Task<SymbolResolution> ResolveFromWireAsync(string projectName, string docCommentId, CancellationToken cancellationToken, Func<string, string?>? retryCall = null) =>
         // Same shared not-found path as PersistentWorkspaceManager (SymbolWireResolver), so a fake-backed tool test sees the production text.

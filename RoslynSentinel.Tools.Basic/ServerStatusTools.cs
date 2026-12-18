@@ -115,8 +115,7 @@ public class ServerStatusTools
         var surfaceSnapshot = _surface?.Current;
         var useSnapshot = surfaceSnapshot is { Version: > 0 };
 
-        // Implicit upcasts: these compile only while IWorkspaceManager carries the breaker roles, so moving a role off it fails at compile time instead of throwing at runtime.
-        IManualCircuitBreaker manual = _workspaceManager;
+        // The accessor returns the breaker object, so a role that moves off the manager fails at compile time instead of throwing at runtime.
         IAutomaticCircuitBreaker automatic = _workspaceManager.Breakers.Orientation;
         IUnrecoverableBreaker unrecoverable = _workspaceManager.Breakers.Unrecoverable;
 
@@ -186,8 +185,8 @@ public class ServerStatusTools
             Breakers: new McpServerStatusBreakers(
 
                 new McpServerStatusBreakerState(
-                    Tripped: manual.IsTripped(),
-                    Message: manual.StateMessage()
+                    Tripped: _workspaceManager.Breakers.Manual.IsTripped(),
+                    Message: _workspaceManager.Breakers.Manual.StateMessage()
                 ),
                 new McpServerStatusBreakerState(
                     Tripped: automatic.IsTripped(),

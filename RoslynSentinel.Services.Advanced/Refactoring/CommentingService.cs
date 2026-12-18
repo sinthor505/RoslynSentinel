@@ -64,7 +64,7 @@ public class CommentingService
             throw new InvalidArgumentException("filePath is required when scope=file.");
         }
 
-        _workspaceManager.ThrowIfOpen();
+        _workspaceManager.Breakers.Manual.ThrowIfOpen();
         var result = await RunAsync(scope, projectName, resolvedFilePath, dryRun, maxMembers, maxRuntimeSeconds, cancellationToken);
         return writeTarget.WithFinding(result);
     }
@@ -138,7 +138,7 @@ public class CommentingService
                     CommentedThisCall = 0,
                     RemainingStale = seededCount,
                     Severity = "halt",
-                    BreakerOpen = _workspaceManager.GetBreakerStatus().Open,
+                    BreakerOpen = _workspaceManager.Breakers.Manual.GetBreakerStatus().Open,
                     DryRun = false,
                     FailureCode = seedApply.RefusalCode ?? FailureCode.ValidationFailed,
                 };
@@ -321,11 +321,11 @@ public class CommentingService
             }
         }
 
-        _workspaceManager.RecordBatchOutcome(succeeded, failed, rolledBack: 0, skipped: skipped.Count - failed);
+        _workspaceManager.Breakers.Manual.RecordBatchOutcome(succeeded, failed, rolledBack: 0, skipped: skipped.Count - failed);
 
         var blobName = await OperationBlobWriter.WriteBatchBlobOrTripAsync(_workspaceManager.Breakers.Unrecoverable, "bulk_comment", changeId, items, _workspaceManager.GetSolutionRoot(), _logger, cancellationToken);
 
-        var status = _workspaceManager.GetBreakerStatus();
+        var status = _workspaceManager.Breakers.Manual.GetBreakerStatus();
 
         var finalResult = new CommentingResult
         {

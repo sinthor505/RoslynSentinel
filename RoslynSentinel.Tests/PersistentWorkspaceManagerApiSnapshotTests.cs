@@ -10,7 +10,7 @@ namespace RoslynSentinel.Tests;
 [Category("PersistentWorkspaceManagerApiSnapshot")]
 public class PersistentWorkspaceManagerApiSnapshotTests
 {
-    private const int ExpectedInterfaceCount = 17;
+    private const int ExpectedInterfaceCount = 15;
 
     private const BindingFlags DeclaredPublic =
         BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
@@ -23,16 +23,12 @@ public class PersistentWorkspaceManagerApiSnapshotTests
     [
         new("Constructor", ".ctor", "System.Void", "Microsoft.Extensions.Logging.ILogger<RoslynSentinel.Common.WorkspaceManagement.IWorkspaceManager>, RoslynSentinel.Common.OperationLedger.IScopedOperationLedger, RoslynSentinel.Common.ActiveToolSurface, RoslynSentinel.Common.RepoQuery.IRepoProbe, RoslynSentinel.Common.Configuration.SentinelConfiguration, RoslynSentinel.Common.WorkspaceManagement.IWorkspaceWarmup"),
         new("Method", "ApplyProposedChangesAsync", "System.Threading.Tasks.Task<RoslynSentinel.Common.EditApplication.ApplyChangesResult>", "System.Collections.Generic.Dictionary<RoslynSentinel.Common.Paths.FilePathWrapper, System.String>, System.Int32, System.Boolean, System.Boolean, System.IProgress<RoslynSentinel.Common.Data.EngineProgress>, System.Threading.CancellationToken, System.Collections.Generic.IReadOnlyCollection<RoslynSentinel.Common.Paths.FilePathWrapper>, System.Boolean, System.String, RoslynSentinel.Common.WorkspaceManagement.StaleReadPolicy, System.Boolean"),
-        new("Method", "CheckBreaker", "RoslynSentinel.Common.Migration.BatchResultSummary", ""),
         new("Method", "ClearExternalFileChanges", "System.Void", ""),
         new("Method", "ClearExternalFileChanges", "System.Void", "System.Collections.Generic.IReadOnlyCollection<System.String>"),
         new("Method", "ClearSessionHalt", "System.Void", ""),
         new("Method", "Dispose", "System.Void", ""),
         new("Method", "FlushPendingFoldsAsync", "System.Threading.Tasks.Task", "System.Threading.CancellationToken"),
         new("Method", "ForceRelease", "System.Int32", ""),
-        new("Method", "GetBreakerDirective", "System.String", ""),
-        new("Method", "GetBreakerSeverity", "System.String", ""),
-        new("Method", "GetBreakerStatus", "RoslynSentinel.Common.CallGuards.BreakerStatusReport", ""),
         new("Method", "GetContentExternalFileChangesAsync", "System.Threading.Tasks.Task<System.Collections.Generic.List<System.String>>", "System.Threading.CancellationToken"),
         new("Method", "GetCurrentSolutionAsync", "System.Threading.Tasks.Task<Microsoft.CodeAnalysis.Solution>", "System.Threading.CancellationToken"),
         new("Method", "GetDiagnostics", "System.Collections.Generic.IEnumerable<System.String>", ""),
@@ -54,7 +50,6 @@ public class PersistentWorkspaceManagerApiSnapshotTests
         new("Method", "LoadSolutionAsync", "System.Threading.Tasks.Task", "System.String, System.String, System.TimeSpan, RoslynSentinel.Common.WorkspaceManagement.WorkspaceReloadTriggerKind, System.Threading.CancellationToken"),
         new("Method", "LoadSolutionAsync", "System.Threading.Tasks.Task", "System.String, System.String, System.TimeSpan, System.Threading.CancellationToken"),
         new("Method", "LoadSolutionAsync", "System.Threading.Tasks.Task", "System.String, System.Threading.CancellationToken"),
-        new("Method", "RecordBatchOutcome", "System.Void", "System.Int32, System.Int32, System.Int32, System.Int32"),
         new("Method", "RecordFix", "System.Void", "System.Collections.Generic.IReadOnlyList<System.String>, System.String"),
         new("Method", "RecordObserved", "System.Void", "RoslynSentinel.Common.Paths.FilePathWrapper, System.String"),
         new("Method", "RecordUndo", "System.Void", "System.String"),
@@ -97,20 +92,10 @@ new("Property", "EditEffects", "RoslynSentinel.Common.OperationLedger.EditEffect
     private static readonly MapEntry[] ExpectedInterfaceMaps =
     [
         new("RoslynSentinel.Common.WorkspaceManagement.IBackgroundReloadSource", "get_BackgroundReloadInProgress", "", "get_BackgroundReloadInProgress"),
-        new("RoslynSentinel.Common.CallGuards.ICircuitBreaker", "IsTripped", "", "RoslynSentinel.Common.CallGuards.ICircuitBreaker.IsTripped"),
-        new("RoslynSentinel.Common.CallGuards.ICircuitBreaker", "StateMessage", "", "RoslynSentinel.Common.CallGuards.ICircuitBreaker.StateMessage"),
         new("RoslynSentinel.Common.WorkspaceManagement.IEdgeGateLeaseSource", "get_Lease", "", "get_Lease"),
 new("RoslynSentinel.Common.OperationLedger.IEditAttributionLedgerProvider", "get_EditAttributions", "", "get_EditAttributions"),
 new("RoslynSentinel.Common.OperationLedger.IEditEffectIndexProvider", "get_EditEffects", "", "get_EditEffects"),
         new("RoslynSentinel.Common.LineEndings.IEolResolver", "ResolveEol", "System.String, System.String", "ResolveEol"),
-        new("RoslynSentinel.Common.CallGuards.IManualCircuitBreaker", "CheckBreaker", "", "CheckBreaker"),
-        new("RoslynSentinel.Common.CallGuards.IManualCircuitBreaker", "GetBreakerDirective", "", "GetBreakerDirective"),
-        new("RoslynSentinel.Common.CallGuards.IManualCircuitBreaker", "GetBreakerSeverity", "", "GetBreakerSeverity"),
-        new("RoslynSentinel.Common.CallGuards.IManualCircuitBreaker", "GetBreakerStatus", "", "GetBreakerStatus"),
-        new("RoslynSentinel.Common.CallGuards.IManualCircuitBreaker", "IsTripped", "", "RoslynSentinel.Common.CallGuards.IManualCircuitBreaker.IsTripped"),
-        new("RoslynSentinel.Common.CallGuards.IManualCircuitBreaker", "RecordBatchOutcome", "System.Int32, System.Int32, System.Int32, System.Int32", "RecordBatchOutcome"),
-        new("RoslynSentinel.Common.CallGuards.IManualCircuitBreaker", "Reset", "", "RoslynSentinel.Common.CallGuards.IManualCircuitBreaker.Reset"),
-        new("RoslynSentinel.Common.CallGuards.IManualCircuitBreaker", "StateMessage", "", "RoslynSentinel.Common.CallGuards.IManualCircuitBreaker.StateMessage"),
         new("RoslynSentinel.Common.OperationLedger.IObservedContentLedger", "RecordObserved", "RoslynSentinel.Common.Paths.FilePathWrapper, System.String", "RecordObserved"),
 new("RoslynSentinel.Common.OperationLedger.IScopedOperationLedger", "ForceRelease", "", "ForceRelease"),
 new("RoslynSentinel.Common.OperationLedger.IScopedOperationLedger", "GetOpenEntries", "", "GetOpenEntries"),

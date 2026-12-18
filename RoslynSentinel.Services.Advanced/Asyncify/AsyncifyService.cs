@@ -266,7 +266,7 @@ public class AsyncifyService
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default)
     {
-        _workspaceManager.ThrowIfOpen();
+        _workspaceManager.Breakers.Manual.ThrowIfOpen();
         ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
         IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
@@ -363,7 +363,7 @@ public class AsyncifyService
                             : $"removed [{r.RemovedPattern}]",
         }).ToList();
 
-        _workspaceManager.RecordBatchOutcome(
+        _workspaceManager.Breakers.Manual.RecordBatchOutcome(
             succeeded: dryRun ? 0 : engineResult.TotalRemoved,
             failed: 0, rolledBack: 0, skipped: dryRun ? engineResult.TotalRemoved : 0);
 
@@ -409,7 +409,7 @@ public class AsyncifyService
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default)
     {
-        _workspaceManager.ThrowIfOpen();
+        _workspaceManager.Breakers.Manual.ThrowIfOpen();
         ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
         IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
@@ -454,7 +454,7 @@ public class AsyncifyService
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default)
     {
-        _workspaceManager.ThrowIfOpen();
+        _workspaceManager.Breakers.Manual.ThrowIfOpen();
         ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
         IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
@@ -504,7 +504,7 @@ public class AsyncifyService
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default)
     {
-        _workspaceManager.ThrowIfOpen();
+        _workspaceManager.Breakers.Manual.ThrowIfOpen();
         ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
         IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
@@ -540,7 +540,7 @@ public class AsyncifyService
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default)
     {
-        _workspaceManager.ThrowIfOpen();
+        _workspaceManager.Breakers.Manual.ThrowIfOpen();
         ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
         IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
@@ -574,7 +574,7 @@ public class AsyncifyService
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default)
     {
-        _workspaceManager.ThrowIfOpen();
+        _workspaceManager.Breakers.Manual.ThrowIfOpen();
         ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
         IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
@@ -607,7 +607,7 @@ public class AsyncifyService
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default)
     {
-        _workspaceManager.ThrowIfOpen();
+        _workspaceManager.Breakers.Manual.ThrowIfOpen();
         ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
         IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
@@ -645,7 +645,7 @@ public class AsyncifyService
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default)
     {
-        _workspaceManager.ThrowIfOpen();
+        _workspaceManager.Breakers.Manual.ThrowIfOpen();
         ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
         IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
@@ -696,7 +696,7 @@ public class AsyncifyService
         int maxLoops = 5,
         CancellationToken cancellationToken = default)
     {
-        _workspaceManager.ThrowIfOpen();
+        _workspaceManager.Breakers.Manual.ThrowIfOpen();
         Microsoft.CodeAnalysis.Solution solution;
         try
         {
@@ -855,7 +855,7 @@ public class AsyncifyService
         IProgress<EngineProgress>? progress,
         CancellationToken cancellationToken = default)
     {
-        var halt = _workspaceManager.CheckBreaker();
+        var halt = _workspaceManager.Breakers.Manual.CheckBreaker();
         if (halt != null)
         {
             return halt;
@@ -888,7 +888,7 @@ public class AsyncifyService
         int failed = result.Failed.Count;
         int skipped = result.RemainingFiles;
 
-        _workspaceManager.RecordBatchOutcome(succeeded, failed, rolledBack: 0, skipped: skipped);
+        _workspaceManager.Breakers.Manual.RecordBatchOutcome(succeeded, failed, rolledBack: 0, skipped: skipped);
 
         var changeId = Guid.NewGuid().ToString("N")[..8];
         var items = new List<OperationItemRecord>();
@@ -908,7 +908,7 @@ public class AsyncifyService
 
         var blobName = await OperationBlobWriter.WriteBatchBlobOrTripAsync(
             _workspaceManager.Breakers.Unrecoverable, "propagate_cancellation_token", changeId, items, _workspaceManager.GetSolutionRoot(), _logger, cancellationToken: cancellationToken);
-        var status = _workspaceManager.GetBreakerStatus();
+        var status = _workspaceManager.Breakers.Manual.GetBreakerStatus();
         var failures = result.Failed
             .Take(15)
             .Select(f => new FailureDetail { FilePath = f.FilePath, Reason = f.Reason, Outcome = ItemRecordOutcome.Failed, CompilerDiagnostics = f.Diagnostics.Count > 0 ? f.Diagnostics : null })
@@ -940,7 +940,7 @@ public class AsyncifyService
         IProgress<EngineProgress>? progress = default,
         CancellationToken cancellationToken = default)
     {
-        var halt = _workspaceManager.CheckBreaker();
+        var halt = _workspaceManager.Breakers.Manual.CheckBreaker();
         if (halt != null)
         {
             return (halt, new List<UpliftTarget>());
@@ -1150,12 +1150,12 @@ public class AsyncifyService
             }
         }
 
-        _workspaceManager.RecordBatchOutcome(succeeded, failed, rolledBack: 0, skipped: 0);
+        _workspaceManager.Breakers.Manual.RecordBatchOutcome(succeeded, failed, rolledBack: 0, skipped: 0);
 
         var changeId = Guid.NewGuid().ToString("N")[..8];
         var blobName = await OperationBlobWriter.WriteBatchBlobOrTripAsync(
             _workspaceManager.Breakers.Unrecoverable, "bridge_async_methods", changeId, items, _workspaceManager.GetSolutionRoot(), _logger, cancellationToken: cancellationToken);
-        var status = _workspaceManager.GetBreakerStatus();
+        var status = _workspaceManager.Breakers.Manual.GetBreakerStatus();
 
         var summary = new BatchResultSummary
         {
@@ -1192,7 +1192,7 @@ public class AsyncifyService
         IProgress<EngineProgress>? progress,
         CancellationToken cancellationToken = default)
     {
-        var halt = _workspaceManager.CheckBreaker();
+        var halt = _workspaceManager.Breakers.Manual.CheckBreaker();
         if (halt != null)
         {
             return halt;
@@ -1332,12 +1332,12 @@ public class AsyncifyService
             }
         }
 
-        _workspaceManager.RecordBatchOutcome(succeeded, failed, rolledBack: 0, skipped: skipped);
+        _workspaceManager.Breakers.Manual.RecordBatchOutcome(succeeded, failed, rolledBack: 0, skipped: skipped);
 
         var changeId = Guid.NewGuid().ToString("N")[..8];
         var blobName = await OperationBlobWriter.WriteBatchBlobOrTripAsync(
             _workspaceManager.Breakers.Unrecoverable, "add_cancellation_token", changeId, items, _workspaceManager.GetSolutionRoot(), _logger, cancellationToken: cancellationToken);
-        var status = _workspaceManager.GetBreakerStatus();
+        var status = _workspaceManager.Breakers.Manual.GetBreakerStatus();
 
         return new BatchResultSummary
         {
@@ -1364,7 +1364,7 @@ public class AsyncifyService
         IProgress<EngineProgress>? progress,
         CancellationToken cancellationToken = default)
     {
-        BatchResultSummary? halt = _workspaceManager.CheckBreaker();
+        BatchResultSummary? halt = _workspaceManager.Breakers.Manual.CheckBreaker();
         if (halt != null)
         {
             OperationSummary haltSummary = OperationSummary.FromCounts(
@@ -1527,12 +1527,12 @@ public class AsyncifyService
         bool actionableTruncated = (failed + blocked) > actionable.Count;
 
         // AlreadySatisfied and Skipped are excluded from the failure rate that drives severity/breaker.
-        _workspaceManager.RecordBatchOutcome(succeeded, failed + blocked, rolledBack: 0, skipped: alreadySatisfied);
+        _workspaceManager.Breakers.Manual.RecordBatchOutcome(succeeded, failed + blocked, rolledBack: 0, skipped: alreadySatisfied);
 
         string blobName = await OperationBlobWriter.WriteBatchBlobOrTripAsync(
             _workspaceManager.Breakers.Unrecoverable, "uplift_callers", changeId, items, _workspaceManager.GetSolutionRoot(), _logger, cancellationToken: cancellationToken);
 
-        BreakerStatusReport status = _workspaceManager.GetBreakerStatus();
+        BreakerStatusReport status = _workspaceManager.Breakers.Manual.GetBreakerStatus();
 
         // ── Legacy BatchResultSummary (wire shape unchanged) ───────────────────
 
@@ -1701,7 +1701,7 @@ public class AsyncifyService
         IProgress<EngineProgress>? progress,
         CancellationToken cancellationToken = default)
     {
-        var halt = _workspaceManager.CheckBreaker();
+        var halt = _workspaceManager.Breakers.Manual.CheckBreaker();
         if (halt != null)
         {
             return halt;
@@ -1926,11 +1926,11 @@ public class AsyncifyService
             throw;
         }
 
-        _workspaceManager.RecordBatchOutcome(succeeded, failed, rolledBack: 0, skipped: skipped);
+        _workspaceManager.Breakers.Manual.RecordBatchOutcome(succeeded, failed, rolledBack: 0, skipped: skipped);
 
         var blobName = await OperationBlobWriter.WriteBatchBlobOrTripAsync(
             _workspaceManager.Breakers.Unrecoverable, "flag_migration_candidates", changeId, items, _workspaceManager.GetSolutionRoot(), _logger, cancellationToken: cancellationToken);
-        var status = _workspaceManager.GetBreakerStatus();
+        var status = _workspaceManager.Breakers.Manual.GetBreakerStatus();
 
         var flagDirective = status.Open ? status.Directive
             : succeeded > 0 ? WriteStatusNote(input.DryRun, succeeded) + status.Directive
@@ -2028,7 +2028,7 @@ public class AsyncifyService
         IProgress<EngineProgress>? progress,
         CancellationToken cancellationToken = default)
     {
-        var halt = _workspaceManager.CheckBreaker();
+        var halt = _workspaceManager.Breakers.Manual.CheckBreaker();
         if (halt != null)
         {
             return halt;
@@ -3070,11 +3070,11 @@ public class AsyncifyService
     private async Task<BatchResultSummary> BuildAsyncifySummaryAsync(
         AsyncifyInput input, string changeId, AsyncifyRunState state)
     {
-        _workspaceManager.RecordBatchOutcome(state.Succeeded, state.Failed, rolledBack: 0, skipped: state.Skipped);
+        _workspaceManager.Breakers.Manual.RecordBatchOutcome(state.Succeeded, state.Failed, rolledBack: 0, skipped: state.Skipped);
 
         var blobName2 = await OperationBlobWriter.WriteBatchBlobOrTripAsync(
             _workspaceManager.Breakers.Unrecoverable, "asyncify", changeId, state.Items, _workspaceManager.GetSolutionRoot(), _logger);
-        var status2 = _workspaceManager.GetBreakerStatus();
+        var status2 = _workspaceManager.Breakers.Manual.GetBreakerStatus();
 
         string directive;
         if (state.StoppedEarly)
@@ -3180,7 +3180,7 @@ public class AsyncifyService
         IProgress<EngineProgress>? progress,
         CancellationToken cancellationToken = default)
     {
-        var halt = _workspaceManager.CheckBreaker();
+        var halt = _workspaceManager.Breakers.Manual.CheckBreaker();
         if (halt != null)
         {
             return halt;
@@ -3311,12 +3311,12 @@ public class AsyncifyService
             }
         }
 
-        _workspaceManager.RecordBatchOutcome(succeeded, failed, rolledBack: 0, skipped: overLimit);
+        _workspaceManager.Breakers.Manual.RecordBatchOutcome(succeeded, failed, rolledBack: 0, skipped: overLimit);
 
         var changeId = Guid.NewGuid().ToString("N")[..8];
         var blobName = await OperationBlobWriter.WriteBatchBlobOrTripAsync(
             _workspaceManager.Breakers.Unrecoverable, "event_handlers_to_async", changeId, items, _workspaceManager.GetSolutionRoot(), _logger, cancellationToken: cancellationToken);
-        var status = _workspaceManager.GetBreakerStatus();
+        var status = _workspaceManager.Breakers.Manual.GetBreakerStatus();
 
         return new BatchResultSummary
         {
@@ -3344,7 +3344,7 @@ public class AsyncifyService
         IProgress<EngineProgress>? progress,
         CancellationToken cancellationToken = default)
     {
-        var halt = _workspaceManager.CheckBreaker();
+        var halt = _workspaceManager.Breakers.Manual.CheckBreaker();
         if (halt != null)
         {
             return halt;
@@ -3545,12 +3545,12 @@ public class AsyncifyService
             }
         }
 
-        _workspaceManager.RecordBatchOutcome(succeeded, failed, rolledBack: 0, skipped: 0);
+        _workspaceManager.Breakers.Manual.RecordBatchOutcome(succeeded, failed, rolledBack: 0, skipped: 0);
 
         var changeId = Guid.NewGuid().ToString("N")[..8];
         var blobName = await OperationBlobWriter.WriteBatchBlobOrTripAsync(
             _workspaceManager.Breakers.Unrecoverable, "extract_event_handlers", changeId, items, _workspaceManager.GetSolutionRoot(), _logger, cancellationToken: cancellationToken);
-        var status = _workspaceManager.GetBreakerStatus();
+        var status = _workspaceManager.Breakers.Manual.GetBreakerStatus();
 
         return new BatchResultSummary
         {
@@ -3597,15 +3597,13 @@ public class AsyncifyService
     [Produces(DataTag.ResultOnly)]
     public string ResetAsyncifyMutationBreakerTool(ToolCallReason reason)
     {
-        // Implicit upcast: compiles only while IWorkspaceManager carries the manual breaker role, so moving it off fails at compile time instead of throwing at runtime.
-        IManualCircuitBreaker manualBreaker = _workspaceManager;
-        manualBreaker.Reset();
+        _workspaceManager.Breakers.Manual.Reset();
         return "Mutation circuit breaker reset. Failure counters cleared. Batch mutating tools re-enabled.";
     }
 
     [Produces(DataTag.ResultOnly)]
     public BreakerStatusReport GetAsyncifyMutationBreakerStatusTool(ToolCallReason reason)
     {
-        return _workspaceManager.GetBreakerStatus();
+        return _workspaceManager.Breakers.Manual.GetBreakerStatus();
     }
 }
