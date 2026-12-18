@@ -102,8 +102,7 @@ internal class UsageTargetResolver
     public async Task<(Solution Solution, IReadOnlyList<ISymbol> Symbols)> ResolveDeclaredSymbolsAsync(
         FilePathWrapper filePath, TextSpan declarationSpan, CancellationToken cancellationToken)
     {
-        // READCHOKEPOINT-CAST: see SymbolNavigationEngine.LocateSymbolAsync for rationale (production-caller cascade avoided).
-        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         var model = await document.GetSemanticModelAsync(cancellationToken);
@@ -144,7 +143,6 @@ internal class UsageTargetResolver
     private async Task<UsageTarget> ResolveCallersTargetAsync(UsageTargetQuery query, CancellationToken cancellationToken)
     {
         var (filePath, symbolName, contextSnippet, lineBefore, lineAfter, containingType, _) = query;
-        // READCHOKEPOINT-CAST: see SymbolNavigationEngine.LocateSymbolAsync for rationale (production-caller cascade avoided).
         // The solution is fetched per branch below: the filePath branch takes it from the resolved
         // document (one snapshot for lookup and analysis), the by-name branch reads it directly.
         Solution solution;
@@ -161,7 +159,7 @@ internal class UsageTargetResolver
             // Shared document lookup: case-insensitive exact path, then a unique bare name. A miss throws
             // NotFoundException / AmbiguousTargetException naming the closest real paths or the
             // candidates (it used to surface as a bare InvalidOperationException -> errorCode: Exception).
-            var document = (await ((IWorkspaceReader)_workspaceManager).GetDocumentAsync(_workspaceManager.ResolveFromWire(filePath), ReadSource.Committed, cancellationToken))
+            var document = (await _workspaceManager.GetDocumentAsync(_workspaceManager.ResolveFromWire(filePath), ReadSource.Committed, cancellationToken))
                 .GetDocumentOrThrow();
             solution = document.Project.Solution;
             var root = await document.GetSyntaxRootAsync(cancellationToken);
@@ -247,7 +245,7 @@ internal class UsageTargetResolver
         }
         else
         {
-            solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+            solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
 
             // ResolveCandidatesWithSemanticAsync's semantic half already scans every project in the
             // solution regardless of which document's root/text is passed for the free syntax half,
@@ -307,7 +305,6 @@ internal class UsageTargetResolver
     private async Task<UsageTarget> ResolveImplementationsTargetAsync(UsageTargetQuery query, CancellationToken cancellationToken)
     {
         var (filePath, symbolName, contextSnippet, lineBefore, lineAfter, containingType, _) = query;
-        // READCHOKEPOINT-CAST: see SymbolNavigationEngine.LocateSymbolAsync for rationale (production-caller cascade avoided).
         // The solution is fetched per branch below: the filePath branch takes it from the resolved
         // document (one snapshot for lookup and analysis), the by-name branch reads it directly.
         Solution solution;
@@ -334,7 +331,7 @@ internal class UsageTargetResolver
             // NotFoundException / AmbiguousTargetException naming the closest real paths or the
             // candidates, like FindCallersAsync (this used to fall through to the by-type-name fallback
             // below and could silently answer for a different symbol than the file named).
-            var document = (await ((IWorkspaceReader)_workspaceManager).GetDocumentAsync(_workspaceManager.ResolveFromWire(filePath), ReadSource.Committed, cancellationToken))
+            var document = (await _workspaceManager.GetDocumentAsync(_workspaceManager.ResolveFromWire(filePath), ReadSource.Committed, cancellationToken))
                 .GetDocumentOrThrow();
             solution = document.Project.Solution;
             {
@@ -430,7 +427,7 @@ internal class UsageTargetResolver
         }
         else
         {
-            solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+            solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
 
             // Defect-3 fix: no filePath -> resolve by name across the solution.
             // ResolveCandidatesWithSemanticAsync's semantic half already scans every project in the
@@ -540,8 +537,7 @@ internal class UsageTargetResolver
         }
 
         var semanticMatches = new List<SemanticSymbolCandidate>();
-        // READCHOKEPOINT-CAST: see SymbolNavigationEngine.LocateSymbolAsync for rationale (production-caller cascade avoided).
-        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         foreach (var project in solution.Projects)
         {
             Compilation? compilation = null;

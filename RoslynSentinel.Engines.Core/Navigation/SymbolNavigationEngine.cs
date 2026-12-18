@@ -226,15 +226,6 @@ public class SymbolNavigationEngine
         bool includeTests = true,
         CancellationToken cancellationToken = default)
     {
-        // READCHOKEPOINT-CAST: _workspaceManager is ISolutionProvider-typed (~11 production
-        // construction sites across the solution as of 2026-09-25, including AdvancedRefactoringTools.cs,
-        // AdvancedRefactoringEngine.cs, DiscoveryEngine.cs, BasicRefactoringEngine.cs,
-        // RefactoringSignatureTools.cs, RefactoringStructuralTools.cs, GenerationTools.cs -- widening
-        // the constructor to IWorkspaceManager would force touching all of them). Every real
-        // ISolutionProvider implementation (PersistentWorkspaceManager, FakeWorkspaceManager) also
-        // implements IWorkspaceManager, so this cast is safe today. Cleanup target: widen the
-        // constructor and drop this cast once SymbolNavigationEngine's caller list has been
-        // consolidated. See docs/current/design/design_read_chokepoint.md.
         // A supplied filePath pins the search to one declaring file. Resolve it through the shared
         // document lookup (case-insensitive; a miss names the closest real paths) instead of comparing
         // strings per location: the old per-location compare was case-sensitive, so a caller path whose
@@ -245,13 +236,13 @@ public class SymbolNavigationEngine
         string? scopedFilePath = null;
         if (filePath.Validated)
         {
-            var scopeDocument = (await ((IWorkspaceReader)_workspaceManager).GetDocumentAsync(filePath, ReadSource.Committed, cancellationToken)).GetDocumentOrThrow();
+            var scopeDocument = (await _workspaceManager.GetDocumentAsync(filePath, ReadSource.Committed, cancellationToken)).GetDocumentOrThrow();
             solution = scopeDocument.Project.Solution;
             scopedFilePath = scopeDocument.FilePath ?? scopeDocument.Name;
         }
         else
         {
-            solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+            solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         }
 
         var searchProjects = projectName != null
@@ -428,8 +419,7 @@ public class SymbolNavigationEngine
 
     public async Task<SymbolHoverInfo?> GetSymbolInfoAsync(FilePathWrapper filePath, string contextSnippet, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
-        // READCHOKEPOINT-CAST: see LocateSymbolAsync above for rationale (production-caller cascade avoided).
-        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         ISymbol? symbol = await SnippetSymbolLocator.ResolveForInspectionAsync(document, contextSnippet, lineBefore, lineAfter, cancellationToken);
@@ -622,8 +612,7 @@ public class SymbolNavigationEngine
     public async Task<TypeLookupItems<ImplementationInfo>> FindAllImplementationsAsync(
         string typeName, string? projectName = null, string? containerName = null, CancellationToken cancellationToken = default)
     {
-        // READCHOKEPOINT-CAST: see LocateSymbolAsync above for rationale (production-caller cascade avoided).
-        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
 
         var lookup = await TypeNameLookup.FindSingleAsync(solution, typeName, containerName, projectName, null, cancellationToken);
         var targetSymbol = lookup.Type;
@@ -673,8 +662,7 @@ public class SymbolNavigationEngine
     public async Task<TypeLookupItems<TypeMemberDetail>> GetTypeMembersDetailAsync(
         string typeName, string? projectName = null, bool includeInherited = true, string? containerName = null, CancellationToken cancellationToken = default)
     {
-        // READCHOKEPOINT-CAST: see LocateSymbolAsync above for rationale (production-caller cascade avoided).
-        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
 
         var lookup = await TypeNameLookup.FindSingleAsync(solution, typeName, containerName, projectName, null, cancellationToken);
         var typeSymbol = lookup.Type;
@@ -748,8 +736,7 @@ public class SymbolNavigationEngine
     public async Task<InterfaceCoverageResult> VerifyInterfaceCompletenessAsync(
         string interfaceName, string? projectName = null, CancellationToken cancellationToken = default)
     {
-        // READCHOKEPOINT-CAST: see LocateSymbolAsync above for rationale (production-caller cascade avoided).
-        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
 
         var lookup = await TypeNameLookup.FindSingleAsync(solution, interfaceName, null, projectName, t => t.TypeKind == TypeKind.Interface, cancellationToken);
         var interfaceSymbol = lookup.Type;
@@ -840,8 +827,7 @@ public class SymbolNavigationEngine
     public async Task<TypeLookupItems<ExtensionMethodInfo>> FindExtensionMethodsAsync(
         string targetTypeName, string? projectName = null, string? containerName = null, CancellationToken cancellationToken = default)
     {
-        // READCHOKEPOINT-CAST: see LocateSymbolAsync above for rationale (production-caller cascade avoided).
-        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
 
         var searchProjects = projectName != null
             ? solution.Projects.Where(p => p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase))
@@ -992,8 +978,7 @@ public class SymbolNavigationEngine
     public async Task<List<ReadonlyFieldCandidate>> FindReadonlyFieldCandidatesAsync(
         FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
-        // READCHOKEPOINT-CAST: see LocateSymbolAsync above for rationale (production-caller cascade avoided).
-        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
@@ -1059,8 +1044,7 @@ public class SymbolNavigationEngine
     public async Task<FileUsingContext?> GetFileUsingContextAsync(
         FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
-        // READCHOKEPOINT-CAST: see LocateSymbolAsync above for rationale (production-caller cascade avoided).
-        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.FindDocumentOrNull(solution, filePath);
         if (document == null)
         {
@@ -1132,8 +1116,7 @@ public class SymbolNavigationEngine
     public async Task<string?> GetEnclosingTypeNameAsync(
         FilePathWrapper filePath, int line, int column, CancellationToken cancellationToken = default)
     {
-        // READCHOKEPOINT-CAST: see LocateSymbolAsync above for rationale (production-caller cascade avoided).
-        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.FindDocumentOrNull(solution, filePath);
         if (document == null)
         {
@@ -1162,8 +1145,7 @@ public class SymbolNavigationEngine
     public async Task<IReadOnlyList<string>> GetNamesInScopeAsync(
         FilePathWrapper filePath, int line, int column, CancellationToken cancellationToken = default)
     {
-        // READCHOKEPOINT-CAST: see LocateSymbolAsync above for rationale (production-caller cascade avoided).
-        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.FindDocumentOrNull(solution, filePath);
         if (document == null)
         {
@@ -1222,8 +1204,7 @@ public class SymbolNavigationEngine
         string? lineAfter = null,
         CancellationToken cancellationToken = default)
     {
-        // READCHOKEPOINT-CAST: see LocateSymbolAsync above for rationale (production-caller cascade avoided).
-        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
 
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
@@ -1356,8 +1337,7 @@ public class SymbolNavigationEngine
         string? lineAfter = null,
         CancellationToken cancellationToken = default)
     {
-        // READCHOKEPOINT-CAST: see LocateSymbolAsync above for rationale (production-caller cascade avoided).
-        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
 
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
@@ -1851,8 +1831,7 @@ public class SymbolNavigationEngine
         string? contextSnippet = null,
         CancellationToken cancellationToken = default)
     {
-        // READCHOKEPOINT-CAST: see LocateSymbolAsync above for rationale (production-caller cascade avoided).
-        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
@@ -2404,8 +2383,7 @@ public class SymbolNavigationEngine
     /// </summary>
     public async Task<string?> TryGetEnumMemberContainerNameAsync(FilePathWrapper filePath, string memberName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, CancellationToken cancellationToken = default)
     {
-        // READCHOKEPOINT-CAST: see LocateSymbolAsync above for rationale (production-caller cascade avoided).
-        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.FindDocumentOrNull(solution, filePath);
         if (document == null)
         {
@@ -2450,8 +2428,7 @@ public class SymbolNavigationEngine
     /// </summary>
     public async Task<bool> IsEnumContainerAsync(FilePathWrapper filePath, string containerName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
-        // READCHOKEPOINT-CAST: see LocateSymbolAsync above for rationale (production-caller cascade avoided).
-        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.FindDocumentOrNull(solution, filePath);
         if (document == null)
         {
@@ -2511,8 +2488,7 @@ public class SymbolNavigationEngine
     /// </summary>
     public async Task<List<ContainerMemberInfo>> GetContainerMembersAsync(FilePathWrapper filePath, string containerName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
-        // READCHOKEPOINT-CAST: see LocateSymbolAsync above for rationale (production-caller cascade avoided).
-        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
@@ -2597,8 +2573,7 @@ public class SymbolNavigationEngine
     {
         const int MaxSourceLines = 200;
 
-        // READCHOKEPOINT-CAST: see LocateSymbolAsync above for rationale (production-caller cascade avoided).
-        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
@@ -2801,8 +2776,7 @@ public class SymbolNavigationEngine
         string? containerName = null,
         CancellationToken cancellationToken = default)
     {
-        // READCHOKEPOINT-CAST: see LocateSymbolAsync above for rationale (production-caller cascade avoided).
-        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
 
         var searchProjects = projectName != null
             ? solution.Projects.Where(p => p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase))
@@ -2947,8 +2921,7 @@ public class SymbolNavigationEngine
         int maxResults,
         CancellationToken cancellationToken = default)
     {
-        // READCHOKEPOINT-CAST: see GetTypeHierarchyAsync above for rationale.
-        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var lookup = await TypeNameLookup.FindSingleAsync(solution, interfaceName, null, null, t => t.TypeKind == TypeKind.Interface, cancellationToken);
         var iface = lookup.Type;
         var empty = new TypeLookupItems<string>([], lookup.Selection);
