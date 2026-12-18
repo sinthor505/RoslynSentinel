@@ -308,6 +308,11 @@ references. The sweep was batch-committed file by file (see git log "Sweep batch
 `IWorkspaceManager` for files with few/no production callers, or a cast at each call site
 (`((IWorkspaceReader)_workspaceManager).GetSolutionAsync(...)`, tagged `READCHOKEPOINT-CAST`) for
 files with wide production caller graphs where widening the constructor would cascade.
+**The casts were removed 2026-12-17 (12351fd64..64430748a):** the cascade claim was stale. Only 4 of the 16 classes held
+`ISolutionProvider` (`SymbolNavigationEngine`, `UsageTargetResolver`, `ValidationEngine`, `SymbolRelationshipService`); they
+were retyped to `IWorkspaceManager` (they also use `GetSolutionRoot` and `ResolveFromWire`), which broke only one DI factory and
+one test subclass. The other 12 already held `IWorkspaceManager`, so their casts were redundant upcasts. No `READCHOKEPOINT-CAST`
+marker remains; read through `IWorkspaceReader.GetSolutionAsync` directly on a field typed `IWorkspaceManager`.
 
 Several defects were found and fixed in the days immediately following the sweep's close, all
 adjacent to migrated code rather than in the migration itself: `cf7dfe4`/`30861b8` (dead

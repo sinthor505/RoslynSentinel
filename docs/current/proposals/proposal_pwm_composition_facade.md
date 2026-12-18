@@ -124,7 +124,7 @@ pre-image read, and the fold's delete branch runs only for `.cs`.
 the singleton. Replace casts with constructor injection in slices, `as`/`is` sites first (they fail silently). Give
 `FakeWorkspaceManager` the five interfaces it lacks today (`IWorkspaceReloadFailureProvider`,
 `IEditAttributionLedgerProvider`, `IEditEffectIndexProvider`, `IEdgeGateLeaseSource`, `IBackgroundReloadSource`) or a
-role property for each. After P1 no consumer depends on PWM implementing a role interface. Done 2026-11-30; left out by decision D6: the 94 READCHOKEPOINT-CAST sites, the ledger (P2) and the ValidateAndApplyHelper conversion (follow-up F-P1a).
+role property for each. After P1 no consumer depends on PWM implementing a role interface. Done 2026-11-30; left out by decision D6: the 94 READCHOKEPOINT-CAST sites (removed 2026-12-17, 12351fd64..64430748a: only 4 of 16 classes needed a retype), the ledger (P2) and the ValidateAndApplyHelper conversion (follow-up F-P1a, done 2026-11-30 by plans/closed/plan_validate_and_apply_service.md).
 
 **P2 - Roles that are ready now (S-M, public-API exception).** Re-point registrations and remove the interfaces from
 PWM for the roles that already have their own object or no typed consumer: the three breakers (`_mutationBreaker`,
