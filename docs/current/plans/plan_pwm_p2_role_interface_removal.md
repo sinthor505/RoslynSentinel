@@ -135,6 +135,12 @@ with its neighbours, so one orchestrator runs them in order; the only pairs are 
 - **Compile-error-driven rule (every role step):** after the callers are rewritten and the role is removed from `IWorkspaceManager`, PWM and the fake, `Build` lists what is left
   (explicit casts, implicit upcasts, role-typed locals, calls on fake-typed receivers). Each such error is fixed the same way (receiver + accessor path) with a `ReplaceSnippet`
   batch and listed in the report. Casts compile but throw `InvalidCastException`, so the Done-when also runs a cast search (regex in each step).
+- **Change ids and undo:** every apply (retarget, `ReplaceSnippet` batch, `Member` removal) gets its own change id with no grouping, and `UndoChange` only works newest first
+  (otherwise `PreconditionNotMet`; probe 2026-12-18 in `plan_movemember_unresolved_call_sites.md`). The implementer records each change id in apply order in its report.
+  The tool's unresolved text offers no retry call, so the fixups route is stated in each step, not expected from the tool.
+- **Related plan:** `plan_movemember_unresolved_call_sites.md` (DRAFT) changes `ForwarderRetargetEngine.RetargetAsync` and the service-level retarget tool additively
+  (`deriveInitializers` defaults to false, the standalone tool schema is unchanged). No P2 step depends on it, in either order; files are disjoint. If it lands first and its
+  `MoveMember` composition code calls one of the five roles through `IWorkspaceManager`, the compile-error-driven rule in the role steps catches it at `Build`.
 - **Read-only seams that must not change:** `TryGetObservedHash`, `RefreshObservedForWriter`, `RemoveObservedForAllAgents` (internal or private, PWM and `ObservedHashLedger`).
 - **Common placement (checklist item 4):** `WorkspaceBreakers` is in `RoslynSentinel.Common.CallGuards` because `IWorkspaceManager` (Common) exposes it
   and it sits beside the breaker interfaces it holds; it moves with them when `Common` is split. PWM (3,594 lines), `AsyncifyService` (3,612), `WorkspaceFileEditService` (2,378)
