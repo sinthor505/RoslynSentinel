@@ -10,7 +10,7 @@ namespace RoslynSentinel.Tests;
 [Category("PersistentWorkspaceManagerApiSnapshot")]
 public class PersistentWorkspaceManagerApiSnapshotTests
 {
-    private const int ExpectedInterfaceCount = 20;
+    private const int ExpectedInterfaceCount = 19;
 
     private const BindingFlags DeclaredPublic =
         BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
@@ -24,7 +24,6 @@ public class PersistentWorkspaceManagerApiSnapshotTests
         new("Constructor", ".ctor", "System.Void", "Microsoft.Extensions.Logging.ILogger<RoslynSentinel.Common.WorkspaceManagement.IWorkspaceManager>, RoslynSentinel.Common.OperationLedger.IScopedOperationLedger, RoslynSentinel.Common.ActiveToolSurface, RoslynSentinel.Common.RepoQuery.IRepoProbe, RoslynSentinel.Common.Configuration.SentinelConfiguration, RoslynSentinel.Common.WorkspaceManagement.IWorkspaceWarmup"),
         new("Method", "ApplyProposedChangesAsync", "System.Threading.Tasks.Task<RoslynSentinel.Common.EditApplication.ApplyChangesResult>", "System.Collections.Generic.Dictionary<RoslynSentinel.Common.Paths.FilePathWrapper, System.String>, System.Int32, System.Boolean, System.Boolean, System.IProgress<RoslynSentinel.Common.Data.EngineProgress>, System.Threading.CancellationToken, System.Collections.Generic.IReadOnlyCollection<RoslynSentinel.Common.Paths.FilePathWrapper>, System.Boolean, System.String, RoslynSentinel.Common.WorkspaceManagement.StaleReadPolicy, System.Boolean"),
         new("Method", "CheckBreaker", "RoslynSentinel.Common.Migration.BatchResultSummary", ""),
-        new("Method", "CheckRateLimit", "System.String", "System.String, System.Int32"),
         new("Method", "ClearExternalFileChanges", "System.Void", ""),
         new("Method", "ClearExternalFileChanges", "System.Void", "System.Collections.Generic.IReadOnlyCollection<System.String>"),
         new("Method", "ClearSessionHalt", "System.Void", ""),
@@ -119,7 +118,6 @@ new("RoslynSentinel.Common.OperationLedger.IEditEffectIndexProvider", "get_EditE
         new("RoslynSentinel.Common.CallGuards.IManualCircuitBreaker", "Reset", "", "RoslynSentinel.Common.CallGuards.IManualCircuitBreaker.Reset"),
         new("RoslynSentinel.Common.CallGuards.IManualCircuitBreaker", "StateMessage", "", "RoslynSentinel.Common.CallGuards.IManualCircuitBreaker.StateMessage"),
         new("RoslynSentinel.Common.OperationLedger.IObservedContentLedger", "RecordObserved", "RoslynSentinel.Common.Paths.FilePathWrapper, System.String", "RecordObserved"),
-        new("RoslynSentinel.Common.CallGuards.IRateLimiter", "CheckRateLimit", "System.String, System.Int32", "CheckRateLimit"),
 new("RoslynSentinel.Common.OperationLedger.IScopedOperationLedger", "ForceRelease", "", "ForceRelease"),
 new("RoslynSentinel.Common.OperationLedger.IScopedOperationLedger", "GetOpenEntries", "", "GetOpenEntries"),
 new("RoslynSentinel.Common.OperationLedger.IScopedOperationLedger", "IsBlocked", "RoslynSentinel.Common.Paths.FilePathWrapper, System.String&", "IsBlocked"),

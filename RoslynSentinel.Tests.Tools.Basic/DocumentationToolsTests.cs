@@ -470,7 +470,7 @@ public class DocumentationToolsTests
         string? rateLimitError = null;
         for (var i = 0; i < 40 && rateLimitError is null; i++)
         {
-            rateLimitError = workspaceManager.CheckRateLimit("project_doc", 30);
+            rateLimitError = workspaceManager.RateLimiter.CheckRateLimit("project_doc", 30);
         }
 
         Assert.That(rateLimitError, Is.Not.Null, "expected CheckRateLimit to start rejecting within 40 calls at a limit of 30.");

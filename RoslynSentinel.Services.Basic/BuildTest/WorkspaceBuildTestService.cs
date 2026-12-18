@@ -352,7 +352,7 @@ public class WorkspaceBuildTestService
         string? repoPath = null, CancellationToken cancellationToken = default)
     {
         {
-            var rateLimitError = _workspaceManager.CheckRateLimit("Build", 10);
+            var rateLimitError = _workspaceManager.RateLimiter.CheckRateLimit("Build", 10);
             if (rateLimitError is not null)
             {
                 throw new OperationBlockedException(FailureCode.RateLimited, rateLimitError);
@@ -417,7 +417,7 @@ public class WorkspaceBuildTestService
         CancellationToken cancellationToken = default)
     {
         {
-            var rateLimitError = _workspaceManager.CheckRateLimit("RunTest", 10);
+            var rateLimitError = _workspaceManager.RateLimiter.CheckRateLimit("RunTest", 10);
             if (rateLimitError is not null)
             {
                 throw new OperationBlockedException(FailureCode.RateLimited, rateLimitError);

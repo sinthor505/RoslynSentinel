@@ -348,7 +348,7 @@ public class DocumentationService
         _ = cancellationToken;
         try
         {
-            var rateLimitError = _workspaceManager.CheckRateLimit("project_doc", 30);
+            var rateLimitError = _workspaceManager.RateLimiter.CheckRateLimit("project_doc", 30);
             if (rateLimitError is not null)
             {
                 return action == DocAction.read || action == DocAction.list

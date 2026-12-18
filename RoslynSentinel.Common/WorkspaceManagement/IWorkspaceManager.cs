@@ -19,7 +19,7 @@ namespace RoslynSentinel.Common.WorkspaceManagement;
 /// </summary>
 public interface IWorkspaceManager :
     ISolutionProvider, IManualCircuitBreaker, IAutomaticCircuitBreaker, IUnrecoverableBreaker,
-    IWorkspaceHealthReporter, IWorkspaceMutator, IRateLimiter, ISymbolResolver, IWorkspaceReader, IObservedContentLedger
+    IWorkspaceHealthReporter, IWorkspaceMutator, ISymbolResolver, IWorkspaceReader, IObservedContentLedger
 {
     /// <summary>Releases workspace resources. DI container owns lifetime; no production caller as of this writing.</summary>
     void Dispose();

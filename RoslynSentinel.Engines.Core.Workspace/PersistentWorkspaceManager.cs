@@ -44,7 +44,7 @@ namespace RoslynSentinel.Engines.Core.Workspace;
 /// <c>RoslynSentinel.Tests.TestSolutionFixture</c>, which stands up a disposable on-disk copy of
 /// the Samples/ContosoOrders scenario and loads it through this class.
 /// </summary>
-public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IManualCircuitBreaker, IAutomaticCircuitBreaker, IUnrecoverableBreaker, IWorkspaceHealthReporter, IWorkspaceMutator, IRateLimiter, ISymbolResolver, IScopedOperationLedger, IWorkspaceReader, IWorkspaceReloadFailureProvider, IEditAttributionLedgerProvider, IEditEffectIndexProvider, IObservedContentLedger, IEdgeGateLeaseSource, IBackgroundReloadSource
+public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IManualCircuitBreaker, IAutomaticCircuitBreaker, IUnrecoverableBreaker, IWorkspaceHealthReporter, IWorkspaceMutator, ISymbolResolver, IScopedOperationLedger, IWorkspaceReader, IWorkspaceReloadFailureProvider, IEditAttributionLedgerProvider, IEditEffectIndexProvider, IObservedContentLedger, IEdgeGateLeaseSource, IBackgroundReloadSource
 {
     private readonly ILogger<IWorkspaceManager> _logger;
     private readonly ActiveToolSurface? _activeToolSurface;
@@ -1776,15 +1776,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// </summary>
     public List<SolutionFolderItem> GetSolutionFolderItems()
         => SolutionFolderItemReader.Read(CurrentSolution, SolutionPath);
-
-    /// <summary>
-    /// Sliding-window rate limiter for MCP tool calls.
-    /// Returns <c>null</c> if the call is within the allowed rate, or a diagnostic error
-    /// message if the limit is exceeded. The caller should return that message as an error.
-    /// </summary>
-    /// <param name="toolName">The MCP tool name (used as the per-tool counter key).</param>
-    /// <param name="defaultLimit">Calls-per-minute limit to use when no override is configured.</param>
-    public string? CheckRateLimit(string toolName, int defaultLimit) => _rateLimiter.CheckRateLimit(toolName, defaultLimit);
 
     public IEnumerable<string> GetDiagnostics()
     {

@@ -433,7 +433,7 @@ public class RunTestTests
         string? rateLimitError = null;
         for (var i = 0; i < 15 && rateLimitError is null; i++)
         {
-            rateLimitError = workspaceManager.CheckRateLimit("RunTest", 10);
+            rateLimitError = workspaceManager.RateLimiter.CheckRateLimit("RunTest", 10);
         }
 
         Assert.That(rateLimitError, Is.Not.Null, "expected CheckRateLimit to start rejecting within 15 calls at a limit of 10.");
