@@ -239,8 +239,7 @@ public class RefactoringSignatureService
         var fileMoves = new List<(FilePathWrapper From, FilePathWrapper To)>();
         var deletePaths = new List<FilePathWrapper>();
         var skippedMoveNotes = new List<string>();
-        // READCHOKEPOINT-CAST: read the committed solution through the reader view of the workspace manager.
-        var committedForMoves = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var committedForMoves = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         foreach (var (from, to, skipReason) in TypeFileRename.FindMatchingFiles(committedForMoves, symbol, result.NewName, solutionRoot))
         {
             if (!changes.TryGetValue(from, out var movedContent))
@@ -328,7 +327,7 @@ public class RefactoringSignatureService
         IReadOnlyList<RewrittenFileSites>? callSites = null;
         if (!apply.DryRun)
         {
-            // READCHOKEPOINT-CAST: the committed solution still holds the pre-rename texts here (read before the apply above).
+            // the committed solution still holds the pre-rename texts here (read before the apply above).
             var sites = await RenameLifter.RewrittenCallSitesAsync(committedForMoves, result.PendingChanges, cancellationToken, fileMoves.ToDictionary(m => m.From, m => m.To), solutionRoot);
             callSites = sites.Count == 0 ? null : sites;
 
@@ -391,8 +390,7 @@ public class RefactoringSignatureService
     {
         try
         {
-            // READCHOKEPOINT-CAST: read the committed solution through the reader view of the workspace manager.
-            var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+            var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
             var document = DocumentLookup.RequireDocument(solution, resolvedPath);
             // projectName only picks which copy of a file linked into several projects is read; otherwise the file decides.
             if (!string.IsNullOrEmpty(projectName) && document.FilePath is { } documentPath)

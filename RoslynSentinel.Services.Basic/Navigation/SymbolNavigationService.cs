@@ -68,8 +68,7 @@ public class SymbolNavigationService
         Microsoft.CodeAnalysis.Solution? solution = null;
         if (!includeTests && projectName == null && string.IsNullOrEmpty(filePath))
         {
-            // READCHOKEPOINT-CAST: same cast as SymbolNavigationEngine.LocateSymbolAsync; ISolutionProvider has no GetSolutionAsync.
-            solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+            solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
             foreach (var project in solution.Projects)
             {
                 if (TestProjectDetector.IsTestProject(project))
@@ -95,7 +94,7 @@ public class SymbolNavigationService
 
             // The searched projects mirror SymbolNavigationEngine.LocateSymbolAsync: a validated filePath pins the engine
             // to one file and keeps every project; otherwise test projects are dropped when includeTests is false.
-            solution ??= await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+            solution ??= await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
             var pinnedToFile = filePathResolved.Validated;
             var testsFiltered = !includeTests && projectName == null && !pinnedToFile;
             var searchedProjects = solution.Projects

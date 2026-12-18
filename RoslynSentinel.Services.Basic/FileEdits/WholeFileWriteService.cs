@@ -187,8 +187,8 @@ public class WholeFileWriteService
 
         try
         {
-            // READCHOKEPOINT-CAST: the committed solution still holds the file's declarations (read before the delete).
-            var committed = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+            // the committed solution still holds the file's declarations (read before the delete).
+            var committed = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
             var types = await DeleteFileEditEffectFacts.DescribeDeclaredTypesAsync(committed, filePathResolved, cancellationToken);
             var path = EditEffectNames.DisplayPath(filePathResolved.Absolute, _workspaceManager.GetSolutionRoot());
             foreach (var (display, docId, simpleName) in types)

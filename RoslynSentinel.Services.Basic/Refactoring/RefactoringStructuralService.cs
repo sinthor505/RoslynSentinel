@@ -971,8 +971,8 @@ public class RefactoringStructuralService
                 removeArguments.Add((name, value));
         }
 
-        // READCHOKEPOINT-CAST: the same committed solution the caller precheck searched.
-        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        // the same committed solution the caller precheck searched.
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var found = await SharedMethodRemovalFinder.FindAsync(solution, filePath, removalNode.Span, cancellationToken);
         if (found is not { } shared)
             return null;

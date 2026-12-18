@@ -1144,8 +1144,7 @@ public class WorkspaceFileEditService
 
         // H3: the old and new text of the lines the rename rewrote in files the model did not edit, for RewrittenLineMemory. Read from the committed solution
         // BEFORE the apply replaces it; kept only when the lift applied (the caller remembers them after its own forget of the written files).
-        // READCHOKEPOINT-CAST: read the committed solution through the reader view of the workspace manager.
-        var baselineSolution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var baselineSolution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var rewrites = await RenameLifter.RewrittenLinePairsAsync(
             baselineSolution, plan.Changes.Where(kv => !candidateChanges.ContainsKey(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value), cancellationToken);
         var lifted = await _workspaceManager.ApplyProposedChangesAsync(plan.Changes, validateChanges: true, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);

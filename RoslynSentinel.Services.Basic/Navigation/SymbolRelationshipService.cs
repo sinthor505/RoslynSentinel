@@ -243,8 +243,7 @@ public class SymbolRelationshipService
     private async Task<Dictionary<string, string>> BuildTestDocumentMapAsync(string resolvedAbsolutePath, CancellationToken cancellationToken)
     {
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        // READCHOKEPOINT-CAST: same cast as SymbolNavigationService.LocateSymbolTool; ISolutionProvider has no GetSolutionAsync.
-        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         foreach (var project in solution.Projects)
         {
             if (!TestProjectDetector.IsTestProject(project))
