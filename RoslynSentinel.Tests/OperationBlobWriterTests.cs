@@ -423,8 +423,6 @@ public class OperationBlobWriterTests
             Message = $"{toolName}/{changeId}: {diagnostic}";
         }
 
-        bool IUnrecoverableBreaker.IsTripped() => Tripped;
-        string? IUnrecoverableBreaker.StateMessage() => Message;
         bool ICircuitBreaker.IsTripped() => Tripped;
         string? ICircuitBreaker.StateMessage() => Message;
     }

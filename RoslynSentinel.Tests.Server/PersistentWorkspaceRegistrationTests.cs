@@ -17,13 +17,7 @@ public class PersistentWorkspaceRegistrationTests
     {
         typeof(IDisposable),            // lifetime, not a role
         typeof(IScopedOperationLedger), // deliberately unregistered: PWM's ctor takes it, a forward would be circular (D7)
-        typeof(ICircuitBreaker),        // inherited by the three breaker roles; PWM's implementation throws "Ambiguous"
         typeof(IEolResolver),           // inherited through IWorkspaceMutator/IWorkspaceReader, not a role
-        typeof(IManualCircuitBreaker),  // served from an accessor object, not the manager (Step 4)
-        typeof(IAutomaticCircuitBreaker), // served from an accessor object, not the manager (Step 4)
-        typeof(IUnrecoverableBreaker),  // served from an accessor object, not the manager (Step 4)
-        typeof(IRateLimiter),           // served from an accessor object, not the manager (Step 4)
-        typeof(IObservedContentLedger), // served from an accessor object, not the manager (Step 4)
     };
 
     // Roles that FakeWorkspaceManager does not implement, so AddWorkspaceRoles(fake) registers them as null.
@@ -122,6 +116,18 @@ public class PersistentWorkspaceRegistrationTests
         foreach (var type in RolesTheFakeLacks)
         {
             Assert.That(provider.GetService(type), Is.Null, type.Name);
+        }
+    }
+
+    // Pins Q6/Q16/Q17 of plan_pwm_p2_role_interface_removal: no role interface is inherited by IWorkspaceManager or PersistentWorkspaceManager.
+    [Test]
+    public void IWorkspaceManager_InheritsNoneOfTheFiveRoleInterfaces()
+    {
+        var roles = new[] { typeof(IManualCircuitBreaker), typeof(IAutomaticCircuitBreaker), typeof(IUnrecoverableBreaker), typeof(IRateLimiter), typeof(IObservedContentLedger) };
+        foreach (var role in roles)
+        {
+            Assert.That(typeof(IWorkspaceManager).GetInterfaces(), Does.Not.Contain(role), "IWorkspaceManager: " + role.Name);
+            Assert.That(typeof(PersistentWorkspaceManager).GetInterfaces(), Does.Not.Contain(role), "PersistentWorkspaceManager: " + role.Name);
         }
     }
 }
