@@ -9,6 +9,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Git;
 
@@ -179,7 +180,7 @@ public class GitStatusRenameHintTests
     {
         CommitThenMoveOnDisk(Content);
 
-        var result = await _gitTools.GitTool(reason: "test message", GitOperation.status);
+        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", GitOperation.status));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(GitMessages(result), Is.EqualTo(new[] { $"{OldPath} -> {NewPath}: renamed (identical content); stage both to record the rename" }));
@@ -191,7 +192,7 @@ public class GitStatusRenameHintTests
         CommitThenMoveOnDisk(Content);
         await WriteMoveBlobAsync("abcd1234", Content);
 
-        var result = await _gitTools.GitTool(reason: "test message", GitOperation.status);
+        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", GitOperation.status));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(GitMessages(result), Is.EqualTo(new[] { $"{OldPath} -> {NewPath}: moved by MoveFile (changeId abcd1234); git shows it as D plus untracked until both are staged" }));
@@ -203,7 +204,7 @@ public class GitStatusRenameHintTests
         CommitThenMoveOnDisk(Content + "// edited after the move\n");
         await WriteMoveBlobAsync("abcd1234", Content);
 
-        var result = await _gitTools.GitTool(reason: "test message", GitOperation.status);
+        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", GitOperation.status));
 
         Assert.That(GitMessages(result), Is.EqualTo(new[] { $"{OldPath} -> {NewPath}: moved by MoveFile (changeId abcd1234); git shows it as D plus untracked until both are staged" }), "The operation record names the move even when the content no longer matches HEAD.");
     }
@@ -215,7 +216,7 @@ public class GitStatusRenameHintTests
         var blobPath = await WriteMoveBlobAsync("abcd1234", Content);
         OperationBlobWriter.MarkUndone(blobPath);
 
-        var result = await _gitTools.GitTool(reason: "test message", GitOperation.status);
+        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", GitOperation.status));
 
         Assert.That(GitMessages(result), Is.Empty);
     }
@@ -226,7 +227,7 @@ public class GitStatusRenameHintTests
         CommitThenMoveOnDisk(Content);
         await WriteMoveBlobAsync("abcd1234", Content);
 
-        var result = await _gitTools.GitTool(reason: "test message", GitOperation.status, repoPath: _repoDir);
+        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", GitOperation.status, repoPath: _repoDir));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(GitMessages(result), Is.EqualTo(new[] { $"{OldPath} -> {NewPath}: renamed (identical content); stage both to record the rename" }));
@@ -238,7 +239,7 @@ public class GitStatusRenameHintTests
         CommitThenMoveOnDisk(Content + "// edited after the move\n");
         await WriteMoveBlobAsync("abcd1234", Content);
 
-        var result = await _gitTools.GitTool(reason: "test message", GitOperation.status, repoPath: _repoDir);
+        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", GitOperation.status, repoPath: _repoDir));
 
         Assert.That(GitMessages(result), Is.Empty, "repoPath names another repo, so this server's MoveFile record is not consulted.");
     }

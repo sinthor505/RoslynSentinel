@@ -54,11 +54,11 @@ public class GitHintRenderSeamTests
     [Test]
     public async Task MissingTagDelete_HintsCarryNextCall()
     {
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "render seam tag delete missing",
             GitRemoteOperation.tag,
             action: GitAction.delete,
-            tagName: "no-such-tag");
+            tagName: "no-such-tag"));
 
         var rendered = await RenderedAsync(result);
 

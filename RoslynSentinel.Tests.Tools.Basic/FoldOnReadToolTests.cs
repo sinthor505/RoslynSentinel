@@ -82,7 +82,7 @@ public class FoldOnReadToolTests
         using var manager = NewManager(file, Original);
         var tools =Support.Basic.TestTools.WorkspaceTools(manager);
 
-        var read = await tools.ReadFileTool(reason: "test fold whole file read", file);
+        var read = await TestCall.Run(() => tools.ReadFileTool(reason: "test fold whole file read", file));
 
         Assert.That(read.IsError, Is.False, read.ErrorData?.Message);
         Assert.That(((FileSourceResult)read.SuccessData!).Source, Is.EqualTo(Variant(3)));
@@ -106,7 +106,7 @@ public class FoldOnReadToolTests
         using var manager = NewManager(file, Original);
         var tools =Support.Basic.TestTools.WorkspaceTools(manager);
 
-        var read = await tools.ReadFileTool(reason: "test fold line range read", file, startLine: 4, endLine: 4);
+        var read = await TestCall.Run(() => tools.ReadFileTool(reason: "test fold line range read", file, startLine: 4, endLine: 4));
 
         Assert.That(read.IsError, Is.False, read.ErrorData?.Message);
         Assert.That(((FileSourceResult)read.SuccessData!).Source, Does.Contain("=> 3"));
@@ -121,7 +121,7 @@ public class FoldOnReadToolTests
         using var manager = NewManager(file, Original);
         var tools =Support.Basic.TestTools.WorkspaceTools(manager);
 
-        var read = await tools.ReadFileTool(reason: "test fold member read", file, memberName: "X");
+        var read = await TestCall.Run(() => tools.ReadFileTool(reason: "test fold member read", file, memberName: "X"));
 
         Assert.That(read.IsError, Is.False, read.ErrorData?.Message);
         Assert.That(((MemberSourceViewResult)read.SuccessData!).Member.Source, Does.Contain("=> 3"));
@@ -154,7 +154,7 @@ public class FoldOnReadToolTests
         var tools =Support.Basic.TestTools.WorkspaceTools(manager);
         var versionBefore = manager.WorkspaceVersion;
 
-        var read = await tools.ReadFileTool(reason: "test fold unchanged read", file);
+        var read = await TestCall.Run(() => tools.ReadFileTool(reason: "test fold unchanged read", file));
 
         Assert.That(read.IsError, Is.False, read.ErrorData?.Message);
         Assert.That(manager.WorkspaceVersion, Is.EqualTo(versionBefore));
@@ -171,7 +171,7 @@ public class FoldOnReadToolTests
         Assert.That(manager.IsPendingChangeForTest(file), Is.True, "Test setup: the change must be queued.");
         var tools =Support.Basic.TestTools.WorkspaceTools(manager);
 
-        var read = await tools.ReadFileTool(reason: "test fold queued pending read", file);
+        var read = await TestCall.Run(() => tools.ReadFileTool(reason: "test fold queued pending read", file));
 
         Assert.That(read.IsError, Is.False, read.ErrorData?.Message);
         Assert.That(((FileSourceResult)read.SuccessData!).Source, Is.EqualTo(Variant(3)));

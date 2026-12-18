@@ -16,6 +16,7 @@ using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -73,12 +74,12 @@ public class SnippetHintReachesResponseTests
         var path = Path.Combine(Path.GetTempPath(), ProjectName, FileName);
         _workspace.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject(ProjectName, [(path, Source)]));
 
-        var result = await _tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => _tools.ReplaceSnippetTool(
             reason: "test message",
             action: ProposedChangeAction.apply,
             filePath: path,
             oldContent: MissingOldContent,
-            newContent: "public int Missing = 10;");
+            newContent: "public int Missing = 10;"));
         var rendered = await RenderedReturnedAsync(result);
 
         Assert.That(rendered.IsError, Is.True);

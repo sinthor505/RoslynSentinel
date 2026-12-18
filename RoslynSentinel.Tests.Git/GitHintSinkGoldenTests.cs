@@ -70,10 +70,10 @@ public class GitHintSinkGoldenTests
         var (rebaseExit, _, _) = GitTestRepo.RunGitRaw(_repoDir, "rebase", baseBranch);
         Assert.That(rebaseExit, Is.Not.EqualTo(0), "setup: the rebase must conflict");
 
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden sink commit mid rebase",
             GitOperation.commit,
-            message: "should not land");
+            message: "should not land"));
 
         AssertGolden(
             result,
@@ -96,10 +96,10 @@ public class GitHintSinkGoldenTests
         var twoShort = GitTestRepo.RunGit(_repoDir, "rev-parse", "--short", twoHash);
 
         // Reverting "two" after "three" conflicts on a.txt and leaves the repo mid-revert.
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden sink revert conflict",
             GitOperation.revert,
-            @ref: twoHash);
+            @ref: twoHash));
 
         AssertGolden(
             result,
@@ -136,9 +136,9 @@ public class GitHintSinkGoldenTests
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "local");
         GitTestRepo.CommitAll(_repoDir, "local change to a");
 
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden sink pull conflict",
-            GitRemoteOperation.pull);
+            GitRemoteOperation.pull));
 
         AssertGolden(
             result,
@@ -154,12 +154,12 @@ public class GitHintSinkGoldenTests
     {
         File.WriteAllText(Path.Combine(_repoDir, "new.txt"), "untracked");
 
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden sink stage untracked hunks",
             GitOperation.stage,
             paths: "new.txt",
             hunkIds: "1",
-            hunkFingerprint: "unused");
+            hunkFingerprint: "unused"));
 
         AssertGolden(
             result,
@@ -177,11 +177,11 @@ public class GitHintSinkGoldenTests
         GitTestRepo.CommitAll(_repoDir, "add a");
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "two");
 
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden sink stage hunkIds no fingerprint",
             GitOperation.stage,
             paths: "a.txt",
-            hunkIds: "1");
+            hunkIds: "1"));
 
         AssertGolden(
             result,
@@ -199,12 +199,12 @@ public class GitHintSinkGoldenTests
         GitTestRepo.CommitAll(_repoDir, "add a");
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "two");
 
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden sink stage wrong fingerprint",
             GitOperation.stage,
             paths: "a.txt",
             hunkIds: "1",
-            hunkFingerprint: "not-the-fingerprint");
+            hunkFingerprint: "not-the-fingerprint"));
 
         AssertGolden(
             result,
@@ -220,10 +220,10 @@ public class GitHintSinkGoldenTests
     {
         File.WriteAllText(Path.Combine(_repoDir, "new.txt"), "untracked");
 
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden sink hunks untracked",
             GitOperation.hunks,
-            paths: "new.txt");
+            paths: "new.txt"));
 
         AssertGolden(
             result,
@@ -241,11 +241,11 @@ public class GitHintSinkGoldenTests
         File.WriteAllText(Path.Combine(_repoDir, ".git", "index.lock"), "");
         var lockPath = _repoDir.Replace('\\', '/') + "/.git/index.lock";
 
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden sink commit index locked",
             GitOperation.commit,
             message: "should not land",
-            scope: GitStageScope.tracked);
+            scope: GitStageScope.tracked));
 
         AssertGolden(
             result,
@@ -259,11 +259,11 @@ public class GitHintSinkGoldenTests
     [Test]
     public async Task Commit_MissingListedPath_DirectReturnAsync()
     {
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden commit missing path",
             GitOperation.commit,
             message: "should not land",
-            paths: "nope.txt");
+            paths: "nope.txt"));
 
         AssertGolden(
             result,

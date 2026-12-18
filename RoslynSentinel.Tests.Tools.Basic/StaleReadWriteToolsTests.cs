@@ -97,9 +97,9 @@ public class StaleReadWriteToolsTests
             File.WriteAllText(file, External);
             var tools = BuildWholeFileWriteTools(manager);
 
-            var result = await tools.WriteFileTool(
+            var result = await TestCall.Run(() => tools.WriteFileTool(
                 reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: file,
-                content: Edited, validateOnApply: false);
+                content: Edited, validateOnApply: false));
 
             AssertStaleRead(result, Path.GetFileName(file));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(External), "the externally written disk text must be left untouched");
@@ -125,9 +125,9 @@ public class StaleReadWriteToolsTests
             await manager.ApplyInMemoryDocumentUpdatesAsync(new List<string> { file }, CancellationToken.None);
             var tools = BuildWholeFileWriteTools(manager);
 
-            var result = await tools.WriteFileTool(
+            var result = await TestCall.Run(() => tools.WriteFileTool(
                 reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: file,
-                content: Edited, validateOnApply: false);
+                content: Edited, validateOnApply: false));
 
             Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
@@ -152,7 +152,7 @@ public class StaleReadWriteToolsTests
             File.WriteAllText(file, External);
             var tools = BuildWholeFileWriteTools(manager);
 
-            var result = await tools.DeleteFileTool(reason: "test message", filePath: file);
+            var result = await TestCall.Run(() => tools.DeleteFileTool(reason: "test message", filePath: file));
 
             AssertStaleRead(result, Path.GetFileName(file));
             Assert.That(File.Exists(file), Is.True, "a refused delete must leave the file on disk");
@@ -179,9 +179,9 @@ public class StaleReadWriteToolsTests
             var tools = BuildWholeFileWriteTools(manager);
 
             // One line changed, so the size guard (50% line and active-code shrink) does not fire first.
-            var result = await tools.ApplyDiffTool(
+            var result = await TestCall.Run(() => tools.ApplyDiffTool(
                 reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.apply,
-                changes: new Dictionary<string, string> { [file] = Edited }, validateOnApply: false);
+                changes: new Dictionary<string, string> { [file] = Edited }, validateOnApply: false));
 
             AssertStaleRead(result, Path.GetFileName(file));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(External), "the externally written disk text must be left untouched");
@@ -208,9 +208,9 @@ public class StaleReadWriteToolsTests
             var tools = BuildWholeFileWriteTools(manager);
 
             var diff = "--- a/A.cs\n+++ b/A.cs\n@@ -2,4 +2,4 @@\n public class A\n {\n-    public int X() => 1;\n+    public int X() => 2;\n }\n";
-            var result = await tools.ApplyDiffTool(
+            var result = await TestCall.Run(() => tools.ApplyDiffTool(
                 reason: "test message", changesetFormat: ChangesetFormat.diff, action: ProposedChangeAction.apply,
-                filePath: file, unifiedDiff: diff, validateOnApply: false);
+                filePath: file, unifiedDiff: diff, validateOnApply: false));
 
             AssertStaleRead(result, Path.GetFileName(file));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(External), "the externally written disk text must be left untouched");
@@ -236,9 +236,9 @@ public class StaleReadWriteToolsTests
             var tools = BuildWholeFileWriteTools(manager);
 
             var diff = "--- a/A.cs\n+++ b/A.cs\n@@ -2,4 +2,4 @@\n public class A\n {\n-    public int X() => 1;\n+    public int X() => 2;\n }\n";
-            var result = await tools.ApplyUnifiedDiffTool(
+            var result = await TestCall.Run(() => tools.ApplyUnifiedDiffTool(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: file,
-                unifiedDiff: diff, validateOnApply: false);
+                unifiedDiff: diff, validateOnApply: false));
 
             AssertStaleRead(result, Path.GetFileName(file));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(External), "the externally written disk text must be left untouched");
@@ -261,9 +261,9 @@ public class StaleReadWriteToolsTests
             AsAgent("agentA");
             var tools = BuildWholeFileWriteTools(manager);
 
-            var result = await tools.WriteFileTool(
+            var result = await TestCall.Run(() => tools.WriteFileTool(
                 reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: file,
-                content: Edited, validateOnApply: false);
+                content: Edited, validateOnApply: false));
 
             Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
@@ -291,9 +291,9 @@ public class StaleReadWriteToolsTests
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             var tools = BuildWholeFileWriteTools(manager);
 
-            var result = await tools.WriteFileTool(
+            var result = await TestCall.Run(() => tools.WriteFileTool(
                 reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: file,
-                content: Edited, validateOnApply: false);
+                content: Edited, validateOnApply: false));
 
             Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
@@ -318,7 +318,7 @@ public class StaleReadWriteToolsTests
             AsAgent("agentA");
             var tools = BuildWholeFileWriteTools(manager);
 
-            var result = await tools.DeleteFileTool(reason: "test message", filePath: file);
+            var result = await TestCall.Run(() => tools.DeleteFileTool(reason: "test message", filePath: file));
 
             Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
             Assert.That(File.Exists(file), Is.False);
@@ -345,9 +345,9 @@ public class StaleReadWriteToolsTests
             var tools = BuildWholeFileWriteTools(manager);
 
             // One line changed, so the size guard (50% line and active-code shrink) does not fire first.
-            var result = await tools.ApplyDiffTool(
+            var result = await TestCall.Run(() => tools.ApplyDiffTool(
                 reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.apply,
-                changes: new Dictionary<string, string> { [file] = Edited }, validateOnApply: false);
+                changes: new Dictionary<string, string> { [file] = Edited }, validateOnApply: false));
 
             Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
@@ -376,9 +376,9 @@ public class StaleReadWriteToolsTests
             File.WriteAllText(file, External);
             var tools = TestTools.WorkspaceTools(manager);
 
-            var result = await tools.ReplaceSnippetTool(
+            var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: file,
-                oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: false);
+                oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: false));
 
             AssertStaleRead(result, Path.GetFileName(file));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(External), "the externally written disk text must be left untouched");
@@ -404,13 +404,13 @@ public class StaleReadWriteToolsTests
             File.WriteAllText(file, External);
             var tools = TestTools.WorkspaceTools(manager);
 
-            var result = await tools.ReplaceSnippetTool(
+            var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
                 reason: "test message", action: ProposedChangeAction.apply,
                 batchEdits:
                 [
                     new SnippetEdit { FilePath = file, OldContent = "=> 1;", NewContent = "=> 2;" }
                 ],
-                validateOnApply: false);
+                validateOnApply: false));
 
             AssertStaleRead(result, Path.GetFileName(file));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(External), "the externally written disk text must be left untouched");
@@ -434,9 +434,9 @@ public class StaleReadWriteToolsTests
             AsAgent("agentA");
             var tools = TestTools.WorkspaceTools(manager);
 
-            var result = await tools.ReplaceSnippetTool(
+            var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: file,
-                oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: false);
+                oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: false));
 
             Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
@@ -464,15 +464,15 @@ public class StaleReadWriteToolsTests
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             var tools = TestTools.WorkspaceTools(manager);
 
-            var first = await tools.ReplaceSnippetTool(
+            var first = await TestCall.Run(() => tools.ReplaceSnippetTool(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: file,
-                oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: false);
+                oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: false));
             Assert.That(first.IsError, Is.False, first.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
 
-            var second = await tools.ReplaceSnippetTool(
+            var second = await TestCall.Run(() => tools.ReplaceSnippetTool(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: file,
-                oldContent: "=> 2;", newContent: "=> 3;", validateOnApply: false);
+                oldContent: "=> 2;", newContent: "=> 3;", validateOnApply: false));
 
             Assert.That(second.IsError, Is.False, second.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(External));
@@ -498,16 +498,16 @@ public class StaleReadWriteToolsTests
             var tools = BuildWholeFileWriteTools(manager);
 
             var firstDiff = "--- a/A.cs\n+++ b/A.cs\n@@ -2,4 +2,4 @@\n public class A\n {\n-    public int X() => 1;\n+    public int X() => 2;\n }\n";
-            var first = await tools.ApplyUnifiedDiffTool(
+            var first = await TestCall.Run(() => tools.ApplyUnifiedDiffTool(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: file,
-                unifiedDiff: firstDiff, validateOnApply: false);
+                unifiedDiff: firstDiff, validateOnApply: false));
             Assert.That(first.IsError, Is.False, first.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
 
             var secondDiff = "--- a/A.cs\n+++ b/A.cs\n@@ -2,4 +2,4 @@\n public class A\n {\n-    public int X() => 2;\n+    public int X() => 3;\n }\n";
-            var second = await tools.ApplyUnifiedDiffTool(
+            var second = await TestCall.Run(() => tools.ApplyUnifiedDiffTool(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: file,
-                unifiedDiff: secondDiff, validateOnApply: false);
+                unifiedDiff: secondDiff, validateOnApply: false));
 
             Assert.That(second.IsError, Is.False, second.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(External));

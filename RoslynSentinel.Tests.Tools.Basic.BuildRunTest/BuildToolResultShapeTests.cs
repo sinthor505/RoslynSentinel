@@ -67,7 +67,7 @@ public class BuildToolResultShapeTests
     {
         SetSource(ManyErrorsSource(21), "Many.cs");
 
-        var result = await _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild, maxDetails: 5);
+        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild, maxDetails: 5));
 
         Assert.That(result.IsError, Is.True);
         var data = (BuildResult)result.SuccessData!;
@@ -91,7 +91,7 @@ public class BuildToolResultShapeTests
     {
         SetSource(ManyErrorsSource(3), "Many.cs");
 
-        var result = await _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild, ToolScope.project, "TestProj");
+        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild, ToolScope.project, "TestProj"));
 
         Assert.That(result.IsError, Is.True);
         var data = (BuildResult)result.SuccessData!;
@@ -107,7 +107,7 @@ public class BuildToolResultShapeTests
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", Path.Combine(_tempDir, "TestProj.csproj"), [("Many.cs", ManyErrorsSource(3), filePath)]);
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild, ToolScope.file, filePath);
+        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild, ToolScope.file, filePath));
 
         Assert.That(result.IsError, Is.True);
         var data = (BuildResult)result.SuccessData!;
@@ -120,7 +120,7 @@ public class BuildToolResultShapeTests
     {
         SetSource(SimpleSource, "Test.cs");
 
-        var result = await _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild);
+        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild));
 
         Assert.That(result.IsError, Is.False);
         var data = (BuildResult)result.SuccessData!;
@@ -140,7 +140,7 @@ public class BuildToolResultShapeTests
     {
         SetSource(ManyErrorsSource(25), "Many.cs");
 
-        var result = await _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild);
+        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild));
 
         Assert.That(result.IsError, Is.True);
         var data = (BuildResult)result.SuccessData!;
@@ -153,7 +153,7 @@ public class BuildToolResultShapeTests
     {
         SetSource(WarningOnlySource, "Warn.cs");
 
-        var result = await _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild, includeWarnings: true);
+        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild, includeWarnings: true));
 
         Assert.That(result.IsError, Is.False, "a warning does not fail the build.");
         var data = (BuildResult)result.SuccessData!;
@@ -167,7 +167,7 @@ public class BuildToolResultShapeTests
     {
         SetSource(ManyErrorsSource(1), "Many.cs");
 
-        var result = await _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild);
+        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Null);
@@ -183,7 +183,7 @@ public class BuildToolResultShapeTests
     {
         SetSource(SimpleSource, "Test.cs");
 
-        var result = await _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild);
+        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild));
 
         var data = (BuildResult)result.SuccessData!;
         var wire = System.Text.Json.JsonSerializer.SerializeToElement(data, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));

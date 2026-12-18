@@ -60,11 +60,11 @@ public class GitHintNoteGoldenTests
         GitTestRepo.RunGit(_repoDir, "tag", "v1");
         var shortHead = GitTestRepo.RunGit(_repoDir, "rev-parse", "--short", "HEAD").Trim();
 
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden tag delete lightweight",
             GitRemoteOperation.tag,
             action: GitAction.delete,
-            tagName: "v1");
+            tagName: "v1"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var data = (GitTagResult)result.SuccessData!;
@@ -80,11 +80,11 @@ public class GitHintNoteGoldenTests
         GitTestRepo.RunGit(_repoDir, "tag", "-a", "v2", "-m", "release");
         var shortHead = GitTestRepo.RunGit(_repoDir, "rev-parse", "--short", "HEAD").Trim();
 
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden tag delete annotated",
             GitRemoteOperation.tag,
             action: GitAction.delete,
-            tagName: "v2");
+            tagName: "v2"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var data = (GitTagResult)result.SuccessData!;
@@ -101,11 +101,11 @@ public class GitHintNoteGoldenTests
         var tree = GitTestRepo.RunGit(_repoDir, "rev-parse", "HEAD^{tree}").Trim();
         GitTestRepo.RunGit(_repoDir, "tag", "v3", tree);
 
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden tag delete tree",
             GitRemoteOperation.tag,
             action: GitAction.delete,
-            tagName: "v3");
+            tagName: "v3"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var data = (GitTagResult)result.SuccessData!;
@@ -119,10 +119,10 @@ public class GitHintNoteGoldenTests
     {
         File.WriteAllText(Path.Combine(_repoDir, "README.md"), "changed");
 
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash push note",
             GitRemoteOperation.stash,
-            action: GitAction.push);
+            action: GitAction.push));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var data = (GitStashResult)result.SuccessData!;
@@ -137,17 +137,17 @@ public class GitHintNoteGoldenTests
     public async Task StashRestore_ApplyKeepsEntry_PinsNoteAsync()
     {
         File.WriteAllText(Path.Combine(_repoDir, "README.md"), "changed");
-        var pushed = await _gitRemote.GitRemoteTool(
+        var pushed = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash setup",
             GitRemoteOperation.stash,
-            action: GitAction.push);
+            action: GitAction.push));
         Assert.That(pushed.IsError, Is.False, "setup: stash push must succeed");
 
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash apply note",
             GitRemoteOperation.stash,
             action: GitAction.apply,
-            stashIndex: 0);
+            stashIndex: 0));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var data = (GitStashResult)result.SuccessData!;
@@ -162,17 +162,17 @@ public class GitHintNoteGoldenTests
     public async Task StashRestore_PopDropsEntry_PinsNoteAsync()
     {
         File.WriteAllText(Path.Combine(_repoDir, "README.md"), "changed");
-        var pushed = await _gitRemote.GitRemoteTool(
+        var pushed = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash setup",
             GitRemoteOperation.stash,
-            action: GitAction.push);
+            action: GitAction.push));
         Assert.That(pushed.IsError, Is.False, "setup: stash push must succeed");
 
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash pop note",
             GitRemoteOperation.stash,
             action: GitAction.pop,
-            stashIndex: 0);
+            stashIndex: 0));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var data = (GitStashResult)result.SuccessData!;
@@ -188,10 +188,10 @@ public class GitHintNoteGoldenTests
     {
         File.WriteAllText(Path.Combine(_repoDir, "README.md"), "changed");
 
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden hunks note",
             GitOperation.hunks,
-            paths: "README.md");
+            paths: "README.md"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var data = (GitHunksResult)result.SuccessData!;

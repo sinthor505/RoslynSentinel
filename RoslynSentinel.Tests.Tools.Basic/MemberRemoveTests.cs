@@ -508,7 +508,7 @@ public sealed class MemberRemoveTests
                 """)));
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.TestTools.WorkspaceTools(workspace.Manager);
 
-        var result = await workspaceTools.DeleteUnusedSymbolTool(reason: "test message", filePath: workspace.PathOf("Legacy.cs"), symbolName: "Legacy");
+        var result = await TestCall.Run(() => workspaceTools.DeleteUnusedSymbolTool(reason: "test message", filePath: workspace.PathOf("Legacy.cs"), symbolName: "Legacy"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(AllText(workspace), Does.Not.Contain("class Legacy"));
         var warnings = ((AppliedChangeSummary)result.SuccessData!).OtherData!.Where(item => item.Source == OtherDataItem.Sources.DeleteUnusedSymbol).ToList();
@@ -531,7 +531,7 @@ public sealed class MemberRemoveTests
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.TestTools.WorkspaceTools(workspace.Manager);
         var before = workspace.ReadText("Legacy.cs");
 
-        var result = await workspaceTools.DeleteUnusedSymbolTool(reason: "test message", filePath: workspace.PathOf("Legacy.cs"), projectName: "", docCommentId: "", line: 1, column: 1);
+        var result = await TestCall.Run(() => workspaceTools.DeleteUnusedSymbolTool(reason: "test message", filePath: workspace.PathOf("Legacy.cs"), projectName: "", docCommentId: "", line: 1, column: 1));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));

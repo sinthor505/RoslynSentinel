@@ -51,7 +51,7 @@ public class LocateSymbolNotFoundCandidateTests
     public void TearDown() => _workspaceManager?.Dispose();
 
     private Task<SentinelCallToolResult<object>> SearchSymbolAsync(string query, bool exactMatch = true) =>
-        _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: query, exactMatch: exactMatch, includeTests: true);
+        TestCall.Run(() => _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: query, exactMatch: exactMatch, includeTests: true));
 
     // A symbol search that matched nothing succeeds with no rows; the not-found guidance is its one Caveat hint.
     private static string GuidanceOf(SentinelCallToolResult<object> result)
@@ -119,7 +119,7 @@ public class LocateSymbolNotFoundCandidateTests
         {
             ToolCallContext.Set(new ToolCallContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
 
-            var result = await _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", projectName: ProjectName, includeTests: true);
+            var result = await TestCall.Run(() => _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", projectName: ProjectName, includeTests: true));
 
             var message = GuidanceOf(result);
             Assert.That(message, Does.Not.Contain("well-formed"));
@@ -140,7 +140,7 @@ public class LocateSymbolNotFoundCandidateTests
             ToolCallContext.Set(new ToolCallContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
             using var on = NotFoundInventoryOptions.OverrideForCurrentContext(true);
 
-            var result = await _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", containerName: "OrderPricingCalculator", includeTests: true);
+            var result = await TestCall.Run(() => _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", containerName: "OrderPricingCalculator", includeTests: true));
 
             Assert.That(GuidanceOf(result), Does.EndWith(" Type `Fixture.OrderPricingCalculator` declares 3 members: CalcDisc, GetTotal, OrderCheckout."));
         }
@@ -158,7 +158,7 @@ public class LocateSymbolNotFoundCandidateTests
             ToolCallContext.Set(new ToolCallContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
             using var off = NotFoundInventoryOptions.OverrideForCurrentContext(false);
 
-            var result = await _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", containerName: "OrderPricingCalculator", includeTests: true);
+            var result = await TestCall.Run(() => _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", containerName: "OrderPricingCalculator", includeTests: true));
 
             Assert.That(GuidanceOf(result), Does.Not.Contain("declares"));
         }
@@ -215,7 +215,7 @@ public class LocateSymbolNotFoundCandidateTests
         {
             ToolCallContext.Set(new ToolCallContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
 
-            var result = await _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", includeTests: false);
+            var result = await TestCall.Run(() => _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", includeTests: false));
 
             var message = GuidanceOf(result);
             Assert.That(message, Does.StartWith("Your tool call was well-formed, but symbol `ApplyLoyaltyBonus` does not exist in the solution."));
@@ -238,7 +238,7 @@ public class LocateSymbolNotFoundCandidateTests
         {
             ToolCallContext.Set(new ToolCallContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
 
-            var result = await _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "TestMarkerType", includeTests: false);
+            var result = await TestCall.Run(() => _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "TestMarkerType", includeTests: false));
 
             var message = GuidanceOf(result);
             Assert.That(message, Does.Contain("hidden because includeTests is false"));
@@ -276,8 +276,8 @@ public class LocateSymbolNotFoundCandidateTests
 
             using var provider = TestTools.ToolContainer(_workspaceManager);
             var result = viaLocateSymbol
-                ? await provider.GetRequiredService<SymbolNavigationTools>().LocateSymbolTool(reason: "test message", symbolName: "CalcDsc", filePath: file)
-                : await provider.GetRequiredService<WorkspaceTools>().SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "CalcDsc", filePath: file, includeTests: true);
+                ? await TestCall.Run(() => provider.GetRequiredService<SymbolNavigationTools>().LocateSymbolTool(reason: "test message", symbolName: "CalcDsc", filePath: file))
+                : await TestCall.Run(() => provider.GetRequiredService<WorkspaceTools>().SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "CalcDsc", filePath: file, includeTests: true));
 
             var hint = GuidanceOf(result);
             Assert.That(hint, Does.Not.Contain(root).IgnoreCase);

@@ -70,9 +70,9 @@ public class ReplaceSnippetSizeGuardTests
         Assert.That(newContent.Length, Is.GreaterThan(200), "must exceed the old char cap to be a regression test");
         Assert.That(newContent.Length, Is.LessThan(2000), "must stay under the new char cap");
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test message", ProposedChangeAction.validate, targetFile,
-            oldContent: anchor, newContent: newContent);
+            oldContent: anchor, newContent: newContent));
 
         Assert.That(result.ErrorData?.Message ?? "", Does.Not.Contain("limit"),
             "a mid-size edit must not be rejected for size");
@@ -88,9 +88,9 @@ public class ReplaceSnippetSizeGuardTests
         var anchor = FirstLine(workspace.ReadText(TargetRelativePath));
         var oversized = new string('x', 2500);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test message", ProposedChangeAction.validate, targetFile,
-            oldContent: anchor, newContent: oversized);
+            oldContent: anchor, newContent: oversized));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.Message, Does.Contain("newContent is 2500 chars"),
@@ -109,9 +109,9 @@ public class ReplaceSnippetSizeGuardTests
         var targetFile = workspace.PathOf(TargetRelativePath);
         var tooManyLines = string.Join('\n', Enumerable.Range(0, 120).Select(i => $"line {i}"));
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test message", ProposedChangeAction.validate, targetFile,
-            oldContent: tooManyLines, newContent: new string('y', 2500));
+            oldContent: tooManyLines, newContent: new string('y', 2500)));
 
         Assert.That(!result.IsError, Is.False);
         using (Assert.EnterMultipleScope())
@@ -133,9 +133,9 @@ public class ReplaceSnippetSizeGuardTests
         var targetFile = workspace.PathOf(TargetRelativePath);
         var anchor = FirstLine(workspace.ReadText(TargetRelativePath));
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test message", ProposedChangeAction.validate, targetFile,
-            oldContent: anchor, newContent: new string('z', 2500));
+            oldContent: anchor, newContent: new string('z', 2500)));
 
         Assert.That(!result.IsError, Is.False);
         using (Assert.EnterMultipleScope())
@@ -161,9 +161,9 @@ public class ReplaceSnippetSizeGuardTests
             $"    public int Method{i}() {{ return {i}; /* {filler} */ }}"));
         Assert.That(severalMethods.Length, Is.GreaterThan(6000), "must exceed the char cap by a wide margin");
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test message", ProposedChangeAction.validate, targetFile,
-            oldContent: anchor, newContent: severalMethods);
+            oldContent: anchor, newContent: severalMethods));
 
         Assert.That(result.IsError, Is.True);
         using (Assert.EnterMultipleScope())
@@ -187,9 +187,9 @@ public class ReplaceSnippetSizeGuardTests
         var oneMethod = "    public int Compute()\n    {\n        var total = 0;\n" + body + "\n        return total;\n    }";
         Assert.That(oneMethod.Length, Is.GreaterThan(6000), "must exceed the char cap by a wide margin");
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test message", ProposedChangeAction.validate, targetFile,
-            oldContent: anchor, newContent: oneMethod);
+            oldContent: anchor, newContent: oneMethod));
 
         Assert.That(result.IsError, Is.True);
         using (Assert.EnterMultipleScope())

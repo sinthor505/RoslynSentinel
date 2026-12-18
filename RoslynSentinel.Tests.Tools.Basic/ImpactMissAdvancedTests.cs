@@ -47,7 +47,7 @@ public sealed class ImpactMissAdvancedTests
             ? InMemoryWorkspace.Create((FileName, Fixture), (extra.Name, extra.Source))
             : InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var r = await Support.Basic.TestTools.SymbolNavigationTools(workspace.Manager).InspectSymbolTool(reason: "test message", workspace.PathOf(filePathRelative), snippet, InspectSymbolAspect.blastRadius);
+        var r = await TestCall.Run(() => Support.Basic.TestTools.SymbolNavigationTools(workspace.Manager).InspectSymbolTool(reason: "test message", workspace.PathOf(filePathRelative), snippet, InspectSymbolAspect.blastRadius));
         Assert.That(r.IsError, Is.True, r.ErrorData?.Message);
         Assert.That(r.ErrorData?.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), r.ErrorData?.Message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused lookup must not write the file.");

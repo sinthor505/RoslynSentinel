@@ -58,9 +58,9 @@ public class GitHintInlineGoldenTagStashTests
     [Test]
     public async Task Refused_TagWithNoAction_PinsMessageAndDetailAsync()
     {
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden tag no action",
-            GitRemoteOperation.tag);
+            GitRemoteOperation.tag));
 
         AssertGolden(result, GitErrorCodes.ActionRequired, "operation=tag needs action to be one of: list, create, delete (got none). Nothing was changed.", null,
             new GitHint(GitHintKey.ActionMissing) { Operation = GitRemoteOperation.tag });
@@ -69,10 +69,10 @@ public class GitHintInlineGoldenTagStashTests
     [Test]
     public async Task Refused_ConfigWithPushAction_PinsMessageAndDetailAsync()
     {
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden config bad action",
             GitRemoteOperation.config,
-            action: GitAction.push);
+            action: GitAction.push));
 
         AssertGolden(result, GitErrorCodes.ActionRequired, "operation=config needs action to be one of: get, set, unset (got push). get takes configKey, set takes configKey and configValue, unset takes configKey. Nothing was changed.", null,
             new GitHint(GitHintKey.ConfigActionMissing));
@@ -81,12 +81,12 @@ public class GitHintInlineGoldenTagStashTests
     [Test]
     public async Task Refused_ConfigSetOfNonWritableKey_PinsMessageAndDetailAsync()
     {
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden config set refused key",
             GitRemoteOperation.config,
             action: GitAction.set,
             configKey: "core.bare",
-            configValue: "true");
+            configValue: "true"));
 
         AssertGolden(result, GitErrorCodes.Refused, "Config key 'core.bare' is not one this operation writes. Nothing was changed.", "Writable keys: roslynsentinel.*, user.name, user.email, core.autocrlf, core.eol, core.safecrlf, core.longpaths, pull.rebase, push.default, init.defaultBranch, branch.<name>.remote, branch.<name>.merge, branch.<name>.rebase.",
             new GitHint(GitHintKey.ConfigValueReadable) { Name = "core.bare" });
@@ -96,12 +96,12 @@ public class GitHintInlineGoldenTagStashTests
     public async Task Refused_ConfigSetOfDeniedKey_CarriesNoFactAsync()
     {
         // Not writable, and get refuses it too, so no read is suggested.
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden config set denied key",
             GitRemoteOperation.config,
             action: GitAction.set,
             configKey: "http.token",
-            configValue: "x");
+            configValue: "x"));
 
         Assert.That(result.IsError, Is.True, "fixture must produce a refusal");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(GitErrorCodes.Refused));
@@ -114,11 +114,11 @@ public class GitHintInlineGoldenTagStashTests
         GitTestRepo.RunGit(_repoDir, "tag", "v1");
         var shortHead = GitTestRepo.RunGit(_repoDir, "rev-parse", "--short", "HEAD").Trim();
 
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden tag exists",
             GitRemoteOperation.tag,
             action: GitAction.create,
-            tagName: "v1");
+            tagName: "v1"));
 
         AssertGolden(
             result,
@@ -134,18 +134,18 @@ public class GitHintInlineGoldenTagStashTests
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "one");
         GitTestRepo.CommitAll(_repoDir, "add a");
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "two");
-        var pushed = await _gitRemote.GitRemoteTool(
+        var pushed = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash setup",
             GitRemoteOperation.stash,
-            action: GitAction.push);
+            action: GitAction.push));
         Assert.That(pushed.IsError, Is.False, "setup: stash push must succeed");
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "three");
 
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash apply dirty",
             GitRemoteOperation.stash,
             action: GitAction.apply,
-            stashIndex: 0);
+            stashIndex: 0));
 
         AssertGolden(
             result,
@@ -163,19 +163,19 @@ public class GitHintInlineGoldenTagStashTests
         // A stash that adds b.txt; after the stash b.txt is gone from the tree and the index.
         File.WriteAllText(Path.Combine(_repoDir, "b.txt"), "from stash");
         GitTestRepo.RunGit(_repoDir, "add", "b.txt");
-        var pushed = await _gitRemote.GitRemoteTool(
+        var pushed = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash setup",
             GitRemoteOperation.stash,
-            action: GitAction.push);
+            action: GitAction.push));
         Assert.That(pushed.IsError, Is.False, "setup: stash push must succeed");
         // An untracked file at the same path makes git refuse the apply without touching the tracked tree.
         File.WriteAllText(Path.Combine(_repoDir, "b.txt"), "untracked in the way");
 
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash apply untracked",
             GitRemoteOperation.stash,
             action: GitAction.apply,
-            stashIndex: 0);
+            stashIndex: 0));
 
         AssertGolden(result, GitErrorCodes.Fallback, "git stash apply failed: error: The following untracked working tree files would be overwritten by merge:\n\tb.txt\nPlease move or remove them before you merge.\nAborting. Nothing was changed.", null);
     }
@@ -186,20 +186,20 @@ public class GitHintInlineGoldenTagStashTests
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "one");
         GitTestRepo.CommitAll(_repoDir, "add a");
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "two");
-        var pushed = await _gitRemote.GitRemoteTool(
+        var pushed = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash setup",
             GitRemoteOperation.stash,
-            action: GitAction.push);
+            action: GitAction.push));
         Assert.That(pushed.IsError, Is.False, "setup: stash push must succeed");
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "three");
         GitTestRepo.CommitAll(_repoDir, "change a to three");
 
         // The stash was made on "one" and changes a.txt again, so applying it onto "three" conflicts and is rolled back.
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash apply conflict",
             GitRemoteOperation.stash,
             action: GitAction.apply,
-            stashIndex: 0);
+            stashIndex: 0));
 
         AssertGolden(
             result,

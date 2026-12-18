@@ -66,12 +66,12 @@ public class ReplaceSnippetReindentTests
     {
         using var h = CreateHarness();
 
-        var result = await h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
             reason: "tab-indented newContent over an exact match",
             ProposedChangeAction.apply,
             filePath: h.Path,
             oldContent: OldBlock,
-            newContent: TabIndentedNewContent);
+            newContent: TabIndentedNewContent));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var expectedNew = "        var total = 1;\n        var bonus = 2;\n        return total + bonus;";
@@ -85,10 +85,10 @@ public class ReplaceSnippetReindentTests
     {
         using var h = CreateHarness();
 
-        var result = await h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
             reason: "batch tab-indented newContent over an exact match",
             ProposedChangeAction.apply,
-            batchEdits: [new SnippetEdit { FilePath = h.Path, OldContent = OldBlock, NewContent = TabIndentedNewContent }]);
+            batchEdits: [new SnippetEdit { FilePath = h.Path, OldContent = OldBlock, NewContent = TabIndentedNewContent }]));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var expectedNew = "        var total = 1;\n        var bonus = 2;\n        return total + bonus;";
@@ -102,12 +102,12 @@ public class ReplaceSnippetReindentTests
     {
         using var h = CreateHarness();
 
-        var result = await h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
             reason: "old text starts mid-line, later lines absolute",
             ProposedChangeAction.apply,
             filePath: h.Path,
             oldContent: MidLineOld,
-            newContent: MidLineNew);
+            newContent: MidLineNew));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(h.Text, Is.EqualTo(Source.Replace(MidLineOld, MidLineNew)),
@@ -119,10 +119,10 @@ public class ReplaceSnippetReindentTests
     {
         using var h = CreateHarness();
 
-        var result = await h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
             reason: "batch: old text starts mid-line, later lines absolute",
             ProposedChangeAction.apply,
-            batchEdits: [new SnippetEdit { FilePath = h.Path, OldContent = MidLineOld, NewContent = MidLineNew }]);
+            batchEdits: [new SnippetEdit { FilePath = h.Path, OldContent = MidLineOld, NewContent = MidLineNew }]));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(h.Text, Is.EqualTo(Source.Replace(MidLineOld, MidLineNew)),
@@ -136,12 +136,12 @@ public class ReplaceSnippetReindentTests
     {
         using var h = CreateHarness();
 
-        var result = await h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
             reason: "tab-indented newContent must report the adjustment",
             ProposedChangeAction.apply,
             filePath: h.Path,
             oldContent: OldBlock,
-            newContent: TabIndentedNewContent);
+            newContent: TabIndentedNewContent));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = result.SuccessData!.ReplacementResult!.Summary;
@@ -155,12 +155,12 @@ public class ReplaceSnippetReindentTests
     {
         using var h = CreateHarness();
 
-        var result = await h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
             reason: "newContent already at the file's indentation",
             ProposedChangeAction.apply,
             filePath: h.Path,
             oldContent: OldBlock,
-            newContent: AbsoluteNewContent);
+            newContent: AbsoluteNewContent));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(h.Text, Is.EqualTo(Source.Replace(OldBlock, AbsoluteNewContent)),

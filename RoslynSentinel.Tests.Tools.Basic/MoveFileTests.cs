@@ -45,7 +45,7 @@ public sealed class MoveFileTests
     private static WholeFileWriteTools BuildTools(IWorkspaceManager manager) => BuildTools(manager,Support.Basic.TestTools.WorkspaceTools(manager));
 
     private static Task<SentinelCallToolResult<NamespaceChangeView>> MoveAsync(WholeFileWriteTools tools, string source, string destination, MoveFileNamespaceHandling handling) =>
-        tools.MoveFileTool(reason: "test message", [new FileMovePair { SourcePath = source, DestinationPath = destination }], handling);
+        TestCall.Run(() => tools.MoveFileTool(reason: "test message", [new FileMovePair { SourcePath = source, DestinationPath = destination }], handling));
 
     private static string PathIn(TestSolutionFixture fixture, params string[] segments) =>
         Path.Combine(new[] { fixture.SolutionDirectory }.Concat(segments).ToArray());
@@ -218,7 +218,7 @@ public sealed class MoveFileTests
         var moved = await MoveAsync(tools, source, destination, MoveFileNamespaceHandling.keep);
         Assert.That(moved.IsError, Is.False, moved.ErrorData?.Message);
 
-        var undone = await workspaceTools.UndoChangeTool(reason: "test message", moved.SuccessData!.ChangeId!);
+        var undone = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", moved.SuccessData!.ChangeId!));
 
         Assert.That(undone.IsError, Is.False, undone.ErrorData?.Message);
         Assert.That(File.ReadAllText(source), Is.EqualTo(text));
@@ -255,7 +255,7 @@ public sealed class MoveFileTests
         Assert.That(destinationItem.AfterSourceFromFilePath, Is.Not.Null);
         Assert.That(Path.GetFullPath(destinationItem.AfterSourceFromFilePath!), Is.EqualTo(Path.GetFullPath(source)).IgnoreCase);
 
-        var undone = await workspaceTools.UndoChangeTool(reason: "test message", changeId);
+        var undone = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", changeId));
 
         Assert.That(undone.IsError, Is.False, undone.ErrorData?.Message);
         Assert.That(File.ReadAllText(source), Is.EqualTo(text));

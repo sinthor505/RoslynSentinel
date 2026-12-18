@@ -3,7 +3,6 @@
 # This file may only shrink; migrate a tool to return its plain result and remove its line.
 # Refresh after a migration: set ROSLYNSENTINEL_UPDATE_TOOL_ENVELOPE_BASELINE=1 and run
 # ToolEnvelopeReturnRatchetTests.Scan_MatchesBaseline. Line format: <DeclaringType>.<Method>
-AdminTools.ExternalFileDriftTool
 AdminTools.McpServerControlTool
 AdvancedRefactoringTools.ConvertAnonymousToNamedTool
 AdvancedRefactoringTools.ExtractMembersTool
@@ -40,8 +39,6 @@ GenerationTools.GenerateClassesFromJsonTool
 GenerationTools.GenerateDefaultConfigJsonTool
 GenerationTools.GenerateHttpClientTool
 GenerationTools.InterpolateStringSafeTool
-GitRemoteTools.GitRemoteTool
-GitTools.GitTool
 IntelligenceTools.GetCallGraphTool
 IntelligenceTools.GetCodeInventoryTool
 IntelligenceTools.GetComprehensiveHealthReportTool
@@ -64,38 +61,5 @@ ScanTools.ScanDuplicateBlocksInClassTool
 ServerStatusTools.McpServerStatusTool
 SubAgentEvalTools.SubAgentEvalTool
 SubAgentTools.SubAgentTool
-SymbolNavigationTools.GetTypeInfoTool
-SymbolNavigationTools.InspectSymbolTool
-SymbolNavigationTools.LocateSymbolTool
-SymbolRelationshipTools.FindReferencesTool
-SymbolRelationshipTools.GetBestInsertionPointTool
-SymbolRelationshipTools.PreviewRenameImpactTool
-SymbolRelationshipTools.QuerySymbolRelationshipsTool
 ToolsetControlTools.McpToolsetControlTool
-WholeFileWriteTools.ApplyDiffTool
-WholeFileWriteTools.ApplyUnifiedDiffTool
-WholeFileWriteTools.DeleteFileTool
-WholeFileWriteTools.MoveFileTool
-WholeFileWriteTools.WriteFileTool
 WorkspaceReadNavigationTools.GetLargeResultTool
-WorkspaceReadNavigationTools.GetOperationDetailTool
-WorkspaceReadNavigationTools.ListAllTool
-WorkspaceReadNavigationTools.SearchSolutionTool
-WorkspaceTools.AnalyzerRulesTool
-WorkspaceTools.BuildTool
-WorkspaceTools.CreateFileTool
-WorkspaceTools.CreateProjectTool
-WorkspaceTools.DeleteUnusedSymbolTool
-WorkspaceTools.GetDiagnosticsTool
-WorkspaceTools.GetWorkspaceHealthTool
-WorkspaceTools.ListProjectFrameworkTargetsTool
-WorkspaceTools.ListSolutionItemsTool
-WorkspaceTools.ListWorkspaceSolutionsTool
-WorkspaceTools.LoadSolutionTool
-WorkspaceTools.ReadFileTool
-WorkspaceTools.ReplaceRangeTool
-WorkspaceTools.ReplaceSnippetTool
-WorkspaceTools.RetryFailedChangesTool
-WorkspaceTools.RunTestTool
-WorkspaceTools.SplitProjectByFolderTool
-WorkspaceTools.UndoChangeTool

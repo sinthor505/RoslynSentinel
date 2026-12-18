@@ -93,7 +93,7 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task ReadFile_MisspeltFile_ReturnsCandidateText()
     {
-        var result = await _tools.ReadFileTool(reason: "test message", NearPath);
+        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", NearPath));
 
         Assert.That(result.IsError, Is.True);
         AssertCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
@@ -102,7 +102,7 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task ReadFile_NonExistentFile_ReturnsNoCandidateText()
     {
-        var result = await _tools.ReadFileTool(reason: "test message", NonePath);
+        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", NonePath));
 
         Assert.That(result.IsError, Is.True);
         AssertNoCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
@@ -124,7 +124,7 @@ public class FileNotFoundConsumerPathTests
             ToolCallContext.Set(new ToolCallContext(null, null, "ReadFile", null, 0) { WorkspaceCurrent = true, SolutionRoot = root });
             using var scope = NotFoundInventoryOptions.OverrideForCurrentContext(symbolInventorySwitch);
 
-            var result = await tools.ReadFileTool(reason: "test message", Path.Combine(root, "Helpers", "Missing.cs"));
+            var result = await TestCall.Run(() => tools.ReadFileTool(reason: "test message", Path.Combine(root, "Helpers", "Missing.cs")));
 
             Assert.That(result.IsError, Is.True);
             return result.ErrorData?.Message;
@@ -171,12 +171,12 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task ReplaceSnippetSingle_MisspeltFile_ReturnsCandidateText()
     {
-        var result = await _tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => _tools.ReplaceSnippetTool(
             reason: "test message",
             action: ProposedChangeAction.validate,
             filePath: NearPath,
             oldContent: "CalcDisc",
-            newContent: "CalcDiscount");
+            newContent: "CalcDiscount"));
 
         Assert.That(result.IsError, Is.True);
         AssertCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
@@ -185,12 +185,12 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task ReplaceSnippetSingle_NonExistentFile_ReturnsNoCandidateText()
     {
-        var result = await _tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => _tools.ReplaceSnippetTool(
             reason: "test message",
             action: ProposedChangeAction.validate,
             filePath: NonePath,
             oldContent: "Price",
-            newContent: "Cost");
+            newContent: "Cost"));
 
         Assert.That(result.IsError, Is.True);
         AssertNoCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
@@ -201,10 +201,10 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task ReplaceSnippetBatch_MisspeltFile_ReturnsCandidateText()
     {
-        var result = await _tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => _tools.ReplaceSnippetTool(
             reason: "test message",
             action: ProposedChangeAction.validate,
-            batchEdits: [new SnippetEdit { FilePath = NearPath, OldContent = "CalcDisc", NewContent = "CalcDiscount" }]);
+            batchEdits: [new SnippetEdit { FilePath = NearPath, OldContent = "CalcDisc", NewContent = "CalcDiscount" }]));
 
         Assert.That(result.IsError, Is.True);
         AssertCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
@@ -213,10 +213,10 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task ReplaceSnippetBatch_NonExistentFile_ReturnsNoCandidateText()
     {
-        var result = await _tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => _tools.ReplaceSnippetTool(
             reason: "test message",
             action: ProposedChangeAction.validate,
-            batchEdits: [new SnippetEdit { FilePath = NonePath, OldContent = "Price", NewContent = "Cost" }]);
+            batchEdits: [new SnippetEdit { FilePath = NonePath, OldContent = "Price", NewContent = "Cost" }]));
 
         Assert.That(result.IsError, Is.True);
         AssertNoCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));

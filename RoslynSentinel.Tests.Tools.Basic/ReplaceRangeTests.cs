@@ -87,9 +87,9 @@ public class ReplaceRangeTests
 
     private static Task<SentinelCallToolResult<ReplaceSnippetResult>> RangeAsync(
         InMemoryWorkspace workspace, string firstLineText, string lastLineText, string newContent, string relativePath = TargetRelativePath) =>
-        TestTools.WorkspaceTools(workspace.Manager).ReplaceRangeTool(
+        TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceRangeTool(
             reason: "replace range test", filePath: workspace.PathOf(relativePath),
-            firstLineText: firstLineText, lastLineText: lastLineText, newContent: newContent);
+            firstLineText: firstLineText, lastLineText: lastLineText, newContent: newContent));
 
     private static string ExpectedTarget(int firstLine, int lastLine, params string[] replacement) =>
         Join(TargetLines.Take(firstLine - 1).Concat(replacement).Concat(TargetLines.Skip(lastLine)));
@@ -482,9 +482,9 @@ public class ReplaceRangeTests
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), StaleOriginal);
             File.WriteAllText(file, external);
 
-            var result = await TestTools.WorkspaceTools(manager).ReplaceRangeTool(
+            var result = await TestCall.Run(() => TestTools.WorkspaceTools(manager).ReplaceRangeTool(
                 reason: "test message", filePath: file,
-                firstLineText: "public int X() => 1;", lastLineText: "public int X() => 1;", newContent: "    public int X() => 2;");
+                firstLineText: "public int X() => 1;", lastLineText: "public int X() => 1;", newContent: "    public int X() => 2;"));
 
             Assert.That(result.IsError, Is.True, "a stale target must be refused");
             Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.StaleRead), result.ErrorData.Message);

@@ -103,7 +103,7 @@ public class WorkspaceTools
     [McpServerTool(Name = "AnalyzerRules")]
     [Produces(DataTag.Report)]
     [Description("Queries or updates analyzer rules that produce findings.")]
-    public Task<SentinelCallToolResult<object>> AnalyzerRulesTool(
+    public Task<object> AnalyzerRulesTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("list: all rules with category, description and enabled state. get: rules named in names. update: batch-updates rules in enabled.")]
         AnalyzerRulesAction action,
@@ -114,21 +114,21 @@ public class WorkspaceTools
         [Description("Test-only: delay before acting.")]
         int delaySeconds = 0,
         CancellationToken cancellationToken = default)
-        => ToolCall.RunAsync("AnalyzerRules", _logger, () => _healthMisc.AnalyzerRules(reason, action, names, enabled, delaySeconds, cancellationToken));
+        => _healthMisc.AnalyzerRules(reason, action, names, enabled, delaySeconds, cancellationToken);
     [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]
     [McpServerTool(Name = "ListSolutionItems", ReadOnly = true)]
     [Produces(DataTag.FileList)]
     [Produces(DataTag.ProjectList)]
     [Produces(DataTag.DependencyList)]
     [Description("Lists projects, files, dependencies, or solution-folder items in the loaded solution.")]
-    public Task<SentinelCallToolResult<object>> ListSolutionItemsTool(
+    public Task<object> ListSolutionItemsTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("files/dependencies: of projectName, or of every project when omitted. projects/solutionItems: list every project or solution-folder item (solutionItems aren't searchable via Search). all: everything in one call.")]
         [ExternalInputRequired(DataTag.Scope)] SolutionItemsKind kind,
         [Description("kind=files/dependencies: limit to this project (omit for all projects).")]
         [Consumes(DataTag.ProjectName)] string? projectName = null,
         CancellationToken cancellationToken = default)
-        => ToolCall.RunAsync("List", _logger, () => _projectManagement.ListSolutionItems(reason, kind, projectName, cancellationToken));
+        => _projectManagement.ListSolutionItems(reason, kind, projectName, cancellationToken);
 
     /// <summary>
     /// Hard cap on how many files ListWorkspaceSolutionsTool will walk before giving up -> protects
@@ -141,23 +141,23 @@ public class WorkspaceTools
     [Produces(DataTag.FileList)]
     [Produces(DataTag.SolutionList)]
     [Description("Lists .sln/.slnx files under a directory, for use with LoadSolution.")]
-    public SentinelCallToolResult<List<SolutionFileInfo>> ListWorkspaceSolutionsTool(
+    public List<SolutionFileInfo> ListWorkspaceSolutionsTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("A real project/repo directory, not a drive root.")] string workspacePath,
         CancellationToken cancellationToken = default)
-        => ToolCall.Run("ListWorkspaceSolutions", _logger, () => _projectManagement.ListWorkspaceSolutions(reason, workspacePath, cancellationToken));
+        => _projectManagement.ListWorkspaceSolutions(reason, workspacePath, cancellationToken);
     // current directory, --base-repo-dir (if set), or the server's install directory.
     [McpServerTool(Name = "LoadSolution")]
     [Produces(DataTag.ResultOnly)]
     [Description("Loads a .NET solution into memory; required before any tool that needs a loaded solution. Absolute paths work; for a relative path omit baseRepoDir. A load already in progress (for example the start-up auto-load) is awaited, not repeated.")]
-    public Task<SentinelCallToolResult<object>> LoadSolutionTool(
+    public Task<object> LoadSolutionTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SolutionFilepath, required: true)] string solutionPath,
         [ToolOption(ToolOptionTag.RepoDirectory)][Description("Base directory for a relative solutionPath. Must exist on this host - omit rather than guess.")] string? baseRepoDir = null,
         [Description("true = discard in-memory state and reload from disk even if this solution is already loaded. Default false: no-op when already loaded.")] bool forceReload = false,
         [Description("Seconds to wait (1-3600, default 30) for a load in progress or one this call starts; a load this call starts is cancelled on expiry and the error names timeoutSeconds.")] int timeoutSeconds = 30,
         CancellationToken cancellationToken = default)
-        => ToolCall.RunAsync("LoadSolution", _logger, () => _projectManagement.LoadSolution(reason, solutionPath, baseRepoDir, forceReload, timeoutSeconds, cancellationToken));
+        => _projectManagement.LoadSolution(reason, solutionPath, baseRepoDir, forceReload, timeoutSeconds, cancellationToken);
 
     // ListExternalDiskChanges/AcknowledgeExternalFileChanges moved to AdminTools.cs,
     // gated behind the "Admin" mode -> see docs/current/ideas/closed/idea_external_drift_hard_blocker.md.
@@ -176,7 +176,7 @@ public class WorkspaceTools
     // the model on every single call even when that tool is gated off, which is the run-398 failure
     // in its most persistent form. The error path is where the redirect is actually needed.
     [Description("Replaces one text block with another in a file, for small localized edits. Prefer a structural Roslyn tool for structural changes. By default the edited project(s) and their dependents are delta-compiled BEFORE writing, and the change is rejected if it introduces a new compiler error. For edits larger than the size limit or whole-member rewrites, use Member(operation: replace) instead.")]
-    public Task<SentinelCallToolResult<ReplaceSnippetResult>> ReplaceSnippetTool(
+    public Task<ReplaceSnippetResult> ReplaceSnippetTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("apply: writes the change. validate: checks it would apply cleanly without writing.")]
         [ExternalInputRequired(DataTag.Action)] ProposedChangeAction action,
@@ -192,25 +192,25 @@ public class WorkspaceTools
         [ToolOption(ToolOptionTag.ValidateOnApply)][Description(ToolParams.ValidateOnApply)] bool validateOnApply = true,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default)
-        => ToolCall.RunAsync("ReplaceSnippet", _logger, () => _fileEdit.ReplaceSnippet(reason, action, filePath, oldContent, newContent, lineBefore, lineAfter, withinMember, matchLine, batchEdits, validateOnApply, returnDiff, cancellationToken));
+        => _fileEdit.ReplaceSnippet(reason, action, filePath, oldContent, newContent, lineBefore, lineAfter, withinMember, matchLine, batchEdits, validateOnApply, returnDiff, cancellationToken);
 
     // ReplaceSnippet takes small exact text; ReplaceRange takes only the first and last line of a block, so no transcription of the block is needed.
     [McpServerTool(Name = "ReplaceRange")]
     [Produces(DataTag.ChangeId)]
     [Description("Replaces or deletes the block of whole lines from firstLineText through lastLineText. You send only the first and last line(s), not the whole block; use ReplaceSnippet for small exact text. Compile-checked before writing.")]
-    public Task<SentinelCallToolResult<ReplaceSnippetResult>> ReplaceRangeTool(
+    public Task<ReplaceSnippetResult> ReplaceRangeTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)][Description("File to edit.")] string filePath,
         [Description("The block's first line, verbatim (whitespace at line ends is ignored); must match exactly one place in the file. Several lines are allowed when they match one contiguous block.")] string firstLineText,
         [Description("The block's last line, same rule. If it matches several places, the first at or after the end of firstLineText's match is used.")] string lastLineText,
         [Description("Lines that replace the block; empty string deletes it.")] string newContent,
         CancellationToken cancellationToken = default)
-        => ToolCall.RunAsync("ReplaceRange", _logger, () => _fileEdit.ReplaceRange(reason, filePath, firstLineText, lastLineText, newContent, cancellationToken));
+        => _fileEdit.ReplaceRange(reason, filePath, firstLineText, lastLineText, newContent, cancellationToken);
 
     [McpServerTool(Name = "CreateFile")]
     [Produces(DataTag.ChangeId)]
     [Description("Creates a new file; fails if it already exists (never overwrites). Pass content to write the full body in one call, any file type. For a .cs file you may instead seed an empty type with typeKind and typeName, then add members with Member. Parent directories are created if missing.")]
-    public Task<SentinelCallToolResult<object>> CreateFileTool(
+    public Task<object> CreateFileTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Description("For .cs files: namespace to seed the file with; omit it for the global namespace.")] string? namespaceName = null,
@@ -218,23 +218,23 @@ public class WorkspaceTools
         [Description("Alternative to content: name of the seeded top-level type. Omit when you pass content.")] string? typeName = null,
         [Description("Full file body, written in one call (any file type; for .cs it is validated and rejected if it adds compiler errors). Use instead of typeKind/typeName/namespaceName, not with them.")] string? content = null,
         CancellationToken cancellationToken = default)
-        => ToolCall.RunAsync("CreateFile", _logger, () => _fileEdit.CreateFile(reason, filePath, namespaceName, typeKind, typeName, content, cancellationToken));
+        => _fileEdit.CreateFile(reason, filePath, namespaceName, typeKind, typeName, content, cancellationToken);
 
     [McpServerTool(Name = "RetryFailedChanges")]
     [Produces(DataTag.ResultOnly)]
     [Description("Retries failed file writes using server-cached content.")]
-    public Task<SentinelCallToolResult<object>> RetryFailedChangesTool(
+    public Task<object> RetryFailedChangesTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: false)] List<string>? specificFiles = null,
         [ToolOption(ToolOptionTag.RetryCount)] int retryCount = 3,
         CancellationToken cancellationToken = default)
-        => ToolCall.RunAsync("RetryFailedChanges", _logger, () => _fileEdit.RetryFailedChanges(reason, specificFiles, retryCount, cancellationToken));
+        => _fileEdit.RetryFailedChanges(reason, specificFiles, retryCount, cancellationToken);
 
     // WriteBlobForApplyAsync moved to OperationBlobHelper.WriteBlobForApplyAsync (Decision 7 step 1).
     [McpServerTool(Name = "GetDiagnostics", ReadOnly = true)]
     [Produces(DataTag.Report)]
     [Description("Gets compiler diagnostics for a file, project, or the whole solution.")]
-    public Task<SentinelCallToolResult<object>> GetDiagnosticsTool(
+    public Task<object> GetDiagnosticsTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("file/project: also pass scopeName. solution: scopeName ignored.")]
         [Consumes(DataTag.ProjectName, required: true)][Consumes(DataTag.SourceFilepath, required: false)] ToolScope scope = ToolScope.solution,
@@ -249,11 +249,11 @@ public class WorkspaceTools
         [Description("quickBuild/fullBuild/fullBuildThrowaway also run a build check; fullBuild runs as fullBuildThrowaway here, so the solution's bin/obj are untouched. A build that could not run is reported as a finding.")]
         BuildVerifyLevel verify = BuildVerifyLevel.noBuild,
         CancellationToken cancellationToken = default)
-        => ToolCall.RunAsync("GetDiagnostics", _logger, () => _buildTest.GetDiagnostics(reason, scope, scopeName, summarize, maxDetails, topN, verify, cancellationToken));
+        => _buildTest.GetDiagnostics(reason, scope, scopeName, summarize, maxDetails, topN, verify, cancellationToken);
     [McpServerTool(Name = "Build")]
     [Produces(DataTag.Report)]
     [Description(ToolParams.BuildDescription)]
-    public Task<SentinelCallToolResult<object>> BuildTool(
+    public Task<object> BuildTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description(ToolParams.BuildLevel)] BuildVerifyLevel level = BuildVerifyLevel.fullBuildThrowaway,
         [Description("solution (default), project (scopeName = project name) or file (scopeName = file path; full builds build its project).")] ToolScope scope = ToolScope.solution,
@@ -264,12 +264,12 @@ public class WorkspaceTools
         [Description("true = also return warnings, capped by maxDetails. Default false: count only.")] bool includeWarnings = false,
         [Description(ToolParams.RepoPath)] string? repoPath = null,
         CancellationToken cancellationToken = default)
-        => ToolCall.RunAsync("Build", _logger, () => _buildTest.Build(reason, level, scope, scopeName, maxDetails, useScratchDir, includeOutput, includeWarnings, repoPath, cancellationToken));
+        => _buildTest.Build(reason, level, scope, scopeName, maxDetails, useScratchDir, includeOutput, includeWarnings, repoPath, cancellationToken);
 
     [McpServerTool(Name = "RunTest")]
     [Produces(DataTag.Report)]
     [Description(ToolParams.RunTestDescription)]
-    public Task<SentinelCallToolResult<object>> RunTestTool(
+    public Task<object> RunTestTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("solution (default) runs every test project, all at once; project runs only the project named in scopeName; file is not supported.")] ToolScope scope = ToolScope.solution,
         [Description("Project name when scope=project; not a parameter called projectName.")] string? scopeName = null,
@@ -285,7 +285,7 @@ public class WorkspaceTools
         [Description(ToolParams.RepoPath)] string? repoPath = null,
         [Description("true = run the test projects one at a time. Default false: all at once.")] bool sequential = false,
         CancellationToken cancellationToken = default)
-        => ToolCall.RunAsync("RunTest", _logger, () => _buildTest.RunTest(reason, scope, scopeName, filter, suite, resultsType, maxDetails, timeoutSeconds, summary, useScratchDir, includeOutput, environment, repoPath, sequential, cancellationToken));
+        => _buildTest.RunTest(reason, scope, scopeName, filter, suite, resultsType, maxDetails, timeoutSeconds, summary, useScratchDir, includeOutput, environment, repoPath, sequential, cancellationToken);
     // CONDITIONAL-PARAM-REVIEW-REQUIRED: none of projectName/docCommentId/symbolName/line/column is
     // individually required -> the tool needs exactly one full resolution strategy: (projectName +
     // docCommentId), or symbolName (optionally with contextSnippet/lineBefore/lineAfter), or
@@ -294,7 +294,7 @@ public class WorkspaceTools
     [McpServerTool(Name = "DeleteUnusedSymbol")]
     [Produces(DataTag.ResultOnly)]
     [Description("Deletes a symbol only if it has zero usages anywhere in the codebase.")]
-    public Task<SentinelCallToolResult<object>> DeleteUnusedSymbolTool(
+    public Task<object> DeleteUnusedSymbolTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("File that declares the symbol; still required with docCommentId.")][Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Description("From the same Search result as docCommentId.")] string projectName = "",
@@ -309,28 +309,28 @@ public class WorkspaceTools
         [Description("Fallback: 1-based declaration column; needs line.")]
         [Consumes(DataTag.Offset, required: false)] int column = 0,
         CancellationToken cancellationToken = default)
-        => ToolCall.RunAsync("DeleteUnusedSymbol", _logger, () => _projectManagement.DeleteUnusedSymbol(reason, filePath, projectName, docCommentId, symbolName, contextSnippet, lineBefore, lineAfter, line, column, cancellationToken));
+        => _projectManagement.DeleteUnusedSymbol(reason, filePath, projectName, docCommentId, symbolName, contextSnippet, lineBefore, lineAfter, line, column, cancellationToken);
 
     [McpServerTool(Name = "CreateProject")]
     [Produces(DataTag.ResultOnly)]
     [Description("Creates a new project and adds it to the loaded solution.")]
-    public Task<SentinelCallToolResult<object>> CreateProjectTool(
+    public Task<object> CreateProjectTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [ExternalInputRequired(DataTag.ProjectName, required: true)] string projectName,
         [ExternalInputRequired(DataTag.ProjectType)] string projectType = "console",
         CancellationToken cancellationToken = default)
-        => ToolCall.RunAsync("CreateProject", _logger, () => _projectManagement.CreateProject(reason, projectName, projectType, cancellationToken));
+        => _projectManagement.CreateProject(reason, projectName, projectType, cancellationToken);
 
     [McpServerTool(Name = "SplitProjectByFolder")]
     [Produces(DataTag.ResultOnly)]
     [Description("Moves all files under a folder from one project to a new target project, preserving structure.")]
-    public Task<SentinelCallToolResult<object>> SplitProjectByFolderTool(
+    public Task<object> SplitProjectByFolderTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.ProjectName, required: true)] string sourceProjectName,
         [ExternalInputRequired(DataTag.ClassName, required: true)] string folderName,
         [ExternalInputRequired(DataTag.ProjectName, required: true)] string targetProjectName,
         CancellationToken cancellationToken = default)
-        => ToolCall.RunAsync("SplitProjectByFolder", _logger, () => _projectManagement.SplitProjectByFolder(reason, sourceProjectName, folderName, targetProjectName, cancellationToken));
+        => _projectManagement.SplitProjectByFolder(reason, sourceProjectName, folderName, targetProjectName, cancellationToken);
 
     // ── Phase 1 -> Low-level fallback tools ──────────────────────────────────
     // Non-tool delegator: the GetMethodSource [McpServerTool] lives on WorkspaceReadNavigationTools.
@@ -342,7 +342,7 @@ public class WorkspaceTools
     [McpServerTool(Name = "ReadFile", ReadOnly = true)]
     [Produces(DataTag.SourceCode)]
     [Description("Returns a file's raw text verbatim, or a 1-based line-range slice via startLine/endLine. To read a single member, pass memberName (optionally containerName). A long read stops at a whole line and returns nextStartLine; continue with startLine set to it and endLine set to where to stop (the same endLine, or member.memberEndLine after memberName).")]
-    public Task<SentinelCallToolResult<object>> ReadFileTool(
+    public Task<object> ReadFileTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Description("Omit to start from the first line.")] int? startLine = null,
@@ -352,7 +352,7 @@ public class WorkspaceTools
         [Description("Only with memberName. class: type over any same-named member; constructor: the constructor. Omitted: the server's default.")] PreferredTarget? preferredTarget = null,
         [Description("None (default) = unchanged; Summary = adds a lineEndings field: counts per style, dominant style, final-newline flag and the line numbers that differ; All = like Summary, and the returned source is rendered with <CRLF>, <LF>, <CR> or <EOF> at the end of every line. In All mode the source is NOT verbatim - never paste it into ReplaceSnippet.")] LineEndingDisplay showLineEndings = LineEndingDisplay.None,
         CancellationToken cancellationToken = default)
-        => ToolCall.RunAsync("ReadFile", _logger, () => _fileEdit.ReadFile(reason, filePath, startLine, endLine, memberName, containerName, showLineEndings, preferredTarget, cancellationToken));
+        => _fileEdit.ReadFile(reason, filePath, startLine, endLine, memberName, containerName, showLineEndings, preferredTarget, cancellationToken);
 
     // Non-tool delegator: the GetFileOutline [McpServerTool] lives on WorkspaceReadNavigationTools.
     public Task<FileOutlineResult> GetFileOutlineTool(
@@ -360,7 +360,7 @@ public class WorkspaceTools
         => _readNavTools.GetFileOutlineTool(reason, filePath, containerName, kind, cancellationToken);
 
     // Non-tool delegator: the ListAll [McpServerTool] lives on WorkspaceReadNavigationTools.
-    public Task<SentinelCallToolResult<object>> ListAllTool(
+    public Task<object> ListAllTool(
         ToolCallReason reason, ListAllKind kind = ListAllKind.all, string? projectName = null, bool includeTests = false,
         CancellationToken cancellationToken = default)
         => _readNavTools.ListAllTool(reason, kind, projectName, includeTests, cancellationToken);
@@ -369,7 +369,7 @@ public class WorkspaceTools
     /// Non-tool delegator kept so existing callers of <c>WorkspaceTools.SearchSolutionTool</c> keep compiling.
     /// The Search tool itself (the [McpServerTool] attribute) lives on <see cref="WorkspaceReadNavigationTools"/>.
     /// </summary>
-    public Task<SentinelCallToolResult<object>> SearchSolutionTool(
+    public Task<object> SearchSolutionTool(
         ToolCallReason reason, SearchMode mode, string? query = null, string? fileGlob = null, int maxResults = 200,
         SymbolKindFilter symbolKind = SymbolKindFilter.any, string? containerName = null, string? containingNamespace = null,
         string? projectName = null, bool exactMatch = true, string? filePath = null, string? contextSnippet = null,
@@ -379,7 +379,7 @@ public class WorkspaceTools
         => _readNavTools.SearchSolutionTool(reason, mode, query, fileGlob, maxResults, symbolKind, containerName, containingNamespace, projectName, exactMatch, filePath, contextSnippet, lineBefore, lineAfter, includeTests, hasAttribute, contextLines, cancellationToken);
 
     // Non-tool delegator: the GetOperationDetail [McpServerTool] lives on WorkspaceReadNavigationTools.
-    public Task<SentinelCallToolResult<object>> GetOperationDetailTool(
+    public Task<object> GetOperationDetailTool(
         ToolCallReason reason, string changeId, string? filter = null, int maxItems = 50, int offset = 0,
         CancellationToken cancellationToken = default)
         => _readNavTools.GetOperationDetailTool(reason, changeId, filter, maxItems, offset, cancellationToken);
@@ -388,31 +388,31 @@ public class WorkspaceTools
     [McpServerTool(Name = "UndoChange")]
     [Produces(DataTag.ResultOnly)]
     [Description("Reverts files from a previous apply back to their pre-apply state. The result lists the lines each reverted file gained and lost.")]
-    public Task<SentinelCallToolResult<object>> UndoChangeTool(
+    public Task<object> UndoChangeTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.OperationId, required: true)] string changeId,
         CancellationToken cancellationToken = default)
-        => ToolCall.RunAsync("UndoChange", _logger, () => _fileEdit.UndoChange(reason, changeId, cancellationToken));
+        => _fileEdit.UndoChange(reason, changeId, cancellationToken);
 
     // ── 8. GetWorkspaceHealthTool ─────────────────────────────────────────────────
     [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]
     [McpServerTool(Name = "GetWorkspaceHealth", ReadOnly = true)]
     [Produces(DataTag.ResultOnly)]
     [Description("Reports live workspace/solution health: loaded state, project/document counts, and staleness.")]
-    public Task<SentinelCallToolResult<WorkspaceHealthReport>> GetWorkspaceHealthTool(
+    public Task<WorkspaceHealthReport> GetWorkspaceHealthTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("quickBuild/fullBuild/fullBuildThrowaway also run a build check; fullBuild runs as fullBuildThrowaway here, so the solution's bin/obj are untouched. A build that could not run is reported as a finding.")]
         BuildVerifyLevel verify = BuildVerifyLevel.noBuild,
         CancellationToken cancellationToken = default)
-        => ToolCall.RunAsync("GetWorkspaceHealth", _logger, () => _healthMisc.GetWorkspaceHealth(reason, verify, cancellationToken));
+        => _healthMisc.GetWorkspaceHealth(reason, verify, cancellationToken);
 
     [McpServerTool(Name = "ListProjectFrameworkTargets", ReadOnly = true)]
     [Produces(DataTag.Report)]
     [Description("Returns each project's TargetFramework value.")]
-    public Task<SentinelCallToolResult<List<ProjectFrameworkSummary>>> ListProjectFrameworkTargetsTool(
+    public Task<List<ProjectFrameworkSummary>> ListProjectFrameworkTargetsTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         CancellationToken cancellationToken = default)
-        => ToolCall.RunAsync("GetProjectFrameworkSummary", _logger, () => _projectManagement.ListProjectFrameworkTargets(reason, cancellationToken));
+        => _projectManagement.ListProjectFrameworkTargets(reason, cancellationToken);
 
     // ── get_large_result ────────────────────────────────────────────────────────
 

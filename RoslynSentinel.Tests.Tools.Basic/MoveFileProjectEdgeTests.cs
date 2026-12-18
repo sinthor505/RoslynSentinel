@@ -75,7 +75,7 @@ public sealed class MoveFileProjectEdgeTests
     private static Task<SentinelCallToolResult<NamespaceChangeView>> MoveAsync(WholeFileWriteTools tools, string source, string destination, bool addProjectReferences)
     {
         var moves = new List<FileMovePair> { new() { SourcePath = source, DestinationPath = destination } };
-        return tools.MoveFileTool(reason: "test message", moves, MoveFileNamespaceHandling.keep, dryRun: false, addProjectReferences: addProjectReferences, addInternalsVisibleTo: false);
+        return TestCall.Run(() => tools.MoveFileTool(reason: "test message", moves, MoveFileNamespaceHandling.keep, dryRun: false, addProjectReferences: addProjectReferences, addInternalsVisibleTo: false));
     }
 
     private static string PathIn(TestSolutionFixture fixture, params string[] segments) =>
@@ -275,7 +275,7 @@ public sealed class MoveFileProjectEdgeTests
         var core = reloaded.Projects.Single(project => project.Name == CoreFolder);
         Assert.That(extras.ProjectReferences.Select(reference => reference.ProjectId), Does.Contain(core.Id), "The reloaded workspace sees the new reference.");
 
-        var undone = await workspaceTools.UndoChangeTool(reason: "test message", changeId!);
+        var undone = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", changeId!));
 
         Assert.That(undone.IsError, Is.False, undone.ErrorData?.Message);
         Assert.That(File.ReadAllBytes(scenario.ExtrasCsprojPath), Is.EqualTo(csprojBefore), "Undo restores the csproj's original bytes.");

@@ -86,12 +86,12 @@ public class NearMissAutoCorrectTests
         using var options = NearMissOptions.OverrideForCurrentContext(autoCorrect: true, nameDisplay: NearMissNameDisplay.Show);
         using var scope = NearMissRecorder.Begin();
 
-        var result = await TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
             reason: "introduce the enum member slip on the return expression",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: OriginalLine,
-            newContent: SlippedLine);
+            newContent: SlippedLine));
 
         using (Assert.EnterMultipleScope())
         {
@@ -115,12 +115,12 @@ public class NearMissAutoCorrectTests
         using var workspace = CreateWorkspace(TwoCandidateShippingKindsSource);
         using var options = NearMissOptions.OverrideForCurrentContext(autoCorrect: true, nameDisplay: NearMissNameDisplay.Show);
 
-        var result = await TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
             reason: "introduce the enum member slip when two names are in range",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: OriginalLine,
-            newContent: SlippedLine);
+            newContent: SlippedLine));
 
         Assert.That(result.IsError, Is.True, "two candidates in range mean no unique correction, so the edit is rejected");
         var detail = DetailOf(result.ErrorData);
@@ -141,12 +141,12 @@ public class NearMissAutoCorrectTests
         using var workspace = CreateWorkspace();
         using var options = NearMissOptions.OverrideForCurrentContext(autoCorrect: true, nameDisplay: NearMissNameDisplay.Show);
 
-        var result = await TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
             reason: "introduce the enum member slip together with an unrelated type error",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: OriginalLine,
-            newContent: $"{SlippedLine}\n        public int Other() => \"text\";");
+            newContent: $"{SlippedLine}\n        public int Other() => \"text\";"));
 
         Assert.That(result.IsError, Is.True, "an error that is not a near miss means no partial fix");
         var detail = DetailOf(result.ErrorData);
@@ -167,12 +167,12 @@ public class NearMissAutoCorrectTests
             (LegacyRelativePath, LegacyKindsSource));
         using var options = NearMissOptions.OverrideForCurrentContext(autoCorrect: true, nameDisplay: NearMissNameDisplay.Show);
 
-        var result = await TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
             reason: "introduce a slip whose wrong spelling is declared on another type",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: OriginalLine,
-            newContent: SlippedLine);
+            newContent: SlippedLine));
 
         Assert.That(result.IsError, Is.True, "a wrong name declared elsewhere is never corrected");
         var detail = DetailOf(result.ErrorData);
@@ -187,12 +187,12 @@ public class NearMissAutoCorrectTests
         using var workspace = CreateWorkspace();
         using var options = NearMissOptions.OverrideForCurrentContext(autoCorrect: false, nameDisplay: NearMissNameDisplay.Show);
 
-        var result = await TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
             reason: "introduce the unique slip with auto-correction switched off",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: OriginalLine,
-            newContent: SlippedLine);
+            newContent: SlippedLine));
 
         using (Assert.EnterMultipleScope())
         {
@@ -212,12 +212,12 @@ public class NearMissAutoCorrectTests
         using var workspace = CreateWorkspace();
         using var options = NearMissOptions.OverrideForCurrentContext(autoCorrect: true, nameDisplay: NearMissNameDisplay.Hide);
 
-        var result = await TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
             reason: "introduce the unique slip with the name display hidden",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: OriginalLine,
-            newContent: SlippedLine);
+            newContent: SlippedLine));
 
         Assert.That(result.IsError, Is.False, "a unique near miss is corrected and written");
         var messages = NearMissItemsOf(result.SuccessData).Select(f => f.Message).ToList();

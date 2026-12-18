@@ -16,6 +16,7 @@ using RoslynSentinel.Tests;
 using RoslynSentinel.Tools.Basic;
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Git;
 
@@ -64,7 +65,7 @@ public class GitStatusAttributionFindingsTests
             "hash");
         ToolCallContext.Set(new ToolCallContext("agent-a", "implementer", "ReplaceSnippet", "caller edit", 0));
 
-        var result = await _gitTools.GitTool(reason: "test message", GitOperation.status);
+        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", GitOperation.status));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var attributed = (((GitStatusResult)result.SuccessData!).OtherData ?? []).Where(f => f.Source == "EditAttribution").ToList();
@@ -78,7 +79,7 @@ public class GitStatusAttributionFindingsTests
         File.WriteAllText(Path.Combine(_repoDir, "File.cs"), "class File { }");
         ToolCallContext.Set(new ToolCallContext("agent-a", "implementer", "ReplaceSnippet", "caller edit", 0));
 
-        var result = await _gitTools.GitTool(reason: "test message", GitOperation.status);
+        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", GitOperation.status));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That((((GitStatusResult)result.SuccessData!).OtherData ?? []).Where(f => f.Source == "EditAttribution"), Is.Empty);
@@ -96,7 +97,7 @@ public class GitStatusAttributionFindingsTests
             "hash");
         ToolCallContext.Set(new ToolCallContext("agent-a", "implementer", "ReplaceSnippet", "caller edit", 0));
 
-        var result = await _gitTools.GitTool(reason: "test message", GitOperation.status, repoPath: _repoDir);
+        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", GitOperation.status, repoPath: _repoDir));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That((((GitStatusResult)result.SuccessData!).OtherData ?? []).Where(f => f.Source == "EditAttribution"), Is.Empty);

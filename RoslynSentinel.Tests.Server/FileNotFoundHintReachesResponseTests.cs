@@ -16,6 +16,7 @@ using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -71,7 +72,7 @@ public class FileNotFoundHintReachesResponseTests
         var misspeltPath = Path.Combine(root, MisspeltFileName);
         _workspace.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject(ProjectName, [(nearPath, NearSource)]));
 
-        var result = await _tools.ReadFileTool(reason: "test message", misspeltPath);
+        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", misspeltPath));
         var rendered = await RenderedReturnedAsync(result);
 
         Assert.That(rendered.IsError, Is.True);

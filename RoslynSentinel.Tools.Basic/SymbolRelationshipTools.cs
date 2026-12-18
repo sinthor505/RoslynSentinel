@@ -26,7 +26,7 @@ public class SymbolRelationshipTools
     [McpServerTool(Name = "QuerySymbolRelationships", ReadOnly = true)]
     [Produces(DataTag.Report)]
     [Description("Queries type-relationship facts by name: implementors of an interface, attribute usages, object-creation sites, extension methods, types carrying an attribute, or methods by return type. Zero results for the given searchKind broadens to all kinds. For call-site/override queries on a method or property, use Search(mode: references) instead.")]
-    public Task<SentinelCallToolResult<object>> QuerySymbolRelationshipsTool(
+    public Task<object> QuerySymbolRelationshipsTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [ExternalInputRequired(DataTag.SymbolName, required: true)] string name,
         [Description("Which relationship to query.")]
@@ -37,24 +37,24 @@ public class SymbolRelationshipTools
         [ToolOption(ToolOptionTag.Sort)] bool sortByFrequency = false,
         [Description(ToolParams.ContainerName)][Consumes(DataTag.SymbolName, required: false)] string? containerName = null,
         CancellationToken cancellationToken = default) =>
-        ToolCall.RunAsync("QuerySymbolRelationships", _logger, () => _service.QuerySymbolRelationships(reason, name, searchKind, projectName, filePath, sortByFrequency, containerName: containerName, cancellationToken: cancellationToken));
+        _service.QuerySymbolRelationships(reason, name, searchKind, projectName, filePath, sortByFrequency, containerName: containerName, cancellationToken: cancellationToken);
 
     [McpServerTool(Name = "GetBestInsertionPoint", ReadOnly = true)]
     [Produces(DataTag.StartLine)]
     [Description("Returns the best 1-based line number for inserting a new member in a type, following standard C# ordering (fields -> constructors -> destructors -> properties -> events -> methods -> nested types).")]
-    public Task<SentinelCallToolResult<BestInsertionResult>> GetBestInsertionPointTool(
+    public Task<BestInsertionResult> GetBestInsertionPointTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Consumes(DataTag.ContainerName)] string containerName,
         [Description("The kind of member being inserted.")]
         [ExternalInputRequired(DataTag.MemberKind)] InsertionMemberKind memberKind,
         CancellationToken cancellationToken = default) =>
-        ToolCall.RunAsync("GetBestInsertionPoint", _logger, () => _service.GetBestInsertionPoint(reason, filePath, containerName, memberKind, cancellationToken));
+        _service.GetBestInsertionPoint(reason, filePath, containerName, memberKind, cancellationToken);
 
     [McpServerTool(Name = "PreviewRenameImpact", ReadOnly = true)]
     [Produces(DataTag.Report)]
     [Description("Previews the impact of renaming a symbol across the solution without applying changes. Returns affected files, location count and whether any is a test file. For per-location detail use Search(mode: references).")]
-    public Task<SentinelCallToolResult<object>> PreviewRenameImpactTool(
+    public Task<object> PreviewRenameImpactTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("With symbolName, resolves the target when docCommentId is unknown.")]
         [Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null,
@@ -66,12 +66,12 @@ public class SymbolRelationshipTools
         string? docCommentId = null,
         [Description(ToolParams.ProjectName)] string? projectName = null,
         CancellationToken cancellationToken = default) =>
-        ToolCall.RunAsync("PreviewRenameImpact", _logger, () => _service.PreviewRenameImpact(reason, filePath, symbolName, contextSnippet, lineBefore, lineAfter, docCommentId, projectName, cancellationToken));
+        _service.PreviewRenameImpact(reason, filePath, symbolName, contextSnippet, lineBefore, lineAfter, docCommentId, projectName, cancellationToken);
 
     [McpServerTool(Name = "FindReferences", ReadOnly = true)]
     [Produces(DataTag.Report)]
     [Description("Finds call sites and/or implementations for a symbol (single-level, flat lookup). For a call tree use GetCallGraph, for a local variable's read/write/capture sites TraceVariableLifetime, for a rename-impact summary PreviewRenameImpact, for type-relationship queries (implementors, attribute usage, object creation) QuerySymbolRelationships.")]
-    public Task<SentinelCallToolResult<object>> FindReferencesTool(
+    public Task<object> FindReferencesTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SymbolName, required: true)] string symbolName,
         [Description("callers: call sites. implementations: overrides/interface implementations. all: both.")]
@@ -84,5 +84,5 @@ public class SymbolRelationshipTools
         [Description(ToolParams.ContainerName)][Consumes(DataTag.SymbolName, required: false)] string? containerName = null,
         [Description("false (default) = skip test projects; true = include them. Naming a test project in projectName/filePath always includes it. Set true for blast-radius checks.")] bool includeTests = false,
         CancellationToken cancellationToken = default) =>
-        ToolCall.RunAsync("FindReferences", _logger, () => _service.FindReferences(reason, symbolName, kind, filePath, contextSnippet, lineBefore, lineAfter, containingType: containerName, includeTests: includeTests, cancellationToken: cancellationToken));
+        _service.FindReferences(reason, symbolName, kind, filePath, contextSnippet, lineBefore, lineAfter, containingType: containerName, includeTests: includeTests, cancellationToken: cancellationToken);
 }

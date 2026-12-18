@@ -66,14 +66,14 @@ public class ReplaceSnippetBatchTests
         var firstAnchor = FirstLine(originalContent);
         var lastNonEmptyLine = LastNonEmptyLine(originalContent);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test batch same file",
             ProposedChangeAction.validate,
             batchEdits:
             [
                 new SnippetEdit { FilePath = targetFile, OldContent = firstAnchor, NewContent = firstAnchor + " // edit-a" },
                 new SnippetEdit { FilePath = targetFile, OldContent = lastNonEmptyLine, NewContent = lastNonEmptyLine + " // edit-b" },
-            ]);
+            ]));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
     }
@@ -89,14 +89,14 @@ public class ReplaceSnippetBatchTests
         var anchorA = FirstLine(workspace.ReadText(LineRelativePath));
         var anchorB = FirstLine(workspace.ReadText(StatusRelativePath));
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test batch across files",
             ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = fileA, OldContent = anchorA, NewContent = anchorA + " // touched-a" },
                 new SnippetEdit { FilePath = fileB, OldContent = anchorB, NewContent = anchorB + " // touched-b" },
-            ]);
+            ]));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
 
@@ -122,14 +122,14 @@ public class ReplaceSnippetBatchTests
         // -> the two matched spans necessarily overlap.
         var overlappingFragment = firstLine.Length > 4 ? firstLine[..^2] : firstLine;
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test batch overlap rejection",
             ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = targetFile, OldContent = firstLine, NewContent = "// replaced-whole-line" },
                 new SnippetEdit { FilePath = targetFile, OldContent = overlappingFragment, NewContent = "// replaced-fragment" },
-            ]);
+            ]));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.Message, Does.Contain("overlap"));
@@ -148,14 +148,14 @@ public class ReplaceSnippetBatchTests
         var originalContentA = workspace.ReadText(LineRelativePath);
         var anchorA = FirstLine(originalContentA);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test batch partial failure",
             ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = fileA, OldContent = anchorA, NewContent = anchorA + " // should-not-land" },
                 new SnippetEdit { FilePath = fileA, OldContent = "this text does not exist anywhere in the file", NewContent = "irrelevant" },
-            ]);
+            ]));
 
         Assert.That(!result.IsError, Is.False);
 
@@ -176,13 +176,13 @@ public class ReplaceSnippetBatchTests
         var anchorB = FirstLine(workspace.ReadText(StatusRelativePath));
 
         // The top-level oldContent/newContent is appended to the batch as one more item and uses the top-level filePath.
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test top-level edit beside batch",
             ProposedChangeAction.apply,
             filePath: fileA,
             oldContent: anchorA,
             newContent: anchorA + " // top-level-item",
-            batchEdits: [new SnippetEdit { FilePath = fileB, OldContent = anchorB, NewContent = anchorB + " // batch-item" }]);
+            batchEdits: [new SnippetEdit { FilePath = fileB, OldContent = anchorB, NewContent = anchorB + " // batch-item" }]));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         using (Assert.EnterMultipleScope())
@@ -203,11 +203,11 @@ public class ReplaceSnippetBatchTests
 
         // A top-level filePath beside batchEdits is tolerated when nothing else singular is set;
         // the batch item with no filePath of its own is applied to that top-level file.
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test top-level filePath default",
             ProposedChangeAction.apply,
             filePath: targetFile,
-            batchEdits: [new SnippetEdit { OldContent = anchor, NewContent = anchor + " // default-file" }]);
+            batchEdits: [new SnippetEdit { OldContent = anchor, NewContent = anchor + " // default-file" }]));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(workspace.ReadText(StatusRelativePath), Does.Contain("// default-file"));
@@ -221,10 +221,10 @@ public class ReplaceSnippetBatchTests
 
         var anchor = FirstLine(workspace.ReadText(StatusRelativePath));
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test missing item filePath",
             ProposedChangeAction.validate,
-            batchEdits: [new SnippetEdit { OldContent = anchor, NewContent = anchor + " // x" }]);
+            batchEdits: [new SnippetEdit { OldContent = anchor, NewContent = anchor + " // x" }]));
 
         Assert.That(result.IsError, Is.True);
         using (Assert.EnterMultipleScope())
@@ -246,12 +246,12 @@ public class ReplaceSnippetBatchTests
         var original = workspace.ReadText(StatusRelativePath);
         var anchor = FirstLine(original);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test top-level oldContent only",
             ProposedChangeAction.apply,
             filePath: targetFile,
             oldContent: anchor,
-            batchEdits: [new SnippetEdit { FilePath = targetFile, OldContent = anchor, NewContent = anchor + " // y" }]);
+            batchEdits: [new SnippetEdit { FilePath = targetFile, OldContent = anchor, NewContent = anchor + " // y" }]));
 
         Assert.That(result.IsError, Is.True);
         using (Assert.EnterMultipleScope())
@@ -274,10 +274,10 @@ public class ReplaceSnippetBatchTests
         var original = workspace.ReadText(StatusRelativePath);
         var anchor = FirstLine(original);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test batch item with newContent key absent",
             ProposedChangeAction.apply,
-            batchEdits: [new SnippetEdit { FilePath = targetFile, OldContent = anchor }]);
+            batchEdits: [new SnippetEdit { FilePath = targetFile, OldContent = anchor }]));
 
         Assert.That(result.IsError, Is.True);
         using (Assert.EnterMultipleScope())
@@ -298,10 +298,10 @@ public class ReplaceSnippetBatchTests
 
         var targetFile = workspace.PathOf(StatusRelativePath);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test batch item with explicit empty newContent",
             ProposedChangeAction.apply,
-            batchEdits: [new SnippetEdit { FilePath = targetFile, OldContent = "Pending,", NewContent = "" }]);
+            batchEdits: [new SnippetEdit { FilePath = targetFile, OldContent = "Pending,", NewContent = "" }]));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(workspace.ReadText(StatusRelativePath), Does.Not.Contain("Pending,"));
@@ -316,10 +316,10 @@ public class ReplaceSnippetBatchTests
         var targetFile = workspace.PathOf(StatusRelativePath);
         var original = workspace.ReadText(StatusRelativePath);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test batch item whose oldContent swallowed the newContent key",
             ProposedChangeAction.apply,
-            batchEdits: [new SnippetEdit { FilePath = targetFile, OldContent = "Pending, \"newContent\": \"Shipped," }]);
+            batchEdits: [new SnippetEdit { FilePath = targetFile, OldContent = "Pending, \"newContent\": \"Shipped," }]));
 
         Assert.That(result.IsError, Is.True);
         using (Assert.EnterMultipleScope())
@@ -342,12 +342,12 @@ public class ReplaceSnippetBatchTests
         var anchorA = FirstLine(workspace.ReadText(LineRelativePath));
         var anchorB = FirstLine(workspace.ReadText(StatusRelativePath));
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test top-level edit without filePath",
             ProposedChangeAction.validate,
             oldContent: anchorA,
             newContent: anchorA + " // z",
-            batchEdits: [new SnippetEdit { FilePath = fileB, OldContent = anchorB, NewContent = anchorB + " // w" }]);
+            batchEdits: [new SnippetEdit { FilePath = fileB, OldContent = anchorB, NewContent = anchorB + " // w" }]));
 
         Assert.That(result.IsError, Is.True);
         // The top-level edit is appended after the one supplied item, so it is batchEdits[1].
@@ -360,10 +360,10 @@ public class ReplaceSnippetBatchTests
         using var workspace = CreateWorkspace();
         var tools = BuildTools(workspace.Manager);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test empty batchEdits",
             ProposedChangeAction.validate,
-            batchEdits: []);
+            batchEdits: []));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.Message, Does.Contain("empty"));
@@ -380,10 +380,10 @@ public class ReplaceSnippetBatchTests
             .Select(i => new SnippetEdit { FilePath = targetFile, OldContent = $"nonexistent-{i}", NewContent = "x" })
             .ToList();
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test over cap",
             ProposedChangeAction.validate,
-            batchEdits: edits);
+            batchEdits: edits));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.Message, Does.Contain("20"));
@@ -401,14 +401,14 @@ public class ReplaceSnippetBatchTests
         var targetFile = workspace.PathOf(StatusRelativePath);
         var anchor = FirstLine(workspace.ReadText(StatusRelativePath));
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test batch oversize advice",
             ProposedChangeAction.validate,
             batchEdits:
             [
                 new SnippetEdit { FilePath = targetFile, OldContent = anchor, NewContent = new string('x', 2500) },
                 new SnippetEdit { FilePath = targetFile, OldContent = anchor, NewContent = new string('y', 2500) },
-            ]);
+            ]));
 
         Assert.That(!result.IsError, Is.False);
         var message = result.ErrorData!.Message;
@@ -431,10 +431,10 @@ public class ReplaceSnippetBatchTests
         var targetFile = workspace.PathOf(StatusRelativePath);
         var anchor = FirstLine(workspace.ReadText(StatusRelativePath));
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test batch missing newContent",
             ProposedChangeAction.validate,
-            batchEdits: [new SnippetEdit { FilePath = targetFile, OldContent = anchor, NewContent = null! }]);
+            batchEdits: [new SnippetEdit { FilePath = targetFile, OldContent = anchor, NewContent = null! }]));
 
         Assert.That(!result.IsError, Is.False);
         using (Assert.EnterMultipleScope())
@@ -464,10 +464,10 @@ public class ReplaceSnippetBatchTests
             edits.Add(new SnippetEdit { FilePath = targetFile, OldContent = oldContent.TrimEnd('\n'), NewContent = "// unused" });
         }
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test bounded batch rejection message",
             ProposedChangeAction.apply,
-            batchEdits: [.. edits]);
+            batchEdits: [.. edits]));
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData!.Message;
@@ -518,14 +518,14 @@ public class ReplaceSnippetBatchTests
         var calc = workspace.PathOf(CalcRelativePath);
         var before = workspace.ReadText(CalcRelativePath);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test batch item attribution",
             ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = calc, OldContent = "public int Negate(int a) => -a;", NewContent = "public int Negate(int a) => -a - 1;" },
                 new SnippetEdit { FilePath = calc, OldContent = "public int Twice(int a) => a * 2;", NewContent = "public int Twice(int a) => a * UnknownSymbolQ;" },
-            ]);
+            ]));
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData!.Message;
@@ -547,7 +547,7 @@ public class ReplaceSnippetBatchTests
         var tools = BuildTools(workspace.Manager);
         var calc = workspace.PathOf(CalcRelativePath);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test batch item attribution after a length change",
             ProposedChangeAction.validate,
             batchEdits:
@@ -559,7 +559,7 @@ public class ReplaceSnippetBatchTests
                     NewContent = "public int Add(int a, int b)\n    {\n        var first = a;\n        var second = b;\n        var sum = first + second;\n        return sum;\n    }",
                 },
                 new SnippetEdit { FilePath = calc, OldContent = "public int Negate(int a) => -a;", NewContent = "public int Negate(int a) => -UnknownSymbolQ;" },
-            ]);
+            ]));
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData!.Message;
@@ -579,14 +579,14 @@ public class ReplaceSnippetBatchTests
         var calc = workspace.PathOf(CalcRelativePath);
 
         // The declaration gains a parameter; Caller.cs (not in the batch) still calls Add(1, 2).
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test batch error outside every edited span",
             ProposedChangeAction.validate,
             batchEdits:
             [
                 new SnippetEdit { FilePath = calc, OldContent = "public int Add(int a, int b) => a + b;", NewContent = "public int Add(int a, int b, int c) => a + b + c;" },
                 new SnippetEdit { FilePath = calc, OldContent = "public int Negate(int a) => -a;", NewContent = "public int Negate(int a) => 0 - a;" },
-            ]);
+            ]));
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData!.Message;
@@ -607,7 +607,7 @@ public class ReplaceSnippetBatchTests
         var calc = workspace.PathOf(CalcRelativePath);
         var caller = workspace.PathOf(CallerRelativePath);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test batch attribution across two files",
             ProposedChangeAction.validate,
             batchEdits:
@@ -615,7 +615,7 @@ public class ReplaceSnippetBatchTests
                 new SnippetEdit { FilePath = calc, OldContent = "public int Twice(int a) => a * 2;", NewContent = "public int Twice(int a) => a * UnknownSymbolQ;" },
                 new SnippetEdit { FilePath = caller, OldContent = "public int Run(Calculator c) => c.Add(1, 2);", NewContent = "public int Run(Calculator c) => c.Add(3, 4);" },
                 new SnippetEdit { FilePath = caller, OldContent = "public int Run2(Calculator c) => c.Twice(1);", NewContent = "public int Run2(Calculator c) => c.Twice(\"x\");" },
-            ]);
+            ]));
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData!.Message;
@@ -633,12 +633,12 @@ public class ReplaceSnippetBatchTests
         using var workspace = CreateCalculatorWorkspace();
         var tools = BuildTools(workspace.Manager);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test single edit has no batch note",
             ProposedChangeAction.validate,
             filePath: workspace.PathOf(CalcRelativePath),
             oldContent: "public int Twice(int a) => a * 2;",
-            newContent: "public int Twice(int a) => a * UnknownSymbolQ;");
+            newContent: "public int Twice(int a) => a * UnknownSymbolQ;"));
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData!.Message;
@@ -660,14 +660,14 @@ public class ReplaceSnippetBatchTests
         var originalContentA = workspace.ReadText(LineRelativePath);
         var anchorA = FirstLine(originalContentA);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test batch snippet miss keeps facts",
             ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = fileA, OldContent = anchorA, NewContent = anchorA + " // should-not-land" },
                 new SnippetEdit { FilePath = fileA, OldContent = "this text does not exist anywhere in the file", NewContent = "irrelevant" },
-            ]);
+            ]));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Engines.Core.SnippetMatching.SnippetHint>().Select(hint => hint.Key),
@@ -685,14 +685,14 @@ public class ReplaceSnippetBatchTests
         var originalContentA = workspace.ReadText(LineRelativePath);
         var anchorA = FirstLine(originalContentA);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "test batch missing file keeps facts",
             ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = fileA, OldContent = anchorA, NewContent = anchorA + " // should-not-land" },
                 new SnippetEdit { FilePath = workspace.PathOf("ContosoOrders.Core/Zzzqqq.cs"), OldContent = "x", NewContent = "y" },
-            ]);
+            ]));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.FileNotFoundHint>().Select(hint => hint.Key),

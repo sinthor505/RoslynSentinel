@@ -27,11 +27,11 @@ public class SearchUsageSelectorTests
         using var solution = ContosoOrdersInMemory.Create([("Usage.cs", Source)], []);
         var tools = TestTools.WorkspaceTools(solution.Manager);
 
-        var result = await tools.SearchSolutionTool(
+        var result = await TestCall.Run(() => tools.SearchSolutionTool(
             reason: "search symbolKind reaches the usage search",
             SearchMode.callers,
             query: "Item",
-            symbolKind: symbolKind);
+            symbolKind: symbolKind));
 
         Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
         var data = (CallersSearchResult)result.SuccessData!;

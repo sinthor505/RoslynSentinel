@@ -32,7 +32,7 @@ public class GitRemoteTools
     [McpServerTool(Name = "GitRemote")]
     [Produces(DataTag.Report)]
     [Description("Git branch, checkout, push, fetch, pull, tag, stash, worktree and config. status, log, diff, commit, stage and the rest are the Git tool.")]
-    public Task<SentinelCallToolResult<object>> GitRemoteTool(
+    public Task<object> GitRemoteTool(
     [Description(ToolParams.Reason)] ToolCallReason reason,
     [Description("Requirements. branch: omit branchName to list, else creates it from startPoint (deleteBranch=true deletes it). checkout: branchName required; createBranch=true creates it from startPoint if missing. push/fetch/pull: remoteName (default origin). tag: action; create/delete need tagName. stash: action; apply/pop need stashIndex. worktree: action; add needs worktreePath+branchName; remove needs worktreePath. config: action get needs configKey; set needs configKey and configValue; unset needs configKey. get reads any key except ones that can hold credentials; set/unset write only an allowlisted set of keys in the repository's local config, listed in the error when refused.")]
         GitRemoteOperation operation,
@@ -83,5 +83,5 @@ public class GitRemoteTools
     // CONDITIONAL-PARAM-REVIEW-REQUIRED: configValue is required for config set; unused otherwise.
     [Description("config set: the value to store")]
         string? configValue = null,
-    CancellationToken cancellationToken = default) => ToolCall.RunAsync("GitRemote", _logger, () => _gitRemoteService.GitRemoteTool(reason, operation, action, branchName, startPoint, deleteBranch, createBranch, remoteName, setUpstream, rebase, tagName, @ref, message, count, paths, stashIndex, includeUntracked, worktreePath, discardUncommittedChanges, repoPath, configKey, configValue, cancellationToken));
+    CancellationToken cancellationToken = default) => _gitRemoteService.GitRemoteTool(reason, operation, action, branchName, startPoint, deleteBranch, createBranch, remoteName, setUpstream, rebase, tagName, @ref, message, count, paths, stashIndex, includeUntracked, worktreePath, discardUncommittedChanges, repoPath, configKey, configValue, cancellationToken);
 }

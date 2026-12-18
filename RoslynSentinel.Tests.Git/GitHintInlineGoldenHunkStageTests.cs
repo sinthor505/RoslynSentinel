@@ -56,10 +56,10 @@ public class GitHintInlineGoldenHunkStageTests
     [Test]
     public async Task NoChanges_HunksOfCleanTrackedFile_PinsMessageAndDetailAsync()
     {
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden hunks no unstaged changes",
             GitOperation.hunks,
-            paths: "README.md");
+            paths: "README.md"));
 
         AssertGolden(
             result,
@@ -74,10 +74,10 @@ public class GitHintInlineGoldenHunkStageTests
     {
         File.WriteAllText(Path.Combine(_repoDir, "new.txt"), "untracked");
 
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden hunks untracked",
             GitOperation.hunks,
-            paths: "new.txt");
+            paths: "new.txt"));
 
         AssertGolden(
             result,
@@ -93,10 +93,10 @@ public class GitHintInlineGoldenHunkStageTests
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "a");
         File.WriteAllText(Path.Combine(_repoDir, "b.txt"), "b");
 
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden hunks two paths",
             GitOperation.hunks,
-            paths: "a.txt,b.txt");
+            paths: "a.txt,b.txt"));
 
         AssertGolden(
             result,
@@ -113,11 +113,11 @@ public class GitHintInlineGoldenHunkStageTests
         GitTestRepo.CommitAll(_repoDir, "add a");
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "two");
 
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden stage hunkIds no fingerprint",
             GitOperation.stage,
             paths: "a.txt",
-            hunkIds: "1");
+            hunkIds: "1"));
 
         AssertGolden(
             result,
@@ -134,12 +134,12 @@ public class GitHintInlineGoldenHunkStageTests
         GitTestRepo.CommitAll(_repoDir, "add a");
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "two");
 
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden stage stale fingerprint",
             GitOperation.stage,
             paths: "a.txt",
             hunkIds: "1",
-            hunkFingerprint: "not-the-fingerprint");
+            hunkFingerprint: "not-the-fingerprint"));
 
         AssertGolden(
             result,
@@ -156,12 +156,12 @@ public class GitHintInlineGoldenHunkStageTests
         GitTestRepo.CommitAll(_repoDir, "add a");
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "two");
 
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden stage hunkIds out of range",
             GitOperation.stage,
             paths: "a.txt",
             hunkIds: "9",
-            hunkFingerprint: "82a8e5e4cb0c");
+            hunkFingerprint: "82a8e5e4cb0c"));
 
         AssertGolden(
             result,
@@ -178,11 +178,11 @@ public class GitHintInlineGoldenHunkStageTests
         GitTestRepo.CommitAll(_repoDir, "add a");
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "two");
 
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden stage lineRange not numbers",
             GitOperation.stage,
             paths: "a.txt",
-            lineRange: "abc");
+            lineRange: "abc"));
 
         AssertGolden(
             result,

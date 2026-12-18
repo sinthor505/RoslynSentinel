@@ -337,9 +337,9 @@ public class StaleReadEngineToolsTests
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             var workspaceTools = TestTools.WorkspaceTools(manager);
 
-            var snippet = await workspaceTools.ReplaceSnippetTool(
+            var snippet = await TestCall.Run(() => workspaceTools.ReplaceSnippetTool(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: file,
-                oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: false);
+                oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: false));
             Assert.That(snippet.IsError, Is.False, snippet.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
 
@@ -375,9 +375,9 @@ public class StaleReadEngineToolsTests
             Assert.That(member.IsError, Is.False, member.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
 
-            var snippet = await TestTools.WorkspaceTools(manager).ReplaceSnippetTool(
+            var snippet = await TestCall.Run(() => TestTools.WorkspaceTools(manager).ReplaceSnippetTool(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: file,
-                oldContent: "=> 2;", newContent: "=> 3;", validateOnApply: false);
+                oldContent: "=> 2;", newContent: "=> 3;", validateOnApply: false));
 
             Assert.That(snippet.IsError, Is.False, snippet.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(External));

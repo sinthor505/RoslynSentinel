@@ -24,7 +24,7 @@ public class RunTestIncompleteHintTests
         var workspaceTools = TestTools.WorkspaceTools(workspaceManager);
         const string filter = "FullyQualifiedName~NoSuchTestNameAnywhere";
 
-        var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, filter: filter, timeoutSeconds: 120);
+        var result = await TestCall.Run(() => workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, filter: filter, timeoutSeconds: 120));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         var data = (TestRunResult)result.SuccessData!;

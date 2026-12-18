@@ -106,8 +106,8 @@ public sealed class StructuralRefinementMissAdvancedTests
     private static async Task<(bool IsError, string? Code, string? Message)> DeleteAsync(
         InMemoryWorkspace w, string relativePath, string? symbolName = null, string? contextSnippet = null, string projectName = "", string docCommentId = "", int line = 0, int column = 0)
     {
-        var r = await Support.Basic.TestTools.WorkspaceTools(w.Manager).DeleteUnusedSymbolTool(
-            reason: "test message", w.PathOf(relativePath), projectName: projectName, docCommentId: docCommentId, symbolName: symbolName, contextSnippet: contextSnippet, line: line, column: column);
+        var r = await TestCall.Run(() => Support.Basic.TestTools.WorkspaceTools(w.Manager).DeleteUnusedSymbolTool(
+            reason: "test message", w.PathOf(relativePath), projectName: projectName, docCommentId: docCommentId, symbolName: symbolName, contextSnippet: contextSnippet, line: line, column: column));
         return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
     }
 
@@ -209,8 +209,8 @@ public sealed class StructuralRefinementMissAdvancedTests
     {
         using var workspace = InMemoryWorkspace.Create((OrderFile, OrderSource));
         var before = workspace.ReadText(OrderFile);
-        var r = await Support.Basic.TestTools.WorkspaceTools(workspace.Manager).DeleteUnusedSymbolTool(
-            reason: "test message", workspace.PathOf(OrderFile), projectName: "", docCommentId: "", symbolName: "Zzzqqq", contextSnippet: null, line: 0, column: 0);
+        var r = await TestCall.Run(() => Support.Basic.TestTools.WorkspaceTools(workspace.Manager).DeleteUnusedSymbolTool(
+            reason: "test message", workspace.PathOf(OrderFile), projectName: "", docCommentId: "", symbolName: "Zzzqqq", contextSnippet: null, line: 0, column: 0));
         Assert.That(r.IsError, Is.True);
         Assert.That(r.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = r.ErrorData?.Message ?? string.Empty;

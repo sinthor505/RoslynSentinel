@@ -212,11 +212,11 @@ public class EditImpactGateWiringTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await WholeFileTools(workspace).WriteFileTool(
+        var result = await TestCall.Run(() => WholeFileTools(workspace).WriteFileTool(
             reason: "rewrite the pricing file with the method renamed",
             operation: WriteFileOperation.ReplaceFile,
             filePath: workspace.PathOf(PricingRelativePath),
-            content: RenamedPricingSource);
+            content: RenamedPricingSource));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Does.Contain("This edit renames CalcDisc to CalculateDiscountedTotal"), "the message text keeps the edit-impact report");
@@ -228,11 +228,11 @@ public class EditImpactGateWiringTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await WholeFileTools(workspace).ApplyDiffTool(
+        var result = await TestCall.Run(() => WholeFileTools(workspace).ApplyDiffTool(
             reason: "apply the renamed pricing file as a change set",
             ChangesetFormat.files,
             ProposedChangeAction.apply,
-            changes: new Dictionary<string, string> { [workspace.PathOf(PricingRelativePath)] = RenamedPricingSource });
+            changes: new Dictionary<string, string> { [workspace.PathOf(PricingRelativePath)] = RenamedPricingSource }));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Does.Contain("This edit renames CalcDisc to CalculateDiscountedTotal"));
@@ -245,11 +245,11 @@ public class EditImpactGateWiringTests
         using var workspace = CreateWorkspace();
         const string unifiedDiff = "@@ -3,4 +3,4 @@\n public class OrderPricingCalculator\n {\n-    public decimal CalcDisc(decimal a) => a;\n+    public decimal CalculateDiscountedTotal(decimal a) => a;\n }\n";
 
-        var result = await WholeFileTools(workspace).ApplyUnifiedDiffTool(
+        var result = await TestCall.Run(() => WholeFileTools(workspace).ApplyUnifiedDiffTool(
             reason: "rename the discount method with a unified diff",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
-            unifiedDiff: unifiedDiff);
+            unifiedDiff: unifiedDiff));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(result.ErrorData!.Message, Does.Contain("This edit renames CalcDisc to CalculateDiscountedTotal"));
@@ -263,10 +263,10 @@ public class EditImpactGateWiringTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestTools.WorkspaceTools(workspace.Manager).CreateFileTool(
+        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).CreateFileTool(
             reason: "create a file that does not compile",
             filePath: workspace.PathOf("ContosoOrders.Core/OrderAudit.cs"),
-            content: "namespace ContosoOrders.Core;\n\nclass OrderAudit\n{\n    int F() => MissingName;\n}\n");
+            content: "namespace ContosoOrders.Core;\n\nclass OrderAudit\n{\n    int F() => MissingName;\n}\n"));
 
         Assert.That(result.IsError, Is.True);
         var detail = DetailOf(result.ErrorData);

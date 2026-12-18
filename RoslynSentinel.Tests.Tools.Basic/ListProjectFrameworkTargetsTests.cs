@@ -56,7 +56,7 @@ public class ListProjectFrameworkTargetsTests
             new[] { ("Foo.cs", "public class Foo { }\n", docPath) });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.ListProjectFrameworkTargetsTool(reason: "test message");
+        var result = await TestCall.Run(() => _tools.ListProjectFrameworkTargetsTool(reason: "test message"));
 
         Assert.That(!result.IsError, Is.True);
         var data = (List<ProjectFrameworkSummary>)result.SuccessData!;
@@ -77,7 +77,7 @@ public class ListProjectFrameworkTargetsTests
             new[] { ("Foo.cs", "public class Foo { }\n", docPath) });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.ListProjectFrameworkTargetsTool(reason: "test message");
+        var result = await TestCall.Run(() => _tools.ListProjectFrameworkTargetsTool(reason: "test message"));
 
         Assert.That(!result.IsError, Is.True);
         var data = (List<ProjectFrameworkSummary>)result.SuccessData!;
@@ -98,7 +98,7 @@ public class ListProjectFrameworkTargetsTests
             new[] { ("Foo.cs", "public class Foo { }\n", docPath) });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _tools.ListProjectFrameworkTargetsTool(reason: "test message");
+        var result = await TestCall.Run(() => _tools.ListProjectFrameworkTargetsTool(reason: "test message"));
 
         Assert.That(!result.IsError, Is.True);
         var data = (List<ProjectFrameworkSummary>)result.SuccessData!;

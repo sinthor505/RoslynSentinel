@@ -81,7 +81,7 @@ public sealed class SymbolNavigationSurfaceHintTests
     [Category("SymbolNavigationEngine")]
     public async Task FindCallers_SolutionWideMiss_FindReferencesNotCallable_NamesSearchCallersInsteadAsync()
     {
-        var message = await RunMissAsync(w => RelationshipTools(w, NoFindReferences).FindReferencesTool(reason: "test message", "ComputeTotl", FindReferencesKind.callers));
+        var message = await RunMissAsync(w => TestCall.Run(() => RelationshipTools(w, NoFindReferences).FindReferencesTool(reason: "test message", "ComputeTotl", FindReferencesKind.callers)));
         Assert.That(message, Does.Contain("ComputeTotal (method) in OrderPricingCalculator"));
         Assert.That(message, Does.Not.Contain("FindReferences("));
         Assert.That(message, Does.Contain("Search("));
@@ -93,7 +93,7 @@ public sealed class SymbolNavigationSurfaceHintTests
     [Category("SymbolNavigationEngine")]
     public async Task FindImplementations_SolutionWideMiss_FindReferencesNotCallable_NamesSearchImplementationsInsteadAsync()
     {
-        var message = await RunMissAsync(w => RelationshipTools(w, NoFindReferences).FindReferencesTool(reason: "test message", "IPricd", FindReferencesKind.implementations));
+        var message = await RunMissAsync(w => TestCall.Run(() => RelationshipTools(w, NoFindReferences).FindReferencesTool(reason: "test message", "IPricd", FindReferencesKind.implementations)));
         Assert.That(message, Does.Contain("IPriced (type)"));
         Assert.That(message, Does.Not.Contain("FindReferences("));
         Assert.That(message, Does.Contain("Search("));
@@ -105,8 +105,8 @@ public sealed class SymbolNavigationSurfaceHintTests
     [Category("SymbolNavigationEngine")]
     public async Task FindCallers_SnippetMiss_FindReferencesNotCallable_NamesSearchWithTheFileAndDeclarationSnippetAsync()
     {
-        var message = await RunMissAsync(w => RelationshipTools(w, NoFindReferences).FindReferencesTool(
-            reason: "test message", "ComputeTotal", FindReferencesKind.callers, filePath: w.PathOf(FileName), contextSnippet: "public int NoSuchLine() => 0;"));
+        var message = await RunMissAsync(w => TestCall.Run(() => RelationshipTools(w, NoFindReferences).FindReferencesTool(
+            reason: "test message", "ComputeTotal", FindReferencesKind.callers, filePath: w.PathOf(FileName), contextSnippet: "public int NoSuchLine() => 0;")));
         Assert.That(message, Does.Not.Contain("FindReferences("));
         Assert.That(message, Does.Contain("Search("));
         Assert.That(message, Does.Contain("query: \"ComputeTotal\""));
@@ -117,7 +117,7 @@ public sealed class SymbolNavigationSurfaceHintTests
     [Category("SymbolNavigationEngine")]
     public async Task FindCallers_SolutionWideMiss_EveryToolCallable_IsIdenticalToTheDefaultAndNamesFindReferencesAsync()
     {
-        var (byDefault, everything) = await RunMissDefaultAndEverythingAsync((w, isCallable) => RelationshipTools(w, isCallable).FindReferencesTool(reason: "test message", "ComputeTotl", FindReferencesKind.callers));
+        var (byDefault, everything) = await RunMissDefaultAndEverythingAsync((w, isCallable) => TestCall.Run(() => RelationshipTools(w, isCallable).FindReferencesTool(reason: "test message", "ComputeTotl", FindReferencesKind.callers)));
         Assert.That(everything, Is.EqualTo(byDefault));
         Assert.That(byDefault, Does.Contain("FindReferences("));
         Assert.That(byDefault, Does.Not.Contain("Search(mode: callers"));
@@ -127,8 +127,8 @@ public sealed class SymbolNavigationSurfaceHintTests
     [Category("SymbolNavigationEngine")]
     public async Task FindCallers_SnippetMiss_EveryToolCallable_IsIdenticalToTheDefaultAndNamesFindReferencesAsync()
     {
-        var (byDefault, everything) = await RunMissDefaultAndEverythingAsync((w, isCallable) => RelationshipTools(w, isCallable).FindReferencesTool(
-            reason: "test message", "ComputeTotal", FindReferencesKind.callers, filePath: w.PathOf(FileName), contextSnippet: "public int NoSuchLine() => 0;"));
+        var (byDefault, everything) = await RunMissDefaultAndEverythingAsync((w, isCallable) => TestCall.Run(() => RelationshipTools(w, isCallable).FindReferencesTool(
+            reason: "test message", "ComputeTotal", FindReferencesKind.callers, filePath: w.PathOf(FileName), contextSnippet: "public int NoSuchLine() => 0;")));
         Assert.That(everything, Is.EqualTo(byDefault));
         Assert.That(byDefault, Does.Contain("FindReferences("));
     }
@@ -137,7 +137,7 @@ public sealed class SymbolNavigationSurfaceHintTests
     [Category("SymbolNavigationEngine")]
     public async Task GetTypeInfo_Miss_GetTypeInfoNotCallable_NamesSearchSymbolInsteadAsync()
     {
-        var message = await RunMissAsync(w => NavigationTools(w, NoGetTypeInfo).GetTypeInfoTool(reason: "test message", "OrderPricingCalculatr", TypeInfoInclude.hierarchy));
+        var message = await RunMissAsync(w => TestCall.Run(() => NavigationTools(w, NoGetTypeInfo).GetTypeInfoTool(reason: "test message", "OrderPricingCalculatr", TypeInfoInclude.hierarchy)));
         Assert.That(message, Does.Contain("OrderPricingCalculator (type)"));
         Assert.That(message, Does.Not.Contain("GetTypeInfo("));
         Assert.That(message, Does.Contain("Search("));

@@ -114,7 +114,7 @@ public class GetFileOutlineNestedShapeTests
         Assert.That(listAll.IsError, Is.False);
         AssertDeclarationRows(((SymbolListResult)listAll.SuccessData!).Symbols);
 
-        var search = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.method);
+        var search = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.method));
 
         Assert.That(search.IsError, Is.False);
         AssertDeclarationRows(((SymbolListResult)search.SuccessData!).Symbols);

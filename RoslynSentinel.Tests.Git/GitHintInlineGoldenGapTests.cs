@@ -51,11 +51,11 @@ public class GitHintInlineGoldenGapTests
     [Test]
     public async Task ConfigSet_WithoutValue_PinsMessageAndDetailAsync()
     {
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden config set without value",
             GitRemoteOperation.config,
             action: GitAction.set,
-            configKey: "user.email");
+            configKey: "user.email"));
 
         AssertGolden(
             result,
@@ -75,11 +75,11 @@ public class GitHintInlineGoldenGapTests
             new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(path, "Fake.sln") },
             NullLogger<GitRemoteTools>.Instance);
 
-        var result = await inside.GitRemoteTool(
+        var result = await TestCall.Run(() => inside.GitRemoteTool(
             reason: "golden worktree remove current",
             GitRemoteOperation.worktree,
             action: GitAction.remove,
-            worktreePath: path);
+            worktreePath: path));
 
         // The tool names the solution's own worktree path; the loaded solution sits in it, so the path is interpolated.
         AssertGolden(
@@ -100,11 +100,11 @@ public class GitHintInlineGoldenGapTests
         var workingLines = string.Concat(Enumerable.Range(1, 8).Select(n => "line " + n + "\n"));
         File.WriteAllText(Path.Combine(_repoDir, "f.txt"), workingLines + "new 9\nnew 10\nnew 11\n");
 
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden stage line range cut would join",
             GitOperation.stage,
             paths: "f.txt",
-            lineRange: "10-11");
+            lineRange: "10-11"));
 
         AssertGolden(
             result,
@@ -121,12 +121,12 @@ public class GitHintInlineGoldenGapTests
         await AddWorktreeAsync(path, "golden-discard");
         File.WriteAllText(Path.Combine(path, "dirty.txt"), "uncommitted");
 
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree remove discard",
             GitRemoteOperation.worktree,
             action: GitAction.remove,
             worktreePath: path,
-            discardUncommittedChanges: true);
+            discardUncommittedChanges: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(((GitWorktreeResult)result.SuccessData!).Note, Is.EqualTo(
@@ -137,13 +137,13 @@ public class GitHintInlineGoldenGapTests
 
     private async Task AddWorktreeAsync(string path, string branch)
     {
-        var added = await _gitRemote.GitRemoteTool(
+        var added = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden setup add worktree",
             GitRemoteOperation.worktree,
             action: GitAction.add,
             branchName: branch,
             createBranch: true,
-            worktreePath: path);
+            worktreePath: path));
         Assert.That(added.IsError, Is.False, "setup: worktree add must succeed");
     }
 

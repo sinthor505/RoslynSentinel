@@ -140,7 +140,7 @@ public class ComprehensiveToolTests
     [Test]
     public async Task LoadSolution_NonExistentFile_ReturnsErrorResult()
     {
-        var result = await _workspaceTools.LoadSolutionTool(reason: "test message", "fake.sln");
+        var result = await TestCall.Run(() => _workspaceTools.LoadSolutionTool(reason: "test message", "fake.sln"));
         Assert.That(result.IsError, Is.True, "fake.sln does not exist");
         Assert.That(result.ErrorData?.Message, Is.Not.Null.And.Not.Empty);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -190,7 +190,7 @@ public class ComprehensiveToolTests
             ("Status.cs", "namespace N;\npublic enum Status { Pending, Shipped }")
         ]));
 
-        var result = await _workspaceTools.ListAllTool(reason: "test message");
+        var result = await TestCall.Run(() => _workspaceTools.ListAllTool(reason: "test message"));
 
         Assert.That(!result.IsError, Is.True);
         var entries = ((SymbolListResult)result.SuccessData!).Symbols;
@@ -211,7 +211,7 @@ public class ComprehensiveToolTests
             ("Status.cs", "namespace N;\npublic enum Status { Pending, Shipped }")
         ]));
 
-        var result = await _workspaceTools.ListAllTool(reason: "test message", kind: ListAllKind.method);
+        var result = await TestCall.Run(() => _workspaceTools.ListAllTool(reason: "test message", kind: ListAllKind.method));
 
         Assert.That(!result.IsError, Is.True);
         var entries = ((SymbolListResult)result.SuccessData!).Symbols;
@@ -224,7 +224,7 @@ public class ComprehensiveToolTests
     {
         SetSource("namespace N;\npublic enum Status { Pending, Shipped }", "Status.cs");
 
-        var result = await _workspaceTools.ListAllTool(reason: "test message", kind: ListAllKind.enumMember);
+        var result = await TestCall.Run(() => _workspaceTools.ListAllTool(reason: "test message", kind: ListAllKind.enumMember));
 
         Assert.That(!result.IsError, Is.True);
         var entries = ((SymbolListResult)result.SuccessData!).Symbols;

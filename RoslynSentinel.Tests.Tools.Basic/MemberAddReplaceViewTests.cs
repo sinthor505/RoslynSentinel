@@ -86,10 +86,10 @@ public sealed class MemberAddReplaceViewTests
         var lastLineText = ReadCallArgument(message, "lastLineText");
 
         var replacement = "/// <summary>Order totals, reworked.</summary>\npublic class OrderTotals\n{\n    public int Count() => 3;\n}";
-        var replaced = await Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ReplaceRangeTool(
+        var replaced = await TestCall.Run(() => Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ReplaceRangeTool(
             reason: "run the ready ReplaceRange call from the refusal",
             filePath: workspace.PathOf("Totals.cs"),
-            firstLineText: firstLineText, lastLineText: lastLineText, newContent: replacement);
+            firstLineText: firstLineText, lastLineText: lastLineText, newContent: replacement));
 
         Assert.That(replaced.IsError, Is.False, replaced.ErrorData?.Message);
         var expected = string.Join("\n", "namespace ContosoOrders.Core;", "", "/// <summary>Order totals, reworked.</summary>", "public class OrderTotals", "{", "    public int Count() => 3;", "}") + "\n";
@@ -122,13 +122,13 @@ public sealed class MemberAddReplaceViewTests
         var matchLine = System.Text.RegularExpressions.Regex.Match(message, @"matchLine:\s*(\d+)");
         Assert.That(matchLine.Success, Is.True, "the refusal carries a ReplaceSnippet call with matchLine");
 
-        var split = await Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var split = await TestCall.Run(() => Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
             reason: "run the ready ReplaceSnippet call from the refusal",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf("Counters.cs"),
             oldContent: ReadCallArgument(message, "oldContent"),
             newContent: ReadCallArgument(message, "newContent"),
-            matchLine: int.Parse(matchLine.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture));
+            matchLine: int.Parse(matchLine.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)));
 
         Assert.That(split.IsError, Is.False, split.ErrorData?.Message);
         var fields = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(workspace.ReadText("Counters.cs")).GetRoot()

@@ -32,7 +32,7 @@ public sealed class MoveFileSetErrorGroupTests
     private static Task<SentinelCallToolResult<NamespaceChangeView>> MoveSetAsync(WholeFileWriteTools tools, IEnumerable<(string Source, string Destination)> pairs, MoveFileNamespaceHandling handling, bool dryRun = false)
     {
         var moves = pairs.Select(pair => new FileMovePair { SourcePath = pair.Source, DestinationPath = pair.Destination }).ToList();
-        return tools.MoveFileTool(reason: "test message", moves, handling, dryRun);
+        return TestCall.Run(() => tools.MoveFileTool(reason: "test message", moves, handling, dryRun));
     }
 
     // The effects are recorded through ToolCallContext.Current, so a call context must be set before the MoveFile call.

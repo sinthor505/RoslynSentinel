@@ -71,18 +71,13 @@ public class AdminTools
     [McpServerTool(Name = "ExternalFileDrift")]
     [Produces(DataTag.ResultOnly)]
     [Description("Inspect and clear external file drift: a tracked file changed on disk outside this server. Drift is listed for visibility and does not halt writes; a file you read or edited that drifted is refused with StaleRead until you re-read it with ReadFile. operation Status = whether the session is halted (true only after an unrecoverable breaker trip) plus the tracked count. List = tracked file paths. Acknowledge = remove files from the visibility list: pass files (from List) with acknowledgeScope ConfirmWithListedFiles (default), or acknowledgeScope ConfirmAll with no files; it does not change whether a write is allowed. Files you did not name stay listed. LedgerList/LedgerFix/LedgerRelease resolve an open MoveMember ledger that refuses unrelated writes.")]
-    public SentinelCallToolResult<string> ExternalFileDriftTool(
+    public string ExternalFileDriftTool(
     [Description(ToolParams.Reason)] ToolCallReason reason,
     [Description("Status, List, Acknowledge, LedgerList, LedgerFix or LedgerRelease. List shows the files drift detection has listed.")] ExternalFileDriftOperation operation,
     [Description("Only for Acknowledge with ConfirmWithListedFiles: names or relative paths (CSV or JSON array) from List.")] string? files = null,
     [Description("Only for Acknowledge. ConfirmWithListedFiles (default): remove only the named files from the visibility list; refused when files is empty. ConfirmAll: remove every listed file; pass no files.")] ExternalFileDriftAcknowledgeScope acknowledgeScope = ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles,
     [Description("Only for LedgerFix: entry ids (CSV or JSON array) from LedgerList.")] string? entryIds = null,
-    CancellationToken cancellationToken = default)
-    {
-        _ = cancellationToken;
-
-        return ToolCall.Run("ExternalFileDrift", _logger, () => _externalFileDrift.ExternalFileDrift(operation, files, acknowledgeScope, entryIds));
-    }
+    CancellationToken cancellationToken = default) => _externalFileDrift.ExternalFileDrift(operation, files, acknowledgeScope, entryIds);
 
     private static SentinelCallToolResult<string> Ok(string text) => new() { IsError = false, SuccessData = text };
 

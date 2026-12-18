@@ -455,7 +455,7 @@ public class GetMethodSourceTests
         var candidates = ambiguous.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(startLine, Is.EqualTo(candidates[0].Line));
 
-        var read = await _tools.ReadFileTool(reason: "test message", _documentPath, startLine: startLine, endLine: endLine);
+        var read = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, startLine: startLine, endLine: endLine));
 
         Assert.That(!read.IsError, Is.True);
         var source = ((FileSourceResult)read.SuccessData!).Source;

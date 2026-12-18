@@ -63,7 +63,7 @@ public class SearchNamespaceDocCommentIdTests
 
     private async Task<IReadOnlyList<SolutionSymbolEntry>> ListKindAsync(SearchMode mode)
     {
-        var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: mode, query: "");
+        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: mode, query: ""));
         Assert.That(result.IsError, Is.False, "Search of a declaration kind with an empty query should succeed.");
         return ((SymbolListResult)result.SuccessData!).Symbols;
     }

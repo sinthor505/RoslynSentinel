@@ -68,9 +68,9 @@ public class ApplyDiffSizeGuardTests
         Assert.That(TargetContent.Split('\n').Length, Is.GreaterThan(4), "fixture file must have enough lines for a >50% shrink to be meaningful");
 
         var fragment = "using System;\n";
-        var result = await wholeFileWriteTools.ApplyDiffTool(
+        var result = await TestCall.Run(() => wholeFileWriteTools.ApplyDiffTool(
             reason: "test message", ChangesetFormat.files, ProposedChangeAction.apply,
-            changes: new Dictionary<string, string> { [targetFile] = fragment });
+            changes: new Dictionary<string, string> { [targetFile] = fragment }));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("ConfirmationRequired"));
@@ -90,9 +90,9 @@ public class ApplyDiffSizeGuardTests
         // raw line-count guard sees 0% shrink -> only the active-code-line guard should catch this.
         var commentedOut = string.Join('\n', TargetContent.Split('\n').Select(line => "// " + line));
 
-        var result = await wholeFileWriteTools.ApplyDiffTool(
+        var result = await TestCall.Run(() => wholeFileWriteTools.ApplyDiffTool(
             reason: "test message", ChangesetFormat.files, ProposedChangeAction.apply,
-            changes: new Dictionary<string, string> { [targetFile] = commentedOut });
+            changes: new Dictionary<string, string> { [targetFile] = commentedOut }));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("ConfirmationRequired"));
@@ -110,9 +110,9 @@ public class ApplyDiffSizeGuardTests
         // Use LF content - it will be normalized to CRLF (the dominant EOL of the existing workspace document)
         var lfContent = TargetContent.Replace("\r\n", "\n") + "\n// small trailing comment\n";
 
-        var result = await wholeFileWriteTools.ApplyDiffTool(
+        var result = await TestCall.Run(() => wholeFileWriteTools.ApplyDiffTool(
             reason: "test message", ChangesetFormat.files, ProposedChangeAction.apply,
-            changes: new Dictionary<string, string> { [targetFile] = lfContent });
+            changes: new Dictionary<string, string> { [targetFile] = lfContent }));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         // After normalization, LF content should be normalized to CRLF (the existing document's dominant EOL)
@@ -130,9 +130,9 @@ public class ApplyDiffSizeGuardTests
         const string newRelativePath = "ContosoOrders.Core/BrandNewFile.cs";
         var content = "namespace ContosoOrders.Core;\npublic class BrandNewFile { }\n";
 
-        var result = await wholeFileWriteTools.ApplyDiffTool(
+        var result = await TestCall.Run(() => wholeFileWriteTools.ApplyDiffTool(
             reason: "test message", ChangesetFormat.files, ProposedChangeAction.apply,
-            changes: new Dictionary<string, string> { [workspace.PathOf(newRelativePath)] = content });
+            changes: new Dictionary<string, string> { [workspace.PathOf(newRelativePath)] = content }));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(workspace.ReadText(newRelativePath), Is.EqualTo(content));
@@ -153,9 +153,9 @@ public class ApplyDiffSizeGuardTests
             var outsideFile = Path.Combine(tempDirectory, "OutsideSolution.cs");
             await File.WriteAllTextAsync(outsideFile, TargetContent);
 
-            var result = await wholeFileWriteTools.ApplyDiffTool(
+            var result = await TestCall.Run(() => wholeFileWriteTools.ApplyDiffTool(
                 reason: "test message", ChangesetFormat.files, ProposedChangeAction.apply,
-                changes: new Dictionary<string, string> { [outsideFile] = "using System;\n" });
+                changes: new Dictionary<string, string> { [outsideFile] = "using System;\n" }));
 
             Assert.That(!result.IsError, Is.False);
             Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("ConfirmationRequired"));

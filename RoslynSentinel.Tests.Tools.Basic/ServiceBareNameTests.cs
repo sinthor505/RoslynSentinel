@@ -82,7 +82,7 @@ public sealed class ServiceBareNameTests
         using var workspace = CreateWorkspace(("Sub/Target.cs", FooSource));
         var tools = Support.Basic.TestTools.WorkspaceTools(workspace.Manager);
 
-        var result = await tools.DeleteUnusedSymbolTool(reason: "bare name test", "Target.cs", symbolName: "Unused");
+        var result = await TestCall.Run(() => tools.DeleteUnusedSymbolTool(reason: "bare name test", "Target.cs", symbolName: "Unused"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = (AppliedChangeSummary)result.SuccessData!;

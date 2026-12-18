@@ -19,7 +19,7 @@ public class SolutionPathMissTests
         using var workspaceManager = FakeWorkspaceManager.ReadWrite();
         var workspaceTools = TestTools.WorkspaceTools(workspaceManager);
 
-        var result = await workspaceTools.LoadSolutionTool(reason: "relative path miss", "NoSuchFolder/Missing.sln");
+        var result = await TestCall.Run(() => workspaceTools.LoadSolutionTool(reason: "relative path miss", "NoSuchFolder/Missing.sln"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));

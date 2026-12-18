@@ -48,7 +48,7 @@ public sealed class MoveFileSetTests
     private static Task<SentinelCallToolResult<NamespaceChangeView>> MoveSetAsync(WholeFileWriteTools tools, IEnumerable<(string Source, string Destination)> pairs, MoveFileNamespaceHandling handling, bool dryRun = false)
     {
         var moves = pairs.Select(pair => new FileMovePair { SourcePath = pair.Source, DestinationPath = pair.Destination }).ToList();
-        return tools.MoveFileTool(reason: "test message", moves, handling, dryRun);
+        return TestCall.Run(() => tools.MoveFileTool(reason: "test message", moves, handling, dryRun));
     }
 
     private static string PathIn(TestSolutionFixture fixture, params string[] segments) =>
@@ -216,7 +216,7 @@ public sealed class MoveFileSetTests
         var moved = await MoveSetAsync(tools, pairs, MoveFileNamespaceHandling.keep);
         Assert.That(moved.IsError, Is.False, moved.ErrorData?.Message);
 
-        var undone = await workspaceTools.UndoChangeTool(reason: "test message", moved.SuccessData!.ChangeId!);
+        var undone = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", moved.SuccessData!.ChangeId!));
 
         Assert.That(undone.IsError, Is.False, undone.ErrorData?.Message);
         foreach (var (source, destination) in pairs)
@@ -249,7 +249,7 @@ public sealed class MoveFileSetTests
         Assert.That((moved.SuccessData!.OtherData ?? []).Select(finding => finding.Message), Has.Some.Contain("removed the source folder"));
         Assert.That((moved.SuccessData!.OtherData ?? []).Select(finding => finding.Message), Has.None.Contain("is left in place"));
 
-        var undone = await workspaceTools.UndoChangeTool(reason: "test message", moved.SuccessData!.ChangeId!);
+        var undone = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", moved.SuccessData!.ChangeId!));
 
         Assert.That(undone.IsError, Is.False, undone.ErrorData?.Message);
         Assert.That(File.ReadAllBytes(Path.Combine(source, "One.md")), Is.EqualTo(oneBytes), "The folder and its file are back.");
@@ -419,7 +419,7 @@ public sealed class MoveFileSetTests
         Assert.That(result.SuccessData.AffectedFiles.Select(file => file.Absolute), Does.Contain(Path.GetFullPath(caller)).IgnoreCase, "The rewritten caller is among the affected files.");
         Assert.That(await CountErrorsAsync(manager), Is.LessThanOrEqualTo(errorsBefore), "The update adds no compiler error.");
 
-        var undone = await workspaceTools.UndoChangeTool(reason: "test message", result.SuccessData.ChangeId!);
+        var undone = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", result.SuccessData.ChangeId!));
 
         Assert.That(undone.IsError, Is.False, undone.ErrorData?.Message);
         foreach (var (path, bytes) in originals)

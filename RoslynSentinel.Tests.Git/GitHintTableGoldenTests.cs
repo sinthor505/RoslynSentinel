@@ -57,11 +57,11 @@ public class GitHintTableGoldenTests
     [Test]
     public async Task PathNotFound_StageMissingPath_PinsMessageAndDetailAsync()
     {
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden path not found",
             GitOperation.stage,
             scope: GitStageScope.listed,
-            paths: "missing.txt");
+            paths: "missing.txt"));
 
         AssertGolden(
             result,
@@ -78,11 +78,11 @@ public class GitHintTableGoldenTests
         Directory.CreateDirectory(Path.Combine(_repoDir, "ignored"));
         File.WriteAllText(Path.Combine(_repoDir, "ignored", "file.txt"), "ignored content");
 
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden ignored path",
             GitOperation.stage,
             scope: GitStageScope.listed,
-            paths: "ignored/file.txt");
+            paths: "ignored/file.txt"));
 
         AssertGolden(
             result,
@@ -96,10 +96,10 @@ public class GitHintTableGoldenTests
     {
         var branch = GitTestRepo.RunGit(_repoDir, "rev-parse", "--abbrev-ref", "HEAD");
 
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden nothing to commit",
             GitOperation.commit,
-            message: "nothing here");
+            message: "nothing here"));
 
         AssertGolden(
             result,
@@ -121,10 +121,10 @@ public class GitHintTableGoldenTests
         var twoShort = GitTestRepo.RunGit(_repoDir, "rev-parse", "--short", twoHash);
 
         // Reverting "two" after "three" conflicts on a.txt and leaves the repo mid-revert.
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden revert conflict",
             GitOperation.revert,
-            @ref: twoHash);
+            @ref: twoHash));
 
         AssertGolden(
             result,
@@ -144,10 +144,10 @@ public class GitHintTableGoldenTests
     [Test]
     public async Task RefRequiredReset_ResetWithoutRef_PinsMessageAndDetailAsync()
     {
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden reset without ref",
             GitOperation.reset,
-            mode: GitResetMode.soft);
+            mode: GitResetMode.soft));
 
         AssertGolden(
             result,
@@ -160,9 +160,9 @@ public class GitHintTableGoldenTests
     [Test]
     public async Task RefRequiredRevert_RevertWithoutRef_PinsMessageAndDetailAsync()
     {
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden revert without ref",
-            GitOperation.revert);
+            GitOperation.revert));
 
         AssertGolden(
             result,
@@ -175,9 +175,9 @@ public class GitHintTableGoldenTests
     [Test]
     public async Task RefRequiredCheckout_CheckoutWithoutBranchName_PinsMessageAndDetailAsync()
     {
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden checkout without branch",
-            GitRemoteOperation.checkout);
+            GitRemoteOperation.checkout));
 
         AssertGolden(
             result,
@@ -190,10 +190,10 @@ public class GitHintTableGoldenTests
     [Test]
     public async Task RefRequiredStash_StashApplyWithoutIndex_PinsMessageAndDetailAsync()
     {
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash apply without index",
             GitRemoteOperation.stash,
-            action: GitAction.apply);
+            action: GitAction.apply));
 
         AssertGolden(
             result,
@@ -206,10 +206,10 @@ public class GitHintTableGoldenTests
     [Test]
     public async Task RefRequiredTag_TagCreateWithoutTagName_PinsMessageAndDetailAsync()
     {
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden tag create without name",
             GitRemoteOperation.tag,
-            action: GitAction.create);
+            action: GitAction.create));
 
         AssertGolden(
             result,
@@ -222,11 +222,11 @@ public class GitHintTableGoldenTests
     [Test]
     public async Task RefRequiredWorktree_WorktreeAddWithoutPath_PinsMessageAndDetailAsync()
     {
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree add without path",
             GitRemoteOperation.worktree,
             action: GitAction.add,
-            branchName: "golden-branch");
+            branchName: "golden-branch"));
 
         AssertGolden(
             result,
@@ -241,11 +241,11 @@ public class GitHintTableGoldenTests
         GitTestRepo.RunGit(_repoDir, "tag", "v1.0.0");
         var headShort = GitTestRepo.RunGit(_repoDir, "rev-parse", "--short", "HEAD");
 
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden tag already exists",
             GitRemoteOperation.tag,
             action: GitAction.create,
-            tagName: "v1.0.0");
+            tagName: "v1.0.0"));
 
         AssertGolden(
             result,

@@ -85,7 +85,7 @@ public class GitCommitHookRejectionTests
     }
 
     private async Task<SentinelCallToolResult<object>> CommitAsync() =>
-        await _gitTools.GitTool(reason: "hook rejection test", GitOperation.commit, message: "should not land");
+        await TestCall.Run(() => _gitTools.GitTool(reason: "hook rejection test", GitOperation.commit, message: "should not land"));
 
     [Test]
     public async Task Commit_CommitMsgHookRejects_SomethingStaged_ReportsHookRejectedAsync()

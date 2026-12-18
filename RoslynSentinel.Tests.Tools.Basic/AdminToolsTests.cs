@@ -43,7 +43,7 @@ public class AdminToolsTests
     [Test]
     public void ExternalFileDrift_Status_ReportsNotHaltedOnFreshManager()
     {
-        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Status);
+        var result = TestCall.Run(() => _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Status));
         Assert.That(result.IsError, Is.False);
         Assert.That(result.SuccessData, Does.StartWith("SessionHalted=False"));
         Assert.That(result.SuccessData, Does.Contain("tracked external changes: 0"));
@@ -52,7 +52,7 @@ public class AdminToolsTests
     [Test]
     public void ExternalFileDrift_List_OnFreshManager_SaysNoChanges()
     {
-        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.List);
+        var result = TestCall.Run(() => _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.List));
         Assert.That(result.IsError, Is.False);
         Assert.That(result.SuccessData, Is.EqualTo("No tracked external file changes."));
     }
@@ -60,7 +60,7 @@ public class AdminToolsTests
     [Test]
     public void ExternalFileDrift_FilesWithStatus_IsRefused()
     {
-        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Status, files: "a.cs");
+        var result = TestCall.Run(() => _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Status, files: "a.cs"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData!.Message, Does.Contain("only used with operation: Acknowledge"));
@@ -70,7 +70,7 @@ public class AdminToolsTests
     [Test]
     public void Acknowledge_UnknownFile_ReturnsNothingClearedNamingFile()
     {
-        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Acknowledge, files: "nope.cs");
+        var result = TestCall.Run(() => _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Acknowledge, files: "nope.cs"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData!.Message, Does.Contain("Nothing cleared"));
@@ -80,7 +80,7 @@ public class AdminToolsTests
     [Test]
     public void Acknowledge_MalformedJsonArray_ReportsParseError()
     {
-        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Acknowledge, files: "[\"a.cs\"");
+        var result = TestCall.Run(() => _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Acknowledge, files: "[\"a.cs\""));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData!.Message, Does.Contain("looks like a JSON array"));

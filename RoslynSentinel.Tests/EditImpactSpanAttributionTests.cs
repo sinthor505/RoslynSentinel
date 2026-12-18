@@ -50,12 +50,12 @@ public class EditImpactSpanAttributionTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
             reason: "rename the local on its declaration only",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "var discount = amount * rate;",
-            newContent: "var scaled = amount * rate;");
+            newContent: "var scaled = amount * rate;"));
 
         Assert.That(result.IsError, Is.True, "the later use of the old local name is outside the snippet and must break");
         var message = result.ErrorData?.Message ?? string.Empty;
@@ -75,12 +75,12 @@ public class EditImpactSpanAttributionTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
             reason: "rename the parameter in the signature only",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "CalcDisc(decimal amount, decimal rate)",
-            newContent: "CalcDisc(decimal amount, decimal discountRate)");
+            newContent: "CalcDisc(decimal amount, decimal discountRate)"));
 
         Assert.That(result.IsError, Is.True, "the body still uses the old parameter name, outside the snippet");
         var message = result.ErrorData?.Message ?? string.Empty;
@@ -126,12 +126,12 @@ public class EditImpactSpanAttributionTests
     {
         using var workspace = InMemoryWorkspace.Create((ValidatorRelativePath, ValidatorSource));
 
-        var result = await TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
             reason: "retype the parameter of the two-argument overload only",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(ValidatorRelativePath),
             oldContent: "public bool Validate(Dictionary<string, int> changes, int limit)",
-            newContent: "public bool Validate(SortedDictionary<string, int> changes, int limit)");
+            newContent: "public bool Validate(SortedDictionary<string, int> changes, int limit)"));
 
         Assert.That(result.IsError, Is.True, "the forwarding overload still passes a Dictionary");
         var message = result.ErrorData?.Message ?? string.Empty;
@@ -156,12 +156,12 @@ public class EditImpactSpanAttributionTests
         using var _ = LiftRenamesOptions.OverrideForCurrentContext(false);
         using var workspace = CreateWorkspace();
 
-        var result = await TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
             reason: "rename the method and its parameter in the signature only, and add a helper",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "public decimal CalcDisc(decimal amount, decimal rate)",
-            newContent: "private static decimal MultiplyAmountAndRate(decimal amount, decimal rate) => amount * rate;\n\n    public decimal CalculateDiscountedTotal(decimal amount, decimal discountRate)");
+            newContent: "private static decimal MultiplyAmountAndRate(decimal amount, decimal rate) => amount * rate;\n\n    public decimal CalculateDiscountedTotal(decimal amount, decimal discountRate)"));
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData?.Message ?? string.Empty;
@@ -180,13 +180,13 @@ public class EditImpactSpanAttributionTests
         using var _ = LiftRenamesOptions.OverrideForCurrentContext(true);
         using var workspace = CreateWorkspace();
 
-        var result = await TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
             reason: "rename the method and its parameter in the signature only, and add a helper",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "public decimal CalcDisc(decimal amount, decimal rate)",
             // The helper has another parameter list than the method: the lift's symbol diff refuses to pair a rename when two added methods share its shape (test (a) covers that shape).
-            newContent: "private static decimal Double(decimal amount) => amount * 2m;\n\n    public decimal CalculateDiscountedTotal(decimal amount, decimal discountRate)");
+            newContent: "private static decimal Double(decimal amount) => amount * 2m;\n\n    public decimal CalculateDiscountedTotal(decimal amount, decimal discountRate)"));
 
         Assert.That(result.IsError, Is.True, "the body still uses the old parameter name");
         var message = result.ErrorData?.Message ?? string.Empty;
@@ -221,12 +221,12 @@ public class EditImpactSpanAttributionTests
             }
             """));
 
-        var result = await TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
             reason: "rename the out variable on its declaration only",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(readerPath),
             oldContent: "out var parsed))",
-            newContent: "out var value))");
+            newContent: "out var value))"));
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData?.Message ?? string.Empty;
@@ -243,12 +243,12 @@ public class EditImpactSpanAttributionTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
             reason: "introduce a typo inside the snippet",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "return amount - discount;",
-            newContent: "return amount - missingName;");
+            newContent: "return amount - missingName;"));
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData?.Message ?? string.Empty;
@@ -268,20 +268,20 @@ public class EditImpactSpanAttributionTests
         using var workspace = CreateWorkspace();
         var tools = TestTools.WorkspaceTools(workspace.Manager);
 
-        var first = await tools.ReplaceSnippetTool(
+        var first = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "rename the calculator and give it a base interface",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "public class OrderPricingCalculator",
-            newContent: "public class StandardPricingCalculator : IPricingPolicyContract");
+            newContent: "public class StandardPricingCalculator : IPricingPolicyContract"));
         Assert.That(first.IsError, Is.True, "IPricingPolicyContract is declared nowhere, so call 1 is rejected");
 
-        var second = await tools.ReplaceSnippetTool(
+        var second = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "point the caller at the interface",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: "decimal F(OrderPricingCalculator c) => c.CalcDisc(1m, 2m);",
-            newContent: "decimal F(IPricingPolicyContract c) => 1m;");
+            newContent: "decimal F(IPricingPolicyContract c) => 1m;"));
 
         Assert.That(second.IsError, Is.True);
         var message = second.ErrorData?.Message ?? string.Empty;
@@ -313,21 +313,21 @@ public class EditImpactSpanAttributionTests
             }
         };
 
-        var siblingTask = tools.ReplaceSnippetTool(
+        var siblingTask = TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "rename the calculator and give it a base interface",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "public class OrderPricingCalculator",
-            newContent: "public interface IPricingPolicyContract { }\n\n    public class OrderPricingCalculator : IPricingPolicyContract");
+            newContent: "public interface IPricingPolicyContract { }\n\n    public class OrderPricingCalculator : IPricingPolicyContract"));
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(30));
         Assert.That(siblingTask.IsCompleted, Is.False, "the sibling must still be in flight, with no rejection recorded yet");
 
-        var caller = await tools.ReplaceSnippetTool(
+        var caller = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "point the caller at the interface",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: "decimal F(OrderPricingCalculator c) => c.CalcDisc(1m, 2m);",
-            newContent: "decimal F(IPricingPolicyContract c) => 1m;");
+            newContent: "decimal F(IPricingPolicyContract c) => 1m;"));
 
         release.SetResult();
         var sibling = await siblingTask;
@@ -350,20 +350,20 @@ public class EditImpactSpanAttributionTests
         using var workspace = CreateWorkspace();
         var tools = TestTools.WorkspaceTools(workspace.Manager);
 
-        var first = await tools.ReplaceSnippetTool(
+        var first = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "add a policy field with a misspelled type",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "var discount = amount * rate;",
-            newContent: "IPricingPolicyContrct policy = null!;\n            var discount = amount * rate;");
+            newContent: "IPricingPolicyContrct policy = null!;\n            var discount = amount * rate;"));
         Assert.That(first.IsError, Is.True, "IPricingPolicyContrct is declared nowhere, so call 1 is rejected");
 
-        var second = await tools.ReplaceSnippetTool(
+        var second = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "point the caller at the same misspelled type",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: "decimal F(OrderPricingCalculator c) => c.CalcDisc(1m, 2m);",
-            newContent: "decimal F(IPricingPolicyContrct c) => 1m;");
+            newContent: "decimal F(IPricingPolicyContrct c) => 1m;"));
 
         Assert.That(second.IsError, Is.True);
         var message = second.ErrorData?.Message ?? string.Empty;
@@ -382,12 +382,12 @@ public class EditImpactSpanAttributionTests
         using var _ = LiftRenamesOptions.OverrideForCurrentContext(false);
         using var workspace = CreateWorkspace();
 
-        var result = await TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
             reason: "rename the discount method on its declaration only",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "CalcDisc(decimal amount, decimal rate)",
-            newContent: "CalculateTotal(decimal amount, decimal rate)");
+            newContent: "CalculateTotal(decimal amount, decimal rate)"));
 
         Assert.That(result.IsError, Is.True);
         var detail = result.ErrorData?.StructuredDetail?.OfType<EditImpactDetail>().Single();
@@ -421,12 +421,12 @@ public class EditImpactSpanAttributionTests
         using var _ = LiftRenamesOptions.OverrideForCurrentContext(false);
         using var workspace = CreateWorkspace();
 
-        var result = await TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
             reason: "rename the discount method on its declaration only",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "CalcDisc(decimal amount, decimal rate)",
-            newContent: "CalculateTotal(decimal amount, decimal rate)");
+            newContent: "CalculateTotal(decimal amount, decimal rate)"));
 
         Assert.That(result.IsError, Is.True);
         var detail = result.ErrorData?.StructuredDetail?.OfType<EditImpactDetail>().Single();
@@ -443,13 +443,13 @@ public class EditImpactSpanAttributionTests
         using var _ = LiftRenamesOptions.OverrideForCurrentContext(false);
         using var workspace = CreateWorkspace();
 
-        var result = await TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
             reason: "rename the discount method inside a batch",
             ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = workspace.PathOf(PricingRelativePath), OldContent = "CalcDisc(decimal amount, decimal rate)", NewContent = "CalculateTotal(decimal amount, decimal rate)" },
-            ]);
+            ]));
 
         Assert.That(result.IsError, Is.True);
         var detail = result.ErrorData?.StructuredDetail?.OfType<EditImpactDetail>().Single();
@@ -469,12 +469,12 @@ public class EditImpactSpanAttributionTests
         using var _ = LiftRenamesOptions.OverrideForCurrentContext(true);
         using var workspace = CreateWorkspace();
 
-        var result = await TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
             reason: "rename the discount method on its declaration only",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "CalcDisc(decimal amount, decimal rate)",
-            newContent: "CalculateTotal(decimal amount, decimal rate)");
+            newContent: "CalculateTotal(decimal amount, decimal rate)"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var finding = (((ReplaceSnippetResult)result.SuccessData!).ReplacementResult!.OtherData ?? []).SingleOrDefault(f => f.Source == "EditImpact");
@@ -487,12 +487,12 @@ public class EditImpactSpanAttributionTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
             reason: "change the body only",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "var discount = amount * rate;",
-            newContent: "var discount = amount * rate * 2m;");
+            newContent: "var discount = amount * rate * 2m;"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That((((ReplaceSnippetResult)result.SuccessData!).ReplacementResult!.OtherData ?? []).Any(f => f.Source == "EditImpact"), Is.False);

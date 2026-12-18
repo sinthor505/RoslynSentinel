@@ -94,11 +94,11 @@ public class SearchRetryProbeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await h.Tools.SearchSolutionTool(
+        var result = await TestCall.Run(() => h.Tools.SearchSolutionTool(
             reason: "search echo of the caller's call regression",
             SearchMode.@class,
             query: "SearchModeProbeImpl",
-            contextLines: 3);
+            contextLines: 3));
 
         Assert.That(result.IsError, Is.True);
         ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
@@ -114,11 +114,11 @@ public class SearchRetryProbeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await h.Tools.SearchSolutionTool(
+        var result = await TestCall.Run(() => h.Tools.SearchSolutionTool(
             reason: "search verified retries property regression",
             SearchMode.@class,
             query: "SearchModeProbeImpl",
-            contextLines: 3);
+            contextLines: 3));
 
         ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
         var message = result.ErrorData!.Message;
@@ -131,11 +131,11 @@ public class SearchRetryProbeTests
 
         foreach (var retry in retries)
         {
-            var rerun = await h.Tools.SearchSolutionTool(
+            var rerun = await TestCall.Run(() => h.Tools.SearchSolutionTool(
                 reason: "search re-run of a listed verified retry",
                 retry.Mode,
                 query: retry.Query,
-                fileGlob: retry.FileGlob);
+                fileGlob: retry.FileGlob));
 
             Assert.That(rerun.IsError, Is.Not.True, $"{retry.Mode} '{retry.Query}': {rerun.ErrorData?.Message}");
             Assert.That(ResultCount(rerun.SuccessData), Is.GreaterThanOrEqualTo(1),
@@ -149,10 +149,10 @@ public class SearchRetryProbeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await h.Tools.SearchSolutionTool(
+        var result = await TestCall.Run(() => h.Tools.SearchSolutionTool(
             reason: "search zero-match probe note regression",
             SearchMode.@class,
-            query: "ISearchModeProbe");
+            query: "ISearchModeProbe"));
 
         Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
         var list = (SymbolListResult)result.SuccessData!;
@@ -167,11 +167,11 @@ public class SearchRetryProbeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await h.Tools.SearchSolutionTool(
+        var result = await TestCall.Run(() => h.Tools.SearchSolutionTool(
             reason: "search usage modes are not probed regression",
             SearchMode.references,
             query: "NoSuchSymbolAnywhere",
-            contextLines: 3);
+            contextLines: 3));
 
         Assert.That(result.IsError, Is.True);
         ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
@@ -266,11 +266,11 @@ public class SearchRetryProbeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await h.Tools.SearchSolutionTool(
+        var result = await TestCall.Run(() => h.Tools.SearchSolutionTool(
             reason: "search primary retry minus misplaced parameter regression",
             SearchMode.@class,
             query: "SearchModeProbeImpl",
-            contextLines: 3);
+            contextLines: 3));
 
         ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
         var message = result.ErrorData!.Message;

@@ -68,13 +68,13 @@ public class SnippetMissFactsAndOptionsTests
     }
 
     private static Task<SentinelCallToolResult<ReplaceSnippetResult>> ReplaceAsync(Harness h, string oldContent, int? matchLine = null) =>
-        h.Tools.ReplaceSnippetTool(
+        TestCall.Run(() => h.Tools.ReplaceSnippetTool(
             reason: "snippet miss facts and options",
             ProposedChangeAction.apply,
             filePath: h.Path,
             oldContent: oldContent,
             newContent: Replacement,
-            matchLine: matchLine);
+            matchLine: matchLine));
 
     [Test]
     public async Task ReplaceSnippet_WhitespaceOnlyOldContent_StatesNothingWasSearchedAndNoCandidatesWithoutAnOrderAsync()

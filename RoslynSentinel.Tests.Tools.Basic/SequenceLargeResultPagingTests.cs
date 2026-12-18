@@ -484,7 +484,7 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
             new[] { ("Big.cs", fileText, docPath) }));
 
         var method = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", docPath, "Huge"));
-        var range = await TestTools.WorkspaceTools(_workspaceManager).ReadFileTool(reason: "test message", docPath, startLine: 4);
+        var range = await TestCall.Run(() => TestTools.WorkspaceTools(_workspaceManager).ReadFileTool(reason: "test message", docPath, startLine: 4));
 
         var (_, methodWire) = await MarshalAsync(method);
         var (_, rangeWire) = await MarshalAsync(range);

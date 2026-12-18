@@ -26,7 +26,7 @@ public class SymbolNavigationTools
     [Produces(DataTag.DocCommentId)]
     [Produces(DataTag.ProjectName)]
     [Description("Locates declaration sites for a symbol by name. Only matches declared symbols, not arbitrary text - use Search for free text. Returns SymbolHandles containing projectName, docCommentId, and filePath.")]
-    public Task<SentinelCallToolResult<object>> LocateSymbolTool(
+    public Task<object> LocateSymbolTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [ExternalInputRequired(DataTag.SymbolName, required: true)] string symbolName,
         [Description("Restricts the search to one kind of symbol.")]
@@ -40,12 +40,12 @@ public class SymbolNavigationTools
         [Description("false enables a prefix/contains search instead of an exact name match.")]
         [ToolOption(ToolOptionTag.MatchType)] bool exactMatch = true,
         CancellationToken cancellationToken = default) =>
-        ToolCall.RunAsync("LocateSymbol", _logger, () => _service.LocateSymbol(reason, symbolName, symbolKind, containerName, containingNamespace, projectName, filePath, exactMatch, cancellationToken: cancellationToken));
+        _service.LocateSymbol(reason, symbolName, symbolKind, containerName, containingNamespace, projectName, filePath, exactMatch, cancellationToken: cancellationToken);
 
     [McpServerTool(Name = "InspectSymbol", ReadOnly = true)]
     [Produces(DataTag.DocCommentId)]
     [Description("Inspects a symbol in depth. Requires a file and a context snippet to resolve the symbol - if you only have a name, use Search(mode: symbol) first to find the declaring file.")]
-    public Task<SentinelCallToolResult<object>> InspectSymbolTool(
+    public Task<object> InspectSymbolTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Description(ToolParams.ContextSnippet)][Consumes(DataTag.ContextSnippet, required: true)] string contextSnippet,
@@ -55,12 +55,12 @@ public class SymbolNavigationTools
         [Description(ToolParams.LineAfter)][ExternalInputRequired(DataTag.LineAfter)] string? lineAfter = null,
         CancellationToken cancellationToken = default
         ) =>
-        ToolCall.RunAsync("InspectSymbol", _logger, () => _service.InspectSymbol(reason, filePath, contextSnippet, aspect, lineBefore, lineAfter, cancellationToken));
+        _service.InspectSymbol(reason, filePath, contextSnippet, aspect, lineBefore, lineAfter, cancellationToken);
 
     [McpServerTool(Name = "GetTypeInfo", ReadOnly = true)]
     [Produces(DataTag.Report)]
     [Description("Returns type information for a type you already know the name of - hierarchy, members, or both. If unsure it exists or the name is ambiguous, use Search(mode: symbol) first. To change an enum's values, use ModifyEnum.")]
-    public Task<SentinelCallToolResult<object>> GetTypeInfoTool(
+    public Task<object> GetTypeInfoTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.DataType)] string typeName,
         [Description("hierarchy: base class chain, interfaces, derived types. members: all public/protected members (an enum's values appear as Field members with their value in Signature, e.g. \"Status.Active = 1\"). both: hierarchy and members.")]
@@ -70,5 +70,5 @@ public class SymbolNavigationTools
         [ToolOptionAttribute(ToolOptionTag.Filter)] bool includeInherited = true,
         [Description(ToolParams.ContainerName)][Consumes(DataTag.SymbolName, required: false)] string? containerName = null,
         CancellationToken cancellationToken = default) =>
-        ToolCall.RunAsync("GetTypeInfo", _logger, () => _service.GetTypeInfo(reason, typeName, include, projectName, includeInherited, containerName, cancellationToken));
+        _service.GetTypeInfo(reason, typeName, include, projectName, includeInherited, containerName, cancellationToken);
 }

@@ -46,7 +46,7 @@ public sealed class ExternalFileDriftMissTests
     {
         _manager.ExternalFileChanges.Add(TrackedPath);
 
-        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Acknowledge, files: "OrderServise.cs");
+        var result = TestCall.Run(() => _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Acknowledge, files: "OrderServise.cs"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -64,7 +64,7 @@ public sealed class ExternalFileDriftMissTests
     {
         _manager.ExternalFileChanges.Add(TrackedPath);
 
-        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Acknowledge, files: "Zzz.cs");
+        var result = TestCall.Run(() => _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Acknowledge, files: "Zzz.cs"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));

@@ -123,9 +123,9 @@ public class WriteFailureToolTests
             OpenLedgerTrackingOtherFile(manager, fileB);
             var tools = TestTools.WorkspaceTools(manager);
 
-            var result = await tools.ReplaceSnippetTool(
+            var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: fileA,
-                oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: false);
+                oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: false));
 
             AssertErrorCode(result, FailureCode.ScopedLedgerBlocked);
             Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(OriginalA));
@@ -147,9 +147,9 @@ public class WriteFailureToolTests
             OpenLedgerTrackingOtherFile(manager, fileB);
             var tools = TestTools.Create<WholeFileWriteTools>(manager);
 
-            var result = await tools.ApplyDiffTool(
+            var result = await TestCall.Run(() => tools.ApplyDiffTool(
                 reason: "test message", changesetFormat: ChangesetFormat.diff, action: ProposedChangeAction.apply,
-                filePath: fileA, unifiedDiff: UnifiedDiffA, validateOnApply: false);
+                filePath: fileA, unifiedDiff: UnifiedDiffA, validateOnApply: false));
 
             AssertErrorCode(result, FailureCode.ScopedLedgerBlocked);
             Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(OriginalA));
@@ -171,9 +171,9 @@ public class WriteFailureToolTests
             OpenLedgerTrackingOtherFile(manager, fileB);
             var tools = TestTools.Create<WholeFileWriteTools>(manager);
 
-            var result = await tools.ApplyUnifiedDiffTool(
+            var result = await TestCall.Run(() => tools.ApplyUnifiedDiffTool(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: fileA,
-                unifiedDiff: UnifiedDiffA, validateOnApply: false);
+                unifiedDiff: UnifiedDiffA, validateOnApply: false));
 
             AssertErrorCode(result, FailureCode.ScopedLedgerBlocked);
             Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(OriginalA));
@@ -195,9 +195,9 @@ public class WriteFailureToolTests
             OpenLedgerTrackingOtherFile(manager, fileB);
             var tools = TestTools.Create<WholeFileWriteTools>(manager);
 
-            var result = await tools.WriteFileTool(
+            var result = await TestCall.Run(() => tools.WriteFileTool(
                 reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: fileA,
-                content: EditedA, validateOnApply: false);
+                content: EditedA, validateOnApply: false));
 
             AssertErrorCode(result, FailureCode.ScopedLedgerBlocked);
             Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(OriginalA));
@@ -220,7 +220,7 @@ public class WriteFailureToolTests
             OpenLedgerTrackingOtherFile(manager, fileB);
             var tools = TestTools.WorkspaceTools(manager);
 
-            var result = await tools.CreateFileTool(reason: "test message", filePath: newFile, content: NewFileContent);
+            var result = await TestCall.Run(() => tools.CreateFileTool(reason: "test message", filePath: newFile, content: NewFileContent));
 
             AssertErrorCode(result, FailureCode.ScopedLedgerBlocked);
             Assert.That(File.Exists(newFile), Is.False, "a refused create must not leave the new file behind");
@@ -243,9 +243,9 @@ public class WriteFailureToolTests
             using var manager = NewManager(fileA, fileB);
             var tools = TestTools.WorkspaceTools(manager);
 
-            var result = await tools.ReplaceSnippetTool(
+            var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: fileA,
-                oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: validateOnApply);
+                oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: validateOnApply));
 
             AssertErrorCode(result, FailureCode.WriteFailed);
             var files = FailureFiles(result);
@@ -271,14 +271,14 @@ public class WriteFailureToolTests
             using var manager = NewManager(fileA, fileB);
             var tools = TestTools.WorkspaceTools(manager);
 
-            var result = await tools.ReplaceSnippetTool(
+            var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
                 reason: "test message", action: ProposedChangeAction.apply,
                 batchEdits:
                 [
                     new SnippetEdit { FilePath = fileA, OldContent = "=> 1;", NewContent = "=> 2;" },
                     new SnippetEdit { FilePath = fileB, OldContent = "=> 1;", NewContent = "=> 2;" },
                 ],
-                validateOnApply: false);
+                validateOnApply: false));
 
             AssertErrorCode(result, FailureCode.WriteFailed);
             var files = FailureFiles(result);
@@ -304,9 +304,9 @@ public class WriteFailureToolTests
             using var manager = NewManager(fileA, fileB);
             var tools = TestTools.Create<WholeFileWriteTools>(manager);
 
-            var result = await tools.ApplyDiffTool(
+            var result = await TestCall.Run(() => tools.ApplyDiffTool(
                 reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.apply,
-                changes: new Dictionary<string, string> { [fileA] = EditedA, [fileB] = EditedB }, validateOnApply: false);
+                changes: new Dictionary<string, string> { [fileA] = EditedA, [fileB] = EditedB }, validateOnApply: false));
 
             AssertErrorCode(result, FailureCode.WriteFailed);
             var files = FailureFiles(result);
@@ -335,12 +335,12 @@ public class WriteFailureToolTests
             var tools = TestTools.Create<WholeFileWriteTools>(manager);
 
             var result = unifiedDiffTool
-                ? await tools.ApplyUnifiedDiffTool(
+                ? await TestCall.Run(() => tools.ApplyUnifiedDiffTool(
                     reason: "test message", action: ProposedChangeAction.apply, filePath: fileA,
-                    unifiedDiff: UnifiedDiffA, validateOnApply: false, returnDiff: true)
-                : await tools.ApplyDiffTool(
+                    unifiedDiff: UnifiedDiffA, validateOnApply: false, returnDiff: true))
+                : await TestCall.Run(() => tools.ApplyDiffTool(
                     reason: "test message", changesetFormat: ChangesetFormat.diff, action: ProposedChangeAction.apply,
-                    filePath: fileA, unifiedDiff: UnifiedDiffA, validateOnApply: false, returnDiff: true);
+                    filePath: fileA, unifiedDiff: UnifiedDiffA, validateOnApply: false, returnDiff: true));
 
             AssertErrorCode(result, FailureCode.WriteFailed);
             Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(OriginalA));
@@ -365,12 +365,12 @@ public class WriteFailureToolTests
             var workspaceTools = provider.GetRequiredService<WorkspaceTools>();
             var tools = provider.GetRequiredService<WholeFileWriteTools>();
 
-            var write = await tools.WriteFileTool(
+            var write = await TestCall.Run(() => tools.WriteFileTool(
                 reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: fileA,
-                content: EditedA, validateOnApply: false);
+                content: EditedA, validateOnApply: false));
             AssertErrorCode(write, FailureCode.WriteFailed);
 
-            var retry = await workspaceTools.RetryFailedChangesTool(reason: "test message");
+            var retry = await TestCall.Run(() => workspaceTools.RetryFailedChangesTool(reason: "test message"));
 
             AssertErrorCode(retry, FailureCode.WriteFailed);
             Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(OriginalA));

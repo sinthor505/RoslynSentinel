@@ -115,7 +115,7 @@ public sealed class MoveFileCopyAndObsoleteTests
         Directory.Exists(OperationsFolder(fixture)) ? Directory.GetFiles(OperationsFolder(fixture), "*.json").Length : 0;
 
     private static Task<SentinelCallToolResult<NamespaceChangeView>> CopyAsync(WholeFileWriteTools tools, string source, string destination) =>
-        tools.MoveFileTool(reason: "test message", [new FileMovePair { SourcePath = source, DestinationPath = destination }], MoveFileNamespaceHandling.copyAndObsolete);
+        TestCall.Run(() => tools.MoveFileTool(reason: "test message", [new FileMovePair { SourcePath = source, DestinationPath = destination }], MoveFileNamespaceHandling.copyAndObsolete));
 
     [Test]
     public async Task CopyAndObsolete_TwoCallers_MigratesOneAndListsTheOtherWithItsErrorAsync()
@@ -249,7 +249,7 @@ public sealed class MoveFileCopyAndObsoleteTests
         Assert.That(applied.IsError, Is.False, applied.ErrorData?.Message);
         Assert.That(File.ReadAllText(caller), Does.Contain(NewNamespace), "The caller was migrated before the undo.");
 
-        var undone = await workspaceTools.UndoChangeTool(reason: "test message", applied.SuccessData!.ChangeId!);
+        var undone = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", applied.SuccessData!.ChangeId!));
 
         Assert.That(undone.IsError, Is.False, undone.ErrorData?.Message);
         Assert.That(File.ReadAllText(source), Is.EqualTo(WidgetText()), "The original is back exactly.");

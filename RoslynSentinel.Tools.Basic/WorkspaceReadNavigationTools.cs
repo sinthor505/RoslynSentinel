@@ -68,20 +68,20 @@ public class WorkspaceReadNavigationTools
     [McpServerTool(Name = "ListAll", ReadOnly = true)]
     [Produces(DataTag.Report)]
     [Description("Lists every declared symbol in the loaded solution with file, kind, name, container, and line range. Call this first if you don't know an exact symbol name.")]
-    public Task<SentinelCallToolResult<object>> ListAllTool(
+    public Task<object> ListAllTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description(ToolParams.ListAllKindValues)][ExternalInputRequired(DataTag.SymbolKind, required: false)] ListAllKind kind = ListAllKind.all,
         [Description("Restricts to one project. Omit for the whole solution.")]
         [Consumes(DataTag.ProjectName, required: false)] string? projectName = null,
         [Description("false (default) = skip test projects; true = include them. Naming a test project in projectName/filePath always includes it.")] bool includeTests = false,
         CancellationToken cancellationToken = default)
-        => ToolCall.RunAsync("ListAll", _logger, () => _service.ListAll(reason, kind, projectName, includeTests: includeTests, cancellationToken: cancellationToken));
+        => _service.ListAll(reason, kind, projectName, includeTests: includeTests, cancellationToken: cancellationToken);
     // Deliberately NOT an [McpServerTool]: WorkspaceTools never exposed SearchSolutionText (Search(mode: text) replaced it),
     // and registering this class beside WorkspaceTools must not add a tool to the Workspace/Claude surfaces.
     [Produces(DataTag.Report)]
     [Produces(DataTag.FileList)]
     [Description("Searches source files in the loaded solution for a pattern, evaluated both as a literal substring and (if it compiles) as a regex in one pass. Returns summary (counts of all matching lines, in total and per file) and matches (one row per matching line, capped at maxResults); regexPatternValid is present, as false, only when the pattern does not compile as a regex. Each match has file, line, a preview, and the enclosing member name. For a known symbol name, Search(mode: symbol) is more precise. If you don't know the exact name, call ListAll first.")]
-    public Task<SentinelCallToolResult<object>> SearchSolutionTextTool(
+    public Task<object> SearchSolutionTextTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("Text to search for, matched both as a literal substring and as a regex.")]
         [ToolOption(ToolOptionTag.Pattern, required: true)] string pattern,
@@ -94,12 +94,12 @@ public class WorkspaceReadNavigationTools
         [ToolOptionAttribute(ToolOptionTag.ResultLimit)] int maxResults = 200,
         [Description("false (default) = test projects are scanned but their matches are hidden and only counted in the status message; true = include them. Naming a test project as the glob's first path segment always includes it.")] bool includeTests = false,
         CancellationToken cancellationToken = default)
-        => ToolCall.RunAsync("Search (mode: text)", _logger, () => _service.SearchSolutionText(reason, pattern, fileGlob, maxResults, includeTests, cancellationToken: cancellationToken));
+        => _service.SearchSolutionText(reason, pattern, fileGlob, maxResults, includeTests, cancellationToken: cancellationToken);
     [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]
     [McpServerTool(Name = "GetOperationDetail", ReadOnly = true)]
     [Produces(DataTag.ResultOnly)]
     [Description("Returns a filtered, paged slice of an operation result blob by changeId.")]
-    public Task<SentinelCallToolResult<object>> GetOperationDetailTool(
+    public Task<object> GetOperationDetailTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.ChangeId, required: true)] string changeId,
         [Description("Filters items by outcome (failures/skipped/succeeded/rolledback/NeedsManualReview, with common synonyms) or by file:<path>. Omit for all.")]
@@ -109,7 +109,7 @@ public class WorkspaceReadNavigationTools
         [Description("Filtered items to skip. Pass NextOffset from the previous response to continue paging.")]
         [ToolOptionAttribute(ToolOptionTag.Offset)] int offset = 0,
         CancellationToken cancellationToken = default)
-        => ToolCall.RunAsync("GetOperationDetail", _logger, () => _service.GetOperationDetail(reason, changeId, filter, maxItems, offset, cancellationToken));
+        => _service.GetOperationDetail(reason, changeId, filter, maxItems, offset, cancellationToken);
     // Allowed while halted: the other allowed tools can return a resultId that only this tool can page.
     [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]
     [McpServerTool(Name = "GetLargeResult", ReadOnly = true)]
@@ -134,7 +134,7 @@ public class WorkspaceReadNavigationTools
     [Produces(DataTag.DocCommentId)]
     [Produces(DataTag.ProjectName)]
     [Description("Search; mode picks the target. text: regex/literal scan of .cs files (restrict with fileGlob); symbol and declaration-kind modes also accept fileGlob. symbol: declaration lookup by name. references/callers/implementations: usages of a symbol (callers = call sites, implementations = overrides/implementers). attribute: where an attribute is applied. Declaration-kind modes (all, namespace, class, interface, method, property, struct, record, enum, enum member, constructor, field) list up to 30 rows; summary shows truncation - narrow with query or projectName. Zero matches is not an error.")]
-    public Task<SentinelCallToolResult<object>> SearchSolutionTool(
+    public Task<object> SearchSolutionTool(
     [Description(ToolParams.Reason)] ToolCallReason reason,
     SearchMode mode,
     [Description("text: regex/literal (| alternates). Symbol modes: required name. Declaration-kind modes: optional name filter. references/callers/implementations: Run(int) selects an overload.")]
@@ -160,7 +160,7 @@ public class WorkspaceReadNavigationTools
     [Description("attribute mode: owner also carries this attribute.")] string? hasAttribute = null,
     [Description("text mode: 0-10 lines around each match.")] int contextLines = 0,
     CancellationToken cancellationToken = default)
-    => ToolCall.RunAsync("Search", _logger, () => _search.Search(reason, mode, query, fileGlob, maxResults, symbolKind, containerName, containingNamespace, projectName, exactMatch, filePath, contextSnippet, lineBefore, lineAfter, includeTests, hasAttribute, contextLines, cancellationToken));
+    => _search.Search(reason, mode, query, fileGlob, maxResults, symbolKind, containerName, containingNamespace, projectName, exactMatch, filePath, contextSnippet, lineBefore, lineAfter, includeTests, hasAttribute, contextLines, cancellationToken);
 
     /// <summary>
     /// Hard cap on rows returned by Search in declaration-kind modes; extra matches are counted in the payload's summary and flagged by a payload otherData note.

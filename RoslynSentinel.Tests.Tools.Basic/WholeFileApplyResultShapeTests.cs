@@ -136,12 +136,12 @@ public class WholeFileApplyResultShapeTests
         var context = StartToolCall("ReplaceSnippet");
         var target = workspace.PathOf(LineRelativePath);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "result shape single",
             ProposedChangeAction.apply,
             filePath: target,
             oldContent: "public record OrderLine(string Sku, int Quantity);",
-            newContent: "public record OrderLine(string Sku, int Quantity); // shape");
+            newContent: "public record OrderLine(string Sku, int Quantity); // shape"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var payload = result.SuccessData!;
@@ -165,14 +165,14 @@ public class WholeFileApplyResultShapeTests
         var lineFile = workspace.PathOf(LineRelativePath);
         var statusFile = workspace.PathOf(StatusRelativePath);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "result shape batch",
             ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = lineFile, OldContent = "public record OrderLine(string Sku, int Quantity);", NewContent = "public record OrderLine(string Sku, int Quantity); // batch-a" },
                 new SnippetEdit { FilePath = statusFile, OldContent = "    Shipped,", NewContent = "    Shipped, // batch-b" },
-            ]);
+            ]));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var payload = result.SuccessData!;
@@ -190,7 +190,7 @@ public class WholeFileApplyResultShapeTests
         var context = StartToolCall("CreateFile");
         var newFile = shape.PathOf("ShapeCreated.cs");
 
-        var result = await tools.CreateFileTool(reason: "result shape create", newFile, content: "namespace MyApp.Shape;\n\npublic class ShapeCreated\n{\n}\n");
+        var result = await TestCall.Run(() => tools.CreateFileTool(reason: "result shape create", newFile, content: "namespace MyApp.Shape;\n\npublic class ShapeCreated\n{\n}\n"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(await shape.CommittedTextAsync("ShapeCreated.cs"), Does.Contain("public class ShapeCreated"));
@@ -207,9 +207,9 @@ public class WholeFileApplyResultShapeTests
         var context = StartToolCall("WriteFile");
         var existingFile = shape.PathOf("ShapeReplaced.cs");
 
-        var result = await tools.WriteFileTool(
+        var result = await TestCall.Run(() => tools.WriteFileTool(
             reason: "result shape write", WriteFileOperation.ReplaceFile, existingFile,
-            content: "namespace MyApp.Shape;\n\npublic class ShapeReplaced\n{\n    public int Value { get; set; }\n}\n");
+            content: "namespace MyApp.Shape;\n\npublic class ShapeReplaced\n{\n    public int Value { get; set; }\n}\n"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(await shape.CommittedTextAsync("ShapeReplaced.cs"), Does.Contain("public int Value"));
@@ -226,9 +226,9 @@ public class WholeFileApplyResultShapeTests
         var context = StartToolCall("WriteFile");
         var newFile = shape.PathOf("ShapeWritten.cs");
 
-        var result = await tools.WriteFileTool(
+        var result = await TestCall.Run(() => tools.WriteFileTool(
             reason: "result shape write create", WriteFileOperation.CreateFile, newFile,
-            content: "namespace MyApp.Shape;\n\npublic class ShapeWritten\n{\n}\n");
+            content: "namespace MyApp.Shape;\n\npublic class ShapeWritten\n{\n}\n"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(await shape.CommittedTextAsync("ShapeWritten.cs"), Does.Contain("public class ShapeWritten"));
@@ -246,7 +246,7 @@ public class WholeFileApplyResultShapeTests
         var doomedFile = shape.PathOf("ShapeDoomed.cs");
         Assert.That(shape.DocumentCount("ShapeDoomed.cs"), Is.EqualTo(1), "precondition");
 
-        var result = await tools.DeleteFileTool(reason: "result shape delete", doomedFile);
+        var result = await TestCall.Run(() => tools.DeleteFileTool(reason: "result shape delete", doomedFile));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(shape.DocumentCount("ShapeDoomed.cs"), Is.EqualTo(0));
@@ -263,9 +263,9 @@ public class WholeFileApplyResultShapeTests
         var context = StartToolCall("ApplyDiff");
         var targetFile = shape.PathOf("ShapeFilesFormat.cs");
 
-        var result = await tools.ApplyDiffTool(
+        var result = await TestCall.Run(() => tools.ApplyDiffTool(
             reason: "result shape apply diff files", ChangesetFormat.files, ProposedChangeAction.apply,
-            changes: new Dictionary<string, string> { [targetFile] = "namespace MyApp.Shape;\n\npublic class ShapeFilesFormat\n{\n    public int Value { get; set; }\n}\n" });
+            changes: new Dictionary<string, string> { [targetFile] = "namespace MyApp.Shape;\n\npublic class ShapeFilesFormat\n{\n    public int Value { get; set; }\n}\n" }));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(await shape.CommittedTextAsync("ShapeFilesFormat.cs"), Does.Contain("public int Value"));
@@ -283,9 +283,9 @@ public class WholeFileApplyResultShapeTests
         var targetFile = shape.PathOf("ShapeDiffFormat.cs");
         var diff = "--- a/ShapeDiffFormat.cs\n+++ b/ShapeDiffFormat.cs\n@@ -1,4 +1,4 @@\n namespace MyApp.Shape;\n-public class ShapeDiffFormat\n+public class ShapeDiffFormat2\n {\n }\n";
 
-        var result = await tools.ApplyDiffTool(
+        var result = await TestCall.Run(() => tools.ApplyDiffTool(
             reason: "result shape apply diff diff", ChangesetFormat.diff, ProposedChangeAction.apply,
-            filePath: targetFile, unifiedDiff: diff);
+            filePath: targetFile, unifiedDiff: diff));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(await shape.CommittedTextAsync("ShapeDiffFormat.cs"), Does.Contain("ShapeDiffFormat2"));

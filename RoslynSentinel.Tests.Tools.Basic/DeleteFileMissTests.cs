@@ -62,7 +62,7 @@ public sealed class DeleteFileMissTests
         using var manager = NewManagerWithDocument(file);
         var requested = Path.Combine(_dir, "OrderServise.cs");
 
-        var result = await BuildTools(manager).DeleteFileTool(reason: "test message", filePath: requested);
+        var result = await TestCall.Run(() => BuildTools(manager).DeleteFileTool(reason: "test message", filePath: requested));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -85,7 +85,7 @@ public sealed class DeleteFileMissTests
         using var manager = NewManagerWithDocument(file);
         var requested = Path.Combine(_dir, "Zzz.cs");
 
-        var result = await BuildTools(manager).DeleteFileTool(reason: "test message", filePath: requested);
+        var result = await TestCall.Run(() => BuildTools(manager).DeleteFileTool(reason: "test message", filePath: requested));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -108,7 +108,7 @@ public sealed class DeleteFileMissTests
         var sub = Path.Combine(_dir, "Models");
         Directory.CreateDirectory(sub);
 
-        var result = await BuildTools(manager).DeleteFileTool(reason: "test message", filePath: sub);
+        var result = await TestCall.Run(() => BuildTools(manager).DeleteFileTool(reason: "test message", filePath: sub));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Does.Contain($"DeleteFile: '{sub}' is a directory, not a file; this tool deletes single files."));
@@ -127,7 +127,7 @@ public sealed class DeleteFileMissTests
         File.WriteAllText(existing, Source);
         using var manager = FakeWorkspaceManager.ReadWrite();
 
-        var result = await BuildTools(manager).DeleteFileTool(reason: "test message", filePath: existing);
+        var result = await TestCall.Run(() => BuildTools(manager).DeleteFileTool(reason: "test message", filePath: existing));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));

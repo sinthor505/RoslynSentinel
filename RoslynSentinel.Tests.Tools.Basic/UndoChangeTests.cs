@@ -87,7 +87,7 @@ public class UndoChangeTests
     [Test]
     public async Task UndoChange_NoBlobForChangeId_ReturnsNoOperationBlobFoundAsync()
     {
-        var result = await _fakeWorkspaceTools.UndoChangeTool(reason: "test message", "nonexistent-change-id");
+        var result = await TestCall.Run(() => _fakeWorkspaceTools.UndoChangeTool(reason: "test message", "nonexistent-change-id"));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NotFound"));
@@ -102,7 +102,7 @@ public class UndoChangeTests
             new { FilePath = Path.Combine(_tempDir, "Foo.cs"), Outcome = ItemRecordOutcome.Failed, BeforeSource = (string?)null },
         });
 
-        var result = await _fakeWorkspaceTools.UndoChangeTool(reason: "test message", changeId);
+        var result = await TestCall.Run(() => _fakeWorkspaceTools.UndoChangeTool(reason: "test message", changeId));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("TargetIneligible"));
@@ -117,7 +117,7 @@ public class UndoChangeTests
             new { FilePath = Path.Combine(_tempDir, "Foo.cs"), Outcome = ItemRecordOutcome.Succeeded, BeforeSource = (string?)null },
         });
 
-        var result = await _fakeWorkspaceTools.UndoChangeTool(reason: "test message", changeId);
+        var result = await TestCall.Run(() => _fakeWorkspaceTools.UndoChangeTool(reason: "test message", changeId));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("TargetIneligible"));
@@ -134,7 +134,7 @@ public class UndoChangeTests
             new { FilePath = outsidePath, Outcome = ItemRecordOutcome.Succeeded, BeforeSource = "old content" },
         });
 
-        var result = await _fakeWorkspaceTools.UndoChangeTool(reason: "test message", changeId: changeId);
+        var result = await TestCall.Run(() => _fakeWorkspaceTools.UndoChangeTool(reason: "test message", changeId: changeId));
 
         // revertChanges ends up empty (item skipped as outside solution root), so
         // ApplyProposedChangesAsync is never called -> reaches the tool's success path with 0
@@ -183,7 +183,7 @@ public class UndoChangeTests
         // before it ever reaches undo logic.
         workspaceManager.ClearExternalFileChanges();
 
-        var result = await workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId);
+        var result = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId));
 
         Assert.That(!result.IsError, Is.True);
         Assert.That(((UndoChangeResult)result.SuccessData!).Message, Does.Contain("Reverted 1 files"));
@@ -225,7 +225,7 @@ public class UndoChangeTests
             JsonSerializer.Serialize(payload, PrettyJson));
         workspaceManager.ClearExternalFileChanges();
 
-        var result = await workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId);
+        var result = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(((UndoChangeResult)result.SuccessData!).Message, Does.Contain("Reverted 1 files"));
@@ -271,7 +271,7 @@ public class UndoChangeTests
 
         workspaceManager.ClearExternalFileChanges();
 
-        var result = await workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId);
+        var result = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId));
 
         Assert.That(!result.IsError, Is.True);
         Assert.That(((UndoChangeResult)result.SuccessData!).Message, Does.Contain("Reverted 0 files"));
@@ -315,7 +315,7 @@ public class UndoChangeTests
         Assert.That(File.Exists(oldPath), Is.False, "Old file should be gone after the rename.");
         Assert.That(File.Exists(newPath), Is.True, "New file should exist after the rename.");
 
-        var undoResult = await workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId!);
+        var undoResult = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId!));
 
         Assert.That(!undoResult.IsError, Is.True, $"Expected undo to succeed; error: {undoResult.ErrorData?.Message}");
         Assert.That(File.Exists(oldPath), Is.True, "Old file should be restored by UndoChange.");
@@ -363,7 +363,7 @@ public class UndoChangeTests
         await WriteUndoBlobAsync(fixture, changeId, targetFile, MixedEolSource);
         workspaceManager.ClearExternalFileChanges();
 
-        var result = await workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId);
+        var result = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(((UndoChangeResult)result.SuccessData!).Message, Does.Contain("Reverted 1 files").And.Not.Contain("Failures"));
@@ -401,7 +401,7 @@ public class UndoChangeTests
         await WriteUndoBlobAsync(fixture, changeId, targetFile, apply.PreImages![targetFile]!);
         workspaceManager.ClearExternalFileChanges();
 
-        var result = await workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId);
+        var result = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(((UndoChangeResult)result.SuccessData!).Message, Does.Contain("Reverted 1 files").And.Not.Contain("Failures"));
@@ -432,7 +432,7 @@ public class UndoChangeTests
         await WriteUndoBlobAsync(fixture, changeId, targetFile, apply.PreImages![targetFile]!);
         workspaceManager.ClearExternalFileChanges();
 
-        var result = await workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId);
+        var result = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(((UndoChangeResult)result.SuccessData!).Message, Does.Contain("Reverted 1 files").And.Not.Contain("Failures"));
@@ -473,7 +473,7 @@ public class UndoChangeTests
         await WriteStampedUndoBlobAsync(_tempDir, "change-older", stamp, targetFile, "// original");
         await WriteStampedUndoBlobAsync(_tempDir, "change-newer", stamp.AddMinutes(1), targetFile, "// first");
 
-        var result = await _fakeWorkspaceTools.UndoChangeTool(reason: "test message", changeId: "change-older");
+        var result = await TestCall.Run(() => _fakeWorkspaceTools.UndoChangeTool(reason: "test message", changeId: "change-older"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.PreconditionNotMet));
@@ -504,7 +504,7 @@ public class UndoChangeTests
         await WriteStampedUndoBlobAsync(fixture, "change-other", stamp.AddMinutes(1), otherFile, otherContent);
         workspaceManager.ClearExternalFileChanges();
 
-        var result = await workspaceTools.UndoChangeTool(reason: "test message", changeId: "change-target");
+        var result = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", changeId: "change-target"));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(((UndoChangeResult)result.SuccessData!).Message, Does.Contain("Reverted 1 files"));
@@ -529,7 +529,7 @@ public class UndoChangeTests
         File.SetAttributes(targetFile, FileAttributes.ReadOnly);
         try
         {
-            var result = await workspaceTools.UndoChangeTool(reason: "test message", changeId: "change-target");
+            var result = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", changeId: "change-target"));
 
             Assert.That(result.IsError, Is.True);
             Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
@@ -561,7 +561,7 @@ public class UndoChangeTests
         OperationBlobWriter.MarkUndone(newerBlobPath);
         workspaceManager.ClearExternalFileChanges();
 
-        var result = await workspaceTools.UndoChangeTool(reason: "test message", changeId: "change-older");
+        var result = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", changeId: "change-older"));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(await File.ReadAllTextAsync(targetFile), Is.EqualTo(originalContent));

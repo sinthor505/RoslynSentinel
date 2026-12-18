@@ -60,11 +60,11 @@ public class GitHintTableGoldenHunksTests
     [Test]
     public async Task TargetNotFound_TagDeleteMissingTag_PinsMessageAndDetailAsync()
     {
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden tag delete missing",
             GitRemoteOperation.tag,
             action: GitAction.delete,
-            tagName: "no-such-tag");
+            tagName: "no-such-tag"));
 
         AssertGolden(
             result,
@@ -77,11 +77,11 @@ public class GitHintTableGoldenHunksTests
     [Test]
     public async Task InvalidName_TagCreateWithSpace_PinsMessageAndDetailAsync()
     {
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden invalid tag name",
             GitRemoteOperation.tag,
             action: GitAction.create,
-            tagName: "bad name");
+            tagName: "bad name"));
 
         AssertGolden(
             result,
@@ -96,18 +96,18 @@ public class GitHintTableGoldenHunksTests
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "one");
         GitTestRepo.CommitAll(_repoDir, "add a");
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "two");
-        var pushed = await _gitRemote.GitRemoteTool(
+        var pushed = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash setup",
             GitRemoteOperation.stash,
-            action: GitAction.push);
+            action: GitAction.push));
         Assert.That(pushed.IsError, Is.False, "setup: stash push must succeed");
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "three");
 
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash apply dirty",
             GitRemoteOperation.stash,
             action: GitAction.apply,
-            stashIndex: 0);
+            stashIndex: 0));
 
         AssertGolden(
             result,
@@ -120,10 +120,10 @@ public class GitHintTableGoldenHunksTests
     [Test]
     public async Task NoChanges_StashPushOnCleanTree_PinsMessageAndDetailAsync()
     {
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash push clean",
             GitRemoteOperation.stash,
-            action: GitAction.push);
+            action: GitAction.push));
 
         AssertGolden(
             result,
@@ -139,20 +139,20 @@ public class GitHintTableGoldenHunksTests
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "one");
         GitTestRepo.CommitAll(_repoDir, "add a");
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "two");
-        var pushed = await _gitRemote.GitRemoteTool(
+        var pushed = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash setup",
             GitRemoteOperation.stash,
-            action: GitAction.push);
+            action: GitAction.push));
         Assert.That(pushed.IsError, Is.False, "setup: stash push must succeed");
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "three");
         GitTestRepo.CommitAll(_repoDir, "change a to three");
 
         // The stash was made on "one" and changes a.txt again, so applying it onto "three" conflicts and is rolled back.
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash apply conflict",
             GitRemoteOperation.stash,
             action: GitAction.apply,
-            stashIndex: 0);
+            stashIndex: 0));
 
         AssertGolden(
             result,
@@ -165,12 +165,12 @@ public class GitHintTableGoldenHunksTests
     [Test]
     public async Task Refused_WorktreeAddInsideRepo_PinsMessageAndDetailAsync()
     {
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree inside repo",
             GitRemoteOperation.worktree,
             action: GitAction.add,
             branchName: "golden-wt",
-            worktreePath: Path.Combine(_repoDir, "wt-inside"));
+            worktreePath: Path.Combine(_repoDir, "wt-inside")));
 
         AssertGolden(
             result,
@@ -184,10 +184,10 @@ public class GitHintTableGoldenHunksTests
     {
         File.WriteAllText(Path.Combine(_repoDir, "new.txt"), "untracked");
 
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden hunks untracked",
             GitOperation.hunks,
-            paths: "new.txt");
+            paths: "new.txt"));
 
         AssertGolden(
             result,
@@ -203,10 +203,10 @@ public class GitHintTableGoldenHunksTests
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "a");
         File.WriteAllText(Path.Combine(_repoDir, "b.txt"), "b");
 
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden hunks two paths",
             GitOperation.hunks,
-            paths: "a.txt,b.txt");
+            paths: "a.txt,b.txt"));
 
         AssertGolden(
             result,
@@ -225,10 +225,10 @@ public class GitHintTableGoldenHunksTests
         var indexLockPath = Path.Combine(_repoDir, ".git", "index.lock");
         File.WriteAllText(indexLockPath, string.Empty);
 
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden commit index locked",
             GitOperation.commit,
-            message: "should not land");
+            message: "should not land"));
 
         // Git prints the lock path with forward slashes; GitService joins the git dir (forward slashes) with a backslash.
         AssertGolden(
@@ -257,10 +257,10 @@ public class GitHintTableGoldenHunksTests
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "a");
         GitTestRepo.RunGit(_repoDir, "add", "a.txt");
 
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden commit hook rejected",
             GitOperation.commit,
-            message: "should not land");
+            message: "should not land"));
 
         AssertGolden(
             result,
@@ -276,12 +276,12 @@ public class GitHintTableGoldenHunksTests
         GitTestRepo.CommitAll(_repoDir, "add a");
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "two");
 
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden stage stale fingerprint",
             GitOperation.stage,
             paths: "a.txt",
             hunkIds: "1",
-            hunkFingerprint: "not-the-fingerprint");
+            hunkFingerprint: "not-the-fingerprint"));
 
         AssertGolden(
             result,

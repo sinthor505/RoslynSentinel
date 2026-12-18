@@ -6,6 +6,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Git;
 
@@ -92,7 +93,7 @@ public class GitRemoteConfigToolTests
     {
         RunGit(_repo, "config", Probe, "tool-value");
 
-        var result = await _tool.GitRemoteTool(reason: "read a configured key", GitRemoteOperation.config, action: GitAction.get, configKey: Probe);
+        var result = await TestCall.Run(() => _tool.GitRemoteTool(reason: "read a configured key", GitRemoteOperation.config, action: GitAction.get, configKey: Probe));
 
         var config = ConfigSuccess(result);
         Assert.That(config.Value, Is.EqualTo("tool-value"));
@@ -101,7 +102,7 @@ public class GitRemoteConfigToolTests
     [Test]
     public async Task Config_Get_UnsetKey_ReturnsSuccessWithNullValueAsync()
     {
-        var result = await _tool.GitRemoteTool(reason: "read an unset key", GitRemoteOperation.config, action: GitAction.get, configKey: "roslynsentinel.absent");
+        var result = await TestCall.Run(() => _tool.GitRemoteTool(reason: "read an unset key", GitRemoteOperation.config, action: GitAction.get, configKey: "roslynsentinel.absent"));
 
         var config = ConfigSuccess(result);
         Assert.That(config.Value, Is.Null);
@@ -110,7 +111,7 @@ public class GitRemoteConfigToolTests
     [Test]
     public async Task Config_SetThenGetThenUnset_RoundTripsAllowlistedKeyAsync()
     {
-        var set = await _tool.GitRemoteTool(reason: "set an allowlisted key", GitRemoteOperation.config, action: GitAction.set, configKey: TestKey, configValue: "round-trip");
+        var set = await TestCall.Run(() => _tool.GitRemoteTool(reason: "set an allowlisted key", GitRemoteOperation.config, action: GitAction.set, configKey: TestKey, configValue: "round-trip"));
         var setResult = ConfigSuccess(set);
         using (Assert.EnterMultipleScope())
         {
@@ -118,10 +119,10 @@ public class GitRemoteConfigToolTests
             Assert.That(setResult.Changed, Is.True);
         }
 
-        var get = await _tool.GitRemoteTool(reason: "read back the set key", GitRemoteOperation.config, action: GitAction.get, configKey: TestKey);
+        var get = await TestCall.Run(() => _tool.GitRemoteTool(reason: "read back the set key", GitRemoteOperation.config, action: GitAction.get, configKey: TestKey));
         Assert.That(ConfigSuccess(get).Value, Is.EqualTo("round-trip"));
 
-        var unset = await _tool.GitRemoteTool(reason: "remove the set key", GitRemoteOperation.config, action: GitAction.unset, configKey: TestKey);
+        var unset = await TestCall.Run(() => _tool.GitRemoteTool(reason: "remove the set key", GitRemoteOperation.config, action: GitAction.unset, configKey: TestKey));
         var unsetResult = ConfigSuccess(unset);
         using (Assert.EnterMultipleScope())
         {
@@ -130,7 +131,7 @@ public class GitRemoteConfigToolTests
             Assert.That(File.ReadAllText(LocalConfig(_repo)), Does.Not.Contain("testkey"), "the entry is gone from .git/config");
         }
 
-        var afterUnset = await _tool.GitRemoteTool(reason: "read the key after unset", GitRemoteOperation.config, action: GitAction.get, configKey: TestKey);
+        var afterUnset = await TestCall.Run(() => _tool.GitRemoteTool(reason: "read the key after unset", GitRemoteOperation.config, action: GitAction.get, configKey: TestKey));
         Assert.That(ConfigSuccess(afterUnset).Value, Is.Null);
     }
 
@@ -141,7 +142,7 @@ public class GitRemoteConfigToolTests
     {
         var before = File.ReadAllBytes(LocalConfig(_repo));
 
-        var result = await _tool.GitRemoteTool(reason: "try to set a hook path", GitRemoteOperation.config, action: GitAction.set, configKey: "core.hooksPath", configValue: "hooks");
+        var result = await TestCall.Run(() => _tool.GitRemoteTool(reason: "try to set a hook path", GitRemoteOperation.config, action: GitAction.set, configKey: "core.hooksPath", configValue: "hooks"));
 
         var after = File.ReadAllBytes(LocalConfig(_repo));
         using (Assert.EnterMultipleScope())
@@ -159,7 +160,7 @@ public class GitRemoteConfigToolTests
         const string secret = "s3cret-tool-value";
         RunGit(_repo, "config", "credential.helper", secret);
 
-        var result = await _tool.GitRemoteTool(reason: "read a credential-bearing key", GitRemoteOperation.config, action: GitAction.get, configKey: "credential.helper");
+        var result = await TestCall.Run(() => _tool.GitRemoteTool(reason: "read a credential-bearing key", GitRemoteOperation.config, action: GitAction.get, configKey: "credential.helper"));
 
         using (Assert.EnterMultipleScope())
         {
@@ -181,8 +182,8 @@ public class GitRemoteConfigToolTests
         var other = NewRepo("other");
         var tool = NewTool(elsewhere);
 
-        var fromRepo = await tool.GitRemoteTool(reason: "read the key in the named repo", GitRemoteOperation.config, action: GitAction.get, configKey: Probe, repoPath: _repo);
-        var fromOther = await tool.GitRemoteTool(reason: "read the key in the other repo", GitRemoteOperation.config, action: GitAction.get, configKey: Probe, repoPath: other);
+        var fromRepo = await TestCall.Run(() => tool.GitRemoteTool(reason: "read the key in the named repo", GitRemoteOperation.config, action: GitAction.get, configKey: Probe, repoPath: _repo));
+        var fromOther = await TestCall.Run(() => tool.GitRemoteTool(reason: "read the key in the other repo", GitRemoteOperation.config, action: GitAction.get, configKey: Probe, repoPath: other));
 
         using (Assert.EnterMultipleScope())
         {
@@ -196,7 +197,7 @@ public class GitRemoteConfigToolTests
     {
         var before = File.ReadAllBytes(LocalConfig(_repo));
 
-        var result = await _tool.GitRemoteTool(reason: "try to set a key in another repo", GitRemoteOperation.config, action: GitAction.set, configKey: TestKey, configValue: "v", repoPath: _repo);
+        var result = await TestCall.Run(() => _tool.GitRemoteTool(reason: "try to set a key in another repo", GitRemoteOperation.config, action: GitAction.set, configKey: TestKey, configValue: "v", repoPath: _repo));
 
         var after = File.ReadAllBytes(LocalConfig(_repo));
         using (Assert.EnterMultipleScope())
@@ -213,7 +214,7 @@ public class GitRemoteConfigToolTests
     [Test]
     public async Task Config_WithoutAction_ReturnsActionRequiredErrorAsync()
     {
-        var result = await _tool.GitRemoteTool(reason: "config call without action", GitRemoteOperation.config, configKey: Probe);
+        var result = await TestCall.Run(() => _tool.GitRemoteTool(reason: "config call without action", GitRemoteOperation.config, configKey: Probe));
 
         using (Assert.EnterMultipleScope())
         {
@@ -226,7 +227,7 @@ public class GitRemoteConfigToolTests
     [Test]
     public async Task Branch_WithActionGet_IsStillRefusedAsync()
     {
-        var result = await _tool.GitRemoteTool(reason: "branch with an action", GitRemoteOperation.branch, action: GitAction.get);
+        var result = await TestCall.Run(() => _tool.GitRemoteTool(reason: "branch with an action", GitRemoteOperation.branch, action: GitAction.get));
 
         using (Assert.EnterMultipleScope())
         {
@@ -241,7 +242,7 @@ public class GitRemoteConfigToolTests
     [Test]
     public async Task Tag_List_OnFreshRepo_SucceedsAsync()
     {
-        var result = await _tool.GitRemoteTool(reason: "list tags in a fresh repo", GitRemoteOperation.tag, action: GitAction.list);
+        var result = await TestCall.Run(() => _tool.GitRemoteTool(reason: "list tags in a fresh repo", GitRemoteOperation.tag, action: GitAction.list));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
     }
@@ -249,7 +250,7 @@ public class GitRemoteConfigToolTests
     [Test]
     public async Task Branch_List_OnFreshRepo_SucceedsAsync()
     {
-        var result = await _tool.GitRemoteTool(reason: "list branches in a fresh repo", GitRemoteOperation.branch);
+        var result = await TestCall.Run(() => _tool.GitRemoteTool(reason: "list branches in a fresh repo", GitRemoteOperation.branch));
 
         using (Assert.EnterMultipleScope())
         {

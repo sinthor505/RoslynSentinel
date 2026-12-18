@@ -63,13 +63,13 @@ public sealed class MemberReplaceTypeToolTests
         var call = System.Text.RegularExpressions.Regex.Match(refusal.ErrorData!.Message, @"oldContent:\s*\x22([^\x22]*)\x22.*matchLine:\s*(\d+)");
         Assert.That(call.Success, Is.True, "the refusal carries a ReplaceSnippet call with oldContent and matchLine");
 
-        var replaced = await Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var replaced = await TestCall.Run(() => Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
             reason: "run the ready ReplaceSnippet call from the refusal",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf("Totals.cs"),
             oldContent: call.Groups[1].Value,
             newContent: "public struct Totals { public int Count; }",
-            matchLine: int.Parse(call.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture));
+            matchLine: int.Parse(call.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture)));
 
         Assert.That(replaced.IsError, Is.False, replaced.ErrorData?.Message);
         Assert.That(workspace.ReadText("Totals.cs"), Does.Contain("public struct Totals { public int Count; }"));

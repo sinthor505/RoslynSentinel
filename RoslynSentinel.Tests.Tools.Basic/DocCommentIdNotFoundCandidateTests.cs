@@ -61,7 +61,7 @@ public class DocCommentIdNotFoundCandidateTests
     {
         using var manager = NewManager();
         var tools = new SymbolRelationshipTools(TestTools.Create<SymbolRelationshipService>(manager));
-        return await tools.PreviewRenameImpactTool(reason: "test message", docCommentId: docCommentId, projectName: ProjectName);
+        return await TestCall.Run(() => tools.PreviewRenameImpactTool(reason: "test message", docCommentId: docCommentId, projectName: ProjectName));
     }
 
     [Test]
@@ -133,8 +133,8 @@ public class DocCommentIdNotFoundCandidateTests
         using var workspace = InMemoryWorkspace.Create((OrderPricingFixture.FileName, OrderPricingFixture.Source));
         var tools = TestTools.WorkspaceTools(workspace.Manager);
 
-        var result = await tools.DeleteUnusedSymbolTool(reason: "test message", workspace.PathOf(OrderPricingFixture.FileName),
-            projectName: "InMemoryProject", docCommentId: "M:Fixture.OrderPricingCalculator.CalcDisc");
+        var result = await TestCall.Run(() => tools.DeleteUnusedSymbolTool(reason: "test message", workspace.PathOf(OrderPricingFixture.FileName),
+            projectName: "InMemoryProject", docCommentId: "M:Fixture.OrderPricingCalculator.CalcDisc"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var text = workspace.ReadText(OrderPricingFixture.FileName);
@@ -148,8 +148,8 @@ public class DocCommentIdNotFoundCandidateTests
         using var workspace = InMemoryWorkspace.Create(("Overloaded.cs", OverloadSource));
         var tools = TestTools.WorkspaceTools(workspace.Manager);
 
-        var result = await tools.DeleteUnusedSymbolTool(reason: "test message", workspace.PathOf("Overloaded.cs"),
-            projectName: "InMemoryProject", docCommentId: "M:Fixture.Overloaded.Get");
+        var result = await TestCall.Run(() => tools.DeleteUnusedSymbolTool(reason: "test message", workspace.PathOf("Overloaded.cs"),
+            projectName: "InMemoryProject", docCommentId: "M:Fixture.Overloaded.Get"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument), result.ErrorData.Message);
@@ -169,8 +169,8 @@ public class DocCommentIdNotFoundCandidateTests
         using var workspace = InMemoryWorkspace.Create((OrderPricingFixture.FileName, OrderPricingFixture.Source));
         var tools = TestTools.WorkspaceTools(workspace.Manager);
 
-        var result = await tools.DeleteUnusedSymbolTool(reason: "test message", workspace.PathOf(OrderPricingFixture.FileName),
-            projectName: "InMemoryProject", docCommentId: "M:Fixture.OrderPricingCalculator.CalcDsc(System.Decimal,System.Decimal)");
+        var result = await TestCall.Run(() => tools.DeleteUnusedSymbolTool(reason: "test message", workspace.PathOf(OrderPricingFixture.FileName),
+            projectName: "InMemoryProject", docCommentId: "M:Fixture.OrderPricingCalculator.CalcDsc(System.Decimal,System.Decimal)"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData.Message);
@@ -192,8 +192,8 @@ public class DocCommentIdNotFoundCandidateTests
         using var workspace = InMemoryWorkspace.Create((OrderPricingFixture.FileName, OrderPricingFixture.Source));
         var tools = TestTools.WorkspaceTools(workspace.Manager);
 
-        var result = await tools.DeleteUnusedSymbolTool(reason: "test message", workspace.PathOf(OrderPricingFixture.FileName),
-            projectName: "InMemoryProject", docCommentId: "M:Fixture.OrderPricingCalculator.ApplyLoyaltyBonus(System.Decimal)");
+        var result = await TestCall.Run(() => tools.DeleteUnusedSymbolTool(reason: "test message", workspace.PathOf(OrderPricingFixture.FileName),
+            projectName: "InMemoryProject", docCommentId: "M:Fixture.OrderPricingCalculator.ApplyLoyaltyBonus(System.Decimal)"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData.Message);

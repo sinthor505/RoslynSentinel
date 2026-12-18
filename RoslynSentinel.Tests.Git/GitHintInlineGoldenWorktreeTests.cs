@@ -49,12 +49,12 @@ public class GitHintInlineGoldenWorktreeTests
     [Test]
     public async Task WorktreeAdd_BranchMissingWithoutCreateBranch_PinsMessageAndDetailAsync()
     {
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree add missing branch",
             GitRemoteOperation.worktree,
             action: GitAction.add,
             branchName: "golden-missing",
-            worktreePath: Path.Combine(_worktreeRoot, "wt-missing"));
+            worktreePath: Path.Combine(_worktreeRoot, "wt-missing")));
 
         AssertGolden(
             result,
@@ -74,13 +74,13 @@ public class GitHintInlineGoldenWorktreeTests
         // LF only: the hook is run by Git for Windows' bundled sh, which rejects a CR after the shebang.
         File.WriteAllText(Path.Combine(hooksDir, "post-checkout"), "#!/bin/sh\necho the hook says no >&2\nexit 1\n");
 
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree add hook rejects",
             GitRemoteOperation.worktree,
             action: GitAction.add,
             branchName: "golden-hook",
             createBranch: true,
-            worktreePath: Path.Combine(_worktreeRoot, "wt-hook"));
+            worktreePath: Path.Combine(_worktreeRoot, "wt-hook")));
 
         // The worktree is registered before git's post-checkout hook fails, so the "partly created" branch is taken.
         // The embedded git stderr (first line and LF separator) is git-version and line-ending dependent.
@@ -97,13 +97,13 @@ public class GitHintInlineGoldenWorktreeTests
     {
         var path = Path.Combine(_worktreeRoot, "wt-note");
 
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree add success note",
             GitRemoteOperation.worktree,
             action: GitAction.add,
             branchName: "golden-note",
             createBranch: true,
-            worktreePath: path);
+            worktreePath: path));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(((GitWorktreeResult)result.SuccessData!).Note, Is.EqualTo(
@@ -117,11 +117,11 @@ public class GitHintInlineGoldenWorktreeTests
     {
         var path = Path.Combine(_worktreeRoot, "wt-unknown");
 
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree remove unknown",
             GitRemoteOperation.worktree,
             action: GitAction.remove,
-            worktreePath: path);
+            worktreePath: path));
 
         AssertGolden(
             result,
@@ -134,11 +134,11 @@ public class GitHintInlineGoldenWorktreeTests
     [Test]
     public async Task WorktreeRemove_MainWorktree_PinsMessageAndDetailAsync()
     {
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree remove main",
             GitRemoteOperation.worktree,
             action: GitAction.remove,
-            worktreePath: _repoDir);
+            worktreePath: _repoDir));
 
         AssertGolden(
             result,
@@ -155,11 +155,11 @@ public class GitHintInlineGoldenWorktreeTests
         await AddWorktreeAsync(path, "golden-dirty");
         File.WriteAllText(Path.Combine(path, "dirty.txt"), "uncommitted");
 
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree remove dirty",
             GitRemoteOperation.worktree,
             action: GitAction.remove,
-            worktreePath: path);
+            worktreePath: path));
 
         AssertGolden(
             result,
@@ -175,11 +175,11 @@ public class GitHintInlineGoldenWorktreeTests
         var path = Path.Combine(_worktreeRoot, "wt-clean");
         await AddWorktreeAsync(path, "golden-clean");
 
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree remove clean",
             GitRemoteOperation.worktree,
             action: GitAction.remove,
-            worktreePath: path);
+            worktreePath: path));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(((GitWorktreeResult)result.SuccessData!).Note, Is.EqualTo("The branch 'golden-clean' was kept."));
@@ -188,13 +188,13 @@ public class GitHintInlineGoldenWorktreeTests
 
     private async Task AddWorktreeAsync(string path, string branch)
     {
-        var added = await _gitRemote.GitRemoteTool(
+        var added = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden setup add worktree",
             GitRemoteOperation.worktree,
             action: GitAction.add,
             branchName: branch,
             createBranch: true,
-            worktreePath: path);
+            worktreePath: path));
         Assert.That(added.IsError, Is.False, "setup: worktree add must succeed");
     }
 

@@ -60,7 +60,7 @@ public class AdminToolsLedgerTests
     [Test]
     public void LedgerList_NoLedgerOpen_SaysNoneOpen()
     {
-        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.LedgerList);
+        var result = TestCall.Run(() => _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.LedgerList));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(result.SuccessData, Does.StartWith("Ledger: none open"));
@@ -75,7 +75,7 @@ public class AdminToolsLedgerTests
     [TestCase(ExternalFileDriftOperation.LedgerRelease)]
     public void EntryIds_OnNonLedgerFixOperation_IsInvalidArgumentRefusal(ExternalFileDriftOperation operation)
     {
-        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: operation, entryIds: "entry-1");
+        var result = TestCall.Run(() => _tools.ExternalFileDriftTool(reason: "test message", operation: operation, entryIds: "entry-1"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));

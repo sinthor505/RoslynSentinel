@@ -69,13 +69,13 @@ public class EolInheritanceTests
 
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await workspaceTools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => workspaceTools.ReplaceSnippetTool(
             reason: "test",
             action: ProposedChangeAction.apply,
             filePath: targetFile,
             oldContent: "public class EolMarker",
             newContent: "// first\n// second\npublic class EolMarker",
-            validateOnApply: false);
+            validateOnApply: false));
 
         Assert.That(!result.IsError, Is.True, $"ReplaceSnippet should succeed: {result.ErrorData?.Message}");
 
@@ -99,7 +99,7 @@ public class EolInheritanceTests
 
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await workspaceTools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => workspaceTools.ReplaceSnippetTool(
             reason: "test batch",
             action: ProposedChangeAction.apply,
             batchEdits:
@@ -111,7 +111,7 @@ public class EolInheritanceTests
                     NewContent = "// first\n// second\npublic class EolMarker"
                 }
             ],
-            validateOnApply: false);
+            validateOnApply: false));
 
         Assert.That(!result.IsError, Is.True, $"ReplaceSnippet batch should succeed: {result.ErrorData?.Message}");
 
@@ -148,12 +148,12 @@ public class EolInheritanceTests
 
         // Replace with mixed content
         var mixedContent = "// Mixed\nclass Test\r\n{\n}\n";
-        var result = await wholeFileTools.WriteFileTool(
+        var result = await TestCall.Run(() => wholeFileTools.WriteFileTool(
             reason: "test LF preservation",
             operation: WriteFileOperation.ReplaceFile,
             filePath: targetFile,
             content: mixedContent,
-            validateOnApply: false);
+            validateOnApply: false));
 
         Assert.That(!result.IsError, Is.True);
 
@@ -178,13 +178,13 @@ public class EolInheritanceTests
 
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await workspaceTools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => workspaceTools.ReplaceSnippetTool(
             reason: "test single line",
             action: ProposedChangeAction.apply,
             filePath: targetFile,
             oldContent: "SingleLine",
             newContent: "ModifiedLine",
-            validateOnApply: false);
+            validateOnApply: false));
 
         Assert.That(!result.IsError, Is.True, $"ReplaceSnippet should succeed: {result.ErrorData?.Message}");
         Assert.That(File.ReadAllText(targetFile), Is.EqualTo("class ModifiedLine { }"));
@@ -221,12 +221,12 @@ public class EolInheritanceTests
 
         // Replace with LF content
         var lfContent = "// Replaced with LF line endings\nclass Test\n{\n}\n";
-        var result = await wholeFileTools.WriteFileTool(
+        var result = await TestCall.Run(() => wholeFileTools.WriteFileTool(
             reason: "test EOL preservation",
             operation: WriteFileOperation.ReplaceFile,
             filePath: targetFile,
             content: lfContent,
-            validateOnApply: false);
+            validateOnApply: false));
 
         Assert.That(!result.IsError, Is.True, $"WriteFile should succeed: {result.ErrorData?.Message}");
 
@@ -265,12 +265,12 @@ public class EolInheritanceTests
 
         // Apply with LF content via files-format
         var lfContent = "// ApplyDiff replacement with LF\nclass Replaced\n{\n}\n";
-        var result = await wholeFileTools.ApplyDiffTool(
+        var result = await TestCall.Run(() => wholeFileTools.ApplyDiffTool(
             reason: "test EOL preservation",
             changesetFormat: ChangesetFormat.files,
             action: ProposedChangeAction.apply,
             changes: new Dictionary<string, string> { [targetFile] = lfContent },
-            validateOnApply: false);
+            validateOnApply: false));
 
         Assert.That(!result.IsError, Is.True, $"ApplyDiff should succeed: {result.ErrorData?.Message}");
 

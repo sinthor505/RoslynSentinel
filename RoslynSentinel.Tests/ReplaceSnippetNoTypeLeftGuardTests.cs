@@ -53,12 +53,12 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         var tools = TestTools.WorkspaceTools(workspace.Manager);
         var originalInterface = workspace.ReadText(InterfaceRelativePath);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "clear the whole interface file by replacing its entire content with nothing",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(InterfaceRelativePath),
             oldContent: InterfaceSource,
-            newContent: "");
+            newContent: ""));
 
         using (Assert.EnterMultipleScope())
         {
@@ -81,12 +81,12 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         var tools = TestTools.WorkspaceTools(workspace.Manager);
         var originalTwoTypes = workspace.ReadText(TwoTypesRelativePath);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "clear the whole two-type file by replacing its entire content with nothing",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(TwoTypesRelativePath),
             oldContent: TwoTypesSource,
-            newContent: "");
+            newContent: ""));
 
         using (Assert.EnterMultipleScope())
         {
@@ -106,12 +106,12 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         using var workspace = CreateWorkspace();
         var tools = TestTools.WorkspaceTools(workspace.Manager);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "remove the second class and keep the first",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(TwoTypesRelativePath),
             oldContent: "public class Second { public int B() => 2; }",
-            newContent: "");
+            newContent: ""));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         using (Assert.EnterMultipleScope())
@@ -129,14 +129,14 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         var originalPricing = workspace.ReadText(PricingRelativePath);
         var originalInterface = workspace.ReadText(InterfaceRelativePath);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "annotate the calculator and clear the interface file in one batch",
             ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = workspace.PathOf(PricingRelativePath), OldContent = "public class OrderPricingCalculator", NewContent = "public class OrderPricingCalculator // reviewed" },
                 new SnippetEdit { FilePath = workspace.PathOf(InterfaceRelativePath), OldContent = InterfaceSource, NewContent = "" },
-            ]);
+            ]));
 
         using (Assert.EnterMultipleScope())
         {
@@ -157,12 +157,12 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         using var workspace = InMemoryWorkspace.Create((EmptyRelativePath, ""), (InterfaceRelativePath, InterfaceSource));
         var tools = TestTools.WorkspaceTools(workspace.Manager);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "insert a class into a file that was emptied earlier",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(EmptyRelativePath),
             oldContent: "",
-            newContent: "public class Restored { }");
+            newContent: "public class Restored { }"));
 
         using (Assert.EnterMultipleScope())
         {
@@ -187,7 +187,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
             var tools = TestTools.WorkspaceTools(workspaceManager);
             var content = "public class EmptyHolder { }";
 
-            var result = await tools.CreateFileTool(reason: "restore the emptied file with new content", filePath: emptyPath, content: content);
+            var result = await TestCall.Run(() => tools.CreateFileTool(reason: "restore the emptied file with new content", filePath: emptyPath, content: content));
 
             using (Assert.EnterMultipleScope())
             {
@@ -234,11 +234,11 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         using var workspace = CreateWorkspace();
         var original = workspace.ReadText(InterfaceRelativePath);
 
-        var result = await DiffTools(workspace).ApplyUnifiedDiffTool(
+        var result = await TestCall.Run(() => DiffTools(workspace).ApplyUnifiedDiffTool(
             reason: "remove the only type through a unified diff",
             action,
             workspace.PathOf(InterfaceRelativePath),
-            RemoveInterfaceDiff);
+            RemoveInterfaceDiff));
 
         using (Assert.EnterMultipleScope())
         {
@@ -254,12 +254,12 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         using var workspace = CreateWorkspace();
         var original = workspace.ReadText(InterfaceRelativePath);
 
-        var result = await DiffTools(workspace).ApplyDiffTool(
+        var result = await TestCall.Run(() => DiffTools(workspace).ApplyDiffTool(
             reason: "remove the only type through ApplyDiff",
             ChangesetFormat.diff,
             action,
             filePath: workspace.PathOf(InterfaceRelativePath),
-            unifiedDiff: RemoveInterfaceDiff);
+            unifiedDiff: RemoveInterfaceDiff));
 
         using (Assert.EnterMultipleScope())
         {
@@ -274,11 +274,11 @@ public class ReplaceSnippetNoTypeLeftGuardTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await DiffTools(workspace).ApplyUnifiedDiffTool(
+        var result = await TestCall.Run(() => DiffTools(workspace).ApplyUnifiedDiffTool(
             reason: "remove the namespace line through a unified diff",
             ProposedChangeAction.apply,
             workspace.PathOf(InterfaceRelativePath),
-            RemoveNamespaceDiff);
+            RemoveNamespaceDiff));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         AssertNamespaceWarning(((ApplyChangesResult)result.SuccessData!).OtherData ?? [], "IOrderPricingCalculator");
@@ -291,12 +291,12 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         using var workspace = CreateWorkspace();
         var tools = TestTools.WorkspaceTools(workspace.Manager);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "remove the namespace line from the two-type file",
             action,
             filePath: workspace.PathOf(TwoTypesRelativePath),
             oldContent: NamespaceLine,
-            newContent: "");
+            newContent: ""));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var payload = (ReplaceSnippetResult)result.SuccessData!;
@@ -310,10 +310,10 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         using var workspace = CreateWorkspace();
         var tools = TestTools.WorkspaceTools(workspace.Manager);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "remove the namespace line in a batch",
             ProposedChangeAction.apply,
-            batchEdits: [new SnippetEdit { FilePath = workspace.PathOf(TwoTypesRelativePath), OldContent = NamespaceLine, NewContent = "" }]);
+            batchEdits: [new SnippetEdit { FilePath = workspace.PathOf(TwoTypesRelativePath), OldContent = NamespaceLine, NewContent = "" }]));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         AssertNamespaceWarning(((ReplaceSnippetResult)result.SuccessData!).ReplacementResult!.OtherData ?? [], "First", "Second");
@@ -325,12 +325,12 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         using var workspace = CreateWorkspace();
         var tools = TestTools.WorkspaceTools(workspace.Manager);
 
-        var result = await tools.ReplaceRangeTool(
+        var result = await TestCall.Run(() => tools.ReplaceRangeTool(
             reason: "delete the namespace line as a range",
             filePath: workspace.PathOf(TwoTypesRelativePath),
             firstLineText: NamespaceLine,
             lastLineText: NamespaceLine,
-            newContent: "");
+            newContent: ""));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         AssertNamespaceWarning(((ReplaceSnippetResult)result.SuccessData!).ReplacementResult!.OtherData ?? [], "First", "Second");
@@ -342,12 +342,12 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         using var workspace = CreateWorkspace();
         var tools = TestTools.WorkspaceTools(workspace.Manager);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "remove the second class and keep the namespace",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(TwoTypesRelativePath),
             oldContent: "public class Second { public int B() => 2; }",
-            newContent: "");
+            newContent: ""));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var nested = ((ReplaceSnippetResult)result.SuccessData!).ReplacementResult!;
@@ -376,7 +376,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
             using var workspaceManager = CreateFakeOver(directory);
             var tools = TestTools.WorkspaceTools(workspaceManager);
 
-            var result = await tools.CreateFileTool(reason: "try to overwrite a populated file with CreateFile", filePath: existingPath, content: "public class Replacement { }");
+            var result = await TestCall.Run(() => tools.CreateFileTool(reason: "try to overwrite a populated file with CreateFile", filePath: existingPath, content: "public class Replacement { }"));
 
             using (Assert.EnterMultipleScope())
             {

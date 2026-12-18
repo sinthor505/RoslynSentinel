@@ -80,7 +80,7 @@ public class MutatingToolRejectionMessageTests
         WholeFileWriteTools wholeFileWriteTools = TestTools.WholeFileWriteTools(workspace.Manager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance));
 
         var helperPath = workspace.PathOf("ContosoOrders.Core/Helper.cs");
-        var result = await wholeFileWriteTools.WriteFileTool(reason: "test message", WriteFileOperation.ReplaceFile, helperPath, HelperFileContentRenamed);
+        var result = await TestCall.Run(() => wholeFileWriteTools.WriteFileTool(reason: "test message", WriteFileOperation.ReplaceFile, helperPath, HelperFileContentRenamed));
 
         AssertRoutedThroughLookupHelper(result);
     }
@@ -99,7 +99,7 @@ public class MutatingToolRejectionMessageTests
         {
             [helperPath] = HelperFileContentRenamed
         };
-        var result = await wholeFileWriteTools.ApplyDiffTool(reason: "test message", ChangesetFormat.files, ProposedChangeAction.apply, changes: changes);
+        var result = await TestCall.Run(() => wholeFileWriteTools.ApplyDiffTool(reason: "test message", ChangesetFormat.files, ProposedChangeAction.apply, changes: changes));
 
         AssertRoutedThroughLookupHelper(result);
     }
@@ -126,7 +126,7 @@ public class MutatingToolRejectionMessageTests
             "+    public static string FormatValue(string value) => value;\n" +
             " }\n";
 
-        var result = await wholeFileWriteTools.ApplyUnifiedDiffTool(reason: "test message", ProposedChangeAction.apply, filePath: helperPath, unifiedDiff: unifiedDiff);
+        var result = await TestCall.Run(() => wholeFileWriteTools.ApplyUnifiedDiffTool(reason: "test message", ProposedChangeAction.apply, filePath: helperPath, unifiedDiff: unifiedDiff));
 
         AssertRoutedThroughLookupHelper(result);
     }

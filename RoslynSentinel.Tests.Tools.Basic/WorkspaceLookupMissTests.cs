@@ -28,7 +28,7 @@ public sealed class WorkspaceLookupMissTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Source));
         var before = workspace.ReadText(FileName);
-        var r = await Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ListSolutionItemsTool(reason: "test message", SolutionItemsKind.files, projectName);
+        var r = await TestCall.Run(() => Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ListSolutionItemsTool(reason: "test message", SolutionItemsKind.files, projectName));
         Assert.That(r.IsError, Is.True, r.ErrorData?.Message);
         Assert.That(r.ErrorData!.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), r.ErrorData.Message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused read must not write the file.");
@@ -68,7 +68,7 @@ public sealed class WorkspaceLookupMissTests
         using var workspace = InMemoryWorkspace.Create((FileName, Source));
         var missing = Path.Combine(Path.GetTempPath(), "WorkspaceLookupMiss_" + Guid.NewGuid().ToString("n"));
 
-        var r = Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ListWorkspaceSolutionsTool(reason: "test message", missing);
+        var r = TestCall.Run(() => Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ListWorkspaceSolutionsTool(reason: "test message", missing));
 
         Assert.That(r.IsError, Is.True);
         Assert.That(r.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -87,7 +87,7 @@ public sealed class WorkspaceLookupMissTests
         File.WriteAllText(file, "x");
         try
         {
-            var r = Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ListWorkspaceSolutionsTool(reason: "test message", file);
+            var r = TestCall.Run(() => Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ListWorkspaceSolutionsTool(reason: "test message", file));
 
             Assert.That(r.IsError, Is.True);
             Assert.That(r.ErrorData!.Message, Does.Contain("is not an existing directory"));
@@ -109,7 +109,7 @@ public sealed class WorkspaceLookupMissTests
         using var manager = FakeWorkspaceManager.ReadWrite();
         var missing = Path.Combine(Path.GetTempPath(), "WorkspaceLookupMiss_" + Guid.NewGuid().ToString("n"), "Missing.cs");
 
-        var r = await Support.Basic.TestTools.WorkspaceTools(manager).ReadFileTool(reason: "test message", missing);
+        var r = await TestCall.Run(() => Support.Basic.TestTools.WorkspaceTools(manager).ReadFileTool(reason: "test message", missing));
 
         Assert.That(r.IsError, Is.True);
         Assert.That(r.ErrorData!.ErrorCode.ToString(), Is.EqualTo("NotFound"));

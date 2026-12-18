@@ -34,8 +34,8 @@ public class ApplyDiffLargeRemovalCautionTests
     {
         var tools = TestTools.WholeFileWriteTools(workspaceManager, TestTools.WorkspaceTools(workspaceManager));
         var result = unified
-            ? await tools.ApplyUnifiedDiffTool(reason: "test message", ProposedChangeAction.apply, targetFile, diff)
-            : await tools.ApplyDiffTool(reason: "test message", ChangesetFormat.diff, ProposedChangeAction.apply, filePath: targetFile, unifiedDiff: diff);
+            ? await TestCall.Run(() => tools.ApplyUnifiedDiffTool(reason: "test message", ProposedChangeAction.apply, targetFile, diff))
+            : await TestCall.Run(() => tools.ApplyDiffTool(reason: "test message", ChangesetFormat.diff, ProposedChangeAction.apply, filePath: targetFile, unifiedDiff: diff));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var payload = (ApplyChangesResult)result.SuccessData!;

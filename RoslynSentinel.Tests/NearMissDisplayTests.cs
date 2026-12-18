@@ -9,6 +9,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests;
 
@@ -239,12 +240,12 @@ public class NearMissDisplayTests
             (ContosoShippingKindsPath, ContosoShippingKindsSource),
             (ContosoCheckoutPath, ContosoCheckoutSource));
 
-        var result = await Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
             reason: "introduce the enum member slip on the return expression",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(ContosoCheckoutPath),
             oldContent: "public ShippingKinds Pick() => ShippingKinds.Overnight;",
-            newContent: $"public ShippingKinds Pick() => ShippingKinds.{WrongName};");
+            newContent: $"public ShippingKinds Pick() => ShippingKinds.{WrongName};"));
 
         Assert.That(result.IsError, Is.True, "the unresolved enum member must be rejected by the compile gate");
         var first = result.ErrorData?.StructuredDetail?.FirstOrDefault();

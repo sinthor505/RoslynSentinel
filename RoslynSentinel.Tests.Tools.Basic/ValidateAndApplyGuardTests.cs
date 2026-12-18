@@ -71,7 +71,7 @@ public sealed class ValidateAndApplyGuardTests
         var tools = Support.Basic.TestTools.Create<WholeFileWriteTools>(seeded.Manager);
         var destination = seeded.PathOf("ContosoOrders.Core/Sub/Dup.cs");
 
-        var result = await tools.MoveFileTool(reason: "test message", [new FileMovePair { SourcePath = seeded.PathOf("ContosoOrders.Core/Dup.cs"), DestinationPath = destination }], MoveFileNamespaceHandling.keep);
+        var result = await TestCall.Run(() => tools.MoveFileTool(reason: "test message", [new FileMovePair { SourcePath = seeded.PathOf("ContosoOrders.Core/Dup.cs"), DestinationPath = destination }], MoveFileNamespaceHandling.keep));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(await seeded.Manager.ReadCommittedTextAsync(destination), Is.EqualTo(movedText));

@@ -81,12 +81,12 @@ public class NearMissRejectionTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
             reason: "introduce the enum member slip on the return expression",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: "public ShippingKinds Pick() => ShippingKinds.Overnight;",
-            newContent: "public ShippingKinds Pick() => ShippingKinds.Oovernight;");
+            newContent: "public ShippingKinds Pick() => ShippingKinds.Oovernight;"));
 
         Assert.That(result.IsError, Is.True, "the unresolved enum member must be rejected by the compile gate");
         var detail = DetailOf(result.ErrorData);
@@ -103,11 +103,11 @@ public class NearMissRejectionTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await WholeFileTools(workspace).WriteFileTool(
+        var result = await TestCall.Run(() => WholeFileTools(workspace).WriteFileTool(
             reason: "rewrite the checkout file with the enum member slip",
             operation: WriteFileOperation.ReplaceFile,
             filePath: workspace.PathOf(CheckoutRelativePath),
-            content: SlippedCheckoutSource);
+            content: SlippedCheckoutSource));
 
         Assert.That(result.IsError, Is.True, "the unresolved enum member must be rejected by the compile gate");
         AssertEnumMemberSlipNearMiss(DetailOf(result.ErrorData));
@@ -134,12 +134,12 @@ public class NearMissRejectionTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
             reason: "introduce an undeclared type, which is not a member slip",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: "public ShippingKinds Pick() => ShippingKinds.Overnight;",
-            newContent: "public ShippingKinds Pick() => new UnknownCarrier();");
+            newContent: "public ShippingKinds Pick() => new UnknownCarrier();"));
 
         Assert.That(result.IsError, Is.True, "the undeclared type must be rejected by the compile gate");
         var detail = DetailOf(result.ErrorData);

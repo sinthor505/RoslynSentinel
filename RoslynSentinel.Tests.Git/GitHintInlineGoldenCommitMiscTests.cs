@@ -68,11 +68,11 @@ public class GitHintInlineGoldenCommitMiscTests
         File.WriteAllText(Path.Combine(hooksDir, "pre-commit"), RejectingHook + "\n");
         File.WriteAllText(Path.Combine(_repoDir, "n.txt"), "new");
 
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden commit listed hook",
             GitOperation.commit,
             message: "should not land",
-            paths: "n.txt");
+            paths: "n.txt"));
 
         AssertGolden(
             result,
@@ -101,10 +101,10 @@ public class GitHintInlineGoldenCommitMiscTests
         var (rebaseExit, _, _) = GitTestRepo.RunGitRaw(_repoDir, "rebase", baseBranch);
         Assert.That(rebaseExit, Is.Not.EqualTo(0), "setup: the rebase must conflict");
 
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden commit mid rebase",
             GitOperation.commit,
-            message: "should not land");
+            message: "should not land"));
 
         AssertGolden(
             result,
@@ -127,10 +127,10 @@ public class GitHintInlineGoldenCommitMiscTests
         var twoShort = GitTestRepo.RunGit(_repoDir, "rev-parse", "--short", twoHash);
 
         // Reverting "two" after "three" conflicts on a.txt and leaves the repo mid-revert.
-        var result = await _gitTools.GitTool(
+        var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden revert conflict",
             GitOperation.revert,
-            @ref: twoHash);
+            @ref: twoHash));
 
         AssertGolden(
             result,
@@ -151,9 +151,9 @@ public class GitHintInlineGoldenCommitMiscTests
     [Test]
     public async Task RefRequiredCheckout_NoBranchName_CarriesFactAsync()
     {
-        var result = await _gitRemote.GitRemoteTool(
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden checkout no branch",
-            GitRemoteOperation.checkout);
+            GitRemoteOperation.checkout));
 
         AssertGolden(
             result,

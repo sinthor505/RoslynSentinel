@@ -30,7 +30,7 @@ public class GitTools
     [McpServerTool(Name = "Git")]
     [Produces(DataTag.Report)]
     [Description("Unified git tool. A conflicting revert (or a GitRemote pull) leaves the repo mid-operation (status shows inProgress); abort backs out. stage can take hunkIds+hunkFingerprint or lineRange to stage part of one file. branch, checkout, push, fetch, pull, tag, stash and worktree are the GitRemote tool; config is GitRemote (operation: config).")]
-    public Task<SentinelCallToolResult<object>> GitTool(
+    public Task<object> GitTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("Requirements. abort: cancels an in-progress merge/rebase/cherry-pick/revert/am (no other params). reset: ref. revert: ref (the commit). commit: message unless amend. hunks: one path; lists its unstaged hunks with ids and a fingerprint for stage's hunkIds.")]
         GitOperation operation,
@@ -80,5 +80,5 @@ public class GitTools
         [Description("log: follow renames (one path)")]
         bool follow = false,
         // RequestContext<CallToolRequestParams> requestParams = null,
-        CancellationToken cancellationToken = default) => ToolCall.RunAsync("Git", _logger, () => _service.GitTool(reason, operation, count, paths, maxBytes, message, scope, noCommit, amend, mode, repoPath, maxEntries, nameOnly, stat, mainline, @ref, hunkIds, hunkFingerprint, lineRange, pickaxe, pickaxeRegex, follow, cancellationToken));
+        CancellationToken cancellationToken = default) => _service.GitTool(reason, operation, count, paths, maxBytes, message, scope, noCommit, amend, mode, repoPath, maxEntries, nameOnly, stat, mainline, @ref, hunkIds, hunkFingerprint, lineRange, pickaxe, pickaxeRegex, follow, cancellationToken);
 }

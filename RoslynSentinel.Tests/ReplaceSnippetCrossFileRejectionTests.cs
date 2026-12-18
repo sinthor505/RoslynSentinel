@@ -47,12 +47,12 @@ public class ReplaceSnippetCrossFileRejectionTests
         var tools = TestTools.WorkspaceTools(workspace.Manager);
         var originalPricing = workspace.ReadText(PricingRelativePath);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "rename the discount method on its declaration only",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "CalcDisc(decimal a)",
-            newContent: "CalculateDiscountedTotal(decimal a)");
+            newContent: "CalculateDiscountedTotal(decimal a)"));
 
         Assert.That(result.IsError, Is.True, "a declaration-only rename must be rejected by the compile gate");
         var message = result.ErrorData?.Message ?? string.Empty;
@@ -76,12 +76,12 @@ public class ReplaceSnippetCrossFileRejectionTests
         using var workspace = CreateWorkspace();
         var tools = TestTools.WorkspaceTools(workspace.Manager);
 
-        Task<SentinelCallToolResult<ReplaceSnippetResult>> Send() => tools.ReplaceSnippetTool(
+        Task<SentinelCallToolResult<ReplaceSnippetResult>> Send() => TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "rename the discount method on its declaration only",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "CalcDisc(decimal a)",
-            newContent: "CalculateDiscountedTotal(decimal a)");
+            newContent: "CalculateDiscountedTotal(decimal a)"));
 
         var first = await Send();
         var second = await Send();
@@ -104,18 +104,18 @@ public class ReplaceSnippetCrossFileRejectionTests
         using var workspace = CreateWorkspace();
         var tools = TestTools.WorkspaceTools(workspace.Manager);
 
-        var first = await tools.ReplaceSnippetTool(
+        var first = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "rename the discount method on its declaration only",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "CalcDisc(decimal a)",
-            newContent: "CalculateDiscountedTotal(decimal a)");
-        var second = await tools.ReplaceSnippetTool(
+            newContent: "CalculateDiscountedTotal(decimal a)"));
+        var second = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "retry with a different oldContent but the same newContent",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "decimal CalcDisc(decimal a)",
-            newContent: "CalculateDiscountedTotal(decimal a)");
+            newContent: "CalculateDiscountedTotal(decimal a)"));
 
         using (Assert.EnterMultipleScope())
         {
@@ -131,12 +131,12 @@ public class ReplaceSnippetCrossFileRejectionTests
         using var workspace = CreateWorkspace();
         var tools = TestTools.WorkspaceTools(workspace.Manager);
 
-        Task<SentinelCallToolResult<ReplaceSnippetResult>> Send() => tools.ReplaceSnippetTool(
+        Task<SentinelCallToolResult<ReplaceSnippetResult>> Send() => TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "change the discount body to use an undeclared name",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "=> a;",
-            newContent: "=> undeclaredValue;");
+            newContent: "=> undeclaredValue;"));
 
         var first = await Send();
         var second = await Send();
@@ -159,12 +159,12 @@ public class ReplaceSnippetCrossFileRejectionTests
         var tools = TestTools.WorkspaceTools(workspace.Manager);
         var originalCheckout = workspace.ReadText(CheckoutRelativePath);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "rename the call site while the declaration keeps the old name",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: "c.CalcDisc(1m)",
-            newContent: "c.CalculateDiscountedTotal(1m)");
+            newContent: "c.CalculateDiscountedTotal(1m)"));
 
         Assert.That(result.IsError, Is.True, "a caller-only rename must be rejected by the compile gate");
         var message = result.ErrorData?.Message ?? string.Empty;
@@ -183,14 +183,14 @@ public class ReplaceSnippetCrossFileRejectionTests
         using var workspace = CreateWorkspace();
         var tools = TestTools.WorkspaceTools(workspace.Manager);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "rename the declaration and its caller in one batch call",
             ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = workspace.PathOf(PricingRelativePath), OldContent = "CalcDisc(decimal a)", NewContent = "CalculateDiscountedTotal(decimal a)" },
                 new SnippetEdit { FilePath = workspace.PathOf(CheckoutRelativePath), OldContent = "c.CalcDisc(1m)", NewContent = "c.CalculateDiscountedTotal(1m)" },
-            ]);
+            ]));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         using (Assert.EnterMultipleScope())
@@ -207,14 +207,14 @@ public class ReplaceSnippetCrossFileRejectionTests
         using var workspace = CreateWorkspace();
         var tools = TestTools.WorkspaceTools(workspace.Manager);
 
-        var result = await tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "rename the declaration and its caller in one batch call",
             ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = workspace.PathOf(PricingRelativePath), OldContent = "CalcDisc(decimal a)", NewContent = "CalculateDiscountedTotal(decimal a)" },
                 new SnippetEdit { FilePath = workspace.PathOf(CheckoutRelativePath), OldContent = "c.CalcDisc(1m)", NewContent = "c.CalculateDiscountedTotal(1m)" },
-            ]);
+            ]));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(result.SuccessData?.ChangeId, Is.Null);

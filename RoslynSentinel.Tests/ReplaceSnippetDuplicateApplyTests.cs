@@ -30,21 +30,21 @@ public class ReplaceSnippetDuplicateApplyTests
         using var workspace = InMemoryWorkspace.Create((relativePath, Source));
         var tools = TestTools.WorkspaceTools(workspace.Manager);
 
-        var first = await tools.ReplaceSnippetTool(
+        var first = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "change the total from 1 to 2",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(relativePath),
             oldContent: "public int Total() => 1;",
-            newContent: "public int Total() => 2;");
+            newContent: "public int Total() => 2;"));
         Assert.That(first.IsError, Is.False, first.ErrorData?.Message);
         var afterFirst = workspace.ReadText(relativePath);
 
-        var second = await tools.ReplaceSnippetTool(
+        var second = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "send the same edit again in the same turn",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(relativePath),
             oldContent: "public int Total() => 1;",
-            newContent: "public int Total() => 2;");
+            newContent: "public int Total() => 2;"));
 
         using (Assert.EnterMultipleScope())
         {
@@ -62,20 +62,20 @@ public class ReplaceSnippetDuplicateApplyTests
         using var workspace = InMemoryWorkspace.Create((relativePath, Source));
         var tools = TestTools.WorkspaceTools(workspace.Manager);
 
-        var first = await tools.ReplaceSnippetTool(
+        var first = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "change the total from 1 to 2",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(relativePath),
             oldContent: "public int Total() => 1;",
-            newContent: "public int Total() => 2;");
+            newContent: "public int Total() => 2;"));
         Assert.That(first.IsError, Is.False, first.ErrorData?.Message);
 
-        var other = await tools.ReplaceSnippetTool(
+        var other = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "edit a line that was never in the file",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(relativePath),
             oldContent: "public int Total() => 7;",
-            newContent: "public int Total() => 3;");
+            newContent: "public int Total() => 3;"));
 
         Assert.That(other.IsError, Is.True);
         Assert.That(other.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), other.ErrorData.Message);
@@ -88,12 +88,12 @@ public class ReplaceSnippetDuplicateApplyTests
         using var workspace = InMemoryWorkspace.Create((relativePath, Source));
         var tools = TestTools.WorkspaceTools(workspace.Manager);
 
-        var first = await tools.ReplaceSnippetTool(
+        var first = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "change the total from 1 to 2 with tab-indented newContent",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(relativePath),
             oldContent: "public int Total() => 1;",
-            newContent: "\t\t\tpublic int Total() => 2;");
+            newContent: "\t\t\tpublic int Total() => 2;"));
         Assert.That(first.IsError, Is.False, first.ErrorData?.Message);
         var afterFirst = workspace.ReadText(relativePath);
         using (Assert.EnterMultipleScope())
@@ -102,12 +102,12 @@ public class ReplaceSnippetDuplicateApplyTests
             Assert.That(afterFirst, Does.Contain("    public int Total() => 2;"));
         }
 
-        var second = await tools.ReplaceSnippetTool(
+        var second = await TestCall.Run(() => tools.ReplaceSnippetTool(
             reason: "send the same tab-indented edit again in the same turn",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(relativePath),
             oldContent: "public int Total() => 1;",
-            newContent: "\t\t\tpublic int Total() => 2;");
+            newContent: "\t\t\tpublic int Total() => 2;"));
 
         using (Assert.EnterMultipleScope())
         {

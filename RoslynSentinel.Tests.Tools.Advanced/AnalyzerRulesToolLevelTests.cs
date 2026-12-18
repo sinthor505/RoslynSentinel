@@ -15,6 +15,7 @@ using RoslynSentinel.Tests.Support;
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
@@ -112,7 +113,7 @@ public class AnalyzerRulesToolLevelTests
     [Test]
     public async Task AnalyzerRulesList_ReturnsEveryCatalogRule()
     {
-        var result = await _workspaceTools.AnalyzerRulesTool(reason: "test message", action: AnalyzerRulesAction.list);
+        var result = await TestCall.Run(() => _workspaceTools.AnalyzerRulesTool(reason: "test message", action: AnalyzerRulesAction.list));
 
         Assert.That(result.IsError, Is.False, "honoured: list call failed");
         var rules = (List<AnalyzerRuleStatus>)result.SuccessData!;
@@ -130,10 +131,10 @@ public class AnalyzerRulesToolLevelTests
             new("NoSuchRule", true),
         };
 
-        var result = await _workspaceTools.AnalyzerRulesTool(
+        var result = await TestCall.Run(() => _workspaceTools.AnalyzerRulesTool(
             reason: "test message",
             action: AnalyzerRulesAction.update,
-            enabled: updates);
+            enabled: updates));
 
         Assert.That(result.IsError, Is.True, "rejected: update with an unknown rule name must fail");
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument), "rejected: InvalidArgument");
