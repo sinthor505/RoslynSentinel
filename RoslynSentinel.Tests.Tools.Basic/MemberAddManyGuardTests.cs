@@ -42,14 +42,14 @@ public class MemberAddManyGuardTests
         string newMemberSource,
         string? insertAfterMemberName = null,
         string? insertBeforeMemberName = null) =>
-        tools.MemberTool(
+        TestCall.Run(() => tools.MemberTool(
             reason: "test multi member add guard",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "SingleDeclTarget",
             newMemberSource: newMemberSource,
             insertAfterMemberName: insertAfterMemberName,
-            insertBeforeMemberName: insertBeforeMemberName);
+            insertBeforeMemberName: insertBeforeMemberName));
 
     [Test]
     public async Task AddMember_SecondDeclarationParseError_NamesDeclarationTwoAndWritesNothingAsync()

@@ -46,7 +46,7 @@ public sealed class MemberTargetToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, InterfaceAndImplementation));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.replace, containerName: "Mode", memberName: "Run", newMemberSource: "public void Run(int x) { }");
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.replace, containerName: "Mode", memberName: "Run", newMemberSource: "public void Run(int x) { }"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData.StructuredDetail, Is.Not.Null.And.Not.Empty);
@@ -60,7 +60,7 @@ public sealed class MemberTargetToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, InterfaceAndImplementation));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.replace, memberName: "Run", newMemberSource: "public void Run(int x) { }");
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.replace, memberName: "Run", newMemberSource: "public void Run(int x) { }"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData.StructuredDetail, Is.Not.Null);
@@ -75,7 +75,7 @@ public sealed class MemberTargetToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, InterfaceAndImplementation));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.replace, containerName: "IRunner", memberName: "Run", newMemberSource: "[System.Obsolete(\"Edited\")] void Run();");
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.replace, containerName: "IRunner", memberName: "Run", newMemberSource: "[System.Obsolete(\"Edited\")] void Run();"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
         var text = workspace.ReadText(FileName);
         Assert.That(text, Does.Contain("[System.Obsolete(\"Edited\")]"));
@@ -89,7 +89,7 @@ public sealed class MemberTargetToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, EnumAndClass));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.replace, memberName: "Name", newMemberSource: "public void Name(int x) { }");
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.replace, memberName: "Name", newMemberSource: "public void Name(int x) { }"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData.StructuredDetail, Is.Not.Null);
@@ -103,7 +103,7 @@ public sealed class MemberTargetToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, EnumAndClass));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.replace, containerName: "Holder", memberName: "Name", newMemberSource: "public void Name(int x) { }");
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.replace, containerName: "Holder", memberName: "Name", newMemberSource: "public void Name(int x) { }"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
         var text = workspace.ReadText(FileName);
         Assert.That(text, Does.Contain("public void Name(int x) { }"));
@@ -134,7 +134,7 @@ public sealed class MemberTargetToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, SingleTargetWithNeighbour));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.replace, memberName: "Target", newMemberSource: "public int Target() { return 5; }", contextSnippet: "THIS_SNIPPET_DOES_NOT_EXIST_IN_FILE");
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.replace, memberName: "Target", newMemberSource: "public int Target() { return 5; }", contextSnippet: "THIS_SNIPPET_DOES_NOT_EXIST_IN_FILE"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         // The typed detail of a snippet miss: one SnippetFailureDetail with the NoMatch outcome (the member's own candidate rows may also be listed).
@@ -150,7 +150,7 @@ public sealed class MemberTargetToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, SingleTargetWithNeighbour));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.replace, memberName: "Target", newMemberSource: "public int Target() { return 5; }", contextSnippet: "var marker = 2;");
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.replace, memberName: "Target", newMemberSource: "public int Target() { return 5; }", contextSnippet: "var marker = 2;"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData.StructuredDetail, Is.Not.Null.And.Not.Empty);
@@ -209,7 +209,7 @@ public sealed class MemberTargetToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, source));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.remove, containerName: containerName, memberName: memberName, contextSnippet: contextSnippet, skipPrecheck: skipPrecheck, preferredTarget: preferredTarget);
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.remove, containerName: containerName, memberName: memberName, contextSnippet: contextSnippet, skipPrecheck: skipPrecheck, preferredTarget: preferredTarget));
         return (result, workspace.ReadText(FileName));
     }
 

@@ -13,6 +13,7 @@ using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Advanced;
@@ -161,7 +162,7 @@ public class BatteryTwentyFourTests
             File.WriteAllText(oldPath, mismatchedSource);
             var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", Path.Combine(tempDir, "TestProj.csproj"), [("Mismatched.cs", mismatchedSource, oldPath)]);
             _workspaceManager.SetTestSolution(solution);
-            var result = await _refactoringStructuralTools.SyncTypeAndFilenameTool(reason: "test message", oldPath, dryRun: true);
+            var result = await TestCall.Run(() => _refactoringStructuralTools.SyncTypeAndFilenameTool(reason: "test message", oldPath, dryRun: true));
             Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
             var currentSolution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
             Assert.That(currentSolution.GetDocumentIdsWithFilePath(oldPath), Is.Not.Empty, "dryRun must never delete the original document.");
@@ -196,7 +197,7 @@ public class BatteryTwentyFourTests
             File.WriteAllText(oldPath, mismatchedSource);
             var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", Path.Combine(tempDir, "TestProj.csproj"), [("Mismatched.cs", mismatchedSource, oldPath)]);
             _workspaceManager.SetTestSolution(solution);
-            var result = await _refactoringStructuralTools.SyncTypeAndFilenameTool(reason: "test message", oldPath);
+            var result = await TestCall.Run(() => _refactoringStructuralTools.SyncTypeAndFilenameTool(reason: "test message", oldPath));
             Assert.That(!result.IsError, Is.True, $"Expected rename to succeed; error: {result.ErrorData?.Message}");
             var currentSolution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
             Assert.That(currentSolution.GetDocumentIdsWithFilePath(oldPath), Is.Empty, "Old path must not remain tracked as a Document after the rename, or the type would be seen as declared twice.");
@@ -218,7 +219,7 @@ public class BatteryTwentyFourTests
     {
         var source = "namespace TestProj;\n\npublic class Order\n{\n    public int Twice(int x)\n    {\n        return x * 2;\n    }\n}\n";
         SetSource(source, "Order.cs");
-        var result = await _refactoringStructuralTools.ModifyModifierTool(reason: "test message", "Order.cs", "Twice", NonAccessibilityModifier.@static, AddRemoveAction.add);
+        var result = await TestCall.Run(() => _refactoringStructuralTools.ModifyModifierTool(reason: "test message", "Order.cs", "Twice", NonAccessibilityModifier.@static, AddRemoveAction.add));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var summary = (AppliedChangeSummary)result.SuccessData!;
         Assert.That(summary.Status, Is.EqualTo("applied"));

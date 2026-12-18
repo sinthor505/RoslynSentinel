@@ -36,7 +36,7 @@ public class RefactoringStructuralTools
     [Produces(DataTag.ChangeId)]
     //[Description("Add (as a raw source member, a generated typed property/field, or a brand-new top-level type), remove, replace, or view a type member (method, property, field, constructor). This is the right choice even for a one-line change inside a member - read the member's current source first (e.g. via GetMethodSourceTool/ReadFileTool), copy it verbatim, make your edit, and pass the whole resulting member as newMemberSource, not a fragment. Prefer this over a unified diff to edit part of a member: a whole-member replacement can't drift out of sync the way a hand-built diff hunk can.")]
     [Description("Add, remove, replace, or view a raw source member, or add a brand-new top-level type. Also views constructors.")]
-    public Task<SentinelCallToolResult<object>> MemberTool(
+    public Task<object> MemberTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         //[Description("addMember: adds raw member source into an existing container (requires containerName + newMemberSource). addTopLevelType: adds a brand-new top-level type declaration - no container (requires newMemberSource as the full type source; optional namespaceName). remove: deletes a member - by default checks for callers/implementations first (see skipPrecheck); for a zero-usages-only contract use DeleteUnusedSymbolTool instead. replace: replaces a member's full source, including for small in-member batchEdits. view: lists a container's direct members (name, kind, signature, line range) to find the exact memberName/contextSnippet to pass to remove or replace.")]
@@ -68,14 +68,14 @@ public class RefactoringStructuralTools
         [Consumes(DataTag.SymbolName, required: false)] string[]? memberNames = null,
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default) =>
-        ToolCall.RunAsync("Member", _logger, () => _service.Member(reason, filePath, operation, containerName, namespaceName, memberName, newMemberSource, insertAfterMemberName, insertBeforeMemberName,
+        _service.Member(reason, filePath, operation, containerName, namespaceName, memberName, newMemberSource, insertAfterMemberName, insertBeforeMemberName,
             skipPrecheck, contextSnippet, lineBefore, lineAfter, autoStage: true, dryRun, returnDiff,
-            preferredTarget, memberNames, requestParams, cancellationToken));
+            preferredTarget, memberNames, requestParams, cancellationToken);
 
     [McpServerTool(Name = "ModifyEnum")]
     [Produces(DataTag.ChangeId)]
     [Description("Replaces an enum's complete member list in one operation. Use GetTypeInfo(typeName, include:\"members\") to see current values first.")]
-    public Task<SentinelCallToolResult<AppliedChangeSummary>> ModifyEnumTool(
+    public Task<AppliedChangeSummary> ModifyEnumTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Consumes(DataTag.SymbolName, required: true)] string enumName,
@@ -89,13 +89,13 @@ public class RefactoringStructuralTools
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default) =>
-        ToolCall.RunAsync("ModifyEnum", _logger, () => _service.ModifyEnum(reason, filePath, enumName, values, contextSnippet, lineBefore, lineAfter, autoStage: true, dryRun, returnDiff, cancellationToken));
+        _service.ModifyEnum(reason, filePath, enumName, values, contextSnippet, lineBefore, lineAfter, autoStage: true, dryRun, returnDiff, cancellationToken);
 
     [McpServerTool(Name = "ModifyAttribute")]
     [SupportsBatching]
     [Produces(DataTag.ChangeId)]
     [Description("Adds, replaces, or removes an [Attribute] on a type or member. Use ChangeAccessibility for accessibility keywords and ModifyModifier for other modifier keywords.")]
-    public Task<SentinelCallToolResult<AppliedChangeSummary>> ModifyAttributeTool(
+    public Task<AppliedChangeSummary> ModifyAttributeTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: required only when 'batchEdits' is omitted -> see the either/or check below.
         [Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null,
@@ -118,13 +118,13 @@ public class RefactoringStructuralTools
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default) =>
-        ToolCall.RunAsync("ModifyAttribute", _logger, () => _service.ModifyAttribute(reason, filePath, targetName, existingAttribute, action, newAttribute, attribute, contextSnippet, lineBefore, lineAfter, batchEdits, autoStage: true, dryRun, returnDiff, cancellationToken));
+        _service.ModifyAttribute(reason, filePath, targetName, existingAttribute, action, newAttribute, attribute, contextSnippet, lineBefore, lineAfter, batchEdits, autoStage: true, dryRun, returnDiff, cancellationToken);
 
     [McpServerTool(Name = "ModifyModifier")]
     [SupportsBatching]
     [Produces(DataTag.ChangeId)]
     [Description("Adds or removes a non-accessibility modifier keyword (use ChangeAccessibility for private/public/etc., ModifyAttribute for [Attribute]). For overloaded targets, provide contextSnippet and optionally lineBefore/lineAfter. ADD STATIC on a method or property is a conversion: the member must use no instance state (no this/base or instance members of its type), and instance-qualified callers (receiver.M(...), receiver.P) are rewritten to Type.M(...) in the same atomic change; members that only use each other may be converted together in one 'batchEdits' batch. Not supported for add static: " + ToolParams.AddStaticUnsupported + ". Returns changeId.")]
-    public Task<SentinelCallToolResult<AppliedChangeSummary>> ModifyModifierTool(
+    public Task<AppliedChangeSummary> ModifyModifierTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: required only when 'batchEdits' is omitted -> see the either/or check below.
         [Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null,
@@ -140,13 +140,13 @@ public class RefactoringStructuralTools
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default) =>
-        ToolCall.RunAsync("ModifyModifier", _logger, () => _service.ModifyModifier(reason, filePath, targetName, modifier, action, contextSnippet, lineBefore, lineAfter, batchEdits, autoStage: true, dryRun, returnDiff, cancellationToken));
+        _service.ModifyModifier(reason, filePath, targetName, modifier, action, contextSnippet, lineBefore, lineAfter, batchEdits, autoStage: true, dryRun, returnDiff, cancellationToken);
 
     [McpServerTool(Name = "ModifyBaseType")]
     [SupportsBatching]
     [Produces(DataTag.ChangeId)]
     [Description("Adds or removes a base type or interface from a type declaration.")]
-    public Task<SentinelCallToolResult<AppliedChangeSummary>> ModifyBaseTypeTool(
+    public Task<AppliedChangeSummary> ModifyBaseTypeTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: required only when 'batchEdits' is omitted -> see the either/or check below.
         [Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null,
@@ -163,12 +163,12 @@ public class RefactoringStructuralTools
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default) =>
-        ToolCall.RunAsync("ModifyBaseType", _logger, () => _service.ModifyBaseType(reason, filePath, typeName, baseTypeName, action, contextSnippet, lineBefore, lineAfter, batchEdits, autoStage: true, dryRun, returnDiff, cancellationToken));
+        _service.ModifyBaseType(reason, filePath, typeName, baseTypeName, action, contextSnippet, lineBefore, lineAfter, batchEdits, autoStage: true, dryRun, returnDiff, cancellationToken);
 
     [McpServerTool(Name = "SyncTypeAndFilename")]
     [Produces(DataTag.ResultOnly)]
     [Description("Synchronizes the filename to match a type declared in the file.")]
-    public Task<SentinelCallToolResult<object>> SyncTypeAndFilenameTool(
+    public Task<object> SyncTypeAndFilenameTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Description("The top-level type to sync the filename to. Omit only when the file declares one top-level type; a file with several top-level types and no name is an ambiguity error listing each type.")]
@@ -176,5 +176,5 @@ public class RefactoringStructuralTools
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default) =>
-        ToolCall.RunAsync("SyncTypeAndFilename", _logger, () => _service.SyncTypeAndFilename(reason, filePath, targetTypeName, dryRun, returnDiff, cancellationToken));
+        _service.SyncTypeAndFilename(reason, filePath, targetTypeName, dryRun, returnDiff, cancellationToken);
 }

@@ -49,12 +49,12 @@ public class EditImpactGateWiringTests
 
     // The declaration-only rename that broke the OrderCheckout caller in the 2026-11-09 chain evals, made through Member.
     private static Task<SentinelCallToolResult<object>> RenameDeclarationThroughMemberAsync(InMemoryWorkspace workspace) =>
-        TestTools.RefactoringStructuralTools(workspace.Manager).MemberTool(
+        TestCall.Run(() => TestTools.RefactoringStructuralTools(workspace.Manager).MemberTool(
             reason: "rename the discount method on its declaration only",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(PricingRelativePath),
             memberName: "CalcDisc",
-            newMemberSource: "public decimal CalculateDiscountedTotal(decimal a) => a;");
+            newMemberSource: "public decimal CalculateDiscountedTotal(decimal a) => a;"));
 
     [Test]
     public async Task Member_DeclarationOnlyRename_RejectionCarriesTheEditImpactLineAndRenameSymbolNextStepAsync()

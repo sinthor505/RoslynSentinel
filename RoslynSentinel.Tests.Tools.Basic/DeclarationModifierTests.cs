@@ -29,7 +29,7 @@ public sealed class DeclarationModifierTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = BuildStructuralTools(workspace.Manager);
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.remove, memberName: "GetLabel", contextSnippet: "public string GetLabel()");
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.remove, memberName: "GetLabel", contextSnippet: "public string GetLabel()"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Order.cs"), Does.Not.Contain("return string.Format"));
     }
@@ -40,7 +40,7 @@ public sealed class DeclarationModifierTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = BuildStructuralTools(workspace.Manager);
-        var result = await tools.ModifyEnumTool(reason: "test message", workspace.PathOf("Order.cs"), "Status", "Active,Pending,Cancelled");
+        var result = await TestCall.Run(() => tools.ModifyEnumTool(reason: "test message", workspace.PathOf("Order.cs"), "Status", "Active,Pending,Cancelled"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("Cancelled"));
     }
@@ -67,7 +67,7 @@ public sealed class DeclarationModifierTests
         var fieldSource = "namespace TestProj;\n\npublic class Widget\n{\n    public int Count;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Widget.cs", fieldSource));
         var tools = BuildStructuralTools(workspace.Manager);
-        var result = await tools.ModifyModifierTool(reason: "test message", workspace.PathOf("Widget.cs"), "Count", NonAccessibilityModifier.@readonly, AddRemoveAction.add);
+        var result = await TestCall.Run(() => tools.ModifyModifierTool(reason: "test message", workspace.PathOf("Widget.cs"), "Count", NonAccessibilityModifier.@readonly, AddRemoveAction.add));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Widget.cs"), Does.Contain("public readonly int Count;"));
     }
@@ -79,7 +79,7 @@ public sealed class DeclarationModifierTests
         var fieldSource = "namespace TestProj;\n\npublic class Widget\n{\n    public readonly int Count;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Widget.cs", fieldSource));
         var tools = BuildStructuralTools(workspace.Manager);
-        var result = await tools.ModifyModifierTool(reason: "test message", workspace.PathOf("Widget.cs"), "Count", NonAccessibilityModifier.@readonly, AddRemoveAction.remove);
+        var result = await TestCall.Run(() => tools.ModifyModifierTool(reason: "test message", workspace.PathOf("Widget.cs"), "Count", NonAccessibilityModifier.@readonly, AddRemoveAction.remove));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var text = workspace.ReadText("Widget.cs");
         Assert.That(text, Does.Contain("public int Count;"));
@@ -93,7 +93,7 @@ public sealed class DeclarationModifierTests
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = BuildStructuralTools(workspace.Manager);
         // containerName selects the class member; without it the interface declaration is an equal candidate.
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "GetLabel", newMemberSource: "public string GetLabel() => $\"{OrderId}: {CustomerName}\";", containerName: "Order");
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "GetLabel", newMemberSource: "public string GetLabel() => $\"{OrderId}: {CustomerName}\";", containerName: "Order"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var text = workspace.ReadText("Order.cs");
         Assert.That(text, Does.Contain("public string GetLabel() => $\"{OrderId}: {CustomerName}\";"));
@@ -106,13 +106,13 @@ public sealed class DeclarationModifierTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = BuildStructuralTools(workspace.Manager);
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "GetStatus", newMemberSource: "public string GetStatus() => \"Active\";", contextSnippet: "THIS_SNIPPET_DOES_NOT_EXIST_IN_FILE", dryRun: true);
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "GetStatus", newMemberSource: "public string GetStatus() => \"Active\";", contextSnippet: "THIS_SNIPPET_DOES_NOT_EXIST_IN_FILE", dryRun: true));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         // A mismatching snippet is an error now (D11), so there is no Member warning item; nothing is written.
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(CrlfSimpleSource));
 
-        var matching = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "GetStatus", newMemberSource: "public string GetStatus() => \"Active\";", contextSnippet: "if (OrderId == 1)", dryRun: true);
+        var matching = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "GetStatus", newMemberSource: "public string GetStatus() => \"Active\";", contextSnippet: "if (OrderId == 1)", dryRun: true));
         Assert.That(matching.IsError, Is.False, $"error: {matching.ErrorData?.Message}");
         var matchingSummary = (AppliedChangeSummary)matching.SuccessData!;
         Assert.That(matchingSummary.OtherData?.Any(item => item.Source == OtherDataItem.Sources.Member) ?? false, Is.False);
@@ -126,7 +126,7 @@ public sealed class DeclarationModifierTests
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         workspace.Manager.ApplyOtherData = [new OtherDataItem("WriteChokepoint", "chokepoint item")];
         var tools = BuildStructuralTools(workspace.Manager);
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "GetStatus", newMemberSource: "public string GetStatus() => \"Active\";", contextSnippet: "if (OrderId == 1)");
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "GetStatus", newMemberSource: "public string GetStatus() => \"Active\";", contextSnippet: "if (OrderId == 1)"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var sources = ((AppliedChangeSummary)result.SuccessData!).OtherData?.Select(item => item.Source).ToList() ?? [];
         Assert.That(sources, Does.Contain("WriteChokepoint"));
@@ -147,7 +147,7 @@ public interface IGreeter
 ".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("IGreeter.cs", greeterSource));
         var tools = BuildStructuralTools(workspace.Manager);
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("IGreeter.cs"), MemberAction.replace, memberName: "Greet", newMemberSource: "string Greet(string name);");
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("IGreeter.cs"), MemberAction.replace, memberName: "Greet", newMemberSource: "string Greet(string name);"));
         // Member(replace) must be able to target a method declared directly on an interface.
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("IGreeter.cs"), Does.Contain("string Greet(string name);"));

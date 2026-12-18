@@ -33,7 +33,7 @@ public sealed class MemberLocalFunctionReplaceTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", Source));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "Helper", newMemberSource: "int Helper()\n{\n    return 2;\n}");
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "Helper", newMemberSource: "int Helper()\n{\n    return 2;\n}"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var text = workspace.ReadText("Order.cs");
         Assert.That(text, Does.Contain("            return 2;"));
@@ -47,7 +47,7 @@ public sealed class MemberLocalFunctionReplaceTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", Source));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "Helper", newMemberSource: "int Renamed()\n{\n    return 2;\n}");
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "Helper", newMemberSource: "int Renamed()\n{\n    return 2;\n}"));
         Assert.That(result.IsError, Is.True);
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(Source));
     }
@@ -58,7 +58,7 @@ public sealed class MemberLocalFunctionReplaceTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", Source));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "Helper", newMemberSource: "public int Helper() => 2;");
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "Helper", newMemberSource: "public int Helper() => 2;"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.Message, Does.Contain("local function"));
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(Source));
@@ -70,7 +70,7 @@ public sealed class MemberLocalFunctionReplaceTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", Source));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "Helper", newMemberSource: "int Helper() => 2;\nint Other() => 3;");
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "Helper", newMemberSource: "int Helper() => 2;\nint Other() => 3;"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.Message, Does.Contain("local function"));
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(Source));

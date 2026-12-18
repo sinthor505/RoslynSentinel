@@ -124,9 +124,9 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(file, External);
             var tools = BuildStructuralTools(manager);
 
-            var result = await tools.MemberTool(
+            var result = await TestCall.Run(() => tools.MemberTool(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
-                memberName: "X", newMemberSource: "public int X() => 2;");
+                memberName: "X", newMemberSource: "public int X() => 2;"));
 
             AssertStaleRead(result, Path.GetFileName(file));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(External), "the externally written disk text must be left untouched");
@@ -151,9 +151,9 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(file, External);
             var tools = BuildStructuralTools(manager);
 
-            var result = await tools.ModifyModifierTool(
+            var result = await TestCall.Run(() => tools.ModifyModifierTool(
                 reason: "test message", filePath: file, targetName: "X",
-                modifier: NonAccessibilityModifier.@virtual, action: AddRemoveAction.add);
+                modifier: NonAccessibilityModifier.@virtual, action: AddRemoveAction.add));
 
             AssertStaleRead(result, Path.GetFileName(file));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(External), "the externally written disk text must be left untouched");
@@ -207,9 +207,9 @@ public class StaleReadEngineToolsTests
             AsAgent("agentA");
             var tools = BuildStructuralTools(manager);
 
-            var result = await tools.MemberTool(
+            var result = await TestCall.Run(() => tools.MemberTool(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
-                memberName: "X", newMemberSource: "public int X() => 2;");
+                memberName: "X", newMemberSource: "public int X() => 2;"));
 
             Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
@@ -239,9 +239,9 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(file, External);
             var tools = BuildStructuralTools(manager);
 
-            var result = await tools.MemberTool(
+            var result = await TestCall.Run(() => tools.MemberTool(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
-                memberName: "X", newMemberSource: "public int X() => 2;", dryRun: true);
+                memberName: "X", newMemberSource: "public int X() => 2;", dryRun: true));
 
             Assert.That(result.ErrorData == null || result.ErrorData.ErrorCode != FailureCode.StaleRead, Is.True,
                 "dryRun never reaches the chokepoint, so it must not be refused as StaleRead");
@@ -268,18 +268,18 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(file, External);
             var tools = BuildStructuralTools(manager);
 
-            var refused = await tools.MemberTool(
+            var refused = await TestCall.Run(() => tools.MemberTool(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
-                memberName: "X", newMemberSource: "public int X() => 2;");
+                memberName: "X", newMemberSource: "public int X() => 2;"));
 
             AssertStaleRead(refused, Path.GetFileName(file));
             Assert.That(manager.IsSessionHalted(), Is.False, "a StaleRead refusal must not latch the session");
 
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), External);
             SyncWorkspaceText(manager, file, External);
-            var retry = await tools.MemberTool(
+            var retry = await TestCall.Run(() => tools.MemberTool(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
-                memberName: "X", newMemberSource: "public int X() => 2;");
+                memberName: "X", newMemberSource: "public int X() => 2;"));
 
             Assert.That(retry.IsError, Is.False, retry.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
@@ -304,15 +304,15 @@ public class StaleReadEngineToolsTests
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             var tools = BuildStructuralTools(manager);
 
-            var first = await tools.MemberTool(
+            var first = await TestCall.Run(() => tools.MemberTool(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
-                memberName: "X", newMemberSource: "public int X() => 2;");
+                memberName: "X", newMemberSource: "public int X() => 2;"));
             Assert.That(first.IsError, Is.False, first.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
 
-            var second = await tools.MemberTool(
+            var second = await TestCall.Run(() => tools.MemberTool(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
-                memberName: "X", newMemberSource: "public int X() => 3;");
+                memberName: "X", newMemberSource: "public int X() => 3;"));
 
             Assert.That(second.IsError, Is.False, second.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(External));
@@ -343,9 +343,9 @@ public class StaleReadEngineToolsTests
             Assert.That(snippet.IsError, Is.False, snippet.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
 
-            var member = await BuildStructuralTools(manager).MemberTool(
+            var member = await TestCall.Run(() => BuildStructuralTools(manager).MemberTool(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
-                memberName: "X", newMemberSource: "public int X() => 3;");
+                memberName: "X", newMemberSource: "public int X() => 3;"));
 
             Assert.That(member.IsError, Is.False, member.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(External));
@@ -369,9 +369,9 @@ public class StaleReadEngineToolsTests
             AsAgent("agentA");
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
 
-            var member = await BuildStructuralTools(manager).MemberTool(
+            var member = await TestCall.Run(() => BuildStructuralTools(manager).MemberTool(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
-                memberName: "X", newMemberSource: "public int X() => 2;");
+                memberName: "X", newMemberSource: "public int X() => 2;"));
             Assert.That(member.IsError, Is.False, member.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
 

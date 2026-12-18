@@ -931,20 +931,20 @@ public class CreateFileDeleteFileTests
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
         // Populate a member inside the type CreateFileTool seeded.
-        var populateResult = await refactoringStructuralTools.MemberTool(
+        var populateResult = await TestCall.Run(() => refactoringStructuralTools.MemberTool(
             reason: "test message",
             operation: MemberAction.addMember,
             filePath: newFile,
             containerName: "Foo",
-            newMemberSource: "public int Value { get; set; }");
+            newMemberSource: "public int Value { get; set; }"));
         Assert.That(!populateResult.IsError, Is.True, populateResult.ErrorData?.Message);
 
         // Add a second top-level type -> CreateFileTool only seeds the first.
-        var secondTypeResult = await refactoringStructuralTools.MemberTool(
+        var secondTypeResult = await TestCall.Run(() => refactoringStructuralTools.MemberTool(
             reason: "test message",
             operation: MemberAction.addTopLevelType,
             filePath: newFile,
-            newMemberSource: "public class Bar { }");
+            newMemberSource: "public class Bar { }"));
         Assert.That(!secondTypeResult.IsError, Is.True, secondTypeResult.ErrorData?.Message);
 
         var content = await File.ReadAllTextAsync(newFile);
@@ -1033,11 +1033,11 @@ public class CreateFileDeleteFileTests
 
         var refactoringStructuralTools = Support.Basic.TestTools.Create<RefactoringStructuralTools>(workspaceManager);
 
-        var result = await refactoringStructuralTools.MemberTool(
+        var result = await TestCall.Run(() => refactoringStructuralTools.MemberTool(
             reason: "test message",
             operation: MemberAction.addTopLevelType,
             filePath: sourceFile,
-            newMemberSource: "public class Bar { }");
+            newMemberSource: "public class Bar { }"));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         var bytes = await File.ReadAllBytesAsync(sourceFile);
@@ -1108,11 +1108,11 @@ public class CreateFileDeleteFileTests
 
         var refactoringStructuralTools = Support.Basic.TestTools.Create<RefactoringStructuralTools>(workspaceManager);
 
-        var result = await refactoringStructuralTools.MemberTool(
+        var result = await TestCall.Run(() => refactoringStructuralTools.MemberTool(
             reason: "test message",
             operation: MemberAction.addTopLevelType,
             filePath: sourceFile,
-            newMemberSource: "public class Bar { }");
+            newMemberSource: "public class Bar { }"));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         var summary = result.SuccessData as AppliedChangeSummary;

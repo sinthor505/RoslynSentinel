@@ -44,14 +44,14 @@ public class ModifyModifierBatchTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await tools.ModifyModifierTool(
+        var result = await TestCall.Run(() => tools.ModifyModifierTool(
             reason: "batch test same file two batchEdits",
             batchEdits:
             [
                 new ModifierEdit { FilePath = path, TargetName = "MethodOne", Modifier = NonAccessibilityModifier.@static, Action = AddRemoveAction.add },
                 new ModifierEdit { FilePath = path, TargetName = "MethodTwo", Modifier = NonAccessibilityModifier.@static, Action = AddRemoveAction.add },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default);
+            dryRun: false, returnDiff: false, cancellationToken: default));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
 
@@ -78,14 +78,14 @@ public class ModifyModifierBatchTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource), (secondRelativePath, secondSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await tools.ModifyModifierTool(
+        var result = await TestCall.Run(() => tools.ModifyModifierTool(
             reason: "batch test across two files",
             batchEdits:
             [
                 new ModifierEdit { FilePath = workspace.PathOf(FixtureRelativePath), TargetName = "MethodOne", Modifier = NonAccessibilityModifier.@static, Action = AddRemoveAction.add },
                 new ModifierEdit { FilePath = workspace.PathOf(secondRelativePath), TargetName = "MethodThree", Modifier = NonAccessibilityModifier.@static, Action = AddRemoveAction.add },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default);
+            dryRun: false, returnDiff: false, cancellationToken: default));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
 
@@ -104,14 +104,14 @@ public class ModifyModifierBatchTests
         var path = workspace.PathOf(FixtureRelativePath);
         var originalContent = workspace.ReadText(FixtureRelativePath);
 
-        var result = await tools.ModifyModifierTool(
+        var result = await TestCall.Run(() => tools.ModifyModifierTool(
             reason: "batch test same node collision",
             batchEdits:
             [
                 new ModifierEdit { FilePath = path, TargetName = "MethodOne", Modifier = NonAccessibilityModifier.@static, Action = AddRemoveAction.add },
                 new ModifierEdit { FilePath = path, TargetName = "MethodOne", Modifier = NonAccessibilityModifier.@virtual, Action = AddRemoveAction.add },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default);
+            dryRun: false, returnDiff: false, cancellationToken: default));
 
         Assert.That(!result.IsError, Is.False);
 
@@ -126,14 +126,14 @@ public class ModifyModifierBatchTests
         var path = workspace.PathOf(FixtureRelativePath);
         var originalContent = workspace.ReadText(FixtureRelativePath);
 
-        var result = await tools.ModifyModifierTool(
+        var result = await TestCall.Run(() => tools.ModifyModifierTool(
             reason: "batch test one edit not found",
             batchEdits:
             [
                 new ModifierEdit { FilePath = path, TargetName = "MethodOne", Modifier = NonAccessibilityModifier.@static, Action = AddRemoveAction.add },
                 new ModifierEdit { FilePath = path, TargetName = "MethodDoesNotExist", Modifier = NonAccessibilityModifier.@static, Action = AddRemoveAction.add },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default);
+            dryRun: false, returnDiff: false, cancellationToken: default));
 
         Assert.That(!result.IsError, Is.False);
 
@@ -148,14 +148,14 @@ public class ModifyModifierBatchTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await tools.ModifyModifierTool(
+        var result = await TestCall.Run(() => tools.ModifyModifierTool(
             reason: "batch test both supplied",
             filePath: path,
             targetName: "MethodOne",
             modifier: NonAccessibilityModifier.@static,
             action: AddRemoveAction.add,
             batchEdits: [new ModifierEdit { FilePath = path, TargetName = "MethodTwo", Modifier = NonAccessibilityModifier.@static, Action = AddRemoveAction.add }],
-            dryRun: false, returnDiff: false, cancellationToken: default);
+            dryRun: false, returnDiff: false, cancellationToken: default));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.Message, Does.Contain("not both"));
@@ -167,7 +167,7 @@ public class ModifyModifierBatchTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await tools.ModifyModifierTool(reason: "batch test neither supplied", dryRun: false, returnDiff: false, cancellationToken: default);
+        var result = await TestCall.Run(() => tools.ModifyModifierTool(reason: "batch test neither supplied", dryRun: false, returnDiff: false, cancellationToken: default));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.Message, Does.Contain("required"));
@@ -179,7 +179,7 @@ public class ModifyModifierBatchTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await tools.ModifyModifierTool(reason: "batch test empty batchEdits", batchEdits: [], dryRun: false, returnDiff: false, cancellationToken: default);
+        var result = await TestCall.Run(() => tools.ModifyModifierTool(reason: "batch test empty batchEdits", batchEdits: [], dryRun: false, returnDiff: false, cancellationToken: default));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.Message, Does.Contain("empty"));
@@ -196,7 +196,7 @@ public class ModifyModifierBatchTests
             .Select(i => new ModifierEdit { FilePath = path, TargetName = $"NonexistentMethod{i}", Modifier = NonAccessibilityModifier.@static, Action = AddRemoveAction.add })
             .ToList();
 
-        var result = await tools.ModifyModifierTool(reason: "batch test over cap", batchEdits: edits, dryRun: false, returnDiff: false, cancellationToken: default);
+        var result = await TestCall.Run(() => tools.ModifyModifierTool(reason: "batch test over cap", batchEdits: edits, dryRun: false, returnDiff: false, cancellationToken: default));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.Message, Does.Contain("20"));
@@ -211,14 +211,14 @@ public class ModifyModifierBatchTests
         var path = workspace.PathOf(FixtureRelativePath);
         var originalContent = workspace.ReadText(FixtureRelativePath);
 
-        var result = await tools.ModifyModifierTool(
+        var result = await TestCall.Run(() => tools.ModifyModifierTool(
             reason: "batch test omitted modifier and action",
             batchEdits:
             [
                 new ModifierEdit { FilePath = path, TargetName = "MethodOne", Action = AddRemoveAction.add },
                 new ModifierEdit { FilePath = path, TargetName = "MethodTwo", Modifier = NonAccessibilityModifier.@static },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default);
+            dryRun: false, returnDiff: false, cancellationToken: default));
 
         using (Assert.EnterMultipleScope())
         {
@@ -235,7 +235,7 @@ public class ModifyModifierBatchTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await tools.ModifyModifierTool(
+        var result = await TestCall.Run(() => tools.ModifyModifierTool(
             reason: "batch test one edit not found keeps facts",
             batchEdits:
             [
@@ -244,7 +244,7 @@ public class ModifyModifierBatchTests
                 new ModifierEdit { FilePath = path, TargetName = "MethodOne", Modifier = NonAccessibilityModifier.@virtual, Action = AddRemoveAction.add },
                 new ModifierEdit { FilePath = path, TargetName = "QuuxWidget", Modifier = NonAccessibilityModifier.@virtual, Action = AddRemoveAction.add },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default);
+            dryRun: false, returnDiff: false, cancellationToken: default));
 
         Assert.That(result.IsError, Is.True);
         DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHintKey.NoSimilarName, path);

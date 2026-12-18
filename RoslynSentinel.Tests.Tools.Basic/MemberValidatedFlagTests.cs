@@ -52,12 +52,12 @@ public class MemberValidatedFlagTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test validated flag on method replace",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
             memberName: "Alpha",
-            newMemberSource: "public int Alpha() => 10;");
+            newMemberSource: "public int Alpha() => 10;"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(((AppliedChangeSummary)result.SuccessData!).Validated, Is.True, "A real replace ran the compile gate, so it is validated.");
@@ -69,12 +69,12 @@ public class MemberValidatedFlagTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test validated flag on method remove",
             operation: MemberAction.remove,
             filePath: workspace.PathOf(FixtureRelativePath),
             memberName: "Beta",
-            containerName: "ValidatedFlagTarget");
+            containerName: "ValidatedFlagTarget"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(((AppliedChangeSummary)result.SuccessData!).Validated, Is.True, "A real remove ran the compile gate, so it is validated.");
@@ -86,13 +86,13 @@ public class MemberValidatedFlagTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test validated flag on enum member replace",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
             memberName: "Green",
             containerName: "ValidatedFlagColor",
-            newMemberSource: "Green = 5");
+            newMemberSource: "Green = 5"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(((AppliedChangeSummary)result.SuccessData!).Validated, Is.True, "A real enum member replace ran the compile gate, so it is validated.");
@@ -104,12 +104,12 @@ public class MemberValidatedFlagTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test validated flag on enum member remove",
             operation: MemberAction.remove,
             filePath: workspace.PathOf(FixtureRelativePath),
             memberName: "Red",
-            containerName: "ValidatedFlagColor");
+            containerName: "ValidatedFlagColor"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(((AppliedChangeSummary)result.SuccessData!).Validated, Is.True, "A real enum member remove ran the compile gate, so it is validated.");
@@ -121,12 +121,12 @@ public class MemberValidatedFlagTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test validated flag stays true on addMember",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "ValidatedFlagTarget",
-            newMemberSource: "public int Gamma() => 3;");
+            newMemberSource: "public int Gamma() => 3;"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(((AppliedChangeSummary)result.SuccessData!).Validated, Is.True, "addMember with staging ran the compile gate, so it is validated.");

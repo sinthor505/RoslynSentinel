@@ -60,12 +60,12 @@ public class MemberOutcomeFollowsCauseTests
         var tools = TestTools.RefactoringStructuralTools(BuildStructuralService(workspace.Manager));
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test enum replace identical source outcome",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
             memberName: "Pending",
-            newMemberSource: "Pending");
+            newMemberSource: "Pending"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "an already-in-state replace must not write");
@@ -78,12 +78,12 @@ public class MemberOutcomeFollowsCauseTests
         var tools = TestTools.RefactoringStructuralTools(BuildStructuralService(workspace.Manager));
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test enum replace invalid value outcome",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
             memberName: "Pending",
-            newMemberSource: "Pending = notanint");
+            newMemberSource: "Pending = notanint"));
 
         using (Assert.EnterMultipleScope())
         {
@@ -121,12 +121,12 @@ public class MemberOutcomeFollowsCauseTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = TestTools.RefactoringStructuralTools(BuildStructuralService(workspace.Manager));
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test enum replace invalid value recovery hint",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
             memberName: "Pending",
-            newMemberSource: "Pending = notanint");
+            newMemberSource: "Pending = notanint"));
 
         using (Assert.EnterMultipleScope())
         {
@@ -145,12 +145,12 @@ public class MemberOutcomeFollowsCauseTests
         var tools = TestTools.RefactoringStructuralTools(BuildStructuralService(workspace.Manager));
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test method replace identical source outcome",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
             memberName: "Existing",
-            newMemberSource: "public int Existing() => 1;");
+            newMemberSource: "public int Existing() => 1;"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "an already-in-state replace must not write");
@@ -163,13 +163,13 @@ public class MemberOutcomeFollowsCauseTests
         var tools = TestTools.RefactoringStructuralTools(BuildStructuralService(workspace.Manager));
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test addMember unparsable source outcome",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "OrderTarget",
             newMemberSource: "public int Broken( =>",
-            insertAfterMemberName: "Existing");
+            insertAfterMemberName: "Existing"));
 
         using (Assert.EnterMultipleScope())
         {

@@ -62,14 +62,14 @@ public class MemberBatchErrorWordingTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await tools.ModifyModifierTool(
+        var result = await TestCall.Run(() => tools.ModifyModifierTool(
             reason: "wording test same target collision",
             batchEdits:
             [
                 new ModifierEdit { FilePath = path, TargetName = "WordingMethod", Modifier = NonAccessibilityModifier.@sealed, Action = AddRemoveAction.add },
                 new ModifierEdit { FilePath = path, TargetName = "WordingMethod", Modifier = NonAccessibilityModifier.@virtual, Action = AddRemoveAction.add },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default);
+            dryRun: false, returnDiff: false, cancellationToken: default));
 
         Assert.That(result.IsError, Is.True);
         AssertBatchWording(result.ErrorData?.Message, "batchEdits[0]", "batchEdits[1]");
@@ -82,14 +82,14 @@ public class MemberBatchErrorWordingTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await tools.ModifyAttributeTool(
+        var result = await TestCall.Run(() => tools.ModifyAttributeTool(
             reason: "wording test same target collision",
             batchEdits:
             [
                 new AttributeEdit { FilePath = path, TargetName = "WordingTarget", Action = AttributeModifyAction.remove, ExistingAttribute = "Obsolete" },
                 new AttributeEdit { FilePath = path, TargetName = "WordingTarget", Action = AttributeModifyAction.add, ExistingAttribute = "Serializable" },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default);
+            dryRun: false, returnDiff: false, cancellationToken: default));
 
         Assert.That(result.IsError, Is.True);
         AssertBatchWording(result.ErrorData?.Message, "batchEdits[0]", "batchEdits[1]");
@@ -102,14 +102,14 @@ public class MemberBatchErrorWordingTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
             reason: "wording test same target collision",
             batchEdits:
             [
                 new BaseTypeEdit { FilePath = path, TypeName = "WordingTarget", BaseTypeName = "IWordingMarker", Action = AddRemoveAction.add },
                 new BaseTypeEdit { FilePath = path, TypeName = "WordingTarget", BaseTypeName = "IDisposable", Action = AddRemoveAction.add },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default);
+            dryRun: false, returnDiff: false, cancellationToken: default));
 
         Assert.That(result.IsError, Is.True);
         AssertBatchWording(result.ErrorData?.Message, "batchEdits[0]", "batchEdits[1]");
@@ -122,14 +122,14 @@ public class MemberBatchErrorWordingTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await tools.ModifyModifierTool(
+        var result = await TestCall.Run(() => tools.ModifyModifierTool(
             reason: "wording test target not found",
             batchEdits:
             [
                 new ModifierEdit { FilePath = path, TargetName = "WordingMethod", Modifier = NonAccessibilityModifier.@virtual, Action = AddRemoveAction.add },
                 new ModifierEdit { FilePath = path, TargetName = "WordingMethodDoesNotExist", Modifier = NonAccessibilityModifier.@virtual, Action = AddRemoveAction.add },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default);
+            dryRun: false, returnDiff: false, cancellationToken: default));
 
         Assert.That(result.IsError, Is.True);
         AssertBatchWording(result.ErrorData?.Message, "batchEdits[1]");
@@ -142,14 +142,14 @@ public class MemberBatchErrorWordingTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await tools.ModifyAttributeTool(
+        var result = await TestCall.Run(() => tools.ModifyAttributeTool(
             reason: "wording test target not found",
             batchEdits:
             [
                 new AttributeEdit { FilePath = path, TargetName = "WordingTarget", Action = AttributeModifyAction.add, ExistingAttribute = "Serializable" },
                 new AttributeEdit { FilePath = path, TargetName = "WordingTargetDoesNotExist", Action = AttributeModifyAction.add, ExistingAttribute = "Serializable" },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default);
+            dryRun: false, returnDiff: false, cancellationToken: default));
 
         Assert.That(result.IsError, Is.True);
         AssertBatchWording(result.ErrorData?.Message, "batchEdits[1]");
@@ -172,13 +172,13 @@ public class MemberBatchErrorWordingTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await tools.ModifyModifierTool(
+        var result = await TestCall.Run(() => tools.ModifyModifierTool(
             reason: "error code test target not found",
             batchEdits:
             [
                 new ModifierEdit { FilePath = path, TargetName = "WordingMethodDoesNotExist", Modifier = NonAccessibilityModifier.@virtual, Action = AddRemoveAction.add },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default);
+            dryRun: false, returnDiff: false, cancellationToken: default));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData?.Message);
@@ -191,13 +191,13 @@ public class MemberBatchErrorWordingTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await tools.ModifyModifierTool(
+        var result = await TestCall.Run(() => tools.ModifyModifierTool(
             reason: "error code test ambiguous snippet",
             batchEdits:
             [
                 new ModifierEdit { FilePath = path, TargetName = "Run", Modifier = NonAccessibilityModifier.@virtual, Action = AddRemoveAction.add, ContextSnippet = "public void Run(" },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default);
+            dryRun: false, returnDiff: false, cancellationToken: default));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous), result.ErrorData?.Message);
@@ -210,14 +210,14 @@ public class MemberBatchErrorWordingTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await tools.ModifyModifierTool(
+        var result = await TestCall.Run(() => tools.ModifyModifierTool(
             reason: "error code test mixed failures",
             batchEdits:
             [
                 new ModifierEdit { FilePath = path, TargetName = "Run", Modifier = NonAccessibilityModifier.@virtual, Action = AddRemoveAction.add, ContextSnippet = "public void Run(double d)" },
                 new ModifierEdit { FilePath = path, TargetName = "Run", Modifier = NonAccessibilityModifier.@virtual, Action = AddRemoveAction.add, ContextSnippet = "public void Run(" },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default);
+            dryRun: false, returnDiff: false, cancellationToken: default));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument), result.ErrorData?.Message);
@@ -230,13 +230,13 @@ public class MemberBatchErrorWordingTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await tools.ModifyAttributeTool(
+        var result = await TestCall.Run(() => tools.ModifyAttributeTool(
             reason: "error code test target not found",
             batchEdits:
             [
                 new AttributeEdit { FilePath = path, TargetName = "WordingTargetDoesNotExist", Action = AttributeModifyAction.add, ExistingAttribute = "Serializable" },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default);
+            dryRun: false, returnDiff: false, cancellationToken: default));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData?.Message);
@@ -249,13 +249,13 @@ public class MemberBatchErrorWordingTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
             reason: "error code test type not found",
             batchEdits:
             [
                 new BaseTypeEdit { FilePath = path, TypeName = "WordingTargetDoesNotExist", BaseTypeName = "IWordingMarker", Action = AddRemoveAction.add },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default);
+            dryRun: false, returnDiff: false, cancellationToken: default));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData?.Message);
@@ -268,14 +268,14 @@ public class MemberBatchErrorWordingTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
             reason: "wording test target not found",
             batchEdits:
             [
                 new BaseTypeEdit { FilePath = path, TypeName = "WordingTarget", BaseTypeName = "IWordingMarker", Action = AddRemoveAction.add },
                 new BaseTypeEdit { FilePath = path, TypeName = "WordingTargetDoesNotExist", BaseTypeName = "IWordingMarker", Action = AddRemoveAction.add },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default);
+            dryRun: false, returnDiff: false, cancellationToken: default));
 
         Assert.That(result.IsError, Is.True);
         AssertBatchWording(result.ErrorData?.Message, "batchEdits[1]");

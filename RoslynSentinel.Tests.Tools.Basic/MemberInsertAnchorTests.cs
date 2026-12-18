@@ -55,14 +55,14 @@ public class MemberInsertAnchorTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test both insert anchors outcome",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "AnchorTarget",
             newMemberSource: "public int Added() => 3;",
             insertAfterMemberName: "Existing",
-            insertBeforeMemberName: "Save");
+            insertBeforeMemberName: "Save"));
 
         using (Assert.EnterMultipleScope())
         {
@@ -82,14 +82,14 @@ public class MemberInsertAnchorTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test insert anchor on non-add operation outcome",
             operation: operation,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "AnchorTarget",
             memberName: "Existing",
             newMemberSource: "public int Existing() => 2;",
-            insertAfterMemberName: "Save");
+            insertAfterMemberName: "Save"));
 
         using (Assert.EnterMultipleScope())
         {
@@ -107,12 +107,12 @@ public class MemberInsertAnchorTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test addTopLevelType with insert anchor outcome",
             operation: MemberAction.addTopLevelType,
             filePath: workspace.PathOf(FixtureRelativePath),
             newMemberSource: "public class Extra { }",
-            insertAfterMemberName: "Existing");
+            insertAfterMemberName: "Existing"));
 
         using (Assert.EnterMultipleScope())
         {
@@ -130,13 +130,13 @@ public class MemberInsertAnchorTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test unknown insert anchor outcome",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "AnchorTarget",
             newMemberSource: "public int Added() => 3;",
-            insertAfterMemberName: "Missing");
+            insertAfterMemberName: "Missing"));
 
         using (Assert.EnterMultipleScope())
         {
@@ -157,13 +157,13 @@ public class MemberInsertAnchorTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test typo insert anchor candidate outcome",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "AnchorTarget",
             newMemberSource: "public int Added() => 3;",
-            insertAfterMemberName: "Existng");
+            insertAfterMemberName: "Existng"));
 
         using (Assert.EnterMultipleScope())
         {
@@ -183,13 +183,13 @@ public class MemberInsertAnchorTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test no-candidate insert anchor outcome",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "AnchorTarget",
             newMemberSource: "public int Added() => 3;",
-            insertAfterMemberName: "Archive");
+            insertAfterMemberName: "Archive"));
 
         using (Assert.EnterMultipleScope())
         {
@@ -212,12 +212,12 @@ public class MemberInsertAnchorTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test typo container candidate outcome",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "AnchorTargt",
-            newMemberSource: "public int Added() => 3;");
+            newMemberSource: "public int Added() => 3;"));
 
         using (Assert.EnterMultipleScope())
         {
@@ -235,12 +235,12 @@ public class MemberInsertAnchorTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test unknown container with no similar type outcome",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "ShippingLabelPrinter",
-            newMemberSource: "public int Added() => 3;");
+            newMemberSource: "public int Added() => 3;"));
 
         using (Assert.EnterMultipleScope())
         {
@@ -261,13 +261,13 @@ public class MemberInsertAnchorTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test prefixed anchor value outcome",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "AnchorTarget",
             newMemberSource: "public int Added() => 3;",
-            insertAfterMemberName: "after:Existing");
+            insertAfterMemberName: "after:Existing"));
 
         using (Assert.EnterMultipleScope())
         {
@@ -285,13 +285,13 @@ public class MemberInsertAnchorTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test overloaded insert anchor outcome",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "AnchorTarget",
             newMemberSource: "public int Added() => 3;",
-            insertAfterMemberName: "Save");
+            insertAfterMemberName: "Save"));
 
         using (Assert.EnterMultipleScope())
         {
@@ -311,13 +311,13 @@ public class MemberInsertAnchorTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test enum container unknown anchor outcome",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "OrderState",
             newMemberSource: "Cancelled",
-            insertAfterMemberName: "Missing");
+            insertAfterMemberName: "Missing"));
 
         using (Assert.EnterMultipleScope())
         {
@@ -335,13 +335,13 @@ public class MemberInsertAnchorTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test insertAfterMemberName happy path",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "AnchorTarget",
             newMemberSource: "public int After() => 4;",
-            insertAfterMemberName: "Existing");
+            insertAfterMemberName: "Existing"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var text = workspace.ReadText(FixtureRelativePath);
@@ -358,13 +358,13 @@ public class MemberInsertAnchorTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test insertBeforeMemberName happy path",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "AnchorTarget",
             newMemberSource: "public int Before() => 5;",
-            insertBeforeMemberName: "Existing");
+            insertBeforeMemberName: "Existing"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var text = workspace.ReadText(FixtureRelativePath);
@@ -377,12 +377,12 @@ public class MemberInsertAnchorTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test addMember without anchors appends",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "AnchorTarget",
-            newMemberSource: "public int Tail() => 6;");
+            newMemberSource: "public int Tail() => 6;"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var text = workspace.ReadText(FixtureRelativePath);

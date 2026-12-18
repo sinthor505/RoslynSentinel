@@ -178,7 +178,7 @@ public sealed class SymbolNavigationMissTests
     [Category("SymbolNavigationEngine")]
     public async Task MemberView_MisspeltContainer_OffersTheNearContainerAndNamesWhatWasSearchedAsync()
     {
-        var message = await RunMissAsync(w =>Support.Basic.TestTools.RefactoringStructuralTools(w.Manager).MemberTool(reason: "test message", w.PathOf(FileName), MemberAction.view, containerName: "OrderPricingCalculatr"));
+        var message = await RunMissAsync(w =>TestCall.Run(() => Support.Basic.TestTools.RefactoringStructuralTools(w.Manager).MemberTool(reason: "test message", w.PathOf(FileName), MemberAction.view, containerName: "OrderPricingCalculatr")));
         Assert.That(message, Does.Contain("Did you mean 'OrderPricingCalculator'? Retry with containerName: 'OrderPricingCalculator'."));
         Assert.That(message, Does.Contain("Searched: class, interface, struct, record and enum declarations"));
         Assert.That(message, Does.Contain("finds the name as text"));
@@ -189,7 +189,7 @@ public sealed class SymbolNavigationMissTests
     [Category("SymbolNavigationEngine")]
     public async Task MemberView_NoSimilarContainer_StatesTheNoCandidateFactAsync()
     {
-        var (message, facts, filePath) = await RunMissWithFactsAsync(w =>Support.Basic.TestTools.RefactoringStructuralTools(w.Manager).MemberTool(reason: "test message", w.PathOf(FileName), MemberAction.view, containerName: AlienName));
+        var (message, facts, filePath) = await RunMissWithFactsAsync(w =>TestCall.Run(() => Support.Basic.TestTools.RefactoringStructuralTools(w.Manager).MemberTool(reason: "test message", w.PathOf(FileName), MemberAction.view, containerName: AlienName)));
         DeclarationNotFoundAssert.HasHint(facts, DeclarationNotFoundHintKey.NoSimilarName, filePath);
         Assert.That(message, Does.Not.Contain("Did you mean"));
         Assert.That(message, Does.Contain("Searched: class, interface, struct, record and enum declarations"));

@@ -308,7 +308,7 @@ public class UndoChangeTests
         var oldPath = Path.Combine(fixture.SolutionDirectory, "ContosoOrders.Core", "Mismatched.cs");
         var newPath = Path.Combine(fixture.SolutionDirectory, "ContosoOrders.Core", "Widget.cs");
 
-        var renameResult = await structuralTools.SyncTypeAndFilenameTool(reason: "test message", oldPath);
+        var renameResult = await TestCall.Run(() => structuralTools.SyncTypeAndFilenameTool(reason: "test message", oldPath));
         Assert.That(!renameResult.IsError, Is.True, $"Expected rename to succeed; error: {renameResult.ErrorData?.Message}");
         var changeId = ((AppliedChangeSummary)renameResult.SuccessData!).ChangeId;
 

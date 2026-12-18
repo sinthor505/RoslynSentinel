@@ -3,6 +3,7 @@ using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tools.Advanced;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
@@ -48,7 +49,7 @@ public sealed class DryRunLineChangesTests
         using var workspace = InMemoryWorkspace.Create(("Widget.cs", fieldSource));
         var before = workspace.ReadText("Widget.cs");
         var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
-        var result = await tools.ModifyModifierTool(reason: "test message", workspace.PathOf("Widget.cs"), "Count", NonAccessibilityModifier.@readonly, AddRemoveAction.add, dryRun: true);
+        var result = await TestCall.Run(() => tools.ModifyModifierTool(reason: "test message", workspace.PathOf("Widget.cs"), "Count", NonAccessibilityModifier.@readonly, AddRemoveAction.add, dryRun: true));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         AssertPlausibleDryRunLineChanges(result.SuccessData!);
         Assert.That(workspace.ReadText("Widget.cs"), Is.EqualTo(before), "A dry run must not write the file.");

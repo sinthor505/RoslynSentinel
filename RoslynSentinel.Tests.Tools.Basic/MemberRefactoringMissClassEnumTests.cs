@@ -249,7 +249,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
         var tools =Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await tools.ModifyEnumTool(reason: "test message", workspace.PathOf(FileName), "OrderStatu", "Pending,Shipped,Delivered");
+        var result = await TestCall.Run(() => tools.ModifyEnumTool(reason: "test message", workspace.PathOf(FileName), "OrderStatu", "Pending,Shipped,Delivered"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertCandidate(result.ErrorData?.Message ?? string.Empty, "OrderStatus", "enumName");
@@ -263,7 +263,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
         var tools =Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await tools.ModifyEnumTool(reason: "test message", workspace.PathOf(FileName), AlienName, "Pending");
+        var result = await TestCall.Run(() => tools.ModifyEnumTool(reason: "test message", workspace.PathOf(FileName), AlienName, "Pending"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));

@@ -61,14 +61,14 @@ public class CompactResultDefaultTests
 
     private static Task<SentinelCallToolResult<AppliedChangeSummary>> AddVirtualAsync(
         RefactoringStructuralTools tools, InMemoryWorkspace workspace, bool dryRun = false, bool returnDiff = false) =>
-        tools.ModifyModifierTool(
+        TestCall.Run(() => tools.ModifyModifierTool(
             reason: "test compact result default",
             filePath: workspace.PathOf(FixtureRelativePath),
             targetName: "Target",
             modifier: NonAccessibilityModifier.@virtual,
             action: AddRemoveAction.add,
             dryRun: dryRun,
-            returnDiff: returnDiff);
+            returnDiff: returnDiff));
 
     [Test]
     public async Task ModifyModifier_Applied_ResultHasNoChangedContentHasLineChangesAndNoteAsync()

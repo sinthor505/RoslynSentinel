@@ -50,22 +50,22 @@ public class MemberAddResultSizeTests
 
     private static Task<SentinelCallToolResult<object>> AddMemberAsync(
         RefactoringStructuralTools tools, InMemoryWorkspace workspace, bool dryRun = false) =>
-        tools.MemberTool(
+        TestCall.Run(() => tools.MemberTool(
             reason: "test add member result size",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "MemberAddTarget",
             newMemberSource: "public int Added() => 42;",
-            dryRun: dryRun);
+            dryRun: dryRun));
 
     private static Task<SentinelCallToolResult<object>> AddTopLevelTypeAsync(
         RefactoringStructuralTools tools, InMemoryWorkspace workspace, bool dryRun = false) =>
-        tools.MemberTool(
+        TestCall.Run(() => tools.MemberTool(
             reason: "test add top level type result size",
             operation: MemberAction.addTopLevelType,
             filePath: workspace.PathOf(FixtureRelativePath),
             newMemberSource: "public class AddedTopLevelType\n{\n    public int Value => 7;\n}",
-            dryRun: dryRun);
+            dryRun: dryRun));
 
     [Test]
     public async Task Member_AddMember_AppliedResultDoesNotEchoWholeFileAsync()

@@ -50,7 +50,7 @@ public sealed class MemberRemoveSetTests
         using var workspace = InMemoryWorkspace.Create((FileName, MutualSource));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
 
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.remove, "Helper", memberNames: ["Ping", "Pong"]);
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.remove, "Helper", memberNames: ["Ping", "Pong"]));
 
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var text = workspace.ReadText(FileName);
@@ -68,7 +68,7 @@ public sealed class MemberRemoveSetTests
         var before = workspace.ReadText(FileName);
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
 
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.remove, "Helper", memberNames: ["Ping", "Pong"]);
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.remove, "Helper", memberNames: ["Ping", "Pong"]));
 
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         var blockers = result.ErrorData!.StructuredDetail!.OfType<MemberRemovalBlocker>().ToList();
@@ -83,7 +83,7 @@ public sealed class MemberRemoveSetTests
         var before = workspace.ReadText(FileName);
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
 
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.remove, "Helper", memberNames: ["Ping", "Pong", "Missing"]);
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.remove, "Helper", memberNames: ["Ping", "Pong", "Missing"]));
 
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var blockers = result.ErrorData!.StructuredDetail!.OfType<MemberRemovalBlocker>().ToList();
@@ -98,7 +98,7 @@ public sealed class MemberRemoveSetTests
         var before = workspace.ReadText(FileName);
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
 
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.remove, memberName: "Keep", memberNames: ["Ping"]);
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.remove, memberName: "Keep", memberNames: ["Ping"]));
 
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before));
@@ -132,7 +132,7 @@ public sealed class MemberRemoveSetTests
         using var workspace = InMemoryWorkspace.Create(("Shared.cs", SharedSource("int")), ("Consumer.cs", ConsumerSource("using static TestProj.Shared;")));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
 
-        var refused = await tools.MemberTool(reason: "test message", workspace.PathOf("Consumer.cs"), MemberAction.remove, "Consumer", memberName: "Twice");
+        var refused = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Consumer.cs"), MemberAction.remove, "Consumer", memberName: "Twice"));
 
         Assert.That(refused.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         var offer = refused.ErrorData!.StructuredDetail!.OfType<SharedMethodRemovalOffer>().ExactlyOne();
@@ -149,7 +149,7 @@ public sealed class MemberRemoveSetTests
             offer.Symbol, SemanticReplaceMode.apply, factory: offer.Factory);
         Assert.That(redirected.IsError, Is.False, $"error: {redirected.ErrorData?.Message}");
 
-        var removed = await tools.MemberTool(reason: "test message", workspace.PathOf("Consumer.cs"), MemberAction.remove, "Consumer", memberName: "Twice");
+        var removed = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Consumer.cs"), MemberAction.remove, "Consumer", memberName: "Twice"));
 
         Assert.That(removed.IsError, Is.False, $"error: {removed.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Consumer.cs"), Does.Not.Contain("private static int Twice"));
@@ -165,7 +165,7 @@ public sealed class MemberRemoveSetTests
         using var workspace = InMemoryWorkspace.Create(("Shared.cs", SharedSource(parameterType)), ("Consumer.cs", ConsumerSource(header, useDoc)));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
 
-        var refused = await tools.MemberTool(reason: "test message", workspace.PathOf("Consumer.cs"), MemberAction.remove, "Consumer", memberName: "Twice");
+        var refused = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Consumer.cs"), MemberAction.remove, "Consumer", memberName: "Twice"));
 
         Assert.That(refused.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(refused.ErrorData!.StructuredDetail, Is.Null);

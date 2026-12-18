@@ -227,12 +227,12 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task MemberAddMember_MisspeltFile_ReturnsCandidateText()
     {
-        var result = await _structuralTools.MemberTool(
+        var result = await TestCall.Run(() => _structuralTools.MemberTool(
             reason: "test message",
             operation: MemberAction.addMember,
             filePath: NearPath,
             containerName: "OrderPricingCalculator",
-            newMemberSource: "public void Noop() { }");
+            newMemberSource: "public void Noop() { }"));
 
         Assert.That(result.IsError, Is.True);
         AssertCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
@@ -241,12 +241,12 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task MemberAddMember_NonExistentFile_ReturnsNoCandidateText()
     {
-        var result = await _structuralTools.MemberTool(
+        var result = await TestCall.Run(() => _structuralTools.MemberTool(
             reason: "test message",
             operation: MemberAction.addMember,
             filePath: NonePath,
             containerName: "OrderPricingCalculator",
-            newMemberSource: "public void Noop() { }");
+            newMemberSource: "public void Noop() { }"));
 
         Assert.That(result.IsError, Is.True);
         AssertNoCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));

@@ -25,7 +25,7 @@ public sealed class MemberReplaceTypeToolTests
         using var workspace = InMemoryWorkspace.Create(("Totals.cs", source));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
 
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Totals.cs"), MemberAction.replace, memberName: "Totals", newMemberSource: newMemberSource, dryRun: dryRun);
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Totals.cs"), MemberAction.replace, memberName: "Totals", newMemberSource: newMemberSource, dryRun: dryRun));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var notes = MemberNotes(result.SuccessData);
@@ -42,7 +42,7 @@ public sealed class MemberReplaceTypeToolTests
         using var workspace = InMemoryWorkspace.Create(("Totals.cs", source));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
 
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Totals.cs"), MemberAction.replace, memberName: "Totals", newMemberSource: newMemberSource);
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Totals.cs"), MemberAction.replace, memberName: "Totals", newMemberSource: newMemberSource));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(MemberNotes(result.SuccessData), Is.Empty);
@@ -56,7 +56,7 @@ public sealed class MemberReplaceTypeToolTests
         using var workspace = InMemoryWorkspace.Create(("Totals.cs", source));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
 
-        var refusal = await tools.MemberTool(reason: "test message", workspace.PathOf("Totals.cs"), MemberAction.replace, memberName: "Totals", newMemberSource: "public struct Totals { public int Count; }");
+        var refusal = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Totals.cs"), MemberAction.replace, memberName: "Totals", newMemberSource: "public struct Totals { public int Count; }"));
 
         ErrorAssert.Is(refusal.ErrorData, FailureCode.TargetIneligible);
         Assert.That(workspace.ReadText("Totals.cs"), Is.EqualTo(source));

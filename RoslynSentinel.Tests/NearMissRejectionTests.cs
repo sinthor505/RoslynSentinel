@@ -118,12 +118,12 @@ public class NearMissRejectionTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestTools.RefactoringStructuralTools(workspace.Manager).MemberTool(
+        var result = await TestCall.Run(() => TestTools.RefactoringStructuralTools(workspace.Manager).MemberTool(
             reason: "replace the Pick method with the enum member slip",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(CheckoutRelativePath),
             memberName: "Pick",
-            newMemberSource: "public ShippingKinds Pick() => ShippingKinds.Oovernight;");
+            newMemberSource: "public ShippingKinds Pick() => ShippingKinds.Oovernight;"));
 
         Assert.That(result.IsError, Is.True, "the unresolved enum member must be rejected by the compile gate");
         AssertEnumMemberSlipNearMiss(DetailOf(result.ErrorData));

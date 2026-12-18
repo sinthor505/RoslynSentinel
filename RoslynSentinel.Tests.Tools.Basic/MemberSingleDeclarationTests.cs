@@ -48,12 +48,12 @@ public class MemberSingleDeclarationTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test replace with extra members",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
             memberName: "Alpha",
-            newMemberSource: "public int Alpha() => 10;\n\npublic int Gamma() => 3;\n\nprivate string _delta = \"d\";");
+            newMemberSource: "public int Alpha() => 10;\n\npublic int Gamma() => 3;\n\nprivate string _delta = \"d\";"));
 
         Assert.That(result.IsError, Is.False);
         var text = workspace.ReadText(FixtureRelativePath);
@@ -79,12 +79,12 @@ public class MemberSingleDeclarationTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test two same-name replace",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
             memberName: "Alpha",
-            newMemberSource: "public int Alpha() => 10;\n\npublic int Alpha(int extra) => extra;");
+            newMemberSource: "public int Alpha() => 10;\n\npublic int Alpha(int extra) => extra;"));
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData!.Message;
@@ -105,12 +105,12 @@ public class MemberSingleDeclarationTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test malformed single replace",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
             memberName: "Alpha",
-            newMemberSource: "public int Alpha() { return ; + }");
+            newMemberSource: "public int Alpha() { return ; + }"));
 
         Assert.That(!result.IsError, Is.False);
         using (Assert.EnterMultipleScope())
@@ -132,12 +132,12 @@ public class MemberSingleDeclarationTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test stray brace replace",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
             memberName: "Alpha",
-            newMemberSource: "public string Alpha() { return \"}\"; }\n}");
+            newMemberSource: "public string Alpha() { return \"}\"; }\n}"));
 
         Assert.That(!result.IsError, Is.False);
         using (Assert.EnterMultipleScope())
@@ -157,12 +157,12 @@ public class MemberSingleDeclarationTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test stray brace add",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "SingleDeclTarget",
-            newMemberSource: "public int Gamma() { return 3; }\n}");
+            newMemberSource: "public int Gamma() { return 3; }\n}"));
 
         Assert.That(!result.IsError, Is.False);
         using (Assert.EnterMultipleScope())
@@ -181,14 +181,14 @@ public class MemberSingleDeclarationTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await tools.MemberTool(
+        var result = await TestCall.Run(() => tools.MemberTool(
             reason: "test multi member add",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "SingleDeclTarget",
             insertAfterMemberName: insertAfterMemberName,
             insertBeforeMemberName: insertBeforeMemberName,
-            newMemberSource: "public int Gamma() => 3;\n\npublic string Name { get; set; } = \"\";");
+            newMemberSource: "public int Gamma() => 3;\n\npublic string Name { get; set; } = \"\";"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var text = workspace.ReadText(FixtureRelativePath);

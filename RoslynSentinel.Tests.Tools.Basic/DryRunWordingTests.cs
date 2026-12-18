@@ -19,7 +19,7 @@ public sealed class DryRunWordingTests
         using var workspace = InMemoryWorkspace.Create(("Foo.cs", Source));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
 
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Foo.cs"), MemberAction.addMember, containerName: "Foo", newMemberSource: "public int Y() => 1;", dryRun: true);
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Foo.cs"), MemberAction.addMember, containerName: "Foo", newMemberSource: "public int Y() => 1;", dryRun: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = (AppliedChangeSummary)result.SuccessData!;

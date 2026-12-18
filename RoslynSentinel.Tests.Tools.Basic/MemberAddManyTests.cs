@@ -60,7 +60,7 @@ public class MemberAddManyTests
         string? insertAfterMemberName = null,
         string? insertBeforeMemberName = null,
         bool dryRun = false) =>
-        tools.MemberTool(
+        TestCall.Run(() => tools.MemberTool(
             reason: "test multi member add",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
@@ -68,7 +68,7 @@ public class MemberAddManyTests
             newMemberSource: newMemberSource,
             insertAfterMemberName: insertAfterMemberName,
             insertBeforeMemberName: insertBeforeMemberName,
-            dryRun: dryRun);
+            dryRun: dryRun));
 
     private static void AssertInOrder(string text, params string[] fragments)
     {

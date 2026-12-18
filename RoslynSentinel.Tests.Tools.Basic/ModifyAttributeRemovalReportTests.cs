@@ -59,13 +59,13 @@ public class ModifyAttributeRemovalReportTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await tools.ModifyAttributeTool(
+        var result = await TestCall.Run(() => tools.ModifyAttributeTool(
             reason: "T9 single remove of an attribute present once reports one removal group",
             filePath: workspace.PathOf(FixtureRelativePath),
             targetName: "AttributeReportTarget",
             existingAttribute: "Obsolete",
             action: AttributeModifyAction.remove,
-            dryRun: false, returnDiff: false, cancellationToken: default);
+            dryRun: false, returnDiff: false, cancellationToken: default));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var items = ModifyAttributeItemsOf((AppliedChangeSummary)result.SuccessData!);
@@ -78,13 +78,13 @@ public class ModifyAttributeRemovalReportTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await tools.ModifyAttributeTool(
+        var result = await TestCall.Run(() => tools.ModifyAttributeTool(
             reason: "T9 single remove of a name carried twice reports one group item for both",
             filePath: workspace.PathOf(FixtureRelativePath),
             targetName: "Work",
             existingAttribute: "Conditional",
             action: AttributeModifyAction.remove,
-            dryRun: false, returnDiff: false, cancellationToken: default);
+            dryRun: false, returnDiff: false, cancellationToken: default));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var newContent = workspace.ReadText(FixtureRelativePath);
@@ -105,14 +105,14 @@ public class ModifyAttributeRemovalReportTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await tools.ModifyAttributeTool(
+        var result = await TestCall.Run(() => tools.ModifyAttributeTool(
             reason: "T9 batch of two removes on different targets reports one item per target",
             batchEdits:
             [
                 new AttributeEdit { FilePath = path, TargetName = "AttributeReportTarget", ExistingAttribute = "Obsolete", Action = AttributeModifyAction.remove },
                 new AttributeEdit { FilePath = path, TargetName = "AttributeReportOther", ExistingAttribute = "Obsolete", Action = AttributeModifyAction.remove },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default);
+            dryRun: false, returnDiff: false, cancellationToken: default));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var items = ModifyAttributeItemsOf((AppliedChangeSummary)result.SuccessData!);
@@ -126,13 +126,13 @@ public class ModifyAttributeRemovalReportTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await tools.ModifyAttributeTool(
+        var result = await TestCall.Run(() => tools.ModifyAttributeTool(
             reason: "T9 batch with an add edit only reports no removal item",
             batchEdits:
             [
                 new AttributeEdit { FilePath = path, TargetName = "AttributeReportTarget", Action = AttributeModifyAction.add, ExistingAttribute = "Serializable" },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default);
+            dryRun: false, returnDiff: false, cancellationToken: default));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var items = ModifyAttributeItemsOf((AppliedChangeSummary)result.SuccessData!);
@@ -145,13 +145,13 @@ public class ModifyAttributeRemovalReportTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await tools.ModifyAttributeTool(
+        var result = await TestCall.Run(() => tools.ModifyAttributeTool(
             reason: "T9 single add reports no removal item",
             filePath: workspace.PathOf(FixtureRelativePath),
             targetName: "AttributeReportOther",
             existingAttribute: "Serializable",
             action: AttributeModifyAction.add,
-            dryRun: false, returnDiff: false, cancellationToken: default);
+            dryRun: false, returnDiff: false, cancellationToken: default));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var items = ModifyAttributeItemsOf((AppliedChangeSummary)result.SuccessData!);

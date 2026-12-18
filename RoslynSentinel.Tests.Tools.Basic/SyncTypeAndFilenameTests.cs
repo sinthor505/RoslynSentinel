@@ -26,7 +26,7 @@ public sealed class SyncTypeAndFilenameTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", SimpleSource));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await tools.SyncTypeAndFilenameTool(reason: "test message", workspace.PathOf("Order.cs"), targetTypeName: "Order"); // Sources.Order declares several top-level types; name the one matching the file
+        var result = await TestCall.Run(() => tools.SyncTypeAndFilenameTool(reason: "test message", workspace.PathOf("Order.cs"), targetTypeName: "Order")); // Sources.Order declares several top-level types; name the one matching the file
         Assert.That(result.IsError, Is.False);
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(SimpleSource));
     }
@@ -41,7 +41,7 @@ public sealed class SyncTypeAndFilenameTests
     {
         using var workspace = InMemoryWorkspace.Create(("Mismatched.cs", MismatchedSource));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await tools.SyncTypeAndFilenameTool(reason: "test message", workspace.PathOf("Mismatched.cs"), targetTypeName: "MainService");
+        var result = await TestCall.Run(() => tools.SyncTypeAndFilenameTool(reason: "test message", workspace.PathOf("Mismatched.cs"), targetTypeName: "MainService"));
         Assert.That(!result.IsError, Is.True, $"Expected rename to succeed; error: {result.ErrorData?.Message}");
         var summary = (AppliedChangeSummary)result.SuccessData!;
         Assert.That(summary.AffectedFiles, Has.Some.Matches<FilePathWrapper>(p => p.Absolute.Contains("MainService.cs")), "Should target MainService (explicitly named), not HelperResult (first-declared).");
@@ -54,7 +54,7 @@ public sealed class SyncTypeAndFilenameTests
     {
         using var workspace = InMemoryWorkspace.Create(("Mismatched.cs", MismatchedSource));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await tools.SyncTypeAndFilenameTool(reason: "test message", workspace.PathOf("Mismatched.cs"));
+        var result = await TestCall.Run(() => tools.SyncTypeAndFilenameTool(reason: "test message", workspace.PathOf("Mismatched.cs")));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
@@ -72,7 +72,7 @@ public sealed class SyncTypeAndFilenameTests
     {
         using var workspace = InMemoryWorkspace.Create(("Mismatched.cs", MismatchedSource));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await tools.SyncTypeAndFilenameTool(reason: "test message", workspace.PathOf("Mismatched.cs"), targetTypeName: "HelperResult");
+        var result = await TestCall.Run(() => tools.SyncTypeAndFilenameTool(reason: "test message", workspace.PathOf("Mismatched.cs"), targetTypeName: "HelperResult"));
         Assert.That(result.IsError, Is.False);
         var summary = (AppliedChangeSummary)result.SuccessData!;
         Assert.That(summary.AffectedFiles, Has.Some.Matches<FilePathWrapper>(p => p.Absolute.Contains("HelperResult.cs")));
@@ -86,7 +86,7 @@ public sealed class SyncTypeAndFilenameTests
     {
         using var workspace = InMemoryWorkspace.Create(("Mismatched.cs", MismatchedSource));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await tools.SyncTypeAndFilenameTool(reason: "test message", workspace.PathOf("Mismatched.cs"), targetTypeName: "DoesNotExist");
+        var result = await TestCall.Run(() => tools.SyncTypeAndFilenameTool(reason: "test message", workspace.PathOf("Mismatched.cs"), targetTypeName: "DoesNotExist"));
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.Message, Does.Contain("DoesNotExist"));
         Assert.That(result.ErrorData!.Message, Does.Contain("HelperResult"));
@@ -109,7 +109,7 @@ public sealed class SyncTypeAndFilenameTests
             Directory.CreateDirectory(rootDir);
             File.WriteAllText(rightPath, "existing content");
             var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-            var result = await tools.SyncTypeAndFilenameTool(reason: "test message", workspace.PathOf("Wrong.cs"));
+            var result = await TestCall.Run(() => tools.SyncTypeAndFilenameTool(reason: "test message", workspace.PathOf("Wrong.cs")));
             Assert.That(result.IsError, Is.True);
             Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
             Assert.That(result.ErrorData!.Message, Does.Contain("refusing to overwrite"));
