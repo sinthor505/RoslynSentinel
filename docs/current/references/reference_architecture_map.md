@@ -196,7 +196,13 @@ marshaller. Tools not yet converted still return `SentinelCallToolResult<T>` (`C
 One singleton; `ISolutionProvider`, `IWorkspaceManager`, `IWorkspaceReader` all resolve to it
 (`AddRoslynSentinelEnginesBasic`). It holds the in-memory `Solution`, a `FileSystemWatcher`
 (`OnFileSystemChanged`, `OnDebounceTimerElapsed`), content hashes of known files (`_knownFileHashes`) for
-drift visibility (`_externalChanges`), the scoped operation ledger, the breakers and the observed-content ledger.
+drift visibility (`_externalChanges`), the scoped operation ledger, the breakers (`Breakers`), the rate limiter (`RateLimiter`) and the observed-content
+ledger (`ObservedContent`, held as `_observedLedger`). Neither `PersistentWorkspaceManager` nor `IWorkspaceManager`
+implements the five role interfaces (`IManualCircuitBreaker`, `IAutomaticCircuitBreaker`, `IUnrecoverableBreaker`,
+`IRateLimiter`, `IObservedContentLedger`): they expose the three accessors instead, and `AddWorkspaceRoles`
+(`Engines.Basic/EngineServiceCollectionExtensionsBasic.cs`, `AccessorRoleTypes`) resolves those five role types from
+the accessors, not from the manager singleton. `Breakers` is a `WorkspaceBreakers` record (`Common/CallGuards/WorkspaceBreakers.cs`)
+with `Manual`, `Orientation` and `Unrecoverable`.
 `GetCurrentSolutionAsync` and `ResolveFromWire` wait up to 30 s while `SolutionLoadStatus` is `Loading`
 (`NotLoaded`, `Loading`, `Loaded`, `Failed`); a load that exceeds its timeout (`LoadSolution(timeoutSeconds)`,
 default 30) is cancelled and surfaces `SolutionLoadTimeout`.
@@ -278,7 +284,7 @@ the operation blobs, which every window shares, and then Git. It also adds the z
 inside `SearchSolutionText`, the other modes through `AddZeroHitEvidence` in `DispatchSearch` (`reference_file_watcher_and_drift_detection.md`
 section 9, including the modes it does not reach).
 
-**Stale-read guard.** The observed-content ledger (`_observedHashes` in `PersistentWorkspaceManager`, interface
+**Stale-read guard.** The observed-content ledger (`_observedHashes` in `ObservedHashLedger`, which `PersistentWorkspaceManager` holds as `_observedLedger`, interface
 `Common/OperationLedger/IObservedContentLedger.cs`, hash `Common/ContentHash/ContentFingerprint.cs`) holds, per agent key and path, the hash of the file text
 last returned to that agent by `ReadFile`, `GetMethodSource`, Search text mode, `GetFileOutline` or `InspectSymbol(info)` (which
 records the DECLARING file; `ListAll` and `InspectSymbol(blastRadius)` record nothing). After pre-image capture and before the EOL

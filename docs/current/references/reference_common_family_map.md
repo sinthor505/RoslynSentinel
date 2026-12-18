@@ -114,6 +114,7 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/CallGuards/LoopLatchOptions.cs | 32 | LoopLatchOptions | ~.CallGuards | CallGuards | EASY |  |
 | RoslynSentinel.Common/CallGuards/ToolLoopLatch.cs | 225 | LoopLatchAgentState, ToolLoopLatch | ~.CallGuards | CallGuards | EASY |  |
 | RoslynSentinel.Common/CallGuards/UnrecoverableBreakerAttribute.cs | 133 | UnrecoverableBreakerAccess, UnrecoverableBreakerAttribute, UnrecoverableBreakerPolicy | ~.CallGuards | CallGuards | MEDIUM | uses MCP SDK |
+| RoslynSentinel.Common/CallGuards/WorkspaceBreakers.cs | 5 | WorkspaceBreakers | ~.CallGuards | CallGuards | EASY | record of the three breaker roles; `IWorkspaceManager.Breakers` |
 | RoslynSentinel.Common/ChildProcess/ChildProcessCapture.cs | 364 | ChildProcessCaptureResult, ChildProcessCapture | ~.ChildProcess | ChildProcess | EASY |  |
 | RoslynSentinel.Common/ChildProcess/ChildProcessRequest.cs | 49 | ChildProcessRequest | ~.ChildProcess | ChildProcess | EASY |  |
 | RoslynSentinel.Common/Configuration/AgentOperatingModeOptions.cs | 108 | AgentOperatingMode, AgentOperatingModeOptions | ~.Configuration | Configuration | EASY |  |
@@ -339,7 +340,7 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/WorkspaceManagement/IBackgroundReloadSource.cs | 14 | IBackgroundReloadSource | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
 | RoslynSentinel.Common/WorkspaceManagement/ISolutionProvider.cs | 59 | ISolutionProvider | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
 | RoslynSentinel.Common/WorkspaceManagement/IWorkspaceHealthReporter.cs | 32 | IWorkspaceHealthReporter | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
-| RoslynSentinel.Common/WorkspaceManagement/IWorkspaceManager.cs | 34 | IWorkspaceManager | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
+| RoslynSentinel.Common/WorkspaceManagement/IWorkspaceManager.cs | 34 | IWorkspaceManager | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred | role accessors `Breakers`, `RateLimiter`, `ObservedContent`; no role interfaces inherited |
 | RoslynSentinel.Common/WorkspaceManagement/IWorkspaceMutator.cs | 57 | StaleReadPolicy, IWorkspaceMutator | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
 | RoslynSentinel.Common/WorkspaceManagement/IWorkspaceReader.cs | 75 | ReadSource, IWorkspaceReader | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
 | RoslynSentinel.Common/WorkspaceManagement/IWorkspaceWarmup.cs | 30 | IWorkspaceWarmup | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
