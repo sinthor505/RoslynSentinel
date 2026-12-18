@@ -20,7 +20,20 @@ public static class UnresolvedCallSiteGroups
     /// <param name="suggestedFix">Fix text attached to every group.</param>
     public static IReadOnlyList<UnresolvedCallSiteGroup> FromLedgerEntries(IReadOnlyList<CallSiteLedgerEntry> entries, string suggestedFix)
     {
-        throw new NotImplementedException(); // TODO: implement (Step 2)
+        return entries
+            .GroupBy(e => e.FilePath, StringComparer.Ordinal)
+            .OrderBy(g => g.Key, StringComparer.Ordinal)
+            .Select(g => new UnresolvedCallSiteGroup(
+                g.Key,
+                g.Count(),
+                g.GroupBy(e => e.Status.ToString(), StringComparer.Ordinal)
+                    .OrderBy(r => r.Key, StringComparer.Ordinal)
+                    .Select(r => new UnresolvedReasonCount(r.Key, r.Count()))
+                    .ToList(),
+                g.Select(e => e.Line).Distinct().OrderBy(l => l).ToList(),
+                g.SelectMany(e => e.CandidatesInScope).Distinct(StringComparer.Ordinal).OrderBy(c => c, StringComparer.Ordinal).ToList(),
+                suggestedFix))
+            .ToList();
     }
 
     /// <summary>Groups the retarget's unresolved sites by file.</summary>
@@ -28,13 +41,28 @@ public static class UnresolvedCallSiteGroups
     /// <param name="suggestedFix">Fix text attached to every group.</param>
     public static IReadOnlyList<UnresolvedCallSiteGroup> FromRetarget(IReadOnlyList<UnresolvedSite> sites, string suggestedFix)
     {
-        throw new NotImplementedException(); // TODO: implement (Step 2)
+        return sites
+            .GroupBy(s => s.FilePath, StringComparer.Ordinal)
+            .OrderBy(g => g.Key, StringComparer.Ordinal)
+            .Select(g => new UnresolvedCallSiteGroup(
+                g.Key,
+                g.Count(),
+                g.GroupBy(s => s.Reason.ToString(), StringComparer.Ordinal)
+                    .OrderBy(r => r.Key, StringComparer.Ordinal)
+                    .Select(r => new UnresolvedReasonCount(r.Key, r.Count()))
+                    .ToList(),
+                g.Select(s => s.Line).Distinct().OrderBy(l => l).ToList(),
+                Array.Empty<string>(),
+                suggestedFix))
+            .ToList();
     }
 
     /// <summary>Formats one group as a single report line.</summary>
     /// <param name="group">The group to format.</param>
     public static string FormatLine(UnresolvedCallSiteGroup group)
     {
-        throw new NotImplementedException(); // TODO: implement (Step 2)
+        var reasons = string.Join(", ", group.Reasons.Select(r => r.Reason + "=" + r.Count.ToString()));
+        var keys = string.Join(", ", group.Lines.Select(l => group.FilePath + ":" + l.ToString()));
+        return group.FilePath + ": " + group.SiteCount.ToString() + " site(s) (" + reasons + "); callSiteFixups keys: " + keys;
     }
 }
