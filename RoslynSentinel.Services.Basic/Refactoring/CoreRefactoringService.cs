@@ -37,6 +37,7 @@ public class CoreRefactoringService
     private readonly SymbolNavigationEngine _symbolNavigationEngine;
     private readonly MemberExtractionEngine _extractionEngine;
     private readonly SignatureEditEngine _signatureEditEngine;
+    private readonly ChangeSignatureEngine _changeSignatureEngine;
     private readonly ForwarderRetargetEngine _forwarderRetargetEngine;
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ValidationEngine _validationEngine;
@@ -45,7 +46,7 @@ public class CoreRefactoringService
     private readonly ActiveToolSurface? _activeToolSurface;
     private readonly ValidateAndApplyService _validateAndApply;
 
-    public CoreRefactoringService(BasicRefactoringEngine refactoringEngine, MemberMoveEngine memberMoveEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger logger, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null, MemberExtractionEngine? extractionEngine = null, SignatureEditEngine? signatureEditEngine = null, ForwarderRetargetEngine? forwarderRetargetEngine = null)
+    public CoreRefactoringService(BasicRefactoringEngine refactoringEngine, MemberMoveEngine memberMoveEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger logger, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null, MemberExtractionEngine? extractionEngine = null, SignatureEditEngine? signatureEditEngine = null, ForwarderRetargetEngine? forwarderRetargetEngine = null, ChangeSignatureEngine? changeSignatureEngine = null)
     {
         _activeToolSurface = activeToolSurface;
         _validateAndApply = validateAndApply;
@@ -55,6 +56,8 @@ public class CoreRefactoringService
         _extractionEngine = extractionEngine ?? new MemberExtractionEngine(workspaceManager);
         // Optional and trailing like the engines above, so existing construction sites stay unchanged.
         _forwarderRetargetEngine = forwarderRetargetEngine ?? new ForwarderRetargetEngine(workspaceManager);
+        // Optional and trailing like the engines above, so existing construction sites stay unchanged.
+        _changeSignatureEngine = changeSignatureEngine ?? new ChangeSignatureEngine(workspaceManager);
         _refactoringEngine = refactoringEngine;
         _memberMoveEngine = memberMoveEngine;
         _symbolNavigationEngine = symbolNavigationEngine;
