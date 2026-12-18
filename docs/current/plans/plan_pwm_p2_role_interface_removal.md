@@ -1,6 +1,6 @@
 # Plan: Remove five role interfaces from PersistentWorkspaceManager and IWorkspaceManager (P2)
 
-**Status:** IN PROGRESS 2026-12-18. Steps 1-7 done (2acbcc4d, 2c552f3f, 50e76c54, 11242909, 8e7e7cdd, 17a92cc9, 314e4aad). Five role interfaces leave PWM and `IWorkspaceManager`; callers move to `Breakers`, `RateLimiter` and `ObservedContent` accessors in 14 steps; 17 questions settled.
+**Status:** IN PROGRESS 2026-12-18. Steps 1-9 done (2acbcc4d, 2c552f3f, 50e76c54, 11242909, 8e7e7cdd, 17a92cc9, 314e4aad, 2d3178da, 96fa40bc). Five role interfaces leave PWM and `IWorkspaceManager`; callers move to `Breakers`, `RateLimiter` and `ObservedContent` accessors in 14 steps; 17 questions settled.
 
 **Part of:** [proposal_pwm_composition_facade.md](../proposals/proposal_pwm_composition_facade.md), phase P2 (cut to its small-to-medium moves; the scoped ledger and the symbol resolver are a follow-up plan).
 
@@ -283,6 +283,7 @@ Sizing (implementer-tiers.json: depth lane `implementer` cap tier 1 = 3 files / 
   `AmbiguousBreakerView` stay until Step 9 (the manual breaker is the last one that needs them); the comments at `OperationBlobHelper.cs:46` and `ValidateAndApplyService.cs:257-258` are reworded to say the call goes through
   `Breakers.Unrecoverable`.
 - Effort: M
+- Done: 2d3178da (`RetargetForwarderCallers` retargeted 4 real production sites plus 9 no-ops; it refuses cast receivers as `NonSimpleReceiver` and ignores fixups for them, so the 18 test casts and upcasts were `ReplaceSnippet` batches; the `typeof(IUnrecoverableBreaker)` / `typeof(IAutomaticCircuitBreaker)` hits in `PersistentWorkspaceRegistrationTests`, `EngineServiceCollectionExtensionsBasic` and `UnrecoverableBreakerTests:217` are not casts; `ExcludedFromRoleForwarding` entries stay for Step 11)
 
 ### Step 9 - Manual breaker: callers, interface, forwarders, ambiguity members
 - Files (production): `AsyncifyService.cs` (CheckBreaker 8, RecordBatchOutcome 9, GetBreakerStatus 9, `ThrowIfOpen` 9, line 3601), `AsyncifyTools.cs` (`ThrowIfOpen` 9), `CommentingService.cs`
@@ -305,6 +306,7 @@ Sizing (implementer-tiers.json: depth lane `implementer` cap tier 1 = 3 files / 
   `Search(mode: text, query: "\(IManualCircuitBreaker\)|IManualCircuitBreaker \w+ = ", includeTests: true)` has no hit.
 - Defaults: `GetBreakerSeverity` / `GetBreakerDirective` (`[Obsolete]`, no production callers) stay on the interface and the concrete breaker; any other site is fixed the same way and listed in the report.
 - Effort: M
+- Done: 96fa40bc (`RetargetForwarderCallers` 35 real sites in one apply: 27 + 3 services, 5 tests; the 19 `ThrowIfOpen` `matchLine` batch validated and applied first try; PWM's `GetBreakerSeverity` / `GetBreakerDirective` forwarders were deleted too; the `IManualCircuitBreaker` locals in `OrientationBreakerTests` 110 and 132 stay by design, now assigned from `Breakers.Manual`)
 
 ### Step 10 - Observed ledger: callers, interface, forwarder, parity test
 - Files (production): `WorkspaceFileEditService.cs` (739, 751, 872, 888); `WorkspaceReadNavigationService.cs` (472, 533, 620, 1322); `ObservedContentExtensions.cs` (32);
