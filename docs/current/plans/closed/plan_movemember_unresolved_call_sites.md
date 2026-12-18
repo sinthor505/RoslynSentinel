@@ -1,14 +1,14 @@
 # Plan: MoveMember resolves instance call sites that have no receiver (introduce receivers, retype, forwarder fallback, per-file summary)
 
-**Status:** IN PROGRESS 2026-12-18. Steps 1a-5, 7 done (e25c059c, ff1cc0ea, 7fb4a4aa, 89c7e83a, a993930d, 6211602e). `MoveMember` gains `unresolvedSites` (`refuse` | `forwardUnresolved` | `introduceThenForward`): the move runs with a kept forwarder, then `RetargetAsync` retargets what it can (derived per-holder initializers), and unresolved sites are reported as one group per file.
+**Status:** IMPLEMENTED 2026-12-18. e25c059c, ff1cc0ea, 7fb4a4aa, 89c7e83a, a993930d, 6211602e (Steps 4, 5, 7), 5e30ebb6 (Step 6), closing commit (Steps 8, 9; trailer `Closes:`). `MoveMember` gains `unresolvedSites` (`refuse` | `forwardUnresolved` | `introduceThenForward`): the move runs with a kept forwarder, then `RetargetAsync` retargets what it can (derived per-holder initializers), and unresolved sites are reported as one group per file.
 
 ## Problem
 `MoveMember` of instance members leaves every call site whose caller class has no in-scope receiver of the new target type as
 `NoCandidateIntroducible` (`MemberMoveEngine.cs:2726`, at HEAD `37a462b6e`). The move is then rejected whole: `UnresolvedCallSitesError`
 (`CoreRefactoringService.cs:116-123`, thrown about `:664-670`), no partial apply. The tool computes a prose `suggestedFix` (add a field of the
 new type, initialised where the old receiver is initialised; `BuildIntroduceFieldSuggestion`, `:2754`) and leaves the work to the caller.
-Evidence ([TODO.md](../TODO.md) TOOL-GAP of 2026-12-17; measured in
-[plan_change_signature_phase_extraction.md](plan_change_signature_phase_extraction.md), Decision Q10): moving 3 instance members of the
+Evidence ([TODO.md](../../TODO.md) TOOL-GAP of 2026-12-17; measured in
+[plan_change_signature_phase_extraction.md](../plan_change_signature_phase_extraction.md), Decision Q10): moving 3 instance members of the
 ChangeSignature cluster left 63 sites in 19 classes unresolved, and the error detail was about 118 KB so the envelope showed 1 of 63 items.
 `oldMember` (`remove` | `keepDelegator` | `keepAsDeprecatedWrapper`) is chosen once per move: keep modes rewrite no callers at all
 (`rows = rows.Take(0)`, `MemberMoveEngine.cs:1843-1846`), so there is no way to rewrite the eligible sites and keep a forwarder only for the rest.
@@ -268,7 +268,7 @@ test); no wording asserts except the retry mode name taken from the enum.
 | ...RetargetPhaseCompileFailure_KeepsMoveAndReportsRefusal | tool | derived `new New(ws)` does not bind (New takes `(IWs, int)`) | InMemoryWorkspace | no throw; move applied; forwarders in Old; caller unchanged; Warning `OtherData` item with the retarget source | green |
 | ...DryRun_ForwardMode_RunsOnlyThePreMovePhase | tool | `dryRun: true` | InMemoryWorkspace | `DryRun == true`; no file changed; `OtherData` item with the retarget source | green |
 | ...IntroduceThenForward_GenericResolvedInitializer_ReportsRegistrationFact | tool | derived `Make.Create<New>(ws)` holder, and a `forwardUnresolved` control | InMemoryWorkspace | the registration-fact `OtherData` item (retarget source) is present when a derived initializer was written (`introduceThenForward`) and absent in `forwardUnresolved` | green |
-| MoveMemberToolMultiAgentRefusalTests.MultiAgent_ForwardMode_IsNotRefusedByTheModeCheck (new row; own source text with Old holding a `New` field and one instance method, and a real `MemberMoveEngine` via `CreateTools(...)`: the `[NonParallelizable]` and mode setup of the fixture are reused, but not `CreateSeamTools()`, which injects `PendingLedgerEntries` into every move result and would fire the guard) | tool | forwarding modes are allowed in MultiAgent mode (no ledger is opened) | existing fixture | no `ResultErrorException`; move applied with the forwarder kept; `OtherData` item with the retarget source | green |
+| MoveMemberToolMultiAgentRefusalTests.MultiAgent_ForwardMode_IsNotRefusedByTheModeCheck (new row; own source text with Old holding a `New` field and one instance method, and a real `MemberMoveEngine` via `CreateTools(...)`: the `[NonParallelizable]` and mode setup of the fixture are reused, but not `CreateSeamTools()`, which injects `PendingLedgerEntries` into every move result and would fire the guard) | tool | forwarding modes are allowed in MultiAgent mode (no ledger is opened) | existing fixture | no `ResultErrorException`; move applied (member in `New`; phase 2 removes the forwarder because no caller references it); `OtherData` item with the retarget source | green |
 | ClaudeLeanSchemaBudgetTests (existing, raised if needed) | server | schema budget | existing | green | green |
 
 Behaviour-to-test map: Q2 -> derive tests (Q2 revised by Q14); in-place field replacement (native to `RetargetAsync`, probe 2026-12-18) ->
@@ -387,6 +387,7 @@ Each pair is disjoint in files; the dispatcher builds once per pair.
 - Done when: dispatcher: `RunTest` on `MoveMemberUnresolvedSitesTests` and `MoveMemberToolMultiAgentRefusalTests` passes.
 - Defaults: a fixture shape not reproducible in-process drops that row with a one-line note in the report (best-effort rows: local holder, compile failure).
 - Effort: S-M (`test-writer`).
+- Done: 5e30ebb6. Notes: the file also holds a `forwardUnresolved` generic-holder control (no registration fact); the registration-fact item is identified by the retarget-source item count (3 with `introduceThenForward`, 2 in the control) because no structured field marks it; the MultiAgent row asserts the moved member in `New` and no forwarder left (phase 2 removes a forwarder no caller references), which corrected the table text.
 
 ### Step 7 - Schema budget raise (pairs with Step 5; lands in the same commit as Steps 4 and 5)
 - Files: `RoslynSentinel.Tests.Server/ClaudeLeanSchemaBudgetTests.cs`; `docs/generated/architecture_tools.md` (regenerated).
@@ -408,6 +409,7 @@ Each pair is disjoint in files; the dispatcher builds once per pair.
 - Done when: no stub; every listed class passes (a failure is reported as new; the three known cref tests are compared with the pre-Step-1a baseline).
 - Defaults: none.
 - Effort: S (dispatcher).
+- Done: no stub in the plan's files; no commit (nothing edited). Runs at HEAD 5e30ebb6: Tests.Engines.Basic `Forwarder*|MoveMember*` 163/163 (includes `MoveMemberStaticnessTests`); Tests.Battery.Basic `MoveMember*|PreviewInstanceMoveCallSitesTests` 127/127 (overload and isolation tests included), the three cref-retarget tests 4/4; Tests.Tools.Basic `MoveMember*|RetargetForwarderCallers*` 126/126; Tests.Services.Basic `UnresolvedCallSiteGroupsTests|BatteryTwentyFour*` 4/4; Tests.Ratchets (all, with `LayeringRatchetTests`, `ResultErrorExceptionRatchetTests`) 125 passed, 1 skipped, 0 failed; Tests.Server `SchemaBudget|ArchitectureDocFreshness|Ratchet` 57 passed, 32 skipped (regeneration tests that need an env var), 0 failed. No failure.
 
 ### Step 9 - Close-out (dispatcher, docs)
 - Files: `docs/current/TODO.md` (move the TOOL-GAP line to `CLOSED.md` with the commit hashes), `docs/current/INBOX.md` (one line: `RetargetForwarderCallers` unresolved text offers no retry call when no `introduceInitializers` is given, probe 2026-12-18; and the unused old-class receiver field after forwarder removal), `docs/current/plans/plan_change_signature_phase_extraction.md` (a note that its Steps 4 and 6 can use `unresolvedSites: "introduceThenForward"` after a `ChangeSignatureEngine` field is added to `SignatureEditEngine`, with the limits in "Risks"; coordinate with session 0a5f6378 via `SendMessage` first).
@@ -416,6 +418,7 @@ Each pair is disjoint in files; the dispatcher builds once per pair.
 - Done when: the plan's Status is IMPLEMENTED with the hashes and `Closes: plan_movemember_unresolved_call_sites` is on the last commit.
 - Defaults: none.
 - Effort: S.
+- Done: the closing commit (trailer `Closes:`). Notes: TODO.md line moved to CLOSED.md with `scripts/Close-TodoItem.ps1`; two INBOX lines added; the peer session 0a5f6378 was messaged (by tab name) and the note in `plan_change_signature_phase_extraction.md` keeps that plan's 2026-12-18 ruling (`unresolvedSites` stays `refuse` in Steps 4 and 6) instead of recommending the new mode, because the Step 9 wording and the ruling conflict.
 
 ## Out of scope
 - Constructor-parameter retype with cascade (the unbuilt retype-cascade design), a strict "introduce or fail" mode, introducing a field into the old class, non-method members in the forwarding modes,

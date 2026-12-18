@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## MoveMember unresolved instance call sites (unresolvedSites modes) - resolved (2026-12-18)
+
+`MoveMember` unresolved instance call sites (TOOL-GAP of 2026-12-17: 63 sites in 19 classes `NoCandidateIntroducible`, 118 KB error): new `unresolvedSites` mode (`refuse` | `forwardUnresolved` | `introduceThenForward`) that moves with a kept forwarder then retargets callers, derives receiver initializers per holder, and groups unresolved sites per file; effort M - [plan](plans/closed/plan_movemember_unresolved_call_sites.md); evidence in [plan](plans/plan_change_signature_phase_extraction.md) Q10
+
+Evidence: e25c059c, ff1cc0ea, 7fb4a4aa, 89c7e83a, a993930d, 6211602e, 5e30ebb6 and the closing commit (plan_movemember_unresolved_call_sites; closed plan under plans/closed/); Forwarder, MoveMember, group-builder and ratchet tests green
+
 ## PWM P0 close-out: regression tests for the debounce-queue race and throwing lease dispose - resolved (2026-12-17)
 
 PWM P0 close-out (2026-12-17) - the five P0 defects were fixed 2026-12-07 (68648939e); add two test seams plus regression tests for the debounce-queue race and a throwing write-lease dispose, and mark P0 done in the proposal; effort S - [plan](plans/plan_pwm_p0_regression_tests.md), [proposal](proposals/proposal_pwm_composition_facade.md)
