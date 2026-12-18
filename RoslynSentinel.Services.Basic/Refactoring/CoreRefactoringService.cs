@@ -115,11 +115,22 @@ public class CoreRefactoringService
     /// </summary>
     private static ResultError UnresolvedCallSitesError(IReadOnlyList<CallSiteLedgerEntry> unresolvedEntries, string messagePrefix)
     {
-        // Detail must echo e.FilePath verbatim (not Path.GetFileName): that full path is the
-        // literal callSiteFixups key MoveInstanceMembersAsync matches against
-        // ("{row.FilePath}:{row.Line}") - a bare filename here would silently never match.
-        var detail = string.Join("; ", unresolvedEntries.Select(e => $"{e.FilePath}:{e.Line} [{e.BrokenExpression}] {e.Status} ({e.BlockReason})" + (e.CandidatesInScope.Count > 0 ? $" - candidates in scope: {string.Join(", ", e.CandidatesInScope)}" : "") + (e.SuggestedFix != null ? $" - suggested fix: {e.SuggestedFix}" : "")));
-        return new ResultError(FailureCode.UnresolvedCallSites, messagePrefix + $"{unresolvedEntries.Count} call site(s) could not be automatically rewritten, so the move was rejected. Retry with callSiteFixups keyed \"FilePath:Line\" (the full path shown below) for each site, or \"FilePath:*\" / \"*\" to apply one value to every unresolved site in a file / everywhere.", detail, unresolvedEntries.Cast<object>().ToList());
+        // StructuredDetail groups the sites by file. Each group's FilePath is the full path, verbatim: it is the
+        // literal callSiteFixups key MoveInstanceMembersAsync matches against ("{row.FilePath}:{row.Line}") - a bare
+        // filename here would silently never match.
+        var siteCount = unresolvedEntries.Count;
+        var fileCount = unresolvedEntries.Select(e => e.FilePath).Distinct().Count();
+        var structuredDetail = UnresolvedCallSiteGroups.FromLedgerEntries(unresolvedEntries, UnresolvedCallSitesRetrySentence()).Cast<object>().ToList();
+        return new ResultError(FailureCode.UnresolvedCallSites, messagePrefix + $"{siteCount} call site(s) in {fileCount} file(s) could not be automatically rewritten, so the move was rejected. " + UnresolvedCallSitesRetrySentence(), $"{siteCount} call site(s) in {fileCount} file(s); see structuredDetail", structuredDetail);
+    }
+
+    /// <summary>
+    /// The one retry sentence shared by the UnresolvedCallSites refusals. Built from the enum names (no tool-call
+    /// syntax), so ToolHintRatchetTests and docs/known-handwritten-tool-hints.txt are not affected.
+    /// </summary>
+    private static string UnresolvedCallSitesRetrySentence()
+    {
+        return $"Retry with unresolvedSites: \"{nameof(UnresolvedSitesMode.introduceThenForward)}\" or \"{nameof(UnresolvedSitesMode.forwardUnresolved)}\" (methods only; a non-method member or a keep-ineligible method is refused with its reason, and a new target class leaves callers on forwarders), or callSiteFixups keyed \"FilePath:Line\" (FilePath is the literal path listed above).";
     }
 
     /// <summary>
@@ -618,9 +629,14 @@ public class CoreRefactoringService
 
     public async Task<AppliedChangeSummary> MoveMemberTool(ToolCallReason reason, string sourceFilePath, string sourceClassName, string[] memberNames, string targetClassName, string? targetFilePath = null, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
                                                                                                                                                                                                               // [Description(ToolParams.AutoStage)][ToolOption(ToolOptionTag.AutoStage, required: false)] bool autoStage = true,
-    bool dryRun = false, bool returnDiff = false, bool autoResolveCallSites = true, Dictionary<string, string>? callSiteFixups = null, Dictionary<string, string>? fieldMap = null, MoveMemberOldMember oldMember = MoveMemberOldMember.remove, string? forwarderReceiver = null, bool createStaticTarget = false, // RequestContext<CallToolRequestParams> requestParams = null,
+    bool dryRun = false, bool returnDiff = false, bool autoResolveCallSites = true, Dictionary<string, string>? callSiteFixups = null, Dictionary<string, string>? fieldMap = null, MoveMemberOldMember oldMember = MoveMemberOldMember.remove, string? forwarderReceiver = null, bool createStaticTarget = false, UnresolvedSitesMode unresolvedSites = UnresolvedSitesMode.refuse, // RequestContext<CallToolRequestParams> requestParams = null,
     CancellationToken cancellationToken = default)
     {
+        if (unresolvedSites != UnresolvedSitesMode.refuse)
+        {
+            return await MoveMemberWithForwardingAsync(reason, sourceFilePath, sourceClassName, memberNames, targetClassName, targetFilePath, dryRun, returnDiff, autoResolveCallSites, callSiteFixups, fieldMap, oldMember, forwarderReceiver, createStaticTarget, unresolvedSites, cancellationToken);
+        }
+
         // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
         bool autoStage = true;
         var sourceWriteTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, sourceFilePath, cancellationToken);
@@ -643,7 +659,7 @@ public class CoreRefactoringService
         // edit, so refuse before anything is written. dryRun is unchanged.
         if (!dryRun && AgentOperatingModeOptions.Effective == AgentOperatingMode.MultiAgent && result.PendingLedgerEntries is { Count: > 0 } multiAgentPending)
         {
-            throw new ResultErrorException(UnresolvedCallSitesError(multiAgentPending, "MultiAgent mode: a move that leaves call sites unresolved needs a multi-step edit, which is refused here, so nothing was written. "));
+            throw new ResultErrorException(UnresolvedCallSitesError(multiAgentPending, "MultiAgent mode: a move that leaves call sites unresolved would leave a scoped ledger of unresolved call sites that another agent could edit around, so nothing was written. "));
         }
 
         // Moved effects (see EditEffect) only for a real apply that removes the source member: a keep mode leaves a forwarder under the old name, so "moved" would be false for a later lookup.
@@ -673,7 +689,8 @@ public class CoreRefactoringService
             if (result.SkippedCallSites.Count > 0)
             {
                 var detail = string.Join("; ", result.SkippedCallSites.Select(s => $"{s.FilePath}:{s.LineNumber} ({s.Reason})"));
-                throw new ResultErrorException(new ResultError(FailureCode.UnresolvedCallSites, $"{result.SkippedCallSites.Count} call site(s) could not be automatically rewritten, so the move was rejected. Retry with callSiteFixups keyed \"FilePath:Line\" (the full path shown below) for each site, or \"FilePath:*\" / \"*\" to apply one value to every unresolved site in a file / everywhere.", detail, result.SkippedCallSites.Cast<object>().ToList()) { OtherData = apply.Error.OtherData });
+                // TODO: group by file like UnresolvedCallSitesError
+                throw new ResultErrorException(new ResultError(FailureCode.UnresolvedCallSites, $"{result.SkippedCallSites.Count} call site(s) could not be automatically rewritten, so the move was rejected. " + UnresolvedCallSitesRetrySentence(), detail, result.SkippedCallSites.Cast<object>().ToList()) { OtherData = apply.Error.OtherData });
             }
 
             // Raw compile-gate rejection. If caller-supplied fixups were applied and the errors sit
@@ -710,6 +727,90 @@ public class CoreRefactoringService
         return moveSummary with { OtherData = OtherDataItem.Merge(moveSummary.OtherData, conversionFindings) };
     }
 
+    /// <summary>
+    /// The unresolvedSites forwarding modes: phase 1 is a keep-mode MoveMember (applied, compile-gated), phase 2 retargets the callers of the
+    /// kept forwarders and removes the forwarders left unreferenced (applied, compile-gated). A phase 2 refusal is reported, never thrown:
+    /// the move stays applied and the forwarders keep the callers compiling.
+    /// </summary>
+    private async Task<AppliedChangeSummary> MoveMemberWithForwardingAsync(ToolCallReason reason, string sourceFilePath, string sourceClassName, string[] memberNames, string targetClassName, string? targetFilePath, bool dryRun, bool returnDiff, bool autoResolveCallSites, Dictionary<string, string>? callSiteFixups, Dictionary<string, string>? fieldMap, MoveMemberOldMember oldMember, string? forwarderReceiver, bool createStaticTarget, UnresolvedSitesMode unresolvedSites, CancellationToken cancellationToken)
+    {
+        if (oldMember != MoveMemberOldMember.remove)
+        {
+            throw new InvalidArgumentException($"unresolvedSites '{unresolvedSites}' runs the move with a kept forwarder itself, so oldMember '{oldMember}' does not combine with it. Retry with oldMember: remove, or with unresolvedSites: refuse to keep oldMember '{oldMember}'.");
+        }
+
+        if (!autoResolveCallSites)
+        {
+            throw new InvalidArgumentException($"unresolvedSites '{unresolvedSites}' resolves call sites itself, so autoResolveCallSites: false does not combine with it. Retry with autoResolveCallSites: true (the default), or with unresolvedSites: refuse.");
+        }
+
+        // TODO: dryRun of a forwarding mode shows phase 1 only; which call sites stay on forwarders is unknown until the move applies.
+        // TODO: moved-effect recording is skipped in keep mode (phase 1 keeps a forwarder under the old name), so a later lookup does not see the member as moved.
+        // TODO: LineChanges, EditSpans and Diff of a forwarding mode cover phase 1 only; the phase 2 edits are listed through AffectedFiles.
+        // TODO: signature-form memberNames (for example "Save(int)") are passed to the retarget phase as given; the engine may not match them to the forwarder.
+        AppliedChangeSummary moveSummary;
+        try
+        {
+            moveSummary = await MoveMemberTool(reason, sourceFilePath, sourceClassName, memberNames, targetClassName, targetFilePath, dryRun, returnDiff, autoResolveCallSites, callSiteFixups: null, fieldMap: fieldMap, oldMember: MoveMemberOldMember.keepAsDeprecatedWrapper, forwarderReceiver: forwarderReceiver, createStaticTarget: createStaticTarget, unresolvedSites: UnresolvedSitesMode.refuse, cancellationToken: cancellationToken);
+        }
+        catch (TargetIneligibleException ex)
+        {
+            throw new TargetIneligibleException($"unresolvedSites '{unresolvedSites}' needs members that can keep a forwarder: {ex.Message} {UnresolvedSitesText.ForwardModeRefuseRetry}", ex);
+        }
+
+        if (dryRun)
+        {
+            return moveSummary with { OtherData = OtherDataItem.Merge(moveSummary.OtherData, [new OtherDataItem(OtherDataItem.Sources.MoveMemberRetarget, "retarget phase not previewed (it runs after the move applies)", FindingSeverity.Info)]) };
+        }
+
+        RetargetForwarderCallersResult retarget;
+        try
+        {
+            retarget = await RetargetForwarderCallersTool(reason, sourceFilePath, sourceClassName, memberNames, callSiteFixups, introduceInitializers: null, removeForwarders: true, dryRun: false, returnDiff: returnDiff, deriveInitializers: unresolvedSites == UnresolvedSitesMode.introduceThenForward, cancellationToken: cancellationToken);
+        }
+        catch (Exception ex) when (ex is ResultErrorException or TargetIneligibleException)
+        {
+            var refusal = (SentinelException)ex;
+            var refusalMessage = refusal.Message.Length > 600 ? refusal.Message[..600] + "..." : refusal.Message;
+            var applied = moveSummary.ChangeId is null ? string.Empty : $" (change {moveSummary.ChangeId})";
+            var warning = new OtherDataItem(OtherDataItem.Sources.MoveMemberRetarget, $"Retarget phase refused ({refusal.ErrorCode}): {refusalMessage} The move stays applied{applied} and the forwarders remain [Obsolete], so callers still compile. The retarget can be retried alone with the RetargetForwarderCallers tool (className '{sourceClassName}', removeForwarders true; the tool is enabled on demand through McpToolsetControl) once the cause is fixed.", FindingSeverity.Warning);
+            return moveSummary with { OtherData = OtherDataItem.Merge(moveSummary.OtherData, [warning]) };
+        }
+
+        var removedForwarders = retarget.Forwarders.Where(f => f.Kind == ForwarderDispositionKind.Removed).ToList();
+        var items = new List<OtherDataItem>();
+        if (retarget.Applied.ChangeId is { } secondChangeId)
+        {
+            items.Add(new OtherDataItem(OtherDataItem.Sources.MoveMemberRetargetChangeId, secondChangeId, FindingSeverity.Info));
+        }
+
+        var undoOrder = retarget.Applied.ChangeId is { } second && moveSummary.ChangeId is { } first ? $" Undo change {second} first, then change {first}." : string.Empty;
+        items.Add(new OtherDataItem(OtherDataItem.Sources.MoveMemberRetarget, $"Retargeted {retarget.Retargeted.Count} call site(s), introduced {retarget.IntroducedFields.Count} receiver field(s), removed {removedForwarders.Count} forwarder(s).{undoOrder}", FindingSeverity.Info));
+        foreach (var group in UnresolvedCallSiteGroups.FromRetarget(retarget.Unresolved, "The site keeps calling the [Obsolete] forwarder until it is edited."))
+        {
+            items.Add(new OtherDataItem(OtherDataItem.Sources.MoveMemberRetarget, "Left on the [Obsolete] forwarder: " + UnresolvedCallSiteGroups.FormatLine(group), FindingSeverity.Info));
+        }
+
+        if (retarget.RefusedMembers.Count > 0)
+        {
+            items.Add(new OtherDataItem(OtherDataItem.Sources.MoveMemberRetarget, "Members not treated as forwarders: " + string.Join("; ", retarget.RefusedMembers), FindingSeverity.Info));
+        }
+
+        if (removedForwarders.Count > 0)
+        {
+            var receiverTypes = string.Join(", ", removedForwarders.Select(f => f.TargetType).Distinct(StringComparer.Ordinal));
+            items.Add(new OtherDataItem(OtherDataItem.Sources.MoveMemberRetarget, $"The old class '{sourceClassName}' keeps its receiver field of type '{receiverTypes}', now unused by the removed forwarders; it can be removed once nothing else references it.", FindingSeverity.Info));
+        }
+
+        if (retarget.IntroducedFields.Count > 0)
+        {
+            items.Add(new OtherDataItem(OtherDataItem.Sources.MoveMemberRetarget, "Derived initializers keep each holder's creation shape with the type swapped. A generic-helper shape (Create<New>(..), GetRequiredService<New>(..)) resolves the new type at runtime and compiles for any type argument, so the new type needs to be registered or constructible there.", FindingSeverity.Info));
+        }
+
+        var affectedFiles = moveSummary.AffectedFiles.Concat(retarget.Applied.AffectedFiles).Distinct().ToList();
+        return moveSummary with { AffectedFiles = affectedFiles, OtherData = OtherDataItem.Merge(moveSummary.OtherData, items) };
+    }
+
     // One name for the McpServerTool attribute, the apply operation name and the ToResultError context. ErrorPolicyIntentTable keys it by literal (Common cannot see this constant).
     private const string ExtractClassWithForwardersToolName = "ExtractClassWithForwarders";
 
@@ -741,11 +842,11 @@ public class CoreRefactoringService
         };
     }
 
-    public async Task<RetargetForwarderCallersResult> RetargetForwarderCallersTool(ToolCallReason reason, string filePath, string className, string[]? memberNames = null, Dictionary<string, string>? callSiteFixups = null, Dictionary<string, string>? introduceInitializers = null, bool removeForwarders = false, bool dryRun = false, bool returnDiff = false, CancellationToken cancellationToken = default)
+    public async Task<RetargetForwarderCallersResult> RetargetForwarderCallersTool(ToolCallReason reason, string filePath, string className, string[]? memberNames = null, Dictionary<string, string>? callSiteFixups = null, Dictionary<string, string>? introduceInitializers = null, bool removeForwarders = false, bool dryRun = false, bool returnDiff = false, bool deriveInitializers = false, CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
         // Partial application is the default: unresolved sites are listed in Unresolved, never returned as an error.
-        var result = await _forwarderRetargetEngine.RetargetAsync(resolvedFilePath, className, memberNames, callSiteFixups, introduceInitializers, removeForwarders, cancellationToken: cancellationToken);
+        var result = await _forwarderRetargetEngine.RetargetAsync(resolvedFilePath, className, memberNames, callSiteFixups, introduceInitializers, removeForwarders, deriveInitializers: deriveInitializers, cancellationToken: cancellationToken);
         var changes = result.Changes;
         var note = $"Retargeted {result.Retargeted.Count} call site(s) of forwarders in '{className}'; {result.Unresolved.Count} unresolved.";
         var apply = await ValidateAndApplyAsync(changes, note, RetargetForwarderCallersToolName, dryRun, returnDiff, cancellationToken: cancellationToken);

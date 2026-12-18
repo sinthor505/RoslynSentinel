@@ -11,6 +11,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -242,7 +243,9 @@ public class MoveMemberToolCollateralRefusalTests
     }
 
     [Test]
-        public async Task MoveMember_InstanceToNewClass_LocalReceiverCaller_IsRefusedWithUnresolvedCallSitesAndWritesNothing()
+        // MessageTextSubject: the refusal naming the unresolvedSites retry mode and callSiteFixups is the behaviour under test (plan_movemember_unresolved_call_sites Q7).
+    [Category("MessageTextSubject")]
+    public async Task MoveMember_InstanceToNewClass_LocalReceiverCaller_IsRefusedWithUnresolvedCallSitesAndWritesNothing()
     {
         SetInstanceSolution();
         using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
@@ -257,6 +260,9 @@ public class MoveMemberToolCollateralRefusalTests
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.UnresolvedCallSites),
             $"{result.ErrorData?.Message} | Detail: {result.ErrorData?.Detail}");
         Assert.That(result.ErrorData?.Message, Does.Contain("callSiteFixups"), "The refusal must tell the caller to retry with callSiteFixups");
+        Assert.That(result.ErrorData?.Message, Does.Contain(nameof(UnresolvedSitesMode.introduceThenForward)), "The refusal must name the introduceThenForward retry mode");
+        Assert.That(result.ErrorData?.StructuredDetail, Has.Count.EqualTo(1), "The refusal must group the sites by file: one UnresolvedCallSiteGroup per caller file (Caller.cs)");
+        Assert.That(result.ErrorData?.StructuredDetail, Is.All.InstanceOf<UnresolvedCallSiteGroup>(), "Each StructuredDetail item must be a per-file UnresolvedCallSiteGroup");
         Assert.That(await ReadCommittedText(FileName), Is.EqualTo(InstanceSourceText), "A refused move must not change the committed source text");
         Assert.That(await ReadCommittedText(CallerFileName), Is.EqualTo(CallerText), "A refused move must not change the committed caller text");
     }

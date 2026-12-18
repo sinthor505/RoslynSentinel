@@ -65,7 +65,7 @@
 | CoreRefactoringTools | ChangeSignature | Claude, claude-lean, Refactor | - | Reorders, adds, removes or renames method parameters and updates all call sites and every override and interface... |
 | CoreRefactoringTools | ExtractClassWithForwarders | Claude, Refactor | - | Extracts methods of a class into a new class and leaves forwarders in the source, keeping its public surface. |
 | CoreRefactoringTools | MoveAllTypesToFiles | Claude, Refactor | - | Moves secondary types out of a file into their own files. |
-| CoreRefactoringTools | MoveMember | Claude, claude-lean, Refactor | - | Moves methods/properties/fields from one class to another as a single atomic change, rewriting call sites. |
+| CoreRefactoringTools | MoveMember | Claude, claude-lean, Refactor | - | Moves methods/properties/fields from one class to another, rewriting call sites. |
 | CoreRefactoringTools | RetargetForwarderCallers | Claude, Refactor | - | Retargets the callers of a class's forwarder methods onto the engine each forwarder delegates to. |
 | DeclarationTools | Declaration |  | - | Changes a declaration's modifier, accessibility, attribute or base type. |
 | DocumentationTools | ProjectDoc | Claude, Workspace | - | Reads, writes, appends, lists project doc files under docs/; trailers/validate/close reconcile docs with... |
