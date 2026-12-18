@@ -204,7 +204,7 @@ internal static class ChangeSignatureWrapper
     }
 
     /// <summary>One migrated call site as reported to the caller: the call before and after, on a single line, with the 1-based line in the ORIGINAL text.</summary>
-    internal static RewrittenCallSite DescribeMigratedCall(FilePathWrapper filePath, int line, SyntaxNode call, SeparatedSyntaxList<ArgumentSyntax> arguments, IReadOnlyList<(int SrcIndex, ExpressionSyntax? Literal, string? Name)> plan)
+    internal static RewrittenCallSite DescribeMigratedCall(FilePathWrapper filePath, int line, SyntaxNode call, SeparatedSyntaxList<ArgumentSyntax> arguments, IReadOnlyList<PlanArgument> plan)
     {
         static string ArgumentText(ArgumentSyntax a) => (a.RefKindKeyword.IsKind(SyntaxKind.None) ? string.Empty : a.RefKindKeyword.ValueText + " ") + a.Expression;
 

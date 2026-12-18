@@ -256,8 +256,6 @@ public class ChangeSignatureEngine
         // written, so a dry run and the real apply (same planning pass) report the same outcome.
         var keepRequested = oldSignature == ChangeSignatureOldSignature.keepAsDeprecatedWrapper;
         var autoRequested = oldSignature == ChangeSignatureOldSignature.auto;
-        // Every early exit names its reason: an empty result with no Error reads to the caller as a successful no-op.
-        static ChangeSignatureResult Refuse(string error) => new(new DocumentChangeSet(), new List<SkippedCallSite>(), error);
 
         var committed = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         // With renamedBase every text is read, planned from and checked on the solution the rename stage produced.
@@ -423,7 +421,7 @@ public class ChangeSignatureEngine
         // Per call site the argument list is planned twice, because the old-signature decision (wrapperMode, below) is only made once every site is planned and it changes which
         // new parameters the declaration makes optional: Optional is the plan for a change without a wrapper, Filled the one with a wrapper (every new parameter required). A plan
         // is null when its variant leaves the call exactly as written (that call is not edited, not even formatted) or the variant is not needed for this oldSignature.
-        var callSitePlansByPath = rootByPath.Keys.ToDictionary(path => path, _ => new Dictionary<SyntaxNode, (List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>? Optional, List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>? Filled)>());
+        var callSitePlansByPath = rootByPath.Keys.ToDictionary(path => path, _ => new Dictionary<SyntaxNode, CallSitePlan>());
         var skippedCallSites = new List<SkippedCallSite>();
         // Per call with a renamed named argument, the old names it takes if it stays on a wrapper (which keeps the old parameter names).
         var oldArgumentNames = new Dictionary<SyntaxNode, Dictionary<int, string>>();
@@ -431,7 +429,7 @@ public class ChangeSignatureEngine
         var crefListsByPath = new Dictionary<FilePathWrapper, Dictionary<CrefParameterListSyntax, CrefParameterListSyntax>>();
         var migratedCallSites = new List<RewrittenCallSite>();
         // File and line of every call site this change plans to rewrite; with skippedCallSites (the ones it leaves alone) it is the plan the call-binding check holds the result to.
-        var plannedCallSiteLines = new List<(string FilePath, int Line)>();
+        var plannedCallSiteLines = new List<PlannedSite>();
 
         if (declaredSymbol != null)
         {
@@ -668,8 +666,8 @@ public class ChangeSignatureEngine
                     // default). Only a params argument, which cannot be named, still gets every earlier omitted slot materialized. Decided: no per-call flag.
                     // The plans are computed for the variants this oldSignature can still end up as (remove: no wrapper, keepAsDeprecatedWrapper: wrapper, auto: either), and the
                     // site is skipped when any of them cannot be planned.
-                    List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>? optionalPlan = null;
-                    List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>? filledPlan = null;
+                    List<PlanArgument>? optionalPlan = null;
+                    List<PlanArgument>? filledPlan = null;
                     string? planSkipReason = null;
                     // Names, defaults and required slots are those of the declaration this call binds to, which may differ across the hierarchy.
                     var boundDeclaredParams = ChangeSignatureHierarchy.BoundParameters(boundMethod, changedDeclarations, originalParams);
@@ -698,9 +696,9 @@ public class ChangeSignatureEngine
                     // call-binding check (it binds to the new member).
                     var optionalEdit = optionalPlan != null && !LeavesCallUnchanged(optionalPlan, arguments) ? optionalPlan : null;
                     var filledEdit = filledPlan != null && !LeavesCallUnchanged(filledPlan, arguments) ? filledPlan : null;
-                    if (callSitePlansByPath[refDocPath].TryAdd(invocation, (optionalEdit, filledEdit)))
+                    if (callSitePlansByPath[refDocPath].TryAdd(invocation, new CallSitePlan(optionalEdit, filledEdit)))
                     {
-                        plannedCallSiteLines.Add((refDocPath.ToString(), refLineNumber));
+                        plannedCallSiteLines.Add(new PlannedSite(refDocPath.ToString(), refLineNumber));
                         if (filledPlan != null)
                         {
                             migratedCallSites.Add(ChangeSignatureWrapper.DescribeMigratedCall(refDocPath, refLineNumber, invocation, arguments, filledPlan));
@@ -727,7 +725,7 @@ public class ChangeSignatureEngine
             var count = 0;
             foreach (var site in skippedCallSites)
             {
-                if (count >= 5)
+                if (count >= MaxListedSkippedSites)
                 {
                     break;
                 }
@@ -735,9 +733,9 @@ public class ChangeSignatureEngine
                 lines.Add($"{fileName}:{site.LineNumber} ({site.Reason})");
                 count++;
             }
-            if (skippedCallSites.Count > 5)
+            if (skippedCallSites.Count > MaxListedSkippedSites)
             {
-                lines.Add($"... and {skippedCallSites.Count - 5} more.");
+                lines.Add($"... and {skippedCallSites.Count - MaxListedSkippedSites} more.");
             }
             if (wrapperRefusal is not null)
             {
@@ -758,7 +756,7 @@ public class ChangeSignatureEngine
             declaration => declaration.ParameterList,
             declaration => ChangeSignatureHierarchy.BuildParameterList(declaration, parameters, nonConstantDefaultSlots, wrapperMode));
 
-        static SeparatedSyntaxList<ArgumentSyntax> RebuildArguments(SeparatedSyntaxList<ArgumentSyntax> current, List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)> plan)
+        static SeparatedSyntaxList<ArgumentSyntax> RebuildArguments(SeparatedSyntaxList<ArgumentSyntax> current, List<PlanArgument> plan)
         {
             // A carried argument keeps its ref/out/in keyword (dropping it would not compile) and is written under its parameter name when the plan names it (the colon carries its
             // own space, so a list that is not formatted needs no formatter pass). A multi-line call keeps its layout (RebuildListKeepingLayout).
@@ -774,7 +772,7 @@ public class ChangeSignatureEngine
         // A multi-line list (the declaration's parameter list, a `: this(...)` / `: base(...)` argument list) keeps its layout from RebuildListKeepingLayout and every token it
         // adds carries its own whitespace, so it is not annotated for formatting: formatting a list that spans lines would also move a body brace on its closing line onto its
         // own line. A single-line list still takes the formatter (its separators need it).
-        static ConstructorInitializerSyntax RebuildInitializer(ConstructorInitializerSyntax initializer, List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)> plan)
+        static ConstructorInitializerSyntax RebuildInitializer(ConstructorInitializerSyntax initializer, List<PlanArgument> plan)
         {
             var keepsLayout = ListKeepsLayout(initializer.ArgumentList.Arguments);
             var rebuilt = initializer.WithArgumentList(initializer.ArgumentList.WithArguments(RebuildArguments(initializer.ArgumentList.Arguments, plan)));
@@ -790,7 +788,7 @@ public class ChangeSignatureEngine
         foreach (var (path, plans) in callSitePlansByPath)
         {
             // A site whose plan for the old-signature outcome is null needs no edit (the call is already right as written); it is never looked up below.
-            List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)> PlanFor(SyntaxNode call) => (wrapperMode ? plans[call].Filled : plans[call].Optional)!;
+            List<PlanArgument> PlanFor(SyntaxNode call) => (wrapperMode ? plans[call].Filled : plans[call].Optional)!;
             var nodes = plans.Where(site => (wrapperMode ? site.Value.Filled : site.Value.Optional) != null).Select(site => site.Key).ToList();
             nodes.AddRange(newLists.Keys.Where(list => list.SyntaxTree == rootByPath[path].SyntaxTree));
             // Calls this change leaves on the wrapper (no plan) write their named arguments with the old names.
@@ -932,7 +930,7 @@ public class ChangeSignatureEngine
     /// named. A new parameter is written only when <paramref name="addedRequired"/> says its slot is required. A params argument cannot be named, so a call that passes
     /// one is written positionally: every omitted slot before it is materialized with its default value instead. Returns a skip reason (Plan null) when that cannot be done.
     /// </summary>
-    private static (List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>? Plan, string? SkipReason) PlanCallSiteArguments(
+    private static ArgumentPlan PlanCallSiteArguments(
         IReadOnlyList<SignatureParameterSpec> parameters,
         IReadOnlyList<ParameterSyntax> originalParams,
         bool hasParams,
@@ -1002,7 +1000,7 @@ public class ChangeSignatureEngine
                     var originalDefault = originalParams[existing.OriginalIndex].Default?.Value;
                     if (originalDefault == null)
                     {
-                        return (null, NoDefaultToMaterialize);
+                        return new ArgumentPlan(null, NoDefaultToMaterialize);
                     }
 
                     literal[slot] = originalDefault;
@@ -1013,7 +1011,7 @@ public class ChangeSignatureEngine
                 }
                 else
                 {
-                    return (null, NoDefaultToMaterialize);
+                    return new ArgumentPlan(null, NoDefaultToMaterialize);
                 }
 
                 hasArgument[slot] = true;
@@ -1029,12 +1027,12 @@ public class ChangeSignatureEngine
                     && originalParams[existing.OriginalIndex].Default is null
                     && !(hasParams && existing.OriginalIndex == paramsOrdinal))
                 {
-                    return (null, NoDefaultToMaterialize);
+                    return new ArgumentPlan(null, NoDefaultToMaterialize);
                 }
             }
         }
 
-        var plan = new List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>();
+        var plan = new List<PlanArgument>();
         var gapSeen = false;
         for (var slot = receiverOffset; slot < slotCount; slot++)
         {
@@ -1048,25 +1046,25 @@ public class ChangeSignatureEngine
             var name = paramsSlot < 0 && (gapSeen || carried[slot]?.NameColon != null) ? slotNames[slot] : null;
             if (carried[slot] is { } source)
             {
-                plan.Add((arguments.IndexOf(source), null, name));
+                plan.Add(new PlanArgument(arguments.IndexOf(source), null, name));
                 if (parameters[slot] is ExistingParameterSpec { } boundSpec && boundSpec.OriginalIndex == paramsOrdinal)
                 {
                     // The rest of an expanded params call follows its slot; when the params parameter is removed this branch is never
                     // reached, so all of its arguments go with it.
-                    plan.AddRange(paramsExtraIndexes.Select(index => (index, (ExpressionSyntax?)null, (string?)null)));
+                    plan.AddRange(paramsExtraIndexes.Select(index => new PlanArgument(index, null, null)));
                 }
             }
             else
             {
-                plan.Add((-1, literal[slot], name));
+                plan.Add(new PlanArgument(-1, literal[slot], name));
             }
         }
 
-        return (plan, null);
+        return new ArgumentPlan(plan, null);
     }
 
     /// <summary>True when rewriting the call with <paramref name="plan"/> would give back its current argument list: same arguments, same order, same names, nothing inserted.</summary>
-    private static bool LeavesCallUnchanged(IReadOnlyList<(int SrcIndex, ExpressionSyntax? Literal, string? Name)> plan, SeparatedSyntaxList<ArgumentSyntax> arguments)
+    private static bool LeavesCallUnchanged(IReadOnlyList<PlanArgument> plan, SeparatedSyntaxList<ArgumentSyntax> arguments)
     {
         if (plan.Count != arguments.Count)
         {
@@ -1243,7 +1241,7 @@ public class ChangeSignatureEngine
     /// different method than the plan accounts for, or when the check itself cannot run. Skipped only when the trial has compile errors of
     /// its own: the write's compile gate reports those with their real cause, and unbound calls would only add noise.
     /// </summary>
-    internal static async Task RequireSignatureChangeKeepsCallBindingsAsync(Solution solution, IReadOnlyList<ChangedDeclaration> changed, string methodName, Dictionary<FilePathWrapper, string> trialChanges, bool wrapperMode, IReadOnlyCollection<(string FilePath, int Line)> plannedSites, IReadOnlyCollection<SkippedCallSite> skippedSites, CancellationToken cancellationToken)
+    internal static async Task RequireSignatureChangeKeepsCallBindingsAsync(Solution solution, IReadOnlyList<ChangedDeclaration> changed, string methodName, Dictionary<FilePathWrapper, string> trialChanges, bool wrapperMode, IReadOnlyCollection<PlannedSite> plannedSites, IReadOnlyCollection<SkippedCallSite> skippedSites, CancellationToken cancellationToken)
     {
         CallBindingCheckResult check;
         try
@@ -1254,7 +1252,7 @@ public class ChangeSignatureEngine
                 return;
             }
 
-            check = await ChangeSignatureCallBindingCheck.CheckAsync(solution, trial.Candidate, changed, methodName, wrapperMode, plannedSites, skippedSites.Select(s => (s.FilePath.ToString(), s.LineNumber)).ToList(), cancellationToken);
+            check = await ChangeSignatureCallBindingCheck.CheckAsync(solution, trial.Candidate, changed, methodName, wrapperMode, plannedSites.Select(s => (s.FilePath, s.Line)).ToList(), skippedSites.Select(s => (s.FilePath.ToString(), s.LineNumber)).ToList(), cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -1390,4 +1388,19 @@ public class ChangeSignatureEngine
 
         return calls;
     }
+
+    /// <summary>The most skipped call sites a refusal lists by file:line; the rest are counted ("... and N more.").</summary>
+    internal const int MaxListedSkippedSites = 5;
+
+    /// <summary>The plan of one call site (null Plan with a SkipReason when it cannot be planned).</summary>
+    private sealed record ArgumentPlan(List<PlanArgument>? Plan, string? SkipReason);
+
+    /// <summary>The two plan variants of one call site: Optional (change without a wrapper) and Filled (with a wrapper); null when that variant leaves the call as written.</summary>
+    private sealed record CallSitePlan(List<PlanArgument>? Optional, List<PlanArgument>? Filled);
+
+    /// <summary>File and 1-based line of a call site the change plans to rewrite.</summary>
+    internal sealed record PlannedSite(string FilePath, int Line);
+
+    // Every early exit of ChangeSignatureAsync names its reason: an empty result with no Error reads to the caller as a successful no-op.
+    private static ChangeSignatureResult Refuse(string error) => new(new DocumentChangeSet(), new List<SkippedCallSite>(), error);
 }
