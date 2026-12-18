@@ -24,12 +24,14 @@ public class ChangeSignatureNamedArgumentTests
 {
     private IWorkspaceManager _workspaceManager = null!;
     private SignatureEditEngine _signatureEditEngine = null!;
+    private ChangeSignatureEngine _changeSignatureEngine = null!;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestTools.Create<SignatureEditEngine>(_workspaceManager);
+        _changeSignatureEngine = global::RoslynSentinel.Tests.Support.Basic.TestTools.Create<ChangeSignatureEngine>(_workspaceManager);
     }
 
     [TearDown]

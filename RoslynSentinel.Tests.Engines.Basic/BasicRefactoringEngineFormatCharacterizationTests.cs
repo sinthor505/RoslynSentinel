@@ -28,6 +28,7 @@ public class BasicRefactoringEngineFormatCharacterizationTests
     private FakeWorkspaceManager _workspaceManager;
     private BasicRefactoringEngine _engine;
     private SignatureEditEngine _signatureEditEngine;
+    private ChangeSignatureEngine _changeSignatureEngine;
 
     [SetUp]
     public void Setup()
@@ -35,6 +36,7 @@ public class BasicRefactoringEngineFormatCharacterizationTests
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Support.Basic.TestTools.Create<BasicRefactoringEngine>(_workspaceManager);
         _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestTools.Create<SignatureEditEngine>(_workspaceManager);
+        _changeSignatureEngine = global::RoslynSentinel.Tests.Support.Basic.TestTools.Create<ChangeSignatureEngine>(_workspaceManager);
     }
 
     [TearDown]

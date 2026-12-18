@@ -37,6 +37,7 @@ public class BugFixTests
     private SentinelConfiguration _config;
     private BasicRefactoringEngine _refactoringEngine;
     private SignatureEditEngine _signatureEditEngine;
+    private ChangeSignatureEngine _changeSignatureEngine;
     private CodeGenerationEngine _codeGenerationEngine;
     private MappingEngine _mappingEngine;
     private DiscoveryEngine _discoveryEngine;
@@ -54,6 +55,7 @@ public class BugFixTests
         _config = provider.GetRequiredService<SentinelConfiguration>();
         _refactoringEngine = provider.GetRequiredService<BasicRefactoringEngine>();
         _signatureEditEngine = provider.GetRequiredService<SignatureEditEngine>();
+        _changeSignatureEngine = provider.GetRequiredService<ChangeSignatureEngine>();
         _codeGenerationEngine = provider.GetRequiredService<CodeGenerationEngine>();
         _mappingEngine = provider.GetRequiredService<MappingEngine>();
         _symbolNavigationEngine = provider.GetRequiredService<SymbolNavigationEngine>();

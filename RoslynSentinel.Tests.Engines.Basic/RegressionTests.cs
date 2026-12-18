@@ -43,6 +43,7 @@ public class RegressionTests
     private SentinelConfiguration _config;
     private BasicRefactoringEngine _refactoringEngine;
     private SignatureEditEngine _signatureEditEngine;
+    private ChangeSignatureEngine _changeSignatureEngine;
     private SymbolNavigationEngine _symbolNavigationEngine;
     private DiagnosticEngine _diagnosticEngine;
 
@@ -55,6 +56,7 @@ public class RegressionTests
         _config = provider.GetRequiredService<SentinelConfiguration>();
         _refactoringEngine = provider.GetRequiredService<BasicRefactoringEngine>();
         _signatureEditEngine = provider.GetRequiredService<SignatureEditEngine>();
+        _changeSignatureEngine = provider.GetRequiredService<ChangeSignatureEngine>();
         _symbolNavigationEngine = provider.GetRequiredService<SymbolNavigationEngine>();
         _diagnosticEngine = provider.GetRequiredService<DiagnosticEngine>();
     }
