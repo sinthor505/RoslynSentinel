@@ -1,3 +1,5 @@
+using System.Reflection;
+
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -13,7 +15,7 @@ using RoslynSentinel.Tests.Fakes;
 namespace RoslynSentinel.Tests.Common;
 
 // PersistentWorkspaceManager keeping its in-memory state in step with external changes: BOM state at a chokepoint write,
-// the hash baseline after a delete-fold, and the old path of an external rename.
+// the hash baseline after a delete-fold, the old path of an external rename, and a path queued during the debounce drain.
 [TestFixture]
 public class WorkspaceWatcherFoldTests
 {
@@ -109,5 +111,28 @@ public class WorkspaceWatcherFoldTests
         manager.RaiseFileSystemEventForTest(new RenamedEventArgs(WatcherChangeTypes.Renamed, dir, newName, "A.cs"));
 
         Assert.That(manager.GetExternalFileChanges(), Does.Contain(oldPath));
+    }
+
+    [Test]
+    public void DebounceHandler_PathQueuedAfterSnapshot_StaysQueued()
+    {
+        var dir = NewTempDir();
+        var file = Path.Combine(dir, "A.cs");
+        var snapshotted = Path.Combine(dir, "B.cs");
+        var late = Path.Combine(dir, "C.cs");
+        using var manager = NewManager(file, Original);
+        manager.AddPendingChangeForTest(snapshotted);
+        manager.AfterPendingSnapshotForTest = () => manager.AddPendingChangeForTest(late);
+
+        // Reflection: the handler is a private timer callback with no public entry point. Precedent:
+        // WorkspaceDebounceReloadTests (RoslynSentinel.Tests) reflects on ReloadWorkspaceFromDiskAsync.
+        // The call completes synchronously here: no workspace is loaded (_workspace is null after
+        // SetTestSolution) and _solutionLock is free, so Invoke returns after the snapshot and removal.
+        typeof(PersistentWorkspaceManager)
+            .GetMethod("OnDebounceTimerElapsed", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .Invoke(manager, new object?[] { null });
+
+        Assert.That(manager.IsPendingChangeForTest(late), Is.True, "An entry queued between the snapshot and the removal must stay queued.");
+        Assert.That(manager.IsPendingChangeForTest(snapshotted), Is.False);
     }
 }
