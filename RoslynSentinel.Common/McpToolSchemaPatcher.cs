@@ -163,6 +163,7 @@ public static class McpToolSchemaPatcher
         IServiceProvider services,
         JsonSerializerOptions? serializerOptions = null) =>
         // ROSLYNSENTINEL_RESULT_MARSHALLER=off keeps the SDK's own creation path unchanged; the default (unset) is mode on.
+        // TODO: with the marshaller off the factory is skipped, so a plain-return tool is not wrapped in an envelope (plan_tool_response_route Decision says it is).
         CreateSentinelTool(toolMethod, toolType, services, serializerOptions, ResultMarshallerOptions.Mode != ResultMarshallerMode.Off);
 
     /// <summary>

@@ -272,25 +272,25 @@ public class SentinelToolFactoryParityTests
     {
         [McpServerTool(Name = "ParityStaticProbe")]
         [System.ComponentModel.Description("Test-only static probe.")]
-        public static ParityProbeResult Echo(string text) => new() { Kind = "static", Text = text };
+        public static SentinelCallToolResult<ParityProbeResult> Echo(string text) => SentinelCallToolResult<ParityProbeResult>.Ok(new() { Kind = "static", Text = text });
     }
 
     public sealed class ParityInstanceProbe(IParityGreeter greeter)
     {
         [McpServerTool(Name = "ParityInstanceProbe")]
         [System.ComponentModel.Description("Test-only instance probe with constructor injection.")]
-        public ParityProbeResult Greet(string text, McpServer server) =>
-            new() { Kind = "instance", Text = text, Greeting = greeter.Greeting, HasServer = server is not null };
+        public SentinelCallToolResult<ParityProbeResult> Greet(string text, McpServer server) =>
+            SentinelCallToolResult<ParityProbeResult>.Ok(new() { Kind = "instance", Text = text, Greeting = greeter.Greeting, HasServer = server is not null });
     }
 
     public static class ParityTaskProbe
     {
         [McpServerTool(Name = "ParityTaskProbe")]
         [System.ComponentModel.Description("Test-only probe run under a task-eligible tool name.")]
-        public static async Task<ParityProbeResult> Work(string text)
+        public static async Task<SentinelCallToolResult<ParityProbeResult>> Work(string text)
         {
             await Task.Delay(10);
-            return new() { Kind = "task", Text = text };
+            return SentinelCallToolResult<ParityProbeResult>.Ok(new() { Kind = "task", Text = text });
         }
     }
 

@@ -274,6 +274,15 @@ public class ToolResultMarshallerPassthroughTests
     private static readonly string[] FixtureToolNames =
         ["FixtureSearch", "FixtureListAll", "FixtureMember", "FixtureBuild", "FixtureError", "FixtureString", "FixtureCallToolResult", "FixtureVoid"];
 
+    // FixtureString returns a plain string: the replicated factory wraps it as success data, so its wire is the envelope, not the SDK's raw text.
+    private static readonly int PlainStringIndex = Array.IndexOf(FixtureToolNames, "FixtureString");
+
+    private static void AssertPlainStringWrapped(string canonicalWire)
+    {
+        System.Text.Json.Nodes.JsonNode? text = System.Text.Json.Nodes.JsonNode.Parse(canonicalWire)?["content"]?[0]?["text"];
+        Assert.That(text?["successData"]?.GetValue<string>(), Is.EqualTo("plain café <x> & 'y'"));
+    }
+
     private static async Task<List<string>> CallFixturesAsync(bool replicated, RecordingMarshaller? marshaller)
     {
         var clientToServer = new Pipe();
@@ -345,8 +354,15 @@ public class ToolResultMarshallerPassthroughTests
         Assert.That(sdk, Has.Count.EqualTo(FixtureToolNames.Length));
         for (int i = 0; i < FixtureToolNames.Length; i++)
         {
+            if (i == PlainStringIndex)
+            {
+                continue;
+            }
+
             Assert.That(passthrough[i], Is.EqualTo(sdk[i]), FixtureToolNames[i]);
         }
+
+        AssertPlainStringWrapped(passthrough[PlainStringIndex]);
 
         // Sanity: the fixtures produced real content, and the hook really ran once per call.
         Assert.That(sdk[0], Does.Contain("RoslynSentinel.Common/File300.cs"));
@@ -372,6 +388,16 @@ public class ToolResultMarshallerPassthroughTests
         List<string> sdk = (await CallFixturesAsync(replicated: false, marshaller: null)).Select(Canonicalize).ToList();
         List<string> replicaIdentity = (await CallFixturesAsync(replicated: true, marshaller: null)).Select(Canonicalize).ToList();
 
-        Assert.That(replicaIdentity, Is.EqualTo(sdk));
+        for (int i = 0; i < FixtureToolNames.Length; i++)
+        {
+            if (i == PlainStringIndex)
+            {
+                continue;
+            }
+
+            Assert.That(replicaIdentity[i], Is.EqualTo(sdk[i]), FixtureToolNames[i]);
+        }
+
+        AssertPlainStringWrapped(replicaIdentity[PlainStringIndex]);
     }
 }
