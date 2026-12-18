@@ -1,6 +1,6 @@
 # Plan: MoveMember resolves instance call sites that have no receiver (introduce receivers, retype, forwarder fallback, per-file summary)
 
-**Status:** IN PROGRESS 2026-12-18. Steps 1a-3 done (e25c059c, ff1cc0ea, 7fb4a4aa, 89c7e83a, a993930d). `MoveMember` gains `unresolvedSites` (`refuse` | `forwardUnresolved` | `introduceThenForward`): the move runs with a kept forwarder, then `RetargetAsync` retargets what it can (derived per-holder initializers), and unresolved sites are reported as one group per file.
+**Status:** IN PROGRESS 2026-12-18. Steps 1a-5, 7 done (e25c059c, ff1cc0ea, 7fb4a4aa, 89c7e83a, a993930d, 6211602e). `MoveMember` gains `unresolvedSites` (`refuse` | `forwardUnresolved` | `introduceThenForward`): the move runs with a kept forwarder, then `RetargetAsync` retargets what it can (derived per-holder initializers), and unresolved sites are reported as one group per file.
 
 ## Problem
 `MoveMember` of instance members leaves every call site whose caller class has no in-scope receiver of the new target type as
@@ -365,6 +365,7 @@ Each pair is disjoint in files; the dispatcher builds once per pair.
 - Done when: `Build` 0 errors; ratchet count for `CoreRefactoringService.cs` unchanged (no new `new ResultErrorException(`); dispatcher: `RunTest` on `MoveMemberKeepDelegatorTests`, `MoveMemberRefusalTests`, `MoveMemberSuccessTests`, `RetargetForwarderCallersToolTests`, `ToolHintRatchetTests` passes.
 - Defaults: severities Info except the phase 2 refusal (Warning); `autoStage` as is; a phase 2 outcome with `RefusedMembers` is reported as an `OtherData` line, not an error; unspecified behaviour is a RESCOPE.
 - Effort: M (`implementer-senior`).
+- Done: 6211602e (one commit with Steps 5 and 7). Notes: the composition is the private `MoveMemberWithForwardingAsync` in `CoreRefactoringService`; the phase 2 warning text caps the refusal message at 600 characters (a compile-gate message can carry paths); the forwarder-removal note names no tool (`ToolHintRatchetTests` flags a hand-written tool name): it states the receiver field stays and can be removed once nothing references it.
 
 ### Step 5 - Refuse-mode error: grouped, short, names the retry
 - Files: `RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs`; `RoslynSentinel.Tests.Tools.Basic/MoveMemberToolCollateralRefusalTests.cs`.
@@ -376,6 +377,7 @@ Each pair is disjoint in files; the dispatcher builds once per pair.
 - Done when: `Build` 0 errors; dispatcher: `RunTest` on `MoveMemberToolCollateralRefusalTests`, `MoveMemberToolMultiAgentRefusalTests`, `BatteryTwentyFourTests`, `ToolHintRatchetTests` passes; the ratchet count stays 14.
 - Defaults: do not change the key format; unspecified wording is facts only.
 - Effort: S (`implementer`).
+- Done: 6211602e. Notes: the refuse-mode test is tagged `[Category("MessageTextSubject")]` (the named retry mode is the behaviour under test; the `LongMessagePins` ratchet counts a Message fragment assert otherwise), which also exempts its older `callSiteFixups` assert from the count, so `docs/known-long-message-pins.txt` went 5 -> 4 for that file; the asserts are unchanged. The `FilePath:*` / `*` wildcard sentence of the old refusal text is gone (the plan's retry sentence replaces it; the keys stay accepted). The inline `SkippedCallSites` refusal reuses the retry sentence, `// TODO:` and INBOX line added for grouping it by file.
 
 ### Step 6 - Tool tests
 - Files: `RoslynSentinel.Tests.Tools.Basic/MoveMemberUnresolvedSitesTests.cs` (new); `RoslynSentinel.Tests.Tools.Basic/MoveMemberToolMultiAgentRefusalTests.cs` (one new row).
@@ -395,6 +397,7 @@ Each pair is disjoint in files; the dispatcher builds once per pair.
 - Done when: dispatcher: `RunTest` on `ClaudeLeanSchemaBudgetTests` and `ArchitectureDocFreshnessTests` passes.
 - Defaults: raise formula measured + 200 only; character unit; both constants together.
 - Effort: S (`implementer`).
+- Done: 6211602e. Measured claude-lean total 53582 (Advanced and Basic) against budget 52874; new budget 53782 (measured + 200); MoveMember schema 4163 of the 5000 per-tool budget. The growth (about 700-900 characters) is larger than the 250-365 estimate: parameter description plus the two edited descriptions. Tool-surface goldens (Harness 12 files, ModelEval 1) and `docs/generated/architecture_tools.md` regenerated in the same commit.
 
 ### Step 8 - Leftover stubs and the area test pass
 - Files: none edited unless a stub remains.
