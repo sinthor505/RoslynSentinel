@@ -355,7 +355,10 @@ public sealed class ToolResponseRouteTests
                 MethodInfo captured = method;
                 services.AddSingleton<McpServerTool>(sp =>
                 {
-                    McpServerTool tool = McpToolSchemaPatcher.CreateSentinelTool(captured, typeof(RouteProbeTools), sp, null, useReplicatedFactory: replicated);
+                    // replicated: the real 4-arg patcher path (pins that mode off still uses the replicated factory); else the SDK baseline.
+                    McpServerTool tool = replicated
+                        ? McpToolSchemaPatcher.CreateSentinelTool(captured, typeof(RouteProbeTools), sp)
+                        : McpToolSchemaPatcher.CreateSentinelTool(captured, typeof(RouteProbeTools), sp, null, useReplicatedFactory: false);
                     tool.ProtocolTool.Name = probe.Name;
                     return tool;
                 });

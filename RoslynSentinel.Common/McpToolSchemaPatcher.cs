@@ -162,9 +162,9 @@ public static class McpToolSchemaPatcher
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] Type toolType,
         IServiceProvider services,
         JsonSerializerOptions? serializerOptions = null) =>
-        // ROSLYNSENTINEL_RESULT_MARSHALLER=off keeps the SDK's own creation path unchanged; the default (unset) is mode on.
-        // TODO: with the marshaller off the factory is skipped, so a plain-return tool is not wrapped in an envelope (plan_tool_response_route Decision says it is).
-        CreateSentinelTool(toolMethod, toolType, services, serializerOptions, ResultMarshallerOptions.Mode != ResultMarshallerMode.Off);
+        // Always the replicated factory: ROSLYNSENTINEL_RESULT_MARSHALLER=off only means no marshaller is registered, and
+        // plain-return tools are still wrapped (plan_tool_response_route Decision). The SDK path stays reachable via the 5-arg overload for parity tests.
+        CreateSentinelTool(toolMethod, toolType, services, serializerOptions, useReplicatedFactory: true);
 
     /// <summary>
     /// As <see cref="CreateSentinelTool(MethodInfo, Type, IServiceProvider, JsonSerializerOptions?)"/>, with the factory chosen
