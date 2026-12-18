@@ -66,7 +66,10 @@ Dates are 2026-12-17. "Owner" = the owner answered in chat.
   `callSiteFixups` is unusable for real callers (every receiver becomes the fixup text; an unqualified type name fails CS0246 where the
   using is missing; a fully qualified name works). Only dry runs were done; the real apply is unprobed (the dispatcher runs the dry run first).
 - **Tool gap logged:** `TODO.md` entry for an opt-in `introduceReceivers` / retype mode / per-file summary in `MoveMember` (owner will
-  change `MoveMember` in a separate session). If it lands before Steps 4 and 6 run, those steps collapse into Step 5's single call.
+  change `MoveMember` in a separate session). **Ruling 2026-12-18 (supersedes any "collapse" wording in this plan):** that work is `plan_movemember_unresolved_call_sites` (`unresolvedSites`),
+  and this plan does NOT use it. Keep `unresolvedSites` at its default `refuse`; Steps 4 and 6 do not collapse (the forwarding modes need a `ChangeSignatureEngine` field in the fixtures or a
+  `forwarderReceiver`, which this plan never adds, and they leave `[Obsolete]` forwarders and 14 of the 63 sites unresolved); leftovers are resolved with `callSiteFixups`.
+  The refusal text may name `unresolvedSites: "introduceThenForward"` as its retry: ignore that retry here. Using the new mode would also need a commit, server restart and `LoadSolution` first.
 - **Q11 (owner, exception to checklist item 4):** accept the new `ChangeSignatureEngine` ending at about 1600 lines (estimate: 1341 moved + about
   150 of hand-off types + about 100 of helper signatures and glue), about 100 over the 1500-line limit. Why: a split now needs another
   MoveMember probe and grows scope. Follow-up (a later plan, recorded in the finding at Step 15): move the phase G family and its hand-off types
@@ -237,7 +240,7 @@ Steps 9-14 edit one file and are serial, so no skeleton step is needed (Q12). Ea
   in-scope reference; if none exists, report it: Step 5 resolves leftover sites with `callSiteFixups`.
 - Done when: `Build` 0 errors.
 - Defaults: unused-field warnings (CS0414/IDE0052) in this window are expected and cleared in Step 6; the lower-risk option on a shape question is to leave the fixture for Step 5's fixups.
-- Effort: M. Lane: implementer-senior. Collapses into Step 5 if the owner's `MoveMember` update (TODO.md tool gap) has landed.
+- Effort: M. Lane: implementer-senior. Does not collapse into Step 5 (see the Decision entry "Tool gap logged": `unresolvedSites` stays at `refuse`).
 
 ### Step 5 - Move the cluster
 - Files: `SignatureEditEngine.cs`, `ChangeSignatureEngine.cs`, `ChangeSignatureHierarchy.cs`, `RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs` (doc cref at line 2079, retargeted by the tool), `CoreRefactoringService.cs`, the 18 test classes
@@ -253,7 +256,7 @@ Steps 9-14 edit one file and are serial, so no skeleton step is needed (Q12). Ea
   `new RoslynSentinel.Engines.Basic.SignatureEdit.ChangeSignatureEngine(<the old receiver's manager expression>)`. `RefuseWhenRemovedParameterIsStillUsed` (both overloads) stays. Then add the `ChangeSignatureEngine.cs` line to
   `docs/known-services-namespace-users.txt` in the file's existing format (hand-maintained; the file uses `ToolCallHint`; `SignatureEditEngine.cs` keeps its line).
 - Done when: `Build` 0 errors (whole solution, `scripts/build.ps1 -Flavor Solution` for the layering check); `GetFileOutline` of `SignatureEditEngine.cs` shows about 1170 lines; the dispatcher runs the safety net plus `LayeringRatchetTests`, all green or equal to Step 1.
-- Defaults: a leftover unresolved site is fixed by a fixup, never by hand-editing 60 call sites; if the tool refuses with a different companion list, take the list from its error text (it names them); the real apply is unprobed, so
+- Defaults: a leftover unresolved site is fixed by a fixup, never by hand-editing 60 call sites; if the tool refuses with a different companion list, take the list from its error text (it names them) but never pass `unresolvedSites`; the real apply is unprobed, so
   on any unexpected failure undo (`UndoChange`) and report instead of patching by hand.
 - Effort: M. Lane: implementer-senior (one tool call plus fixups).
 
@@ -384,7 +387,7 @@ Constructor-parameter and params editor classes; behaviour, wire, text or golden
 
 ## Risks and open decisions
 - No open owner questions. Hypotheses: the two best-effort test repros (cref skip, `VerifyBinding` refusal) are unrun; Step 7 drops them if they do not trigger. The real `MoveMember` apply is unprobed (dry runs only).
-- The three odd fixtures (`ChangeSignatureCallBindingTests`, `ChangeSignatureHierarchyTests`, `ChangeSignatureRenameStageTests`) may need `callSiteFixups` in Step 5; if the owner's `MoveMember` update lands first, Steps 4 and 6 shrink or disappear.
+- The three odd fixtures (`ChangeSignatureCallBindingTests`, `ChangeSignatureHierarchyTests`, `ChangeSignatureRenameStageTests`) may need `callSiteFixups` in Step 5; Steps 4 and 6 do not shrink or disappear (see the Decision entry "Tool gap logged", ruling 2026-12-18).
 - `docs/generated/todo_markers.md:203` lists the TODO at `SignatureEditEngine.cs#L1299` (already off by 11); regenerated by the doc-freshness script, not hand-edited.
 - Peer risk: `EngineServiceCollectionExtensionsBasic.cs` may be edited by another session's DI plan; Step 2 re-reads it first.
 - Step 10 and Step 11 design the phase records from the code at run time (the catalog fixes the names and constraints, not every member); the senior implementer reports a record that needs a tuple or `out` instead of making one.
