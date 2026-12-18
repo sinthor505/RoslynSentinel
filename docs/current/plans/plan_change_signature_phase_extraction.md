@@ -1,6 +1,6 @@
 # Plan: move the ChangeSignature cluster to ChangeSignatureEngine and extract the phases of ChangeSignatureAsync
 
-**Status:** IN PROGRESS 2026-12-18. Steps 1-10 done (Step 1 baseline at b904ce47b, Step 2 86d1cb210, Step 3 694aa5903, Step 4 cc8b1fb8f, Step 5 3d79cd3d2, Step 6 48cd00ef5, Step 7 113fa7b19, Step 8 6d91aa6d3, Step 9 59a09e077, Step 10 b760cb387). Move the ChangeSignature cluster into `ChangeSignatureEngine` (one `MoveMember`) and extract the phases of `ChangeSignatureAsync`; 15 steps, Batched.
+**Status:** IN PROGRESS 2026-12-18. Steps 1-12 done (Step 1 baseline at b904ce47b, Step 2 86d1cb210, Step 3 694aa5903, Step 4 cc8b1fb8f, Step 5 3d79cd3d2, Step 6 48cd00ef5, Step 7 113fa7b19, Step 8 6d91aa6d3, Step 9 59a09e077, Step 10 b760cb387, Step 11 1d427cff1, Step 12 8fef03c4a). Move the ChangeSignature cluster into `ChangeSignatureEngine` (one `MoveMember`) and extract the phases of `ChangeSignatureAsync`; 15 steps, Batched.
 
 **Part of:** [finding_class_split_candidates_from_code_metrics.md](../findings/finding_class_split_candidates_from_code_metrics.md), item 6 (SignatureEditEngine). This plan does the "ChangeSignature operation class" half of the split and decomposes the method; the constructor-parameter and params editors stay a later plan.
 
@@ -354,6 +354,7 @@ Steps 9-14 edit one file and are serial, so no skeleton step is needed (Q12). Ea
 - Done when: `Build` 0 errors; safety net green; characterization test 3 (insertion order) green.
 - Defaults: if a `continue` cannot become a return without changing which entries are added (hazards 1, 3, 4, 12), keep that path inline and report it.
 - Effort: M-L. Lane: implementer-senior.
+- Done: 1d427cff1. New private nested `FileSet` and `Findings` (sealed classes), `ReferenceLocation` (readonly record struct; shadows `Microsoft.CodeAnalysis.ReferenceLocation` without ambiguity) and `ReferenceSite` (sealed record); methods `PlanReferencesAsync` (13 lines), `FindReferenceLocationsAsync` (34), `LoadReferenceFileAsync` (31), `PlanReference` (234, split in Step 12). `FileSet` shares the three `HierarchyContext` dictionaries; every outer `continue` became `return`, no path kept inline. Deviations: the redundant `if (declaredSymbol != null)` guard was removed (`TargetResolution.DeclaredSymbol` is non-null, so planning always runs); `FindTargetTypedConstructorCallsAsync` keeps its tuple signature (tuple groups stay inside `FindReferenceLocationsAsync` and convert to `ReferenceLocation` at the dedup, first-seen order preserved). `ChangeSignatureAsync` 506 -> 224 lines. Build 0 errors, 75 warnings (= baseline); Engines.Basic 307, Engines.Advanced 11, Tools.Basic 54, Services.Basic 16, `LayeringRatchetTests` 6 green.
 
 ### Step 12 - Phase G, stage two: split the reference body
 - Files: `ChangeSignatureEngine.cs`.
@@ -365,6 +366,7 @@ Steps 9-14 edit one file and are serial, so no skeleton step is needed (Q12). Ea
 - Done when: `Build` 0 errors; safety net green; each G-family method is at most 120 lines.
 - Defaults: a split that needs a tuple or `out` parameter is not made; keep the larger method and report it.
 - Effort: M. Lane: implementer-senior.
+- Done: 8fef03c4a. `CrefOutcome`, `BoundCall`, `CallResolution`, `CallArgumentMap` (members `ByOriginalIndex, ParamsExtraIndexes, Arguments, ParamsOrdinal, SkipReason`; `ReceiverOffset` lives on `BoundCall`) are private sealed records. Line counts: `PlanReference` 37 (was 239; holds the only `Skipped.Add` calls), `PlanCref` 35, `ResolveBoundCall` 54, `MapCallArguments` 68, `PlanSiteVariants` 69. The "extension receiver moved or removed" skip sits at the end of `ResolveBoundCall`, after the `OldArgumentNames` write (hazard 1); the unbound-default check is in `PlanSiteVariants` after the params-extra check. No tuple or `out` needed. `ChangeSignatureEngine.cs` is 1714 lines (Q11 accepted about 1600, RESCOPE threshold 1700 applies at Step 15 - Steps 13-14 add records but remove inline code; re-measure there). Build 0 errors, 75 warnings (= baseline); Engines.Basic 307, Engines.Advanced 11, Tools.Basic 54, Services.Basic 16, `LayeringRatchetTests` 6 green.
 
 ### Step 13 - Phases H, I, K
 - Files: `ChangeSignatureEngine.cs`.
