@@ -1,6 +1,6 @@
 # Plan: MoveMember resolves instance call sites that have no receiver (introduce receivers, retype, forwarder fallback, per-file summary)
 
-**Status:** IN PROGRESS 2026-12-18. Steps 1a-1c done (e25c059c, ff1cc0ea, 7fb4a4aa). `MoveMember` gains `unresolvedSites` (`refuse` | `forwardUnresolved` | `introduceThenForward`): the move runs with a kept forwarder, then `RetargetAsync` retargets what it can (derived per-holder initializers), and unresolved sites are reported as one group per file.
+**Status:** IN PROGRESS 2026-12-18. Steps 1a-3 done (e25c059c, ff1cc0ea, 7fb4a4aa, 89c7e83a, a993930d). `MoveMember` gains `unresolvedSites` (`refuse` | `forwardUnresolved` | `introduceThenForward`): the move runs with a kept forwarder, then `RetargetAsync` retargets what it can (derived per-holder initializers), and unresolved sites are reported as one group per file.
 
 ## Problem
 `MoveMember` of instance members leaves every call site whose caller class has no in-scope receiver of the new target type as
@@ -326,6 +326,7 @@ Each pair is disjoint in files; the dispatcher builds once per pair.
 - Done when: `Build` 0 errors; no `NotImplementedException` in the file; dispatcher: `RunTest` on `UnresolvedCallSiteGroupsTests` passes.
 - Defaults: path comparison ordinal; a tie goes to the lower-risk option.
 - Effort: S.
+- Done: 89c7e83a
 
 ### Step 3 - Derive the initializer per holder (pairs with Step 2)
 - Files: `RoslynSentinel.Engines.Basic/TestRefactor/FixtureFieldIntroducer.cs`; `RoslynSentinel.Engines.Basic/ForwarderRetargetEngine.cs`; `RoslynSentinel.Tests.Engines.Basic/ForwarderDeriveInitializerTests.cs` (new).
@@ -341,6 +342,7 @@ Each pair is disjoint in files; the dispatcher builds once per pair.
 - Done when: `Build` 0 errors; dispatcher: `RunTest` on `ForwarderDeriveInitializerTests`, `ForwarderIntroduceTests`, `ForwarderRetargetEngineTests`, `ForwarderRetargetSiteTests`, `ForwarderCleanupTests`, `ForwarderDetectionTests` passes (existing behaviour unchanged).
 - Defaults: the compile gate of the apply checks a derived `new New(..)` initializer; a generic-helper shape compiles for any type and is reported (Step 4(5), Q16); the field name stays the engine's current choice; a tie goes to refusing the holder.
 - Effort: M (`implementer-senior`; subtle Roslyn rewrite; evidence: probe 2026-12-18, `Make.Create<New>({oldArgs})` retargeted the three field-holder shapes in place and built green).
+- Done: a993930d. Note: the derived type text is the target type's minimal display string at the source position (so a namespace-qualified target compiles), not the bare `Name`; `TryAddPlanAsync` takes `bool templateIsDerived` after `template`.
 
 ### Step 4 - The `unresolvedSites` parameter and the composition
 - Files: `RoslynSentinel.Tools.Basic/CoreRefactoringTools.cs`; `RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs`; `RoslynSentinel.Common/OtherDataItem.cs` (two constants in the existing `OtherDataItem.Sources`).
