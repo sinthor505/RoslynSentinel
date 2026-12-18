@@ -44,7 +44,7 @@ namespace RoslynSentinel.Engines.Core.Workspace;
 /// <c>RoslynSentinel.Tests.TestSolutionFixture</c>, which stands up a disposable on-disk copy of
 /// the Samples/ContosoOrders scenario and loads it through this class.
 /// </summary>
-public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IManualCircuitBreaker, IAutomaticCircuitBreaker, IUnrecoverableBreaker, IWorkspaceHealthReporter, IWorkspaceMutator, ISymbolResolver, IScopedOperationLedger, IWorkspaceReader, IWorkspaceReloadFailureProvider, IEditAttributionLedgerProvider, IEditEffectIndexProvider, IObservedContentLedger, IEdgeGateLeaseSource, IBackgroundReloadSource
+public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IManualCircuitBreaker, IWorkspaceHealthReporter, IWorkspaceMutator, ISymbolResolver, IScopedOperationLedger, IWorkspaceReader, IWorkspaceReloadFailureProvider, IEditAttributionLedgerProvider, IEditEffectIndexProvider, IObservedContentLedger, IEdgeGateLeaseSource, IBackgroundReloadSource
 {
     private readonly ILogger<IWorkspaceManager> _logger;
     private readonly ActiveToolSurface? _activeToolSurface;
@@ -3387,19 +3387,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     bool ICircuitBreaker.IsTripped() => throw AmbiguousBreakerView();
     string? ICircuitBreaker.StateMessage() => throw AmbiguousBreakerView();
 
-    // ── IUnrecoverableBreaker ─────────────────────────────────────────────────
-
-    /// <summary>
-    /// Records an unrecoverable blob-integrity fault. Not reversible: see
-    /// <see cref="IUnrecoverableBreaker"/> for why no reset exists.
-    /// </summary>
-    void IUnrecoverableBreaker.Trip(string toolName, string changeId, string diagnostic) =>
-        _unrecoverableBreaker.Trip(toolName, changeId, diagnostic);
-
-    bool IUnrecoverableBreaker.IsTripped() => _unrecoverableBreaker.IsTripped();
-
-    string? IUnrecoverableBreaker.StateMessage() => _unrecoverableBreaker.StateMessage();
-
     /// <summary>True when the mutating-tools breaker is currently open.</summary>
     bool IManualCircuitBreaker.IsTripped() => _mutationBreaker.IsTripped();
 
@@ -3414,26 +3401,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
     /// <summary>Returns a full snapshot of circuit breaker state for the get_breaker_status tool.</summary>
     public BreakerStatusReport GetBreakerStatus() => _mutationBreaker.GetBreakerStatus();
-
-    // ── Orientation breaker public API ────────────────────────────────────────
-
-    /// <summary>
-    /// Records a SearchSolutionText outcome; trips after OrientationBreakerTripThreshold
-    /// consecutive zero-match calls. Returns true only on the call that flips the breaker open.
-    /// </summary>
-    public bool RecordSearchOutcome(int matchCount) => _orientationBreaker.RecordSearchOutcome(matchCount);
-
-    /// <summary>True when the orientation breaker is currently restricting tool calls to the orienting allowlist.</summary>
-    bool IAutomaticCircuitBreaker.IsTripped() => _orientationBreaker.IsTripped();
-
-    /// <summary>Directive describing the orientation breaker's tripped state; null when not tripped.</summary>
-    string? IAutomaticCircuitBreaker.StateMessage() => _orientationBreaker.StateMessage();
-
-    /// <summary>The orientation directive naming only tools <paramref name="isCallable"/> accepts.</summary>
-    string? IAutomaticCircuitBreaker.StateMessage(Func<string, bool>? isCallable) => _orientationBreaker.StateMessage(isCallable);
-
-    /// <summary>Clears the orientation breaker and its zero-match streak. Called automatically by the request filter -> no manual reset tool.</summary>
-    void IAutomaticCircuitBreaker.Reset() => _orientationBreaker.Reset();
 
     public FilePathWrapper ResolveFromWire(string? filepath)
     {

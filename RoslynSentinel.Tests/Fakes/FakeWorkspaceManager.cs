@@ -30,7 +30,7 @@ namespace RoslynSentinel.Tests.Fakes;
 // undo throw NotImplementedException - extend as a test actually needs a member. If a test needs a real on-disk
 // solution (actual file I/O, MSBuild load, watcher behavior), use RoslynSentinel.Tests.TestSolutionFixture (backed by
 // PersistentWorkspaceManager) instead of this class.
-public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IManualCircuitBreaker, IAutomaticCircuitBreaker, IUnrecoverableBreaker, IWorkspaceHealthReporter, IWorkspaceMutator, IRateLimiter, ISymbolResolver, IScopedOperationLedger, IWorkspaceReader, IObservedContentLedger, IWorkspaceReloadFailureProvider
+public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IManualCircuitBreaker, IWorkspaceHealthReporter, IWorkspaceMutator, IRateLimiter, ISymbolResolver, IScopedOperationLedger, IWorkspaceReader, IObservedContentLedger, IWorkspaceReloadFailureProvider
 
 {
     private readonly ScopedOperationLedgerEngine _ledger = new();
@@ -470,15 +470,6 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     void IManualCircuitBreaker.Reset() => _mutationBreaker.Reset();
     bool IManualCircuitBreaker.IsTripped() => _mutationBreaker.IsTripped();
     string? IManualCircuitBreaker.StateMessage() => _mutationBreaker.StateMessage();
-    bool IAutomaticCircuitBreaker.RecordSearchOutcome(int matchCount) => _orientationBreaker.RecordSearchOutcome(matchCount);
-    bool IAutomaticCircuitBreaker.IsTripped() => _orientationBreaker.IsTripped();
-    string? IAutomaticCircuitBreaker.StateMessage() => _orientationBreaker.StateMessage();
-    string? IAutomaticCircuitBreaker.StateMessage(Func<string, bool>? isCallable) => _orientationBreaker.StateMessage(isCallable);
-    void IAutomaticCircuitBreaker.Reset() => _orientationBreaker.Reset();
-
-    void IUnrecoverableBreaker.Trip(string toolName, string changeId, string diagnostic) => _unrecoverableBreaker.Trip(toolName, changeId, diagnostic);
-    bool IUnrecoverableBreaker.IsTripped() => _unrecoverableBreaker.IsTripped();
-    string? IUnrecoverableBreaker.StateMessage() => _unrecoverableBreaker.StateMessage();
     public Task<ISymbol?> ResolveByDocCommentIdAsync(string symbolId, string projectName, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     public Task<SymbolResolution> ResolveFromWireAsync(string projectName, string docCommentId, CancellationToken cancellationToken, Func<string, string?>? retryCall = null) =>
         // Same shared not-found path as PersistentWorkspaceManager (SymbolWireResolver), so a fake-backed tool test sees the production text.

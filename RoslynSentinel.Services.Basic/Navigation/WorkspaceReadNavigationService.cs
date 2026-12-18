@@ -1411,7 +1411,7 @@ public class WorkspaceReadNavigationService
             {
                 warnings.Add(recoveryHint);
             }
-            var justTripped = recordSideEffects && _workspaceManager.RecordSearchOutcome(0);
+            var justTripped = recordSideEffects && _workspaceManager.Breakers.Orientation.RecordSearchOutcome(0);
             var zeroHitItems = new List<OtherDataItem>();
             if (justTripped)
             {
@@ -1431,7 +1431,7 @@ public class WorkspaceReadNavigationService
 
         if (recordSideEffects)
         {
-            _workspaceManager.RecordSearchOutcome(totalMatchCount);
+            _workspaceManager.Breakers.Orientation.RecordSearchOutcome(totalMatchCount);
         }
 
         string? warning = warnings.Count > 0 ? string.Join(" ", warnings) : null;

@@ -189,7 +189,7 @@ public class HaltStampFilterTests
         var manager = ManagerOf(_host);
         // The first echo-stamped response in a process carries an extra key, so consume it here (plan decision D15).
         await CallHealthAsync(_client);
-        ((IUnrecoverableBreaker)manager).Trip("T", "id", "diag");
+        manager.Breakers.Unrecoverable.Trip("T", "id", "diag");
 
         var (result, text) = await CallHealthAsync(_client);
         Assert.That(result.IsError, Is.Not.True, $"GetWorkspaceHealth is allowed during an unrecoverable halt. Got: {text}");
@@ -198,7 +198,7 @@ public class HaltStampFilterTests
         AssertStampedAs(body, "unrecoverable");
         Assert.That(
             body["sessionHaltReason"]!.GetValue<string>(),
-            Is.EqualTo(((IUnrecoverableBreaker)manager).StateMessage()));
+            Is.EqualTo(manager.Breakers.Unrecoverable.StateMessage()));
 
         // The four properties sit directly after the echo's toolCall, ahead of the original body.
         Assert.That(
@@ -210,8 +210,8 @@ public class HaltStampFilterTests
     public async Task UnrecoverableTripped_RefusedCall_IsStamped_WithOriginalRefusalAsErrorMessage()
     {
         var manager = ManagerOf(_host);
-        ((IUnrecoverableBreaker)manager).Trip("T", "id", "diag");
-        var refusal = ((IUnrecoverableBreaker)manager).StateMessage();
+        manager.Breakers.Unrecoverable.Trip("T", "id", "diag");
+        var refusal = manager.Breakers.Unrecoverable.StateMessage();
 
         // FindReferencesTool is not on the unrecoverable allow-list.
         var (result, text) = await CallAsync(_client, "FindReferences", new()
@@ -233,7 +233,7 @@ public class HaltStampFilterTests
     public async Task UnrecoverableTripped_ExternalFileDriftCall_IsStamped_BecauseSkipAppliesOnlyToDriftKind()
     {
         var manager = ManagerOf(_host);
-        ((IUnrecoverableBreaker)manager).Trip("T", "id", "diag");
+        manager.Breakers.Unrecoverable.Trip("T", "id", "diag");
 
         var (result, text) = await CallAsync(_client, "ExternalFileDrift", new() { ["reason"] = "test message", ["operation"] = "Status" });
         Assert.That(result.IsError, Is.Not.True, $"ExternalFileDrift is allowed during an unrecoverable halt. Got: {text}");
@@ -281,11 +281,11 @@ public class HaltStampFilterTests
         var tripped = false;
         for (var i = 0; i < 50 && !tripped; i++)
         {
-            tripped = ((IAutomaticCircuitBreaker)manager).RecordSearchOutcome(0);
+            tripped = manager.Breakers.Orientation.RecordSearchOutcome(0);
         }
 
         Assert.That(tripped, Is.True, "Zero-match searches should have tripped the orientation breaker.");
-        var stateMessage = ((IAutomaticCircuitBreaker)manager).StateMessage();
+        var stateMessage = manager.Breakers.Orientation.StateMessage();
         Assert.That(stateMessage, Is.Not.Null.And.Not.Empty);
 
         // GetWorkspaceHealthTool is not on the orienting allow-list, so the orientation filter refuses it

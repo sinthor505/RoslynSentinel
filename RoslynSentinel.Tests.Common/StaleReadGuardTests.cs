@@ -219,7 +219,7 @@ public class StaleReadGuardTests
             AsAgent("agentA");
             manager.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, Variant(3));
-            ((IUnrecoverableBreaker)manager).Trip("WriteFile", "change-1", "diagnostic");
+            manager.Breakers.Unrecoverable.Trip("WriteFile", "change-1", "diagnostic");
 
             await Assert.ThrowsAsync<SessionHaltedException>(async () => await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false,

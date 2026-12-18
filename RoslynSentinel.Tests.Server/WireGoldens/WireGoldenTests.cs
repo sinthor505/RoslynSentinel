@@ -283,7 +283,7 @@ public sealed class WireGoldenTests
             goldens.AddRange(CollectGoldens(a));
         }
 
-        await using (var h = await WireGoldenRig.StartAsync("Halt", SmallFiles, fake => ((IUnrecoverableBreaker)fake).Trip("ReplaceSnippet", "chg-1", "probe diagnostic"), wireShape: wireShape))
+        await using (var h = await WireGoldenRig.StartAsync("Halt", SmallFiles, fake => fake.Breakers.Unrecoverable.Trip("ReplaceSnippet", "chg-1", "probe diagnostic"), wireShape: wireShape))
         {
             await h.CallAsync("ReadFileAllowed", "ReadFile", new() { ["filePath"] = h.DocumentPath("Calculator.cs"), ["startLine"] = 1, ["endLine"] = 3 });
             await h.CallAsync("SearchRefused", "Search", new() { ["mode"] = "text", ["query"] = "Multiply" });
@@ -352,7 +352,7 @@ public sealed class WireGoldenTests
             goldens.AddRange(CollectGoldens(e));
         }
 
-        await using (var eh = await WireGoldenRig.StartAsync("Echo", SmallFiles, fake => ((IUnrecoverableBreaker)fake).Trip("ReplaceSnippet", "chg-1", "probe diagnostic"), echoOn: true, wireShape: wireShape))
+        await using (var eh = await WireGoldenRig.StartAsync("Echo", SmallFiles, fake => fake.Breakers.Unrecoverable.Trip("ReplaceSnippet", "chg-1", "probe diagnostic"), echoOn: true, wireShape: wireShape))
         {
             await eh.CallAsync("Halt.SearchRefused", "Search", new() { ["mode"] = "text", ["query"] = "Multiply" });
             goldens.AddRange(CollectGoldens(eh));
@@ -393,7 +393,7 @@ public sealed class WireGoldenTests
         await using (var both = await WireGoldenRig.StartAsync("Both", SmallFiles, fake =>
                          {
                              fake.ReloadFailure = StaleReloadFailure();
-                             ((IUnrecoverableBreaker)fake).Trip("ReplaceSnippet", "chg-1", "probe diagnostic");
+                             fake.Breakers.Unrecoverable.Trip("ReplaceSnippet", "chg-1", "probe diagnostic");
                          }, wireShape: wireShape))
         {
             await ReadCalculatorHeadAsync(both, "ReadFile");

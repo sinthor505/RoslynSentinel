@@ -10,7 +10,7 @@ namespace RoslynSentinel.Tests;
 [Category("PersistentWorkspaceManagerApiSnapshot")]
 public class PersistentWorkspaceManagerApiSnapshotTests
 {
-    private const int ExpectedInterfaceCount = 19;
+    private const int ExpectedInterfaceCount = 17;
 
     private const BindingFlags DeclaredPublic =
         BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
@@ -57,7 +57,6 @@ public class PersistentWorkspaceManagerApiSnapshotTests
         new("Method", "RecordBatchOutcome", "System.Void", "System.Int32, System.Int32, System.Int32, System.Int32"),
         new("Method", "RecordFix", "System.Void", "System.Collections.Generic.IReadOnlyList<System.String>, System.String"),
         new("Method", "RecordObserved", "System.Void", "RoslynSentinel.Common.Paths.FilePathWrapper, System.String"),
-        new("Method", "RecordSearchOutcome", "System.Boolean", "System.Int32"),
         new("Method", "RecordUndo", "System.Void", "System.String"),
         new("Method", "RegisterOwnWrites", "System.Void", "System.Collections.Generic.IReadOnlyCollection<System.String>"),
         new("Method", "RemoveDocumentByPathAsync", "System.Threading.Tasks.Task", "RoslynSentinel.Common.Paths.FilePathWrapper, System.Threading.CancellationToken"),
@@ -97,11 +96,6 @@ new("Property", "EditEffects", "RoslynSentinel.Common.OperationLedger.EditEffect
 
     private static readonly MapEntry[] ExpectedInterfaceMaps =
     [
-        new("RoslynSentinel.Common.CallGuards.IAutomaticCircuitBreaker", "IsTripped", "", "RoslynSentinel.Common.CallGuards.IAutomaticCircuitBreaker.IsTripped"),
-        new("RoslynSentinel.Common.CallGuards.IAutomaticCircuitBreaker", "RecordSearchOutcome", "System.Int32", "RecordSearchOutcome"),
-        new("RoslynSentinel.Common.CallGuards.IAutomaticCircuitBreaker", "Reset", "", "RoslynSentinel.Common.CallGuards.IAutomaticCircuitBreaker.Reset"),
-        new("RoslynSentinel.Common.CallGuards.IAutomaticCircuitBreaker", "StateMessage", "", "RoslynSentinel.Common.CallGuards.IAutomaticCircuitBreaker.StateMessage"),
-        new("RoslynSentinel.Common.CallGuards.IAutomaticCircuitBreaker", "StateMessage", "System.Func<System.String, System.Boolean>", "RoslynSentinel.Common.CallGuards.IAutomaticCircuitBreaker.StateMessage"),
         new("RoslynSentinel.Common.WorkspaceManagement.IBackgroundReloadSource", "get_BackgroundReloadInProgress", "", "get_BackgroundReloadInProgress"),
         new("RoslynSentinel.Common.CallGuards.ICircuitBreaker", "IsTripped", "", "RoslynSentinel.Common.CallGuards.ICircuitBreaker.IsTripped"),
         new("RoslynSentinel.Common.CallGuards.ICircuitBreaker", "StateMessage", "", "RoslynSentinel.Common.CallGuards.ICircuitBreaker.StateMessage"),
@@ -141,9 +135,6 @@ new("RoslynSentinel.Common.OperationLedger.IScopedOperationLedger", "get_Opening
         new("RoslynSentinel.Common.WorkspaceManagement.ISolutionProvider", "set_BaseRepoDirectory", "System.String", "set_BaseRepoDirectory"),
         new("RoslynSentinel.Common.WorkspaceManagement.ISolutionProvider", "set_SolutionPath", "System.String", "set_SolutionPath"),
         new("RoslynSentinel.Common.Lookup.ISymbolResolver", "ResolveFromWireAsync", "System.String, System.String, System.Threading.CancellationToken, System.Func<System.String, System.String>", "ResolveFromWireAsync"),
-        new("RoslynSentinel.Common.CallGuards.IUnrecoverableBreaker", "IsTripped", "", "RoslynSentinel.Common.CallGuards.IUnrecoverableBreaker.IsTripped"),
-        new("RoslynSentinel.Common.CallGuards.IUnrecoverableBreaker", "StateMessage", "", "RoslynSentinel.Common.CallGuards.IUnrecoverableBreaker.StateMessage"),
-        new("RoslynSentinel.Common.CallGuards.IUnrecoverableBreaker", "Trip", "System.String, System.String, System.String", "RoslynSentinel.Common.CallGuards.IUnrecoverableBreaker.Trip"),
         new("RoslynSentinel.Common.WorkspaceManagement.IWorkspaceHealthReporter", "ClearExternalFileChanges", "", "ClearExternalFileChanges"),
         new("RoslynSentinel.Common.WorkspaceManagement.IWorkspaceHealthReporter", "ClearExternalFileChanges", "System.Collections.Generic.IReadOnlyCollection<System.String>", "ClearExternalFileChanges"),
         new("RoslynSentinel.Common.WorkspaceManagement.IWorkspaceHealthReporter", "ClearSessionHalt", "", "ClearSessionHalt"),

@@ -323,7 +323,7 @@ public class CommentingService
 
         _workspaceManager.RecordBatchOutcome(succeeded, failed, rolledBack: 0, skipped: skipped.Count - failed);
 
-        var blobName = await OperationBlobWriter.WriteBatchBlobOrTripAsync(_workspaceManager, "bulk_comment", changeId, items, _workspaceManager.GetSolutionRoot(), _logger, cancellationToken);
+        var blobName = await OperationBlobWriter.WriteBatchBlobOrTripAsync(_workspaceManager.Breakers.Unrecoverable, "bulk_comment", changeId, items, _workspaceManager.GetSolutionRoot(), _logger, cancellationToken);
 
         var status = _workspaceManager.GetBreakerStatus();
 

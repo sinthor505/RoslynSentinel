@@ -43,9 +43,8 @@ public static class OperationBlobHelper
         {
             // Files landed with no undo record. OperationBlobWriter has already logged the
             // exception at ErrorData; the trip is what makes it consequential rather than advisory.
-            // The direct call compiles only while IWorkspaceManager carries IUnrecoverableBreaker,
-            // so a later role move fails at compile time instead of at runtime.
-            workspaceManager.Trip(
+            // The call goes through IWorkspaceManager.Breakers.Unrecoverable, the one unrecoverable breaker object.
+            workspaceManager.Breakers.Unrecoverable.Trip(
                 toolName, changeId, blob.Diagnostic ?? "the operation blob could not be written");
         }
         else if (blob.Written && logger.IsEnabled(LogLevel.Information))

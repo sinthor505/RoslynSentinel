@@ -44,7 +44,7 @@ public class UnrecoverableBreakerTests
         _workspaceManager?.Dispose();
     }
 
-    private IUnrecoverableBreaker Breaker => _workspaceManager;
+    private IUnrecoverableBreaker Breaker => _workspaceManager.Breakers.Unrecoverable;
 
     // Proves an allowed write reached disk and was recorded as a real success (not a no-op or failure).
     private async Task AssertAppendLandedAsync(PersistentWorkspaceManager manager, ApplyChangesResult result, string targetFile)
@@ -115,7 +115,7 @@ public class UnrecoverableBreakerTests
             .First(f => !f.Contains("obj", StringComparison.OrdinalIgnoreCase));
         var original = await File.ReadAllTextAsync(targetFile);
 
-        ((IUnrecoverableBreaker)manager).Trip("Member_add", "aaa11111", "blob write failed");
+        manager.Breakers.Unrecoverable.Trip("Member_add", "aaa11111", "blob write failed");
 
         var changes = new Dictionary<FilePathWrapper, string>
         {
@@ -160,7 +160,7 @@ public class UnrecoverableBreakerTests
     {
         // Real manager: the subject is PersistentWorkspaceManager's own wiring keeping the breakers separate.
         using var manager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        IUnrecoverableBreaker breaker = manager;
+        IUnrecoverableBreaker breaker = manager.Breakers.Unrecoverable;
 
         // The regression that matters most. ResetMutationBreaker is an exposed MCP tool; if it
         // reached this breaker the agent would have a reset button for a server defect.
@@ -178,14 +178,14 @@ public class UnrecoverableBreakerTests
     {
         // Real manager: the subject is PersistentWorkspaceManager's own wiring keeping the breakers separate.
         using var manager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        IUnrecoverableBreaker breaker = manager;
+        IUnrecoverableBreaker breaker = manager.Breakers.Unrecoverable;
 
         // The orientation breaker auto-resets on any successful allowlisted call, so it resets far
         // more often than the manual one -> an accidental shared slot here would be cleared almost
         // immediately and the halt would look like it simply didn't work.
         breaker.Trip("ExtractMembers_interface", "ccc33333", "blob write failed");
 
-        ((IAutomaticCircuitBreaker)manager).Reset();
+        manager.Breakers.Orientation.Reset();
 
         Assert.That(breaker.IsTripped(), Is.True);
     }
@@ -195,7 +195,7 @@ public class UnrecoverableBreakerTests
     {
         // Real manager: the subject is PersistentWorkspaceManager's own wiring keeping the breakers separate.
         using var manager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        IUnrecoverableBreaker breaker = manager;
+        IUnrecoverableBreaker breaker = manager.Breakers.Unrecoverable;
 
         // GetMutationBreakerStatus describes batch-failure rate. Reporting a server-integrity
         // fault through it would make the tool report a state its own description doesn't cover.

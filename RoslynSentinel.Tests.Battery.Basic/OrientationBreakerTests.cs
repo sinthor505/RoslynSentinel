@@ -41,7 +41,7 @@ public class OrientationBreakerTests
     public void RecordSearchOutcome_BelowThreshold_DoesNotTrip()
     {
         using var workspaceManager = FakeWorkspaceManager.ReadWrite();
-        var automaticBreaker = (IAutomaticCircuitBreaker)workspaceManager;
+        var automaticBreaker = workspaceManager.Breakers.Orientation;
 
         automaticBreaker.RecordSearchOutcome(0);
         automaticBreaker.RecordSearchOutcome(0);
@@ -54,7 +54,7 @@ public class OrientationBreakerTests
     public void RecordSearchOutcome_ThreeConsecutiveZeroMatches_Trips()
     {
         using var workspaceManager = FakeWorkspaceManager.ReadWrite();
-        var automaticBreaker = (IAutomaticCircuitBreaker)workspaceManager;
+        var automaticBreaker = workspaceManager.Breakers.Orientation;
 
         automaticBreaker.RecordSearchOutcome(0);
         automaticBreaker.RecordSearchOutcome(0);
@@ -68,7 +68,7 @@ public class OrientationBreakerTests
     public void RecordSearchOutcome_NonZeroMatchMidStreak_ResetsStreakAndDoesNotTrip()
     {
         using var workspaceManager = FakeWorkspaceManager.ReadWrite();
-        var automaticBreaker = (IAutomaticCircuitBreaker)workspaceManager;
+        var automaticBreaker = workspaceManager.Breakers.Orientation;
 
         automaticBreaker.RecordSearchOutcome(0);
         automaticBreaker.RecordSearchOutcome(0);
@@ -83,7 +83,7 @@ public class OrientationBreakerTests
     public void Reset_ClearsTrippedStateAndStreak()
     {
         using var workspaceManager = FakeWorkspaceManager.ReadWrite();
-        var automaticBreaker = (IAutomaticCircuitBreaker)workspaceManager;
+        var automaticBreaker = workspaceManager.Breakers.Orientation;
 
         automaticBreaker.RecordSearchOutcome(0);
         automaticBreaker.RecordSearchOutcome(0);
@@ -130,7 +130,7 @@ public class OrientationBreakerTests
     {
         using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         IManualCircuitBreaker manualBreaker = workspaceManager;
-        var automaticBreaker = (IAutomaticCircuitBreaker)workspaceManager;
+        var automaticBreaker = workspaceManager.Breakers.Orientation;
 
         // Trip only the automatic (orientation) breaker.
         automaticBreaker.RecordSearchOutcome(0);

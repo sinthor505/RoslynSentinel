@@ -117,8 +117,8 @@ public class ServerStatusTools
 
         // Implicit upcasts: these compile only while IWorkspaceManager carries the breaker roles, so moving a role off it fails at compile time instead of throwing at runtime.
         IManualCircuitBreaker manual = _workspaceManager;
-        IAutomaticCircuitBreaker automatic = _workspaceManager;
-        IUnrecoverableBreaker unrecoverable = _workspaceManager;
+        IAutomaticCircuitBreaker automatic = _workspaceManager.Breakers.Orientation;
+        IUnrecoverableBreaker unrecoverable = _workspaceManager.Breakers.Unrecoverable;
 
         var declaredToolAssemblies = AppDomain.CurrentDomain.GetAssemblies()
             .Where(a => a.GetName().Name?.StartsWith("RoslynSentinel", StringComparison.Ordinal) == true)
