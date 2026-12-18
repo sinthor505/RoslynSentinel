@@ -65,7 +65,7 @@ public class BatteryTwentyFourTests
         const string misindentedSource = "namespace TestProj;\r\n\r\npublic class Order\r\n{\r\n  public int OrderId { get; set; }\r\n}\r\n";
         SetSource(misindentedSource, "Order.cs");
 
-        var result = await _refactoringExtractionDocsTools.UsingDirectiveTool(reason: "test message", "Order.cs", AddRemoveViewAction.add, "System.Linq");
+        var result = await TestCall.Run(() => _refactoringExtractionDocsTools.UsingDirectiveTool(reason: "test message", "Order.cs", AddRemoveViewAction.add, "System.Linq"));
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
         var diffLines = ((AppliedChangeSummary)result.SuccessData!).Diff!.Split('\n').Select(line => line.TrimEnd('\r')).ToList();

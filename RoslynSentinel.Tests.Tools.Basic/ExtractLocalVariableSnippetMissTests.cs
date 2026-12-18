@@ -23,7 +23,7 @@ public sealed class ExtractLocalVariableSnippetMissTests
         using var workspace = InMemoryWorkspace.Create(("C.cs", Source));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
 
-        var result = await tools.ExtractLocalVariableTool(reason: "snippet miss option test", workspace.PathOf("C.cs"), "Compute(99) + 1", "z");
+        var result = await TestCall.Run(() => tools.ExtractLocalVariableTool(reason: "snippet miss option test", workspace.PathOf("C.cs"), "Compute(99) + 1", "z"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -42,8 +42,8 @@ public sealed class ExtractLocalVariableSnippetMissTests
         using var workspace = InMemoryWorkspace.Create(("C.cs", Source));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
 
-        var result = await tools.ExtractLocalVariableTool(
-            reason: "adjacent line mismatch test", workspace.PathOf("C.cs"), "Compute(7)", "z", lineBefore: "this line is not in the file");
+        var result = await TestCall.Run(() => tools.ExtractLocalVariableTool(
+            reason: "adjacent line mismatch test", workspace.PathOf("C.cs"), "Compute(7)", "z", lineBefore: "this line is not in the file"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));

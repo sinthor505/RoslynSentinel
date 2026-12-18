@@ -312,7 +312,7 @@ public class DocumentationToolsTests
     {
         WriteDoc(Path.Combine("current", "plans", "wrapper-plan.md"), "wrapper content");
 
-        var result = _tools.ProjectDocTool("test", DocAction.read, DocType.plan, name: "wrapper-plan.md");
+        var result = TestCall.Run(() => _tools.ProjectDocTool("test", DocAction.read, DocType.plan, name: "wrapper-plan.md"));
 
         Assert.That(result.IsError, Is.False, result.Message);
         Assert.That(result.ErrorData, Is.Null);
@@ -327,7 +327,7 @@ public class DocumentationToolsTests
     {
         Directory.CreateDirectory(Path.Combine(_solutionRoot, "docs", "current", "plans"));
 
-        var result = _tools.ProjectDocTool("test", DocAction.read, DocType.plan, name: "does-not-exist.md");
+        var result = TestCall.Run(() => _tools.ProjectDocTool("test", DocAction.read, DocType.plan, name: "does-not-exist.md"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null);
@@ -342,7 +342,7 @@ public class DocumentationToolsTests
     {
         Directory.CreateDirectory(Path.Combine(_solutionRoot, "docs"));
 
-        var result = _tools.ProjectDocTool("test", DocAction.read, DocType.state);
+        var result = TestCall.Run(() => _tools.ProjectDocTool("test", DocAction.read, DocType.state));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -354,12 +354,12 @@ public class DocumentationToolsTests
     [Test]
     public void Wrapper_WriteThenList_ListSuccessDataContainsFile()
     {
-        var write = _tools.ProjectDocTool("test", DocAction.write, DocType.documentation,
-            name: "wrapper-list.md", content: "x\n");
+        var write = TestCall.Run(() => _tools.ProjectDocTool("test", DocAction.write, DocType.documentation,
+            name: "wrapper-list.md", content: "x\n"));
         Assert.That(write.IsError, Is.False, write.Message);
         Assert.That(write.SuccessData, Is.TypeOf<DocWriteResult>());
 
-        var list = _tools.ProjectDocTool("test", DocAction.list, DocType.documentation);
+        var list = TestCall.Run(() => _tools.ProjectDocTool("test", DocAction.list, DocType.documentation));
 
         Assert.That(list.IsError, Is.False, list.Message);
         var listed = list.SuccessData as DocListResult;
@@ -447,7 +447,7 @@ public class DocumentationToolsTests
             new SentinelHostOptions { OperatingMode = OperatingMode.Production },
             NullLogger<DocumentationTools>.Instance);
 
-        var result = tools.ProjectDocTool("test", DocAction.read, DocType.plan, name: "any.md");
+        var result = TestCall.Run(() => tools.ProjectDocTool("test", DocAction.read, DocType.plan, name: "any.md"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
@@ -475,7 +475,7 @@ public class DocumentationToolsTests
 
         Assert.That(rateLimitError, Is.Not.Null, "expected CheckRateLimit to start rejecting within 40 calls at a limit of 30.");
 
-        var result = tools.ProjectDocTool("test", DocAction.read, DocType.plan, name: "any.md");
+        var result = TestCall.Run(() => tools.ProjectDocTool("test", DocAction.read, DocType.plan, name: "any.md"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
@@ -487,7 +487,7 @@ public class DocumentationToolsTests
     {
         Directory.CreateDirectory(Path.Combine(_solutionRoot, "docs", "plans", "blocked.md"));
 
-        var result = _tools.ProjectDocTool(reason: "test message", DocAction.write, DocType.plan, name: "blocked.md", content: "x");
+        var result = TestCall.Run(() => _tools.ProjectDocTool(reason: "test message", DocAction.write, DocType.plan, name: "blocked.md", content: "x"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));

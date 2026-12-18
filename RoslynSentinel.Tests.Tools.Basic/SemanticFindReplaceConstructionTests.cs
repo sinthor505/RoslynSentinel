@@ -197,13 +197,13 @@ public class SemanticFindReplaceConstructionTests
 
     private Task<SentinelCallToolResult<object>> RunAsync(
         SemanticReplaceMode mode, string symbol, string factory, string? projectFilter = null) =>
-        _tool.SemanticFindReplaceTool(
+        TestCall.Run(() => _tool.SemanticFindReplaceTool(
             new ToolCallReason("testing replaceConstruction"),
             SemanticReplaceOperation.replaceConstruction,
             symbol,
             mode,
             factory: factory,
-            projectFilter: projectFilter);
+            projectFilter: projectFilter));
 
     private static JsonElement Data(SentinelCallToolResult<object> result)
     {
@@ -592,19 +592,19 @@ public class SemanticFindReplaceConstructionTests
     {
         CreateTool(FakeWorkspaceManager.ReadWrite());
 
-        var noFactory = await _tool.SemanticFindReplaceTool(
+        var noFactory = await TestCall.Run(() => _tool.SemanticFindReplaceTool(
             new ToolCallReason("testing missing factory"),
             SemanticReplaceOperation.replaceConstruction,
             WidgetType,
-            SemanticReplaceMode.preview);
+            SemanticReplaceMode.preview));
         Assert.That(noFactory.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(noFactory.ErrorData.Message, Does.Contain("factory"));
 
-        var noNewName = await _tool.SemanticFindReplaceTool(
+        var noNewName = await TestCall.Run(() => _tool.SemanticFindReplaceTool(
             new ToolCallReason("testing missing newName"),
             SemanticReplaceOperation.invertBoolean,
             "P:C.IsSuccess",
-            SemanticReplaceMode.preview);
+            SemanticReplaceMode.preview));
         Assert.That(noNewName.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(noNewName.ErrorData.Message, Does.Contain("newName"));
     }
@@ -689,13 +689,13 @@ public class SemanticFindReplaceConstructionTests
 
     private Task<SentinelCallToolResult<object>> RunInvocationAsync(
         SemanticReplaceMode mode, string symbol, string? factory, string? projectFilter = null) =>
-        _tool.SemanticFindReplaceTool(
+        TestCall.Run(() => _tool.SemanticFindReplaceTool(
             new ToolCallReason("testing replaceInvocation"),
             SemanticReplaceOperation.replaceInvocation,
             symbol,
             mode,
             factory: factory,
-            projectFilter: projectFilter);
+            projectFilter: projectFilter));
 
     private static void AssertSkipped(JsonElement data, string before)
     {

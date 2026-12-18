@@ -39,7 +39,7 @@ public class QualifyCrefsTools
         "skippedAlreadyQualified, skippedTypeOrPredefined, skippedUnresolved, droppedByRebind). " +
         "Idempotent: re-running after an apply produces no further edits. " +
         "Returns one changeId per project batch (revertible with UndoChange) and a status of dry_run_ok, applied, partially_applied or no_changes.")]
-    public Task<SentinelCallToolResult<object>> QualifyCrefsTool(
+    public Task<object> QualifyCrefsTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [ExternalInputRequired(DataTag.Scope)] ToolScope scope,
         [Description("Required for scope=file (a file path) and scope=project (a project name). Omit for scope=solution.")][ExternalInputRequired(DataTag.SourceFilepath), ExternalInputRequired(DataTag.ProjectName)] string? scopeName = null,
@@ -47,5 +47,5 @@ public class QualifyCrefsTools
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = true,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default) =>
-        ToolCall.RunAsync("QualifyCrefs", _logger, () => _service.QualifyAsync(scope, scopeName, containerName, dryRun, returnDiff, cancellationToken));
+        _service.QualifyAsync(scope, scopeName, containerName, dryRun, returnDiff, cancellationToken);
 }

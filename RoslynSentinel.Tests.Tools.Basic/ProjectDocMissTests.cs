@@ -65,7 +65,7 @@ public sealed class ProjectDocMissTests
     }
 
     private SentinelCallToolResult<object> Read(DocType docType, string? name) =>
-        _tools.ProjectDocTool(reason: "test message", DocAction.read, docType, name: name);
+        Support.Basic.TestCall.Run(() => _tools.ProjectDocTool(reason: "test message", DocAction.read, docType, name: name));
 
     private static string ListOption() =>
         $"{ToolCallHint.Call("ProjectDoc", ("action", "list"))} lists every file under docs/.";

@@ -37,7 +37,7 @@ public sealed class DryRunWordingTests
         using var workspace = InMemoryWorkspace.Create(("Foo.cs", Source));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
 
-        var result = await tools.SummaryCommentTool(reason: "test message", workspace.PathOf("Foo.cs"), AddRemoveViewAction.add, "Foo", "Foo summary text.", preferredTarget: preferredTarget, dryRun: true);
+        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "test message", workspace.PathOf("Foo.cs"), AddRemoveViewAction.add, "Foo", "Foo summary text.", preferredTarget: preferredTarget, dryRun: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = (AppliedChangeSummary)result.SuccessData!;

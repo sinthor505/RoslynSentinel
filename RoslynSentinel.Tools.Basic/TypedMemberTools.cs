@@ -30,7 +30,7 @@ public class TypedMemberTools
     [McpServerTool(Name = "TypedMember")]
     [Produces(DataTag.ChangeId)]
     [Description("Generates a typed property or field in an existing type. Raw member source, remove, replace and view are the Member tool.")]
-    public Task<SentinelCallToolResult<object>> TypedMemberTool(
+    public Task<object> TypedMemberTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Description("The type that receives the member. Required.")]
@@ -55,7 +55,7 @@ public class TypedMemberTools
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default) =>
-        ToolCall.RunAsync("TypedMember", _logger, () => _service.TypedMember(reason, filePath, containerName, typedKind, typedName, typedType,
+        _service.TypedMember(reason, filePath, containerName, typedKind, typedName, typedType,
             accessibility, hasSetter, isInit, isReadonly, isStatic, isConst, initializer, contextSnippet, lineBefore, lineAfter,
-            dryRun, returnDiff, cancellationToken));
+            dryRun, returnDiff, cancellationToken);
 }

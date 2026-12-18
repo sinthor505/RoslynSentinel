@@ -56,7 +56,7 @@ public sealed class DocumentationPinTests
     [Test]
     public void Pin_ValidateUnknownId_Sentence()
     {
-        var result = _tools.ProjectDocTool(reason: "pin validate of an unknown doc id", DocAction.validate, DocType.documentation, name: "no-such-doc");
+        var result = TestCall.Run(() => _tools.ProjectDocTool(reason: "pin validate of an unknown doc id", DocAction.validate, DocType.documentation, name: "no-such-doc"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var success = (DocTrailerIdResult)result.SuccessData!;
@@ -69,7 +69,7 @@ public sealed class DocumentationPinTests
     [Test]
     public void Pin_CloseUnknownId_Sentence()
     {
-        var result = _tools.ProjectDocTool(reason: "pin close of an unknown doc id", DocAction.close, DocType.documentation, name: "no-such-doc", content: "IMPLEMENTED (abcd1234)");
+        var result = TestCall.Run(() => _tools.ProjectDocTool(reason: "pin close of an unknown doc id", DocAction.close, DocType.documentation, name: "no-such-doc", content: "IMPLEMENTED (abcd1234)"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Is.EqualTo(
@@ -80,7 +80,7 @@ public sealed class DocumentationPinTests
     [Test]
     public void Pin_InvalidDocId_Sentence()
     {
-        var result = _tools.ProjectDocTool(reason: "pin validate of an invalid doc id", DocAction.validate, DocType.documentation, name: "bad id");
+        var result = TestCall.Run(() => _tools.ProjectDocTool(reason: "pin validate of an invalid doc id", DocAction.validate, DocType.documentation, name: "bad id"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Is.EqualTo(
@@ -91,7 +91,7 @@ public sealed class DocumentationPinTests
     [Test]
     public void Pin_ReadMiss_Sentence()
     {
-        var result = _tools.ProjectDocTool(reason: "pin read of a missing name", DocAction.read, DocType.plan, name: "zzz-unrelated.md");
+        var result = TestCall.Run(() => _tools.ProjectDocTool(reason: "pin read of a missing name", DocAction.read, DocType.plan, name: "zzz-unrelated.md"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Is.EqualTo(

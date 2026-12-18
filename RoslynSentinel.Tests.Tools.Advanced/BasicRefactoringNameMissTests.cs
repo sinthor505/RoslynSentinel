@@ -8,6 +8,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tests.Fakes;
 using static RoslynSentinel.Tests.Support.NotFoundTextAssert;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
@@ -79,7 +80,7 @@ public class OrderPricingCalculator
     {
         LoadCalculator(out var workspace);
         var tools = BatteryToolFactory.CreateRefactoringExtractionDocsTools(workspace);
-        var result = await tools.SummaryCommentTool(reason: "name miss candidate test", "Calc.cs", AddRemoveViewAction.view, "CalcDsc");
+        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "name miss candidate test", "Calc.cs", AddRemoveViewAction.view, "CalcDsc"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Does.Contain("Did you mean 'CalcDisc'"));
     }
@@ -89,7 +90,7 @@ public class OrderPricingCalculator
     {
         LoadCalculator(out var workspace);
         var tools = BatteryToolFactory.CreateRefactoringExtractionDocsTools(workspace);
-        var result = await tools.SummaryCommentTool(reason: "name miss no-candidate test", "Calc.cs", AddRemoveViewAction.view, "ApplyLoyaltyBonus");
+        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "name miss no-candidate test", "Calc.cs", AddRemoveViewAction.view, "ApplyLoyaltyBonus"));
         Assert.That(result.IsError, Is.True);
         AssertNoCandidateText(result.ErrorData!.Message);
     }
@@ -100,7 +101,7 @@ public class OrderPricingCalculator
         LoadCalculator(out var workspace);
         var tools = BatteryToolFactory.CreateRefactoringExtractionDocsTools(workspace);
         var versionBefore = workspace.WorkspaceVersion;
-        var result = await tools.SummaryCommentTool(reason: "name miss write-tool test", "Calc.cs", AddRemoveViewAction.add, "ApplyLoyaltyBonus", "Adds a loyalty bonus.");
+        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "name miss write-tool test", "Calc.cs", AddRemoveViewAction.add, "ApplyLoyaltyBonus", "Adds a loyalty bonus."));
         Assert.That(result.IsError, Is.True);
         Assert.That(workspace.WorkspaceVersion, Is.EqualTo(versionBefore));
     }
@@ -128,7 +129,7 @@ public class Counter
     {
         LoadSource("Counter.cs", UsingSource, out var workspace);
         var tools = BatteryToolFactory.CreateRefactoringExtractionDocsTools(workspace);
-        var result = await tools.UsingDirectiveTool(reason: "name miss candidate test", "Counter.cs", AddRemoveViewAction.remove, "System.Linqq");
+        var result = await TestCall.Run(() => tools.UsingDirectiveTool(reason: "name miss candidate test", "Counter.cs", AddRemoveViewAction.remove, "System.Linqq"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Does.Contain("Did you mean 'System.Linq'"));
         Assert.That(result.ErrorData!.Message, Does.Not.Contain("tell the user"));
@@ -140,7 +141,7 @@ public class Counter
         LoadSource("Counter.cs", UsingSource, out var workspace);
         var tools = BatteryToolFactory.CreateRefactoringExtractionDocsTools(workspace);
         var versionBefore = workspace.WorkspaceVersion;
-        var result = await tools.UsingDirectiveTool(reason: "name miss no-candidate test", "Counter.cs", AddRemoveViewAction.remove, "Contoso.Missing.Zzz");
+        var result = await TestCall.Run(() => tools.UsingDirectiveTool(reason: "name miss no-candidate test", "Counter.cs", AddRemoveViewAction.remove, "Contoso.Missing.Zzz"));
         Assert.That(result.IsError, Is.True);
         AssertNoCandidateText(result.ErrorData!.Message);
         Assert.That(workspace.WorkspaceVersion, Is.EqualTo(versionBefore));
@@ -151,7 +152,7 @@ public class Counter
     {
         LoadCalculator(out var workspace);
         var tools = BatteryToolFactory.CreateRefactoringExtractionDocsTools(workspace);
-        var result = await tools.SummaryCommentTool(reason: "name miss candidate test", "Calc.cs", AddRemoveViewAction.add, "CalcDsc", "Calculates the discount.");
+        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "name miss candidate test", "Calc.cs", AddRemoveViewAction.add, "CalcDsc", "Calculates the discount."));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Does.Contain("Did you mean 'CalcDisc'"));
     }
@@ -162,7 +163,7 @@ public class Counter
         LoadCalculator(out var workspace);
         var tools = BatteryToolFactory.CreateRefactoringExtractionDocsTools(workspace);
         var versionBefore = workspace.WorkspaceVersion;
-        var result = await tools.SummaryCommentTool(reason: "name miss no-candidate test", "Calc.cs", AddRemoveViewAction.add, "ApplyLoyaltyBonus", "Adds a loyalty bonus.");
+        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "name miss no-candidate test", "Calc.cs", AddRemoveViewAction.add, "ApplyLoyaltyBonus", "Adds a loyalty bonus."));
         Assert.That(result.IsError, Is.True);
         AssertNoCandidateText(result.ErrorData!.Message);
         Assert.That(workspace.WorkspaceVersion, Is.EqualTo(versionBefore));
@@ -173,7 +174,7 @@ public class Counter
     {
         LoadCalculator(out var workspace);
         var tools = BatteryToolFactory.CreateRefactoringExtractionDocsTools(workspace);
-        var result = await tools.SummaryCommentTool(reason: "name miss candidate test", "Calc.cs", AddRemoveViewAction.remove, "CalcDsc");
+        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "name miss candidate test", "Calc.cs", AddRemoveViewAction.remove, "CalcDsc"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Does.Contain("Did you mean 'CalcDisc'"));
     }
@@ -184,7 +185,7 @@ public class Counter
         LoadCalculator(out var workspace);
         var tools = BatteryToolFactory.CreateRefactoringExtractionDocsTools(workspace);
         var versionBefore = workspace.WorkspaceVersion;
-        var result = await tools.SummaryCommentTool(reason: "name miss no-candidate test", "Calc.cs", AddRemoveViewAction.remove, "ApplyLoyaltyBonus");
+        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "name miss no-candidate test", "Calc.cs", AddRemoveViewAction.remove, "ApplyLoyaltyBonus"));
         Assert.That(result.IsError, Is.True);
         AssertNoCandidateText(result.ErrorData!.Message);
         Assert.That(workspace.WorkspaceVersion, Is.EqualTo(versionBefore));

@@ -145,8 +145,8 @@ public sealed class MemberRemoveSetTests
             workspace.Manager,
             NullLogger<SemanticFindReplaceTools>.Instance,
             new ValidateAndApplyService(null));
-        var redirected = await semantic.SemanticFindReplaceTool(new ToolCallReason("following the offered call"), SemanticReplaceOperation.replaceInvocation,
-            offer.Symbol, SemanticReplaceMode.apply, factory: offer.Factory);
+        var redirected = await TestCall.Run(() => semantic.SemanticFindReplaceTool(new ToolCallReason("following the offered call"), SemanticReplaceOperation.replaceInvocation,
+            offer.Symbol, SemanticReplaceMode.apply, factory: offer.Factory));
         Assert.That(redirected.IsError, Is.False, $"error: {redirected.ErrorData?.Message}");
 
         var removed = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Consumer.cs"), MemberAction.remove, "Consumer", memberName: "Twice"));

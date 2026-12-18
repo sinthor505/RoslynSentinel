@@ -62,7 +62,7 @@ public sealed class DocumentationFoldFactsTests
     public void Fold_CopiesResultFactsOntoError()
     {
         // A space is not a valid doc ID character, so validate fails with the InvalidDocId fact.
-        var result = _tools.ProjectDocTool(reason: "fold test: validate an invalid doc id", DocAction.validate, DocType.documentation, name: "bad id!");
+        var result = TestCall.Run(() => _tools.ProjectDocTool(reason: "fold test: validate an invalid doc id", DocAction.validate, DocType.documentation, name: "bad id!"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Facts.OfType<DocHint>().Select(hint => hint.Key), Does.Contain(DocHintKey.InvalidDocId));

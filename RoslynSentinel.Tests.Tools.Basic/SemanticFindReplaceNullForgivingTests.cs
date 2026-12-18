@@ -163,7 +163,7 @@ public class SemanticFindReplaceNullForgivingTests
         string? fileFilter = null,
         string? newName = null,
         string? factory = null) =>
-        _tool.SemanticFindReplaceTool(
+        TestCall.Run(() => _tool.SemanticFindReplaceTool(
             new ToolCallReason("testing removeNullForgiving"),
             SemanticReplaceOperation.removeNullForgiving,
             symbol,
@@ -171,7 +171,7 @@ public class SemanticFindReplaceNullForgivingTests
             newName: newName,
             factory: factory,
             projectFilter: projectFilter,
-            fileFilter: fileFilter);
+            fileFilter: fileFilter));
 
     private static JsonElement Data(SentinelCallToolResult<object> result)
     {

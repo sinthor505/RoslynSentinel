@@ -106,7 +106,7 @@ namespace Fixtures
         string? reportProject = null,
         double maxTestShare = 1.0)
     {
-        return _tool.TagTestCategoriesTool(
+        return TestCall.Run(() => _tool.TagTestCategoriesTool(
             new ToolCallReason("testing the TagTestCategories tool"),
             targets,
             testScope: null,
@@ -116,7 +116,7 @@ namespace Fixtures
             classLevelThreshold: 0.5,
             framework: framework,
             dryRun: dryRun,
-            reportProject: reportProject);
+            reportProject: reportProject));
     }
 
     private static JsonElement ToJson(SentinelCallToolResult<object> result)

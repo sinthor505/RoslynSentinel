@@ -51,10 +51,10 @@ public class NamedArgumentsToolTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, Source));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await tools.NamedArgumentsTool(
+        var result = await TestCall.Run(() => tools.NamedArgumentsTool(
             new ToolCallReason("testing preview mode"),
             NamedArgumentsScope.file, scopeName: workspace.PathOf(FixtureRelativePath), targetSymbol: null, minParameters: null,
-            literalArgumentsOnly: false, SemanticReplaceMode.preview);
+            literalArgumentsOnly: false, SemanticReplaceMode.preview));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var json = JsonSerializer.Serialize(result.SuccessData);
@@ -77,10 +77,10 @@ public class NamedArgumentsToolTests
         File.WriteAllText(targetFile, Source, System.Text.Encoding.UTF8);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
-        var result = await tools.NamedArgumentsTool(
+        var result = await TestCall.Run(() => tools.NamedArgumentsTool(
             new ToolCallReason("testing apply mode"),
             NamedArgumentsScope.file, scopeName: targetFile, targetSymbol: null, minParameters: null,
-            literalArgumentsOnly: false, SemanticReplaceMode.apply);
+            literalArgumentsOnly: false, SemanticReplaceMode.apply));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var disk = File.ReadAllText(targetFile);
@@ -99,10 +99,10 @@ public class NamedArgumentsToolTests
         const string relativePath = "ContosoOrders.Core/NamedArgumentsBareName.cs";
         await fixture.AddFileToSolution(workspaceManager, relativePath, Source);
 
-        var result = await tools.NamedArgumentsTool(
+        var result = await TestCall.Run(() => tools.NamedArgumentsTool(
             new ToolCallReason("testing bare file name apply"),
             NamedArgumentsScope.file, scopeName: "NamedArgumentsBareName.cs", targetSymbol: null, minParameters: null,
-            literalArgumentsOnly: false, SemanticReplaceMode.apply);
+            literalArgumentsOnly: false, SemanticReplaceMode.apply));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var root = JsonDocument.Parse(JsonSerializer.Serialize(result.SuccessData, new JsonSerializerOptions(JsonSerializerDefaults.Web))).RootElement;
@@ -121,10 +121,10 @@ public class NamedArgumentsToolTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, Source));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await tools.NamedArgumentsTool(
+        var result = await TestCall.Run(() => tools.NamedArgumentsTool(
             new ToolCallReason("testing targetSymbol"),
             NamedArgumentsScope.solution, scopeName: null, targetSymbol: "M:C.N(System.Int32)", minParameters: null,
-            literalArgumentsOnly: false, SemanticReplaceMode.apply);
+            literalArgumentsOnly: false, SemanticReplaceMode.apply));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var content = workspace.ReadText(FixtureRelativePath);
@@ -139,10 +139,10 @@ public class NamedArgumentsToolTests
         using var workspace = InMemoryWorkspace.Create();
         var tools = BuildTools(workspace.Manager);
 
-        var result = await tools.NamedArgumentsTool(
+        var result = await TestCall.Run(() => tools.NamedArgumentsTool(
             new ToolCallReason("testing validation"),
             NamedArgumentsScope.solution, scopeName: "Some.Project", targetSymbol: null, minParameters: null,
-            literalArgumentsOnly: false, SemanticReplaceMode.preview);
+            literalArgumentsOnly: false, SemanticReplaceMode.preview));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -156,10 +156,10 @@ public class NamedArgumentsToolTests
         using var workspace = InMemoryWorkspace.Create();
         var tools = BuildTools(workspace.Manager);
 
-        var result = await tools.NamedArgumentsTool(
+        var result = await TestCall.Run(() => tools.NamedArgumentsTool(
             new ToolCallReason("testing validation"),
             NamedArgumentsScope.project, scopeName: null, targetSymbol: null, minParameters: null,
-            literalArgumentsOnly: false, SemanticReplaceMode.preview);
+            literalArgumentsOnly: false, SemanticReplaceMode.preview));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -173,10 +173,10 @@ public class NamedArgumentsToolTests
         using var workspace = InMemoryWorkspace.Create();
         var tools = BuildTools(workspace.Manager);
 
-        var result = await tools.NamedArgumentsTool(
+        var result = await TestCall.Run(() => tools.NamedArgumentsTool(
             new ToolCallReason("testing validation"),
             NamedArgumentsScope.solution, scopeName: null, targetSymbol: null, minParameters: 0,
-            literalArgumentsOnly: false, SemanticReplaceMode.preview);
+            literalArgumentsOnly: false, SemanticReplaceMode.preview));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.Message, Does.Contain("minParameters"));

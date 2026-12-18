@@ -52,12 +52,12 @@ public class Usage
         var docCommentId = $"P:C.IsSuccess";
 
         // Call the tool in preview mode
-        var result = await tools.SemanticFindReplaceTool(
+        var result = await TestCall.Run(() => tools.SemanticFindReplaceTool(
             new ToolCallReason("testing preview mode"),
             SemanticReplaceOperation.invertBoolean,
             docCommentId,
             newName: "HasError",
-            mode: SemanticReplaceMode.preview);
+            mode: SemanticReplaceMode.preview));
 
         // Assert preview mode returns success with data
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
@@ -125,12 +125,12 @@ public class Usage
         var docCommentId = $"P:C.IsSuccess";
 
         // Call the tool in apply mode
-        var result = await tools.SemanticFindReplaceTool(
+        var result = await TestCall.Run(() => tools.SemanticFindReplaceTool(
             new ToolCallReason("testing apply mode"),
             SemanticReplaceOperation.invertBoolean,
             docCommentId,
             newName: "HasError",
-            mode: SemanticReplaceMode.apply);
+            mode: SemanticReplaceMode.apply));
 
         // Assert apply mode succeeds
         if (result.IsError)
@@ -164,12 +164,12 @@ public class Usage
         var docCommentId = "P:C.UnknownMember";
 
         // Call with unknown symbol
-        var result = await tools.SemanticFindReplaceTool(
+        var result = await TestCall.Run(() => tools.SemanticFindReplaceTool(
             new ToolCallReason("testing unknown symbol"),
             SemanticReplaceOperation.invertBoolean,
             docCommentId,
             newName: "HasError",
-            mode: SemanticReplaceMode.preview);
+            mode: SemanticReplaceMode.preview));
 
         // Assert NotFound error
         Assert.That(!result.IsError, Is.False);
@@ -201,12 +201,12 @@ public class Usage
         var docCommentId = $"P:C.IsSuccess";
 
         // Call with unsupported site in preview mode
-        var result = await tools.SemanticFindReplaceTool(
+        var result = await TestCall.Run(() => tools.SemanticFindReplaceTool(
             new ToolCallReason("testing unsupported site"),
             SemanticReplaceOperation.invertBoolean,
             docCommentId,
             newName: "HasError",
-            mode: SemanticReplaceMode.preview);
+            mode: SemanticReplaceMode.preview));
 
         // Assert failure with proper error code
         Assert.That(!result.IsError, Is.False);
@@ -252,32 +252,32 @@ public class Usage
         var docCommentId = "P:C.IsSuccess";
 
         // Renaming in place stays refused, and the message teaches the alias-retarget form.
-        var refused = await tools.SemanticFindReplaceTool(
+        var refused = await TestCall.Run(() => tools.SemanticFindReplaceTool(
             new ToolCallReason("testing alias in-place refusal"),
             SemanticReplaceOperation.invertBoolean,
             docCommentId,
             newName: "HasSucceeded",
-            mode: SemanticReplaceMode.preview);
+            mode: SemanticReplaceMode.preview));
         Assert.That(!refused.IsError, Is.False);
         Assert.That(refused.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(refused.ErrorData.Message, Does.Contain("alias retarget"));
         Assert.That(refused.ErrorData.Message, Does.Contain("'IsError'"));
 
-        var preview = await tools.SemanticFindReplaceTool(
+        var preview = await TestCall.Run(() => tools.SemanticFindReplaceTool(
             new ToolCallReason("testing alias retarget preview"),
             SemanticReplaceOperation.invertBoolean,
             docCommentId,
             newName: "IsError",
-            mode: SemanticReplaceMode.preview);
+            mode: SemanticReplaceMode.preview));
         Assert.That(!preview.IsError, Is.True, preview.ErrorData?.Message);
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(originalContent), "File should be unchanged after preview");
 
-        var apply = await tools.SemanticFindReplaceTool(
+        var apply = await TestCall.Run(() => tools.SemanticFindReplaceTool(
             new ToolCallReason("testing alias retarget apply"),
             SemanticReplaceOperation.invertBoolean,
             docCommentId,
             newName: "IsError",
-            mode: SemanticReplaceMode.apply);
+            mode: SemanticReplaceMode.apply));
         Assert.That(!apply.IsError, Is.True, apply.ErrorData?.Message);
 
         var expected = originalContent
@@ -298,12 +298,12 @@ public class Usage
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, originalContent));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await tools.SemanticFindReplaceTool(
+        var result = await TestCall.Run(() => tools.SemanticFindReplaceTool(
             new ToolCallReason("testing default value gap"),
             SemanticReplaceOperation.invertBoolean,
             "F:S.IsSuccess",
             newName: "HasError",
-            mode: SemanticReplaceMode.apply);
+            mode: SemanticReplaceMode.apply));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var site = System.Text.Json.JsonSerializer.SerializeToNode(result.SuccessData)!["sites"]!.AsArray().Single()!;
@@ -338,12 +338,12 @@ public class Usage
             NullLogger<SemanticFindReplaceTools>.Instance,
             Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager));
 
-        var result = await tools.SemanticFindReplaceTool(
+        var result = await TestCall.Run(() => tools.SemanticFindReplaceTool(
             new ToolCallReason("testing a compile-breaking apply"),
             SemanticReplaceOperation.invertBoolean,
             "P:C.IsSuccess",
             newName: "HasError",
-            mode: SemanticReplaceMode.apply);
+            mode: SemanticReplaceMode.apply));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));

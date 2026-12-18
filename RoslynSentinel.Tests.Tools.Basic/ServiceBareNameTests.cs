@@ -46,7 +46,7 @@ public sealed class ServiceBareNameTests
         using var workspace = CreateWorkspace(("Sub/Target.cs", FooSource));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
 
-        var result = await tools.UsingDirectiveTool(reason: "bare name test", "Target.cs", AddRemoveViewAction.add, namespaceName: "System.Text");
+        var result = await TestCall.Run(() => tools.UsingDirectiveTool(reason: "bare name test", "Target.cs", AddRemoveViewAction.add, namespaceName: "System.Text"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = (AppliedChangeSummary)result.SuccessData!;
@@ -65,7 +65,7 @@ public sealed class ServiceBareNameTests
         using var workspace = CreateWorkspace(("Sub/Target.cs", FooSource));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
 
-        var result = await tools.UsingDirectiveTool(reason: "full path test", workspace.PathOf("Sub/Target.cs"), AddRemoveViewAction.add, namespaceName: "System.Text");
+        var result = await TestCall.Run(() => tools.UsingDirectiveTool(reason: "full path test", workspace.PathOf("Sub/Target.cs"), AddRemoveViewAction.add, namespaceName: "System.Text"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = (AppliedChangeSummary)result.SuccessData!;

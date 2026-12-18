@@ -48,7 +48,7 @@ public class DocumentationTools
     [McpServerTool(Name = "ProjectDoc")]
     [Produces(DataTag.Documentation)]
     [Description("Reads, writes, appends, lists project doc files under docs/; trailers/validate/close reconcile docs with Plan:/Closes: commit trailers.")]
-    public SentinelCallToolResult<object> ProjectDocTool(
+    public object ProjectDocTool(
     [Description(ToolParams.Reason)] ToolCallReason reason,
     [Description("read, write, append (completed_work only), list, trailers (docs with Plan:/Closes: commits, unknown IDs), validate (name = doc ID), close (name = doc ID, content = Status text: sets Status, moves to closed/, CLOSED.md entry, fixes links).")]
         DocAction action,
@@ -63,5 +63,5 @@ public class DocumentationTools
     [Description("Required for action=write/append.")]
         string? content = null,
     // RequestContext<CallToolRequestParams> requestParams = null,
-    CancellationToken cancellationToken = default) => ToolCall.Run("ProjectDoc", _logger, () => _documentationService.ProjectDocTool(reason, action, docType, name, content, cancellationToken));
+    CancellationToken cancellationToken = default) => _documentationService.ProjectDocTool(reason, action, docType, name, content, cancellationToken);
 }

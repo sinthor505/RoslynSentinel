@@ -52,10 +52,10 @@ public class NamedArgumentsMissTests
             new ValidateAndApplyService(null));
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await tools.NamedArgumentsTool(
+        var result = await TestCall.Run(() => tools.NamedArgumentsTool(
             new ToolCallReason("testing a lookup miss"),
             scope, scopeName: scopeName(workspace), targetSymbol: targetSymbol, minParameters: null,
-            literalArgumentsOnly: false, SemanticReplaceMode.apply);
+            literalArgumentsOnly: false, SemanticReplaceMode.apply));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData?.Message);
@@ -146,10 +146,10 @@ public class NamedArgumentsMissTests
             new ValidateAndApplyService(null));
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await tools.NamedArgumentsTool(
+        var result = await TestCall.Run(() => tools.NamedArgumentsTool(
             new ToolCallReason("testing a lookup miss facts"),
             NamedArgumentsScope.file, scopeName: workspace.PathOf("ContosoOrders.Core/Zzzqqq.cs"), targetSymbol: null, minParameters: null,
-            literalArgumentsOnly: false, SemanticReplaceMode.apply);
+            literalArgumentsOnly: false, SemanticReplaceMode.apply));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.FileNotFoundHint>().Select(hint => hint.Key),

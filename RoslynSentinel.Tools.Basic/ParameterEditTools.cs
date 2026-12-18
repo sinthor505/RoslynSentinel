@@ -37,7 +37,7 @@ public class ParameterEditTools
     [Produces(DataTag.ChangeId)]
     [Description("Add, remove, or view parameters of a method (operation method, any method) or of a class's DI constructor (operation constructor, with a backing field). " +
         "For overloaded methods or same-named classes in one file, combine the name with contextSnippet/lineBefore/lineAfter. Returns changeId.")]
-    public Task<SentinelCallToolResult<object>> ParameterEditTool(
+    public Task<object> ParameterEditTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("Required params per operation. " +
             "method: filePath+methodName+action; remove " + ToolParams.RemoveLastParameter + " it refuse. " +
@@ -69,5 +69,5 @@ public class ParameterEditTools
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default)
-        => ToolCall.RunAsync("ParameterEdit", _logger, () => _signature.ParameterEdit(reason, operation, filePath, action, methodName, className, paramName, paramType, fieldName, defaultValue, nullDefault, callSiteFixups, contextSnippet, lineBefore, lineAfter, dryRun, returnDiff, cancellationToken));
+        => _signature.ParameterEdit(reason, operation, filePath, action, methodName, className, paramName, paramType, fieldName, defaultValue, nullDefault, callSiteFixups, contextSnippet, lineBefore, lineAfter, dryRun, returnDiff, cancellationToken);
 }

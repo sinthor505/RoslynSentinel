@@ -147,7 +147,7 @@ namespace FixturesP
         bool dryRun = true,
         string? reportProject = null,
         string? applyProjects = null) =>
-        _tool.TagTestCategoriesTool(
+        TestCall.Run(() => _tool.TagTestCategoriesTool(
             new ToolCallReason("testing the TagTestCategories tool"),
             "Targets",
             testScope: testScope,
@@ -158,7 +158,7 @@ namespace FixturesP
             framework: TestCategoryFramework.Auto,
             dryRun: dryRun,
             reportProject: reportProject,
-            applyProjects: applyProjects);
+            applyProjects: applyProjects));
 
     private static JsonElement ToJson(SentinelCallToolResult<object> result)
     {

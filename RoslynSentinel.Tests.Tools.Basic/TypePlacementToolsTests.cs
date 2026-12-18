@@ -42,7 +42,7 @@ public class TypePlacementToolsTests
     {
         var tool =Support.Basic.TestTools.TypePlacementTools(_workspaceManager);
 
-        var result = await tool.TypeConsumersTool(new ToolCallReason("testing the TypeConsumers tool"), "NoSuchProject");
+        var result = await TestCall.Run(() => tool.TypeConsumersTool(new ToolCallReason("testing the TypeConsumers tool"), "NoSuchProject"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -54,10 +54,10 @@ public class TypePlacementToolsTests
     {
         var tool =Support.Basic.TestTools.TypePlacementTools(_workspaceManager);
 
-        var result = await tool.TypeConsumersTool(
+        var result = await TestCall.Run(() => tool.TypeConsumersTool(
             new ToolCallReason("testing the TypeConsumers tool"),
             "ProjA",
-            kinds: [ListAllKind.method]);
+            kinds: [ListAllKind.method]));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -69,7 +69,7 @@ public class TypePlacementToolsTests
     {
         var tool =Support.Basic.TestTools.TypePlacementTools(_workspaceManager);
 
-        var result = await tool.TypeConsumersTool(new ToolCallReason("testing the TypeConsumers tool"), "ProjA");
+        var result = await TestCall.Run(() => tool.TypeConsumersTool(new ToolCallReason("testing the TypeConsumers tool"), "ProjA"));
 
         Assert.That(result.IsError, Is.False);
         var data = result.SuccessData!;
@@ -88,9 +88,9 @@ public class TypePlacementToolsTests
     {
         var tool =Support.Basic.TestTools.TypePlacementTools(_workspaceManager);
 
-        var result = await tool.SuggestTypePlacementTool(
+        var result = await TestCall.Run(() => tool.SuggestTypePlacementTool(
             new ToolCallReason("testing the SuggestTypePlacement tool"),
-            ["ProjB", "ProjC"]);
+            ["ProjB", "ProjC"]));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(result.SuccessData!.PlacementCandidates, Is.Not.Empty);
@@ -103,9 +103,9 @@ public class TypePlacementToolsTests
     {
         var tool =Support.Basic.TestTools.TypePlacementTools(_workspaceManager);
 
-        var result = await tool.SuggestTypePlacementTool(
+        var result = await TestCall.Run(() => tool.SuggestTypePlacementTool(
             new ToolCallReason("testing the SuggestTypePlacement tool"),
-            ["ProjB", "NoSuchProject"]);
+            ["ProjB", "NoSuchProject"]));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -117,9 +117,9 @@ public class TypePlacementToolsTests
     {
         var tool =Support.Basic.TestTools.TypePlacementTools(_workspaceManager);
 
-        var result = await tool.SuggestTypePlacementTool(
+        var result = await TestCall.Run(() => tool.SuggestTypePlacementTool(
             new ToolCallReason("testing the SuggestTypePlacement tool"),
-            []);
+            []));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));

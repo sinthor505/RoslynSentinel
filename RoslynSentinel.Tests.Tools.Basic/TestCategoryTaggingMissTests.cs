@@ -106,7 +106,7 @@ public class TestCategoryTaggingMissTests
     {
         var before = await _workspaceManager.GetDocumentTextAsync(@"C:\fake\Fixtures\Tests.cs", ReadSource.Committed, CancellationToken.None);
 
-        var result = await _tool.TagTestCategoriesTool(
+        var result = await TestCall.Run(() => _tool.TagTestCategoriesTool(
             new ToolCallReason("testing a testScope miss"),
             "Targets",
             testScope: testScope,
@@ -116,7 +116,7 @@ public class TestCategoryTaggingMissTests
             classLevelThreshold: 0.5,
             framework: TestCategoryFramework.Auto,
             dryRun: false,
-            reportProject: null);
+            reportProject: null));
 
         Assert.That(result.IsError, Is.True, "a testScope miss must be an error");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData?.Message);

@@ -41,7 +41,7 @@ public class DeclarationTools
     [Description("Changes a declaration's modifier, accessibility, attribute or base type. For overloaded targets provide contextSnippet. " +
         "modifier: ADD STATIC on a method or property is a conversion - the member must use no instance state, and instance-qualified callers are rewritten to Type.M(...) in the same atomic change; " +
         "not supported for " + ToolParams.AddStaticUnsupported + ". Returns changeId.")]
-    public Task<SentinelCallToolResult<AppliedChangeSummary>> DeclarationTool(
+    public Task<AppliedChangeSummary> DeclarationTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("Required params per operation. " +
             "modifier: add or remove a non-accessibility modifier keyword; filePath+targetName+modifier+action (add|remove), or modifierBatchEdits instead of those four. " +
@@ -73,10 +73,7 @@ public class DeclarationTools
         // [Description(ToolParams.AutoStage)][ToolOption(ToolOptionTag.AutoStage, required: false)] bool autoStage = true,
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
-        CancellationToken cancellationToken = default)
-    {
-        return ToolCall.RunAsync("Declaration", _logger, () => _declaration.Declaration(reason, operation, filePath, targetName, modifier, action, accessibility,
+        CancellationToken cancellationToken = default) => _declaration.Declaration(reason, operation, filePath, targetName, modifier, action, accessibility,
             existingAttribute, newAttribute, typeName, baseTypeName, contextSnippet, lineBefore, lineAfter,
-            modifierBatchEdits, attributeBatchEdits, baseTypeBatchEdits, dryRun, returnDiff, cancellationToken));
-    }
+            modifierBatchEdits, attributeBatchEdits, baseTypeBatchEdits, dryRun, returnDiff, cancellationToken);
 }
