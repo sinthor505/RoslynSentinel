@@ -118,12 +118,7 @@ public static class EngineServiceCollectionExtensionsBasic
         typeof(IWorkspaceReader),
         typeof(IWorkspaceMutator),
         typeof(IWorkspaceHealthReporter),
-        typeof(IManualCircuitBreaker),
-        typeof(IAutomaticCircuitBreaker),
-        typeof(IUnrecoverableBreaker),
-        typeof(IRateLimiter),
         typeof(ISymbolResolver),
-        typeof(IObservedContentLedger),
         typeof(IWorkspaceReloadFailureProvider),
         typeof(IEditAttributionLedgerProvider),
         typeof(IEditEffectIndexProvider),
@@ -132,8 +127,24 @@ public static class EngineServiceCollectionExtensionsBasic
     };
 
     /// <summary>
+    /// Workspace roles served by an accessor object of IWorkspaceManager instead of a type test: a role resolves
+    /// to <c>select(manager)</c>. Because these roles never pass an IsInstanceOfType check, a manager that stops
+    /// implementing one cannot silently resolve it to null.
+    /// </summary>
+    private static readonly (System.Type Role, System.Func<IWorkspaceManager, object> Select)[] AccessorRoleTypes =
+    {
+        (typeof(IManualCircuitBreaker), m => m.Breakers.Manual),
+        (typeof(IAutomaticCircuitBreaker), m => m.Breakers.Orientation),
+        (typeof(IUnrecoverableBreaker), m => m.Breakers.Unrecoverable),
+        (typeof(IRateLimiter), m => m.RateLimiter),
+        (typeof(IObservedContentLedger), m => m.ObservedContent),
+    };
+
+    /// <summary>
     /// Registers every workspace role interface as a forward to <paramref name="source"/>. A role resolves to
     /// the source instance when that instance implements the role, otherwise to null.
+    /// The five accessor roles (IManualCircuitBreaker, IAutomaticCircuitBreaker, IUnrecoverableBreaker, IRateLimiter,
+    /// IObservedContentLedger) resolve from the manager's Breakers, RateLimiter and ObservedContent accessors instead.
     /// </summary>
     public static IServiceCollection AddWorkspaceRoles(this IServiceCollection services, System.Func<System.IServiceProvider, IWorkspaceManager> source)
     {
@@ -143,12 +154,19 @@ public static class EngineServiceCollectionExtensionsBasic
             // null! is intended: it is the result when the instance lacks the role.
             services.AddSingleton(type, sp => source(sp) is { } m && type.IsInstanceOfType(m) ? m : null!);
         }
+        foreach (var (role, select) in AccessorRoleTypes)
+        {
+            // role and select are per-iteration locals, so each registration's closure keeps its own.
+            services.AddSingleton(role, sp => source(sp) is { } m ? select(m) : null!);
+        }
         return services;
     }
 
     /// <summary>
     /// Registers every workspace role interface against a fixed <paramref name="instance"/>. A role the instance
     /// does not implement is registered as null.
+    /// The five accessor roles (IManualCircuitBreaker, IAutomaticCircuitBreaker, IUnrecoverableBreaker, IRateLimiter,
+    /// IObservedContentLedger) are registered from the instance's Breakers, RateLimiter and ObservedContent accessors.
     /// </summary>
     public static IServiceCollection AddWorkspaceRoles(this IServiceCollection services, IWorkspaceManager instance)
     {
@@ -166,6 +184,11 @@ public static class EngineServiceCollectionExtensionsBasic
             {
                 services.AddSingleton(type, _ => null!);
             }
+        }
+        foreach (var (role, select) in AccessorRoleTypes)
+        {
+            // Same last-registration-wins rule: the accessor roles are re-registered against this instance.
+            services.AddSingleton(role, select(instance));
         }
         return services;
     }

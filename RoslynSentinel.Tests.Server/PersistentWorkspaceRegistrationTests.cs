@@ -12,13 +12,18 @@ namespace RoslynSentinel.Tests.Server;
 [TestFixture]
 public class PersistentWorkspaceRegistrationTests
 {
-    // Interfaces that PersistentWorkspaceManager implements but that are not forwarded as roles.
+    // Interfaces that PersistentWorkspaceManager implements but that are not forwarded as manager-typed roles.
     private static readonly HashSet<Type> ExcludedFromRoleForwarding = new()
     {
         typeof(IDisposable),            // lifetime, not a role
         typeof(IScopedOperationLedger), // deliberately unregistered: PWM's ctor takes it, a forward would be circular (D7)
         typeof(ICircuitBreaker),        // inherited by the three breaker roles; PWM's implementation throws "Ambiguous"
         typeof(IEolResolver),           // inherited through IWorkspaceMutator/IWorkspaceReader, not a role
+        typeof(IManualCircuitBreaker),  // served from an accessor object, not the manager (Step 4)
+        typeof(IAutomaticCircuitBreaker), // served from an accessor object, not the manager (Step 4)
+        typeof(IUnrecoverableBreaker),  // served from an accessor object, not the manager (Step 4)
+        typeof(IRateLimiter),           // served from an accessor object, not the manager (Step 4)
+        typeof(IObservedContentLedger), // served from an accessor object, not the manager (Step 4)
     };
 
     // Roles that FakeWorkspaceManager does not implement, so AddWorkspaceRoles(fake) registers them as null.
