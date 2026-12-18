@@ -9,7 +9,6 @@
 AdminTools.cs | 4
 AdvancedRefactoringService.cs | 29
 AsyncifyService.cs | 14
-CodeTransformTools.cs | 1
 CoreRefactoringService.cs | 14
 DocumentationService.cs | 1
 GenerationService.cs | 2
@@ -18,6 +17,7 @@ GitRemoteService.cs | 2
 GitService.cs | 2
 IntelligenceService.cs | 4
 LargeResultReader.cs | 1
+MigrationMetaTools.cs | 1
 MoveFileCopyAndObsolete.cs | 3
 NamedArgumentsService.cs | 5
 QualifyCrefsService.cs | 2
