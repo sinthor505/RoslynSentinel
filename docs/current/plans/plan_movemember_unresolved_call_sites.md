@@ -17,8 +17,8 @@ Basic tier (in `claude-lean`, likely promoted), so first-class support, not a re
 ## Original intent
 Owner-confirmed 2026-12-17 and 2026-12-18 (final direction check before the commit).
 - **Goal:** `MoveMember` can complete an instance move that today stops on unresolved call sites, in the caller's one call:
-  (1) add the missing receiver (field/initializer) to caller classes, (2) retype an existing receiver when every member it is used for
-  moves, (3) report unresolved sites as a per-file summary instead of a 118 KB list, (4) a fallback that keeps a forwarder on the old
+  (1) add the missing receiver (field/initializer) to caller classes, (2) replace an existing receiver in place when every member it is used for
+  moves (native to `RetargetAsync`; no separate retype mode, Q14), (3) report unresolved sites as a per-file summary instead of a 118 KB list, (4) a fallback that keeps a forwarder on the old
   class only for the sites that cannot be rewritten; delivered as an explicit mode (Q5, Q14), not a knob.
 - **Non-goals (confirmed by the owner's scope answers 2026-12-17):** DI registration of the new type (nothing generates it today; retype-cascade plan: "never auto-edit
   registrations"); changing the default behaviour before the opt-in has proved itself (see Q7); static members (already rewritten).
@@ -45,13 +45,13 @@ Dates are 2026-12-17.
 
 - **Q2 (owner, Option A; revised by Q14: the introducer is `FixtureFieldIntroducer` with per-holder derivation, not a new class; the "introduceReceivers" name is the dropped strict mode):** the introduction supports FIELD holders whose assignment is a creation: `new Old(..)`, `Create<Old>(..)` or
   `GetRequiredService<Old>()`. It writes the new assignment right after the old one with the type swapped (same method for a `[SetUp]` assignment
-  from a `provider` local), and a binding check confirms the arguments fit the new type's constructor. Every other holder (factory call, ctor-injected
+  from a `provider` local), and the new initializer is compile-checked only for the `new New(..)` shape (a generic helper such as `Create<New>(..)` compiles for any type argument: the plan reports that the new type must be registered, Step 4(5), Q16). Every other holder (factory call, ctor-injected
   `?? new`, local, parameter, property, inline `new`, several assignments) is refused with a named reason per site; arguments are never inferred.
   Why: bulk is automated (49 of the 63 sites in 14 classes), edge cases stay hand-fixed or fall to the forwarder fallback (Q5); rejected: an
   `introduceInitializers` template map (B, schema cost, caller authors about 7 templates) and local/parameter support (C, overlaps retype).
 
 - **Q4 (owner, Option A; revised by Q14):** retype covers FIELD holders only (superseded: there is no separate retype mode; in-place field replacement is what `RetargetAsync` does natively when every reference moves, probe 2026-12-18). Within the higher mode, per holder: when every reference to the old field in
-  the class binds to a moved member, the field is retyped in place (type and initializer swapped, same machinery and binding check as Q2);
+  the class binds to a moved member, the field is retyped in place (type and initializer swapped, same machinery as Q2);
   otherwise a sibling field is introduced (Q2). No extra user choice. Constructor-injected holders (the 3 `CoreRefactoringService` sites) are
   refused with a named reason or covered by the forwarder fallback (Q5). Why: no dead field left behind, and the constructor-parameter cascade
   is the unbuilt retype-cascade design, its own plan. Rejected: constructor-parameter retype with cascade (L), no retype (leaves unused fields).
@@ -78,7 +78,7 @@ Dates are 2026-12-17.
     The forward values require `oldMember: remove` from the caller's view (the service passes the keep mode internally) and are limited to
     public/internal methods (keep-mode eligibility, `MemberMoveEngine.cs:60-120`); other member kinds refuse with a fact and a `// TODO:`.
   - Q2 revised: `FixtureFieldIntroducer` gains one enhancement: when no template is given, copy the old holder's creation initializer
-    (`new Old(..)`, `Create<Old>(..)`, `GetRequiredService<Old>()`) with the type swapped and binding-checked; a factory call, ctor-injected
+    (`new Old(..)`, `Create<Old>(..)`, `GetRequiredService<Old>()`) with the type swapped (compile-checked for `new New(..)` only; Q16); a factory call, ctor-injected
     `??`, local, parameter or inline `new` stay refused (already refused by the engine). The caller-supplied template still wins when given.
   - Q4 revised: no in-place retype; the end state is a sibling field plus removal of the old holder field when every reference was
     retargeted (engine behaviour today); preferring the old field name for the new field is an implementer default if cheap, else the engine's name.
@@ -124,7 +124,7 @@ Dates are 2026-12-17.
   auto-edit registrations".
 - **Readiness-review fixes (2026-12-18, decided and reported, no owner question):** `deriveInitializers` is inserted before `cancellationToken` after the 7 callers name their token (migration-first Steps 1b, 1c);
   `UnresolvedSitesMode` lives in `Services.Basic.Refactoring` (lowest layer that needs it; the checklist forbids new top-level `RoslynSentinel.Common` code) and the two source constants go into the existing `OtherDataItem.Sources`;
-  the refuse-mode retry text moves after the parameter exists (composition is Step 4, refuse-mode error Step 5), is defined once, and is omitted in MultiAgent mode, where the forwarding modes are refused as a two-apply move;
+  the refuse-mode retry text moves after the parameter exists (composition is Step 4, refuse-mode error Step 5), is defined once; the forwarding modes are NOT refused in MultiAgent mode (peer review 2026-12-18: the existing guard exists because a leftover ledger of unresolved sites could be edited by another agent between steps; the forwarding modes open no ledger, leave a compile-green state with `[Obsolete]` forwarders, and the first consumer is a subagent);
   phase 2 catches `ResultErrorException` and `TargetIneligibleException`; the forwarding modes refuse `autoResolveCallSites: false`; the second change id is its own `OtherData` item with a source constant;
   Step 4 and the schema-budget Step 7 land in one commit. Known limits recorded in Risks: same-class calls inside the old class (`InsideOldClass`), `callSiteFixups: "new"`, new target class, per-holder refusals.
 - **Direction (reviewer finding 1, settled by Q15 below):** the original Aim "0 unresolved sites, no manual caller edits" is not reachable: the census derives 49 of 63 sites.
@@ -132,9 +132,15 @@ Dates are 2026-12-17.
 - **Q15 (owner, Option A, 2026-12-18):** the Aim becomes "the move completes in one call, retargets every site the tool can derive, and lists the rest per file with their
   `FilePath:Line` keys". Why: the other 14 of 63 sites (factory, ctor-injected, local, parameter, inline `new`) are the hand-fix edge cases; rejected: template support for refused
   holders (B) and locals/parameters (C, overlaps the unbuilt retype cascade). The ChangeSignature plan's Steps 4 and 6 shrink but do not vanish.
-- **Readiness (plan-design): independent review clean at 6240f38b6** (2026-12-18). Three review rounds (a fresh reviewer, a resumed reviewer, and the ChangeSignature session's
-  independent review); every blocker and fix-needed item was fixed, the last (registration-fact condition, retry wording, Step 7 lane split) applied and confirmed by the reviewer
-  as the only remaining item. Final direction check: no unaccepted drift; the Aim change is owner decision Q15, the dropped introduce-or-fail mode and the retype goal are owner decision Q14.
+- **Readiness (plan-design): review rounds done at 6240f38b6** (2026-12-18). A fresh `explore-tier2` reviewer (three rounds, resumed) and the ChangeSignature session's two independent reviews (messages, not stored in the repo); every blocker and fix-needed item was fixed; the 2026-12-18 follow-ups (MultiAgent reversal, circular keep-mode refusal text, binding premise Q16, typed-results Q17) are recorded below. Not re-run after the last fixes. Final direction check: no unaccepted drift; the Aim change is owner decision Q15, the dropped introduce-or-fail mode and the retype goal are owner decision Q14.
+
+- **Q16 (owner, Option A, 2026-12-18):** accept that a derived `Create<New>(..)` / `GetRequiredService<New>(..)` initializer is not compile-checked (it compiles for any type
+  argument and fails at runtime if the type is not registered); the response reports it per run (Step 4(5)) and DI registration stays a non-goal (Q13). Why: the 49-site bulk shape
+  is exactly these; rejected: DI-registration checking (B, larger feature) and refusing generic-helper shapes (C, cuts the derivable set far below 49 of 63). The "binding check"
+  wording behind Q2 Option A held only for the `new New(..)` shape.
+- **Q17 (owner, Option A, 2026-12-18):** the phase 2 outcome stays `OtherData` text with source constants (checklist item 13), no typed field on `AppliedChangeSummary`.
+- **Follow-ups from the ChangeSignature session's re-review (2026-12-18):** forwarding modes are allowed in MultiAgent mode (no ledger is opened); phase 1 keep-mode refusals are rethrown with a retry
+  that fits a caller who passed `remove`; `plan_tool_migration` slice S-A holds Step 4's wrapper edits until it commits.
 
 - **Q3 (probe, census by explorer at HEAD, 2026-12-17):** the 63 sites are: 36 sites in 12 classes on a `[SetUp]` field initialised with
   `TestTools.Create<Old>(_workspaceManager)`; 7 sites in 1 class (`ChangeSignatureWrapperTests`) on a field initialised by the factory
@@ -165,7 +171,7 @@ Dates are 2026-12-17.
 Built: new enum parameter `unresolvedSites` (in `Services.Basic.Refactoring`) on `MoveMember` (`refuse` default | `forwardUnresolved` | `introduceThenForward`); service-level
 composition in `CoreRefactoringService.MoveMemberTool` (move with `keepAsDeprecatedWrapper`, then `RetargetAsync(removeForwarders: true)`); a
 `FixtureFieldIntroducer` enhancement that derives the new field's initializer from the old holder's creation initializer (type swapped,
-binding-checked, no template needed); `UnresolvedCallSiteGroup` (one item per file) replacing the per-site `structuredDetail` rows of
+type swapped, no template needed); `UnresolvedCallSiteGroup` (one item per file) replacing the per-site `structuredDetail` rows of
 `UnresolvedCallSites` and grouping the retarget `Unresolved` list; refusals in `refuse` mode name the one-call retry with the higher mode.
 Left out: in-place retype, constructor-parameter retype with cascade, strict introduce-or-fail mode, an introducer for the old class,
 non-method members, one-atomic-apply (option C), DI registration (Q13), new `ReceiverFieldPlanner`.
@@ -197,7 +203,7 @@ Still open: none.
 - Overlap: peer session 0a5f6378 owns `plans/plan_change_signature_phase_extraction.md` (APPROVED, untracked) and the SignatureEdit files, but that plan's Steps 3, 5 and 6
   also edit `CoreRefactoringService.cs` and `CoreRefactoringTools.cs`, and `plan_tool_migration` (APPROVED) Step 5 slice S-A edits `CoreRefactoringTools.cs`. Rule: before the first
   edit of either file the dispatcher runs `Git(status)` and `ListAgents`; a file another session has dirty is requested with `SendMessage` (`COMMIT`/`HOLD`, `peer-coordination`
-  skill); this plan's edits there are in different methods (`MoveMemberTool`, `RetargetForwarderCallersTool`, `UnresolvedCallSitesError`), so they merge cleanly once the file is
+  skill); `plan_tool_migration` slice S-A converts every `CoreRefactoringTools` method including the `MoveMember` wrapper (`:66`, `:78`) that Step 4 edits: Step 4 holds while S-A is IN PROGRESS or dirty and rebases on it once committed (or S-A rebases on this plan); this plan's edits are in different methods (`MoveMemberTool`, `RetargetForwarderCallersTool`, `UnresolvedCallSitesError`), so they merge cleanly once the file is
   clean. `TODO.md` was dirty at session start (not by this plan); Step 9 edits it only after `Git(status)`. No baseline pin is needed (no A/B).
 - Baseline: the nightly at `1c5bbf03` (2026-12-17) was red with 9 tests, three of them in `MoveMember` cref retargeting
   (`QualifiedCrefRetarget_PreservesSourceLineEndings`, `OverloadGroupBareCref_IsNotRetargetedAndIsCountedAsCandidate_WhileQualifiedControlIsRetargeted`,
@@ -223,7 +229,7 @@ Still open: none.
 | 4 | 3 | about 12 edits | 3 | implementer-senior |
 | 5 | 2 | 6 edits | 2 | implementer |
 | 6 | 2 (1 new) | 10 tests + 1 MultiAgent row | 1 | test-writer |
-| 7 | 1 | 2 constants | 1 | implementer |
+| 7 | 2 (1 generated doc) | 2 constants + regenerate | 1 | implementer |
 | 8 | 0 | none | 0 | dispatcher |
 | 9 | docs | none | 0 | dispatcher |
 
@@ -257,7 +263,7 @@ test); no wording asserts except the retry mode name taken from the enum.
 | ...RetargetPhaseCompileFailure_KeepsMoveAndReportsRefusal | tool | derived `new New(ws)` does not bind (New takes `(IWs, int)`) | InMemoryWorkspace | no throw; move applied; forwarders in Old; caller unchanged; Warning `OtherData` item with the retarget source | green |
 | ...DryRun_ForwardMode_RunsOnlyThePreMovePhase | tool | `dryRun: true` | InMemoryWorkspace | `DryRun == true`; no file changed; `OtherData` item with the retarget source | green |
 | ...IntroduceThenForward_GenericResolvedInitializer_ReportsRegistrationFact | tool | derived `Make.Create<New>(ws)` holder, and a `forwardUnresolved` control | InMemoryWorkspace | the registration-fact `OtherData` item (retarget source) is present when a derived initializer was written (`introduceThenForward`) and absent in `forwardUnresolved` | green |
-| MoveMemberToolMultiAgentRefusalTests.MultiAgent_ForwardMode_IsRefusedBeforeAnythingIsWritten (new row, existing fixture) | tool | forwarding modes need two applies, refused in MultiAgent mode like the existing multi-step refusal | existing fixture | `InvalidArgument` code (Step 4(1)); nothing written | green |
+| MoveMemberToolMultiAgentRefusalTests.MultiAgent_ForwardMode_IsNotRefusedByTheModeCheck (new row, existing fixture) | tool | forwarding modes are allowed in MultiAgent mode (no ledger is opened) | existing fixture | no `ResultErrorException`; move applied with the forwarder kept; `OtherData` item with the retarget source | green |
 | ClaudeLeanSchemaBudgetTests (existing, raised if needed) | server | schema budget | existing | green | green |
 
 Behaviour-to-test map: Q2 -> derive tests (Q2 revised by Q14); in-place field replacement (native to `RetargetAsync`, probe 2026-12-18) ->
@@ -279,7 +285,7 @@ Each pair is disjoint in files; the dispatcher builds once per pair.
   `public sealed record UnresolvedReasonCount(string Reason, int Count)` and `public static class UnresolvedCallSiteGroups` with `FromLedgerEntries(IReadOnlyList<CallSiteLedgerEntry> entries, string suggestedFix)` and
   `FromRetarget(IReadOnlyList<UnresolvedSite> sites, string suggestedFix)` (both return `IReadOnlyList<UnresolvedCallSiteGroup>`) and `FormatLine(UnresolvedCallSiteGroup group)` returning `string`; bodies
   `throw new NotImplementedException(); // TODO: implement (Step 2)`. The creating call's `reason` carries:
-  `NEW-DTO: UnresolvedCallSiteGroup, UnresolvedReasonCount (Item, Services.Basic.Refactoring) / Evaluated: CallSiteLedgerEntry - per-site, no per-file aggregation; UnresolvedSite - keyed on RetargetRefusalReason, Engines layer; MoveSetErrorGroup - move-set diagnostics, not call-site statuses / Wire impact: errorData.structuredDetail items change from CallSiteLedgerEntry to the group (per-site BlockReason and BrokenExpression leave the wire; candidates are kept per file; the full detail stays on the ledger entries)`.
+  `NEW-DTO: UnresolvedCallSiteGroup, UnresolvedReasonCount (Item, Services.Basic.Refactoring) / Evaluated: CallSiteLedgerEntry - per-site, no per-file aggregation; UnresolvedSite - keyed on RetargetRefusalReason, Engines layer; MoveSetErrorGroup - move-set diagnostics, not call-site statuses / Wire impact: errorData.structuredDetail items change from CallSiteLedgerEntry to the group (per-site BlockReason and BrokenExpression leave the wire on the refuse path; candidates are a per-file union, not mapped to sites)`.
 - Done when: `Build` 0 errors; `Search(mode: text, query: "NotImplementedException", fileGlob: "RoslynSentinel.Services.Basic/Refactoring/UnresolvedCallSiteGroup.cs")` lists exactly the three stub bodies.
 - Defaults: enum value names exactly as above; unspecified behaviour is a RESCOPE.
 - Effort: S (`implementer`).
@@ -299,7 +305,7 @@ Each pair is disjoint in files; the dispatcher builds once per pair.
 - Effect: text-neutral (parameter defaults to false, unused until Step 3).
 - Change: append `InitializerNotDerivable` as the last member of `RetargetRefusalReason` (`ForwarderRetargetResult.cs:18`, after `OverlappingEdit`); insert `bool deriveInitializers = false` between `removeForwarders` and `cancellationToken` in `RetargetAsync`
   (`ForwarderRetargetEngine.cs:30`; every caller names its token after Step 1b); insert `bool deriveInitializers` before `cancellationToken` in `FixtureFieldIntroducer.PlanAsync` (`:30`) and pass it from `ForwarderRetargetEngine.cs:~66` (its only caller). The parameter is not read yet.
-- Done when: `Build` 0 errors, no new warnings versus `docs/known-build-warnings.*.txt` (an unused-parameter warning must not appear: read it in `PlanAsync` with a no-op discard or leave it for Step 3 only if the build is clean).
+- Done when: `Build` 0 errors, no new warnings versus `docs/known-build-warnings.*.txt` (leave the parameter unused; if the build reports an unused-parameter warning, add `_ = deriveInitializers; // TODO: use in Step 3`).
 - Defaults: parameter order exactly as stated.
 - Effort: S (`implementer`).
 
@@ -339,14 +345,14 @@ Each pair is disjoint in files; the dispatcher builds once per pair.
   - Descriptions that the new mode makes false are edited in the same step: the `forwarderReceiver` parameter text ("refused with remove": valid with a forwarding mode) and the sentence calling `MoveMember` a single atomic change (the forwarding modes apply the move and the retarget as two changes).
   - Service `RetargetForwarderCallersTool` (`CoreRefactoringService.cs:744`; not the tool wrapper's schema) gets `bool deriveInitializers = false` before `cancellationToken`, passed to `RetargetAsync`; the wrapper call at `CoreRefactoringTools.cs:78` is edited to name its token (`cancellationToken: cancellationToken`).
   - In service `MoveMemberTool`, when `unresolvedSites != refuse`:
-    (1) refuse with `InvalidArgumentException` (before any write) when `oldMember != remove` (fact: the forwarding modes run the move with a kept forwarder themselves; retry with `oldMember: remove`), when `autoResolveCallSites` is false (fact: the modes resolve call sites), or in MultiAgent mode (the `AgentOperatingModeOptions.Effective` test the existing multi-step refusal at `:~634-646` uses, without its `PendingLedgerEntries` condition; fact: two applies; retry with `unresolvedSites: refuse` or single-agent mode);
-    (2) run the method recursively with `oldMember: keepAsDeprecatedWrapper`, `unresolvedSites: refuse`, `callSiteFixups: null` (keep modes rewrite no callers) and everything else as given; keep-mode eligibility applies (non-method members throw `TargetIneligible` before any write);
+    (1) refuse with `InvalidArgumentException` (before any write) when `oldMember != remove` (fact: the forwarding modes run the move with a kept forwarder themselves; retry with `oldMember: remove`) or when `autoResolveCallSites` is false (fact: the modes resolve call sites); there is no MultiAgent refusal (phase 1 is a keep-mode move, so `PendingLedgerEntries` is empty and the existing guard at `:~634-646` does not fire);
+    (2) run the method recursively (wrapping phase 1: a `TargetIneligibleException` from the keep-mode eligibility check is caught and rethrown as a `TargetIneligibleException` whose message is `unresolvedSites '<mode>' needs members that can keep a forwarder: ` + the engine's message + ` To use oldMember remove without forwarders, retry with unresolvedSites: refuse.`, so the retry fits a caller who passed remove) with `oldMember: keepAsDeprecatedWrapper`, `unresolvedSites: refuse`, `callSiteFixups: null` (keep modes rewrite no callers) and everything else as given; keep-mode eligibility applies (non-method members throw `TargetIneligible` before any write);
     (3) when `dryRun`, return that summary plus an `OtherDataItem(Sources.MoveMemberRetarget, "retarget phase not previewed (it runs after the move applies)", Info)`;
     (4) otherwise call `RetargetForwarderCallersTool(reason, sourceFilePath, sourceClassName, memberNames, callSiteFixups, introduceInitializers: null, removeForwarders: true, dryRun: false, returnDiff, deriveInitializers: unresolvedSites == introduceThenForward, cancellationToken: cancellationToken)`;
     (5) return the phase 1 summary with `AffectedFiles` unioned with phase 2's and `OtherData` appended: one `Sources.MoveMemberRetargetChangeId` item whose message is the second change id only; one `Sources.MoveMemberRetarget` Info item with the counts (retargeted, introduced fields, removed forwarders) and the reverse undo order ("undo <second> first, then <first>"; probe 2026-12-18: undo is refused out of order); one `Sources.MoveMemberRetarget` Info item per file from `UnresolvedCallSiteGroups.FormatLine(...FromRetarget(...))` for the sites still unresolved (their forwarders stay `[Obsolete]`); when forwarders were removed, one note stating that the old class keeps its receiver field of type `<TargetType from the removed ForwarderDisposition>`; and, when `IntroducedFields.Count > 0` (a derived initializer was written; `RemovedHolderFields` can be non-empty without derivation, so it is not used), one Info item stating that a derived initializer keeps the old holder's creation shape with the type swapped, that a generic helper (`Create<New>(..)`, `GetRequiredService<New>(..)`) resolves the type at runtime and compiles for any type argument, so the new type must be registered or constructible there (DI registration is a non-goal, Q13);
     (6) catch `ResultErrorException` and `TargetIneligibleException` from phase 2 (compile-gate refusal, `NoForwardersFound` for a `new Target()` forwarder): return the phase 1 summary with a Warning `Sources.MoveMemberRetarget` item carrying the refusal's `ErrorCode` and message and the fact that the move stays applied and the forwarders remain (never rethrow, no raw exception text).
   - `forwarderReceiver` passes through to phase 1. The old class needs a field of the new type or `forwarderReceiver` (today's rule, `MemberMoveEngine.cs:2243-2273`); the existing refusal names the retry. `// TODO:` markers for: `dryRun` shows phase 1 only (which sites stay on forwarders is unknown until the move applies); moved-effect recording is skipped in keep mode; `LineChanges`/`EditSpans` and `Diff` cover phase 1 only; signature-form `memberNames` are passed as given.
-- Done when: `Build` 0 errors; ratchet count for `CoreRefactoringService.cs` unchanged (no new `new ResultErrorException(`); dispatcher: `RunTest` on `MoveMemberKeepDelegatorTests`, `MoveMemberRefusalTests`, `MoveMemberSuccessTests`, `RetargetForwarderCallersToolTests` passes.
+- Done when: `Build` 0 errors; ratchet count for `CoreRefactoringService.cs` unchanged (no new `new ResultErrorException(`); dispatcher: `RunTest` on `MoveMemberKeepDelegatorTests`, `MoveMemberRefusalTests`, `MoveMemberSuccessTests`, `RetargetForwarderCallersToolTests`, `ToolHintRatchetTests` passes.
 - Defaults: severities Info except the phase 2 refusal (Warning); `autoStage` as is; a phase 2 outcome with `RefusedMembers` is reported as an `OtherData` line, not an error; unspecified behaviour is a RESCOPE.
 - Effort: M (`implementer-senior`).
 
@@ -356,7 +362,7 @@ Each pair is disjoint in files; the dispatcher builds once per pair.
 - Effect: behaviour-changing (wire, refusal path only): `UnresolvedCallSites` `StructuredDetail` becomes one `UnresolvedCallSiteGroup` per file instead of one row per site; `Detail` shrinks to a one-line pointer; the message names the retry. 118 KB for 63 sites becomes about 19 group items (estimate; verify with the changed test).
 - Change: in `UnresolvedCallSitesError` (`CoreRefactoringService.cs:116`) replace `unresolvedEntries.Cast<object>()` by `UnresolvedCallSiteGroups.FromLedgerEntries(entries, retryText)` and build `detail` as `"<N> call site(s) in <M> file(s); see structuredDetail"`. The retry sentence has one definition
   (a private static helper beside the method, built as prose from `nameof(UnresolvedSitesMode.introduceThenForward)` / `nameof(UnresolvedSitesMode.forwardUnresolved)`, with no tool-call syntax (no `MoveMember(`), so `ToolHintRatchetTests` and `docs/known-handwritten-tool-hints.txt` stay green; `ToolCallHint.Call` is not used because it would render placeholders for every required parameter): `Retry with unresolvedSites: "introduceThenForward" or "forwardUnresolved" (methods only; a non-method member or a keep-ineligible method is refused with its reason, and a new target class leaves callers on forwarders), or callSiteFixups keyed "FilePath:Line" (FilePath is the literal path listed above).`
-  The existing sentence at `:122` is replaced by it, and the inline `new ResultError(FailureCode.UnresolvedCallSites, ...)` at `:676` reuses the helper for its sentence and gets `// TODO: group by file like UnresolvedCallSitesError`. The MultiAgent caller (`:646`) passes a flag so its text omits the `unresolvedSites` options (two applies are refused there) and keeps the `callSiteFixups` retry. Keep the message's fact that the move was rejected. Update the test at line 245 per the test table.
+  The existing sentence at `:122` is replaced by it, and the inline `new ResultError(FailureCode.UnresolvedCallSites, ...)` at `:676` reuses the helper for its sentence and gets `// TODO: group by file like UnresolvedCallSitesError`. The MultiAgent caller (`:646`) uses the same helper text (the forwarding modes work in MultiAgent mode). Keep the message's fact that the move was rejected. Update the test at line 245 per the test table.
 - Done when: `Build` 0 errors; dispatcher: `RunTest` on `MoveMemberToolCollateralRefusalTests`, `MoveMemberToolMultiAgentRefusalTests`, `BatteryTwentyFourTests`, `ToolHintRatchetTests` passes; the ratchet count stays 14.
 - Defaults: do not change the key format; unspecified wording is facts only.
 - Effort: S (`implementer`).
@@ -407,6 +413,6 @@ Each pair is disjoint in files; the dispatcher builds once per pair.
 - Known limits of the forwarding modes (reported, hand-fixed or left on forwarders; `// TODO:` where code exists): calls to moved members from inside the old class are `InsideOldClass` in `RetargetAsync` (remove mode rewrites them natively), so those forwarders stay;
   `callSiteFixups: "new"` is refused in phase 2 as `NonSimpleReceiver`; a new target class (`new Target()` forwarder) is not recognised, so all callers stay on forwarders; locals, parameters, factory calls, ctor-injected `??` holders, inline `new`, inline `provider.GetRequiredService<T>().M()` and static helpers taking the old type (`NonSimpleReceiver`) stay on forwarders; when other references to the old holder remain the derived field is a sibling, so the caller holds two instances (the engine requires that moved members use no unmoved instance state; state inside the target is per instance); the old class needs a receiver field or `forwarderReceiver` first.
 - Two applies (two change ids, no grouping, undo only in reverse; probe 2026-12-18): reported in the response; a later atomic apply is option C of Q14.
-- The compile gate is the only binding check for a derived initializer; a mismatch refuses phase 2 and leaves the move applied with forwarders (test row `RetargetPhaseCompileFailure_KeepsMoveAndReportsRefusal`).
+- The compile gate checks a derived `new New(..)` initializer (a mismatch refuses phase 2 and leaves the move applied with forwarders, test row `RetargetPhaseCompileFailure_KeepsMoveAndReportsRefusal`); a derived `Create<New>(..)` / `GetRequiredService<New>(..)` initializer compiles for any type and fails at runtime if the type is not registered, which the response reports (Step 4(5)); owner acceptance is Q16.
 - The nightly cref-retarget failures (baseline) share `MemberMoveEngine` with this area but are not touched by the plan.
 - Simplest alternative (checklist item 7): no parameter, the caller runs `MoveMember(keepAsDeprecatedWrapper)` then `RetargetForwarderCallers` with templates by hand. This plan adds per-holder derivation (removes the shared-template hazard), one-call orchestration, and the grouped summary; a parameter-free variant would hide a two-apply write behind the default, which Q7 rejected.
