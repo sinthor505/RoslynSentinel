@@ -167,8 +167,8 @@ public class ToolReturnShapeRatchetTests
             "SyntheticTools.StringTool | string",
             "SyntheticTools.AsyncObjectTool | object",
             "SyntheticTools.AsyncStringTool | string",
-            "SyntheticTools.ObjectResult | SentinelCallToolResult<object>",
-            "SyntheticTools.StringResult | SentinelCallToolResult<string>",
+            "SyntheticTools.ObjectResult | object",
+            "SyntheticTools.StringResult | string",
         }));
     }
 
@@ -224,6 +224,11 @@ public class ToolReturnShapeRatchetTests
             }
         }
 
+        if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(SentinelCallToolResult<>))
+        {
+            type = type.GetGenericArguments()[0];
+        }
+
         if (type == typeof(object))
         {
             return "object";
@@ -232,24 +237,6 @@ public class ToolReturnShapeRatchetTests
         if (type == typeof(string))
         {
             return "string";
-        }
-
-        if (!type.IsGenericType)
-        {
-            return null;
-        }
-
-        var generic = type.GetGenericTypeDefinition();
-        var arguments = type.GetGenericArguments();
-        var payload = arguments[0] == typeof(object) ? "object" : arguments[0] == typeof(string) ? "string" : null;
-        if (payload is null)
-        {
-            return null;
-        }
-
-        if (generic == typeof(SentinelCallToolResult<>))
-        {
-            return $"SentinelCallToolResult<{payload}>";
         }
 
         return null;
