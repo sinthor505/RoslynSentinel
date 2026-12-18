@@ -53,6 +53,8 @@ public sealed class ToolResponseRouteTests
 
     // ---- thrown errors take the same route as returned results ----
 
+    // The message wording is the behaviour under test here: the path must be shortened and the message must name Foo.cs.
+    [Category("MessageTextSubject")]
     [Test]
     public async Task Thrown_AbsolutePathInError_IsRelativized()
     {
@@ -340,16 +342,23 @@ public sealed class ToolResponseRouteTests
                 services.RemoveAll<IToolFailureMapper>();
             }
 
+            // The probes carry ProbeToolAttribute, not McpServerToolAttribute: McpServerStatus lists every [McpServerTool] method of the
+            // loaded RoslynSentinel assemblies, and these probes would push ListingAndSettingsFitWholeThreshold over its size limit.
+            // The tool is created under its derived name and renamed to the attribute's name before the server lists it.
             foreach (MethodInfo method in typeof(RouteProbeTools).GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly))
             {
-                if (method.GetCustomAttribute<McpServerToolAttribute>() is null)
+                if (method.GetCustomAttribute<ProbeToolAttribute>() is not { } probe)
                 {
                     continue;
                 }
 
                 MethodInfo captured = method;
                 services.AddSingleton<McpServerTool>(sp =>
-                    McpToolSchemaPatcher.CreateSentinelTool(captured, typeof(RouteProbeTools), sp, null, useReplicatedFactory: replicated));
+                {
+                    McpServerTool tool = McpToolSchemaPatcher.CreateSentinelTool(captured, typeof(RouteProbeTools), sp, null, useReplicatedFactory: replicated);
+                    tool.ProtocolTool.Name = probe.Name;
+                    return tool;
+                });
             }
 
             var hostBuilder = Host.CreateApplicationBuilder();
@@ -385,67 +394,77 @@ public sealed class ToolResponseRouteTests
         }
     }
 
+    /// <summary>
+    /// Marks a probe tool method and gives its tool name. Deliberately not <see cref="McpServerToolAttribute"/>: McpServerStatus lists every
+    /// <c>[McpServerTool]</c> method of the loaded RoslynSentinel assemblies, and these probes would count toward its listing size.
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Method)]
+    private sealed class ProbeToolAttribute(string name) : Attribute
+    {
+        public string Name { get; } = name;
+    }
+
     /// <summary>Probe tools for the route tests. Every tool takes <c>reason</c> as its only parameter.</summary>
     public static class RouteProbeTools
     {
         /// <summary>The solution directory of the rig that is running; set by <c>RouteRig.StartAsync</c>.</summary>
         public static string? SolutionDir { get; set; }
 
-        [McpServerTool(Name = "RouteThrowPath")]
+        [ProbeTool("RouteThrowPath")]
         public static Task<SentinelCallToolResult<object>> ThrowPath(string reason) =>
             throw new ResultErrorException(PathError(FailureCode.TargetIneligible));
 
-        [McpServerTool(Name = "RouteReturnPath")]
+        [ProbeTool("RouteReturnPath")]
         public static Task<SentinelCallToolResult<object>> ReturnPath(string reason) =>
             Returned(PathError(FailureCode.TargetIneligible));
 
-        [McpServerTool(Name = "RouteThrowOversized")]
+        [ProbeTool("RouteThrowOversized")]
         public static Task<SentinelCallToolResult<object>> ThrowOversized(string reason) =>
             throw new ResultErrorException(OversizedError());
 
-        [McpServerTool(Name = "RouteReturnOversized")]
+        [ProbeTool("RouteReturnOversized")]
         public static Task<SentinelCallToolResult<object>> ReturnOversized(string reason) =>
             Returned(OversizedError());
 
-        [McpServerTool(Name = "RouteThrowCancelled")]
+        [ProbeTool("RouteThrowCancelled")]
         public static Task<SentinelCallToolResult<object>> ThrowCancelled(string reason) =>
             throw new OperationCanceledException();
 
-        [McpServerTool(Name = "RouteThrowJson")]
+        [ProbeTool("RouteThrowJson")]
         public static Task<SentinelCallToolResult<object>> ThrowJson(string reason) =>
             throw new JsonException("route probe bad json");
 
-        [McpServerTool(Name = "RouteThrowNotFound")]
+        [ProbeTool("RouteThrowNotFound")]
         public static Task<SentinelCallToolResult<object>> ThrowNotFound(string reason) =>
             throw new ResultErrorException(PathError(FailureCode.NotFound));
 
-        [McpServerTool(Name = "RouteReturnNotFound")]
+        [ProbeTool("RouteReturnNotFound")]
         public static Task<SentinelCallToolResult<object>> ReturnNotFound(string reason) =>
             Returned(PathError(FailureCode.NotFound));
 
-        [McpServerTool(Name = "RouteThrowCarried")]
+        [ProbeTool("RouteThrowCarried")]
         public static Task<SentinelCallToolResult<object>> ThrowCarried(string reason) =>
             throw new ResultErrorException(CarriedError());
 
-        [McpServerTool(Name = "RouteReturnCarried")]
+        [ProbeTool("RouteReturnCarried")]
         public static Task<SentinelCallToolResult<object>> ReturnCarried(string reason) =>
             Returned(CarriedError());
 
-        [McpServerTool(Name = "RouteThrowGeneric")]
+        [ProbeTool("RouteThrowGeneric")]
         public static Task<SentinelCallToolResult<object>> ThrowGeneric(string reason) =>
             throw new InvalidOperationException("route probe generic failure");
 
-        [McpServerTool(Name = "RoutePlainDto")]
+        [ProbeTool("RoutePlainDto")]
         public static RouteDto PlainDto(string reason) => new() { Text = "route plain" };
 
-        [McpServerTool(Name = "RouteTwinDto")]
+        [ProbeTool("RouteTwinDto")]
         public static Task<SentinelCallToolResult<object>> TwinDto(string reason) =>
             Task.FromResult(SentinelCallToolResult<object>.Ok(new RouteDto { Text = "route plain" }));
 
-        [McpServerTool(Name = "RoutePlainHinted")]
+        [ProbeTool("RoutePlainHinted")]
         public static RouteHintedDto PlainHinted(string reason) => new() { Text = "route hinted" };
 
-        [McpServerTool(Name = "RouteTwinHinted")]
+        [ProbeTool("RouteTwinHinted")]
         public static Task<SentinelCallToolResult<object>> TwinHinted(string reason) =>
             Task.FromResult(new SentinelCallToolResult<object>
             {
@@ -454,25 +473,25 @@ public sealed class ToolResponseRouteTests
                 Hints = RouteHints(),
             });
 
-        [McpServerTool(Name = "RoutePlainOversize")]
+        [ProbeTool("RoutePlainOversize")]
         public static Dictionary<string, string> PlainOversize(string reason) => OversizeFiles();
 
-        [McpServerTool(Name = "RouteTwinOversize")]
+        [ProbeTool("RouteTwinOversize")]
         public static Task<SentinelCallToolResult<object>> TwinOversize(string reason) =>
             Task.FromResult(SentinelCallToolResult<object>.Ok(OversizeFiles()));
 
-        [McpServerTool(Name = "RouteObjectDeclared")]
+        [ProbeTool("RouteObjectDeclared")]
         public static object ObjectDeclared(string reason) => new RouteDto { Text = "route object" };
 
-        [McpServerTool(Name = "RouteObjectEnvelope")]
+        [ProbeTool("RouteObjectEnvelope")]
         public static object ObjectEnvelope(string reason) =>
             new SentinelCallToolResult<object> { IsError = false, SuccessData = "route envelope" };
 
-        [McpServerTool(Name = "RouteCallToolResult")]
+        [ProbeTool("RouteCallToolResult")]
         public static CallToolResult RawCallToolResult(string reason) =>
             new() { Content = [new TextContentBlock { Text = "route raw" }], IsError = true };
 
-        [McpServerTool(Name = "RouteNull")]
+        [ProbeTool("RouteNull")]
         public static object? NullReturn(string reason) => null;
 
         private static Task<SentinelCallToolResult<object>> Returned(ResultError error) =>
