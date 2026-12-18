@@ -54,7 +54,7 @@ public class MigrationMetaTools
         if (mode == UnwrapMode.toolForwarders)
         {
             var forwarderPlan = await _toolForwarderUnwrapEngine.PlanAsync(path, className, methodNames, cancellationToken);
-            return await ApplyPlanAsync(forwarderPlan.Changes, forwarderPlan.Converted, forwarderPlan.Refused, forwarderPlan.Wrapped, forwarderPlan.Manual, className, errorPolicy, dryRun, returnDiff, cancellationToken);
+            return await ApplyPlanAsync(forwarderPlan.Changes, forwarderPlan.Converted, forwarderPlan.Refused, forwarderPlan.Wrapped, forwarderPlan.Manual, className, errorPolicy, dryRun, returnDiff, cancellationToken, forwarderPlan.Notes);
         }
 
         var plan = await _resultUnwrapEngine.PlanAsync(path, className, methodNames, cancellationToken);
@@ -64,11 +64,11 @@ public class MigrationMetaTools
     private async Task<ResultUnwrapResult> ApplyPlanAsync(
     IReadOnlyDictionary<FilePathWrapper, string> planChanges, IReadOnlyList<string> converted, IReadOnlyList<ResultUnwrapRefusal> refused,
     IReadOnlyList<TestCallSite>? wrapped, IReadOnlyList<TestCallSite>? manual, string className,
-    ExtractionErrorPolicy errorPolicy, bool dryRun, bool returnDiff, CancellationToken cancellationToken)
+    ExtractionErrorPolicy errorPolicy, bool dryRun, bool returnDiff, CancellationToken cancellationToken, IReadOnlyList<string>? notes = null)
     {
         if (converted.Count == 0 || (errorPolicy == ExtractionErrorPolicy.rejectAll && refused.Count > 0))
         {
-            return new ResultUnwrapResult { Applied = null, Converted = [], Refused = refused, WrappedCallSites = wrapped, ManualCallSites = manual };
+            return new ResultUnwrapResult { Applied = null, Converted = [], Refused = refused, WrappedCallSites = wrapped, ManualCallSites = manual, Notes = notes };
         }
 
         var changes = new DocumentChangeSet(new Dictionary<FilePathWrapper, string>(planChanges));
@@ -88,7 +88,8 @@ public class MigrationMetaTools
             Converted = converted,
             Refused = refused,
             WrappedCallSites = wrapped,
-            ManualCallSites = manual
+            ManualCallSites = manual,
+            Notes = notes
         };
     }
 }

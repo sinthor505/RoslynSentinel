@@ -23,4 +23,7 @@ public sealed record ResultUnwrapResult
 
     /// <summary>Test call sites left for a manual fix, each with its shape (toolForwarders mode); null or empty in serviceMethods mode.</summary>
     public IReadOnlyList<TestCallSite>? ManualCallSites { get; init; }
+
+    /// <summary>Follow-ups the rewrite leaves to the caller, such as a logger field with no uses left (toolForwarders mode); null or empty otherwise.</summary>
+    public IReadOnlyList<string>? Notes { get; init; }
 }

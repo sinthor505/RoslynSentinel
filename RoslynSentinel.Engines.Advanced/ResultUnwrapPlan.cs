@@ -67,4 +67,5 @@ public record ToolForwarderUnwrapPlan(
     IReadOnlyList<string> Converted,
     IReadOnlyList<ResultUnwrapRefusal> Refused,
     IReadOnlyList<TestCallSite> Wrapped,
-    IReadOnlyList<TestCallSite> Manual);
+    IReadOnlyList<TestCallSite> Manual,
+    IReadOnlyList<string>? Notes = null);
