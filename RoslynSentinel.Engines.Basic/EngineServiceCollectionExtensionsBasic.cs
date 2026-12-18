@@ -78,6 +78,7 @@ public static class EngineServiceCollectionExtensionsBasic
         services.AddSingleton<StaticConversionEngine>();
         services.AddSingleton<DeclarationModifierEngine>();
         services.AddSingleton<SignatureEditEngine>();
+        services.AddSingleton<ChangeSignatureEngine>();
         services.AddSingleton<MemberEditEngine>();
         services.AddSingleton<MemberMoveEngine>();
         services.AddSingleton<MemberExtractionEngine>();
