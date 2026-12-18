@@ -150,6 +150,94 @@ single form implemented as a batch of one; member service (`Member`, `TypedMembe
 fluent builder, repository interface); member generators (implement interface, constructor, auto-property); config and
 string generators. Low value, Advanced tier.
 
+### Second pass: the next 20 in Engines.Basic
+
+Same CSV and method, ranked within `RoslynSentinel.Engines.Basic` only (364 types), skipping the seven Basic classes
+above. The drop-off is steep: these classes are 400-1,140 lines with CC 100-294. Seven warrant a split, seven only need
+private helper extraction from one large method, six need nothing. Files are under `RoslynSentinel.Engines.Basic/`.
+
+| Class | File | CC | Cpl | LOC | MI | Verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| DiscoveryEngine | `Queries/DiscoveryEngine.cs` | 258 | 150 | 1003 | 47 | split |
+| CopyAndObsoleteCallerRewrite | `CopyAndObsolete/CopyAndObsoleteCallerRewrite.cs` | 294 | 111 | 1098 | 53 | split |
+| InvocationReplacer | `SemanticReplace/InvocationReplacer.cs` | 243 | 114 | 905 | 53 | helpers |
+| DeclarationModifierEngine | `DeclarationEdit/DeclarationModifierEngine.cs` | 163 | 96 | 1141 | 41 | split |
+| ExtractionSolutionOps | `Extraction/ExtractionSolutionOps.cs` | 190 | 119 | 702 | 55 | none |
+| TestCategoryTaggingEngine | `TestCategorization/TestCategoryTaggingEngine.cs` | 147 | 105 | 1001 | 55 | helpers |
+| SyntaxUpgradeEngine | `Modernization/SyntaxUpgradeEngine.cs` | 130 | 131 | 910 | 48 | split |
+| MemberExtractionEngine | `Extraction/MemberExtractionEngine.cs` | 152 | 128 | 600 | 52 | split |
+| ThreadSafetyEngine | `Analysis/ThreadSafetyEngine.cs` | 130 | 92 | 718 | 43 | split |
+| EditImpactAnalyzer | `EditValidation/EditImpactAnalyzer.cs` | 235 | 71 | 994 | 52 | split |
+| CopyAndObsoleteEdits | `CopyAndObsolete/CopyAndObsoleteEdits.cs` | 125 | 89 | 601 | 55 | with CopyAndObsoleteCallerRewrite |
+| FixtureFieldIntroducer | `TestRefactor/FixtureFieldIntroducer.cs` | 123 | 90 | 487 | 55 | helpers |
+| DocTrailerEngine | `Docs/DocTrailerEngine.cs` | 152 | 66 | 864 | 55 | helpers |
+| ChangeSignatureWrapper | `SignatureEdit/ChangeSignatureWrapper.cs` | 141 | 95 | 393 | 59 | helpers |
+| ConstructionReplacer | `SemanticReplace/ConstructionReplacer.cs` | 117 | 83 | 561 | 54 | helpers |
+| StructuralRefinementEngine | `DeclarationEdit/StructuralRefinementEngine.cs` | 102 | 90 | 505 | 53 | none |
+| ChangeNamespaceEngine | `NamespaceEdit/ChangeNamespaceEngine.cs` | 105 | 80 | 485 | 53 | helpers |
+| ForwarderCleanup | `CopyAndObsolete/ForwarderCleanup.cs` | 115 | 86 | 420 | 58 | none |
+| CallBindingCheck | `EditValidation/CallBindingCheck.cs` | 101 | 86 | 445 | 58 | none |
+| MoveMemberTextEdits | `MemberMove/MoveMemberTextEdits.cs` | 120 | 63 | 487 | 59 | none |
+
+#### Split: mixed responsibilities
+
+**DiscoveryEngine (M).** Grab-bag of unrelated queries; `FindAttributeUsagesAsync` CC 55. Split: attribute queries
+(`FindAttributeUsages`, `FindTypesByAttribute`, `ResolveAttributeTypes`); code-site queries (throw sites, object-creation
+sites, `FindMethodsByReturnType`, TODO/FIXME comments); `PreviewRenameImpact` and `FindBestInsertionPoint` move to rename
+and placement. Possible duplicate (matched by name only): `GetPublicApiSurfaceAsync` also exists on
+SolutionStructureEngine. Tradeoffs: low risk, but every consumer is touched.
+
+**CopyAndObsoleteCallerRewrite with CopyAndObsoleteEdits (M).** `PlanFileEditsAsync` CC 61, `RewriteAsync` CC 43 (three
+overloads), `SweepDanglingUsingsAsync` CC 34. Split: a using-directive sweeper (`SweepDanglingUsings`,
+`UnboundUsingStarts`, `FindGlobalUsing`, `CollectUsedTypes`); the caller rewrite stays. `AddUsingEdits` exists in both
+classes (by name only) and `CopyAndObsoleteEdits.CollectUsings` is CC 35: consolidate the family's using-directive code
+into one helper.
+
+**DeclarationModifierEngine (S-M).** Lowest MI of this pass (41). Four declaration aspects, each with add, remove,
+replace and batch: enum (`ModifyEnumAsync` CC 30), attributes (`ApplyAttributeBatchAsync` CC 25), modifiers, base types.
+Split: one class per aspect, done together with RefactoringStructuralService (#19 above, the service-layer mirror),
+with each single form made a batch of one.
+
+**EditImpactAnalyzer (M).** `Analyze` CC 50 and `AnalyzeAsync` CC 39 do the analysis; `NextStepFor` CC 21,
+`SuggestedToolFor` and `BuildVerdicts` turn it into advice. Split: impact analysis vs a verdict and next-step advisor.
+The advisor names tools, which the engine layer must not do, so it likely belongs above the engine layer: a layering fix
+as much as a split. Verify first.
+
+**ThreadSafetyEngine (S).** Detectors (lazy init, CAS loop, check-then-act, double-checked locking) and rewrites
+(`ConvertLockToSemaphoreSlimAsync` Cpl 74, `MakeMethodThreadSafeAsync`) in one class. Split: detectors vs rewrites. Only
+11 members, so low value.
+
+**SyntaxUpgradeEngine (S).** 18 independent upgrades; `UpgradeToPrimaryConstructorAsync` CC 31,
+`UseFieldBackedPropertiesAsync` CC 28. Split: declaration-shape upgrades (primary constructor, field-backed properties,
+file-scoped namespace) vs expression upgrades (switch, patterns, guards, `nameof`, exception expressions, spans).
+Coupling is the only driver; low value.
+
+**MemberExtractionEngine (S-M).** `ResolveRoots` CC 29, `MarkDuplicatedCompanions` CC 23 (Cpl 62). Split: the
+shared-state and companion analysis (`CheckSharedStateAndMarkCompanions`, `FieldUsage`, `RefuseSharedMutableState`) out
+of the extraction flow. Compare it with MemberMoveEngine's `RequireNoUnmovedDependencies` first; one analyzer may serve
+both.
+
+#### Private helper extraction only
+
+| Class | Hot method | Note | Effort |
+| --- | --- | --- | --- |
+| InvocationReplacer | `PlanAsync` CC 66, 294 lines | Shares the plan, skip-reason and describe shape with ConstructionReplacer and SemanticReplaceEngine; a shared replacer helper is an option | S |
+| ConstructionReplacer | `PlanAsync` CC 42, `GetSkipReason` CC 29 | As above | S |
+| DocTrailerEngine | `CloseDocCore` CC 55, 258 lines | Phases: status line, move, CLOSED/TODO update, link rewrite | S |
+| TestCategoryTaggingEngine | `PlanCoreAsync` CC 35, 201 lines | | S |
+| FixtureFieldIntroducer | `PlanAsync` CC 30 | | S |
+| ChangeSignatureWrapper | `Prepare` CC 30 | Borderline (393 lines) | S |
+| ChangeNamespaceEngine | `ShadowingFactsAsync` CC 25 | Borderline | S |
+
+#### No action
+
+ExtractionSolutionOps (coupling from many small Roslyn-heavy static helpers; no method above CC 13),
+StructuralRefinementEngine (max CC 15), ForwarderCleanup (max 23), CallBindingCheck (max 18), MoveMemberTextEdits (max
+16; already split out of MemberMoveEngine).
+
+Side note: SyntaxUpgradeEngine (`RoslynSentinel.Engines.Modernization`) and ThreadSafetyEngine
+(`RoslynSentinel.Engines.Analysis`) have namespaces without `.Basic`; not checked whether that is intended.
+
 ## Root cause
 
 Not traced per class. Hypothesis: accretion. Engines and services grew one tool feature at a time, and the monolith
