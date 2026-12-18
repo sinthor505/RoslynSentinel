@@ -17,24 +17,24 @@ namespace RoslynSentinel.Common.EditApplication;
 public class ValidationEngine
 {
     private readonly ILogger<ValidationEngine> _logger;
-    private readonly ISolutionProvider _workspaceManager;
+    private readonly IWorkspaceManager _workspaceManager;
     private readonly DiffEngine _diffEngine;
 
-    public ValidationEngine(ISolutionProvider workspaceManager)
+    public ValidationEngine(IWorkspaceManager workspaceManager)
     {
         _logger = NullLogger<ValidationEngine>.Instance;
         _workspaceManager = workspaceManager;
         _diffEngine = new DiffEngine();
     }
 
-    public ValidationEngine(ISolutionProvider workspaceManager, DiffEngine diffEngine)
+    public ValidationEngine(IWorkspaceManager workspaceManager, DiffEngine diffEngine)
     {
         _logger = NullLogger<ValidationEngine>.Instance;
         _workspaceManager = workspaceManager;
         _diffEngine = diffEngine;
     }
 
-    public ValidationEngine(ISolutionProvider workspaceManager, DiffEngine diffEngine, ILogger<ValidationEngine> logger)
+    public ValidationEngine(IWorkspaceManager workspaceManager, DiffEngine diffEngine, ILogger<ValidationEngine> logger)
     {
         _logger = logger;
         _workspaceManager = workspaceManager;

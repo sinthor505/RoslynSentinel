@@ -23,7 +23,7 @@ public class SymbolRelationshipService
 {
     private readonly DiscoveryEngine _discoveryEngine;
     private readonly SymbolNavigationEngine _symbolNavigationEngine;
-    private readonly ISolutionProvider _workspaceManager;
+    private readonly IWorkspaceManager _workspaceManager;
     /// <summary>
     /// <see cref = "FindUsagesSearchKind"/> kinds resolve to symbol-relationship facts that are
     /// meaningful for a member (method/property/field/event), not just a type -> <c>objectCreations</c>
@@ -37,7 +37,7 @@ public class SymbolRelationshipService
         "Field",
         "Event"
     };
-    public SymbolRelationshipService(DiscoveryEngine discoveryEngine, SymbolNavigationEngine symbolNavigationEngine, ISolutionProvider workspaceManager)
+    public SymbolRelationshipService(DiscoveryEngine discoveryEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager)
     {
         _discoveryEngine = discoveryEngine;
         _symbolNavigationEngine = symbolNavigationEngine;

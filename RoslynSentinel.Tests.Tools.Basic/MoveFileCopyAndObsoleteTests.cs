@@ -323,7 +323,7 @@ public sealed class MoveFileCopyAndObsoleteTests
     {
         private int _compiles;
 
-        public CountingValidationEngine(ISolutionProvider workspaceManager)
+        public CountingValidationEngine(IWorkspaceManager workspaceManager)
             : base(workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance)
         {
         }
