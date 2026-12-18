@@ -61,9 +61,10 @@ public sealed class ForwarderRetargetEngine
 
         cancellationToken.ThrowIfCancellationRequested();
         IntroductionResult? introduction = null;
-        if (introduceInitializers is { Count: > 0 })
+        if (introduceInitializers is { Count: > 0 } || deriveInitializers)
         {
-            introduction = await FixtureFieldIntroducer.PlanAsync(original, solutionRoot, oldClass, read.Forwarders, introduceInitializers, callSiteFixups, deriveInitializers, cancellationToken);
+            // With deriveInitializers the introducer runs even without templates: each holder's initializer is then derived from its own initialization source.
+            introduction = await FixtureFieldIntroducer.PlanAsync(original, solutionRoot, oldClass, read.Forwarders, introduceInitializers ?? new Dictionary<string, string>(), callSiteFixups, deriveInitializers, cancellationToken);
         }
 
         var plans = introduction?.Plans ?? Array.Empty<IntroductionPlan>();

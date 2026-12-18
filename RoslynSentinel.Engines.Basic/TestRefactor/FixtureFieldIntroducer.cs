@@ -134,10 +134,24 @@ public static class FixtureFieldIntroducer
                     continue;
                 }
 
+                var templateIsDerived = false;
                 if (!initializerTemplates.TryGetValue(forwarder.TargetType.Name, out var template))
                 {
-                    Refuse(RetargetRefusalReason.MissingInitializerTemplate, forwarder.TargetType.Name);
-                    continue;
+                    if (!deriveInitializers)
+                    {
+                        Refuse(RetargetRefusalReason.MissingInitializerTemplate, forwarder.TargetType.Name);
+                        continue;
+                    }
+
+                    // Derived per holder from its own initialization source, never cached by type name (a template shared by type name would rewrite a factory holder).
+                    template = await DeriveInitializerAsync(solution, source, oldClass, forwarder.TargetType, cancellationToken);
+                    if (template is null)
+                    {
+                        Refuse(RetargetRefusalReason.InitializerNotDerivable, source.ToString());
+                        continue;
+                    }
+
+                    templateIsDerived = true;
                 }
 
                 if (!plannedNames.TryGetValue(holder, out var holderNames))
@@ -146,7 +160,7 @@ public static class FixtureFieldIntroducer
                     plannedNames[holder] = holderNames;
                 }
 
-                var fieldName = await TryAddPlanAsync(solution, solutionRoot, holder, oldField, source, forwarder, template, holderNames, editsByDocument, introduced, cancellationToken);
+                var fieldName = await TryAddPlanAsync(solution, solutionRoot, holder, oldField, source, forwarder, template, templateIsDerived, holderNames, editsByDocument, introduced, cancellationToken);
                 if (fieldName is null)
                 {
                     Refuse(RetargetRefusalReason.HolderNotSupported);
@@ -295,6 +309,53 @@ public static class FixtureFieldIntroducer
         return source is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax ? source : null;
     }
 
+    /// <summary>
+    /// The holder's own initialization source with its single old-class type node swapped for the target type: `Make.Create<Old>(a)` -> `Make.Create<New>(a)`, `new Old(a)` -> `new New(a)`.
+    /// Null (not derivable) for any other shape: no type argument, several type arguments, a type argument or created type that is not the old class, or an implicit `new(..)`.
+    /// </summary>
+    private static async Task<string?> DeriveInitializerAsync(Solution solution, ExpressionSyntax source, INamedTypeSymbol oldClass, INamedTypeSymbol targetType, CancellationToken cancellationToken)
+    {
+        TypeSyntax? typeNode = null;
+        if (source is InvocationExpressionSyntax invocation)
+        {
+            var genericName = invocation.Expression switch
+            {
+                GenericNameSyntax generic => generic,
+                MemberAccessExpressionSyntax { Name: GenericNameSyntax generic } => generic,
+                _ => null,
+            };
+            if (genericName is not null && genericName.TypeArgumentList.Arguments.Count == 1)
+            {
+                typeNode = genericName.TypeArgumentList.Arguments[0];
+            }
+        }
+        else if (source is ObjectCreationExpressionSyntax creation)
+        {
+            typeNode = creation.Type;
+        }
+
+        if (typeNode is null)
+        {
+            return null;
+        }
+
+        var sourceDocument = solution.GetDocument(source.SyntaxTree);
+        if (sourceDocument is null || await sourceDocument.GetSemanticModelAsync(cancellationToken) is not { } model)
+        {
+            return null;
+        }
+
+        if (!SameType(model.GetTypeInfo(typeNode, cancellationToken).Type, oldClass))
+        {
+            return null;
+        }
+
+        var targetText = targetType.WithNullableAnnotation(NullableAnnotation.None).ToMinimalDisplayString(model, source.SpanStart);
+        var text = source.ToString();
+        var relativeStart = typeNode.SpanStart - source.SpanStart;
+        return text.Substring(0, relativeStart) + targetText + text.Substring(relativeStart + typeNode.Span.Length);
+    }
+
     private static List<string> GetArgumentTexts(ExpressionSyntax source)
     {
         var argumentList = source switch
@@ -422,7 +483,7 @@ public static class FixtureFieldIntroducer
     /// Plans one introduced field for (holder, forwarder target type): the field declaration directly after the old field and, when the old field is assigned in a method, the assignment directly after the
     /// old one. Returns the chosen field name, or null (nothing recorded) when the old field's lines cannot take a whole-line insertion.
     /// </summary>
-    private static async Task<string?> TryAddPlanAsync(Solution solution, string? solutionRoot, INamedTypeSymbol holder, IFieldSymbol oldField, ExpressionSyntax source, ForwarderMethod forwarder, string template, HashSet<string> plannedNames, Dictionary<DocumentId, SortedDictionary<int, StringBuilder>> editsByDocument, List<IntroducedField> introduced, CancellationToken cancellationToken)
+    private static async Task<string?> TryAddPlanAsync(Solution solution, string? solutionRoot, INamedTypeSymbol holder, IFieldSymbol oldField, ExpressionSyntax source, ForwarderMethod forwarder, string template, bool templateIsDerived, HashSet<string> plannedNames, Dictionary<DocumentId, SortedDictionary<int, StringBuilder>> editsByDocument, List<IntroducedField> introduced, CancellationToken cancellationToken)
     {
         var declaringReference = SingleElement.OrAmbiguous(oldField.DeclaringSyntaxReferences, "field", oldField.Name);
         if (declaringReference is null
@@ -438,7 +499,8 @@ public static class FixtureFieldIntroducer
         }
 
         var typeName = forwarder.TargetType.Name;
-        var initializerText = ExpandTemplate(template, GetArgumentTexts(source), typeName);
+        // A derived initializer is the finished text (the old expression with its type swapped), so it is used verbatim and never run through the placeholder expander.
+        var initializerText = templateIsDerived ? template : ExpandTemplate(template, GetArgumentTexts(source), typeName);
         var fieldName = ChooseFieldName(holder, typeName, plannedNames);
         var typeText = forwarder.TargetType.WithNullableAnnotation(NullableAnnotation.None).ToMinimalDisplayString(fieldModel, fieldDeclaration.SpanStart);
 
