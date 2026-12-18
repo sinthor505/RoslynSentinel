@@ -1,6 +1,6 @@
 # Plan: MoveMember resolves instance call sites that have no receiver (introduce receivers, retype, forwarder fallback, per-file summary)
 
-**Status:** APPROVED 2026-12-18. `MoveMember` gains `unresolvedSites` (`refuse` | `forwardUnresolved` | `introduceThenForward`): the move runs with a kept forwarder, then `RetargetAsync` retargets what it can (derived per-holder initializers), and unresolved sites are reported as one group per file.
+**Status:** IN PROGRESS 2026-12-18. Steps 1a-1c done (e25c059c, ff1cc0ea, 7fb4a4aa). `MoveMember` gains `unresolvedSites` (`refuse` | `forwardUnresolved` | `introduceThenForward`): the move runs with a kept forwarder, then `RetargetAsync` retargets what it can (derived per-holder initializers), and unresolved sites are reported as one group per file.
 
 ## Problem
 `MoveMember` of instance members leaves every call site whose caller class has no in-scope receiver of the new target type as
@@ -294,6 +294,7 @@ Each pair is disjoint in files; the dispatcher builds once per pair.
 - Done when: `Build` 0 errors; `Search(mode: text, query: "NotImplementedException", fileGlob: "RoslynSentinel.Services.Basic/Refactoring/UnresolvedCallSiteGroup.cs")` lists exactly the three stub bodies.
 - Defaults: enum value names exactly as above; unspecified behaviour is a RESCOPE.
 - Effort: S (`implementer`).
+- Done: e25c059c
 
 ### Step 1b - Name the cancellation token argument at the seven `RetargetAsync` callers (pairs with 1a)
 - Files: `RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs` (`:748`); `RoslynSentinel.Tests.Engines.Basic/` `ForwarderRetargetEngineTests.cs` (`:101`), `ForwarderIntroduceTests.cs` (`:182`), `ForwarderCleanupTests.cs` (`:96`, `:309`), `ForwarderRetargetSiteTests.cs` (`:261`), `ForwarderDetectionTests.cs` (`:407`).
@@ -303,6 +304,7 @@ Each pair is disjoint in files; the dispatcher builds once per pair.
 - Done when: `Build` 0 errors; the 7 call sites use `cancellationToken:`.
 - Defaults: sweep as a repeated `ReplaceSnippet` batch, one per site; a site not found by snippet is reported, not guessed.
 - Effort: S (`implementer-sweep`, tier 1: 6 files, 7 call sites, 2 projects).
+- Done: ff1cc0ea
 
 ### Step 1c - Engine plumbing: `deriveInitializers` and the new refusal reason
 - Files: `RoslynSentinel.Engines.Basic/ForwarderRetargetResult.cs`; `RoslynSentinel.Engines.Basic/ForwarderRetargetEngine.cs`; `RoslynSentinel.Engines.Basic/TestRefactor/FixtureFieldIntroducer.cs`.
@@ -313,6 +315,7 @@ Each pair is disjoint in files; the dispatcher builds once per pair.
 - Done when: `Build` 0 errors, no new warnings versus `docs/known-build-warnings.*.txt` (leave the parameter unused; if the build reports an unused-parameter warning, add `_ = deriveInitializers; // TODO: use in Step 3`).
 - Defaults: parameter order exactly as stated.
 - Effort: S (`implementer`).
+- Done: 7fb4a4aa
 
 ### Step 2 - Group builders and their tests (pairs with Step 3)
 - Files: `RoslynSentinel.Services.Basic/Refactoring/UnresolvedCallSiteGroup.cs`; `RoslynSentinel.Tests.Services.Basic/UnresolvedCallSiteGroupsTests.cs` (new; the project that holds `BatteryTwentyFourTests`).
