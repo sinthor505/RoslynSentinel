@@ -17,4 +17,10 @@ public sealed record ResultUnwrapResult
 
     /// <summary>Methods left unchanged, each with the reason.</summary>
     public required IReadOnlyList<ResultUnwrapRefusal> Refused { get; init; }
+
+    /// <summary>Test call sites wrapped in TestCall.Run (toolForwarders mode); null or empty in serviceMethods mode.</summary>
+    public IReadOnlyList<TestCallSite>? WrappedCallSites { get; init; }
+
+    /// <summary>Test call sites left for a manual fix, each with its shape (toolForwarders mode); null or empty in serviceMethods mode.</summary>
+    public IReadOnlyList<TestCallSite>? ManualCallSites { get; init; }
 }

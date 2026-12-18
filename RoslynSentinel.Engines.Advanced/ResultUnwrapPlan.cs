@@ -34,6 +34,18 @@ public enum ResultUnwrapRefusalReason
 
     /// <summary>The named method was not found in the class.</summary>
     MethodNotFound,
+
+    /// <summary>The body has statements besides the single ToolCall return.</summary>
+    OtherStatements,
+
+    /// <summary>The body is not a ToolCall.Run or ToolCall.RunAsync forwarder.</summary>
+    NoToolCall,
+
+    /// <summary>A production caller reads the envelope of the method.</summary>
+    EnvelopeReadByCaller,
+
+    /// <summary>The ToolCall lambda is async and has statements, so it cannot become a plain return.</summary>
+    AsyncLambdaWithStatements,
 }
 
 /// <summary>The planned result-unwrap change set: file texts, converted method names and refusals.</summary>
@@ -41,3 +53,18 @@ public record ResultUnwrapPlan(
     IReadOnlyDictionary<FilePathWrapper, string> Changes,
     IReadOnlyList<string> Converted,
     IReadOnlyList<ResultUnwrapRefusal> Refused);
+
+/// <summary>A test call site of a converted method: where it is, which method and what shape the call has.</summary>
+/// <param name="Shape">Short text such as "await invocation" or "Assert.ThrowsAsync".</param>
+public record TestCallSite(FilePathWrapper FilePath, int Line, string Method, string Shape);
+
+/// <summary>
+/// The planned tool-forwarder unwrap: file texts, converted method names, refusals, and the test call sites
+/// the plan wraps in TestCall.Run or lists as manual.
+/// </summary>
+public record ToolForwarderUnwrapPlan(
+    IReadOnlyDictionary<FilePathWrapper, string> Changes,
+    IReadOnlyList<string> Converted,
+    IReadOnlyList<ResultUnwrapRefusal> Refused,
+    IReadOnlyList<TestCallSite> Wrapped,
+    IReadOnlyList<TestCallSite> Manual);
