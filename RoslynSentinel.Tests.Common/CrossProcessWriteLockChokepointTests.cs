@@ -132,6 +132,38 @@ public class CrossProcessWriteLockChokepointTests
         Assert.That(await File.ReadAllTextAsync(file), Does.Contain("=> 3"));
     }
 
+    // Covers the finally nesting fix: a throwing write-lease dispose must still release _solutionLock.
+    [Test]
+    [CancelAfter(30000)]
+    public async Task LeaseDisposeThrows_SolutionLockAndOsLockAreReleased()
+    {
+        var root = NewTempDir();
+        var file = Path.Combine(root, "A.cs");
+        File.WriteAllText(file, Original);
+        using var manager = NewManager((file, Original));
+        manager.SetTestSolutionRoot(root);
+        manager.WriteLockOptions = new() { ChokepointWait = TimeSpan.FromMilliseconds(200) };
+        manager.AfterWriteLeaseDisposeForTest = () => throw new InvalidOperationException("injected dispose fault");
+        AsAgent("agentA");
+
+        await Assert.ThatAsync(
+            () => manager.ApplyProposedChangesAsync(new() { [file] = Original.Replace("=> 1", "=> 2") }, retryCount: 0, validateChanges: false),
+            Throws.InvalidOperationException);
+
+        manager.AfterWriteLeaseDisposeForTest = null;
+        // The first write completed before the hook threw, so disk and memory already hold "=> 2".
+        var afterFirst = Original.Replace("=> 1", "=> 2");
+        // A leaked in-process lock would hang here and fail with TimeoutException; a leaked OS lock would refuse with WriteLockBusy (IsError true).
+        var second = await manager.ApplyProposedChangesAsync(
+            new()
+            {
+                [file] = afterFirst.Replace("=> 2", "=> 3")
+            }, retryCount: 0, validateChanges: false).WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.That(second.IsError, Is.False, second.Summary);
+        Assert.That(await File.ReadAllTextAsync(file), Does.Contain("=> 3"));
+    }
+
     [Test]
     [CancelAfter(30000)]
     public async Task LockHeldByAnotherLease_RefusesWriteLockBusyNamingHolder_NothingWritten()
