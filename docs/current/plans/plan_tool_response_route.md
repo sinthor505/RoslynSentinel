@@ -51,6 +51,9 @@ in plan 3. Defaults chosen by the designer (listed, not asked):
 - Wire differences, listed: thrown errors gain path shortening and offload; a thrown `NotFound` gains top-level `solutionRoot` (as a
   returned one has); the `Search` label prefix (`ToolCall.ErrorLabel`) is gone for plain-return tools. `ToolCall` itself is unchanged.
 - 2026-12-17, Readiness (plan-design): independent review clean at c327e36d3 (three rounds; round-1 blocker on the string passthrough test fixed).
+- 2026-12-17, staleness review at e82d4b50f: still valid; global usings are gone, so `ServiceRegistrationExtensionsBasic.cs` and
+  `SentinelToolFactory.cs` need `using RoslynSentinel.Common.Server;`, `ComprehensiveToolTests.cs` needs
+  `using RoslynSentinel.Tests.Support.Basic;`. A few line anchors drifted by 2-8 lines (`ComprehensiveToolTests` call now :166).
 
 ## Execution rules
 
