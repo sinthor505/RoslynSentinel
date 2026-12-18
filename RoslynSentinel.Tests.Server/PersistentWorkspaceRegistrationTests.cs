@@ -79,6 +79,44 @@ public class PersistentWorkspaceRegistrationTests
         Assert.That(provider.GetService<IWorkspaceManager>(), Is.InstanceOf<FakeWorkspaceManager>());
     }
 
+    [Test]
+    public void FiveRoles_ResolveToTheManagersAccessorObjects()
+    {
+        var provider = TestServiceProviderBuilder.BuildWithRealWorkspace();
+        var manager = provider.GetRequiredService<PersistentWorkspaceManager>();
+
+        var pwmRoles = new (Type Role, object Accessor)[]
+        {
+            (typeof(IManualCircuitBreaker), manager.Breakers.Manual),
+            (typeof(IAutomaticCircuitBreaker), manager.Breakers.Orientation),
+            (typeof(IUnrecoverableBreaker), manager.Breakers.Unrecoverable),
+            (typeof(IRateLimiter), manager.RateLimiter),
+            (typeof(IObservedContentLedger), manager.ObservedContent),
+        };
+        foreach (var (type, accessor) in pwmRoles)
+        {
+            Assert.That(provider.GetService(type), Is.Not.Null, type.Name);
+            Assert.That(provider.GetService(type), Is.SameAs(accessor), type.Name);
+        }
+
+        var fake = FakeWorkspaceManager.ReadOnly();
+        var fakeProvider = new ServiceCollection().AddWorkspaceRoles(fake).BuildServiceProvider();
+
+        var fakeRoles = new (Type Role, object Accessor)[]
+        {
+            (typeof(IManualCircuitBreaker), fake.Breakers.Manual),
+            (typeof(IAutomaticCircuitBreaker), fake.Breakers.Orientation),
+            (typeof(IUnrecoverableBreaker), fake.Breakers.Unrecoverable),
+            (typeof(IRateLimiter), fake.RateLimiter),
+            (typeof(IObservedContentLedger), fake.ObservedContent),
+        };
+        foreach (var (type, accessor) in fakeRoles)
+        {
+            Assert.That(fakeProvider.GetService(type), Is.Not.Null, type.Name);
+            Assert.That(fakeProvider.GetService(type), Is.SameAs(accessor), type.Name);
+        }
+    }
+
     private static void AssertFakeLacksRolesResolveNull(IServiceProvider provider)
     {
         foreach (var type in RolesTheFakeLacks)
