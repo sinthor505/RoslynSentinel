@@ -41,7 +41,7 @@ public class CommentingTools
     [Description("Adds or refreshes /// summary doc comments across a solution, project, or file; re-invoke with the same scope while RemainingStale > 0 to continue.")]
     // CONDITIONAL-PARAM-REVIEW-REQUIRED: projectName required for scope=project, filePath required
     // for scope=file; neither is individually required by the schema (enforced at runtime instead).
-    public Task<SentinelCallToolResult<CommentingResult>> BulkCommentTool(
+    public Task<CommentingResult> BulkCommentTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("solution (default), project (needs projectName), or file (needs filePath).")]
         ToolScope scope = ToolScope.solution,
@@ -56,5 +56,5 @@ public class CommentingTools
         [Description("Wall-clock cap in seconds. 0 = unbounded.")]
         int maxRuntimeSeconds = 0,
         RequestContext<CallToolRequestParams>? requestParams = null,
-        CancellationToken cancellationToken = default) => ToolCall.RunAsync("BulkComment", _logger, () => _commentingService.BulkCommentTool(reason, scope, projectName, filePath, dryRun, maxMembers, maxRuntimeSeconds, requestParams, cancellationToken));
+        CancellationToken cancellationToken = default) => _commentingService.BulkCommentTool(reason, scope, projectName, filePath, dryRun, maxMembers, maxRuntimeSeconds, requestParams, cancellationToken);
 }

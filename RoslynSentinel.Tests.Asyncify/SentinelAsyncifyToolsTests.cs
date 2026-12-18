@@ -12,6 +12,7 @@ using RoslynSentinel.Services.Advanced.Asyncify;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tests.Support.Basic;
 
 #pragma warning disable CS8618
 
@@ -172,7 +173,7 @@ public class AsyncifyToolsTests
     [Test, CancelAfter(5000)]
     public async Task T1_ScanAsyncMigrationCandidates_NoSolution_ReturnsSolutionNotLoaded()
     {
-        var result = await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message");
+        var result = await TestCall.Run(() => _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message"));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData, Is.Not.Null);
@@ -188,7 +189,7 @@ public class AsyncifyToolsTests
     {
         SetSource(LoadListFlaggedSource);
 
-        var result = await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message");
+        var result = await TestCall.Run(() => _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message"));
 
         Assert.That(!result.IsError, Is.True);
         var page = result.SuccessData as MigrationCandidatePageResult;
@@ -211,7 +212,7 @@ public class AsyncifyToolsTests
     {
         SetSource(LoadListFlaggedSource);
 
-        var result = await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", summarize: true);
+        var result = await TestCall.Run(() => _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", summarize: true));
 
         Assert.That(!result.IsError, Is.True);
         var summary = result.SuccessData as MigrationScanSummary;
@@ -238,7 +239,7 @@ public class AsyncifyToolsTests
     {
         SetSource(LoadListFlaggedSource);
 
-        var result = await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", minScore: 100);
+        var result = await TestCall.Run(() => _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", minScore: 100));
 
         Assert.That(!result.IsError, Is.True);
         var page = result.SuccessData as MigrationCandidatePageResult;
@@ -256,7 +257,7 @@ public class AsyncifyToolsTests
     [Test, CancelAfter(5000)]
     public async Task T5_GetAsyncMigrationProgress_NoSolution_ReturnsSolutionNotLoaded()
     {
-        var result = await _asyncifyTools.GetAsyncMigrationProgressTool(reason: "test message");
+        var result = await TestCall.Run(() => _asyncifyTools.GetAsyncMigrationProgressTool(reason: "test message"));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData, Is.Not.Null);
@@ -278,7 +279,7 @@ public class Svc
     public async Task<int> GetValueAsync(System.Threading.CancellationToken ct) { return await Task.FromResult(1); }
 }", "Svc.cs");
 
-        var result = await _asyncifyTools.GetAsyncMigrationProgressTool(reason: "test message");
+        var result = await TestCall.Run(() => _asyncifyTools.GetAsyncMigrationProgressTool(reason: "test message"));
 
         Assert.That(!result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Null);
@@ -314,7 +315,7 @@ public class Svc
     {
         SetSource("public class C { public void M() {} }", "C.cs");
 
-        var result = await _asyncifyTools.BridgeAsyncMethodsTool(reason: "test message", targets: []);
+        var result = await TestCall.Run(() => _asyncifyTools.BridgeAsyncMethodsTool(reason: "test message", targets: []));
 
         Assert.That(!result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Not.Null);
@@ -392,10 +393,10 @@ public class Svc
     {
         SetSource(LoadListUnflaggedSource);
 
-        var result = await _asyncifyTools.BridgeAsyncMethodsTool(
+        var result = await TestCall.Run(() => _asyncifyTools.BridgeAsyncMethodsTool(
             reason: "test message",
             targets: [new BatchTarget { FilePath = PathOf("RegionForm.cs"), MethodNames = ["loadList"] }],
-            dryRun: true);
+            dryRun: true));
 
         Assert.That(!result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Not.Null);
@@ -417,10 +418,10 @@ public class Svc
     public async Task DoWorkAsync() { await Task.Delay(1); }
 }", "Svc.cs");
 
-        var result = await _asyncifyTools.AddCancellationTokenTool(
+        var result = await TestCall.Run(() => _asyncifyTools.AddCancellationTokenTool(
             reason: "test message",
             targets: [new BatchTarget { FilePath = PathOf("Svc.cs") }],
-            dryRun: true);
+            dryRun: true));
 
         Assert.That(!result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Not.Null);
@@ -440,10 +441,10 @@ public class Svc
     {
         SetSource("public class C { public void M() {} }", "C.cs");
 
-        var result = await _asyncifyTools.PropagateCancellationTokenTool(
+        var result = await TestCall.Run(() => _asyncifyTools.PropagateCancellationTokenTool(
             reason: "test message",
             targets: [],
-            dryRun: true);
+            dryRun: true));
 
         Assert.That(!result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Not.Null);
@@ -458,10 +459,10 @@ public class Svc
     {
         SetSource("public class C { public void M() {} }", "C.cs");
 
-        var result = await _asyncifyTools.PropagateCancellationTokenTool(
+        var result = await TestCall.Run(() => _asyncifyTools.PropagateCancellationTokenTool(
             reason: "test message",
             targets: [new BatchTarget { FilePath = Path.Combine(_tempDir, "NoSuchFile.cs") }],
-            dryRun: true);
+            dryRun: true));
 
         // The single target failed, so the envelope is an error; its payload (the summary) still carries the facts.
         Assert.That(result.SuccessData, Is.Not.Null);
@@ -478,7 +479,7 @@ public class Svc
     {
         SetSource(LoadListUnflaggedSource);
 
-        var result = await _asyncifyTools.ExtractEventHandlersTool(
+        var result = await TestCall.Run(() => _asyncifyTools.ExtractEventHandlersTool(
             reason: "test message",
             targets:
             [
@@ -489,7 +490,7 @@ public class Svc
                     ContextSnippet = "",   // intentionally empty -> validation failure
                 }
             ],
-            dryRun: true);
+            dryRun: true));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.AllItemsFailed));
@@ -509,7 +510,7 @@ public class Svc
     {
         SetSource("public class C { public void M() {} }", "C.cs");
 
-        var result = await _asyncifyTools.UpliftCallersTool(reason: "test message", targets: []);
+        var result = await TestCall.Run(() => _asyncifyTools.UpliftCallersTool(reason: "test message", targets: []));
 
         Assert.That(!result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Not.Null);
@@ -524,7 +525,7 @@ public class Svc
     [Test, CancelAfter(5000)]
     public async Task T15_EventHandlersToAsync_NoSolution_ReturnsSolutionNotLoaded()
     {
-        var result = await _asyncifyTools.EventHandlersToAsyncTool(reason: "test message");
+        var result = await TestCall.Run(() => _asyncifyTools.EventHandlersToAsyncTool(reason: "test message"));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData, Is.Not.Null);
@@ -538,7 +539,7 @@ public class Svc
     [Test, CancelAfter(5000)]
     public async Task T16_Asyncify_WithLimitParams_NoSolution_ReturnsSolutionNotLoaded()
     {
-        var result = await _asyncifyTools.AsyncifyTool(reason: "test message", maxRuntimeSeconds: 30, maxIterations: 10);
+        var result = await TestCall.Run(() => _asyncifyTools.AsyncifyTool(reason: "test message", maxRuntimeSeconds: 30, maxIterations: 10));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData, Is.Not.Null);
@@ -601,12 +602,12 @@ public static class DataHelper
     {
         SetSource(ChainedCallSource, "Chained.cs");
 
-        var result = await _asyncifyTools.UpliftCallersTool(
+        var result = await TestCall.Run(() => _asyncifyTools.UpliftCallersTool(
             reason: "test message",
             targets: [new UpliftTarget { BridgedMethodName = "GetData" }],
             maxCallersPerMethod: 5,
             dryRun: false,
-            propagateCancellationTokens: false);
+            propagateCancellationTokens: false));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.ToString());
 
@@ -657,7 +658,7 @@ public static class DataHelper
         // loadList has Score=49, one below DefaultScoreThreshold=50 -> must not be bridged.
         SetSource(LoadListLowScoreSource);
 
-        var result = await _asyncifyTools.AsyncifyTool(reason: "test message");
+        var result = await TestCall.Run(() => _asyncifyTools.AsyncifyTool(reason: "test message"));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.ToString());
         Assert.That(result.SuccessData, Is.Not.Null);
@@ -709,7 +710,7 @@ public static class DataHelper
     {
         SetSource(LoadListHighScoreWithCallerSource);
 
-        var result = await _asyncifyTools.AsyncifyTool(reason: "test message");
+        var result = await TestCall.Run(() => _asyncifyTools.AsyncifyTool(reason: "test message"));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.ToString());
         Assert.That(result.SuccessData, Is.Not.Null);
@@ -762,7 +763,7 @@ public static class DataHelper
 
         try
         {
-            var result = await _asyncifyTools.AsyncifyTool(reason: "test message");
+            var result = await TestCall.Run(() => _asyncifyTools.AsyncifyTool(reason: "test message"));
 
             Assert.That(!result.IsError, Is.True, result.ErrorData?.ToString());
             Assert.That(result.SuccessData, Is.Not.Null);
@@ -803,7 +804,7 @@ public static class DataHelper
 
         SetSource(source);
 
-        var result = await _asyncifyTools.AsyncifyTool(reason: "test message");
+        var result = await TestCall.Run(() => _asyncifyTools.AsyncifyTool(reason: "test message"));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.AllItemsFailed));
@@ -850,7 +851,7 @@ public static class DataHelper
 
         try
         {
-            var result = await _asyncifyTools.AsyncifyTool(reason: "test message");
+            var result = await TestCall.Run(() => _asyncifyTools.AsyncifyTool(reason: "test message"));
 
             Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
             Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.AllItemsFailed));
@@ -917,7 +918,7 @@ public static class DataHelper
             out var rejection);
         Assert.That(opened, Is.True, rejection);
 
-        var result = await _asyncifyTools.AsyncifyTool(reason: "test message");
+        var result = await TestCall.Run(() => _asyncifyTools.AsyncifyTool(reason: "test message"));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.AllItemsFailed));
@@ -984,7 +985,7 @@ public static class DataHelper
             out var rejection);
         Assert.That(opened, Is.True, rejection);
 
-        var result = await _asyncifyTools.AsyncifyTool(reason: "test message");
+        var result = await TestCall.Run(() => _asyncifyTools.AsyncifyTool(reason: "test message"));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.AllItemsFailed));
@@ -1113,7 +1114,7 @@ public static class DataHelper
         Assert.That(before, Is.Not.Null, "The fixture document must be in the workspace.");
         OpenLedgerThatRefusesFixtureWrites();
 
-        var result = await _asyncifyTools.AsyncifyTool(reason: "test message");
+        var result = await TestCall.Run(() => _asyncifyTools.AsyncifyTool(reason: "test message"));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.AllItemsFailed));
@@ -1137,9 +1138,9 @@ public static class DataHelper
         Assert.That(before, Is.Not.Null, "The fixture document must be in the workspace.");
         OpenLedgerThatRefusesFixtureWrites();
 
-        var result = await _asyncifyTools.AsyncifyTool(
+        var result = await TestCall.Run(() => _asyncifyTools.AsyncifyTool(
             reason: "test message",
-            methodTargets: [LoadOneTarget(PathOf("OrderService.cs"))]);
+            methodTargets: [LoadOneTarget(PathOf("OrderService.cs"))]));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.AllItemsFailed));
@@ -1159,12 +1160,12 @@ public static class DataHelper
     {
         SetSource(QualifiedStaticCallSource, "QualifiedCall.cs");
 
-        var result = await _asyncifyTools.UpliftCallersTool(
+        var result = await TestCall.Run(() => _asyncifyTools.UpliftCallersTool(
             reason: "test message",
             targets: [new UpliftTarget { BridgedMethodName = "SyncMethod" }],
             maxCallersPerMethod: 5,
             dryRun: false,
-            propagateCancellationTokens: true);
+            propagateCancellationTokens: true));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.ToString());
         Assert.That(result.SuccessData, Is.Not.Null);
@@ -1301,12 +1302,12 @@ public static class DataHelper
         UseRealManager();
         SetSource(WithLineEndings(UpliftPinSource, style), "UpliftPin.cs");
 
-        var result = await _asyncifyTools.UpliftCallersTool(
+        var result = await TestCall.Run(() => _asyncifyTools.UpliftCallersTool(
             reason: "test message",
             targets: [new UpliftTarget { BridgedMethodName = "GetData" }],
             maxCallersPerMethod: 5,
             dryRun: false,
-            propagateCancellationTokens: true);
+            propagateCancellationTokens: true));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.ToString());
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
@@ -1348,12 +1349,12 @@ public static class DataHelper
         UseRealManager();
         SetSource(WithLineEndings(UpliftPinSource, style), "UpliftPin.cs");
 
-        var result = await _asyncifyTools.UpliftCallersTool(
+        var result = await TestCall.Run(() => _asyncifyTools.UpliftCallersTool(
             reason: "test message",
             targets: [new UpliftTarget { BridgedMethodName = "GetData" }],
             maxCallersPerMethod: 5,
             dryRun: false,
-            propagateCancellationTokens: true);
+            propagateCancellationTokens: true));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.ToString());
         var items = ReadBlobItems(result.SuccessData!.Summary.ChangeId).Where(i => i.Outcome == ItemRecordOutcome.Succeeded).ToList();
@@ -1426,7 +1427,7 @@ public static class DataHelper
         UseRealManager();
         SetSource(LoadListHighScoreWithCallerSource);
 
-        var result = await _asyncifyTools.AsyncifyTool(reason: "test message");
+        var result = await TestCall.Run(() => _asyncifyTools.AsyncifyTool(reason: "test message"));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.ToString());
         var written = ReadBlobItems(result.SuccessData!.ChangeId)
@@ -1448,7 +1449,7 @@ public static class DataHelper
         SetSource(LoadListHighScoreWithCallerSource);
         var preOperationRegionForm = File.ReadAllText(PathOf("RegionForm.cs"));
 
-        var result = await _asyncifyTools.AsyncifyTool(reason: "test message");
+        var result = await TestCall.Run(() => _asyncifyTools.AsyncifyTool(reason: "test message"));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.ToString());
         var succeeded = ReadBlobItems(result.SuccessData!.ChangeId)
@@ -1476,7 +1477,7 @@ public static class DataHelper
 
         try
         {
-            var result = await _asyncifyTools.ClearAsyncMigrationCandidateFlagsTool(reason: "test message");
+            var result = await TestCall.Run(() => _asyncifyTools.ClearAsyncMigrationCandidateFlagsTool(reason: "test message"));
 
             Assert.That(result.IsError, Is.True);
             Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.WriteFailed), result.ErrorData.ToString());
@@ -1494,7 +1495,7 @@ public static class DataHelper
         SetSource(LoadListFlaggedSource);
         var path = PathOf("RegionForm.cs");
 
-        var result = await _asyncifyTools.ClearAsyncMigrationCandidateFlagsTool(reason: "test message", scope: ToolScope.file, filePath: path);
+        var result = await TestCall.Run(() => _asyncifyTools.ClearAsyncMigrationCandidateFlagsTool(reason: "test message", scope: ToolScope.file, filePath: path));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.ToString());
         Assert.That(result.SuccessData!.Succeeded, Is.GreaterThan(0));
@@ -1507,7 +1508,7 @@ public static class DataHelper
         UseRealManager();
         SetSource(LoadListFlaggedSource);
 
-        var result = await _asyncifyTools.ClearAsyncMigrationCandidateFlagsTool(reason: "test message", scope: ToolScope.file);
+        var result = await TestCall.Run(() => _asyncifyTools.ClearAsyncMigrationCandidateFlagsTool(reason: "test message", scope: ToolScope.file));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument), result.ErrorData.ToString());

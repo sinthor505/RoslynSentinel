@@ -11,6 +11,7 @@ using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tests.Support.Basic;
 
 #pragma warning disable CS8618
 
@@ -176,10 +177,10 @@ public class StaleReadAsyncifyTests
         SetSource(SvcSource, "Svc.cs");
         var external = ObserveThenChangeOnDisk("Svc.cs");
 
-        var result = await _asyncifyTools.AddCancellationTokenTool(
+        var result = await TestCall.Run(() => _asyncifyTools.AddCancellationTokenTool(
             reason: "test message",
             targets: [new BatchTarget { FilePath = PathOf("Svc.cs") }],
-            dryRun: false);
+            dryRun: false));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.AllItemsFailed));
@@ -207,10 +208,10 @@ public class StaleReadAsyncifyTests
         // The agent never read the file, so no StaleRead applies. The write chokepoint still sees memory differ from
         // disk and refuses the first call once with FoldPending, folding the file in memory as it does. The retry
         // then writes normally.
-        var first = await _asyncifyTools.AddCancellationTokenTool(
+        var first = await TestCall.Run(() => _asyncifyTools.AddCancellationTokenTool(
             reason: "test message",
             targets: [new BatchTarget { FilePath = PathOf("Svc.cs") }],
-            dryRun: false);
+            dryRun: false));
 
         Assert.That(first.IsError, Is.True, first.ErrorData?.ToString());
         Assert.That(first.ErrorCode, Is.EqualTo(FailureCode.AllItemsFailed));
@@ -222,10 +223,10 @@ public class StaleReadAsyncifyTests
         Assert.That(File.ReadAllText(path), Is.EqualTo(external),
             "A FoldPending refusal must leave the externally written disk text untouched.");
 
-        var result = await _asyncifyTools.AddCancellationTokenTool(
+        var result = await TestCall.Run(() => _asyncifyTools.AddCancellationTokenTool(
             reason: "test message",
             targets: [new BatchTarget { FilePath = PathOf("Svc.cs") }],
-            dryRun: false);
+            dryRun: false));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.ToString());
         Assert.That(result.SuccessData, Is.Not.Null);
@@ -278,7 +279,7 @@ public class StaleReadAsyncifyTests
         SetSource(HandlerSource, "TripService.cs");
         var external = ObserveThenChangeOnDisk("TripService.cs");
 
-        var result = await _asyncifyTools.EventHandlersToAsyncTool(reason: "test message");
+        var result = await TestCall.Run(() => _asyncifyTools.EventHandlersToAsyncTool(reason: "test message"));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.AllItemsFailed));

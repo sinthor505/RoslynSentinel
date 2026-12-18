@@ -8,6 +8,7 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tests.Support.Basic;
 
 #pragma warning disable CS8618
 
@@ -91,8 +92,8 @@ public class StaleReadCommentingTests
         var external = observed + "// changed on disk by another session\n";
         File.WriteAllText(path, external);
 
-        var result = await _commentingTools.BulkCommentTool(
-            reason: "test message", scope: ToolScope.file, filePath: path, dryRun: false);
+        var result = await TestCall.Run(() => _commentingTools.BulkCommentTool(
+            reason: "test message", scope: ToolScope.file, filePath: path, dryRun: false));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.StaleRead));
@@ -136,8 +137,8 @@ public class StaleReadCommentingTests
         var external = observed + "// changed on disk by another session\n";
         File.WriteAllText(path, external);
 
-        var result = await _commentingTools.BulkCommentTool(
-            reason: "test message", scope: ToolScope.file, filePath: path, dryRun: false);
+        var result = await TestCall.Run(() => _commentingTools.BulkCommentTool(
+            reason: "test message", scope: ToolScope.file, filePath: path, dryRun: false));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.AllItemsFailed));
@@ -164,8 +165,8 @@ public class StaleReadCommentingTests
             _workspaceManager.Breakers.Manual.RecordBatchOutcome(0, 1, 0, 0);
         }
 
-        var result = await _commentingTools.BulkCommentTool(
-            reason: "test message", scope: ToolScope.file, filePath: path, dryRun: false);
+        var result = await TestCall.Run(() => _commentingTools.BulkCommentTool(
+            reason: "test message", scope: ToolScope.file, filePath: path, dryRun: false));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.MutationBreakerOpen));
@@ -177,8 +178,8 @@ public class StaleReadCommentingTests
     {
         SetSource(Source.Replace("\r\n", "\n"), "OrderService.cs");
 
-        var result = await _commentingTools.BulkCommentTool(
-            reason: "test message", scope: ToolScope.file, filePath: PathOf("OrderService.cs"), dryRun: true);
+        var result = await TestCall.Run(() => _commentingTools.BulkCommentTool(
+            reason: "test message", scope: ToolScope.file, filePath: PathOf("OrderService.cs"), dryRun: true));
 
         Assert.That(result.SuccessData!.IsError, Is.False);
         Assert.That(result.SuccessData.Code, Is.Null);
@@ -197,8 +198,8 @@ public class StaleReadCommentingTests
         // disk and refuses the first call once with FoldPending, folding the file in memory as it does. The internal
         // fold is not reachable from this project (Common has no InternalsVisibleTo for Tests.Engines.Advanced), so the test
         // asserts the refusal, then retries and checks the unobserved target seeds normally.
-        var first = await _commentingTools.BulkCommentTool(
-            reason: "test message", scope: ToolScope.file, filePath: path, dryRun: false);
+        var first = await TestCall.Run(() => _commentingTools.BulkCommentTool(
+            reason: "test message", scope: ToolScope.file, filePath: path, dryRun: false));
 
         Assert.That(first.IsError, Is.True, first.ErrorData?.ToString());
         Assert.That(first.ErrorCode, Is.EqualTo(FailureCode.FoldPending));
@@ -212,8 +213,8 @@ public class StaleReadCommentingTests
         Assert.That(File.ReadAllText(path), Is.EqualTo(external),
             "A FoldPending refusal must leave the externally written disk text untouched.");
 
-        var result = await _commentingTools.BulkCommentTool(
-            reason: "test message", scope: ToolScope.file, filePath: path, dryRun: false);
+        var result = await TestCall.Run(() => _commentingTools.BulkCommentTool(
+            reason: "test message", scope: ToolScope.file, filePath: path, dryRun: false));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.ToString());
         Assert.That(result.SuccessData, Is.Not.Null);
@@ -233,8 +234,8 @@ public class StaleReadCommentingTests
         _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject(
             "TestProj", Path.Combine(_tempDir, "TestProj.csproj"), [("OrderService.cs", source, path)]));
 
-        var result = await _commentingTools.BulkCommentTool(
-            reason: "test message", scope: ToolScope.file, filePath: "OrderService.cs", dryRun: false);
+        var result = await TestCall.Run(() => _commentingTools.BulkCommentTool(
+            reason: "test message", scope: ToolScope.file, filePath: "OrderService.cs", dryRun: false));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.ToString());
         using (Assert.EnterMultipleScope())

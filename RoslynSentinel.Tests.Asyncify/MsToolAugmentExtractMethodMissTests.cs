@@ -8,6 +8,7 @@ using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Asyncify;
@@ -100,7 +101,7 @@ public class MsToolAugmentExtractMethodMissTests
     private async Task<string> RunMissAsync(string methodName)
     {
         var path = Path.Combine(_tempDir, FileName);
-        var result = await _asyncifyTools.ExtractEventHandlersTool(
+        var result = await TestCall.Run(() => _asyncifyTools.ExtractEventHandlersTool(
             reason: "test message",
             targets:
             [
@@ -112,7 +113,7 @@ public class MsToolAugmentExtractMethodMissTests
                     ExtractEntireBody = true,
                 }
             ],
-            dryRun: true);
+            dryRun: true));
 
         Assert.That(result.SuccessData, Is.Not.Null, result.ErrorData?.Message);
         Assert.That(result.SuccessData!.Failed, Is.EqualTo(1));
