@@ -33,7 +33,7 @@ public class SubAgentEvalTools
         "X\"), not for a scoped multi-step plan (use PlanStepRunner for that). Only usable when the loaded " +
         "solution is the RoslynSentinel repo. Before any launch it checks that the model host answers and lists the " +
         "model, and refuses otherwise.")]
-    public Task<SentinelCallToolResult<SubAgentEvalResult>> SubAgentEvalTool(
+    public Task<SubAgentEvalResult> SubAgentEvalTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("Full task text for the dispatched model, inlined by value - never a file path.")]
         string prompt,
@@ -52,5 +52,5 @@ public class SubAgentEvalTools
         [Description(SubAgentModelRun.HostAliasDescription)]
         string? hostAlias = null,
         CancellationToken cancellationToken = default)
-        => ToolCall.RunAsync("SubAgentEval", _logger, () => _service.SubAgentEval(reason, prompt, model, maxTokensPerTurn, baseBranch, turnCap, wallClockCapMinutes, disposeWorktree, hostAlias, cancellationToken));
+        => _service.SubAgentEval(reason, prompt, model, maxTokensPerTurn, baseBranch, turnCap, wallClockCapMinutes, disposeWorktree, hostAlias, cancellationToken);
 }

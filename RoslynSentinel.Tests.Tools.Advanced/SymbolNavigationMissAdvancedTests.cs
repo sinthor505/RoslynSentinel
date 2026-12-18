@@ -2,6 +2,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
@@ -64,7 +65,7 @@ public sealed class SymbolNavigationMissAdvancedTests
     [TestCase("reverse")]
     public async Task GetCallGraph_MisspeltMethod_OffersTheNearMethodAsync(string direction)
     {
-        var message = await RunMissAsync((t, w) => t.GetCallGraphTool(reason: "test message", w.PathOf(FileName), "ComputeTotl", direction));
+        var message = await RunMissAsync((t, w) => TestCall.Run(() => t.GetCallGraphTool(reason: "test message", w.PathOf(FileName), "ComputeTotl", direction)));
         Assert.That(message, Does.Contain("Did you mean 'ComputeTotal'? Retry with methodName: 'ComputeTotal'."));
         AssertFactsAndOptionsOnly(message);
     }
@@ -76,7 +77,7 @@ public sealed class SymbolNavigationMissAdvancedTests
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
         var tools = BatteryToolFactory.CreateIntelligenceTools(workspace.Manager);
-        var result = await tools.GetCallGraphTool(reason: "test message", workspace.PathOf(FileName), AlienName, direction);
+        var result = await TestCall.Run(() => tools.GetCallGraphTool(reason: "test message", workspace.PathOf(FileName), AlienName, direction));
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData?.Message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused lookup must not write the file.");
@@ -93,7 +94,7 @@ public sealed class SymbolNavigationMissAdvancedTests
     public async Task TraceVariableLifetime_MisspeltVariable_OffersTheNearVariableWithItsDeclarationLineAsync()
     {
         var line = LineOf("var subtotal");
-        var message = await RunMissAsync((t, w) => t.TraceVariableLifetimeTool(reason: "test message", w.PathOf(FileName), "subtotl", line));
+        var message = await RunMissAsync((t, w) => TestCall.Run(() => t.TraceVariableLifetimeTool(reason: "test message", w.PathOf(FileName), "subtotl", line)));
         Assert.That(message, Does.Contain($"Did you mean 'subtotal'? Retry with variableName: 'subtotal'. It is declared at line {line}; lineNumber: {line} selects it."));
         Assert.That(message, Does.Contain("searched variable declarations and parameters on that line"));
         Assert.That(message, Does.Contain("GetFileOutline"), "The tool appends its own outline option for a NotFound result.");
@@ -104,7 +105,7 @@ public sealed class SymbolNavigationMissAdvancedTests
     public async Task TraceVariableLifetime_NoSimilarVariable_StatesTheNoCandidateFactAndListsTheDeclaredNamesAsync()
     {
         var line = LineOf("var subtotal");
-        var message = await RunMissAsync((t, w) => t.TraceVariableLifetimeTool(reason: "test message", w.PathOf(FileName), "zzzqqq", line));
+        var message = await RunMissAsync((t, w) => TestCall.Run(() => t.TraceVariableLifetimeTool(reason: "test message", w.PathOf(FileName), "zzzqqq", line)));
         Assert.That(message, Does.Contain($"No variable or parameter declared in the member that contains line {line} has a similar name to 'zzzqqq'. Declared there: "));
         Assert.That(message, Does.Contain("subtotal"));
         Assert.That(message, Does.Not.Contain("Did you mean"));
@@ -119,8 +120,8 @@ public sealed class SymbolNavigationMissAdvancedTests
         using var workspace = InMemoryWorkspace.Create((FileName, source));
         var tools = BatteryToolFactory.CreateIntelligenceTools(workspace.Manager);
 
-        var refused = await tools.TraceVariableLifetimeTool(reason: "test message", workspace.PathOf(FileName), "x", 6);
-        var traced = await tools.TraceVariableLifetimeTool(reason: "test message", workspace.PathOf(FileName), "x", 6, "Where(x => x > 0)");
+        var refused = await TestCall.Run(() => tools.TraceVariableLifetimeTool(reason: "test message", workspace.PathOf(FileName), "x", 6));
+        var traced = await TestCall.Run(() => tools.TraceVariableLifetimeTool(reason: "test message", workspace.PathOf(FileName), "x", 6, "Where(x => x > 0)"));
 
         Assert.That(refused.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(traced.IsError, Is.False, traced.ErrorData?.Message);

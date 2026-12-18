@@ -15,6 +15,7 @@ using RoslynSentinel.Tests.Support;
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
@@ -123,7 +124,7 @@ public class ScanDetectorRuleNoteToolLevelTests
     }
 
     private Task<SentinelCallToolResult<object>> RunFileScan(DetectorId detector) =>
-        _scanTools.RunScanDetectorTool(reason: "test message", detector: detector, scope: ToolScope.file, filePath: "Test.cs");
+        TestCall.Run(() => _scanTools.RunScanDetectorTool(reason: "test message", detector: detector, scope: ToolScope.file, filePath: "Test.cs"));
 
     [Test]
     public async Task DisabledSingleRuleDetector_ReturnsEmptyResultWithNoteNamingTheRule()
@@ -185,7 +186,7 @@ public class ScanDetectorRuleNoteToolLevelTests
 
     private async Task<List<JsonElement>> DescribeRows(string? domain = null, string? detector = null)
     {
-        var result = await _scanTools.DescribeScanDetectorsTool(reason: "test message", domain: domain, detector: detector);
+        var result = await TestCall.Run(() => _scanTools.DescribeScanDetectorsTool(reason: "test message", domain: domain, detector: detector));
         Assert.That(result.IsError, Is.False, "describe call failed");
         var json = JsonSerializer.Serialize(result.SuccessData, new JsonSerializerOptions(JsonSerializerDefaults.Web));
         return JsonDocument.Parse(json).RootElement.EnumerateArray().Select(row => row.Clone()).ToList();

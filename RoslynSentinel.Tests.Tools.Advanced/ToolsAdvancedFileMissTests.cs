@@ -2,6 +2,7 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
@@ -58,7 +59,7 @@ public sealed class ToolsAdvancedFileMissTests
     public async Task GenerateDefaultConfigJsonProjectNameMisspelt_ReturnsNotFoundWithDidYouMean()
     {
         using var workspace = InMemoryWorkspace.Create(("OrderPricingCalculator.cs", Fixture));
-        var result = await BatteryToolFactory.CreateGenerationTools(workspace.Manager).GenerateDefaultConfigJsonTool(reason: "test message", "InMemoryProjct");
+        var result = await TestCall.Run(() => BatteryToolFactory.CreateGenerationTools(workspace.Manager).GenerateDefaultConfigJsonTool(reason: "test message", "InMemoryProjct"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
@@ -70,7 +71,7 @@ public sealed class ToolsAdvancedFileMissTests
     public async Task GenerateDefaultConfigJsonProjectNameWithNoSimilarName_StatesNoSimilarNameAndListsProjects()
     {
         using var workspace = InMemoryWorkspace.Create(("OrderPricingCalculator.cs", Fixture));
-        var result = await BatteryToolFactory.CreateGenerationTools(workspace.Manager).GenerateDefaultConfigJsonTool(reason: "test message", "Zzz.Missing");
+        var result = await TestCall.Run(() => BatteryToolFactory.CreateGenerationTools(workspace.Manager).GenerateDefaultConfigJsonTool(reason: "test message", "Zzz.Missing"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
@@ -105,9 +106,9 @@ public sealed class ToolsAdvancedFileMissTests
 
     private static Task<SentinelCallToolResult<object>> CallAsync(FileMissTool tool, InMemoryWorkspace workspace, string path) => tool switch
     {
-        FileMissTool.GenerateHttpClient => BatteryToolFactory.CreateGenerationTools(workspace.Manager).GenerateHttpClientTool(reason: "test message", path, "OrderPricingCalculator"),
-        FileMissTool.InterpolateStringSafe => BatteryToolFactory.CreateGenerationTools(workspace.Manager).InterpolateStringSafeTool(reason: "test message", path, "string.Format("),
-        FileMissTool.IntroduceParameterObject => BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager).IntroduceParameterObjectTool(reason: "test message", path, "Price"),
-        _ => BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager).SyncInterfaceTool(reason: "test message", path, "IOrderPricingCalculator", SyncInterfaceAction.implement, "OrderPricingCalculator"),
+        FileMissTool.GenerateHttpClient => TestCall.Run(() => BatteryToolFactory.CreateGenerationTools(workspace.Manager).GenerateHttpClientTool(reason: "test message", path, "OrderPricingCalculator")),
+        FileMissTool.InterpolateStringSafe => TestCall.Run(() => BatteryToolFactory.CreateGenerationTools(workspace.Manager).InterpolateStringSafeTool(reason: "test message", path, "string.Format(")),
+        FileMissTool.IntroduceParameterObject => TestCall.Run(() => BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager).IntroduceParameterObjectTool(reason: "test message", path, "Price")),
+        _ => TestCall.Run(() => BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager).SyncInterfaceTool(reason: "test message", path, "IOrderPricingCalculator", SyncInterfaceAction.implement, "OrderPricingCalculator")),
     };
 }

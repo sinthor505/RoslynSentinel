@@ -40,7 +40,7 @@ public class OrderPricingCalculator
     {
         LoadCalculator(out var workspace);
         var scan = BatteryToolFactory.CreateScanTools(workspace);
-        var result = await scan.AnalyzeMethodTool(reason: "name miss candidate test", "Calc.cs", "CalcDsc", "controlFlow");
+        var result = await TestCall.Run(() => scan.AnalyzeMethodTool(reason: "name miss candidate test", "Calc.cs", "CalcDsc", "controlFlow"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Does.Contain("Did you mean 'CalcDisc'"));
     }
@@ -50,7 +50,7 @@ public class OrderPricingCalculator
     {
         LoadCalculator(out var workspace);
         var scan = BatteryToolFactory.CreateScanTools(workspace);
-        var result = await scan.AnalyzeMethodTool(reason: "name miss no-candidate test", "Calc.cs", "ApplyLoyaltyBonus", "controlFlow");
+        var result = await TestCall.Run(() => scan.AnalyzeMethodTool(reason: "name miss no-candidate test", "Calc.cs", "ApplyLoyaltyBonus", "controlFlow"));
         Assert.That(result.IsError, Is.True);
         AssertNoCandidateText(result.ErrorData!.Message);
     }
@@ -60,7 +60,7 @@ public class OrderPricingCalculator
     {
         LoadCalculator(out var workspace);
         var scan = BatteryToolFactory.CreateScanTools(workspace);
-        var result = await scan.AnalyzeMethodTool(reason: "name miss candidate test", "Calc.cs", "CalcDsc", "dataFlow");
+        var result = await TestCall.Run(() => scan.AnalyzeMethodTool(reason: "name miss candidate test", "Calc.cs", "CalcDsc", "dataFlow"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Does.Contain("Did you mean 'CalcDisc'"));
     }
@@ -70,7 +70,7 @@ public class OrderPricingCalculator
     {
         LoadCalculator(out var workspace);
         var scan = BatteryToolFactory.CreateScanTools(workspace);
-        var result = await scan.AnalyzeMethodTool(reason: "name miss no-candidate test", "Calc.cs", "ApplyLoyaltyBonus", "dataFlow");
+        var result = await TestCall.Run(() => scan.AnalyzeMethodTool(reason: "name miss no-candidate test", "Calc.cs", "ApplyLoyaltyBonus", "dataFlow"));
         Assert.That(result.IsError, Is.True);
         AssertNoCandidateText(result.ErrorData!.Message);
     }

@@ -2,6 +2,7 @@ using RoslynSentinel.Common.Data;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
@@ -17,7 +18,7 @@ public sealed class InlineSelectorTests
         var original = "public class Calc\n{\n    public int Twice(int x) => x * 2;\n\n    public long Twice(long x) => x * 2;\n\n    public int Run()\n    {\n        return Twice(3);\n    }\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.InlineSymbolTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Twice", InlineKind.method, contextSnippet: "public int Twice(int x)");
+        var result = await TestCall.Run(() => tools.InlineSymbolTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Twice", InlineKind.method, contextSnippet: "public int Twice(int x)"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var text = workspace.ReadText("Refactor.cs");
         Assert.That(text, Does.Not.Contain("int Twice(int x)"), "The selected overload is removed.");
@@ -31,7 +32,7 @@ public sealed class InlineSelectorTests
         var original = "public class First\n{\n    private int _value = 1;\n    public int Get() => _value;\n}\n\npublic class Second\n{\n    private int _value = 2;\n    public int Get() => _value;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.InlineSymbolTool(reason: "test message", workspace.PathOf("Refactor.cs"), "_value", InlineKind.field, containerName: "Second");
+        var result = await TestCall.Run(() => tools.InlineSymbolTool(reason: "test message", workspace.PathOf("Refactor.cs"), "_value", InlineKind.field, containerName: "Second"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var text = workspace.ReadText("Refactor.cs");
         Assert.That(text, Does.Contain("_value = 1;"), "The other type's field stays.");
@@ -46,7 +47,7 @@ public sealed class InlineSelectorTests
         var original = "public class Calc\n{\n    public int A()\n    {\n        var x = 1;\n        return x + 1;\n    }\n\n    public int B()\n    {\n        var x = 2;\n        return x + 2;\n    }\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.InlineSymbolTool(reason: "test message", workspace.PathOf("Refactor.cs"), "x", InlineKind.variable, contextSnippet: "var x = 2;");
+        var result = await TestCall.Run(() => tools.InlineSymbolTool(reason: "test message", workspace.PathOf("Refactor.cs"), "x", InlineKind.variable, contextSnippet: "var x = 2;"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var text = workspace.ReadText("Refactor.cs");
         Assert.That(text, Does.Contain("var x = 1;"), "The other method's local stays.");
@@ -61,7 +62,7 @@ public sealed class InlineSelectorTests
         var original = "public class Counter\n{\n    private int _count = 1;\n    public int Get() => _count;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.InlineSymbolTool(reason: "test message", workspace.PathOf("Refactor.cs"), "_count", InlineKind.variable);
+        var result = await TestCall.Run(() => tools.InlineSymbolTool(reason: "test message", workspace.PathOf("Refactor.cs"), "_count", InlineKind.variable));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");

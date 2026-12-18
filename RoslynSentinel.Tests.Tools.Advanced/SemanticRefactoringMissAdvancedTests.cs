@@ -4,6 +4,7 @@ using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tools.Core;
 
 using static RoslynSentinel.Tests.Support.NotFoundTextAssert;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
@@ -44,7 +45,7 @@ public sealed class SemanticRefactoringMissAdvancedTests
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
 
         // Lines 5-6 are two property declarations: no statement of a block body lies inside them.
-        var result = await tools.WrapRangeTool(reason: "test message", workspace.PathOf(InvoiceFile), 5, 6, WrapRangeWrapper.@using, "resource");
+        var result = await TestCall.Run(() => tools.WrapRangeTool(reason: "test message", workspace.PathOf(InvoiceFile), 5, 6, WrapRangeWrapper.@using, "resource"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), result.ErrorData.Message);

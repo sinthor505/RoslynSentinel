@@ -5,6 +5,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
@@ -25,7 +26,7 @@ public interface IWorker { void Work(); }";
             ("Worker.cs", workerSrc.ReplaceLineEndings("\r\n")),
             ("IWorker.cs", ifaceSrc.ReplaceLineEndings("\r\n")));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.SyncInterfaceTool(reason: "test message", workspace.PathOf("Worker.cs").ToUpperInvariant(), "IWorker", SyncInterfaceAction.sync, "Worker");
+        var result = await TestCall.Run(() => tools.SyncInterfaceTool(reason: "test message", workspace.PathOf("Worker.cs").ToUpperInvariant(), "IWorker", SyncInterfaceAction.sync, "Worker"));
 
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("IWorker.cs"), Does.Contain("void Extra()"));

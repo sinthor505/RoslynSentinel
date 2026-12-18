@@ -20,6 +20,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tests.Support.Basic;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Advanced;
@@ -100,9 +101,9 @@ public class BlobIntegrityInvariantTests
         var lines = ProbeSource.Split('\n');
         var firstBodyLine = Array.FindIndex(lines, l => l.Contains("var value")) + 1;
 
-        var result = await _advancedRefactoringTools.WrapRangeTool(
+        var result = await TestCall.Run(() => _advancedRefactoringTools.WrapRangeTool(
             reason: "test message", _targetFile, startLine: firstBodyLine, endLine: firstBodyLine + 1,
-            wrapper: WrapRangeWrapper.region, name: "TestRegion", dryRun: false);
+            wrapper: WrapRangeWrapper.region, name: "TestRegion", dryRun: false));
 
         AssertChangeIdIsRedeemable(result, "WrapRange");
     }
@@ -112,8 +113,8 @@ public class BlobIntegrityInvariantTests
     {
         CreateWorkspace("OrderProbe.cs", ProbeSource);
 
-        var result = await _advancedRefactoringTools.MoveTypeTool(
-            reason: "test message", _targetFile, "SecondProbe", destination: "ownFile", dryRun: false);
+        var result = await TestCall.Run(() => _advancedRefactoringTools.MoveTypeTool(
+            reason: "test message", _targetFile, "SecondProbe", destination: "ownFile", dryRun: false));
 
         AssertChangeIdIsRedeemable(result, "MoveType");
     }
@@ -124,9 +125,9 @@ public class BlobIntegrityInvariantTests
         CreateWorkspace("BlobExtractProbe.cs",
             "public class BlobExtractProbe { public int Value() { return 1; } public void Run() { } }\n");
 
-        var result = await _advancedRefactoringTools.ExtractMembersTool(
+        var result = await TestCall.Run(() => _advancedRefactoringTools.ExtractMembersTool(
             reason: "test message", _targetFile, "BlobExtractProbe", ExtractAsType.@interface,
-            newTypeName: "IExtractedForTest", dryRun: false);
+            newTypeName: "IExtractedForTest", dryRun: false));
 
         AssertChangeIdIsRedeemable(result, "ExtractMembers");
     }
@@ -138,9 +139,9 @@ public class BlobIntegrityInvariantTests
         CreateWorkspace("BlobSyncProbe.cs",
             "public interface IBlobSyncProbe { void A(); }\npublic class BlobSyncProbeImpl : IBlobSyncProbe { public void A() { } public void B() { } }\n");
 
-        var result = await _advancedRefactoringTools.SyncInterfaceTool(
+        var result = await TestCall.Run(() => _advancedRefactoringTools.SyncInterfaceTool(
             reason: "test message", _targetFile, interfaceName: "IBlobSyncProbe", action: SyncInterfaceAction.sync,
-            className: "BlobSyncProbeImpl", dryRun: false);
+            className: "BlobSyncProbeImpl", dryRun: false));
 
         AssertChangeIdIsRedeemable(result, "SyncInterface");
     }
@@ -150,8 +151,8 @@ public class BlobIntegrityInvariantTests
     {
         CreateWorkspace("OrderProbe.cs", ProbeSource);
 
-        var result = await _advancedRefactoringTools.InlineSymbolTool(
-            reason: "test message", _targetFile, targetName: "value", kind: InlineKind.variable, dryRun: false);
+        var result = await TestCall.Run(() => _advancedRefactoringTools.InlineSymbolTool(
+            reason: "test message", _targetFile, targetName: "value", kind: InlineKind.variable, dryRun: false));
 
         AssertChangeIdIsRedeemable(result, "Inline");
     }

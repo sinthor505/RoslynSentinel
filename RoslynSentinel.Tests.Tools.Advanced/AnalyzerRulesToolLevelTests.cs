@@ -59,10 +59,10 @@ public class AnalyzerRulesToolLevelTests
     {
         SetSource("public class C { void M() { try { } catch { } } }", "Test.cs");
 
-        var enabled = await _intelligenceTools.GetComprehensiveHealthReportTool(
+        var enabled = await TestCall.Run(() => _intelligenceTools.GetComprehensiveHealthReportTool(
             reason: "test message",
             engines: new List<HealthEngineType> { HealthEngineType.Safety },
-            filePath: "Test.cs");
+            filePath: "Test.cs"));
         Assert.That(enabled.IsError, Is.False, "enabled: health report call failed");
         var enabledReport = (ComprehensiveHealthReport)enabled.SuccessData!;
         var enabledCategory = FindCategory(enabledReport, "EmptyCatchBlock");
@@ -72,10 +72,10 @@ public class AnalyzerRulesToolLevelTests
 
         _config.SetRuleStatus("EmptyCatchBlocks", false);
 
-        var disabled = await _intelligenceTools.GetComprehensiveHealthReportTool(
+        var disabled = await TestCall.Run(() => _intelligenceTools.GetComprehensiveHealthReportTool(
             reason: "test message",
             engines: new List<HealthEngineType> { HealthEngineType.Safety },
-            filePath: "Test.cs");
+            filePath: "Test.cs"));
         Assert.That(disabled.IsError, Is.False, "rule disabled: health report call failed");
         var disabledReport = (ComprehensiveHealthReport)disabled.SuccessData!;
         Assert.That(FindCategory(disabledReport, "EmptyCatchBlock"), Is.Null,
@@ -89,22 +89,22 @@ public class AnalyzerRulesToolLevelTests
     {
         SetSource("public class C { public void M(int a, int b, int c, int d) { } }", "Test.cs");
 
-        var enabled = await _scanTools.RunScanDetectorTool(
+        var enabled = await TestCall.Run(() => _scanTools.RunScanDetectorTool(
             reason: "test message",
             detector: DetectorId.long_parameter_list,
             scope: ToolScope.file,
-            filePath: "Test.cs");
+            filePath: "Test.cs"));
         Assert.That(enabled.IsError, Is.False, "enabled: scan call failed");
         Assert.That(System.Text.Json.JsonSerializer.Serialize(enabled.SuccessData), Does.Contain("LongParameterList"),
             "enabled: LongParameterList finding present");
 
         _config.SetRuleStatus("LongParameterLists", false);
 
-        var disabled = await _scanTools.RunScanDetectorTool(
+        var disabled = await TestCall.Run(() => _scanTools.RunScanDetectorTool(
             reason: "test message",
             detector: DetectorId.long_parameter_list,
             scope: ToolScope.file,
-            filePath: "Test.cs");
+            filePath: "Test.cs"));
         Assert.That(disabled.IsError, Is.False, "rule disabled: scan call failed");
         Assert.That(((ScanDetectorResult)disabled.SuccessData!).Items, Is.Empty,
             "rule disabled: empty result (honoured); a finding still present is ignored (defect)");

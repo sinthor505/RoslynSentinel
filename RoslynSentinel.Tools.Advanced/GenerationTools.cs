@@ -82,49 +82,38 @@ public class GenerationTools
     [McpServerTool(Name = "GenerateClassesFromJson")]
     [Produces(DataTag.ResultOnly)]
     [Description("Generates C# class declarations from a JSON string using rootClassName as the top-level type name under the specified namespace.")]
-    public SentinelCallToolResult<object> GenerateClassesFromJsonTool(
+    public object GenerateClassesFromJsonTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [ExternalInputRequired(DataTag.Json)] string json,
         [ExternalInputRequired(DataTag.ClassName)] string rootClassName,
         [ExternalInputRequired(DataTag.Namespace)] string @namespace
         // RequestContext<CallToolRequestParams> requestParams = null,
         // CancellationToken cancellationToken = default
-        )
-    {
-        try
-        {
-            return SentinelCallToolResult<object>.Ok(_generationService.GenerateClassesFromJsonTool(reason, json, rootClassName, @namespace));
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "GenerateClassesFromJson failed for rootClassName='{RootClassName}'", rootClassName);
-            return SentinelCallToolResult<object>.Fail(ToolErrorMapper.ToResultError(ex, _workspaceManager, "GenerateClassesFromJson"));
-        }
-    }
+        ) => _generationService.GenerateClassesFromJsonTool(reason, json, rootClassName, @namespace);
 
     [McpServerTool(Name = "GenerateHttpClient")]
     [Produces(DataTag.ResultOnly)]
     [Description("Generates a typed HttpClient wrapper for a Web API controller.")]
-    public Task<SentinelCallToolResult<object>> GenerateHttpClientTool(
+    public Task<object> GenerateHttpClientTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [ExternalInputRequired(DataTag.ClassName)] string controllerName,
         // RequestContext<CallToolRequestParams> requestParams = null,
-        CancellationToken cancellationToken = default) => ToolCall.RunAsync("GenerateHttpClient", _logger, () => _generationService.GenerateHttpClientTool(reason, filePath, controllerName, cancellationToken));
+        CancellationToken cancellationToken = default) => _generationService.GenerateHttpClientTool(reason, filePath, controllerName, cancellationToken);
 
     [McpServerTool(Name = "GenerateDefaultConfigJson")]
     [Produces(DataTag.ResultOnly)]
     [Description("Scans a project for all config[\"Key\"] and IConfiguration.GetValue<T>(\"Key\") usages and returns a JSON skeleton with all keys and inferred default values.")]
-    public Task<SentinelCallToolResult<object>> GenerateDefaultConfigJsonTool(
+    public Task<object> GenerateDefaultConfigJsonTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.ProjectName, required: true)] string projectName,
         // RequestContext<CallToolRequestParams> requestParams = null,
-        CancellationToken cancellationToken = default) => ToolCall.RunAsync("GenerateDefaultConfigJson", _logger, () => _generationService.GenerateDefaultConfigJsonTool(reason, projectName, cancellationToken));
+        CancellationToken cancellationToken = default) => _generationService.GenerateDefaultConfigJsonTool(reason, projectName, cancellationToken);
 
     [McpServerTool(Name = "InterpolateString")]
     [Produces(DataTag.ResultOnly)]
     [Description("Converts a string.Format(...) call to an interpolated string. Resolves const string format arguments via the semantic model (works even when the format string is a named const, not just a literal) and handles {0:format} specifiers correctly.")]
-    public Task<SentinelCallToolResult<object>> InterpolateStringSafeTool(
+    public Task<object> InterpolateStringSafeTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Description("Verbatim substring identifying the string.Format call to convert.")]
@@ -134,7 +123,7 @@ public class GenerationTools
         [Description(ToolParams.LineAfter)]
         [Consumes(DataTag.LineAfter)] string? lineAfter = null,
         // RequestContext<CallToolRequestParams> requestParams = null,
-        CancellationToken cancellationToken = default) => ToolCall.RunAsync("InterpolateStringSafe", _logger, () => _generationService.InterpolateStringSafeTool(reason, filePath, contextSnippet, lineBefore, lineAfter, cancellationToken));
+        CancellationToken cancellationToken = default) => _generationService.InterpolateStringSafeTool(reason, filePath, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
     public async Task<SentinelCallToolResult<object>> GenerateMapping(
         string filePath,

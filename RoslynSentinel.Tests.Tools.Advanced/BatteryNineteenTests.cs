@@ -12,6 +12,7 @@ using RoslynSentinel.Tests.Support;
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
@@ -97,9 +98,7 @@ public interface IOrderRepository
     public void GenerateClassesFromJson_ValidJson_ReturnsResult()
     {
         var json = @"{""id"": 1, ""name"": ""test"", ""active"": true}";
-        var result = _generationTools.GenerateClassesFromJsonTool(reason: "test message", json, "Product", "TestProj");
-        Assert.That(result.IsError, Is.False);
-        var generated = (GenerationResult)result.SuccessData!;
+        var generated = (GenerationResult)_generationTools.GenerateClassesFromJsonTool(reason: "test message", json, "Product", "TestProj");
         Assert.That(generated.Content, Does.Contain("class Product"), "Generated class should be named Product");
         Assert.That(generated.Content, Does.Contain("Name").And.Contain("Active"), "Generated properties should follow the JSON keys");
     }
@@ -109,9 +108,7 @@ public interface IOrderRepository
     public void GenerateClassesFromJson_NestedJson_ReturnsResult()
     {
         var json = @"{""order"": {""id"": 1, ""items"": [{""sku"": ""A""}]}}";
-        var result = _generationTools.GenerateClassesFromJsonTool(reason: "test message", json, "Root", "TestProj");
-        Assert.That(result.IsError, Is.False);
-        var generated = (GenerationResult)result.SuccessData!;
+        var generated = (GenerationResult)_generationTools.GenerateClassesFromJsonTool(reason: "test message", json, "Root", "TestProj");
         Assert.That(generated.Content, Does.Contain("class Root"), "Generated root class should be named Root");
         Assert.That(generated.Content, Does.Contain("Order"), "Nested object key should produce an Order property");
     }
@@ -122,7 +119,7 @@ public interface IOrderRepository
     public async Task GenerateHttpClient_ValidController_ReturnsSummaryWithModifiedOutcome()
     {
         SetSource(ControllerSource, "Orders.cs");
-        var result = await _generationTools.GenerateHttpClientTool(reason: "test message", "Orders.cs", "OrdersController");
+        var result = await TestCall.Run(() => _generationTools.GenerateHttpClientTool(reason: "test message", "Orders.cs", "OrdersController"));
         Assert.That(result.IsError, Is.False);
         var edit = (DocumentEditResult)result.SuccessData!;
         Assert.That(edit.Outcome, Is.EqualTo(EditOutcome.Modified), "Generation should report Modified");
@@ -135,7 +132,7 @@ public interface IOrderRepository
     public async Task GenerateHttpClient_NonExistentFile_ReturnsMessage()
     {
         SetSource("public class C {}", "Test.cs");
-        var result = await _generationTools.GenerateHttpClientTool(reason: "test message", "NonExistent.cs", "OrdersController");
+        var result = await TestCall.Run(() => _generationTools.GenerateHttpClientTool(reason: "test message", "NonExistent.cs", "OrdersController"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData.Message, Does.Contain("not found in the loaded solution"), "Tools return a message rather than throwing for an unknown file.");
@@ -148,7 +145,7 @@ public interface IOrderRepository
     {
         const string source = @"namespace TestProj; public class Order { public string T(IConfiguration config) => config[""Timeout""]; }";
         SetSource(source, "Order.cs");
-        var result = await _generationTools.GenerateDefaultConfigJsonTool(reason: "test message", "TestProj");
+        var result = await TestCall.Run(() => _generationTools.GenerateDefaultConfigJsonTool(reason: "test message", "TestProj"));
         Assert.That(result.IsError, Is.False);
         Assert.That((string)result.SuccessData!, Does.Contain("Timeout"), "A config key read in the project should appear in the generated JSON skeleton");
     }
@@ -158,7 +155,7 @@ public interface IOrderRepository
     public async Task GenerateDefaultConfigJson_UnknownProject_ReturnsMessage()
     {
         SetSource("public class C {}", "Test.cs");
-        var result = await _generationTools.GenerateDefaultConfigJsonTool(reason: "test message", "NoSuchProject");
+        var result = await TestCall.Run(() => _generationTools.GenerateDefaultConfigJsonTool(reason: "test message", "NoSuchProject"));
         Assert.That(result.IsError, Is.True);
         // Tools return a structured not-found error rather than throwing for an unknown project.
         ErrorAssert.Is(result.ErrorData, FailureCode.NotFound, "'NoSuchProject'");
@@ -172,7 +169,7 @@ public interface IOrderRepository
     {
         const string src = @"namespace TestProj; public class Order { public string GetLabel(int id) { return string.Format(""{0}"", id); } }";
         SetSource(src, "Order.cs");
-        var result = await _generationTools.InterpolateStringSafeTool(reason: "test message", "Order.cs", @"string.Format(""{0}""");
+        var result = await TestCall.Run(() => _generationTools.InterpolateStringSafeTool(reason: "test message", "Order.cs", @"string.Format(""{0}"""));
         Assert.That(result.IsError, Is.False);
         var edit = (DocumentEditResult)result.SuccessData!;
         Assert.That(edit.Outcome, Is.EqualTo(EditOutcome.Modified), "Conversion should report Modified");
@@ -185,7 +182,7 @@ public interface IOrderRepository
     public async Task InterpolateStringSafe_NonExistentFile_ReturnsMessage()
     {
         SetSource("public class C {}", "Test.cs");
-        var result = await _generationTools.InterpolateStringSafeTool(reason: "test message", "NonExistent.cs", "string.Format");
+        var result = await TestCall.Run(() => _generationTools.InterpolateStringSafeTool(reason: "test message", "NonExistent.cs", "string.Format"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData.Message, Does.Contain("not found in the loaded solution"), "Tools return a structured not-found error rather than throwing for an unknown file.");

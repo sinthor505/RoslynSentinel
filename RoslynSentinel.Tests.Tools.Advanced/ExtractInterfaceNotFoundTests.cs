@@ -7,6 +7,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
@@ -29,7 +30,7 @@ public sealed class ExtractInterfaceNotFoundTests
         var original = SourceFixture();
         using var workspace = InMemoryWorkspace.Create(("Source.cs", original));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.ExtractMembersTool(reason: "test message", workspace.PathOf("Source.cs"), "OrderPricingCalculater", ExtractAsType.@interface, newTypeName: "IOrderPricingCalculator");
+        var result = await TestCall.Run(() => tools.ExtractMembersTool(reason: "test message", workspace.PathOf("Source.cs"), "OrderPricingCalculater", ExtractAsType.@interface, newTypeName: "IOrderPricingCalculator"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData?.Message, Does.Contain("'OrderPricingCalculator'"));
@@ -44,7 +45,7 @@ public sealed class ExtractInterfaceNotFoundTests
         var original = SourceFixture();
         using var workspace = InMemoryWorkspace.Create(("Source.cs", original));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.ExtractMembersTool(reason: "test message", workspace.PathOf("Source.cs"), "ShippingLabelPrinter", ExtractAsType.@interface, newTypeName: "IShippingLabelPrinter");
+        var result = await TestCall.Run(() => tools.ExtractMembersTool(reason: "test message", workspace.PathOf("Source.cs"), "ShippingLabelPrinter", ExtractAsType.@interface, newTypeName: "IShippingLabelPrinter"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         DeclarationNotFoundAssert.HasHint(result.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf("Source.cs"));

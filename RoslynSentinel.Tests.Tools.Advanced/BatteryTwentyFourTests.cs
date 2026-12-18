@@ -236,7 +236,7 @@ public class BatteryTwentyFourTests
     {
         const string src = @"namespace TestProj; public class C { public string GetLabel() { return ""hello""; } }";
         SetSource(src, "C.cs");
-        var result = await _advTools.IntroduceSymbolTool(reason: "test message", "C.cs", @"""hello""", "HelloLabel", IntroduceAsType.@constant, returnDiff: true);
+        var result = await TestCall.Run(() => _advTools.IntroduceSymbolTool(reason: "test message", "C.cs", @"""hello""", "HelloLabel", IntroduceAsType.@constant, returnDiff: true));
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
         Assert.That(System.Text.Json.JsonSerializer.Serialize(result), Does.Contain("const string HelloLabel"));
     }

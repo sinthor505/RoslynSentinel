@@ -5,6 +5,7 @@ using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
@@ -53,7 +54,7 @@ public class Holder
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.WrapRangeTool(reason: "test message", workspace.PathOf("Order.cs"), 11, 12, WrapRangeWrapper.tryCatch);
+        var result = await TestCall.Run(() => tools.WrapRangeTool(reason: "test message", workspace.PathOf("Order.cs"), 11, 12, WrapRangeWrapper.tryCatch));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var text = workspace.ReadText("Order.cs");
         Assert.That(text, Does.Contain("try"));
@@ -66,7 +67,7 @@ public class Holder
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.WrapRangeTool(reason: "test message", workspace.PathOf("Order.cs"), 8, 10, WrapRangeWrapper.tryCatch);
+        var result = await TestCall.Run(() => tools.WrapRangeTool(reason: "test message", workspace.PathOf("Order.cs"), 8, 10, WrapRangeWrapper.tryCatch));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
         // The fact (the range and the file's line count) and the option (a prefilled GetFileOutline); the old "Choose a range" instruction is gone.
@@ -84,7 +85,7 @@ public class Holder
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.WrapRangeTool(reason: "test message", workspace.PathOf("Order.cs"), 3, 6, WrapRangeWrapper.region, "Properties");
+        var result = await TestCall.Run(() => tools.WrapRangeTool(reason: "test message", workspace.PathOf("Order.cs"), 3, 6, WrapRangeWrapper.region, "Properties"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("#region Properties"));
     }
@@ -118,7 +119,7 @@ public class Writer
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.WrapRangeTool(reason: "test message", workspace.PathOf("Order.cs"), 11, 12, WrapRangeWrapper.@using, "resource");
+        var result = await TestCall.Run(() => tools.WrapRangeTool(reason: "test message", workspace.PathOf("Order.cs"), 11, 12, WrapRangeWrapper.@using, "resource"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(result.ErrorData!.Message, Does.Contain("IDisposable"));
@@ -131,7 +132,7 @@ public class Writer
     {
         using var workspace = InMemoryWorkspace.Create(("Writer.cs", DisposableRangeSource.ReplaceLineEndings("\r\n")));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.WrapRangeTool(reason: "test message", workspace.PathOf("Writer.cs"), 9, 11, WrapRangeWrapper.@using, "s");
+        var result = await TestCall.Run(() => tools.WrapRangeTool(reason: "test message", workspace.PathOf("Writer.cs"), 9, 11, WrapRangeWrapper.@using, "s"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var text = workspace.ReadText("Writer.cs");
         Assert.That(text, Does.Contain("using (var s = new MemoryStream())"));
@@ -145,7 +146,7 @@ public class Writer
     {
         using var workspace = InMemoryWorkspace.Create(("Writer.cs", DisposableRangeSource.ReplaceLineEndings("\r\n")));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.WrapRangeTool(reason: "test message", workspace.PathOf("Writer.cs"), 16, 17, WrapRangeWrapper.@using, "n");
+        var result = await TestCall.Run(() => tools.WrapRangeTool(reason: "test message", workspace.PathOf("Writer.cs"), 16, 17, WrapRangeWrapper.@using, "n"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(result.ErrorData!.Message, Does.Contain("IDisposable"));
@@ -158,7 +159,7 @@ public class Writer
     {
         using var workspace = InMemoryWorkspace.Create(("Writer.cs", DisposableRangeSource.ReplaceLineEndings("\r\n")));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.WrapRangeTool(reason: "test message", workspace.PathOf("Writer.cs"), 9, 11, WrapRangeWrapper.@using, "stream");
+        var result = await TestCall.Run(() => tools.WrapRangeTool(reason: "test message", workspace.PathOf("Writer.cs"), 9, 11, WrapRangeWrapper.@using, "stream"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Does.Contain("'stream'"));
         Assert.That(result.ErrorData!.Message, Does.Contain("'s'"));
@@ -204,7 +205,7 @@ public class Writer
     {
         using var workspace = InMemoryWorkspace.Create(("Holder.cs", AnonymousSource.ReplaceLineEndings("\r\n")));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.ConvertAnonymousToNamedTool(reason: "test message", workspace.PathOf("Holder.cs"), "OrderData");
+        var result = await TestCall.Run(() => tools.ConvertAnonymousToNamedTool(reason: "test message", workspace.PathOf("Holder.cs"), "OrderData"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var holder = workspace.ReadText("Holder.cs");
         Assert.That(holder, Does.Contain("new OrderData { Id = 1, Name = \"x\" }"));
@@ -223,7 +224,7 @@ public class Writer
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.InvertAssignmentsTool(reason: "test message", workspace.PathOf("Order.cs"), 8, 12);
+        var result = await TestCall.Run(() => tools.InvertAssignmentsTool(reason: "test message", workspace.PathOf("Order.cs"), 8, 12));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("orderId = OrderId"));
     }
@@ -238,7 +239,7 @@ public interface IWorker { void Work(); }
 public class Worker : IWorker { public void Work() {} public void Extra() {} }";
         using var workspace = InMemoryWorkspace.Create(("Worker.cs", src.ReplaceLineEndings("\r\n")));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.SyncInterfaceTool(reason: "test message", workspace.PathOf("Worker.cs"), "IWorker", SyncInterfaceAction.sync, "Worker");
+        var result = await TestCall.Run(() => tools.SyncInterfaceTool(reason: "test message", workspace.PathOf("Worker.cs"), "IWorker", SyncInterfaceAction.sync, "Worker"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Worker.cs"), Does.Contain("class Worker : IWorker"));
     }
@@ -256,7 +257,7 @@ public interface IWorker { void Work(); }";
             ("Worker.cs", workerSrc.ReplaceLineEndings("\r\n")),
             ("IWorker.cs", ifaceSrc.ReplaceLineEndings("\r\n")));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.SyncInterfaceTool(reason: "test message", workspace.PathOf("Worker.cs"), "IWorker", SyncInterfaceAction.sync, "Worker");
+        var result = await TestCall.Run(() => tools.SyncInterfaceTool(reason: "test message", workspace.PathOf("Worker.cs"), "IWorker", SyncInterfaceAction.sync, "Worker"));
 
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("IWorker.cs"), Does.Contain("void Extra()"));
@@ -273,7 +274,7 @@ public interface IWorker { void Work(); }";
 public class Worker { public void Work() {} }";
         using var workspace = InMemoryWorkspace.Create(("Worker.cs", src.ReplaceLineEndings("\r\n")));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.SyncInterfaceTool(reason: "test message", workspace.PathOf("Worker.cs"), "IMissing", SyncInterfaceAction.sync, "Worker");
+        var result = await TestCall.Run(() => tools.SyncInterfaceTool(reason: "test message", workspace.PathOf("Worker.cs"), "IMissing", SyncInterfaceAction.sync, "Worker"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Does.Contain("Interface 'IMissing'"));
@@ -288,7 +289,7 @@ public class Worker { public void Work() {} }";
 public interface IWorker { void Work(); }";
         using var workspace = InMemoryWorkspace.Create(("Worker.cs", src.ReplaceLineEndings("\r\n")));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.SyncInterfaceTool(reason: "test message", workspace.PathOf("Worker.cs"), "IWorker", SyncInterfaceAction.sync, "Ghost");
+        var result = await TestCall.Run(() => tools.SyncInterfaceTool(reason: "test message", workspace.PathOf("Worker.cs"), "IWorker", SyncInterfaceAction.sync, "Ghost"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Does.Contain("Class 'Ghost'"));
@@ -303,7 +304,7 @@ public interface IWorker { void Work(); }
 public class Worker : IWorker { public void Work() {} }";
         using var workspace = InMemoryWorkspace.Create(("Worker.cs", src.ReplaceLineEndings("\r\n")));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.SyncInterfaceTool(reason: "test message", workspace.PathOf("Worker.cs"), "IWorker", SyncInterfaceAction.sync, "Worker");
+        var result = await TestCall.Run(() => tools.SyncInterfaceTool(reason: "test message", workspace.PathOf("Worker.cs"), "IWorker", SyncInterfaceAction.sync, "Worker"));
 
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Worker.cs"), Is.EqualTo(src.ReplaceLineEndings("\r\n")));
@@ -318,7 +319,7 @@ public interface IWorker { void Work(); }
 public class Worker : IWorker { public void Work() {} }";
         using var workspace = InMemoryWorkspace.Create(("Worker.cs", src.ReplaceLineEndings("\r\n")));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.SyncInterfaceTool(reason: "test message", workspace.PathOf("Worker.cs"), "IWorker", SyncInterfaceAction.implement, "Worker");
+        var result = await TestCall.Run(() => tools.SyncInterfaceTool(reason: "test message", workspace.PathOf("Worker.cs"), "IWorker", SyncInterfaceAction.implement, "Worker"));
 
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
     }

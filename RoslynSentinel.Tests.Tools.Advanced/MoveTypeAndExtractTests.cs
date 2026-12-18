@@ -5,6 +5,7 @@ using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
@@ -37,7 +38,7 @@ public sealed class MoveTypeAndExtractTests
     {
         using var workspace = InMemoryWorkspace.Create(("Dog.cs", CrlfRefactorSource));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.ExtractMembersTool(reason: "test message", workspace.PathOf("Dog.cs"), "Dog", ExtractAsType.superclass, "AnimalBase");
+        var result = await TestCall.Run(() => tools.ExtractMembersTool(reason: "test message", workspace.PathOf("Dog.cs"), "Dog", ExtractAsType.superclass, "AnimalBase"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotImplemented));
         Assert.That(result.ErrorData?.Message, Does.Contain("not implemented"));
@@ -51,7 +52,7 @@ public sealed class MoveTypeAndExtractTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.ExtractMembersTool(reason: "test message", workspace.PathOf("Order.cs"), "Order", ExtractAsType.@interface, "IOrder");
+        var result = await TestCall.Run(() => tools.ExtractMembersTool(reason: "test message", workspace.PathOf("Order.cs"), "Order", ExtractAsType.@interface, "IOrder"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(AllText(workspace), Does.Contain("interface IOrder"));
     }
@@ -63,7 +64,7 @@ public sealed class MoveTypeAndExtractTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.MoveTypeTool(reason: "test message", workspace.PathOf("Order.cs"), "Status", "ownFile");
+        var result = await TestCall.Run(() => tools.MoveTypeTool(reason: "test message", workspace.PathOf("Order.cs"), "Status", "ownFile"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Status.cs"), Does.Contain("enum Status"));
         Assert.That(workspace.ReadText("Order.cs"), Does.Not.Contain("enum Status"));
@@ -76,7 +77,7 @@ public sealed class MoveTypeAndExtractTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.ExtractMembersTool(reason: "test message", workspace.PathOf("Order.cs"), "Order", ExtractAsType.partialClass, memberNames: ["GetLabel"]);
+        var result = await TestCall.Run(() => tools.ExtractMembersTool(reason: "test message", workspace.PathOf("Order.cs"), "Order", ExtractAsType.partialClass, memberNames: ["GetLabel"]));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Order.Partial.cs"), Does.Contain("GetLabel"));
         Assert.That(workspace.ReadText("Order.Partial.cs"), Does.Contain("partial class Order"));
@@ -94,7 +95,7 @@ public sealed class MoveTypeAndExtractTests
     {
         using var workspace = InMemoryWorkspace.Create(("Outer.cs", "namespace TestProj; public class Outer { public class Inner {} }".ReplaceLineEndings("\r\n")));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await tools.MoveTypeTool(reason: "test message", workspace.PathOf("Outer.cs"), "Inner", "outerScope");
+        var result = await TestCall.Run(() => tools.MoveTypeTool(reason: "test message", workspace.PathOf("Outer.cs"), "Inner", "outerScope"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(AllText(workspace), Does.Contain("class Inner"));
         Assert.That(AllText(workspace), Does.Not.Match(@"class Outer\s*\{\s*public class Inner"));

@@ -61,7 +61,7 @@ public class BatteryTwentyTwoTests
     public async Task RunScanDetector_UnusedReferencesWithoutProjectScope_ReturnsInvalidArgument()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await _scanTools.RunScanDetectorTool(reason: "test message", detector: DetectorId.unused_references, scope: ToolScope.file, filePath: "Test.cs");
+        var result = await TestCall.Run(() => _scanTools.RunScanDetectorTool(reason: "test message", detector: DetectorId.unused_references, scope: ToolScope.file, filePath: "Test.cs"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -74,7 +74,7 @@ public class BatteryTwentyTwoTests
     public async Task GetComprehensiveHealthReport_ValidSolution_ReturnsReport()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await _tools.GetComprehensiveHealthReportTool(reason: "test message", timeoutSeconds: 5);
+        var result = await TestCall.Run(() => _tools.GetComprehensiveHealthReportTool(reason: "test message", timeoutSeconds: 5));
         Assert.That(result, Is.Not.Null);
         Assert.That(!result.IsError, Is.True);
         var report = (ComprehensiveHealthReport)result.SuccessData!;
@@ -187,7 +187,7 @@ public class BatteryTwentyTwoTests
     public async Task GetSolutionMetrics_LoadedSolution_ReturnsMetrics()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await _tools.GetSolutionMetricsTool(reason: "test message");
+        var result = await TestCall.Run(() => _tools.GetSolutionMetricsTool(reason: "test message"));
         Assert.That(result, Is.Not.Null);
         Assert.That(!result.IsError, Is.True);
         var metrics = (SolutionMetrics)result.SuccessData!;
@@ -204,7 +204,7 @@ public class BatteryTwentyTwoTests
     public async Task GetSolutionMetrics_WithProjectName_ReturnsMetrics()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await _tools.GetSolutionMetricsTool(reason: "test message", "TestProj");
+        var result = await TestCall.Run(() => _tools.GetSolutionMetricsTool(reason: "test message", "TestProj"));
         Assert.That(result, Is.Not.Null);
         Assert.That(!result.IsError, Is.True);
         var metrics = (SolutionMetrics)result.SuccessData!;
@@ -220,7 +220,7 @@ public class BatteryTwentyTwoTests
     public async Task GetCodeInventory_ValidFile_ReturnsInventory()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await _tools.GetCodeInventoryTool(reason: "test message", "Test.cs");
+        var result = await TestCall.Run(() => _tools.GetCodeInventoryTool(reason: "test message", "Test.cs"));
         Assert.That(result, Is.Not.Null);
         Assert.That(result.IsError, Is.False);
         Assert.That(((CodeInventoryReport)result.SuccessData!).Methods.Count, Is.GreaterThanOrEqualTo(5));
@@ -232,7 +232,7 @@ public class BatteryTwentyTwoTests
     public async Task GenerateCallTree_ValidMethod_ReturnsString()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await _tools.GetCallGraphTool(reason: "test message", "Test.cs", "ProcessAsync", "tree");
+        var result = await TestCall.Run(() => _tools.GetCallGraphTool(reason: "test message", "Test.cs", "ProcessAsync", "tree"));
         Assert.That(result.IsError, Is.False);
         Assert.That(result.SuccessData!.ToString(), Does.Contain("ProcessAsync"));
         //Assert.That(result.TotalRecords > 0);
@@ -265,7 +265,7 @@ public class BatteryTwentyTwoTests
     public async Task FindDiRegistrations_ValidSolution_ReturnsList()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await _tools.GetDiRegistrationsTool(reason: "test message");
+        var result = await TestCall.Run(() => _tools.GetDiRegistrationsTool(reason: "test message"));
         Assert.That(result, Is.Not.Null);
         //Assert.That(result.TotalRecords > 0);
     }
@@ -300,7 +300,7 @@ public class BatteryTwentyTwoTests
     public async Task GetCallGraph_ValidMethod_ReturnsCallGraph()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await _tools.GetCallGraphTool(reason: "test message", "Test.cs", "ProcessAsync");
+        var result = await TestCall.Run(() => _tools.GetCallGraphTool(reason: "test message", "Test.cs", "ProcessAsync"));
         Assert.That(result, Is.Not.Null);
         //Assert.That(result.TotalRecords > 0);
     }
@@ -310,7 +310,7 @@ public class BatteryTwentyTwoTests
     public async Task GetCallGraph_NonExistentMethod_ReturnsStructuredError()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await _tools.GetCallGraphTool(reason: "test message", "Test.cs", "NoSuchMethod99");
+        var result = await TestCall.Run(() => _tools.GetCallGraphTool(reason: "test message", "Test.cs", "NoSuchMethod99"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
     }
@@ -321,7 +321,7 @@ public class BatteryTwentyTwoTests
     public async Task GetReverseCallGraph_ValidMethod_ReturnsCallGraph()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await _tools.GetCallGraphTool(reason: "test message", "Test.cs", "GetStatus", "reverse");
+        var result = await TestCall.Run(() => _tools.GetCallGraphTool(reason: "test message", "Test.cs", "GetStatus", "reverse"));
         Assert.That(result, Is.Not.Null);
         Assert.That(result.IsError, Is.False);
     }
@@ -331,7 +331,7 @@ public class BatteryTwentyTwoTests
     public async Task GetReverseCallGraph_NonExistentMethod_ReturnsStructuredError()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await _tools.GetCallGraphTool(reason: "test message", "Test.cs", "NoSuchMethod99", "reverse");
+        var result = await TestCall.Run(() => _tools.GetCallGraphTool(reason: "test message", "Test.cs", "NoSuchMethod99", "reverse"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
     }
@@ -342,7 +342,7 @@ public class BatteryTwentyTwoTests
     public async Task PreviewMoveFileToNamespaceFolder_ValidFile_ReturnsPreview()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await _tools.PreviewMoveFileToNamespaceFolderTool(reason: "test message", "Test.cs");
+        var result = await TestCall.Run(() => _tools.PreviewMoveFileToNamespaceFolderTool(reason: "test message", "Test.cs"));
         Assert.That(result, Is.Not.Null);
         Assert.That(result.SuccessData, Is.Not.Null);
         Assert.That(result.IsError, Is.False);
@@ -365,7 +365,7 @@ public class BatteryTwentyTwoTests
     public async Task GetPublicApiSurface_ValidProject_ReturnsList()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await _scanTools.GetPublicApiSurfaceTool("TestProj");
+        var result = await TestCall.Run(() => _scanTools.GetPublicApiSurfaceTool("TestProj"));
         Assert.That(result, Is.Not.Null);
         //Assert.That(result.TotalRecords > 0);
     }
@@ -375,7 +375,7 @@ public class BatteryTwentyTwoTests
     public async Task GetPublicApiSurface_UnknownProject_ReturnsNotFoundError()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await _scanTools.GetPublicApiSurfaceTool(reason: "test message", projectName: "NoSuchProject");
+        var result = await TestCall.Run(() => _scanTools.GetPublicApiSurfaceTool(reason: "test message", projectName: "NoSuchProject"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound.ToString()));
         // Facts and options of ProjectNotFoundDetail (Step 5e): the miss, the loaded count, the no-similar-name fact and the project list.
@@ -391,7 +391,7 @@ public class BatteryTwentyTwoTests
     public async Task GetPublicApiSurface_UnknownProjectWithPersistBaseline_IsStillAnError()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await _scanTools.GetPublicApiSurfaceTool(reason: "test message", projectName: "NoSuchProject", persistBaseline: true);
+        var result = await TestCall.Run(() => _scanTools.GetPublicApiSurfaceTool(reason: "test message", projectName: "NoSuchProject", persistBaseline: true));
         Assert.That(result.IsError, Is.True);
     }
 

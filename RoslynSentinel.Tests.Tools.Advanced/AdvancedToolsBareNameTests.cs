@@ -2,6 +2,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
@@ -21,7 +22,7 @@ public sealed class AdvancedToolsBareNameTests
         workspace.Manager.SolutionPath = workspace.PathOf("Test.sln");
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
 
-        var result = await tools.InvertAssignmentsTool(reason: "bare name test", "Order.cs", 8, 12);
+        var result = await TestCall.Run(() => tools.InvertAssignmentsTool(reason: "bare name test", "Order.cs", 8, 12));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.ErrorCode.ToString());
         var summary = (AppliedChangeSummary)result.SuccessData!;

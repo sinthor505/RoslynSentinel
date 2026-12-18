@@ -151,7 +151,7 @@ public class ComprehensiveToolTests
     public async Task GetComprehensiveHealthReport_ShouldReturnReport()
     {
         _workspaceManager.SetTestSolution(CreateSolution("public class C {}"));
-        var report = await _intelligenceTools.GetComprehensiveHealthReportTool(reason: "test message");
+        var report = await TestCall.Run(() => _intelligenceTools.GetComprehensiveHealthReportTool(reason: "test message"));
         Assert.That(report.IsError, Is.False, report.ErrorData?.Message); Assert.That(report.SuccessData, Is.Not.Null);
     }
 

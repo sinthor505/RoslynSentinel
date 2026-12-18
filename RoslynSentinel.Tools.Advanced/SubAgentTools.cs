@@ -32,7 +32,7 @@ public class SubAgentTools
         "surface minus SubAgent and SubAgentEval, so it cannot dispatch further. Slow: builds a private server " +
         "before the model runs. Only usable when the loaded solution is the RoslynSentinel repo. Before any launch it " +
         "checks that the model host answers and lists the model, and refuses otherwise.")]
-    public Task<SentinelCallToolResult<SubAgentResult>> SubAgentTool(
+    public Task<SubAgentResult> SubAgentTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("Full task text for the dispatched model, inlined by value - never a file path.")]
         string prompt,
@@ -51,5 +51,5 @@ public class SubAgentTools
         [Description(SubAgentModelRun.HostAliasDescription)]
         string? hostAlias = null,
         CancellationToken cancellationToken = default)
-        => ToolCall.RunAsync("SubAgent", _logger, () => _service.SubAgent(reason, prompt, model, maxTokensPerTurn, turnCap, wallClockCapMinutes, responseFormat, disposeWorktree, hostAlias, cancellationToken));
+        => _service.SubAgent(reason, prompt, model, maxTokensPerTurn, turnCap, wallClockCapMinutes, responseFormat, disposeWorktree, hostAlias, cancellationToken);
 }

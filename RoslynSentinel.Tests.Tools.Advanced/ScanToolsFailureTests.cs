@@ -6,6 +6,7 @@ using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tests.Support.Advanced;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
@@ -29,7 +30,7 @@ public class ScanToolsFailureTests
     [Test]
     public async Task DuplicateBlocksWithoutScopeName_ReturnsInvalidArgumentError()
     {
-        var result = await _scanTools.RunScanDetectorTool(reason: "test message", detector: DetectorId.duplicate_blocks_in_hierarchy, scope: ToolScope.solution);
+        var result = await TestCall.Run(() => _scanTools.RunScanDetectorTool(reason: "test message", detector: DetectorId.duplicate_blocks_in_hierarchy, scope: ToolScope.solution));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(((ResultError)result.ErrorData!).ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -38,7 +39,7 @@ public class ScanToolsFailureTests
     [Test]
     public async Task UnknownDetectorId_ReturnsInvalidArgumentError()
     {
-        var result = await _scanTools.RunScanDetectorTool(reason: "test message", detector: (DetectorId)999, scope: ToolScope.file, filePath: "Test.cs");
+        var result = await TestCall.Run(() => _scanTools.RunScanDetectorTool(reason: "test message", detector: (DetectorId)999, scope: ToolScope.file, filePath: "Test.cs"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(((ResultError)result.ErrorData!).ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -47,7 +48,7 @@ public class ScanToolsFailureTests
     [Test]
     public async Task DescribeUnknownDetector_ReturnsInvalidArgumentError()
     {
-        var result = await _scanTools.DescribeScanDetectorsTool(reason: "test message", detector: "not_a_detector");
+        var result = await TestCall.Run(() => _scanTools.DescribeScanDetectorsTool(reason: "test message", detector: "not_a_detector"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(((ResultError)result.ErrorData!).ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -56,7 +57,7 @@ public class ScanToolsFailureTests
     [Test]
     public async Task UnknownMethodAspect_ReturnsInvalidArgumentError()
     {
-        var result = await _scanTools.AnalyzeMethodTool(reason: "test message", filePath: "Test.cs", methodName: "M", aspect: "notAnAspect");
+        var result = await TestCall.Run(() => _scanTools.AnalyzeMethodTool(reason: "test message", filePath: "Test.cs", methodName: "M", aspect: "notAnAspect"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(((ResultError)result.ErrorData!).ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
