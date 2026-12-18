@@ -186,8 +186,10 @@ and, when the message answers the request id that `McpServerControl(StopServer)`
 ~200 ms after the write (a 10 s fallback timer exits anyway if the response is never seen). The tool builds its whole response before registering,
 and the blind-timer `ProcessExitScheduler` remains only for `IdleRestartMonitor`.
 
-Tools themselves return `SentinelCallToolResult<T>` (`Common/SentinelCallToolResult.cs`) with `IsError=true`
-instead of throwing; see the CLAUDE.md rule on `ResultError`.
+A tool may return its plain result or throw. `SentinelToolFactory`'s `ErrorRouteAIFunction` and `PlainReturn` build every
+response: a thrown error is mapped by `IToolFailureMapper` (`ToolFailureMapping.Map`), and both paths go through the same
+marshaller. Tools not yet converted still return `SentinelCallToolResult<T>` (`Common/SentinelCallToolResult.cs`) with
+`IsError=true`, which `ToolCall` builds; see the CLAUDE.md rule on `ResultError`.
 
 ### Workspace manager (`Engines.Core.Workspace/PersistentWorkspaceManager.cs`)
 

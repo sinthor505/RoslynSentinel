@@ -56,7 +56,12 @@ one; member views and `GetMethodSource` ignore it.
 request
   -> one call-tool filter: its stages, outermost first (list below); the loop latch, the argument validator or a
      breaker may refuse here
-  -> SDK AIFunctionMcpServerTool -> the tool method returns a DTO
+  -> SDK AIFunctionMcpServerTool -> the tool method returns a DTO, or throws
+  -> factory wrapper (`ErrorRouteAIFunction`, innermost catch): a thrown error (not cancellation) is mapped by
+     `IToolFailureMapper` and marshalled through the same marshaller; a returned value is wrapped by `PlainReturn`
+     by its run-time value, not its declared type (an envelope, `CallToolResult`, `ContentBlock` or `AIContent` passes
+     unchanged; null passes through); with `ROSLYNSENTINEL_RESULT_MARSHALLER=off` a plain value is still wrapped, and
+     an exception escapes to `CallToolFailureHandler`
   -> MarshalResult hook: SentinelToolFactory.MarshalResultAsync -> ToolResultMarshaller.MarshalAsync
   -> a string, which the SDK emits verbatim as the text content
   -> stages unwind, innermost first: OrientationBreaker, WirePathRelativize, LargeResultOffload (backstop), Drift,

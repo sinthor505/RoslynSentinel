@@ -104,6 +104,7 @@ error only     {"isError":true, "errorCode":"NotFound", "message":"...", "hints"
 | 25 exception types derive from `ToolException`, a name that describes the server | neutral taxonomy | 5.3 |
 | The tool method builds `SentinelCallToolResult<T>` through `ToolCall.RunAsync` | to be designed (open point 1) | 5.4 |
 | Thrown errors skip path shortening and the size limit | one route for results and errors | 5.4 |
+| `IToolFailureMapper`, `ErrorRouteAIFunction` and `PlainReturn` in `Common` (namespace `RoslynSentinel.Common.Server`) | deleted or moved with the `SentinelToolFactory` move (Phase 6) | 6 |
 | Engines, Git and services read and write `ToolCallContext` (12 files): caller identity, edit effects, write state | a neutral per-operation context; only `Rendering` and `Server` see tool-call data | 6 |
 | `Services.Advanced` runs sub-agents through `AgentLoop` | above the library, behind an interface | 6 |
 | Envelope, marshaller, tool surface and the MCP SDK reference in `Common` | `Server`, `Rendering` or `Tools.Core` | 6 |
