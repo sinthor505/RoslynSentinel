@@ -5,9 +5,11 @@ using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
@@ -25,6 +27,8 @@ public class ToolForwarderUnwrapEngine
     private const string EnvelopeNamespace = "RoslynSentinel.Common";
     private const string EnvelopeTypeName = "SentinelCallToolResult";
     private const string RunnerNamespace = "RoslynSentinel.Tools.Core";
+    private const string TestCallNamespace = "RoslynSentinel.Tests.Support.Basic";
+    private const string TestCallTypeName = "TestCall";
 
     private readonly IWorkspaceManager _workspaceManager;
 
@@ -105,8 +109,23 @@ public class ToolForwarderUnwrapEngine
         var changes = await BuildChangesAsync(accepted, document, cancellationToken);
         var notes = await UnusedLoggerNotesAsync(model.GetDeclaredSymbol(type.Node, cancellationToken), accepted, document, solution, cancellationToken);
 
-        // TODO: slice 3C fills Wrapped and Manual with the test-project call-site pass.
-        return new ToolForwarderUnwrapPlan(changes, converted, refused, [], [], notes);
+        // The test uses of an accepted method came from its production reference pass; a retyped delegator needs its own
+        // reference search (one per delegator, few per class), because the production pass only searched the converted methods.
+        var targets = accepted.Select(c => (Method: c.Symbol, Uses: c.TestUses)).ToList();
+        foreach (var delegatorSymbol in accepted.SelectMany(c => c.Delegators).Select(d => d.Symbol)
+            .DistinctBy(s => (ISymbol)s.OriginalDefinition, SymbolEqualityComparer.Default))
+        {
+            targets.Add((delegatorSymbol, await TestUsesOfAsync(delegatorSymbol, solution, cancellationToken)));
+        }
+
+        var testPass = await WrapTestCallSitesAsync(targets, changes, cancellationToken);
+        var allChanges = new Dictionary<FilePathWrapper, string>(changes);
+        foreach (var (path, text) in testPass.Texts)
+        {
+            allChanges[path] = text;
+        }
+
+        return new ToolForwarderUnwrapPlan(allChanges, converted, refused, testPass.Wrapped, testPass.Manual, notes);
     }
 
     // Everything that can be decided from the method itself. Records the edits and returns null when acceptable.
@@ -291,9 +310,10 @@ public class ToolForwarderUnwrapEngine
         {
             var document = location.Document;
 
-            // The test-project call-site pass is slice 3C; a test call neither blocks nor gets rewritten here.
+            // A test call never blocks the conversion; it is kept for the test-project pass (WrapTestCallSitesAsync).
             if (TestProjectDetector.IsTestProject(document.Project))
             {
+                candidate.TestUses.Add(new TestUse(document, location.Location.SourceSpan));
                 continue;
             }
 
@@ -352,6 +372,195 @@ public class ToolForwarderUnwrapEngine
 
         var path = PathOf(document);
         return RetypeEdit(method, path) is { } edit ? new Delegator(path, document, symbol, edit) : null;
+    }
+
+    private static async Task<List<TestUse>> TestUsesOfAsync(IMethodSymbol symbol, Solution solution, CancellationToken cancellationToken)
+    {
+        var uses = new List<TestUse>();
+        var references = await SymbolFinder.FindReferencesAsync(symbol, solution, cancellationToken);
+        foreach (var location in references.SelectMany(r => r.Locations).Where(l => TestProjectDetector.IsTestProject(l.Document.Project)))
+        {
+            uses.Add(new TestUse(location.Document, location.Location.SourceSpan));
+        }
+
+        return uses;
+    }
+
+    // One pass over the test documents that hold a reference to a converted or retyped method (the locations come from the
+    // reference searches already done, so no extra search per method). Awaited calls become `TestCall.Run(() => call)`; every
+    // other shape is listed and left untouched.
+    private async Task<(List<TestCallSite> Wrapped, List<TestCallSite> Manual, Dictionary<FilePathWrapper, string> Texts)> WrapTestCallSitesAsync(
+        List<(IMethodSymbol Method, List<TestUse> Uses)> targets, IReadOnlyDictionary<FilePathWrapper, string> productionChanges, CancellationToken cancellationToken)
+    {
+        var wrapped = new List<TestCallSite>();
+        var manual = new List<TestCallSite>();
+        var texts = new Dictionary<FilePathWrapper, string>();
+
+        var byDocument = targets
+            .SelectMany(t => t.Uses.Select(u => (t.Method, Use: u)))
+            .GroupBy(x => x.Use.Document.Id);
+        foreach (var group in byDocument)
+        {
+            var document = group.AnyOne().Use.Document;
+            var path = PathOf(document);
+            var root = await document.GetSyntaxRootAsync(cancellationToken);
+            var model = await document.GetSemanticModelAsync(cancellationToken);
+            if (root is null || model is null)
+            {
+                manual.AddRange(group.Select(x => new TestCallSite(path, 0, MethodLabel(x.Method), "Not analyzable")));
+                continue;
+            }
+
+            var text = await document.GetTextAsync(cancellationToken);
+            var testCall = model.Compilation.GetTypeByMetadataName($"{TestCallNamespace}.{TestCallTypeName}");
+            var edits = new List<TextChange>();
+            var firstWrap = -1;
+            var wrappedHere = new List<TestCallSite>();
+            foreach (var (method, use) in group.DistinctBy(x => x.Use.Span).OrderBy(x => x.Use.Span.Start))
+            {
+                var (skip, wrapSpan, shape) = ClassifyTestUse(root, model, method, use.Span, cancellationToken);
+                if (skip)
+                {
+                    continue;
+                }
+
+                var line = text.Lines.GetLinePosition(use.Span.Start).Line + 1;
+                if (wrapSpan is not { } span)
+                {
+                    manual.Add(new TestCallSite(path, line, MethodLabel(method), shape!));
+                }
+                else if (testCall is null)
+                {
+                    manual.Add(new TestCallSite(path, line, MethodLabel(method), "TestCall unavailable in project"));
+                }
+                else if (productionChanges.ContainsKey(path))
+                {
+                    manual.Add(new TestCallSite(path, line, MethodLabel(method), "File also changed by the production pass"));
+                }
+                else
+                {
+                    edits.Add(new TextChange(span, $"{TestCallTypeName}.Run(() => {text.ToString(span)})"));
+                    wrappedHere.Add(new TestCallSite(path, line, MethodLabel(method), "await invocation"));
+                    firstWrap = firstWrap < 0 ? span.Start : Math.Min(firstWrap, span.Start);
+                }
+            }
+
+            if (edits.Count == 0)
+            {
+                continue;
+            }
+
+            // A using is needed unless the name already resolves at the first wrapped site (a using, a global using or the same namespace).
+            var resolves = model.LookupNamespacesAndTypes(firstWrap, null, TestCallTypeName)
+                .Any(s => SymbolEqualityComparer.Default.Equals(s, testCall));
+            if (!resolves && root is CompilationUnitSyntax unit)
+            {
+                var eol = await _workspaceManager.ResolveEolAsync(document, cancellationToken);
+                edits.Add(unit.Usings.Count > 0
+                    ? new TextChange(new TextSpan(unit.Usings[^1].FullSpan.End, 0), $"using {TestCallNamespace};{eol}")
+                    : new TextChange(new TextSpan(unit.Members.Count > 0 ? unit.Members[0].SpanStart : 0, 0), $"using {TestCallNamespace};{eol}{eol}"));
+            }
+
+            texts[path] = text.WithChanges(edits.OrderBy(c => c.Span.Start).ThenBy(c => c.Span.Length)).ToString();
+            wrapped.AddRange(wrappedHere);
+        }
+
+        return (wrapped, manual, texts);
+    }
+
+    private static string MethodLabel(IMethodSymbol method) => $"{method.ContainingType.Name}.{method.Name}";
+
+    // Skip: nothing to do (already wrapped, doc reference). Wrap: the span of the call to put inside the lambda. Otherwise the manual shape.
+    private static (bool Skip, TextSpan? Wrap, string? Shape) ClassifyTestUse(
+        SyntaxNode root, SemanticModel model, IMethodSymbol method, TextSpan span, CancellationToken cancellationToken)
+    {
+        var node = root.FindNode(span, findInsideTrivia: true, getInnermostNodeForTie: true);
+        if (node.AncestorsAndSelf().Any(a => a is CrefSyntax) || node.Ancestors().OfType<InvocationExpressionSyntax>()
+                .Any(i => i.Expression is IdentifierNameSyntax { Identifier.Text: "nameof" }))
+        {
+            return (true, null, null);
+        }
+
+        var target = node as ExpressionSyntax;
+        if (target?.Parent is MemberAccessExpressionSyntax access && access.Name == target)
+        {
+            target = access;
+        }
+
+        if (target?.Parent is not InvocationExpressionSyntax invocation || invocation.Expression != target)
+        {
+            return (false, null, "Method group");
+        }
+
+        if (target is MemberBindingExpressionSyntax)
+        {
+            return (false, null, "Conditional access");
+        }
+
+        if (model.GetSymbolInfo(invocation, cancellationToken).Symbol is not IMethodSymbol called
+            || !SymbolEqualityComparer.Default.Equals(called.OriginalDefinition, method.OriginalDefinition))
+        {
+            return (false, null, "Other");
+        }
+
+        ExpressionSyntax outer = invocation;
+        while (outer.Parent is ParenthesizedExpressionSyntax parenthesized)
+        {
+            outer = parenthesized;
+        }
+
+        var isAsync = method.ReturnType is INamedTypeSymbol { Name: "Task" or "ValueTask" };
+        var parent = outer.Parent;
+
+        // Directly inside a TestCall.Run lambda (`() => call` or `async () => await call`): already wrapped.
+        SyntaxNode lambdaBody = parent is AwaitExpressionSyntax ? parent : outer;
+        if (lambdaBody.Parent is LambdaExpressionSyntax lambda && lambda.ExpressionBody == lambdaBody
+            && lambda.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: InvocationExpressionSyntax runCall } }
+            && IsTestCallRun(runCall, model))
+        {
+            return (true, null, null);
+        }
+
+        // The tool now throws instead of returning an error envelope, which is what these tests expect: they stay as they are.
+        foreach (var enclosing in invocation.Ancestors().OfType<AnonymousFunctionExpressionSyntax>())
+        {
+            if (enclosing.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax assertCall } } }
+                && assertCall.Expression.ToString() is "Assert" or "NUnit.Framework.Assert")
+            {
+                return (false, null, $"Assert.{assertCall.Name.Identifier.Text}");
+            }
+        }
+
+        if (isAsync)
+        {
+            if (parent is AwaitExpressionSyntax
+                || (parent is MemberAccessExpressionSyntax { Name.Identifier.Text: "ConfigureAwait", Parent: InvocationExpressionSyntax { Parent: AwaitExpressionSyntax } }))
+            {
+                return (false, invocation.Span, null);
+            }
+        }
+        else if (parent is EqualsValueClauseSyntax or ExpressionStatementSyntax
+            || (parent is AssignmentExpressionSyntax assignment && assignment.Right == outer))
+        {
+            return (false, invocation.Span, null);
+        }
+
+        var shape = parent switch
+        {
+            MemberAccessExpressionSyntax { Name.Identifier.Text: "Result" or "GetAwaiter" or "GetResult" or "Wait" } => ".Result/.GetAwaiter()",
+            ArgumentSyntax => "Argument",
+            LambdaExpressionSyntax or ArrowExpressionClauseSyntax => "Expression body",
+            ReturnStatementSyntax => "Return",
+            _ => isAsync ? "Task not awaited" : "Not wrapped",
+        };
+        return (false, null, shape);
+    }
+
+    private static bool IsTestCallRun(InvocationExpressionSyntax call, SemanticModel model)
+    {
+        var info = model.GetSymbolInfo(call);
+        return info.Symbol is IMethodSymbol { Name: "Run", ContainingType.Name: TestCallTypeName }
+            || info.CandidateSymbols.OfType<IMethodSymbol>().Any(m => m is { Name: "Run", ContainingType.Name: TestCallTypeName });
     }
 
     private async Task<IReadOnlyDictionary<FilePathWrapper, string>> BuildChangesAsync(
@@ -511,6 +720,13 @@ public class ToolForwarderUnwrapEngine
         public List<Edit> Edits { get; } = [];
         public List<TextSpan> ReplacedSpans { get; } = [];
         public List<Delegator> Delegators { get; } = [];
+        public List<TestUse> TestUses { get; } = [];
+    }
+
+    private sealed class TestUse(Document document, TextSpan span)
+    {
+        public Document Document { get; } = document;
+        public TextSpan Span { get; } = span;
     }
 
     private sealed class Edit(FilePathWrapper path, TextSpan span, string newText)

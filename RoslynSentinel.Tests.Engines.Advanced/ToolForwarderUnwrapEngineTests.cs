@@ -91,6 +91,7 @@ public class Svc
     private IWorkspaceManager _workspaceManager = null!;
     private ToolForwarderUnwrapEngine _engine = null!;
     private (string Name, string Source)[] _sources = [];
+    private string? _scratch;
 
     [SetUp]
     public void Setup()
@@ -100,7 +101,16 @@ public class Svc
     }
 
     [TearDown]
-    public void TearDown() => _workspaceManager?.Dispose();
+    public void TearDown()
+    {
+        _workspaceManager?.Dispose();
+        if (_scratch is not null && Directory.Exists(_scratch))
+        {
+            Directory.Delete(_scratch, recursive: true);
+        }
+
+        _scratch = null;
+    }
 
     private async Task<ToolForwarderUnwrapPlan> PlanAsync(string className, IReadOnlyList<string>? methodNames, params (string Name, string Source)[] files)
     {
@@ -423,6 +433,281 @@ public class Tools
             Assert.That(second.Converted, Is.Empty);
             Assert.That(second.Refused, Is.Empty);
             Assert.That(second.Changes, Is.Empty);
+        }
+    }
+
+    private const string ToolsSource = Usings + """
+public class Tools
+{
+    private readonly ILogger _logger = null!;
+    private readonly Svc _svc = new();
+
+    [McpServerTool]
+    public Task<SentinelCallToolResult<int>> CountTool(string a) =>
+        ToolCall.RunAsync("CountTool", _logger, () => _svc.CountAsync(a));
+}
+
+""" + Service;
+
+    private const string TestUsings = "using System;\nusing System.Threading.Tasks;\nusing RoslynSentinel.Common;\n";
+
+    private const string TestStubs = """
+using System;
+using System.Threading.Tasks;
+
+public static class Assert
+{
+    public static Task<T> ThrowsAsync<T>(Func<Task> action) where T : Exception => Task.FromResult<T>(null!);
+}
+""";
+
+    private const string TestCallStub = """
+using System;
+using System.Threading.Tasks;
+using RoslynSentinel.Common;
+using RoslynSentinel.Tools.Core;
+
+namespace RoslynSentinel.Tests.Support.Basic
+{
+    public static class TestCall
+    {
+        public static Task<SentinelCallToolResult<T>> Run<T>(Func<Task<SentinelCallToolResult<T>>> call) => call();
+
+        public static SentinelCallToolResult<T> Run<T>(Func<SentinelCallToolResult<T>> call) => call();
+
+        public static Task<SentinelCallToolResult<T>> Run<T>(Func<Task<T>> call) => ToolCall.RunAsync("test", null!, call);
+
+        public static SentinelCallToolResult<T> Run<T>(Func<T> call) => ToolCall.Run("test", null!, call);
+    }
+}
+""";
+
+    // The test project needs a real project file on disk: TestProjectDetector reads it.
+    private async Task<ToolForwarderUnwrapPlan> PlanWithTestsAsync(
+        (string Name, string Source)[] productionFiles, string testSource, bool withTestCall = true)
+    {
+        _scratch = Path.Combine(ScratchRoot.Resolve(), "ToolForwarderUnwrapEngineTests", Guid.NewGuid().ToString("N"));
+        var testDirectory = Path.Combine(_scratch, "ProdProj.Tests");
+        Directory.CreateDirectory(testDirectory);
+        await File.WriteAllTextAsync(
+            Path.Combine(testDirectory, "ProdProj.Tests.csproj"),
+            "<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup><PackageReference Include=\"Microsoft.NET.Test.Sdk\" /></ItemGroup></Project>");
+
+        var production = new List<(string Name, string Source)>(productionFiles) { ("Stubs.cs", Stubs) };
+        var tests = new List<(string Name, string Source)> { ("ToolsTests.cs", testSource), ("TestStubs.cs", TestStubs) };
+        if (withTestCall)
+        {
+            tests.Add(("TestCallStub.cs", TestCallStub));
+        }
+
+        _sources = [.. production, .. tests];
+        _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolution(
+            _scratch,
+            new TestProjectSpec("ProdProj", [], [.. production.Select(f => new TestSourceFile(f.Name, f.Source, f.Name))]),
+            new TestProjectSpec("ProdProj.Tests", ["ProdProj"], [.. tests.Select(f => new TestSourceFile(f.Name, f.Source, f.Name))])));
+        return await _engine.PlanAsync(new FilePathWrapper(productionFiles[0].Name), "Tools", null);
+    }
+
+    private static int LineOf(string source, string fragment) =>
+        Norm(source).Split('\n').ToList().FindIndex(line => line.Contains(fragment)) + 1;
+
+    private static readonly FilePathWrapper TestsFile = new("ToolsTests.cs");
+
+    [Test]
+    public async Task Wraps_AwaitedTestCallSite()
+    {
+        var testSource = TestUsings + "using RoslynSentinel.Tests.Support.Basic;\n" + """
+
+public class ToolsTests
+{
+    private readonly Tools _tools = new();
+
+    public async Task<bool> Fails()
+    {
+        var result = await _tools.CountTool("a");
+        return result.IsError;
+    }
+}
+""";
+        var plan = await PlanWithTestsAsync([("Tools.cs", ToolsSource)], testSource);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(plan.Converted, Is.EqualTo(new[] { "CountTool" }));
+            Assert.That(plan.Wrapped, Has.Count.EqualTo(1));
+            Assert.That(plan.Wrapped[0].Line, Is.EqualTo(LineOf(testSource, "await _tools.CountTool")));
+            Assert.That(plan.Wrapped[0].Method, Is.EqualTo("Tools.CountTool"));
+            Assert.That(plan.Manual, Is.Empty);
+            Assert.That(Norm(plan.Changes[TestsFile]), Is.EqualTo(Norm(testSource).Replace(
+                "await _tools.CountTool(\"a\");", "await TestCall.Run(() => _tools.CountTool(\"a\"));")));
+            Assert.That(CompileErrors(plan), Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task Lists_ThrowsAsyncSite_AsManual()
+    {
+        var testSource = TestUsings + """
+
+public class ToolsTests
+{
+    private readonly Tools _tools = new();
+
+    public async Task Throws()
+    {
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await _tools.CountTool("a"));
+    }
+}
+""";
+        var plan = await PlanWithTestsAsync([("Tools.cs", ToolsSource)], testSource);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(plan.Converted, Is.EqualTo(new[] { "CountTool" }));
+            Assert.That(plan.Wrapped, Is.Empty);
+            Assert.That(plan.Manual, Has.Count.EqualTo(1));
+            Assert.That(plan.Manual[0].Shape, Is.EqualTo("Assert.ThrowsAsync"));
+            Assert.That(plan.Manual[0].Line, Is.EqualTo(LineOf(testSource, "ThrowsAsync")));
+            Assert.That(plan.Changes.ContainsKey(TestsFile), Is.False);
+            Assert.That(CompileErrors(plan), Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task AlreadyWrapped_IsLeftAlone()
+    {
+        var testSource = TestUsings + "using RoslynSentinel.Tests.Support.Basic;\n" + """
+
+public class ToolsTests
+{
+    private readonly Tools _tools = new();
+
+    public async Task<bool> Fails()
+    {
+        var result = await TestCall.Run(() => _tools.CountTool("a"));
+        return result.IsError;
+    }
+}
+""";
+        var plan = await PlanWithTestsAsync([("Tools.cs", ToolsSource)], testSource);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(plan.Converted, Is.EqualTo(new[] { "CountTool" }));
+            Assert.That(plan.Wrapped, Is.Empty);
+            Assert.That(plan.Manual, Is.Empty);
+            Assert.That(plan.Changes.ContainsKey(TestsFile), Is.False);
+            Assert.That(CompileErrors(plan), Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task Wraps_SiteOfRetypedDelegator()
+    {
+        const string facade = Usings + """
+public class Facade
+{
+    private readonly Tools _tools = new();
+
+    public Task<SentinelCallToolResult<int>> Count(string a) => _tools.CountTool(a);
+}
+""";
+        var testSource = TestUsings + "using RoslynSentinel.Tests.Support.Basic;\n" + """
+
+public class ToolsTests
+{
+    private readonly Facade _facade = new();
+
+    public async Task<bool> Fails()
+    {
+        var result = await _facade.Count("a");
+        return result.IsError;
+    }
+}
+""";
+        var plan = await PlanWithTestsAsync([("Tools.cs", ToolsSource), ("Facade.cs", facade)], testSource);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(plan.Converted, Does.Contain("Facade.Count"));
+            Assert.That(plan.Wrapped, Has.Count.EqualTo(1));
+            Assert.That(plan.Wrapped[0].Method, Is.EqualTo("Facade.Count"));
+            Assert.That(plan.Wrapped[0].Line, Is.EqualTo(LineOf(testSource, "await _facade.Count")));
+            Assert.That(plan.Manual, Is.Empty);
+            Assert.That(Norm(plan.Changes[TestsFile]), Does.Contain("await TestCall.Run(() => _facade.Count(\"a\"));"));
+            Assert.That(CompileErrors(plan), Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task MethodGroup_IsManual()
+    {
+        var testSource = TestUsings + """
+
+public class ToolsTests
+{
+    private readonly Tools _tools = new();
+
+    public Func<string, Task<SentinelCallToolResult<int>>> Pick() => _tools.CountTool;
+}
+""";
+        var plan = await PlanWithTestsAsync([("Tools.cs", ToolsSource)], testSource);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(plan.Wrapped, Is.Empty);
+            Assert.That(plan.Manual, Has.Count.EqualTo(1));
+            Assert.That(plan.Manual[0].Shape, Is.EqualTo("Method group"));
+            Assert.That(plan.Manual[0].Line, Is.EqualTo(LineOf(testSource, "Pick()")));
+            Assert.That(plan.Changes.ContainsKey(TestsFile), Is.False);
+        }
+    }
+
+    [Test]
+    public async Task UsingIsAdded()
+    {
+        var testSource = TestUsings + """
+
+public class ToolsTests
+{
+    private readonly Tools _tools = new();
+
+    public async Task<bool> Fails() => (await _tools.CountTool("a")).IsError;
+}
+""";
+        var plan = await PlanWithTestsAsync([("Tools.cs", ToolsSource)], testSource);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(plan.Wrapped, Has.Count.EqualTo(1));
+            Assert.That(plan.Manual, Is.Empty);
+            var changed = Norm(plan.Changes[TestsFile]);
+            Assert.That(changed, Does.Contain("using RoslynSentinel.Common;\nusing RoslynSentinel.Tests.Support.Basic;\n"));
+            Assert.That(changed, Does.Contain("(await TestCall.Run(() => _tools.CountTool(\"a\"))).IsError"));
+            Assert.That(CompileErrors(plan), Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task TestCallUnavailable_IsManual()
+    {
+        var testSource = TestUsings + """
+
+public class ToolsTests
+{
+    private readonly Tools _tools = new();
+
+    public async Task<bool> Fails() => (await _tools.CountTool("a")).IsError;
+}
+""";
+        var plan = await PlanWithTestsAsync([("Tools.cs", ToolsSource)], testSource, withTestCall: false);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(plan.Wrapped, Is.Empty);
+            Assert.That(plan.Manual, Has.Count.EqualTo(1));
+            Assert.That(plan.Manual[0].Shape, Is.EqualTo("TestCall unavailable in project"));
+            Assert.That(plan.Changes.ContainsKey(TestsFile), Is.False);
         }
     }
 }
