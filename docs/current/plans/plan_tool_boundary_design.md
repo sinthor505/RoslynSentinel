@@ -1,6 +1,6 @@
 # Plan: Tool boundary: tools return plain results, one server route builds every response
 
-**Status:** APPROVED 2026-12-17. Phase 5.4 design record (no code of its own): tools return the plain result, one server route builds every response; child plans: [plan_tool_response_route](plan_tool_response_route.md) and [plan_tool_migration](plan_tool_migration.md); plans 3-5 are outlines below.
+**Status:** APPROVED 2026-12-17. Phase 5.4 design record (no code of its own): tools return the plain result, one server route builds every response; child plans: [plan_tool_response_route](closed/plan_tool_response_route.md) and [plan_tool_migration](plan_tool_migration.md); plans 3-5 are outlines below.
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 5.4 (tool boundary design).
 
@@ -9,8 +9,8 @@
 | Item | State | Effort |
 | --- | --- | --- |
 | Phase 5.4 design (this plan) | done 2026-12-17 | DS |
-| Plan 1: [response route](plan_tool_response_route.md) | **next**, APPROVED | M |
-| Plan 2: [tool migration](plan_tool_migration.md) | open, after plan 1: response route | L |
+| Plan 1: [response route](closed/plan_tool_response_route.md) | done 2026-12-17 (a12831608..be20ff99e) | M |
+| Plan 2: [tool migration](plan_tool_migration.md) | **next**, APPROVED | L |
 | Plan 3: server-control tools into `Server.Advanced` | open, after plan 1: response route; designed when plan 1 closes | L |
 | Plan 4: tests to services (merges Phase 5.2b) | open, after plan 2: tool migration | L |
 | Plan 5: layout flip and deletion of `default` | open, after plan 2: tool migration | L |
@@ -196,7 +196,7 @@ D57 built as the one-route decision record.
 This plan is the Phase 5.4 design record and runs no code. Its steps are the child plans (roadmap rule: only the next items carry
 detailed plans).
 
-### Step 1 - Run [plan_tool_response_route.md](plan_tool_response_route.md) (plan 1 of 4)
+### Step 1 - Run [plan_tool_response_route.md](closed/plan_tool_response_route.md) (plan 1 of 4)
 - Files: see the plan. Depends on: none. Effect: thrown errors take the response route; tools may return the plain result. Effort: M.
 
 ### Step 2 - Run [plan_tool_migration.md](plan_tool_migration.md) (plan 2 of 4)

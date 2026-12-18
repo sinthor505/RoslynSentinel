@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Tool response route (Phase 5.4 plan 1) - resolved (2026-12-17)
+
+Tool response route, roadmap Phase 5.4 plan 1 (2026-12-17) - a factory wrapper builds every response (results and thrown errors through one route), tools may return the plain result, two pilot tools converted; effort M - [plan](plans/plan_tool_response_route.md), [design](plans/plan_tool_boundary_design.md)
+
+Evidence: a12831608..be20ff99e (Closes plan_tool_response_route); verification run be20ff99 all passed, 266 s
+
 ## Lift navigation and support code to Engines.Core - resolved (2026-12-17)
 
 Lift navigation and support code to Engines.Core (2026-12-17) - 21 files and their tests, after the test-project plan; effort M - [plan](plans/closed/plan_engines_core_navigation_support_lift.md)

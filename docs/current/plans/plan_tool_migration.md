@@ -7,7 +7,7 @@ tests to services, layout flip); Phase 5.4 of [the roadmap](plan_roadmap_layerin
 
 ## Problem
 
-After [plan_tool_response_route](plan_tool_response_route.md) a tool may return its plain result, but 126 of 128 tool methods still return
+After [plan_tool_response_route](closed/plan_tool_response_route.md) a tool may return its plain result, but 126 of 128 tool methods still return
 `SentinelCallToolResult<T>` through `ToolCall.RunAsync`. Census 2026-12-16 (128 tool methods): 105 call exactly one service; 12 do a service
 plus logic (`Search` mode dispatch, `Declaration` and `ParameterEdit` operation switches, 8 `AsyncifyTools` pre-checks, `EditSnippets`); 4
 are server-control or transport tools (`McpServerStatus`, `McpToolsetControl`, `McpServerControl`, `GetLargeResult`; they move to the

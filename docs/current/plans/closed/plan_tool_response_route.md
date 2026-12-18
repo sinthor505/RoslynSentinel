@@ -1,9 +1,9 @@
 # Plan: One server route builds every tool response; tools may return the plain result
 
-**Status:** APPROVED 2026-12-17. Tools may return the plain result and one server route builds every response; run with `/implement-plan`.
+**Status:** IMPLEMENTED 2026-12-17. Steps 1-6 in a12831608, 962da28f7, 3f9c45c07, cb0b0f38b, 2eeb20013 (extra slice: plain returns wrapped with the marshaller off), dccdc62a0, be20ff99e; verification run be20ff99 all passed (266 s). The 1,000-call timing sample of Step 6 was skipped (no harness; the spike measured it, no threshold). Wire differences beyond the Decision list: argument-binding failures take the route too; `solutionRoot` is stamped only when a path was shortened.
 
-**Part of:** [plan_tool_boundary_design.md](plan_tool_boundary_design.md), plan 1 of 4 (response route, tool migration, tests to
-services, layout flip); Phase 5.4 of [the roadmap](plan_roadmap_layering_and_project_splits.md).
+**Part of:** [plan_tool_boundary_design.md](../plan_tool_boundary_design.md), plan 1 of 4 (response route, tool migration, tests to
+services, layout flip); Phase 5.4 of [the roadmap](../plan_roadmap_layering_and_project_splits.md).
 
 ## Problem
 
