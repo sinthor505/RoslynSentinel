@@ -14,7 +14,7 @@ using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Support;
 
-namespace RoslynSentinel.Engines.Advanced;
+namespace RoslynSentinel.Engines.Advanced.Meta;
 
 /// <summary>Plans the conversion of result-envelope forwarders into plain task-returning methods.</summary>
 public class ResultUnwrapEngine

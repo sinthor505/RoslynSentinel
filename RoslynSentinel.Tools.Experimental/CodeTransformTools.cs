@@ -64,10 +64,8 @@ public class CodeTransformTools
     private readonly ValidateAndApplyService _validateAndApply;
     private readonly ActiveToolSurface? _activeToolSurface;
     private readonly RoslynFeatureRunner? _roslynFeatureRunner;
-    private readonly ResultUnwrapEngine _resultUnwrapEngine;
-    private const string UnwrapResultEnvelopeToolName = "UnwrapResultEnvelope";
 
-    public CodeTransformTools(BasicRefactoringEngine refactoringEngine, StaticConversionEngine staticConversionEngine, MemberEditEngine memberEditEngine, LogicSimplificationEngine logicOptimizationEngine, AsyncOptimizationEngine asyncOptimizationEngine, SyntaxUpgradeEngine syntaxUpgradeEngine, CodeStyleEngine codeStyleEngine, LogicSimplificationEngine advancedLogicEngine, SyntaxModernizationEngine modernizationEngine, CodeGenerationEngine codeGenerationEngine, IDEStyleEngine ideStyleEngine, CodeHealingEngine codeHealingEngine, AdvancedRefactoringEngine advancedRefactoringEngine, MsToolAugmentEngine augmentEngine, DocumentationEngine documentationEngine, SolutionStructureEngine solutionStructureEngine, ThreadSafetyEngine threadSafetyEngine, OutParamRefactoringEngine outParamRefactoringEngine, LogicSimplificationEngine codeFlowEngine, StructuralRefactoringEngine advancedStructuralEngine, TestingEngine testingEngine, PathDrivenTestEngine pathDrivenTestEngine, IWorkspaceManager workspaceManager, ILogger<CodeTransformTools> logger, ApiGenerationEngine apiGenerationEngine, AntiPatternEngine antiPatternEngine, ValidationEngine validationEngine, ValidateAndApplyService validateAndApply, ResultUnwrapEngine resultUnwrapEngine, ActiveToolSurface? activeToolSurface = null, RoslynFeatureRunner? roslynFeatureRunner = null)
+    public CodeTransformTools(BasicRefactoringEngine refactoringEngine, StaticConversionEngine staticConversionEngine, MemberEditEngine memberEditEngine, LogicSimplificationEngine logicOptimizationEngine, AsyncOptimizationEngine asyncOptimizationEngine, SyntaxUpgradeEngine syntaxUpgradeEngine, CodeStyleEngine codeStyleEngine, LogicSimplificationEngine advancedLogicEngine, SyntaxModernizationEngine modernizationEngine, CodeGenerationEngine codeGenerationEngine, IDEStyleEngine ideStyleEngine, CodeHealingEngine codeHealingEngine, AdvancedRefactoringEngine advancedRefactoringEngine, MsToolAugmentEngine augmentEngine, DocumentationEngine documentationEngine, SolutionStructureEngine solutionStructureEngine, ThreadSafetyEngine threadSafetyEngine, OutParamRefactoringEngine outParamRefactoringEngine, LogicSimplificationEngine codeFlowEngine, StructuralRefactoringEngine advancedStructuralEngine, TestingEngine testingEngine, PathDrivenTestEngine pathDrivenTestEngine, IWorkspaceManager workspaceManager, ILogger<CodeTransformTools> logger, ApiGenerationEngine apiGenerationEngine, AntiPatternEngine antiPatternEngine, ValidationEngine validationEngine, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null, RoslynFeatureRunner? roslynFeatureRunner = null)
     {
         _roslynFeatureRunner = roslynFeatureRunner;
         _refactoringEngine = refactoringEngine;
@@ -98,7 +96,6 @@ public class CodeTransformTools
         _antiPatternEngine = antiPatternEngine;
         _validationEngine = validationEngine;
         _validateAndApply = validateAndApply;
-        _resultUnwrapEngine = resultUnwrapEngine;
         _activeToolSurface = activeToolSurface;
     }
 
@@ -1511,35 +1508,4 @@ public class CodeTransformTools
             };
         }
     }
-
-    [McpServerTool(Name = UnwrapResultEnvelopeToolName)]
-    [Produces(DataTag.ResultOnly)]
-    [Description("Rewrites methods of a class that return the result envelope into methods that return the payload and throw on error, and wraps their tool forwarders in ToolCall.RunAsync. Each method is converted whole or listed in refused with the reason. Deleting a catch-all makes cancellation rethrow instead of returning a Cancelled envelope and drops that site's log arguments.")]
-    public Task<SentinelCallToolResult<ResultUnwrapResult>> UnwrapResultEnvelope([Description(ToolParams.Reason)] ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.ClassName, required: true)] string className, [Description("Methods to convert; omit for every method of the class that returns the result envelope.")][Consumes(DataTag.SymbolName)] string[]? methodNames = null, [Description("rejectAll (default): write nothing if any method is refused. keepValid: convert the methods that can be and report the rest.")] ExtractionErrorPolicy errorPolicy = ExtractionErrorPolicy.rejectAll, [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, CancellationToken cancellationToken = default)
-    => ToolCall.RunAsync(UnwrapResultEnvelopeToolName, _logger, async () =>
-    {
-        var plan = await _resultUnwrapEngine.PlanAsync(_workspaceManager.ResolveFromWire(filePath), className, methodNames, cancellationToken);
-        if (plan.Converted.Count == 0 || (errorPolicy == ExtractionErrorPolicy.rejectAll && plan.Refused.Count > 0))
-        {
-            return new ResultUnwrapResult { Applied = null, Converted = [], Refused = plan.Refused };
-        }
-
-        var changes = new DocumentChangeSet(new Dictionary<FilePathWrapper, string>(plan.Changes));
-        var apply = await _validateAndApply.ValidateAndApplyAsync(
-            _validationEngine, _workspaceManager, _logger, changes, UnwrapResultEnvelopeToolName,
-            dryRun: dryRun, returnDiff: returnDiff, cancellationToken: cancellationToken,
-            describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, _activeToolSurface));
-        if (apply.Error is not null)
-        {
-            throw new ResultErrorException(apply.Error);
-        }
-
-        var affectedFiles = changes.Keys.ToList();
-        return new ResultUnwrapResult
-        {
-            Applied = AppliedChangeSummary.From(apply, affectedFiles, $"Unwrapped the result envelope of {plan.Converted.Count} method(s) of '{className}' ({affectedFiles.Count} file(s)).", changedContent: changes),
-            Converted = plan.Converted,
-            Refused = plan.Refused
-        };
-    });
 }

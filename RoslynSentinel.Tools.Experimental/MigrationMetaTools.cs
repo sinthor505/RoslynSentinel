@@ -1,0 +1,75 @@
+using System.ComponentModel;
+
+using Microsoft.Extensions.Logging;
+
+using RoslynSentinel.Common;
+using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Engines.Advanced.Meta;
+using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Core;
+using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Common.ErrorVocabulary;
+
+namespace RoslynSentinel.Tools.Experimental.Meta;
+
+/// <summary>
+/// meta-tool: rewrites this repository's own conventions; not a general C# tool.
+/// </summary>
+[McpServerToolType]
+public class MigrationMetaTools
+{
+    private const string UnwrapResultEnvelopeToolName = "UnwrapResultEnvelope";
+
+    private readonly ResultUnwrapEngine _resultUnwrapEngine;
+    private readonly IWorkspaceManager _workspaceManager;
+    private readonly ILogger<MigrationMetaTools> _logger;
+    private readonly ValidationEngine _validationEngine;
+    private readonly ValidateAndApplyService _validateAndApply;
+    private readonly ActiveToolSurface? _activeToolSurface;
+
+    public MigrationMetaTools(ResultUnwrapEngine resultUnwrapEngine, IWorkspaceManager workspaceManager, ILogger<MigrationMetaTools> logger, ValidationEngine validationEngine, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null)
+    {
+        _resultUnwrapEngine = resultUnwrapEngine;
+        _workspaceManager = workspaceManager;
+        _logger = logger;
+        _validationEngine = validationEngine;
+        _validateAndApply = validateAndApply;
+        _activeToolSurface = activeToolSurface;
+    }
+
+    [McpServerTool(Name = UnwrapResultEnvelopeToolName)]
+    [Produces(DataTag.ResultOnly)]
+    [Description("Rewrites methods of a class that return the result envelope into methods that return the payload and throw on error, and wraps their tool forwarders in ToolCall.RunAsync. Each method is converted whole or listed in refused with the reason. Deleting a catch-all makes cancellation rethrow instead of returning a Cancelled envelope and drops that site's log arguments.")]
+    public Task<SentinelCallToolResult<ResultUnwrapResult>> UnwrapResultEnvelope([Description(ToolParams.Reason)] ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.ClassName, required: true)] string className, [Description("Methods to convert; omit for every method of the class that returns the result envelope.")][Consumes(DataTag.SymbolName)] string[]? methodNames = null, [Description("rejectAll (default): write nothing if any method is refused. keepValid: convert the methods that can be and report the rest.")] ExtractionErrorPolicy errorPolicy = ExtractionErrorPolicy.rejectAll, [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, CancellationToken cancellationToken = default)
+    => ToolCall.RunAsync(UnwrapResultEnvelopeToolName, _logger, async () =>
+    {
+        var plan = await _resultUnwrapEngine.PlanAsync(_workspaceManager.ResolveFromWire(filePath), className, methodNames, cancellationToken);
+        if (plan.Converted.Count == 0 || (errorPolicy == ExtractionErrorPolicy.rejectAll && plan.Refused.Count > 0))
+        {
+            return new ResultUnwrapResult { Applied = null, Converted = [], Refused = plan.Refused };
+        }
+
+        var changes = new DocumentChangeSet(new Dictionary<FilePathWrapper, string>(plan.Changes));
+        var apply = await _validateAndApply.ValidateAndApplyAsync(
+            _validationEngine, _workspaceManager, _logger, changes, UnwrapResultEnvelopeToolName,
+            dryRun: dryRun, returnDiff: returnDiff, cancellationToken: cancellationToken,
+            describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, _activeToolSurface));
+        if (apply.Error is not null)
+        {
+            throw new ResultErrorException(apply.Error);
+        }
+
+        var affectedFiles = changes.Keys.ToList();
+        return new ResultUnwrapResult
+        {
+            Applied = AppliedChangeSummary.From(apply, affectedFiles, $"Unwrapped the result envelope of {plan.Converted.Count} method(s) of '{className}' ({affectedFiles.Count} file(s)).", changedContent: changes),
+            Converted = plan.Converted,
+            Refused = plan.Refused
+        };
+    });
+}

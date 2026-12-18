@@ -52,7 +52,7 @@ public static class EngineServiceCollectionExtensionsAdvanced
         services.AddSingleton<MigrationLedger>();
         services.AddSingleton<SyntaxModernizationEngine>();
         services.AddSingleton<OutParamRefactoringEngine>();
-        services.AddSingleton<ResultUnwrapEngine>();
+        services.AddSingleton<RoslynSentinel.Engines.Advanced.Meta.ResultUnwrapEngine>();
         services.AddSingleton<PathDrivenTestEngine>();
         services.AddSingleton<PerformanceEngine>();
         services.AddSingleton<ResourceSafetyEngine>();

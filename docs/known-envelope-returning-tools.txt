@@ -34,7 +34,6 @@ CodeTransformTools.ApplyClassCodeTransform
 CodeTransformTools.ApplyFileCodeTransform
 CodeTransformTools.ApplyMethodCodeTransform
 CodeTransformTools.Generate
-CodeTransformTools.UnwrapResultEnvelope
 CommentingTools.BulkCommentTool
 CoreRefactoringTools.ChangeNamespaceTool
 CoreRefactoringTools.ChangeSignatureTool
@@ -58,6 +57,7 @@ IntelligenceTools.GetDiRegistrationsTool
 IntelligenceTools.GetSolutionMetricsTool
 IntelligenceTools.PreviewMoveFileToNamespaceFolderTool
 IntelligenceTools.TraceVariableLifetimeTool
+MigrationMetaTools.UnwrapResultEnvelope
 NamedArgumentsTools.NamedArgumentsTool
 ParameterEditTools.ParameterEditTool
 QualifyCrefsTools.QualifyCrefsTool

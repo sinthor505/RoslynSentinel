@@ -1,7 +1,7 @@
 using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Engines.Advanced.Meta;
 
-namespace RoslynSentinel.Tools.Experimental;
+namespace RoslynSentinel.Tools.Experimental.Meta;
 
 /// <summary>
 /// Result of <c>UnwrapResultEnvelope</c>: the applied change, the methods it converted and the ones it refused.

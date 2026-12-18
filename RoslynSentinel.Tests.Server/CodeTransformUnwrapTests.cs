@@ -15,8 +15,10 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Engines.Advanced.Meta;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Experimental;
+using RoslynSentinel.Tools.Experimental.Meta;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -143,7 +145,7 @@ public class Service
 
     private ServiceProvider _provider = null!;
     private IWorkspaceManager _workspace = null!;
-    private CodeTransformTools _tools = null!;
+    private MigrationMetaTools _tools = null!;
 
     [SetUp]
     public void SetUp()
@@ -158,7 +160,7 @@ public class Service
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
         _provider = services.BuildServiceProvider();
         _workspace = _provider.GetRequiredService<IWorkspaceManager>();
-        _tools = _provider.GetRequiredService<CodeTransformTools>();
+        _tools = _provider.GetRequiredService<MigrationMetaTools>();
     }
 
     [TearDown]

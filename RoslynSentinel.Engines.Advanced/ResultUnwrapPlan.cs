@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Engines.Advanced;
+namespace RoslynSentinel.Engines.Advanced.Meta;
 
 /// <summary>A method that the result-unwrap refactoring refused to convert, with the reason.</summary>
 public record ResultUnwrapRefusal(FilePathWrapper FilePath, string Method, ResultUnwrapRefusalReason Reason, int Line);
