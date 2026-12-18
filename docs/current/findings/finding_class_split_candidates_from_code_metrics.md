@@ -1,6 +1,6 @@
 # Finding: 20 production classes are split candidates by complexity, coupling or size (code metrics 2026-12-17)
 
-**Status:** OPEN 2026-12-17. No split is decided; each candidate needs its own plan-design pass.
+**Status:** OPEN 2026-12-17. No split is decided except item 6 (SignatureEditEngine), planned in [plan_change_signature_phase_extraction.md](../plans/plan_change_signature_phase_extraction.md) (APPROVED 2026-12-17); each other candidate needs its own plan-design pass.
 
 ## Context
 
