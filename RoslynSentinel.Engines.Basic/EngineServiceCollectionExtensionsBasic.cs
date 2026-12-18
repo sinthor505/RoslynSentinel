@@ -85,7 +85,7 @@ public static class EngineServiceCollectionExtensionsBasic
         services.AddSingleton<StructuralRefinementEngine>();
         // Explicit factory: the callable predicate comes from ActiveToolSurface when the host registered one (null in test hosts = every tool callable).
         services.AddSingleton<SymbolNavigationEngine>(sp => new SymbolNavigationEngine(
-            sp.GetRequiredService<ISolutionProvider>(),
+            sp.GetRequiredService<IWorkspaceManager>(),
             sp.GetService<ILogger<SymbolNavigationEngine>>() ?? NullLogger<SymbolNavigationEngine>.Instance,
             sp.GetService<ActiveToolSurface>() is { } surface ? surface.IsCallable : null));
         services.AddSingleton<SyntaxUpgradeEngine>();

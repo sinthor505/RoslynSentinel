@@ -168,7 +168,7 @@ public record SymbolLocation(
 
 public class SymbolNavigationEngine
 {
-    private readonly ISolutionProvider _workspaceManager;
+    private readonly IWorkspaceManager _workspaceManager;
     private readonly ILogger<SymbolNavigationEngine> _logger;
     private readonly Func<string, bool>? _isCallable;
     private readonly UsageTargetResolver _resolver;
@@ -181,7 +181,7 @@ public class SymbolNavigationEngine
     /// null isCallable means every tool is callable, so hint text names FindReferences; when FindReferences is
     /// not callable the hints name a prefilled Search(mode: references) instead.
     /// </summary>
-    public SymbolNavigationEngine(ISolutionProvider workspaceManager, ILogger<SymbolNavigationEngine> logger, Func<string, bool>? isCallable)
+    public SymbolNavigationEngine(IWorkspaceManager workspaceManager, ILogger<SymbolNavigationEngine> logger, Func<string, bool>? isCallable)
     {
         _workspaceManager = workspaceManager;
         _logger = logger;

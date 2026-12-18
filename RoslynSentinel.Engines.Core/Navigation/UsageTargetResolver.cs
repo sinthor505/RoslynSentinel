@@ -72,11 +72,11 @@ public sealed record UsageSearchHits<TItem>(IReadOnlyList<TItem> Items, UsageTar
 /// <summary>Resolves the symbol a usage search (references, callers, implementations) is about.</summary>
 internal class UsageTargetResolver
 {
-    private readonly ISolutionProvider _workspaceManager;
+    private readonly IWorkspaceManager _workspaceManager;
     private readonly ILogger<SymbolNavigationEngine> _logger;
     private readonly Func<string, bool>? _isCallable;
 
-    public UsageTargetResolver(ISolutionProvider workspaceManager, ILogger<SymbolNavigationEngine> logger, Func<string, bool>? isCallable)
+    public UsageTargetResolver(IWorkspaceManager workspaceManager, ILogger<SymbolNavigationEngine> logger, Func<string, bool>? isCallable)
     {
         _workspaceManager = workspaceManager;
         _logger = logger;
