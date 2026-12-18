@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## ChangeSignature cluster moved to ChangeSignatureEngine and ChangeSignatureAsync phases extracted - resolved (2026-12-18)
+
+Move the ChangeSignature cluster to `ChangeSignatureEngine` and extract the phases of `ChangeSignatureAsync` (2026-12-17) - 15 steps: baseline, new class and receivers, one `MoveMember` of 23 members, characterization tests, named records, then phase extraction (CC 129, 638 lines); the 1600-line result and a `ChangeSignatureCallSitePlanner` split are a follow-up; effort L - [plan](plans/plan_change_signature_phase_extraction.md), [finding](findings/finding_class_split_candidates_from_code_metrics.md)
+
+Evidence: plan_change_signature_phase_extraction IMPLEMENTED; steps 1-14 b904ce47b..2fb788f39 (Step 13 42d55398d, Step 14 2fb788f39); ChangeSignatureAsync 638 -> 82 lines; ChangeSignatureEngine.cs 1779 lines (follow-up ChangeSignatureCallSitePlanner split, see finding item 6)
+
 ## MoveMember unresolved instance call sites (unresolvedSites modes) - resolved (2026-12-18)
 
 `MoveMember` unresolved instance call sites (TOOL-GAP of 2026-12-17: 63 sites in 19 classes `NoCandidateIntroducible`, 118 KB error): new `unresolvedSites` mode (`refuse` | `forwardUnresolved` | `introduceThenForward`) that moves with a kept forwarder then retargets callers, derives receiver initializers per holder, and groups unresolved sites per file; effort M - [plan](plans/closed/plan_movemember_unresolved_call_sites.md); evidence in [plan](plans/plan_change_signature_phase_extraction.md) Q10

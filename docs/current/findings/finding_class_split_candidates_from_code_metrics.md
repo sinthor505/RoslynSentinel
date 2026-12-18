@@ -1,6 +1,6 @@
 # Finding: 20 production classes are split candidates by complexity, coupling or size (code metrics 2026-12-17)
 
-**Status:** OPEN 2026-12-17. No split is decided except item 6 (SignatureEditEngine), planned in [plan_change_signature_phase_extraction.md](../plans/plan_change_signature_phase_extraction.md) (APPROVED 2026-12-17); each other candidate needs its own plan-design pass.
+**Status:** OPEN 2026-12-17. Item 6 (SignatureEditEngine) is partly done: the ChangeSignature class and the decomposition landed in [plan_change_signature_phase_extraction.md](../plans/closed/plan_change_signature_phase_extraction.md) (IMPLEMENTED 2026-12-18); its open parts are listed under item 6. No other split is decided; each other candidate needs its own plan-design pass.
 
 ## Context
 
@@ -83,6 +83,14 @@ AsyncifyService phases; Advanced tier.
 (with `PlanCallSiteArguments` and the cref helpers) decomposed into phases; constructor-parameter editor
 (`Add/RemoveConstructorParameter*`); params editor. Tradeoffs: core tool; the 640-line method is the real defect, and
 moving members without decomposing it gains little.
+*Update 2026-12-18:* done in [plan_change_signature_phase_extraction.md](../plans/closed/plan_change_signature_phase_extraction.md):
+the cluster moved to `ChangeSignatureEngine` (`SignatureEditEngine.cs` now 1150 lines) and `ChangeSignatureAsync` is an
+82-line orchestrator over about 20 phase methods (largest new method 69 lines). Still open: (a) the constructor-parameter
+editor and the params editor splits; (b) `ChangeSignatureEngine.cs` is 1779 lines (above the 1500 limit and the plan's 1700
+RESCOPE line): move the phase G family (reference planning, `ClassifySlots`, `PlanCallSiteArguments`, the layout and cref
+helpers, and their hand-off types) into a sibling `ChangeSignatureCallSitePlanner`; (c) moved-verbatim helpers over 120
+lines: `PlanCallSiteArguments` (132 lines); (d) owner follow-up: re-export the Visual Studio code metrics and compare
+`ChangeSignatureAsync` CC (129 before).
 
 **7. StructuralRefactoringEngine (S-M).** `IntroduceParameterObjectAsync` CC 92 over 391 lines; `InlineMethodAsync` CC
 51. Split: IntroduceParameterObject class; method inliner (inline method, rebind checks, template names, inline

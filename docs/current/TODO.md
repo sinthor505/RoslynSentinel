@@ -10,7 +10,6 @@ In-flight slices.
 
 ## P2 Next
 
-- [READY] Move the ChangeSignature cluster to `ChangeSignatureEngine` and extract the phases of `ChangeSignatureAsync` (2026-12-17) - 15 steps: baseline, new class and receivers, one `MoveMember` of 23 members, characterization tests, named records, then phase extraction (CC 129, 638 lines); the 1600-line result and a `ChangeSignatureCallSitePlanner` split are a follow-up; effort L - [plan](plans/plan_change_signature_phase_extraction.md), [finding](findings/finding_class_split_candidates_from_code_metrics.md)
 
 - [OPEN] Session test-run policy, Step 7 measurement, due 2026-12-26 (2026-12-12) - Steps 1-6 are done (policy, script defaults, hygiene check, `enforce-test-scope` hook); count unapproved solution-wide runs against the baseline in the plan; effort S - [plan](plans/plan_session_test_run_policy.md)
 - [PARKED] Rehome the contents of `RoslynSentinel.Engines.RoslynFeatures` (2026-12-11) - parked 2026-12-12 (owner) until a detailed evaluation of Roslyn Features has been performed; the trial passed (50f806fc), the plan D13 layering exception stays until then; effort M - [plan](plans/closed/plan_roslyn_features_host_adapter.md)
