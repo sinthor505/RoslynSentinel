@@ -2,11 +2,12 @@ using System.Collections.Concurrent;
 
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ContentHash;
+using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Engines.Core.Workspace;
 
-internal sealed class ObservedHashLedger
+internal sealed class ObservedHashLedger : IObservedContentLedger
 {
     // Observed-content ledger: what each agent was last shown per file (SHA-256). NOT the scoped
     // operation ledger and NOT the edit attribution ledger. Not cleared on reload, because the
