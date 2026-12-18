@@ -343,6 +343,18 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     {
         get; set;
     }
+
+    /// <summary>The three breaker roles (manual, orientation, unrecoverable). Built once in the constructor; no per-call allocation.</summary>
+    public WorkspaceBreakers Breakers
+    {
+        get;
+    }
+
+    /// <summary>Per-tool-call rate limiter for this workspace.</summary>
+    public IRateLimiter RateLimiter => _rateLimiter;
+
+    /// <summary>Observed-content ledger for this workspace.</summary>
+    public IObservedContentLedger ObservedContent => _observedLedger;
     // Points at the solution-wide shared instance rather than constructing its own, per
     // docs/current/plans/closed/plan_shared_json_serializer_options.md.
     private static readonly JsonSerializerOptions _jsonOptions = SharedJsonOptions.Default;
@@ -386,6 +398,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         _unrecoverableBreaker = new UnrecoverableCircuitBreaker(logger);
         _mutationBreaker = new MutationCircuitBreaker(logger);
         _orientationBreaker = new OrientationCircuitBreaker(logger, OrientationBreakerOptions.TripThreshold);
+        Breakers = new WorkspaceBreakers(_mutationBreaker, _orientationBreaker, _unrecoverableBreaker);
         _symbolResolver = new SymbolResolver(this);
         _debounceTimer = new Timer(OnDebounceTimerElapsed, null, Timeout.Infinite, Timeout.Infinite);
 

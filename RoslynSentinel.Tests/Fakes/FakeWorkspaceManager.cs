@@ -51,6 +51,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     {
         Access = access;
         _orientationBreaker = new(NullLogger.Instance, orientationBreakerThreshold ?? OrientationBreakerOptions.TripThreshold);
+        Breakers = new WorkspaceBreakers(_mutationBreaker, _orientationBreaker, _unrecoverableBreaker);
     }
 
     public void RecordObserved(FilePathWrapper path, string text) => _observedHashes[(ToolCallContext.Current?.AgentId ?? "", path)] = ContentFingerprint.Compute(text);
@@ -180,6 +181,19 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     {
         get; set;
     }
+
+    /// <summary>The three breaker roles, forwarded to this fake's own breaker instances.</summary>
+    public WorkspaceBreakers Breakers
+    {
+        get;
+    }
+
+    /// <summary>Rate limiter role; the fake implements IRateLimiter itself.</summary>
+    public IRateLimiter RateLimiter => this;
+
+    /// <summary>Observed-content ledger role; the fake implements IObservedContentLedger itself.</summary>
+    public IObservedContentLedger ObservedContent => this;
+
     public int ProjectCount => CurrentSolution?.ProjectIds.Count ?? 0;
     public string? SolutionPath
     {
