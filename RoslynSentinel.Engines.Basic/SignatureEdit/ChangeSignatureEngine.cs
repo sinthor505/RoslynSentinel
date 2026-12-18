@@ -747,98 +747,123 @@ public class ChangeSignatureEngine
 
     /// <summary>
     /// Phase G: plans one reference: a cref is recorded in Findings.CrefListsByPath, a call site is planned into files.PlansByPath (and Findings.PlannedLines / Migrated), and a
-    /// reference that cannot be migrated adds its single entry to Findings.Skipped. A nameof and a name-only cref add nothing.
+    /// reference that cannot be migrated adds its single entry to Findings.Skipped (added here, nowhere else). A nameof and a name-only cref add nothing.
     /// </summary>
     private static void PlanReference(ReferenceSite site, ChangeContext ctx, FileSet files, Findings findings)
     {
-        var refDocPath = site.Path;
-        var refLineNumber = site.Line;
-        var refRoot = site.Root;
-        var refSemanticModel = site.Model;
-        var span = site.Span;
-        var parameters = ctx.Parameters;
-        var oldSignature = ctx.OldSignature;
-        var renamedBase = ctx.RenamedBase;
-        var keepRequested = ctx.KeepRequested;
-        var cancellationToken = ctx.CancellationToken;
-        var originalParams = ctx.Check.OriginalParams;
-        var changedDeclarations = ctx.Hierarchy.ChangedDeclarations;
-        var scopeCheckedDefaults = ctx.Defaults.ScopeCheckedDefaults;
-        var nonConstantDefaultSlots = ctx.Defaults.NonConstantDefaultSlots;
-
-        // A reference inside a doc comment is a cref, not a call: FindToken without findInsideTrivia would land on the token the comment is attached to. A cref
-        // with a parameter list is rewritten from the new signature (it would stop binding, CS1574/CS1580); a name-only cref binds by name and stays as written.
-        var crefToken = refRoot.FindToken(span.Start, findInsideTrivia: true);
-        if (crefToken.Parent?.AncestorsAndSelf().OfType<NameMemberCrefSyntax>().FirstInOrderOrDefault() is { } crefMember && crefMember.Name.Span.Contains(crefToken.Span))
+        var cref = PlanCref(site, ctx, files, findings);
+        if (cref.Handled)
         {
-            if (crefMember.Parameters is not { } crefParameters)
+            if (cref.SkipReason is not null)
             {
-                return;
+                findings.Skipped.Add(new SkippedCallSite(site.Path, site.Line, cref.SkipReason));
             }
 
-            var crefSymbol = refSemanticModel.GetSymbolInfo(crefMember, cancellationToken).Symbol as IMethodSymbol;
-            if (crefSymbol == null || !changedDeclarations.TryGetValue(crefSymbol.OriginalDefinition, out var crefTarget))
-            {
-                return;
-            }
-
-            // The types are those of the declaration the cref names (a generic override spells them differently).
-            var newCrefParameters = BuildCrefParameterList(crefParameters, parameters, crefTarget.ParameterList.Parameters.ToList(), files.ModelByPath[(FilePathWrapper)crefTarget.Document.FilePath!], crefTarget.ParameterList.SpanStart);
-            if (newCrefParameters == null)
-            {
-                findings.Skipped.Add(new SkippedCallSite(refDocPath, refLineNumber, "A doc-comment cref to the method has a parameter list that cannot be rewritten for the new signature (a parameter type cannot be written as a cref)."));
-                return;
-            }
-
-            if (!findings.CrefListsByPath.TryGetValue(refDocPath, out var crefLists))
-            {
-                crefLists = new();
-                findings.CrefListsByPath[refDocPath] = crefLists;
-            }
-
-            crefLists[crefParameters] = newCrefParameters;
             return;
         }
 
-        var token = refRoot.FindToken(span.Start);
-        // A constructor reference has no InvocationExpressionSyntax - its call sites are
-        // `new Foo(...)` (ObjectCreationExpressionSyntax) or `Foo x = new(...)`
-        // (ImplicitObjectCreationExpressionSyntax). BaseObjectCreationExpressionSyntax
-        // covers both; ArgumentList is nullable there (e.g. `new Foo { X = 1 }`), unlike
-        // InvocationExpressionSyntax's non-nullable one.
-        // The nearest call-like ancestor decides: a constructor initializer (`: base(...)` / `: this(...)`) and a primary-constructor base call
-        // (`class D(int x) : B(x)`) are call sites too. The reference must be that call's callee (or its `new` / type), otherwise it is an
-        // argument such as a method group (`Run(Save)`) and the nearest call is some other member's.
+        var resolution = ResolveBoundCall(site, ctx, findings);
+        if (resolution.Call is not { } call)
+        {
+            if (resolution.SkipReason is not null)
+            {
+                findings.Skipped.Add(new SkippedCallSite(site.Path, site.Line, resolution.SkipReason));
+            }
+
+            return;
+        }
+
+        var map = MapCallArguments(call, ctx);
+        if (map.SkipReason is not null)
+        {
+            findings.Skipped.Add(new SkippedCallSite(site.Path, site.Line, map.SkipReason));
+            return;
+        }
+
+        var skipReason = PlanSiteVariants(site, ctx, files, findings, call, map);
+        if (skipReason is not null)
+        {
+            findings.Skipped.Add(new SkippedCallSite(site.Path, site.Line, skipReason));
+        }
+    }
+
+    /// <summary>
+    /// Phase G: the cref branch of PlanReference. A reference inside a doc comment is a cref, not a call: FindToken without findInsideTrivia would land on the token the comment is attached to. A cref
+    /// with a parameter list is rewritten from the new signature (it would stop binding, CS1574/CS1580); a name-only cref binds by name and stays as written. Writes Findings.CrefListsByPath, never Skipped.
+    /// </summary>
+    private static CrefOutcome PlanCref(ReferenceSite site, ChangeContext ctx, FileSet files, Findings findings)
+    {
+        var crefToken = site.Root.FindToken(site.Span.Start, findInsideTrivia: true);
+        if (!(crefToken.Parent?.AncestorsAndSelf().OfType<NameMemberCrefSyntax>().FirstInOrderOrDefault() is { } crefMember && crefMember.Name.Span.Contains(crefToken.Span)))
+        {
+            return new CrefOutcome(false, null);
+        }
+
+        if (crefMember.Parameters is not { } crefParameters)
+        {
+            return new CrefOutcome(true, null);
+        }
+
+        var crefSymbol = site.Model.GetSymbolInfo(crefMember, ctx.CancellationToken).Symbol as IMethodSymbol;
+        if (crefSymbol == null || !ctx.Hierarchy.ChangedDeclarations.TryGetValue(crefSymbol.OriginalDefinition, out var crefTarget))
+        {
+            return new CrefOutcome(true, null);
+        }
+
+        // The types are those of the declaration the cref names (a generic override spells them differently).
+        var newCrefParameters = BuildCrefParameterList(crefParameters, ctx.Parameters, crefTarget.ParameterList.Parameters.ToList(), files.ModelByPath[(FilePathWrapper)crefTarget.Document.FilePath!], crefTarget.ParameterList.SpanStart);
+        if (newCrefParameters == null)
+        {
+            return new CrefOutcome(true, "A doc-comment cref to the method has a parameter list that cannot be rewritten for the new signature (a parameter type cannot be written as a cref).");
+        }
+
+        if (!findings.CrefListsByPath.TryGetValue(site.Path, out var crefLists))
+        {
+            crefLists = new();
+            findings.CrefListsByPath[site.Path] = crefLists;
+        }
+
+        crefLists[crefParameters] = newCrefParameters;
+        return new CrefOutcome(true, null);
+    }
+
+    /// <summary>
+    /// Phase G: finds the call the reference is the callee of and binds it. A constructor reference has no InvocationExpressionSyntax - its call sites are
+    /// `new Foo(...)` or `Foo x = new(...)` (BaseObjectCreationExpressionSyntax; ArgumentList is nullable there). The nearest call-like ancestor decides: a constructor
+    /// initializer and a primary-constructor base call are call sites too. The reference must be that call's callee, otherwise it is an argument such as a method group.
+    /// Writes Findings.OldArgumentNames for a call that names renamed parameters (before any later skip); a nameof is a silent skip (both fields null).
+    /// </summary>
+    private static CallResolution ResolveBoundCall(ReferenceSite site, ChangeContext ctx, Findings findings)
+    {
+        var refSemanticModel = site.Model;
+        var parameters = ctx.Parameters;
+        var renamedBase = ctx.RenamedBase;
+
+        var token = site.Root.FindToken(site.Span.Start);
         var nearestCall = FindNearestCall(token);
         if (nearestCall is InvocationExpressionSyntax possibleNameof && IsNameofInvocation(possibleNameof, refSemanticModel))
         {
             // nameof(Save) is a compile-time string, not a call: there is no argument list to migrate and nothing to skip, so the reference is left as written.
-            return;
+            return new CallResolution(null, null);
         }
 
         SyntaxNode? invocation = nearestCall != null && IsCalleeToken(nearestCall, token) ? nearestCall : null;
         if (invocation == null)
         {
-            findings.Skipped.Add(new SkippedCallSite(refDocPath, refLineNumber, "Reference is not a simple invocation or object-creation expression with an argument list (e.g. method group, delegate conversion, or object-initializer-only construction)."));
-            return;
+            return new CallResolution(null, "Reference is not a simple invocation or object-creation expression with an argument list (e.g. method group, delegate conversion, or object-initializer-only construction).");
         }
 
-        var boundMethod = refSemanticModel.GetSymbolInfo(invocation, cancellationToken).Symbol as IMethodSymbol;
+        var boundMethod = refSemanticModel.GetSymbolInfo(invocation, ctx.CancellationToken).Symbol as IMethodSymbol;
         if (boundMethod == null)
         {
-            findings.Skipped.Add(new SkippedCallSite(refDocPath, refLineNumber, "Could not resolve the bound overload for this call site via the semantic model."));
-            return;
+            return new CallResolution(null, "Could not resolve the bound overload for this call site via the semantic model.");
         }
 
-        // Map original parameter ordinal -> the argument syntax actually supplied at this call
-        // site (null if the argument was omitted, relying on the parameter's own default).
-        // The null-forgiving ArgumentList access is safe: the object-creation branch above
-        // only matches nodes whose ArgumentList is non-null.
         // A reduced extension call (receiver.M(a)) has no argument for the `this` receiver and numbers boundMethod.Parameters without it,
         // so every bound ordinal is shifted by one to land on the declaration's own parameter index (the receiver is parameter 0).
         // The receiver stays first and unchanged in a reduced call; any other treatment of it cannot be written in that form, so the site is skipped.
         var receiverOffset = boundMethod.ReducedFrom != null ? 1 : 0;
-        if (renamedBase is not null && oldSignature != ChangeSignatureOldSignature.remove)
+        if (renamedBase is not null && ctx.OldSignature != ChangeSignatureOldSignature.remove)
         {
             var callArguments = invocation switch
             {
@@ -857,15 +882,29 @@ public class ChangeSignatureEngine
 
         if (receiverOffset == 1 && !(parameters is [ExistingParameterSpec { OriginalIndex: 0 }, ..]))
         {
-            findings.Skipped.Add(new SkippedCallSite(refDocPath, refLineNumber, "Call is an extension method called on its receiver, and the change moves or removes the receiver (the 'this' parameter), so the call cannot keep that form."));
-            return;
+            return new CallResolution(null, "Call is an extension method called on its receiver, and the change moves or removes the receiver (the 'this' parameter), so the call cannot keep that form.");
         }
+
+        return new CallResolution(new BoundCall(invocation, boundMethod, receiverOffset), null);
+    }
+
+    /// <summary>
+    /// Phase G: maps each original parameter ordinal to the argument syntax actually supplied at this call site (null if the argument was omitted, relying on the parameter's own
+    /// default). The null-forgiving ArgumentList access is safe: the object-creation branch only matches nodes whose ArgumentList is non-null. SkipReason is set when the arguments
+    /// cannot be re-ordered safely.
+    /// </summary>
+    private static CallArgumentMap MapCallArguments(BoundCall call, ChangeContext ctx)
+    {
+        var invocation = call.Invocation;
+        var boundMethod = call.BoundMethod;
+        var receiverOffset = call.ReceiverOffset;
+        var originalParams = ctx.Check.OriginalParams;
 
         var argsByOriginalIndex = new ArgumentSyntax?[originalParams.Count];
         // Expanded params call: the positional arguments past the last declared parameter all belong to the params parameter
         // (the first one binds to it by ordinal below). They are carried right after that parameter's slot, in source order.
         var paramsExtraIndexes = new List<int>();
-        var unbindableArgument = false;
+        var paramsOrdinal = originalParams.Count - 1;
         var arguments = invocation switch
         {
             InvocationExpressionSyntax inv => inv.ArgumentList.Arguments,
@@ -901,9 +940,7 @@ public class ChangeSignatureEngine
                         continue;
                     }
 
-                    findings.Skipped.Add(new SkippedCallSite(refDocPath, refLineNumber, "Call passes more positional arguments than the bound method declares parameters and is not a plain expanded params call, so its arguments cannot be re-ordered safely."));
-                    unbindableArgument = true;
-                    break;
+                    return new CallArgumentMap(argsByOriginalIndex, paramsExtraIndexes, arguments, paramsOrdinal, "Call passes more positional arguments than the bound method declares parameters and is not a plain expanded params call, so its arguments cannot be re-ordered safely.");
                 }
                 var boundParam = boundMethod.Parameters[i];
                 if (boundParam.Ordinal + receiverOffset >= originalParams.Count)
@@ -915,48 +952,62 @@ public class ChangeSignatureEngine
             argsByOriginalIndex[originalIndex] = arg;
         }
 
-        if (unbindableArgument)
-        {
-            return;
-        }
-
         // Extra params arguments need the params parameter's own first argument to follow; without it (a named argument claimed the slot
         // or the call is malformed) their place in the new list is not known, so the call is left alone instead of guessed at.
-        var paramsOrdinal = originalParams.Count - 1;
         if (paramsExtraIndexes.Count > 0 && argsByOriginalIndex[paramsOrdinal] == null)
         {
-            findings.Skipped.Add(new SkippedCallSite(refDocPath, refLineNumber, "Call passes extra positional arguments to a params parameter whose own argument could not be identified, so its arguments cannot be re-ordered safely."));
-            return;
+            return new CallArgumentMap(argsByOriginalIndex, paramsExtraIndexes, arguments, paramsOrdinal, "Call passes extra positional arguments to a params parameter whose own argument could not be identified, so its arguments cannot be re-ordered safely.");
         }
 
-        var unboundDefault = scopeCheckedDefaults
-            .Select(d => (Default: d, Problem: ChangeSignatureWrapper.DefaultBindingProblem(refSemanticModel, invocation.SpanStart, d.Expression, d.ParameterType, ChangeSignatureWrapper.IsInstanceContext(invocation))))
+        return new CallArgumentMap(argsByOriginalIndex, paramsExtraIndexes, arguments, paramsOrdinal, null);
+    }
+
+    /// <summary>
+    /// Phase G: plans the call's argument list for the variants this oldSignature can still end up as (remove: no wrapper, keepAsDeprecatedWrapper: wrapper, auto: either) and records the
+    /// site in files.PlansByPath, Findings.PlannedLines and Findings.Migrated. Returns the reason the site is skipped, or null when it is planned.
+    /// </summary>
+    private static string? PlanSiteVariants(ReferenceSite site, ChangeContext ctx, FileSet files, Findings findings, BoundCall call, CallArgumentMap map)
+    {
+        var refDocPath = site.Path;
+        var refLineNumber = site.Line;
+        var parameters = ctx.Parameters;
+        var invocation = call.Invocation;
+        var boundMethod = call.BoundMethod;
+        var receiverOffset = call.ReceiverOffset;
+        var argsByOriginalIndex = map.ByOriginalIndex;
+        var paramsExtraIndexes = map.ParamsExtraIndexes;
+        var arguments = map.Arguments;
+        var paramsOrdinal = map.ParamsOrdinal;
+        var originalParams = ctx.Check.OriginalParams;
+        var changedDeclarations = ctx.Hierarchy.ChangedDeclarations;
+        var nonConstantDefaultSlots = ctx.Defaults.NonConstantDefaultSlots;
+
+        var unboundDefault = ctx.Defaults.ScopeCheckedDefaults
+            .Select(d => (Default: d, Problem: ChangeSignatureWrapper.DefaultBindingProblem(site.Model, invocation.SpanStart, d.Expression, d.ParameterType, ChangeSignatureWrapper.IsInstanceContext(invocation))))
             .FirstInOrderOrDefault(check => check.Problem is not null);
         if (unboundDefault.Problem is not null)
         {
-            findings.Skipped.Add(new SkippedCallSite(refDocPath, refLineNumber, $"defaultValue '{unboundDefault.Default.Text}' of new parameter '{unboundDefault.Default.Name}' does not bind in this scope: {unboundDefault.Problem}."));
-            return;
+            return $"defaultValue '{unboundDefault.Default.Text}' of new parameter '{unboundDefault.Default.Name}' does not bind in this scope: {unboundDefault.Problem}.";
         }
 
         // Build the new argument list in new-parameter order (PlanCallSiteArguments). An omitted optional parameter stays omitted and a later argument is then written
         // named (`loopLatch: latch`); a named argument stays named. A new parameter is NOT written into the call when the declaration makes it optional (the call
         // omits it and keeps compiling); it is filled with its defaultValue only when it ends up required (wrapper mode, a required parameter after it, or a non-constant
         // default). Only a params argument, which cannot be named, still gets every earlier omitted slot materialized. Decided: no per-call flag.
-        // The plans are computed for the variants this oldSignature can still end up as (remove: no wrapper, keepAsDeprecatedWrapper: wrapper, auto: either), and the
-        // site is skipped when any of them cannot be planned.
+        // The site is skipped when any of the variants cannot be planned.
         List<PlanArgument>? optionalPlan = null;
         List<PlanArgument>? filledPlan = null;
         string? planSkipReason = null;
         // Names, defaults and required slots are those of the declaration this call binds to, which may differ across the hierarchy.
         var boundDeclaredParams = ChangeSignatureHierarchy.BoundParameters(boundMethod, changedDeclarations, originalParams);
         var boundHasParams = boundMethod.Parameters is [.., { IsParams: true }];
-        if (!keepRequested)
+        if (!ctx.KeepRequested)
         {
             var optionalSlots = ClassifySlots(parameters, boundDeclaredParams, nonConstantDefaultSlots, wrapperMode: false);
             (optionalPlan, planSkipReason) = PlanCallSiteArguments(parameters, boundDeclaredParams, boundHasParams, argsByOriginalIndex, arguments, paramsExtraIndexes, receiverOffset, paramsOrdinal, optionalSlots.AddedRequired, optionalSlots.DefaultDropped);
         }
 
-        if (planSkipReason is null && oldSignature != ChangeSignatureOldSignature.remove)
+        if (planSkipReason is null && ctx.OldSignature != ChangeSignatureOldSignature.remove)
         {
             var filledSlots = ClassifySlots(parameters, boundDeclaredParams, nonConstantDefaultSlots, wrapperMode: true);
             (filledPlan, planSkipReason) = PlanCallSiteArguments(parameters, boundDeclaredParams, boundHasParams, argsByOriginalIndex, arguments, paramsExtraIndexes, receiverOffset, paramsOrdinal, filledSlots.AddedRequired, filledSlots.DefaultDropped);
@@ -964,8 +1015,7 @@ public class ChangeSignatureEngine
 
         if (planSkipReason is not null)
         {
-            findings.Skipped.Add(new SkippedCallSite(refDocPath, refLineNumber, planSkipReason));
-            return;
+            return planSkipReason;
         }
 
         // Each plan is over the ORIGINAL node: every slot either carries over the argument at a given index of the (possibly already-rewritten) current argument
@@ -982,6 +1032,8 @@ public class ChangeSignatureEngine
                 findings.Migrated.Add(ChangeSignatureWrapper.DescribeMigratedCall(refDocPath, refLineNumber, invocation, arguments, filledPlan));
             }
         }
+
+        return null;
     }
 
     /// <summary>
@@ -1594,6 +1646,18 @@ public class ChangeSignatureEngine
 
     /// <summary>A reference whose file is loaded into the FileSet: path, 1-based line, the registered root, the model of that path and the span.</summary>
     private sealed record ReferenceSite(FilePathWrapper Path, int Line, SyntaxNode Root, SemanticModel Model, Microsoft.CodeAnalysis.Text.TextSpan Span);
+
+    /// <summary>Phase G, PlanCref: whether the reference was a doc-comment cref (Handled, even when it is silently ignored) and the reason its parameter list cannot be rewritten (null when none).</summary>
+    private sealed record CrefOutcome(bool Handled, string? SkipReason);
+
+    /// <summary>Phase G: the call expression a reference is the callee of, its bound method and the receiver offset (1 for a reduced extension call, else 0).</summary>
+    private sealed record BoundCall(SyntaxNode Invocation, IMethodSymbol BoundMethod, int ReceiverOffset);
+
+    /// <summary>Phase G, ResolveBoundCall: the bound call, or the reason the site is skipped; both null is a silent skip (a nameof).</summary>
+    private sealed record CallResolution(BoundCall? Call, string? SkipReason);
+
+    /// <summary>Phase G, MapCallArguments: the written arguments by original parameter index (null for an omitted one), the indexes of the extra expanded-params arguments, all written arguments, the params ordinal, and the reason the call cannot be mapped (null when it can).</summary>
+    private sealed record CallArgumentMap(ArgumentSyntax?[] ByOriginalIndex, List<int> ParamsExtraIndexes, SeparatedSyntaxList<ArgumentSyntax> Arguments, int ParamsOrdinal, string? SkipReason);
 
     // Every early exit of ChangeSignatureAsync names its reason: an empty result with no Error reads to the caller as a successful no-op.
     private static ChangeSignatureResult Refuse(string error) => new(new DocumentChangeSet(), new List<SkippedCallSite>(), error);
