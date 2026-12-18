@@ -97,9 +97,8 @@ public class WorkspaceTools
         _symbolNavigation = new SymbolNavigationService(symbolNavigationEngine, new ImpactAnalyzer(workspaceManager), workspaceManager, logger, activeToolSurface);
         _symbolRelationship = new SymbolRelationshipService(new DiscoveryEngine(workspaceManager), symbolNavigationEngine, workspaceManager);
         // The fallback is for direct construction only; the container supplies both the reader and the logger.
-        _readNavTools = new WorkspaceReadNavigationTools(readNav, _symbolNavigation, _symbolRelationship,
-            largeResultReader ?? new LargeResultReader(workspaceManager, NullLogger<LargeResultReader>.Instance), readNavLogger,
-            new SearchRetryProbe(readNav, _symbolNavigation, workspaceManager));
+        _readNavTools = new WorkspaceReadNavigationTools(readNav, new SearchService(readNav, _symbolNavigation, _symbolRelationship, new SearchRetryProbe(readNav, _symbolNavigation, workspaceManager)),
+            largeResultReader ?? new LargeResultReader(workspaceManager, NullLogger<LargeResultReader>.Instance), readNavLogger);
     }
     [McpServerTool(Name = "AnalyzerRules")]
     [Produces(DataTag.Report)]

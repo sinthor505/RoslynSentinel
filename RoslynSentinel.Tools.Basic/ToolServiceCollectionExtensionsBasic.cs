@@ -46,6 +46,7 @@ public static class ToolServiceCollectionExtensionsBasic
         services.TryAddSingleton<LargeResultReader>();
         services.TryAddSingleton<SymbolNavigationService>();
         services.TryAddSingleton<SearchRetryProbe>();
+        services.TryAddSingleton<SearchService>();
         services.TryAddSingleton<SymbolRelationshipService>();
         services.TryAddSingleton<WorkspaceFileEditService>();
         services.TryAddSingleton<WorkspaceBuildTestService>();
