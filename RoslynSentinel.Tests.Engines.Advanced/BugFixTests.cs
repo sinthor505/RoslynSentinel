@@ -36,7 +36,6 @@ public class BugFixTests
     private IWorkspaceManager _workspaceManager;
     private SentinelConfiguration _config;
     private BasicRefactoringEngine _refactoringEngine;
-    private SignatureEditEngine _signatureEditEngine;
     private ChangeSignatureEngine _changeSignatureEngine;
     private CodeGenerationEngine _codeGenerationEngine;
     private MappingEngine _mappingEngine;
@@ -54,7 +53,6 @@ public class BugFixTests
         var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
         _config = provider.GetRequiredService<SentinelConfiguration>();
         _refactoringEngine = provider.GetRequiredService<BasicRefactoringEngine>();
-        _signatureEditEngine = provider.GetRequiredService<SignatureEditEngine>();
         _changeSignatureEngine = provider.GetRequiredService<ChangeSignatureEngine>();
         _codeGenerationEngine = provider.GetRequiredService<CodeGenerationEngine>();
         _mappingEngine = provider.GetRequiredService<MappingEngine>();

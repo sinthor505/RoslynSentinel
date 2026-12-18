@@ -36,7 +36,6 @@ public class CoreRefactoringService
     private readonly MemberMoveEngine _memberMoveEngine;
     private readonly SymbolNavigationEngine _symbolNavigationEngine;
     private readonly MemberExtractionEngine _extractionEngine;
-    private readonly SignatureEditEngine _signatureEditEngine;
     private readonly ChangeSignatureEngine _changeSignatureEngine;
     private readonly ForwarderRetargetEngine _forwarderRetargetEngine;
     private readonly IWorkspaceManager _workspaceManager;
@@ -46,12 +45,10 @@ public class CoreRefactoringService
     private readonly ActiveToolSurface? _activeToolSurface;
     private readonly ValidateAndApplyService _validateAndApply;
 
-    public CoreRefactoringService(BasicRefactoringEngine refactoringEngine, MemberMoveEngine memberMoveEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger logger, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null, MemberExtractionEngine? extractionEngine = null, SignatureEditEngine? signatureEditEngine = null, ForwarderRetargetEngine? forwarderRetargetEngine = null, ChangeSignatureEngine? changeSignatureEngine = null)
+    public CoreRefactoringService(BasicRefactoringEngine refactoringEngine, MemberMoveEngine memberMoveEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger logger, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null, MemberExtractionEngine? extractionEngine = null, ForwarderRetargetEngine? forwarderRetargetEngine = null, ChangeSignatureEngine? changeSignatureEngine = null)
     {
         _activeToolSurface = activeToolSurface;
         _validateAndApply = validateAndApply;
-        // Optional and trailing like extractionEngine, so existing construction sites stay unchanged.
-        _signatureEditEngine = signatureEditEngine ?? new SignatureEditEngine(workspaceManager);
         // Optional and trailing so existing construction sites stay unchanged; a host that does not pass the engine gets one built from the workspace manager.
         _extractionEngine = extractionEngine ?? new MemberExtractionEngine(workspaceManager);
         // Optional and trailing like the engines above, so existing construction sites stay unchanged.

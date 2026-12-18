@@ -13,21 +13,19 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 /// <summary>
 /// ChangeSignature on an extension method called in reduced form (receiver.M(a)) and in static form (Ext.M(receiver, a)).
 /// Reproduction tests for a suspected ordinal off-by-one: the engine numbers boundMethod.Parameters without the receiver for a
-/// reduced extension call (TODO in BasicRefactoringEngine.ChangeSignatureAsync). Each case asserts the rewritten arguments and
+/// reduced extension call (TODO in ChangeSignatureEngine.ChangeSignatureAsync). Each case asserts the rewritten arguments and
 /// that the changed file compiles. Failing cases are kept as plain failing tests, not ignored.
 /// </summary>
 [TestFixture]
 public class ChangeSignatureExtensionCallTests
 {
     private IWorkspaceManager _workspaceManager = null!;
-    private SignatureEditEngine _signatureEditEngine = null!;
     private ChangeSignatureEngine _changeSignatureEngine = null!;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestTools.Create<SignatureEditEngine>(_workspaceManager);
         _changeSignatureEngine = global::RoslynSentinel.Tests.Support.Basic.TestTools.Create<ChangeSignatureEngine>(_workspaceManager);
     }
 

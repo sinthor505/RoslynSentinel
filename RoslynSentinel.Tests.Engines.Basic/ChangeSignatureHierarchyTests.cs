@@ -23,7 +23,6 @@ public class ChangeSignatureHierarchyTests
 
     private static async Task<ChangeSignatureResult> ChangeAsync(InMemoryWorkspace workspace, string fileName, string methodName, ChangeSignatureOldSignature oldSignature, params SignatureParameterSpec[] parameters)
     {
-        var engine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.SignatureEditEngine(workspace.Manager, Support.Basic.TestEngines.SentinelConfiguration());
         return await new RoslynSentinel.Engines.Basic.SignatureEdit.ChangeSignatureEngine(workspace.Manager).ChangeSignatureAsync(workspace.PathOf(fileName), methodName, parameters, oldSignature: oldSignature);
     }
 

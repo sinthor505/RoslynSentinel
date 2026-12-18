@@ -22,16 +22,12 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 public class ChangeSignatureWrapperTests
 {
     private IWorkspaceManager _workspaceManager = null!;
-    private SentinelConfiguration _config = null!;
-    private SignatureEditEngine _signatureEditEngine = null!;
     private ChangeSignatureEngine _changeSignatureEngine = null!;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _config = Support.Basic.TestEngines.SentinelConfiguration();
-        _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager, _config);
         _changeSignatureEngine = new ChangeSignatureEngine(_workspaceManager);
     }
 

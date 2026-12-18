@@ -28,15 +28,12 @@ public class ChangeSignatureCallBindingTests
 
     private static string Lines(params string[] lines) => string.Join(Eol, lines) + Eol;
 
-    private static SignatureEditEngine CreateEngine(InMemoryWorkspace workspace) =>
-        Support.Basic.TestEngines.SignatureEditEngine(workspace.Manager, Support.Basic.TestEngines.SentinelConfiguration());
-
-    private static Task<ChangeSignatureResult> ChangeAsync(SignatureEditEngine engine, InMemoryWorkspace workspace, string fileName, string methodName, string? contextSnippet, ChangeSignatureOldSignature oldSignature, params SignatureParameterSpec[] parameters) =>
+    private static Task<ChangeSignatureResult> ChangeAsync(InMemoryWorkspace workspace, string fileName, string methodName, string? contextSnippet, ChangeSignatureOldSignature oldSignature, params SignatureParameterSpec[] parameters) =>
         new RoslynSentinel.Engines.Basic.SignatureEdit.ChangeSignatureEngine(workspace.Manager).ChangeSignatureAsync(workspace.PathOf(fileName), methodName, parameters, contextSnippet, null, null, CancellationToken.None, oldSignature);
 
-    private static async Task<string> RefusalMessageAsync(SignatureEditEngine engine, InMemoryWorkspace workspace, string fileName, string methodName, string? contextSnippet, ChangeSignatureOldSignature oldSignature, params SignatureParameterSpec[] parameters)
+    private static async Task<string> RefusalMessageAsync(InMemoryWorkspace workspace, string fileName, string methodName, string? contextSnippet, ChangeSignatureOldSignature oldSignature, params SignatureParameterSpec[] parameters)
     {
-        var error = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await ChangeAsync(engine, workspace, fileName, methodName, contextSnippet, oldSignature, parameters));
+        var error = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await ChangeAsync(workspace, fileName, methodName, contextSnippet, oldSignature, parameters));
         return error!.Message;
     }
 
@@ -113,9 +110,8 @@ public class ChangeSignatureCallBindingTests
     {
         var files = OverloadFixture("        s.Save(5, 6);", "        s.Save(5);");
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var message = await RefusalMessageAsync(engine, workspace, "Saver.cs", "Save", "Save(int a, int b)", ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
+        var message = await RefusalMessageAsync(workspace, "Saver.cs", "Save", "Save(int a, int b)", ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
 
         Assert.That(message, Does.StartWith("Cannot change the signature of 'Save': 1 call site(s) would silently change which method they bind to"));
         Assert.That(message, Does.Contain("Caller.cs:8"), "The untouched call is reported at its original line");
@@ -132,10 +128,9 @@ public class ChangeSignatureCallBindingTests
         // The engine has no dryRun switch, so the dry-run/apply equivalence is checked by running the same refused change twice.
         var files = OverloadFixture("        s.Save(5, 6);", "        s.Save(5);");
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var first = await RefusalMessageAsync(engine, workspace, "Saver.cs", "Save", "Save(int a, int b)", ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
-        var second = await RefusalMessageAsync(engine, workspace, "Saver.cs", "Save", "Save(int a, int b)", ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
+        var first = await RefusalMessageAsync(workspace, "Saver.cs", "Save", "Save(int a, int b)", ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
+        var second = await RefusalMessageAsync(workspace, "Saver.cs", "Save", "Save(int a, int b)", ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
 
         Assert.That(second, Is.EqualTo(first), "A repeated refused change must produce the same refusal text");
         AssertNothingWritten(workspace, files);
@@ -146,9 +141,8 @@ public class ChangeSignatureCallBindingTests
     {
         var files = OverloadFixture("        s.Save(5);", "        s.Save(6);");
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var message = await RefusalMessageAsync(engine, workspace, "Saver.cs", "Save", "Save(int a, int b)", ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
+        var message = await RefusalMessageAsync(workspace, "Saver.cs", "Save", "Save(int a, int b)", ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
 
         Assert.That(message, Does.Contain("2 call site(s)"), "Both calls count toward the refusal");
         Assert.That(message, Does.Contain("Caller.cs:7"));
@@ -167,9 +161,8 @@ public class ChangeSignatureCallBindingTests
             ("Caller.cs", Lines("namespace Example;", "", "public class Caller", "{", "    public void Use(Saver s)", "    {", "        System.Func<string, int, int> f = s.Save;", "        var r = s.Save(\"a\", 2);", "    }", "}")),
         };
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var result = await ChangeAsync(engine, workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.keepAsDeprecatedWrapper, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
+        var result = await ChangeAsync(workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.keepAsDeprecatedWrapper, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
         Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Has.Count.EqualTo(1), "The method-group reference is left on the wrapper");
@@ -189,9 +182,8 @@ public class ChangeSignatureCallBindingTests
             ("Caller.cs", Lines("namespace Example;", "", "public class Caller", "{", "    public void Run(Saver s) { System.Func<string, int, int> f = s.Save; }", "}")),
         };
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var result = await ChangeAsync(engine, workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.auto, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
+        var result = await ChangeAsync(workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.auto, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
         Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.OldSignatureOutcome, Is.EqualTo(ChangeSignatureOldSignature.keepAsDeprecatedWrapper), "A method-group caller cannot migrate, so the wrapper is kept");
@@ -208,9 +200,8 @@ public class ChangeSignatureCallBindingTests
             ("Caller.cs", Lines("namespace Example;", "", "public class Caller", "{", "    public int Use(Saver s) => s.Save(1, \"a\");", "}")),
         };
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var result = await ChangeAsync(engine, workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.auto, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
+        var result = await ChangeAsync(workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.auto, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
         Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.OldSignatureOutcome, Is.EqualTo(ChangeSignatureOldSignature.remove), "Every caller migrates, so the old signature is removed");
@@ -228,9 +219,8 @@ public class ChangeSignatureCallBindingTests
             ("Saver.cs", Lines("namespace Example;", "", "public class Saver", "{", "    public int Save(int a, string b) => a > 0 ? Save(a - 1, b) : b.Length;", "    public int Run() => Save(3, \"x\");", "}")),
         };
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var result = await ChangeAsync(engine, workspace, "Saver.cs", "Save", null, oldSignature, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
+        var result = await ChangeAsync(workspace, "Saver.cs", "Save", null, oldSignature, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
         Assert.That(result.Error, Is.Null, result.Error);
         AssertCompiles(AfterChange(result, files));
@@ -245,9 +235,8 @@ public class ChangeSignatureCallBindingTests
             ("Caller.cs", Lines("namespace Example;", "", "public class Caller", "{", "    public void Run(Saver s) { s.Save(1, 2); }", "}")),
         };
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var result = await ChangeAsync(engine, workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
+        var result = await ChangeAsync(workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
 
         Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(ChangedText(result, "Caller.cs"), Does.Contain("s.Save(1)"));
@@ -264,9 +253,8 @@ public class ChangeSignatureCallBindingTests
             ("Caller.cs", Lines("namespace Example;", "", "public class Caller", "{", "    public void Run(Saver s)", "    {", "        System.Func<string, int, int> f = s.Save;", "        var r = s.Save(\"a\", 2);", "    }", "}")),
         };
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var result = await ChangeAsync(engine, workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.keepAsDeprecatedWrapper, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
+        var result = await ChangeAsync(workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.keepAsDeprecatedWrapper, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
         Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(ChangedText(result, "Saver.cs"), Does.Contain("nameof(Save)"));
@@ -283,9 +271,8 @@ public class ChangeSignatureCallBindingTests
             ("Caller.cs", Lines("namespace Example;", "", "public class Caller", "{", "    public void Run(Saver s, Other o)", "    {", "        s.Save(1, 2);", "        o.Save(1, 2);", "    }", "}")),
         };
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var result = await ChangeAsync(engine, workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
+        var result = await ChangeAsync(workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
 
         Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(ChangedText(result, "Caller.cs"), Does.Contain("s.Save(1)"), "The Saver call is migrated");
@@ -302,9 +289,8 @@ public class ChangeSignatureCallBindingTests
             ("Caller.cs", Lines("namespace Example;", "", "public class Caller", "{", "    public void Run(Saver s)", "    {", "        void Local() => s.Save(1, 2);", "        System.Action act = () => s.Save(3, 4);", "        Local();", "        act();", "    }", "}")),
         };
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var result = await ChangeAsync(engine, workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
+        var result = await ChangeAsync(workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
 
         Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(ChangedText(result, "Caller.cs"), Does.Contain("s.Save(1)"), "The local function's call is migrated");
@@ -317,9 +303,8 @@ public class ChangeSignatureCallBindingTests
     {
         var files = OverloadFixture("        System.Action act = () => s.Save(5);");
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var message = await RefusalMessageAsync(engine, workspace, "Saver.cs", "Save", "Save(int a, int b)", ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
+        var message = await RefusalMessageAsync(workspace, "Saver.cs", "Save", "Save(int a, int b)", ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
 
         Assert.That(message, Does.Contain("Caller.cs:7"), "The lambda's call is reported at its line");
         Assert.That(message, Does.Contain("`s.Save(5)`"));
@@ -336,9 +321,8 @@ public class ChangeSignatureCallBindingTests
             ("Maker.cs", Lines("namespace Example;", "", "public static class Maker", "{", "    public static Widget Make() => new Widget(1, \"x\");", "}")),
         };
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var result = await ChangeAsync(engine, workspace, "Widget.cs", "Widget", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
+        var result = await ChangeAsync(workspace, "Widget.cs", "Widget", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
         Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(ChangedText(result, "Maker.cs"), Does.Contain("new Widget(\"x\", 1)"), "The constructor call is migrated to the new order");
@@ -354,9 +338,8 @@ public class ChangeSignatureCallBindingTests
             ("Maker.cs", Lines("namespace Example;", "", "public static class Maker", "{", "    public static Widget Make() => new Widget(5);", "}")),
         };
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var message = await RefusalMessageAsync(engine, workspace, "Widget.cs", "Widget", "public Widget(int a, int b)", ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
+        var message = await RefusalMessageAsync(workspace, "Widget.cs", "Widget", "public Widget(int a, int b)", ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
 
         Assert.That(message, Does.Contain("Maker.cs:5"), "The constructor call is reported at its line");
         Assert.That(message, Does.Contain("`new Widget(5)`"), "The refusal quotes the constructor call");
@@ -375,9 +358,8 @@ public class ChangeSignatureCallBindingTests
             ("Maker.cs", Lines("namespace Example;", "", "public static class Maker", "{", "    public static Widget Make() => new Widget(5);", "}")),
         };
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var message = await RefusalMessageAsync(engine, workspace, "Widget.cs", "Widget", "public Widget(int a, int b)", ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0), new NewParameterSpec("d", "int", "0"));
+        var message = await RefusalMessageAsync(workspace, "Widget.cs", "Widget", "public Widget(int a, int b)", ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0), new NewParameterSpec("d", "int", "0"));
 
         Assert.That(message, Does.Contain("Maker.cs:5"), "The untouched constructor call is reported at its line");
         Assert.That(message, Does.Contain("`new Widget(5)`"), "The refusal quotes the constructor call");
@@ -422,9 +404,8 @@ public class ChangeSignatureCallBindingTests
             ("Caller.cs", Lines("namespace Example;", "", "public class Caller", "{", "    public void Run(Saver s) { s.Save(1, 2); }", "}")),
         };
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var result = await ChangeAsync(engine, workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.auto, new ExistingParameterSpec(0));
+        var result = await ChangeAsync(workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.auto, new ExistingParameterSpec(0));
 
         Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
@@ -444,9 +425,8 @@ public class ChangeSignatureCallBindingTests
             ("Caller.cs", Lines("namespace Example;", "", "public class Caller", "{", "    public void Run(Saver s)", "    {", "        var r = s.Save(1, 2);", "    }", "}")),
         };
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var result = await ChangeAsync(engine, workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.keepAsDeprecatedWrapper, new ExistingParameterSpec(0), new ExistingParameterSpec(1), new NewParameterSpec("c", "int", "0"));
+        var result = await ChangeAsync(workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.keepAsDeprecatedWrapper, new ExistingParameterSpec(0), new ExistingParameterSpec(1), new NewParameterSpec("c", "int", "0"));
 
         Assert.That(result.Error, Is.Null, result.Error);
         var saver = ChangedText(result, "Saver.cs");
@@ -464,9 +444,8 @@ public class ChangeSignatureCallBindingTests
             ("Caller.cs", Lines("namespace Example;", "", "public class Caller", "{", "    public string Run(Saver s) => Describe(nameof(s.Save), s.Save(1, 2));", "    private static string Describe(string name, int value) => name + value;", "}")),
         };
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var result = await ChangeAsync(engine, workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
+        var result = await ChangeAsync(workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
 
         Assert.That(result.Error, Is.Null, result.Error);
         var caller = ChangedText(result, "Caller.cs");
@@ -492,9 +471,8 @@ public class ChangeSignatureCallBindingTests
     {
         var files = TargetTypedFixture("public Widget(int a, string b) { }", "1, \"a\"");
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var result = await ChangeAsync(engine, workspace, "Widget.cs", "Widget", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
+        var result = await ChangeAsync(workspace, "Widget.cs", "Widget", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
         Assert.That(result.Error, Is.Null, result.Error);
         var maker = ChangedText(result, "Maker.cs");
@@ -510,10 +488,9 @@ public class ChangeSignatureCallBindingTests
     {
         var files = TargetTypedFixture("public Widget(int a, string b) { }", "1, \"a\"");
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
         // The new parameter sits before original parameter b, so it is required and every form receives its default.
-        var result = await ChangeAsync(engine, workspace, "Widget.cs", "Widget", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0), new NewParameterSpec("c", "int", "7"), new ExistingParameterSpec(1));
+        var result = await ChangeAsync(workspace, "Widget.cs", "Widget", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0), new NewParameterSpec("c", "int", "7"), new ExistingParameterSpec(1));
 
         Assert.That(result.Error, Is.Null, result.Error);
         var maker = ChangedText(result, "Maker.cs");
@@ -529,9 +506,8 @@ public class ChangeSignatureCallBindingTests
     {
         var files = TargetTypedFixture("public Widget(int a, string b, long c) { }", "1, \"a\", 2L");
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var result = await ChangeAsync(engine, workspace, "Widget.cs", "Widget", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0), new ExistingParameterSpec(1));
+        var result = await ChangeAsync(workspace, "Widget.cs", "Widget", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0), new ExistingParameterSpec(1));
 
         Assert.That(result.Error, Is.Null, result.Error);
         var maker = ChangedText(result, "Maker.cs");
@@ -551,9 +527,8 @@ public class ChangeSignatureCallBindingTests
             ("Maker.cs", Lines("namespace Example;", "", "public class Maker", "{", "    public static void Use(int x, Widget w) { }", "    public void Run() { Use(5, new Widget(1, \"a\")); }", "}")),
         };
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var result = await ChangeAsync(engine, workspace, "Widget.cs", "Widget", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
+        var result = await ChangeAsync(workspace, "Widget.cs", "Widget", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
         Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(ChangedText(result, "Maker.cs"), Does.Contain("Use(5, new Widget(\"a\", 1));"), "Only the inner new is rewritten; the outer call keeps its arguments");
@@ -568,9 +543,8 @@ public class ChangeSignatureCallBindingTests
             ("Types.cs", Lines("namespace Example;", "", "public class Base", "{", "    public Base(int a, string b) { }", "}", "", "public class Derived : Base", "{", "    public Derived() : base(1, \"a\") { }", "    public Derived(int x) : base(x, \"b\") { }", "}")),
         };
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var result = await ChangeAsync(engine, workspace, "Types.cs", "Base", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
+        var result = await ChangeAsync(workspace, "Types.cs", "Base", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
         Assert.That(result.Error, Is.Null, result.Error);
         var types = ChangedText(result, "Types.cs");
@@ -587,9 +561,8 @@ public class ChangeSignatureCallBindingTests
             ("Types.cs", Lines("namespace Example;", "", "public class Base", "{", "    public Base(int a, string b, long c) { }", "}", "", "public class Derived : Base", "{", "    public Derived() : base(1, \"a\", 2L) { }", "    public Derived(int x) : base(x, \"b\", 3L) { }", "}")),
         };
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var result = await ChangeAsync(engine, workspace, "Types.cs", "Base", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0), new ExistingParameterSpec(1));
+        var result = await ChangeAsync(workspace, "Types.cs", "Base", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0), new ExistingParameterSpec(1));
 
         Assert.That(result.Error, Is.Null, result.Error);
         var types = ChangedText(result, "Types.cs");
@@ -606,9 +579,8 @@ public class ChangeSignatureCallBindingTests
             ("Types.cs", Lines("namespace Example;", "", "public class Derived", "{", "    public Derived() : this(1, \"a\", 2L) { }", "    public Derived(int x, string y, long z) { }", "}")),
         };
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var result = await ChangeAsync(engine, workspace, "Types.cs", "Derived", "public Derived(int x, string y, long z)", ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0), new ExistingParameterSpec(1));
+        var result = await ChangeAsync(workspace, "Types.cs", "Derived", "public Derived(int x, string y, long z)", ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0), new ExistingParameterSpec(1));
 
         Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(ChangedText(result, "Types.cs"), Does.Contain(": this(1, \"a\") { }"), "The this initializer drops the removed argument");
@@ -623,9 +595,8 @@ public class ChangeSignatureCallBindingTests
             ("Types.cs", Lines("namespace Example;", "", "public class B", "{", "    public B(int a, string b) { }", "}", "", "public class D(int x) : B(x, \"b\") { }")),
         };
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var result = await ChangeAsync(engine, workspace, "Types.cs", "B", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
+        var result = await ChangeAsync(workspace, "Types.cs", "B", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
         Assert.That(result.Error, Is.Null, result.Error);
         var types = ChangedText(result, "Types.cs");
@@ -642,9 +613,8 @@ public class ChangeSignatureCallBindingTests
             ("Caller.cs", Lines("namespace Example;", "", "public class Caller", "{", "    public void Run(Saver s)", "    {", "        Take(s.Save);", "    }", "", "    public void Take(System.Func<int, int, int> f) { }", "}")),
         };
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var result = await ChangeAsync(engine, workspace, "Saver.cs", "Save", "public int Save(int a, int b)", ChangeSignatureOldSignature.keepAsDeprecatedWrapper, new ExistingParameterSpec(0), new ExistingParameterSpec(1), new NewParameterSpec("c", "int", "0"));
+        var result = await ChangeAsync(workspace, "Saver.cs", "Save", "public int Save(int a, int b)", ChangeSignatureOldSignature.keepAsDeprecatedWrapper, new ExistingParameterSpec(0), new ExistingParameterSpec(1), new NewParameterSpec("c", "int", "0"));
 
         Assert.That(result.Error, Is.Null, result.Error);
         var after = AfterChange(result, files);
@@ -661,9 +631,8 @@ public class ChangeSignatureCallBindingTests
             ("Maker.cs", Lines("namespace Example;", "", "public class Maker", "{", "    public Widget Make()", "    {", "        Widget other = new(5L);", "        return new(1, \"a\");", "    }", "}")),
         };
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
-        var result = await ChangeAsync(engine, workspace, "Widget.cs", "Widget", "public Widget(int a, string b)", ChangeSignatureOldSignature.remove, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
+        var result = await ChangeAsync(workspace, "Widget.cs", "Widget", "public Widget(int a, string b)", ChangeSignatureOldSignature.remove, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
         Assert.That(result.Error, Is.Null, result.Error);
         var maker = ChangedText(result, "Maker.cs");
@@ -681,10 +650,9 @@ public class ChangeSignatureCallBindingTests
             ("Other.cs", Lines("namespace Example;", "", "/// <summary>Uses <see cref=\"Saver.Save(int, string)\"/> and <see cref=\"Saver.Save\"/>.</summary>", "public class Other", "{", "    public void Run(Saver s) { s.Save(1, \"x\"); }", "}")),
         };
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
         // The new parameter sits between the two original parameters, so it is required and the call sites receive its default.
-        var result = await ChangeAsync(engine, workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(1), new NewParameterSpec("c", "long", "0"), new ExistingParameterSpec(0));
+        var result = await ChangeAsync(workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(1), new NewParameterSpec("c", "long", "0"), new ExistingParameterSpec(0));
 
         Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty, "A cref with a parameter list is rewritten, not skipped");
@@ -709,10 +677,9 @@ public class ChangeSignatureCallBindingTests
             ("Other.cs", Lines("namespace Example;", "", "/// <summary>Uses <see cref=\"Saver.Save(System.Collections.Generic.List{string}, ref int, string)\"/>.</summary>", "public class Other", "{", "    public void Run(Saver s) { int n = 0; s.Save(new System.Collections.Generic.List<string?>(), ref n, \"x\"); }", "}")),
         };
         using var workspace = InMemoryWorkspace.Create(files);
-        var engine = CreateEngine(workspace);
 
         // Drop the list, move name in front of the ref parameter: Save(string? name, ref int count).
-        var result = await ChangeAsync(engine, workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(2), new ExistingParameterSpec(1));
+        var result = await ChangeAsync(workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(2), new ExistingParameterSpec(1));
 
         Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
