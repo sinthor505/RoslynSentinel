@@ -522,22 +522,16 @@ public class ToolForwarderUnwrapEngine
             return (false, null, "Conditional access");
         }
 
-        if (model.GetSymbolInfo(invocation, cancellationToken).Symbol is not IMethodSymbol called
-            || !SymbolEqualityComparer.Default.Equals(called.OriginalDefinition, method.OriginalDefinition))
-        {
-            return (false, null, "Other");
-        }
-
         ExpressionSyntax outer = invocation;
         while (outer.Parent is ParenthesizedExpressionSyntax parenthesized)
         {
             outer = parenthesized;
         }
 
-        var isAsync = method.ReturnType is INamedTypeSymbol { Name: "Task" or "ValueTask" };
         var parent = outer.Parent;
 
-        // Directly inside a TestCall.Run lambda (`() => call` or `async () => await call`): already wrapped.
+        // Directly inside a TestCall.Run lambda (`() => call` or `async () => await call`): already wrapped. Decided from the
+        // syntax shape and the Run symbol before the called-method comparison, so a site that is already wrapped is never listed manual.
         SyntaxNode lambdaBody = parent is AwaitExpressionSyntax ? parent : outer;
         if (lambdaBody.Parent is LambdaExpressionSyntax lambda && lambda.ExpressionBody == lambdaBody
             && lambda.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: InvocationExpressionSyntax runCall } }
@@ -545,6 +539,14 @@ public class ToolForwarderUnwrapEngine
         {
             return (true, null, null);
         }
+
+        if (model.GetSymbolInfo(invocation, cancellationToken).Symbol is not IMethodSymbol called
+            || !SameMethod(called, method))
+        {
+            return (false, null, "Other");
+        }
+
+        var isAsync = method.ReturnType is INamedTypeSymbol { Name: "Task" or "ValueTask" };
 
         // The tool now throws instead of returning an error envelope, which is what these tests expect: they stay as they are.
         foreach (var enclosing in invocation.Ancestors().OfType<AnonymousFunctionExpressionSyntax>())
@@ -602,8 +604,36 @@ public class ToolForwarderUnwrapEngine
     private static bool IsTestCallRun(InvocationExpressionSyntax call, SemanticModel model)
     {
         var info = model.GetSymbolInfo(call);
-        return info.Symbol is IMethodSymbol { Name: "Run", ContainingType.Name: TestCallTypeName }
-            || info.CandidateSymbols.OfType<IMethodSymbol>().Any(m => m is { Name: "Run", ContainingType.Name: TestCallTypeName });
+        if (info.Symbol is IMethodSymbol { Name: "Run", ContainingType.Name: TestCallTypeName }
+            || info.CandidateSymbols.OfType<IMethodSymbol>().Any(m => m is { Name: "Run", ContainingType.Name: TestCallTypeName }))
+        {
+            return true;
+        }
+
+        // The call may not bind (overload resolution failure while the lambda is typed): fall back to the written name.
+        return call.Expression is MemberAccessExpressionSyntax { Name.Identifier.Text: "Run", Expression: var receiver }
+            && (receiver is IdentifierNameSyntax { Identifier.Text: TestCallTypeName }
+                || receiver is MemberAccessExpressionSyntax { Name.Identifier.Text: TestCallTypeName });
+    }
+
+    // The same method as seen from two compilations: a source symbol and the metadata symbol of its assembly are not equal
+    // to SymbolEqualityComparer, so a test project that reaches the tool class only through a metadata reference needs this.
+    private static bool SameMethod(IMethodSymbol a, IMethodSymbol b)
+    {
+        var left = a.OriginalDefinition;
+        var right = b.OriginalDefinition;
+        if (SymbolEqualityComparer.Default.Equals(left, right))
+        {
+            return true;
+        }
+
+        var leftId = left.GetDocumentationCommentId();
+        return leftId is not null
+            && leftId == right.GetDocumentationCommentId()
+            && left.Name == right.Name
+            && left.ContainingType.MetadataName == right.ContainingType.MetadataName
+            && left.ContainingType.ContainingNamespace.ToDisplayString() == right.ContainingType.ContainingNamespace.ToDisplayString()
+            && left.ContainingAssembly?.Name == right.ContainingAssembly?.Name;
     }
 
     private async Task<IReadOnlyDictionary<FilePathWrapper, string>> BuildChangesAsync(
