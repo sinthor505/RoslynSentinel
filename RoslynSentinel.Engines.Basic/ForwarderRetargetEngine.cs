@@ -27,7 +27,7 @@ public sealed class ForwarderRetargetEngine
         _workspaceManager = workspaceManager;
     }
 
-    public async Task<ForwarderRetargetResult> RetargetAsync(FilePathWrapper filePath, string className, IReadOnlyList<string>? memberNames, Dictionary<string, string>? callSiteFixups, IReadOnlyDictionary<string, string>? introduceInitializers, bool removeForwarders, CancellationToken cancellationToken = default)
+    public async Task<ForwarderRetargetResult> RetargetAsync(FilePathWrapper filePath, string className, IReadOnlyList<string>? memberNames, Dictionary<string, string>? callSiteFixups, IReadOnlyDictionary<string, string>? introduceInitializers, bool removeForwarders, bool deriveInitializers = false, CancellationToken cancellationToken = default)
     {
         var original = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var solutionRoot = _workspaceManager.GetSolutionRoot();
@@ -63,7 +63,7 @@ public sealed class ForwarderRetargetEngine
         IntroductionResult? introduction = null;
         if (introduceInitializers is { Count: > 0 })
         {
-            introduction = await FixtureFieldIntroducer.PlanAsync(original, solutionRoot, oldClass, read.Forwarders, introduceInitializers, callSiteFixups, cancellationToken);
+            introduction = await FixtureFieldIntroducer.PlanAsync(original, solutionRoot, oldClass, read.Forwarders, introduceInitializers, callSiteFixups, deriveInitializers, cancellationToken);
         }
 
         var plans = introduction?.Plans ?? Array.Empty<IntroductionPlan>();

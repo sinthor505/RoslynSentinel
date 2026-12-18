@@ -27,7 +27,7 @@ public static class FixtureFieldIntroducer
 
     public static string ArgPlaceholder(int oneBasedIndex) => ArgPlaceholderPrefix + oneBasedIndex + ArgPlaceholderSuffix;
 
-    public static async Task<IntroductionResult> PlanAsync(Solution solution, string? solutionRoot, INamedTypeSymbol oldClass, IReadOnlyList<ForwarderMethod> forwarders, IReadOnlyDictionary<string, string> initializerTemplates, Dictionary<string, string>? callSiteFixups, CancellationToken cancellationToken)
+    public static async Task<IntroductionResult> PlanAsync(Solution solution, string? solutionRoot, INamedTypeSymbol oldClass, IReadOnlyList<ForwarderMethod> forwarders, IReadOnlyDictionary<string, string> initializerTemplates, Dictionary<string, string>? callSiteFixups, bool deriveInitializers, CancellationToken cancellationToken)
     {
         var fixupMap = CallSiteFixupMap.Parse(callSiteFixups, solutionRoot);
         var plans = new List<IntroductionPlan>();

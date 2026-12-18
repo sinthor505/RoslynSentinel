@@ -28,6 +28,7 @@ public enum RetargetRefusalReason
     HolderNotSupported,
     MissingInitializerTemplate,
     OverlappingEdit,
+    InitializerNotDerivable,
 }
 
 public enum ForwarderDispositionKind
