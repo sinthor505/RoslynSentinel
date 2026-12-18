@@ -15,8 +15,5 @@ public sealed class ToolFailureMapper : IToolFailureMapper
         _logger = logger;
     }
 
-    public ResultError Map(Exception exception, string toolName)
-    {
-        throw new NotImplementedException(); // TODO: implement (Step 2)
-    }
+    public ResultError Map(Exception exception, string toolName) => ToolFailureMapping.Map(exception, toolName, _logger);
 }

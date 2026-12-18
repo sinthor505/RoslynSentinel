@@ -12,6 +12,8 @@ using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
+using RoslynSentinel.Common.Server;
+
 namespace RoslynSentinel.Common;
 
 /// <summary>
@@ -125,6 +127,12 @@ public static class SentinelToolFactory
         AIFunction function = method.IsStatic
             ? AIFunctionFactory.Create(method, target: null, functionOptions)
             : AIFunctionFactory.Create(method, args => McpToolSchemaPatcher.CreateTarget(args.Services, toolType), functionOptions);
+        function = new ErrorRouteAIFunction(
+            function,
+            ResolveToolName(method, derived),
+            method,
+            derived.Services,
+            derived.SerializerOptions ?? WireSerializerOptions);
 
         HookedToolNames[ResolveToolName(method, derived)] = true;
         return McpServerTool.Create(function, derived);
@@ -133,21 +141,26 @@ public static class SentinelToolFactory
     /// <summary>
     /// Copy of the SDK's <c>CreateAIFunctionFactoryOptions</c> with the result hook owned here: <c>MarshalResult</c> hands
     /// the result to the <see cref="IToolResultMarshaller"/> resolved from <c>options.Services</c> (the root provider
-    /// captured at creation) and is the SDK's identity when there is no provider or no marshaller registered.
+    /// captured at creation) and is the SDK's identity when there is no provider or no marshaller registered. A plain
+    /// (non-response) value is first wrapped in a success envelope by <see cref="PlainReturn"/>, marshaller or not.
     /// </summary>
     internal static AIFunctionFactoryOptions CreateFunctionOptions(MethodInfo method, McpServerToolCreateOptions? options) =>
         new()
         {
             Name = ResolveToolName(method, options),
             Description = options?.Description,
-            MarshalResult = (result, returnType, cancellationToken) => MarshalResultAsync(
-                options?.Services,
-                ResolveToolName(method, options),
-                method,
-                result,
-                returnType,
-                options?.SerializerOptions ?? WireSerializerOptions,
-                cancellationToken),
+            MarshalResult = (result, returnType, cancellationToken) =>
+            {
+                object? wrapped = PlainReturn.Wrap(result);
+                return MarshalResultAsync(
+                    options?.Services,
+                    ResolveToolName(method, options),
+                    method,
+                    wrapped,
+                    ReferenceEquals(wrapped, result) ? returnType : typeof(SentinelCallToolResult<object>),
+                    options?.SerializerOptions ?? WireSerializerOptions,
+                    cancellationToken);
+            },
             SerializerOptions = options?.SerializerOptions ?? WireSerializerOptions,
             JsonSchemaCreateOptions = options?.SchemaCreateOptions,
             ConfigureParameterBinding = pi =>

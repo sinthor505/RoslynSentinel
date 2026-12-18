@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Text.Json;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -13,7 +12,6 @@ using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.ToolSurface;
-using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
@@ -72,28 +70,11 @@ public static class CallToolFailureHandler
             Debug.WriteLine($"Unexpected error in CallTool filter: {ex}");
         }
 
-        // The ISolutionProvider argument is documented as unused by the translator; there is no
-        // provider to hand it here (and none is needed).
         var name = string.IsNullOrWhiteSpace(toolName) ? "Tool call" : toolName;
-        // Argument-binding failures (SDK converter, e.g. ToolCallReason) are caller mistakes, so they are
-        // InvalidArgument here, not in the shared ToolErrorMapper.ToCodeAndMessage (tool-internal catch blocks
-        // use that, and an internal JSON parse failure is a real fault). A JsonException thrown inside a tool
-        // body also lands here; accepted as rare.
         // Idle restart resets on-demand toolsets while the client still lists their tools (2026-11-10); explain instead of "failed unexpectedly".
-        ResultError error;
-        if (ex is JsonException)
-        {
-            error = new ResultError(FailureCode.InvalidArgument, $"{name}: invalid arguments - {WorkspaceReloadCause.Sanitize(ex.Message)} Fix the argument and call again.");
-        }
-        else if (ex is McpProtocolException { Message: var message } && message.StartsWith("Unknown tool", StringComparison.Ordinal))
-        {
-            error = UnknownToolError(toolName, message, services);
-        }
-        else
-        {
-            LogFailure(ex, name, services);
-            error = ToolErrorMapper.ToResultError(ex, null!, name);
-        }
+        ResultError error = ex is McpProtocolException { Message: var message } && message.StartsWith("Unknown tool", StringComparison.Ordinal)
+            ? UnknownToolError(toolName, message, services)
+            : ToolFailureMapping.Map(ex, name, CreateLogger(services));
         var hints = RenderFacts(error, name, services);
         FactRenderDispatcher.RecordGuidance(hints);
         LogTrace(error, name, services);
@@ -134,24 +115,17 @@ public static class CallToolFailureHandler
         }
     }
 
-    // An escaped exception is logged through ToolCall.LogFailure; a ResultErrorException is a finished error and is not logged. A logging failure never replaces the error.
-    private static void LogFailure(Exception ex, string toolName, IServiceProvider? services)
+    // The logger ToolFailureMapping logs an escaped exception on. A failed lookup yields none: it never replaces the error.
+    private static ILogger? CreateLogger(IServiceProvider? services)
     {
-        if (ex is ResultErrorException)
-        {
-            return;
-        }
-
         try
         {
-            if (services?.GetService<ILoggerFactory>() is { } loggers)
-            {
-                RoslynSentinel.Tools.Core.ToolCall.LogFailure(loggers.CreateLogger(typeof(CallToolFailureHandler).FullName!), toolName, ex);
-            }
+            return services?.GetService<ILoggerFactory>()?.CreateLogger(typeof(CallToolFailureHandler).FullName!);
         }
         catch (Exception logFailure)
         {
             Debug.WriteLine($"Failure logging failed in CallTool filter: {logFailure}");
+            return null;
         }
     }
 

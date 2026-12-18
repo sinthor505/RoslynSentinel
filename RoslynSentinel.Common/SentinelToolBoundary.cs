@@ -2,6 +2,11 @@ using System.Reflection;
 using System.Text.Json;
 
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
+
+using ModelContextProtocol.Protocol;
+
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Common.Server;
 
@@ -30,17 +35,57 @@ internal sealed class ErrorRouteAIFunction : DelegatingAIFunction
         _serializerOptions = serializerOptions;
     }
 
-    protected override ValueTask<object?> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
+    protected override async ValueTask<object?> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
-        throw new NotImplementedException(); // TODO: implement (Step 2)
+        try
+        {
+            return await base.InvokeCoreAsync(arguments, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            if (_services?.GetService<IToolResultMarshaller>() is not { } marshaller ||
+                _services.GetService<IToolFailureMapper>() is not { } mapper)
+            {
+                throw;
+            }
+
+            var envelope = SentinelCallToolResult<object>.Fail(mapper.Map(exception, _toolName));
+            return await marshaller.MarshalAsync(
+                _toolName,
+                _method,
+                envelope,
+                typeof(SentinelCallToolResult<object>),
+                _serializerOptions,
+                cancellationToken);
+        }
     }
 }
 
 /// <summary>Wraps a plain tool return value in a success envelope.</summary>
 internal static class PlainReturn
 {
+    /// <summary>
+    /// Returns <paramref name="value"/> unchanged when it is null or already a response (an envelope, a
+    /// <see cref="CallToolResult"/>, a <see cref="ContentBlock"/> or <see cref="AIContent"/>); anything else becomes the
+    /// success data of an envelope, with the payload's <see cref="IHasResponseHints"/> advice lifted onto its hints.
+    /// </summary>
     internal static object? Wrap(object? value)
     {
-        throw new NotImplementedException(); // TODO: implement (Step 2)
+        if (value is null or IErrorItemsEnvelope or CallToolResult or ContentBlock or AIContent)
+        {
+            return value;
+        }
+
+        var result = SentinelCallToolResult<object>.Ok(value);
+        return value is IHasResponseHints { ResponseHints: { Count: > 0 } hints }
+            ? result with
+            {
+                Hints = hints
+            }
+            : result;
     }
 }
