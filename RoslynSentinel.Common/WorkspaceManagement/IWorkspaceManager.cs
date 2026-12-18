@@ -34,4 +34,22 @@ public interface IWorkspaceManager :
     /// <summary>Associates a symbol handle with an agent for later lookup. No production caller as of this writing.</summary>
     [Obsolete("No production caller. Reserved for external consumers; do not add new usages.")]
     void TrackSymbol(string agentHandle, SymbolHandle handle);
+
+    /// <summary>Breaker roles of this manager: manual, automatic and unrecoverable circuit breakers.</summary>
+    WorkspaceBreakers Breakers
+    {
+        get;
+    }
+
+    /// <summary>Per-tool rate limiter role of this manager.</summary>
+    IRateLimiter RateLimiter
+    {
+        get;
+    }
+
+    /// <summary>Observed-content ledger role of this manager.</summary>
+    IObservedContentLedger ObservedContent
+    {
+        get;
+    }
 }
