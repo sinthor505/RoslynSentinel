@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## PWM P0 close-out: regression tests for the debounce-queue race and throwing lease dispose - resolved (2026-12-17)
+
+PWM P0 close-out (2026-12-17) - the five P0 defects were fixed 2026-12-07 (68648939e); add two test seams plus regression tests for the debounce-queue race and a throwing write-lease dispose, and mark P0 done in the proposal; effort S - [plan](plans/plan_pwm_p0_regression_tests.md), [proposal](proposals/proposal_pwm_composition_facade.md)
+
+Evidence: a6d57e81f, 1213315c3, c7a831b9b; plans/closed/plan_pwm_p0_regression_tests.md; closing commit has Closes trailer
+
 ## Tool response route (Phase 5.4 plan 1) - resolved (2026-12-17)
 
 Tool response route, roadmap Phase 5.4 plan 1 (2026-12-17) - a factory wrapper builds every response (results and thrown errors through one route), tools may return the plain result, two pilot tools converted; effort M - [plan](plans/plan_tool_response_route.md), [design](plans/plan_tool_boundary_design.md)

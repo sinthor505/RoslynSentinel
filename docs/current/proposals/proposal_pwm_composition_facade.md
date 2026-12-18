@@ -1,6 +1,6 @@
 # Turn PersistentWorkspaceManager into a facade that composes named roles
 
-**Status:** PROPOSED 2026-11-30. P0: defects fixed 2026-12-07 (commit 68648939e); regression-test plan APPROVED 2026-12-17, plans/plan_pwm_p0_regression_tests.md. Owner adopted the composition model and lock-free reads; each phase below needs its own plan-design pass. P1: DONE 2026-11-30, implemented by plans/closed/plan_pwm_di_role_registration.md (commits 03a7f24f, 0b644cd8, 1dbee1ac, 66039949, 2f7847d1, c0feebcc, 58a53a1b, b96800ce, c4ecf846, 0e525dec, 0c244775, 9d3c96f7, d601aa50, ed034dbf, 353b20aa, aa41b309, fd9a9b6a, c697da1e, 7b1e58db, d573f95d, bde6cd51).
+**Status:** PROPOSED 2026-11-30. P0: defects fixed 2026-12-07 (commit 68648939e); regression tests added 2026-12-17 by plans/closed/plan_pwm_p0_regression_tests.md (IMPLEMENTED). Owner adopted the composition model and lock-free reads; each phase below needs its own plan-design pass. P1: DONE 2026-11-30, implemented by plans/closed/plan_pwm_di_role_registration.md (commits 03a7f24f, 0b644cd8, 1dbee1ac, 66039949, 2f7847d1, c0feebcc, 58a53a1b, b96800ce, c4ecf846, 0e525dec, 0c244775, 9d3c96f7, d601aa50, ed034dbf, 353b20aa, aa41b309, fd9a9b6a, c697da1e, 7b1e58db, d573f95d, bde6cd51).
 
 ## Motivation
 
@@ -41,9 +41,12 @@ Why the class resists splitting (from two read-only investigations on 2026-11-30
    silently return null and disable the feature. Four places resolve the concrete type
    (`ServiceRegistrationExtensionsBasic.cs`, 17 hits; `LargeResultOffloadFilter.cs:27`; `BreakerFilters.cs:94`;
    `ToolResultMarshaller.cs:71`).
-6. **Defects found on the way** (INBOX, 2026-11-30 16:32): BOM-only change dropped and BOM state never refreshed on
-   write; delete-fold keeps the hash baseline (hypothesis); renames ignore the old path; `_pendingChanges`
-   snapshot-then-clear race (hypothesis); unnested lock release in the chokepoint `finally` (2947-2954).
+6. **Defects found on the way** (INBOX, 2026-11-30 16:32; all fixed 2026-12-07 by `68648939e`, `CLOSED.md:1137-1138`):
+   BOM state was never refreshed on write; delete-fold kept the hash baseline; renames ignored the old path; the
+   `_pendingChanges` snapshot-then-clear race lost entries; the chokepoint `finally` leaked `_solutionLock` if the lease
+   dispose threw. Regression tests: `WorkspaceWatcherFoldTests` (BOM, delete-fold, rename, debounce snapshot) and
+   `CrossProcessWriteLockChokepointTests.LeaseDisposeThrows_SolutionLockAndOsLockAreReleased`
+   (`plans/closed/plan_pwm_p0_regression_tests.md`).
 
 A prior attempt to consume only the narrow interfaces was abandoned (owner): callers then had to instantiate several
 objects or new types implementing a subset of interfaces, and finding which type supplied a capability needed a
@@ -112,8 +115,10 @@ that never trips) surface when the real role is used; each is found and fixed in
 
 Each phase leaves a green, shippable state. Size tags: S, M, L, DS (needs a design session).
 
-**P0 - Defect fixes (S-M, independent).** Fix the five INBOX defects in a small plan before any restructuring. The two
-hypotheses (delete-fold baseline, pending-queue race) get a failing test first. Not blocked by anything below.
+**P0 - Defect fixes (S-M, independent).** DONE 2026-12-07 by `68648939e` (all five defects, plus re-baselining structural
+hashes after a failed post-write reload). The two untested fixes (pending-queue race, throwing lease dispose) got their regression
+tests from `plans/closed/plan_pwm_p0_regression_tests.md`. Remaining gaps, left as is: the BOM refresh covers only files found by the
+pre-image read, and the fold's delete branch runs only for `.cs`.
 
 **P1 - DI step zero (M, no PWM change).** Add `AddPersistentWorkspace()` registering all 17 interfaces as forwards to
 the singleton. Replace casts with constructor injection in slices, `as`/`is` sites first (they fail silently). Give
@@ -240,7 +245,8 @@ ranges, not measured).
 - **Coupling that breaks silently:** the `as`/`is` sites (P1), reflection on field names, the ratchets keyed
   `PersistentWorkspaceManager.cs::<member>` (`FirstMatchRatchetTests.cs:150`, `WhitespaceRatchetTests.cs:30`,
   `PathComparisonRatchetTests.cs:207`), and the constructor shape used by `ActivatorUtilities` (`TestEngines.cs:53`).
-- **Sequencing:** starts after `plan_split_persistent_workspace_manager.md` closes (same file). The warm-up plan's hook
+- **Sequencing:** `plan_split_persistent_workspace_manager.md` is closed (IMPLEMENTED 2026-11-30, `plans/closed/`), so the phases
+  may start; its follow-ups F1-F4, F6, F7 are tracked in TODO.md. The warm-up plan's hook
   calls move unchanged with their enclosing members.
 - **Docs:** `reference_file_watcher_and_drift_detection.md` already disagrees with the source in four places (watch
   patterns omit `*.props`/`*.targets`; handler order omits the no-baseline branch at 1469-1476; it says the
@@ -255,5 +261,5 @@ ranges, not measured).
 - `docs/current/proposals/proposal_extract_class_with_forwarding_members_tool.md`
 - `docs/current/ideas/closed/idea_external_drift_hard_blocker.md:179-189` (origin of the staged hash-gate rollout)
 - `docs/current/references/reference_file_watcher_and_drift_detection.md`, `reference_architecture_map.md`
-- `docs/current/INBOX.md` lines dated 2026-11-30 16:32 (defects for P0)
+- Commit `68648939e` (the P0 fixes) and `docs/current/plans/closed/plan_pwm_p0_regression_tests.md` (their regression tests)
 - Memory: `feedback_common_not_a_junk_drawer`, `project_pwm_composition_redesign_design`

@@ -1,6 +1,6 @@
 # Reference: file watcher, external-drift flagging and per-file write protection
 
-**Status:** CURRENT 2026-11-09. Verified against `RoslynSentinel.Engines.Workspace/PersistentWorkspaceManager.cs`, `Engines.Workspace/CrossProcessWriteLock.cs` (both in `Common` until 2026-12-13), `Common/NotFound/NotFoundEvidence.cs` and the `Tools.Basic` read tools after plan_stale_read_guard_followups steps 1-9h (anchor and engine tools opted in, outline/InspectSymbol recording, create-on-write, `FoldPending` guard, drift halt removed, cross-process write lock, debounce fold under the lock, fold-on-read, zero-hit Search hint). Sections 3-9 describe the model AS IMPLEMENTED; sections 7-9 are new (lock, fold-on-read, zero-hit hint). Symbols cited by name because line numbers shift.
+**Status:** CURRENT 2026-12-17 (the rename, BOM, delete-fold, debounce-drain and lock-release passages re-verified against `68648939e`; the rest as of 2026-11-09). Verified against `RoslynSentinel.Engines.Workspace/PersistentWorkspaceManager.cs`, `Engines.Workspace/CrossProcessWriteLock.cs` (both in `Common` until 2026-12-13), `Common/NotFound/NotFoundEvidence.cs` and the `Tools.Basic` read tools after plan_stale_read_guard_followups steps 1-9h (anchor and engine tools opted in, outline/InspectSymbol recording, create-on-write, `FoldPending` guard, drift halt removed, cross-process write lock, debounce fold under the lock, fold-on-read, zero-hit Search hint). Sections 3-9 describe the model AS IMPLEMENTED; sections 7-9 are new (lock, fold-on-read, zero-hit hint). Symbols cited by name because line numbers shift.
 
 ## Purpose
 How the server notices that a source file changed outside its own write path, what protects a write
@@ -31,15 +31,25 @@ All symbols below are in `PersistentWorkspaceManager` (PWM) unless another file 
    and cause overflow. A file merely NAMED like an ignored folder (`obj.cs`) is not ignored.
 3. Content-hash gate (Changed/Created only): if `_knownFileHashes` has a baseline for the path and the
    on-disk SHA-256 matches it, the event is our own echo or a no-op and is dropped. A path locked by
-   `FilePathLock` or an `IOException` is treated as our own write in progress.
+   `FilePathLock` or an `IOException` is treated as our own write in progress. The hash covers text only, so
+   the gate is BOM-blind: a BOM-only external change is dropped and never reported as drift, by design. The
+   write chokepoint compensates: before writing, it re-reads each existing target's BOM from disk
+   (`_knownFileBomPresence`), so the write keeps the BOM found on disk instead of flipping it. A fold that
+   removes a document (delete or rename) also drops its `_knownFileHashes` entry, so a later external
+   re-create with identical content is not mistaken for an echo.
 4. `_internalChanges` gate: an entry written by the chokepoint within the last 5 s whose content still
    matches disk suppresses the event; a tracked delete that is still gone is suppressed. Renamed and
-   other Deleted events fall through as real drift.
+   other Deleted events fall through as real drift. Before step 1, a `RenamedEventArgs` also queues its OLD path
+   (into `_pendingChanges` and `_externalChanges`, when the old extension is watched and the path is not ignored,
+   also when the new name is unwatched, as in `Foo.cs` -> `Foo.txt`): the fold then drops the old document and its
+   `_knownFileHashes` baseline, or refolds it if a safe-save re-created the file before the debounce.
 5. Otherwise the path is added to `_pendingChanges` and `_externalChanges` and the 500 ms
    `_debounceTimer` is re-armed.
 
 **3. Debounce `OnDebounceTimerElapsed`**
-Takes `_solutionLock` and drains `_pendingChanges`. A change set for which `RequiresFullReload` is true (a
+Takes `_solutionLock`, snapshots the keys of `_pendingChanges` and removes only those keys (an entry queued
+meanwhile stays queued; its event has re-armed the timer; pinned by
+`WorkspaceWatcherFoldTests.DebounceHandler_PathQueuedAfterSnapshot_StaysQueued`). A change set for which `RequiresFullReload` is true (a
 `.sln`/`.slnx`, a `.csproj`, or a build config file such as `.props`/`.targets`) or a watcher overflow ->
 full reload into a fresh workspace, swapped in only on success. The full reload takes NO OS write lock, on purpose: it
 reads many files for seconds and must not hold other processes' writers off (rule c, section 7). (An older
@@ -229,8 +239,9 @@ processes only; an editor, `git` or a shell does not take it.
   `WriteLockBusy`); that proves the OS `FileShare.None` behavior, not a second process. `CrossProcessWriteLockChokepointTests`
   exercises the chokepoint with `SetTestSolutionRoot`: success releases the lock, a busy lock refuses `WriteLockBusy` naming the holder
   with nothing written, a refusal before the write releases the lock, a null root takes no lock, a validation failure is reported even
-  while another lease holds the lock (validation is outside it). NOT covered: release when the write loop itself throws (a `// TODO` in
-  the `finally` says it needs a fault-injection seam), and the lock being held across the write and resync. `DebounceFoldWriteLockTests`
+  while another lease holds the lock (validation is outside it); a fault after the lock is taken (`AfterWriteLockAcquiredForTest`) and a
+  throw from the lease dispose (`AfterWriteLeaseDisposeForTest`, `LeaseDisposeThrows_SolutionLockAndOsLockAreReleased`) both leave
+  `_solutionLock` and the OS lock released. NOT covered: the lock being held across the write and resync. `DebounceFoldWriteLockTests`
   covers the debounce fold. Watcher/debounce tests that use `TestSolutionFixture` (real solution root) do take the lock.
 
 **8. Fold-on-read: read tools catch up with disk before answering**

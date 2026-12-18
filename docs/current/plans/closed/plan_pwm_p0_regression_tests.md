@@ -1,8 +1,8 @@
 # Plan: Regression tests for the two untested P0 fixes in PersistentWorkspaceManager, and close out P0 in the proposal
 
-**Status:** APPROVED 2026-12-17. Two test seams in PersistentWorkspaceManager plus regression tests for the debounce-queue race and the throwing lease dispose, and a P0 close-out in the proposal.
+**Status:** IMPLEMENTED 2026-12-17. Steps 1-3 a6d57e81f, 1213315c3, c7a831b9b; Step 4 in the closing commit. Two test seams in PersistentWorkspaceManager plus regression tests for the debounce-queue race and the throwing lease dispose, and a P0 close-out in the proposal.
 
-**Part of:** [PWM composition facade proposal](../proposals/proposal_pwm_composition_facade.md), phase P0 (defect fixes).
+**Part of:** [PWM composition facade proposal](../../proposals/proposal_pwm_composition_facade.md), phase P0 (defect fixes).
 
 ## Problem
 
@@ -31,7 +31,7 @@ a regression test (BOM refresh, delete-fold baseline, rename old path: `Workspac
   non-`.cs` delete-fold); a `FlushPendingFoldsAsync` race test.
 - **Why:** the proposal's P0 text is stale and two fixes have no test, so a later move (P4 `PendingFoldQueue`, P3
   nested lock scopes) could silently reintroduce them.
-- **Parent target state:** PWM becomes a facade composing named roles ([proposal](../proposals/proposal_pwm_composition_facade.md)); this plan is not part of that restructuring, only its precondition.
+- **Parent target state:** PWM becomes a facade composing named roles ([proposal](../../proposals/proposal_pwm_composition_facade.md)); this plan is not part of that restructuring, only its precondition.
 
 ## Decision
 
@@ -80,7 +80,7 @@ independent and pair; Step 1 comes first.
 
 ## Execution rules
 
-Run mode: Direct. Three small steps, two files of production code touched once, no supervision needed.
+Run mode: Batched (owner ruling 2026-12-17, replacing the plan's Direct so the owner can design the next phase in the same chat meanwhile): one batch of Steps 1-3 for an orchestrator, Step 4 (Markdown) by the main session after Steps 2-3.
 
 - One `Build`/`RunTest` at a time. Run only the filtered fixtures named in the steps (no solution-wide run).
 - Production C# edits and tests go through the MCP tools (`Member`, `ReplaceSnippet`); Markdown through Edit.
@@ -98,6 +98,7 @@ Run mode: Direct. Three small steps, two files of production code touched once, 
 ## Steps
 
 ### Step 1 - Add the two test seams to PersistentWorkspaceManager
+- Done: a6d57e81f
 - Files: `RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs`
 - Depends on: none
 - Effect: text-neutral (no behaviour change; two `internal` members that are null in production).
@@ -115,6 +116,7 @@ Run mode: Direct. Three small steps, two files of production code touched once, 
 - Effort: S
 
 ### Step 2 - Test D4: an entry queued between snapshot and removal survives the debounce handler
+- Done: 1213315c3 (mutation check: red with Clear(), green restored)
 - Files: `RoslynSentinel.Tests.Common/WorkspaceWatcherFoldTests.cs`
 - Depends on: Step 1. Pairs with: Step 3.
 - Effect: text-neutral (test only).
@@ -133,6 +135,7 @@ Run mode: Direct. Three small steps, two files of production code touched once, 
 - Effort: S
 
 ### Step 3 - Test D5: a throwing write-lease dispose still releases both locks
+- Done: c7a831b9b (mutation check: red with TimeoutException, green restored)
 - Files: `RoslynSentinel.Tests.Common/CrossProcessWriteLockChokepointTests.cs`
 - Depends on: Step 1. Pairs with: Step 2.
 - Effect: text-neutral (test only).
@@ -151,6 +154,7 @@ Run mode: Direct. Three small steps, two files of production code touched once, 
 - Effort: S
 
 ### Step 4 - Close out P0 in the proposal and fix the stale reference passages
+- Done: closing commit (the one with the Closes trailer)
 - Files: `docs/current/proposals/proposal_pwm_composition_facade.md`, `docs/current/references/reference_file_watcher_and_drift_detection.md`
 - Depends on: Steps 2 and 3 (it names their tests).
 - Effect: text-neutral (docs).
