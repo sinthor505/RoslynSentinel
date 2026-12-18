@@ -30,8 +30,7 @@ public static class EditEffectEmitters
     /// <summary>A Removed effect for one declaration of <paramref name="filePath"/>, resolved with the call's selectors.</summary>
     public static async Task<Action> RemovedAsync(IWorkspaceManager workspaceManager, FilePathWrapper filePath, string memberName, string? containerName, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken, PreferredTarget? preferredTarget = null)
     {
-        // READCHOKEPOINT-CAST: the committed solution still holds the removed declaration (read before the apply).
-        var committed = await ((IWorkspaceReader)workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var committed = await workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var (display, docId, simpleName) = await MemberEditEffectFacts.DescribeExistingAsync(committed, filePath, memberName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken, preferredTarget);
         var path = EditEffectNames.DisplayPath(filePath.Absolute, workspaceManager.GetSolutionRoot());
         return () => ToolCallContext.Current?.RecordEffect(EditEffectKind.Removed, display, docId, simpleName, null, null, path);
@@ -43,8 +42,7 @@ public static class EditEffectEmitters
     /// </summary>
     public static async Task<Action> MovedAsync(IWorkspaceManager workspaceManager, FilePathWrapper filePath, string? containerName, IReadOnlyList<string> memberNames, string? newContainer, string? targetFile, CancellationToken cancellationToken)
     {
-        // READCHOKEPOINT-CAST: the committed solution still holds the moved declarations (read before the apply).
-        var committed = await ((IWorkspaceReader)workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var committed = await workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var moved = new List<(string Display, string? DocId, string SimpleName)>(memberNames.Count);
         foreach (var memberName in memberNames)
         {
@@ -64,8 +62,7 @@ public static class EditEffectEmitters
     /// <summary>A SignatureChanged effect for one method or constructor, resolved with the call's selectors.</summary>
     public static async Task<Action> SignatureChangedAsync(IWorkspaceManager workspaceManager, FilePathWrapper filePath, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter, bool isConstructor, CancellationToken cancellationToken, string? containerName)
     {
-        // READCHOKEPOINT-CAST: the committed solution still holds the old signature (read before the apply).
-        var committed = await ((IWorkspaceReader)workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var committed = await workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var (display, docId, simpleName) = await MemberEditEffectFacts.DescribeExistingAsync(committed, filePath, methodName, containerName: containerName, contextSnippet, lineBefore, lineAfter, cancellationToken);
         // A constructor shares its type's name, so DescribeExistingAsync resolves it to the type: its doc id would name the type, not the constructor.
         var symbolDocId = isConstructor ? null : docId;

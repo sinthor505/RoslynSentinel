@@ -38,8 +38,7 @@ public class StaticConversionEngine
     /// </summary>
     public async Task<StaticConversionResult> ConvertMembersToStaticAsync(IReadOnlyList<StaticConversionRequest> requests, CancellationToken cancellationToken = default)
     {
-        // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
-        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var targets = new List<(StaticConversionRequest Request, Document Document, SemanticModel Model, MemberDeclarationSyntax Declaration, ISymbol Symbol)>();
         foreach (var request in requests)
         {

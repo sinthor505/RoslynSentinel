@@ -29,8 +29,7 @@ public sealed class ForwarderRetargetEngine
 
     public async Task<ForwarderRetargetResult> RetargetAsync(FilePathWrapper filePath, string className, IReadOnlyList<string>? memberNames, Dictionary<string, string>? callSiteFixups, IReadOnlyDictionary<string, string>? introduceInitializers, bool removeForwarders, CancellationToken cancellationToken = default)
     {
-        // READCHOKEPOINT-CAST: same cast as MemberEditEngine (avoids a constructor cascade over every engine).
-        var original = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var original = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var solutionRoot = _workspaceManager.GetSolutionRoot();
         var document = DocumentLookup.RequireDocument(original, filePath);
         var root = await document.GetSyntaxRootAsync(cancellationToken);
