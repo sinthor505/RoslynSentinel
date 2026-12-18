@@ -1,5 +1,6 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.Utilities;
@@ -121,13 +122,14 @@ public class ExternalFileDriftService
 
         if (matched.Count == 0 && unmatched.Count > 0)
         {
-            throw new NotFoundException(UnmatchedDriftNamesText(unmatched, current, partial: false));
+            // Kind Operation is unmapped: error policy and wire output stay as before; the old Refused(NotFound) rows carried no kind.
+            throw new NotFoundException(UnmatchedDriftNamesText(unmatched, current, partial: false), MissingTargetKinds.Operation);
         }
 
         if (matched.Count == 0)
         {
             // TODO: tool-name hint in a service (Phase 5 moves ToolCallHint lines to the tool layer).
-            throw new NotFoundException($"Nothing cleared: files named no entries (the list held only blank names). Tracked changes: {DriftMessages.SummarizeFiles(current)}. {ToolCallHint.Call("ExternalFileDrift", ("operation", "List"))} lists the full paths.");
+            throw new NotFoundException($"Nothing cleared: files named no entries (the list held only blank names). Tracked changes: {DriftMessages.SummarizeFiles(current)}. {ToolCallHint.Call("ExternalFileDrift", ("operation", "List"))} lists the full paths.", MissingTargetKinds.Operation);
         }
 
         health.ClearExternalFileChanges(matched);
@@ -300,7 +302,7 @@ public class ExternalFileDriftService
         var entries = ledger.GetOpenEntries();
         if (entries.Count == 0)
         {
-            throw new NotFoundException("Nothing changed: no ledger is open.");
+            throw new NotFoundException("Nothing changed: no ledger is open.", MissingTargetKinds.Operation);
         }
 
         var known = entries.ToDictionary(e => e.EntryId, e => e.EntryId, StringComparer.OrdinalIgnoreCase);
@@ -320,7 +322,7 @@ public class ExternalFileDriftService
 
         if (unknown.Count > 0)
         {
-            throw new NotFoundException(UnknownLedgerIdsText(unknown, entries, listCall));
+            throw new NotFoundException(UnknownLedgerIdsText(unknown, entries, listCall), MissingTargetKinds.Operation);
         }
 
         if (resolved.Count == 0)
