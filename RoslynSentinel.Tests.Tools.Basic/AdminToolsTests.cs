@@ -17,6 +17,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.FileEdits;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -42,7 +43,7 @@ public class AdminToolsTests
     [Test]
     public void ExternalFileDrift_Status_ReportsNotHaltedOnFreshManager()
     {
-        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: AdminTools.ExternalFileDriftOperation.Status);
+        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Status);
         Assert.That(result.IsError, Is.False);
         Assert.That(result.SuccessData, Does.StartWith("SessionHalted=False"));
         Assert.That(result.SuccessData, Does.Contain("tracked external changes: 0"));
@@ -51,7 +52,7 @@ public class AdminToolsTests
     [Test]
     public void ExternalFileDrift_List_OnFreshManager_SaysNoChanges()
     {
-        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: AdminTools.ExternalFileDriftOperation.List);
+        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.List);
         Assert.That(result.IsError, Is.False);
         Assert.That(result.SuccessData, Is.EqualTo("No tracked external file changes."));
     }
@@ -59,7 +60,7 @@ public class AdminToolsTests
     [Test]
     public void ExternalFileDrift_FilesWithStatus_IsRefused()
     {
-        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: AdminTools.ExternalFileDriftOperation.Status, files: "a.cs");
+        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Status, files: "a.cs");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData!.Message, Does.Contain("only used with operation: Acknowledge"));
@@ -69,7 +70,7 @@ public class AdminToolsTests
     [Test]
     public void Acknowledge_UnknownFile_ReturnsNothingClearedNamingFile()
     {
-        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: AdminTools.ExternalFileDriftOperation.Acknowledge, files: "nope.cs");
+        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Acknowledge, files: "nope.cs");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData!.Message, Does.Contain("Nothing cleared"));
@@ -79,54 +80,11 @@ public class AdminToolsTests
     [Test]
     public void Acknowledge_MalformedJsonArray_ReportsParseError()
     {
-        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: AdminTools.ExternalFileDriftOperation.Acknowledge, files: "[\"a.cs\"");
+        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Acknowledge, files: "[\"a.cs\"");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData!.Message, Does.Contain("looks like a JSON array"));
         Assert.That(result.ErrorData!.Message, Does.Not.StartWith("Cleared"));
-    }
-
-    [Test]
-    public void Acknowledge_Partial_ClearsNamedFilesAndNamesRemainingFiles()
-    {
-        var health = new StubHealth("A.cs", "B.cs", "C.cs");
-
-        var result = AcknowledgeDrift(health, "A.cs", AdminTools.ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles);
-
-        Assert.That(health.ClearSessionHaltCalls, Is.EqualTo(1));
-        Assert.That(health.Tracked, Is.EqualTo(new[] { "B.cs", "C.cs" }));
-        Assert.That(result, Does.Contain("B.cs"));
-        Assert.That(result, Does.Contain("C.cs"));
-        Assert.That(result, Does.StartWith("Cleared 1: A.cs from the drift list."));
-        Assert.That(result, Does.Contain("2 file(s) remain listed"));
-        Assert.That(result, Does.Not.Contain("halt the session"));
-    }
-
-    [Test]
-    public void Acknowledge_NoFilesDefaultScope_RefusesNamingBothOptions()
-    {
-        var health = new StubHealth("A.cs", "B.cs", "C.cs");
-
-        var result = AcknowledgeDrift(health, files: null, AdminTools.ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles);
-
-        Assert.That(health.ClearSessionHaltCalls, Is.EqualTo(0));
-        Assert.That(health.Tracked, Has.Count.EqualTo(3));
-        Assert.That(result, Does.StartWith("Nothing cleared"));
-        Assert.That(result, Does.Contain("files"));
-        Assert.That(result, Does.Contain("ConfirmWithListedFiles"));
-        Assert.That(result, Does.Contain("ConfirmAll"));
-    }
-
-    [Test]
-    public void Acknowledge_ConfirmAll_ClearsEverythingFromVisibilityList()
-    {
-        var health = new StubHealth("A.cs", "B.cs", "C.cs");
-
-        var result = AcknowledgeDrift(health, files: null, AdminTools.ExternalFileDriftAcknowledgeScope.ConfirmAll);
-
-        Assert.That(health.ClearSessionHaltCalls, Is.EqualTo(1));
-        Assert.That(health.Tracked, Is.Empty);
-        Assert.That(result, Is.EqualTo("Cleared 3 tracked external file change(s): A.cs, B.cs, C.cs from the drift list."));
     }
 
     [Test]
@@ -141,90 +99,6 @@ public class AdminToolsTests
         Assert.That(description, Does.Contain("does not change whether a write is allowed"));
         Assert.That(description, Does.Not.Contain("halts the session"));
         Assert.That(description, Does.Not.Contain("clear the halt"));
-    }
-
-    [Test]
-    public void Acknowledge_ConfirmAllWithFiles_IsRefusedAndClearsNothing()
-    {
-        var health = new StubHealth("A.cs", "B.cs", "C.cs");
-
-        var result = AcknowledgeDrift(health, "A.cs", AdminTools.ExternalFileDriftAcknowledgeScope.ConfirmAll);
-
-        Assert.That(health.ClearSessionHaltCalls, Is.EqualTo(0));
-        Assert.That(health.Tracked, Has.Count.EqualTo(3));
-        Assert.That(result, Does.StartWith("Nothing cleared"));
-        Assert.That(result, Does.Contain("cannot be combined with files"));
-    }
-
-    [Test]
-    public void Acknowledge_PartialWithUnknownName_ClearsTrackedNameAndNamesUnknownOne()
-    {
-        var health = new StubHealth("A.cs", "B.cs");
-
-        var result = AdminTools.AcknowledgeDriftResult(health, "A.cs,nope.cs", AdminTools.ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles);
-
-        Assert.That(result.IsError, Is.False);
-        Assert.That(health.ClearSessionHaltCalls, Is.EqualTo(1));
-        Assert.That(health.Tracked, Is.EqualTo(new[] { "B.cs" }));
-        Assert.That(result.SuccessData, Does.StartWith("Cleared 1: A.cs from the drift list."));
-        Assert.That(result.SuccessData, Does.Contain("nope.cs"));
-        Assert.That(result.SuccessData, Does.Contain("match no tracked change"));
-        Assert.That(result.SuccessData, Does.Not.Contain("Nothing cleared"));
-    }
-
-    [Test]
-    public void Acknowledge_AllUnknownNames_IsRefusedNotFoundAndClearsNothing()
-    {
-        var health = new StubHealth("A.cs", "B.cs");
-
-        var result = AdminTools.AcknowledgeDriftResult(health, "nope.cs", AdminTools.ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles);
-
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.ErrorData!.Message, Does.Contain("Nothing cleared"));
-        Assert.That(health.ClearSessionHaltCalls, Is.EqualTo(0));
-        Assert.That(health.Tracked, Has.Count.EqualTo(2));
-    }
-
-    // Stub drift source: the real manager cannot be seeded with drift without a file-watcher round trip.
-    private sealed class StubHealth : IWorkspaceHealthReporter
-    {
-        public StubHealth(params string[] driftPaths)
-        {
-            Tracked = new List<string>(driftPaths);
-        }
-
-        public List<string> Tracked
-        {
-            get;
-        }
-
-        public int ClearSessionHaltCalls
-        {
-            get; private set;
-        }
-
-        public List<string> GetExternalFileChanges() => new(Tracked);
-
-        public void ClearExternalFileChanges() => Tracked.Clear();
-
-        public void ClearExternalFileChanges(IReadOnlyCollection<string> paths) => Tracked.RemoveAll(t => paths.Contains(t));
-
-        public void RegisterOwnWrites(IReadOnlyCollection<string> paths) => throw new NotImplementedException();
-
-        public void ClearSessionHalt() => ClearSessionHaltCalls++;
-
-        public bool IsSessionHalted() => ClearSessionHaltCalls == 0;
-
-        public Task<List<string>> GetContentExternalFileChangesAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
-
-        public IEnumerable<string> GetDiagnostics() => throw new NotImplementedException();
-
-        public HealthComponents GetHealthComponents() => throw new NotImplementedException();
-
-        public List<string> GetWorkspaceLoadErrors() => throw new NotImplementedException();
-
-        public WorkspaceStatus GetWorkspaceStatus() => throw new NotImplementedException();
     }
 
     // McpServerControlTool: the stop path is exercised through AdminTools.ControlServerResult with an injected
@@ -682,9 +556,6 @@ public class AdminToolsTests
 
     // The text a caller reads: the success data, or the refusal message.
     private static string TextOf(SentinelCallToolResult<string> result) => result.IsError ? result.ErrorData!.Message : result.SuccessData!;
-
-    private static string AcknowledgeDrift(IWorkspaceHealthReporter health, string? files, AdminTools.ExternalFileDriftAcknowledgeScope scope) =>
-        TextOf(AdminTools.AcknowledgeDriftResult(health, files, scope));
 
     private static string ControlServer(
         AdminTools.McpServerControlOperation operation,

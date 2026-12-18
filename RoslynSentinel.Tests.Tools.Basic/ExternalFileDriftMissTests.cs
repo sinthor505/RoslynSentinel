@@ -3,6 +3,8 @@ using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Services.Basic.FileEdits;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -44,7 +46,7 @@ public sealed class ExternalFileDriftMissTests
     {
         _manager.ExternalFileChanges.Add(TrackedPath);
 
-        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: AdminTools.ExternalFileDriftOperation.Acknowledge, files: "OrderServise.cs");
+        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Acknowledge, files: "OrderServise.cs");
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -62,7 +64,7 @@ public sealed class ExternalFileDriftMissTests
     {
         _manager.ExternalFileChanges.Add(TrackedPath);
 
-        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: AdminTools.ExternalFileDriftOperation.Acknowledge, files: "Zzz.cs");
+        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Acknowledge, files: "Zzz.cs");
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -100,11 +102,10 @@ public sealed class ExternalFileDriftMissTests
     {
         var engine = OpenLedger();
 
-        var result = AdminTools.LedgerResult(engine, AdminTools.ExternalFileDriftOperation.LedgerFix, "entry-alpa");
+        var ex = Assert.Throws<NotFoundException>(() => ExternalFileDriftService.Ledger(engine, ExternalFileDriftOperation.LedgerFix, "entry-alpa"))!;
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData.Message;
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = ex.Message;
         Assert.That(message, Does.StartWith("Nothing changed: unknown entry id(s) entry-alpa"));
         Assert.That(message, Does.Contain("Did you mean 'entry-alpha'? Retry with entryIds: 'entry-alpha'."));
         Assert.That(message, Does.Contain("Unresolved ids: entry-alpha, entry-beta."));
@@ -119,11 +120,10 @@ public sealed class ExternalFileDriftMissTests
     {
         var engine = OpenLedger();
 
-        var result = AdminTools.LedgerResult(engine, AdminTools.ExternalFileDriftOperation.LedgerFix, "zzz");
+        var ex = Assert.Throws<NotFoundException>(() => ExternalFileDriftService.Ledger(engine, ExternalFileDriftOperation.LedgerFix, "zzz"))!;
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData.Message;
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = ex.Message;
         Assert.That(message, Does.Contain("No ledger entry has an id similar to 'zzz'."));
         Assert.That(message, Does.Not.Contain("Did you mean"));
         Assert.That(message, Does.Contain("Unresolved ids: entry-alpha, entry-beta."));

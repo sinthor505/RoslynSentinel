@@ -12,6 +12,7 @@ using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.FileEdits;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Battery.Basic;
@@ -112,10 +113,9 @@ public class ScopedOperationLedgerRefusalTests
         Assert.That((await ProposeAppendAsync(unrelated, unrelatedOriginal)).IsError, Is.True,
             "precondition: the write must be refused while the ledger is open");
 
-        var release = AdminTools.LedgerResult(Ledger, AdminTools.ExternalFileDriftOperation.LedgerRelease, null);
+        var release = ExternalFileDriftService.Ledger(Ledger, ExternalFileDriftOperation.LedgerRelease, null);
 
-        Assert.That(release.IsError, Is.False, release.ErrorData?.Message);
-        Assert.That(release.SuccessData, Does.Contain("1 unresolved entry(ies) were abandoned"));
+        Assert.That(release, Does.Contain("1 unresolved entry(ies) were abandoned"));
         await AssertUnrelatedWriteLandedAsync(unrelated, unrelatedOriginal);
     }
 
@@ -128,10 +128,9 @@ public class ScopedOperationLedgerRefusalTests
         var unrelatedOriginal = await File.ReadAllTextAsync(unrelated);
         OpenLedgerTrackingFile(tracked);
 
-        var fix = AdminTools.LedgerResult(Ledger, AdminTools.ExternalFileDriftOperation.LedgerFix, "entry-1");
+        var fix = ExternalFileDriftService.Ledger(Ledger, ExternalFileDriftOperation.LedgerFix, "entry-1");
 
-        Assert.That(fix.IsError, Is.False, fix.ErrorData?.Message);
-        Assert.That(fix.SuccessData, Does.Contain("ledger released"));
+        Assert.That(fix, Does.Contain("ledger released"));
         await AssertUnrelatedWriteLandedAsync(unrelated, unrelatedOriginal);
     }
 

@@ -58,6 +58,7 @@ public static class ToolServiceCollectionExtensionsBasic
         services.TryAddSingleton<RefactoringSignatureService>();
         services.TryAddSingleton<RefactoringStructuralService>();
         services.TryAddSingleton<DeclarationService>();
+        services.TryAddSingleton<ExternalFileDriftService>();
         services.TryAddSingleton<RefactoringExtractionDocsService>();
 
         return services;
