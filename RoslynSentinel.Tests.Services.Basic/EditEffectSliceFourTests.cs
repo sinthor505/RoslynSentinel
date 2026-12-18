@@ -2,8 +2,6 @@ using System.Globalization;
 using System.Text.Json;
 
 using Microsoft.Extensions.Logging.Abstractions;
-
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Lifecycle;
@@ -19,6 +17,7 @@ using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
+using RoslynSentinel.Tools.Core;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Services.Basic;

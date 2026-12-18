@@ -4,11 +4,11 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 

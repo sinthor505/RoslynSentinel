@@ -2,6 +2,7 @@ using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Snippets;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Common;
 

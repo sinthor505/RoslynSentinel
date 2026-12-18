@@ -2,6 +2,7 @@ using System.ComponentModel;
 
 using Microsoft.Extensions.Logging;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.WorkspaceManagement;

@@ -3,6 +3,8 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
+using RoslynSentinel.Tools.Core;
+
 using static RoslynSentinel.Tests.Support.NotFoundTextAssert;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

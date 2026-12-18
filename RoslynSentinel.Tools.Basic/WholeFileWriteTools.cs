@@ -2,6 +2,7 @@ using System.ComponentModel;
 
 using Microsoft.Extensions.Logging;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.OperationLedger;
@@ -10,8 +11,8 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Basic.FileEdits;
-using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Services.Basic.Refactoring;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tools.Basic;
 

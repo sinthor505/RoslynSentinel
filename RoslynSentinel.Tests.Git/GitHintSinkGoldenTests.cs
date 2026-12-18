@@ -1,11 +1,11 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Git;
 using RoslynSentinel.Services.Basic.GitOps;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tools.Core;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Git;

@@ -1,8 +1,10 @@
 using Microsoft.Extensions.Logging;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
@@ -11,8 +13,6 @@ using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Core;
-using RoslynSentinel.Common.ErrorVocabulary;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 

@@ -1,9 +1,12 @@
 using System.ComponentModel;
+
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.ToolVocabulary;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Core;

@@ -3,10 +3,10 @@
 // run on InMemoryWorkspace (FakeWorkspaceManager): the old content is read from the workspace and the change is validated
 // without a solution on disk.
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 

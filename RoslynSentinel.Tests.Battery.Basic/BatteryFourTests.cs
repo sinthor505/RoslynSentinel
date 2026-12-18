@@ -5,6 +5,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Battery.Basic;
 

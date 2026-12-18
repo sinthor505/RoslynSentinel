@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
@@ -9,6 +8,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Services.Basic.Refactoring;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 

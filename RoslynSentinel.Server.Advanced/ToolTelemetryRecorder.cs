@@ -2,8 +2,9 @@ using System.Diagnostics;
 using System.Text.Json;
 
 using ModelContextProtocol.Protocol;
+
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.Telemetry;
-using RoslynSentinel.Server.Advanced.Response;
 
 namespace RoslynSentinel.Server.Advanced;
 

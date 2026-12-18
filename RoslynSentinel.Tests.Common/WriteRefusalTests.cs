@@ -3,6 +3,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Common;
 

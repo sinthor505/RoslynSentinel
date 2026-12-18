@@ -11,6 +11,7 @@ using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Services.Advanced.Asyncify;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
+using RoslynSentinel.Tools.Core;
 
 #pragma warning disable CS8618
 

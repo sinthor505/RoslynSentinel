@@ -14,6 +14,7 @@ using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 using Microsoft.Extensions.DependencyInjection;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 

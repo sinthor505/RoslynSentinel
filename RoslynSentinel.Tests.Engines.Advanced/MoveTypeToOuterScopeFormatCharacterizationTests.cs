@@ -2,8 +2,6 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.Extensions.Logging.Abstractions;
-
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.LineEndings;
@@ -13,6 +11,7 @@ using static RoslynSentinel.Tests.Support.FormatKit;
 
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
 

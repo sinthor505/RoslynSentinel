@@ -20,7 +20,7 @@ using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
-using RoslynSentinel.Common;
+using RoslynSentinel.Tools.Core;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;

@@ -6,6 +6,7 @@ using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using Microsoft.Extensions.DependencyInjection;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 

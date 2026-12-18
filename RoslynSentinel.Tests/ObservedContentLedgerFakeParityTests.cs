@@ -11,6 +11,7 @@ using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests;
 

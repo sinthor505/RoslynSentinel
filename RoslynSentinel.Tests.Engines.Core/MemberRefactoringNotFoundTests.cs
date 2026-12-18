@@ -2,9 +2,9 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Core.NotFound;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Engines.Core;
 

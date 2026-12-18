@@ -1,6 +1,4 @@
 using Microsoft.Extensions.Logging.Abstractions;
-
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
@@ -11,6 +9,7 @@ using RoslynSentinel.Engines.Advanced;
 
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
 

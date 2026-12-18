@@ -4,7 +4,6 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.AnalyzerRules;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.WorkspaceManagement;
@@ -15,6 +14,7 @@ using RoslynSentinel.Tests.Support;
 
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json.Nodes;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -9,25 +8,18 @@ using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
-using RoslynSentinel.Common.AgentLoop;
-using RoslynSentinel.Common.Envelope;
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.Lifecycle;
-using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Common.ToolSurface;
-using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Core.Workspace;
-using RoslynSentinel.Git;
 using RoslynSentinel.Rendering;
-using RoslynSentinel.Services.Core.Hints;
-using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Server.Advanced.Response;
 
 namespace RoslynSentinel.Server.Advanced;

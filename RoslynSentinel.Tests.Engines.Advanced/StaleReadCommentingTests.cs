@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
@@ -8,6 +7,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Tools.Advanced;
+using RoslynSentinel.Tools.Core;
 
 #pragma warning disable CS8618
 

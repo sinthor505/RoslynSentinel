@@ -1,6 +1,7 @@
 using NUnit.Framework;
-using RoslynSentinel.Common;
+
 using RoslynSentinel.Engines.RoslynFeatures;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Engines.RoslynFeatures;
 

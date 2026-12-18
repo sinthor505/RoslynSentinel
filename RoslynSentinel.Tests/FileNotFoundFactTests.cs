@@ -1,11 +1,12 @@
 using Microsoft.CodeAnalysis;
-using RoslynSentinel.Common;
+
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Tests.Support;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests;
 

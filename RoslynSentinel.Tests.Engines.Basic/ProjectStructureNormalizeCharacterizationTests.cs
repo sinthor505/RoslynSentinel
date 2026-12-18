@@ -9,6 +9,7 @@ using RoslynSentinel.Common.LineEndings;
 #pragma warning disable CS8618
 using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

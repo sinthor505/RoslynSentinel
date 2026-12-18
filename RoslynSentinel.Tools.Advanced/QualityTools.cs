@@ -2,15 +2,14 @@ using System.ComponentModel;
 
 using Microsoft.Extensions.Logging;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Services.Advanced.Analysis;
-using RoslynSentinel.Services.Core;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tools.Advanced;

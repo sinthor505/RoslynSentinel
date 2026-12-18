@@ -4,7 +4,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using NUnit.Framework;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Common.EditApplication;
@@ -12,6 +11,7 @@ using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Workspace;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Common;
 

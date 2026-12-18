@@ -26,7 +26,6 @@
   <ItemGroup>
     <Using Include="ModelContextProtocol.Protocol" />
     <Using Include="ModelContextProtocol.Server" />
-    <Using Include="RoslynSentinel.Common" />
   </ItemGroup>
 
 </Project>

@@ -16,6 +16,7 @@ using RoslynSentinel.Engines.Basic.DeclarationEdit;
 using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
 
@@ -257,7 +258,7 @@ public class Recipient { public int Existing; }";
         SetSource(src, "C.cs");
         // Regression: was silently returning original content with no indication of failure
         var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.NotFoundException>(async () => await _advancedStructuralEngine.ConvertMethodToIndexerAsync("C.cs", "NoSuchMethod"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Does.Contain("NoSuchMethod"), "the message should name the missing method");
     }
 
@@ -267,7 +268,7 @@ public class Recipient { public int Existing; }";
         const string src = "public class MyClass { public int GetValue() => 42; }";
         SetSource(src, "C.cs");
         var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.TargetIneligibleException>(async () => await _advancedStructuralEngine.ConvertMethodToIndexerAsync("C.cs", "GetValue"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.TargetIneligible), "Zero-param method cannot become indexer");
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible), "Zero-param method cannot become indexer");
         Assert.That(ex.Message, Does.Contain("exactly one parameter"), "the message should give the parameter-count reason");
     }
 
@@ -277,7 +278,7 @@ public class Recipient { public int Existing; }";
         const string src = "public class MyClass { public int Get(int row, int col) => row + col; }";
         SetSource(src, "C.cs");
         var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.TargetIneligibleException>(async () => await _advancedStructuralEngine.ConvertMethodToIndexerAsync("C.cs", "Get"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.TargetIneligible), "Two-param method cannot become indexer");
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible), "Two-param method cannot become indexer");
         Assert.That(ex.Message, Does.Contain("exactly one parameter (has 2)"), "the message should give the engine's specific reason");
     }
 
@@ -287,7 +288,7 @@ public class Recipient { public int Existing; }";
         const string src = "public class MyClass { public static int Get(int i) => i; }";
         SetSource(src, "C.cs");
         var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.TargetIneligibleException>(async () => await _advancedStructuralEngine.ConvertMethodToIndexerAsync("C.cs", "Get"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.TargetIneligible), "Static method cannot become indexer");
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible), "Static method cannot become indexer");
         Assert.That(ex.Message, Does.Contain("static indexers"), "the message should explain that C# has no static indexers");
     }
 
@@ -297,7 +298,7 @@ public class Recipient { public int Existing; }";
         const string src = "public abstract class Base { public abstract int Get(int i); }";
         SetSource(src, "C.cs");
         var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.TargetIneligibleException>(async () => await _advancedStructuralEngine.ConvertMethodToIndexerAsync("C.cs", "Get"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.TargetIneligible), "Abstract method with no body cannot become indexer");
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible), "Abstract method with no body cannot become indexer");
         Assert.That(ex.Message, Does.Contain("has no body"), "the message should explain that the method has no body");
     }
 
@@ -359,7 +360,7 @@ public class Lookup {
         const string src = "public class C { public int Compute(int x) => x; }";
         SetSource(src, "C.cs");
         var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.NotFoundException>(async () => await _advancedStructuralEngine.ConvertMethodToIndexerAsync("C.cs", "NotAMethod"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Does.Contain("NotAMethod"), "the message should name the missing method");
     }
 }

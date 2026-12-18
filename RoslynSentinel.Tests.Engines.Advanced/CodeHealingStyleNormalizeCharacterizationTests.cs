@@ -12,6 +12,7 @@ using RoslynSentinel.Tests.Support;
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
 

@@ -6,10 +6,10 @@ using System.Text.Json;
 
 using ModelContextProtocol.Server;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Experimental;
 
 namespace RoslynSentinel.Tests.Server;

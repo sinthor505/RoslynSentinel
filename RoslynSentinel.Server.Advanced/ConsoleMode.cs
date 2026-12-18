@@ -1,6 +1,4 @@
 // SentinelConsoleMode.cs v2
-using System.Reflection;
-using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -9,10 +7,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 using ModelContextProtocol.Server;
-using RoslynSentinel.Common.Envelope;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.Utilities;
 
 namespace RoslynSentinel.Server.Advanced;
 

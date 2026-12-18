@@ -1,6 +1,5 @@
 using System.Text.Json;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EditApplication;
@@ -20,6 +19,7 @@ using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Core;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

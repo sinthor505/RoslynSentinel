@@ -13,6 +13,7 @@ using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tools.Core;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;

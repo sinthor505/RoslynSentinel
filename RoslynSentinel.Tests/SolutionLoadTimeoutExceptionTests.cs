@@ -1,6 +1,7 @@
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests;
 

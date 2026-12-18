@@ -1,5 +1,7 @@
 using System.Text.Json.Nodes;
 
+using RoslynSentinel.Common;
+
 namespace RoslynSentinel.Services.Basic.Navigation;
 
 /// <summary>
@@ -11,37 +13,67 @@ namespace RoslynSentinel.Services.Basic.Navigation;
 public sealed record EnvelopePageResult : IOtherDataResult
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public List<OtherDataItem>? OtherData { get; init; }
+    public List<OtherDataItem>? OtherData
+    {
+        get; init;
+    }
 
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
 
     /// <summary>Wire path of the paged node, as listed in <c>largeResult.omitted[].path</c>.</summary>
-    public required string Path { get; init; }
+    public required string Path
+    {
+        get; init;
+    }
 
     /// <summary>Index of the first returned element or line.</summary>
-    public required int Offset { get; init; }
+    public required int Offset
+    {
+        get; init;
+    }
 
     /// <summary>Elements or lines in this page.</summary>
-    public required int Returned { get; init; }
+    public required int Returned
+    {
+        get; init;
+    }
 
     /// <summary>Elements or lines the stored node holds.</summary>
-    public required int Total { get; init; }
+    public required int Total
+    {
+        get; init;
+    }
 
     /// <summary><c>items</c> (array elements) or <c>lines</c> (string lines).</summary>
-    public required string Unit { get; init; }
+    public required string Unit
+    {
+        get; init;
+    }
 
     /// <summary>Offset to pass on the next call; null when the node is read to its end.</summary>
-    public int? NextOffset { get; init; }
+    public int? NextOffset
+    {
+        get; init;
+    }
 
     /// <summary>True when elements or lines remain after this page.</summary>
-    public required bool HasMoreData { get; init; }
+    public required bool HasMoreData
+    {
+        get; init;
+    }
 
     /// <summary>The page of an array node. Declared as the records of this result so the pager cuts it first.</summary>
     [ResultRecords]
-    public JsonArray? Items { get; init; }
+    public JsonArray? Items
+    {
+        get; init;
+    }
 
     /// <summary>The page of a string node: whole lines, line terminators kept, so consecutive pages concatenate to the stored text.</summary>
-    public string? Text { get; init; }
+    public string? Text
+    {
+        get; init;
+    }
 
     /// <summary>
     /// Sequence-stored results only (proposal_sequence_pager.md slice 6): the page in the full envelope shape of the original

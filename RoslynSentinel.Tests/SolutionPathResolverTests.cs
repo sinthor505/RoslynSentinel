@@ -4,6 +4,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.Workspace;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests;
 

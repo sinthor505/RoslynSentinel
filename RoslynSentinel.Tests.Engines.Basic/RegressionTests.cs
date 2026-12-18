@@ -1,8 +1,6 @@
 #pragma warning disable CS8618
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
-
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
@@ -15,6 +13,7 @@ using RoslynSentinel.Engines.Core.SnippetMatching;
 
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

@@ -18,6 +18,7 @@ using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Advanced;
 using Microsoft.Extensions.DependencyInjection;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Battery.Advanced;
 [TestFixture]

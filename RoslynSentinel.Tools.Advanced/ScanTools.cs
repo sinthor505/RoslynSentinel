@@ -1,17 +1,13 @@
 using System.ComponentModel;
 using System.Text;
-using System.Text.Json.Serialization;
 
 using Microsoft.Extensions.Logging;
 
-using RoslynSentinel.Common.AnalyzerRules;
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
-using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
-using RoslynSentinel.Engines.Advanced.Data;
 using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.ProjectStructure;
@@ -19,7 +15,6 @@ using RoslynSentinel.Engines.Basic.Queries;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Advanced.Scan;
-using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Core;
 

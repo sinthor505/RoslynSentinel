@@ -16,6 +16,7 @@ using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.ToolVocabulary;
+using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.DeclarationEdit;
@@ -226,7 +227,10 @@ public class RefactoringStructuralService
 
     /// <summary><paramref name="summary"/> with each distinct FileResolved finding of the batch's items appended.</summary>
     private static AppliedChangeSummary WithFileFindings(AppliedChangeSummary summary, IEnumerable<WriteTargetPath> targets) =>
-        summary with { OtherData = OtherDataItem.Merge(summary.OtherData, targets.Where(t => t.Finding is not null).Select(t => t.Finding!).DistinctBy(f => f.Message).ToList()) };
+        summary with
+        {
+            OtherData = OtherDataItem.Merge(summary.OtherData, targets.Where(t => t.Finding is not null).Select(t => t.Finding!).DistinctBy(f => f.Message).ToList())
+        };
 
     private async Task<AppliedChangeSummary> ModifyModifierBatch(List<ModifierEdit> edits, bool dryRun, bool returnDiff, CancellationToken cancellationToken)
     {

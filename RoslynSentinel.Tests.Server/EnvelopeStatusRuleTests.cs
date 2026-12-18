@@ -3,7 +3,6 @@ using System.Text.Json;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
@@ -11,6 +10,7 @@ using RoslynSentinel.Rendering;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Server;
 

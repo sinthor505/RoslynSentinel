@@ -10,6 +10,7 @@ using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 

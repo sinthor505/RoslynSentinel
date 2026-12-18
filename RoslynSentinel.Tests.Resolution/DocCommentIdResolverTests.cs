@@ -1,7 +1,8 @@
 using Microsoft.CodeAnalysis;
-using RoslynSentinel.Common;
+
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Engines.Core.Resolution;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Resolution;
 

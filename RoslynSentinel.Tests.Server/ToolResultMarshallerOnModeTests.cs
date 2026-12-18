@@ -10,6 +10,7 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Utilities;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Server;
 

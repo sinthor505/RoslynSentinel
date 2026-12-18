@@ -6,13 +6,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using ModelContextProtocol;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tools.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Common.Paging;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 

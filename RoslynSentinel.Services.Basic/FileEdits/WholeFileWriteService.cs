@@ -1,7 +1,8 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.Extensions.Logging;
+
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
@@ -12,6 +13,7 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
+using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.MemberMove;
@@ -19,9 +21,9 @@ using RoslynSentinel.Engines.Basic.NamespaceEdit;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
-using RoslynSentinel.Services.Basic.Refactoring;
 
 namespace RoslynSentinel.Services.Basic.FileEdits;
 

@@ -1,5 +1,6 @@
 // Battery #24 service test (split from the tool-level battery in Tests.Tools.Advanced).
 using RoslynSentinel.Services.Basic.Refactoring;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -9,8 +10,8 @@ public class BatteryTwentyFourTests
     [Test]
     public void IsRefusalThatMustNotBeMasked_SelectsCollateralAndEolRefusalsOnly()
     {
-        Assert.That(CoreRefactoringService.IsRefusalThatMustNotBeMasked(RoslynSentinel.Common.FailureCode.CollateralChangeRefused), Is.True);
-        Assert.That(CoreRefactoringService.IsRefusalThatMustNotBeMasked(RoslynSentinel.Common.FailureCode.EolChangeRefused), Is.True);
-        Assert.That(CoreRefactoringService.IsRefusalThatMustNotBeMasked(RoslynSentinel.Common.FailureCode.UnresolvedCallSites), Is.False);
+        Assert.That(CoreRefactoringService.IsRefusalThatMustNotBeMasked(FailureCode.CollateralChangeRefused), Is.True);
+        Assert.That(CoreRefactoringService.IsRefusalThatMustNotBeMasked(FailureCode.EolChangeRefused), Is.True);
+        Assert.That(CoreRefactoringService.IsRefusalThatMustNotBeMasked(FailureCode.UnresolvedCallSites), Is.False);
     }
 }

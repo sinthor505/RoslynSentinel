@@ -5,6 +5,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -162,7 +163,7 @@ public class ModifyAttributeBatchTests
         Assert.That(result.IsError, Is.True);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.InvalidArgument));
+            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(result.ErrorData.Message, Does.Contain("attribute text must not contain comments; remove the comment and retry"));
             Assert.That(result.ErrorData.Message, Does.Contain("batchEdits[1]"));
             Assert.That(result.ErrorData.Message, Does.Not.Contain("NormalizeWhitespace"));
@@ -190,7 +191,7 @@ public class ModifyAttributeBatchTests
         Assert.That(result.IsError, Is.True);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.InvalidArgument));
+            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(result.ErrorData.Message, Does.Contain("attribute text must not contain comments; remove the comment and retry"));
             Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(beforeContent));
         }
@@ -548,7 +549,7 @@ public class ModifyAttributeBatchTests
             dryRun: false, returnDiff: false, cancellationToken: default);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(workspace.ReadText(NestedFixtureRelativePath), Is.EqualTo(before));
     }
 

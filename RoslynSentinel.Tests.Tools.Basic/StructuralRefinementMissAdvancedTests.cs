@@ -1,5 +1,6 @@
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 

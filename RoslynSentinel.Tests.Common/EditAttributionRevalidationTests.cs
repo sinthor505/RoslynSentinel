@@ -3,8 +3,6 @@ using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using NUnit.Framework;
-
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.LineEndings;
@@ -15,6 +13,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Common;
 

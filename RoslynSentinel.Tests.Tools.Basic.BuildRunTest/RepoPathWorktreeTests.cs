@@ -7,6 +7,7 @@ using RoslynSentinel.Services.Basic.BuildTest;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 

@@ -1,8 +1,9 @@
 using Microsoft.Extensions.Logging.Abstractions;
-using RoslynSentinel.Common;
+
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 

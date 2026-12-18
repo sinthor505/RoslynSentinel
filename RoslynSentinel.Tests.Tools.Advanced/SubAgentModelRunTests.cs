@@ -5,6 +5,7 @@ using System.Text;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Advanced.SubAgent;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
@@ -43,7 +44,7 @@ public class SubAgentModelRunTests
         var error = await SubAgentModelRun.AwaitSolutionLoadAsync(workspaceManager, CancellationToken.None);
 
         Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.SolutionLoadTimeout));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.SolutionLoadTimeout));
     }
 
     [Test]
@@ -54,7 +55,7 @@ public class SubAgentModelRunTests
         var (_, error) = await SubAgentModelRun.ResolveAndCheckHostAsync("nope", "any-model", CancellationToken.None, table.FilePath);
 
         Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.InvalidArgument));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(error.Message, Does.Contain("'nope'").And.Contain("Known aliases: testhost"));
     }
 
@@ -80,7 +81,7 @@ public class SubAgentModelRunTests
         var (_, error) = await SubAgentModelRun.ResolveAndCheckHostAsync("testhost", "any-model", CancellationToken.None, table.FilePath);
 
         Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.PreconditionNotMet));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.PreconditionNotMet));
         Assert.That(error.Message, Does.Contain("unreachable").And.Contain(baseUrl + "/models").And.Contain("HttpRequestException"));
         Assert.That(error.Message, Does.Not.Contain("   at "), "no stack trace in the result");
     }
@@ -106,7 +107,7 @@ public class SubAgentModelRunTests
         var (_, error) = await SubAgentModelRun.ResolveAndCheckHostAsync("testhost", "gamma-model", CancellationToken.None, table.FilePath);
 
         Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.NotFound));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(error.Message, Does.Contain("'gamma-model'").And.Contain("alpha-model").And.Contain("vendor/beta-model"));
     }
 

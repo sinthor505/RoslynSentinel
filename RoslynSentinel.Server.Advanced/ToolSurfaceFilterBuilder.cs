@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.ToolSurface;
+using RoslynSentinel.Common.Utilities;
 
 namespace RoslynSentinel.Server.Advanced;
 
@@ -22,7 +23,10 @@ internal sealed class ToolSurfaceFilterBuilder
     private readonly HashSet<string> _locked = new(StringComparer.Ordinal);
 
     /// <summary>The per-tool allowed names of the legacy path (set by the Basic registration), or null for no narrowing.</summary>
-    public IReadOnlySet<string>? AllowedNames { get; set; }
+    public IReadOnlySet<string>? AllowedNames
+    {
+        get; set;
+    }
 
     /// <summary>Returns the builder registered in <paramref name="services"/>, registering it and the filter factory on first use.</summary>
     public static ToolSurfaceFilterBuilder GetOrAdd(IServiceCollection services)

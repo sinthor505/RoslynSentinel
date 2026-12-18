@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Lookup;
@@ -28,7 +29,10 @@ public sealed record RenameSymbolView(
 {
     /// <summary>Advice for the caller, lifted onto the response envelope; never part of the payload.</summary>
     [JsonIgnore]
-    public IReadOnlyList<ResponseHint>? ResponseHints { get; init; }
+    public IReadOnlyList<ResponseHint>? ResponseHints
+    {
+        get; init;
+    }
 
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
 }

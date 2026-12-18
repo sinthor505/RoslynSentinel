@@ -3,8 +3,8 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Services.Core;
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Resolution;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Server;
 

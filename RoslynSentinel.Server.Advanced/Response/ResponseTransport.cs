@@ -1,6 +1,9 @@
 using System.Diagnostics;
+
 using ModelContextProtocol.Protocol;
+
 using RoslynSentinel.Common.CallGuards;
+using RoslynSentinel.Common.Utilities;
 
 namespace RoslynSentinel.Server.Advanced.Response;
 
@@ -13,25 +16,46 @@ public sealed class ResponseTransport
     private const string ItemsKey = "RoslynSentinel.ResponseTransport";
 
     /// <summary>The halt to stamp; null stamps nothing.</summary>
-    public HaltInfo? Halt { get; set; }
+    public HaltInfo? Halt
+    {
+        get; set;
+    }
 
     /// <summary>The stale-workspace reason; the stale stamp is written only with <see cref="StaleRecovery"/> set too.</summary>
-    public string? StaleReason { get; set; }
+    public string? StaleReason
+    {
+        get; set;
+    }
 
     /// <summary>The stale-workspace recovery text.</summary>
-    public string? StaleRecovery { get; set; }
+    public string? StaleRecovery
+    {
+        get; set;
+    }
 
     /// <summary>True when the server values below are to be appended to a JSON object body.</summary>
-    public bool StampServerValues { get; set; }
+    public bool StampServerValues
+    {
+        get; set;
+    }
 
     /// <summary>The workspace version to append; null omits it.</summary>
-    public int? WorkspaceVersion { get; set; }
+    public int? WorkspaceVersion
+    {
+        get; set;
+    }
 
     /// <summary>The server binary staleness flag to append; null omits it.</summary>
-    public bool? IsServerBinaryStale { get; set; }
+    public bool? IsServerBinaryStale
+    {
+        get; set;
+    }
 
     /// <summary>Takes the one-shot launch warning; called only for a stampable body.</summary>
-    public Func<string?>? TakeLaunchWarning { get; set; }
+    public Func<string?>? TakeLaunchWarning
+    {
+        get; set;
+    }
 
     /// <summary>The transport of the call owning <paramref name="items"/>, created on first use.</summary>
     public static ResponseTransport From(IDictionary<string, object?> items)

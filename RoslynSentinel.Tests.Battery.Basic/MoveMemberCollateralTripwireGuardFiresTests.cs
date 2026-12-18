@@ -7,7 +7,7 @@ using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using Microsoft.Extensions.DependencyInjection;
-using RoslynSentinel.Common;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Battery.Basic;
 

@@ -1,5 +1,5 @@
-using RoslynSentinel.Common;
 using RoslynSentinel.Tests.Support.Basic;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 

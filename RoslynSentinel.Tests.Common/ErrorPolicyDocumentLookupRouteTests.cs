@@ -1,8 +1,9 @@
 using System;
-using RoslynSentinel.Common;
+
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Common;
 

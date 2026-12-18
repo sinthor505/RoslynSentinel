@@ -1,12 +1,13 @@
 using Microsoft.Extensions.Logging;
+
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.SemanticReplace;
-using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
-using RoslynSentinel.Common.ErrorVocabulary;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 

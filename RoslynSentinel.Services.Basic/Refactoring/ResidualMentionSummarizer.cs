@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 

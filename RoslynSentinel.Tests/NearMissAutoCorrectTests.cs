@@ -2,13 +2,13 @@
 // A rejected compile gate is corrected and written only when every new error is a unique near miss, each has exactly one candidate in range,
 // no wrong name is declared elsewhere, and the corrected changeset validates clean. Otherwise the ordinary rejection (with its near-miss hint)
 // stands and nothing is written.
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests;
 

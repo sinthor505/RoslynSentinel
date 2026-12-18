@@ -1,11 +1,13 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+
 using NUnit.Framework;
-using RoslynSentinel.Common;
+
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Ratchets;
 

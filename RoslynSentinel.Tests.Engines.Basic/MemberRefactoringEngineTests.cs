@@ -10,7 +10,7 @@ using RoslynSentinel.Engines.Basic.SignatureEdit;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
-using RoslynSentinel.Common;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

@@ -1,10 +1,10 @@
 using System.Text.Json;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Git;
 using RoslynSentinel.Services.Basic.Docs;
 using RoslynSentinel.Services.Basic.Refactoring;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 

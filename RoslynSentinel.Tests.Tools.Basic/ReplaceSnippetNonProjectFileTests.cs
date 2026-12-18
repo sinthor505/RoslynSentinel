@@ -3,8 +3,6 @@
 // so each test owns a TestSolutionFixture.
 
 using Microsoft.Extensions.Logging.Abstractions;
-
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ToolVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
@@ -13,6 +11,7 @@ using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 using Microsoft.Extensions.DependencyInjection;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 

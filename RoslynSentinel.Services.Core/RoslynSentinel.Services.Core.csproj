@@ -12,8 +12,4 @@
     <ProjectReference Include="..\RoslynSentinel.Common\RoslynSentinel.Common.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Using Include="RoslynSentinel.Common" />
-  </ItemGroup>
-
 </Project>

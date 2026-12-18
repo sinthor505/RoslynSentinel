@@ -2,17 +2,14 @@ using System.Diagnostics;
 
 using Microsoft.Extensions.DependencyInjection;
 
-using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Configuration;
-using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Tools.Basic;
-using System.Text.Json;
 using RoslynSentinel.Common.Envelope;
+using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Server.Advanced;
 

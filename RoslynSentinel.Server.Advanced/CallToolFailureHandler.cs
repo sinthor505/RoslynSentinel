@@ -6,8 +6,10 @@ using Microsoft.Extensions.Logging;
 
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
+
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.ToolSurface;
@@ -15,7 +17,6 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
-using RoslynSentinel.Common.Envelope;
 
 namespace RoslynSentinel.Server.Advanced;
 
@@ -79,7 +80,7 @@ public static class CallToolFailureHandler
         // use that, and an internal JSON parse failure is a real fault). A JsonException thrown inside a tool
         // body also lands here; accepted as rare.
         // Idle restart resets on-demand toolsets while the client still lists their tools (2026-11-10); explain instead of "failed unexpectedly".
-                ResultError error;
+        ResultError error;
         if (ex is JsonException)
         {
             error = new ResultError(FailureCode.InvalidArgument, $"{name}: invalid arguments - {WorkspaceReloadCause.Sanitize(ex.Message)} Fix the argument and call again.");

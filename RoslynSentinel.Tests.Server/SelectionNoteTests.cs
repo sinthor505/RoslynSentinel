@@ -5,10 +5,10 @@ using Microsoft.Extensions.Logging;
 
 using ModelContextProtocol;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Resolution;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Server;
 

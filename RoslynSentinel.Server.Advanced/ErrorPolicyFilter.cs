@@ -9,6 +9,7 @@ using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ErrorPolicy;
+using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Server.Advanced.Response;
 
 namespace RoslynSentinel.Server.Advanced;

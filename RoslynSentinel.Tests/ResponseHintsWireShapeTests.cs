@@ -2,11 +2,11 @@ using System.Text.Json;
 
 using NUnit.Framework;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.Rename;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests;
 

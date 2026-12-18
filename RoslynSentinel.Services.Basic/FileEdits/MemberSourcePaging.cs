@@ -2,6 +2,7 @@ using System.Globalization;
 
 using Microsoft.CodeAnalysis.Text;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.Navigation;

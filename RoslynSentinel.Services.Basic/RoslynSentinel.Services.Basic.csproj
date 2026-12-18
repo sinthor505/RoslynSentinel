@@ -24,9 +24,4 @@
     <InternalsVisibleTo Include="RoslynSentinel.Tests.Services.Basic" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Using Include="RoslynSentinel.Common" />
-    <Using Include="RoslynSentinel.Common.Utilities" />
-  </ItemGroup>
-
 </Project>

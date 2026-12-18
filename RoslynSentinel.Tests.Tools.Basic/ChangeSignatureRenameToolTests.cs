@@ -1,4 +1,3 @@
-using RoslynSentinel.Common;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
@@ -6,6 +5,7 @@ using RoslynSentinel.Tests.Support;
 using Microsoft.CodeAnalysis;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 

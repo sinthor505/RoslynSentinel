@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.RepoQuery;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests;
 

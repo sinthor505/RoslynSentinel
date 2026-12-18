@@ -1,3 +1,5 @@
+using RoslynSentinel.Common;
+
 namespace RoslynSentinel.Services.Basic.Docs;
 
 public class DocListResult : IOperationResult

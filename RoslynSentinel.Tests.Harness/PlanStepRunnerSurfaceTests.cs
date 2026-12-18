@@ -9,6 +9,7 @@ using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Utilities.PlanStepRunner;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Harness;
 

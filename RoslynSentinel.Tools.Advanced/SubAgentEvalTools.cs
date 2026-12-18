@@ -1,6 +1,8 @@
 using System.ComponentModel;
 
 using Microsoft.Extensions.Logging;
+
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Advanced.SubAgent;

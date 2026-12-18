@@ -1,9 +1,12 @@
 using System.ComponentModel;
+
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.CallGuards;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Services.Basic.Data;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tools.Core;
@@ -64,8 +67,8 @@ public class WorkspaceReadNavigationTools
     public Task<SentinelCallToolResult<FileOutlineResult>> GetFileOutlineTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
-        [Description("Outline only this type and its members; simple name (all types with that name) or Outer.Inner.")] [Consumes(DataTag.ContainingType, required: false)] string? containerName = null,
-        [Description(ToolParams.ListAllKindValues)] [ExternalInputRequired(DataTag.SymbolKind, required: false)] ListAllKind kind = ListAllKind.all,
+        [Description("Outline only this type and its members; simple name (all types with that name) or Outer.Inner.")][Consumes(DataTag.ContainingType, required: false)] string? containerName = null,
+        [Description(ToolParams.ListAllKindValues)][ExternalInputRequired(DataTag.SymbolKind, required: false)] ListAllKind kind = ListAllKind.all,
         CancellationToken cancellationToken = default)
         => ToolCall.RunAsync("GetFileOutline", _logger, () => _service.GetFileOutline(reason, filePath, containingType: containerName, kind: kind, cancellationToken: cancellationToken));
 

@@ -1,7 +1,9 @@
 using System.Reflection;
+
 using ModelContextProtocol.Server;
-using RoslynSentinel.Common;
+
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Server;
 

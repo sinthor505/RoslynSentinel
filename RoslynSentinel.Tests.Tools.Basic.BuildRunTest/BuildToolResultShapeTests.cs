@@ -5,6 +5,7 @@ using RoslynSentinel.Tools.Basic;
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 

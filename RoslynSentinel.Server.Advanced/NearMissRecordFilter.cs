@@ -3,9 +3,9 @@ using System.Text.Json.Nodes;
 
 using Microsoft.Extensions.Logging;
 
-using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.Snippets;
 
 namespace RoslynSentinel.Server.Advanced;

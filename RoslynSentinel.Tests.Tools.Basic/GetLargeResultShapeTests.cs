@@ -3,11 +3,11 @@ using System.Text.Json.Nodes;
 
 using ModelContextProtocol;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 

@@ -3,6 +3,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 
 using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

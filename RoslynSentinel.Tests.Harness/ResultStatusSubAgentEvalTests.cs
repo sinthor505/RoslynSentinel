@@ -1,6 +1,6 @@
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Llm;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Harness;
 

@@ -4,9 +4,9 @@ using System.Text.Json.Nodes;
 
 using ModelContextProtocol.Protocol;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Server;
 

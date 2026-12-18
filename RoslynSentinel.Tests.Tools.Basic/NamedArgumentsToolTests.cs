@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
+
 using System.IO;
 using System.Text.Json;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.WorkspaceManagement;
@@ -10,6 +10,7 @@ using RoslynSentinel.Engines.Basic.NamedArguments;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tools.Core;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;

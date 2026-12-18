@@ -2,6 +2,7 @@ using System.Reflection;
 
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Tools.Advanced;
 
 #pragma warning disable IDE0130 // Namespace does not match folder structure

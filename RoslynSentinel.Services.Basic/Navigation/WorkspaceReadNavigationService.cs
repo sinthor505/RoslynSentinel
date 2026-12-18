@@ -1,7 +1,5 @@
 using System.Collections.Concurrent;
-using System.Text;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
 using Microsoft.CodeAnalysis;
@@ -18,7 +16,7 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Common.Paths;
-using RoslynSentinel.Common.Snippets;
+using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.NotFound;
@@ -26,7 +24,6 @@ using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Basic.Data;
 using RoslynSentinel.Services.Basic.FileEdits;
-using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Services.Basic.Navigation;
@@ -35,7 +32,10 @@ namespace RoslynSentinel.Services.Basic.Navigation;
 public record MethodSourceResult : IOtherDataResult
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public List<OtherDataItem>? OtherData { get; init; }
+    public List<OtherDataItem>? OtherData
+    {
+        get; init;
+    }
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
 
     /// <summary>Scope/truncation metadata for the containing file. See <see cref="ReadEnvelope"/>.</summary>
@@ -49,7 +49,10 @@ public record MethodSourceResult : IOtherDataResult
     /// <summary>Set only for a special case of the read, see <see cref="ReadNotice"/>.</summary>
     [System.Text.Json.Serialization.JsonPropertyOrder(-1)]
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public ReadNotice? Notice { get; init; }
+    public ReadNotice? Notice
+    {
+        get; init;
+    }
 }
 
 /// <summary>One attribute applied to a method.</summary>

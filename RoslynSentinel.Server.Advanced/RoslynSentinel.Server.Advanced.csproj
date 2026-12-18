@@ -44,9 +44,4 @@
     <Content Include="..\scripts\eval-hosts.json" Link="eval-hosts.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Using Include="RoslynSentinel.Common" />
-    <Using Include="RoslynSentinel.Common.Utilities" />
-  </ItemGroup>
-
 </Project>

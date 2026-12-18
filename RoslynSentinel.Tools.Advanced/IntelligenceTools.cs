@@ -2,12 +2,9 @@ using System.ComponentModel;
 
 using Microsoft.Extensions.Logging;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
-using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Common.NotFound;
-using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
@@ -15,8 +12,6 @@ using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Engines.Basic.Queries;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Advanced.Analysis;
-using RoslynSentinel.Services.Core;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tools.Advanced;

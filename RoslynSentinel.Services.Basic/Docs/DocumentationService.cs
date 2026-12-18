@@ -1,11 +1,14 @@
 using System.Text;
+
+using Microsoft.Extensions.Logging;
+
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.WorkspaceManagement;
-using Microsoft.Extensions.Logging;
 using RoslynSentinel.Engines.Basic.Docs;
 using RoslynSentinel.Services.Core.Hints;
 

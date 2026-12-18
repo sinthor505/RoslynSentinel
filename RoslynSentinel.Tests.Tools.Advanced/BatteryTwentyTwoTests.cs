@@ -2,8 +2,6 @@
 // Tests all 45 public methods of IntelligenceTools in-memory via TestSolutionBuilder.
 using Microsoft.CodeAnalysis;
 using Microsoft.Extensions.Logging.Abstractions;
-
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
@@ -17,6 +15,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
+using RoslynSentinel.Tools.Core;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Advanced;

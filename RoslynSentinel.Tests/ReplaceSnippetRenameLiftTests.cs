@@ -9,6 +9,7 @@ using RoslynSentinel.Common.ToolVocabulary;
 using RoslynSentinel.Engines.Basic.Rename;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests;
 

@@ -1,7 +1,8 @@
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tools.Core;
+
 using static RoslynSentinel.Tests.Support.Sources;
 
 namespace RoslynSentinel.Tests.Tools.Basic;

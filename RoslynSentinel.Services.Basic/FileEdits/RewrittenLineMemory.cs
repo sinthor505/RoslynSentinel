@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.Utilities;
+
 namespace RoslynSentinel.Services.Basic.FileEdits;
 
 /// <summary>

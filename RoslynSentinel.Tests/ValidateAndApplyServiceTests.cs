@@ -11,7 +11,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
-using RoslynSentinel.Common;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests;
 

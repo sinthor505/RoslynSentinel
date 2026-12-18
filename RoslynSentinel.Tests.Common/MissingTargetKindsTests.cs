@@ -1,10 +1,12 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+
 using NUnit.Framework;
-using RoslynSentinel.Common;
+
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Common;
 

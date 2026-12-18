@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
@@ -18,6 +19,7 @@ using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.ToolVocabulary;
+using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.Rename;
@@ -2242,7 +2244,10 @@ public class WorkspaceFileEditService
                 ? (failureCodes.Distinct().Count() == 1 ? failureCodes[0] : failureCodes.All(c => c == FailureCode.Ambiguous || c == FailureCode.NotFound || c == FailureCode.MatchedLooserThanRequested) ? FailureCode.Ambiguous : FailureCode.InvalidArgument)
                 : FailureCode.InvalidArgument;
             throw new ResultErrorException(new ResultError(errorCode, BatchFailureMessage.Compose("ReplaceSnippet batch rejected - nothing was changed; every file is exactly as you last read it:", perEditErrors),
-                StructuredDetail: snippetMisses.Count > 0 ? snippetMisses.Cast<object>().ToList() : null) { Facts = batchFacts });
+                StructuredDetail: snippetMisses.Count > 0 ? snippetMisses.Cast<object>().ToList() : null)
+            {
+                Facts = batchFacts
+            });
         }
 
         // Visible to parallel calls' impact analysis until this call ends (see InFlightEditMemory).

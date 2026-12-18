@@ -10,6 +10,7 @@ using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tools.Core;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Engines.Basic;

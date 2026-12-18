@@ -14,13 +14,12 @@
 // The blob is written by ValidateAndApplyService from the apply result, so an in-memory workspace with a
 // temp solution root (blobs go under it) is enough.
 
-using RoslynSentinel.Common;
-
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
+using RoslynSentinel.Tools.Core;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Advanced;

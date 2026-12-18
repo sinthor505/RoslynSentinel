@@ -4,7 +4,6 @@ using System.Text.Json.Serialization;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
@@ -13,6 +12,7 @@ using RoslynSentinel.Tools.Basic;
 #pragma warning disable CS8618
 
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 

@@ -1,10 +1,11 @@
 using Microsoft.Extensions.Logging;
+
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.TestCategorization;
-using RoslynSentinel.Services.Core;
-using RoslynSentinel.Common.ErrorVocabulary;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 

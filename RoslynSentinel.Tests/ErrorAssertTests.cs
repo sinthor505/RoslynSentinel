@@ -1,7 +1,8 @@
 using NUnit.Framework;
-using RoslynSentinel.Common;
+
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Tests.Support;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests;
 

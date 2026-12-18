@@ -1,6 +1,9 @@
 using System.ComponentModel;
+
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Core;
@@ -42,7 +45,7 @@ public class TypedMemberTools
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: hasSetter and isInit apply to typedKind=property only; isReadonly, isStatic, isConst and initializer to typedKind=field only.
         [Description("property only.")][ExternalInputRequired(DataTag.HasSetter)] bool hasSetter = true,
         [Description("property only.")][ExternalInputRequired(DataTag.IsInit)] bool isInit = false,
-        [Description("field only.")][ExternalInputRequired(DataTag.IsReadonly)] bool isReadonly = false,
+        [Description("field only.")][ExternalInputRequired(tag: DataTag.IsReadonly)] bool isReadonly = false,
         [Description("field only.")][ExternalInputRequired(DataTag.IsStatic)] bool isStatic = false,
         [Description("field only: emits a const field; needs initializer, cannot be combined with isStatic or isReadonly.")][ExternalInputRequired(DataTag.IsConst)] bool isConst = false,
         [Description("field only: initializer expression.")][ExternalInputRequired(DataTag.Initializer)] string? initializer = null,

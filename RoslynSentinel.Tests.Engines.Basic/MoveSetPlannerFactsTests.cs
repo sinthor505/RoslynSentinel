@@ -1,8 +1,10 @@
 using Microsoft.CodeAnalysis;
+
 using NUnit.Framework;
-using RoslynSentinel.Common;
+
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
