@@ -275,7 +275,6 @@ public class ChangeSignatureEngine
         }
 
         var parameterCheck = checkPhase.Value!;
-        var originalParams = parameterCheck.OriginalParams;
 
         var hierarchyPhase = await ResolveHierarchyAsync(target, parameterCheck, filePath, methodName, renamedBase, cancellationToken);
         if (hierarchyPhase.Refusal is { } hierarchyRefusal)
@@ -323,82 +322,116 @@ public class ChangeSignatureEngine
 
         var newLists = BuildNewParameterLists(context, wrapperMode);
 
-        // Apply every planned edit per document in one ReplaceNodes pass, then format.
+        // Apply every planned edit per document in one ReplaceNodes pass, then format. The two annotations find the new member and the wrapper again after the rewrite.
+        var rewrite = new DeclarationRewrite(newLists, wrapperMode, newSignatureText, methodDecl, declaredParameterList, declaredSymbol, new SyntaxAnnotation(), new SyntaxAnnotation());
+        var applied = await ApplyEditsAsync(context, files, findings, rewrite, cancellationToken);
+        if (applied.Error is { } applyError)
+        {
+            return Refuse(applyError);
+        }
+
+        return await RunFinalGateAsync(context, findings, applied.Result, newLists, wrapperMode, applied.TrialChanges);
+    }
+
+    /// <summary>Phase J of ChangeSignatureAsync: applies every planned edit per document in one ReplaceNodes pass, inserts the deprecated wrapper into the declaration file, then formats. Error is set when the wrapper cannot be generated or does not bind to the new member.</summary>
+    private async Task<ApplyEditsOutcome> ApplyEditsAsync(ChangeContext ctx, FileSet files, Findings findings, DeclarationRewrite rewrite, CancellationToken ct)
+    {
         var result = new DocumentChangeSet();
         // The same texts keyed by the documents' own paths (result is keyed by the caller-supplied path for the declaration file), for the trial solution.
         var trialChanges = new DocumentChangeSet();
-        var wrapperAnnotation = new SyntaxAnnotation();
-        var memberAnnotation = new SyntaxAnnotation();
         foreach (var (path, plans) in files.PlansByPath)
         {
-            // A site whose plan for the old-signature outcome is null needs no edit (the call is already right as written); it is never looked up below.
-            List<PlanArgument> PlanFor(SyntaxNode call) => (wrapperMode ? plans[call].Filled : plans[call].Optional)!;
-            var nodes = plans.Where(site => (wrapperMode ? site.Value.Filled : site.Value.Optional) != null).Select(site => site.Key).ToList();
-            nodes.AddRange(newLists.Keys.Where(list => list.SyntaxTree == rootByPath[path].SyntaxTree));
-            // Calls this change leaves on the wrapper (no plan) write their named arguments with the old names.
-            var leftOnWrapper = wrapperMode
-                ? findings.OldArgumentNames.Where(call => call.Key.SyntaxTree == rootByPath[path].SyntaxTree && !plans.ContainsKey(call.Key)).ToDictionary(call => call.Key, call => call.Value)
-                : new Dictionary<SyntaxNode, Dictionary<int, string>>();
-            nodes.AddRange(leftOnWrapper.Keys);
-            SyntaxNode RewrittenList(ParameterListSyntax original)
+            var newRoot = RewritePathRoot(path, plans, files, findings, rewrite);
+            var eol = await _workspaceManager.ResolveEolAsync(files.DocumentByPath[path], ct);
+            if (rewrite.WrapperMode && path.Equals(files.DeclPath))
             {
-                // Only the target's list is annotated as the member a wrapper goes beside (a wrapper exists only for a single declaration).
-                var list = original == declaredParameterList ? newLists[original].WithAdditionalAnnotations(memberAnnotation) : newLists[original];
-                return ListKeepsLayout(original.Parameters) ? list : list.WithAdditionalAnnotations(Formatter.Annotation);
-            }
-
-            findings.CrefListsByPath.TryGetValue(path, out var crefListsInFile);
-            if (crefListsInFile != null)
-            {
-                nodes.AddRange(crefListsInFile.Keys);
-            }
-
-            var newRoot = rootByPath[path].ReplaceNodes(nodes, (original, rewritten) => leftOnWrapper.TryGetValue(original, out var names) ? ChangeSignatureRenamedBase.WithArgumentNames(rewritten, names) : rewritten switch
-            {
-                ParameterListSyntax => RewrittenList((ParameterListSyntax)original),
-                InvocationExpressionSyntax inv => inv.WithArgumentList(inv.ArgumentList.WithArguments(RebuildArguments(inv.ArgumentList.Arguments, PlanFor(original)))).WithAdditionalAnnotations(Formatter.Annotation),
-                BaseObjectCreationExpressionSyntax obj => obj.WithArgumentList(obj.ArgumentList!.WithArguments(RebuildArguments(obj.ArgumentList.Arguments, PlanFor(original)))).WithAdditionalAnnotations(Formatter.Annotation),
-                CrefParameterListSyntax => crefListsInFile![(CrefParameterListSyntax)original],
-                ConstructorInitializerSyntax init => RebuildInitializer(init, PlanFor(original)),
-                PrimaryConstructorBaseTypeSyntax primaryBase => primaryBase.WithArgumentList(primaryBase.ArgumentList.WithArguments(RebuildArguments(primaryBase.ArgumentList.Arguments, PlanFor(original)))).WithAdditionalAnnotations(Formatter.Annotation),
-                _ => rewritten
-            });
-            var eol = await _workspaceManager.ResolveEolAsync(documentByPath[path], cancellationToken);
-            if (wrapperMode && path.Equals(declPath))
-            {
-                // The wrapper (old signature, [Obsolete], forwards to the new member) lands right after the member in the SAME edit set, so it is
-                // applied, validated and rolled back together with the call-site edits. A blank line before it and a line end after it come from the text.
-                var newMember = newRoot.GetAnnotatedNodes(memberAnnotation).Select(n => n.Parent).OfType<BaseMethodDeclarationSyntax>().ExactlyOneOrDefault();
-                var wrapperText = ChangeSignatureWrapper.BuildWrapperText(methodDecl!, declaredSymbol!, parameters, originalParams, newSignatureText, eol, renamedBase?.OldNames);
-                if (newMember == null || SyntaxFactory.ParseMemberDeclaration(eol + wrapperText + eol) is not BaseMethodDeclarationSyntax wrapperNode)
+                var inserted = await InsertDeprecatedWrapperAsync(ctx, files.DocumentByPath[path], newRoot, eol, rewrite, ct);
+                if (inserted.Refusal is { } insertRefusal)
                 {
-                    return Refuse($"Could not generate the deprecated wrapper for '{methodName}'. Nothing was changed. Retry with {ToolCallHint.Call("ChangeSignature", ("oldSignature", "remove"))}.");
+                    return new ApplyEditsOutcome(result, trialChanges, insertRefusal.Error);
                 }
 
-                newRoot = newRoot.InsertNodesAfter(newMember, new[] { wrapperNode.WithAdditionalAnnotations(Formatter.Annotation, wrapperAnnotation) });
-                // Prove the wrapper's call binds to the new member (never to itself) before anything leaves the engine.
-                var verifyDocument = documentByPath[path].WithSyntaxRoot(newRoot);
-                var bindingError = ChangeSignatureWrapper.VerifyBinding((await verifyDocument.GetSemanticModelAsync(cancellationToken))!, (await verifyDocument.GetSyntaxRootAsync(cancellationToken))!, wrapperAnnotation, memberAnnotation, newSignatureText);
-                if (bindingError is not null)
-                {
-                    return Refuse(bindingError);
-                }
+                newRoot = inserted.Value!;
             }
 
             // Only the rewritten parameter list and call sites are formatted (C5c-3); the rest of the file keeps its text and
             // line endings, and every line the rewrite changed takes the resolved line ending (IWorkspaceMutator.ResolveEol).
-            var formatted = await RoslynFormattingHelper.FormatAnnotatedSpansAsync(documentByPath[path], newRoot, eol, cancellationToken);
-            var formattedText = (await formatted.GetTextAsync(cancellationToken)).ToString();
+            var formatted = await RoslynFormattingHelper.FormatAnnotatedSpansAsync(files.DocumentByPath[path], newRoot, eol, ct);
+            var formattedText = (await formatted.GetTextAsync(ct)).ToString();
             // A file whose every call site was left alone (skipped, or kept on the wrapper) has nothing to write: it is not a change.
-            if (formattedText != (await documentByPath[path].GetTextAsync(cancellationToken)).ToString())
+            if (formattedText != (await files.DocumentByPath[path].GetTextAsync(ct)).ToString())
             {
-                result[path.Equals(declPath) ? filePath : path] = formattedText;
+                result[path.Equals(files.DeclPath) ? ctx.FilePath : path] = formattedText;
             }
 
             trialChanges[path] = formattedText;
         }
 
-        return await RunFinalGateAsync(context, findings, result, newLists, wrapperMode, trialChanges);
+        return new ApplyEditsOutcome(result, trialChanges, null);
+    }
+
+    /// <summary>Phase J, one file: rewrites the parameter lists, call sites, crefs and wrapper-bound calls of the path in one ReplaceNodes pass (synchronous).</summary>
+    private static SyntaxNode RewritePathRoot(FilePathWrapper path, Dictionary<SyntaxNode, CallSitePlan> plans, FileSet files, Findings findings, DeclarationRewrite rewrite)
+    {
+        var wrapperMode = rewrite.WrapperMode;
+        var newLists = rewrite.NewLists;
+        var rootByPath = files.RootByPath;
+        // A site whose plan for the old-signature outcome is null needs no edit (the call is already right as written); it is never looked up below.
+        List<PlanArgument> PlanFor(SyntaxNode call) => (wrapperMode ? plans[call].Filled : plans[call].Optional)!;
+        var nodes = plans.Where(site => (wrapperMode ? site.Value.Filled : site.Value.Optional) != null).Select(site => site.Key).ToList();
+        nodes.AddRange(newLists.Keys.Where(list => list.SyntaxTree == rootByPath[path].SyntaxTree));
+        // Calls this change leaves on the wrapper (no plan) write their named arguments with the old names.
+        var leftOnWrapper = wrapperMode
+            ? findings.OldArgumentNames.Where(call => call.Key.SyntaxTree == rootByPath[path].SyntaxTree && !plans.ContainsKey(call.Key)).ToDictionary(call => call.Key, call => call.Value)
+            : new Dictionary<SyntaxNode, Dictionary<int, string>>();
+        nodes.AddRange(leftOnWrapper.Keys);
+        SyntaxNode RewrittenList(ParameterListSyntax original)
+        {
+            // Only the target's list is annotated as the member a wrapper goes beside (a wrapper exists only for a single declaration).
+            var list = original == rewrite.DeclaredParameterList ? newLists[original].WithAdditionalAnnotations(rewrite.MemberAnnotation) : newLists[original];
+            return ListKeepsLayout(original.Parameters) ? list : list.WithAdditionalAnnotations(Formatter.Annotation);
+        }
+
+        findings.CrefListsByPath.TryGetValue(path, out var crefListsInFile);
+        if (crefListsInFile != null)
+        {
+            nodes.AddRange(crefListsInFile.Keys);
+        }
+
+        return rootByPath[path].ReplaceNodes(nodes, (original, rewritten) => leftOnWrapper.TryGetValue(original, out var names) ? ChangeSignatureRenamedBase.WithArgumentNames(rewritten, names) : rewritten switch
+        {
+            ParameterListSyntax => RewrittenList((ParameterListSyntax)original),
+            InvocationExpressionSyntax inv => inv.WithArgumentList(inv.ArgumentList.WithArguments(RebuildArguments(inv.ArgumentList.Arguments, PlanFor(original)))).WithAdditionalAnnotations(Formatter.Annotation),
+            BaseObjectCreationExpressionSyntax obj => obj.WithArgumentList(obj.ArgumentList!.WithArguments(RebuildArguments(obj.ArgumentList.Arguments, PlanFor(original)))).WithAdditionalAnnotations(Formatter.Annotation),
+            CrefParameterListSyntax => crefListsInFile![(CrefParameterListSyntax)original],
+            ConstructorInitializerSyntax init => RebuildInitializer(init, PlanFor(original)),
+            PrimaryConstructorBaseTypeSyntax primaryBase => primaryBase.WithArgumentList(primaryBase.ArgumentList.WithArguments(RebuildArguments(primaryBase.ArgumentList.Arguments, PlanFor(original)))).WithAdditionalAnnotations(Formatter.Annotation),
+            _ => rewritten
+        });
+    }
+
+    /// <summary>Phase J, declaration file: inserts the deprecated wrapper right after the new member and proves it binds to the new member; the refusal's Error is the aborting text.</summary>
+    private static async Task<Phase<SyntaxNode>> InsertDeprecatedWrapperAsync(ChangeContext ctx, Document document, SyntaxNode newRoot, string eol, DeclarationRewrite rewrite, CancellationToken ct)
+    {
+        // The wrapper (old signature, [Obsolete], forwards to the new member) lands right after the member in the SAME edit set, so it is
+        // applied, validated and rolled back together with the call-site edits. A blank line before it and a line end after it come from the text.
+        var newMember = newRoot.GetAnnotatedNodes(rewrite.MemberAnnotation).Select(n => n.Parent).OfType<BaseMethodDeclarationSyntax>().ExactlyOneOrDefault();
+        var wrapperText = ChangeSignatureWrapper.BuildWrapperText(rewrite.MethodDecl!, rewrite.DeclaredSymbol, ctx.Parameters, ctx.Check.OriginalParams, rewrite.NewSignatureText, eol, ctx.RenamedBase?.OldNames);
+        if (newMember == null || SyntaxFactory.ParseMemberDeclaration(eol + wrapperText + eol) is not BaseMethodDeclarationSyntax wrapperNode)
+        {
+            return Phase<SyntaxNode>.Refused(Refuse($"Could not generate the deprecated wrapper for '{ctx.MethodName}'. Nothing was changed. Retry with {ToolCallHint.Call("ChangeSignature", ("oldSignature", "remove"))}."));
+        }
+
+        newRoot = newRoot.InsertNodesAfter(newMember, new[] { wrapperNode.WithAdditionalAnnotations(Formatter.Annotation, rewrite.WrapperAnnotation) });
+        // Prove the wrapper's call binds to the new member (never to itself) before anything leaves the engine.
+        var verifyDocument = document.WithSyntaxRoot(newRoot);
+        var bindingError = ChangeSignatureWrapper.VerifyBinding((await verifyDocument.GetSemanticModelAsync(ct))!, (await verifyDocument.GetSyntaxRootAsync(ct))!, rewrite.WrapperAnnotation, rewrite.MemberAnnotation, rewrite.NewSignatureText);
+        if (bindingError is not null)
+        {
+            return Phase<SyntaxNode>.Refused(Refuse(bindingError));
+        }
+
+        return Phase<SyntaxNode>.Ok(newRoot);
     }
 
     /// <summary>Phase H of ChangeSignatureAsync: the old-signature decision (wrapperMode, computed once here), made from the planned call sites and before any write; a method-group site in a hierarchy or skipped sites without a wrapper end the call.</summary>
@@ -1602,6 +1635,12 @@ public class ChangeSignatureEngine
 
     /// <summary>The request and the results of phases A-F, built once after the defaults analysis and read by the later phases.</summary>
     private sealed record ChangeContext(FilePathWrapper FilePath, string MethodName, IReadOnlyList<SignatureParameterSpec> Parameters, ChangeSignatureOldSignature OldSignature, bool AutoRequested, bool KeepRequested, RenamedSignatureRequest? RenamedBase, CancellationToken CancellationToken, TargetResolution Target, ParameterCheck Check, HierarchyContext Hierarchy, WrapperGate Gate, DefaultsAnalysis Defaults);
+
+    /// <summary>Phase J input: the new parameter lists keyed by the original list node, the old-signature decision, the target's declaration and the two annotations that find the new member and the wrapper again after the rewrite. MethodDecl is null for a primary constructor.</summary>
+    private sealed record DeclarationRewrite(Dictionary<ParameterListSyntax, ParameterListSyntax> NewLists, bool WrapperMode, string NewSignatureText, BaseMethodDeclarationSyntax? MethodDecl, ParameterListSyntax DeclaredParameterList, IMethodSymbol DeclaredSymbol, SyntaxAnnotation WrapperAnnotation, SyntaxAnnotation MemberAnnotation);
+
+    /// <summary>Phase J output: the texts by caller path and by document path, or the Error that aborts the change (Result and TrialChanges are then partial and discarded).</summary>
+    private sealed record ApplyEditsOutcome(DocumentChangeSet Result, DocumentChangeSet TrialChanges, string? Error);
 
     /// <summary>Phase G: the files the call sites are planned against. RootByPath, DocumentByPath and ModelByPath are the same instances as HierarchyContext's (never copied); PlansByPath is seeded from RootByPath.Keys (its insertion order fixes the order of the result). Register keeps PlansByPath.Keys == RootByPath.Keys == DocumentByPath.Keys; ModelByPath is a subset.</summary>
     private sealed class FileSet
