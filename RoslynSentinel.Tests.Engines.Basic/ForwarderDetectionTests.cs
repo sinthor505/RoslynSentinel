@@ -404,6 +404,6 @@ public class ForwarderDetectionTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, source));
         var engine = TestEngines.ForwarderRetargetEngine(workspace.Manager);
-        return await engine.RetargetAsync(new FilePathWrapper(workspace.PathOf(FileName)), "Old", memberNames, null, null, false, CancellationToken.None);
+        return await engine.RetargetAsync(new FilePathWrapper(workspace.PathOf(FileName)), "Old", memberNames, null, null, false, cancellationToken: CancellationToken.None);
     }
 }

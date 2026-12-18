@@ -258,7 +258,7 @@ public class ForwarderRetargetSiteTests
     private static Task<ForwarderRetargetResult> RetargetOldAsync(InMemoryWorkspace workspace, string fileName, Dictionary<string, string>? callSiteFixups)
     {
         var engine = TestEngines.ForwarderRetargetEngine(workspace.Manager);
-        return engine.RetargetAsync(new FilePathWrapper(workspace.PathOf(fileName)), "Old", null, callSiteFixups, null, false, CancellationToken.None);
+        return engine.RetargetAsync(new FilePathWrapper(workspace.PathOf(fileName)), "Old", null, callSiteFixups, null, false, cancellationToken: CancellationToken.None);
     }
 
     // The changed document text, or the workspace text when the engine left the document untouched (it may omit it).

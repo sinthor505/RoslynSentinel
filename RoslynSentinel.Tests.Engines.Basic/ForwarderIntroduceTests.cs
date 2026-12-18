@@ -179,7 +179,7 @@ public class ForwarderIntroduceTests
     private static Task<ForwarderRetargetResult> RetargetAsync(InMemoryWorkspace workspace, IReadOnlyDictionary<string, string>? templates)
     {
         var engine = TestEngines.ForwarderRetargetEngine(workspace.Manager);
-        return engine.RetargetAsync(new FilePathWrapper(workspace.PathOf(ShapesFileName)), "Old", null, null, templates, false, CancellationToken.None);
+        return engine.RetargetAsync(new FilePathWrapper(workspace.PathOf(ShapesFileName)), "Old", null, null, templates, false, cancellationToken: CancellationToken.None);
     }
 
     // The changed Shapes.cs text, or the workspace text when the engine left the document untouched (it may omit it).

@@ -98,7 +98,7 @@ public class ForwarderRetargetEngineTests
     private static Task<ForwarderRetargetResult> RetargetAsync(InMemoryWorkspace workspace, string className, IReadOnlyDictionary<string, string>? templates)
     {
         var engine = TestEngines.ForwarderRetargetEngine(workspace.Manager);
-        return engine.RetargetAsync(new FilePathWrapper(workspace.PathOf(ShapesFileName)), className, null, null, templates, false, CancellationToken.None);
+        return engine.RetargetAsync(new FilePathWrapper(workspace.PathOf(ShapesFileName)), className, null, null, templates, false, cancellationToken: CancellationToken.None);
     }
 
     [Test]

@@ -93,7 +93,7 @@ public class ForwarderCleanupTests
     private static Task<ForwarderRetargetResult> RetargetAsync(InMemoryWorkspace workspace, bool removeForwarders)
     {
         var engine = TestEngines.ForwarderRetargetEngine(workspace.Manager);
-        return engine.RetargetAsync(new FilePathWrapper(workspace.PathOf(ShapesFileName)), "Old", null, null, null, removeForwarders, CancellationToken.None);
+        return engine.RetargetAsync(new FilePathWrapper(workspace.PathOf(ShapesFileName)), "Old", null, null, null, removeForwarders, cancellationToken: CancellationToken.None);
     }
 
     private static void AssertDisposition(ForwarderRetargetResult result, string forwarderName, ForwarderDispositionKind kind, int remaining)
@@ -306,7 +306,7 @@ public class ForwarderCleanupTests
         var templates = new Dictionary<string, string> { ["Target"] = "new Target({arg1})" };
         var engine = TestEngines.ForwarderRetargetEngine(workspace.Manager);
 
-        var result = await engine.RetargetAsync(new FilePathWrapper(workspace.PathOf(ShapesFileName)), "Old", null, null, templates, false, CancellationToken.None);
+        var result = await engine.RetargetAsync(new FilePathWrapper(workspace.PathOf(ShapesFileName)), "Old", null, null, templates, false, cancellationToken: CancellationToken.None);
 
         Assert.That(result.RemovedHolderFields.Count, Is.EqualTo(1));
         Assert.That(result.RemovedHolderFields[0].FieldName, Is.EqualTo("_old"));
