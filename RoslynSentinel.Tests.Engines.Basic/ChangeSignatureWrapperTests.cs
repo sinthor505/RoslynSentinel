@@ -39,7 +39,7 @@ public class ChangeSignatureWrapperTests
     public void TearDown() => _workspaceManager?.Dispose();
 
     private Task<ChangeSignatureResult> KeepWrapper(string filePath, string methodName, params SignatureParameterSpec[] parameters) =>
-    _signatureEditEngine.ChangeSignatureAsync(filePath, methodName, parameters, oldSignature: ChangeSignatureOldSignature.keepAsDeprecatedWrapper);
+    _changeSignatureEngine.ChangeSignatureAsync(filePath, methodName, parameters, oldSignature: ChangeSignatureOldSignature.keepAsDeprecatedWrapper);
 
     // The project after the change: each original file replaced by its rewritten text when the engine changed it.
     private static List<(string Name, string Text)> AfterChange(IReadOnlyDictionary<FilePathWrapper, string> changes, params (string Name, string Text)[] originals)
@@ -538,7 +538,7 @@ public class ChangeSignatureWrapperTests
         SetFiles(
             ("Saver.cs", "public class Saver { public int Save(int id, string name) => id; }"),
             ("Caller.cs", "public class Caller { public void Run(Saver s) { System.Func<int, string, int> f = s.Save; } }"));
-        var result = await _signatureEditEngine.ChangeSignatureAsync("Saver.cs", "Save", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) }, oldSignature: ChangeSignatureOldSignature.remove);
+        var result = await _changeSignatureEngine.ChangeSignatureAsync("Saver.cs", "Save", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) }, oldSignature: ChangeSignatureOldSignature.remove);
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.Error, Does.Contain("Could not rewrite 1 call site(s)"));
@@ -553,7 +553,7 @@ public class ChangeSignatureWrapperTests
         SetFiles(
             ("Saver.cs", "public class Saver { public int Save(int id, string name) => id; }"),
             ("Caller.cs", "public class Caller { public void Run(Saver s) { System.Func<int, string, int> f = s.Save; } }"));
-        var result = await _signatureEditEngine.ChangeSignatureAsync("Saver.cs", "Save", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) }, oldSignature: ChangeSignatureOldSignature.remove);
+        var result = await _changeSignatureEngine.ChangeSignatureAsync("Saver.cs", "Save", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) }, oldSignature: ChangeSignatureOldSignature.remove);
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.Error, Does.Contain("Could not rewrite 1 call site(s)"));
@@ -568,7 +568,7 @@ public class ChangeSignatureWrapperTests
         SetFiles(
             ("Saver.cs", "public class Saver { public int Save(int id, string name) => id; }"),
             ("Caller.cs", "public class Caller { public void Run(Saver s) { s.Save(1, \"a\"); } }"));
-        var result = await _signatureEditEngine.ChangeSignatureAsync("Saver.cs", "Save", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) }, oldSignature: ChangeSignatureOldSignature.remove);
+        var result = await _changeSignatureEngine.ChangeSignatureAsync("Saver.cs", "Save", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) }, oldSignature: ChangeSignatureOldSignature.remove);
 
         Assert.That(result.IsError, Is.False, result.Error);
         Assert.That(result.WrapperSignature, Is.Null);
@@ -577,7 +577,7 @@ public class ChangeSignatureWrapperTests
     }
 
     private Task<ChangeSignatureResult> Auto(string filePath, string methodName, params SignatureParameterSpec[] parameters) =>
-    _signatureEditEngine.ChangeSignatureAsync(filePath, methodName, parameters, oldSignature: ChangeSignatureOldSignature.auto);
+    _changeSignatureEngine.ChangeSignatureAsync(filePath, methodName, parameters, oldSignature: ChangeSignatureOldSignature.auto);
 
     [Test]
     [Category("BasicRefactoringEngine")] // sentinel:auto-category
@@ -595,7 +595,7 @@ public class ChangeSignatureWrapperTests
 }";
         SetFiles(("Saver.cs", saverSource), ("Caller.cs", callerSource));
         // No oldSignature argument: auto is the default.
-        var result = await _signatureEditEngine.ChangeSignatureAsync("Saver.cs", "Save", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) });
+        var result = await _changeSignatureEngine.ChangeSignatureAsync("Saver.cs", "Save", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) });
 
         Assert.That(result.IsError, Is.False, result.Error);
         Assert.That(result.OldSignatureOutcome, Is.EqualTo(ChangeSignatureOldSignature.remove), "Every caller migrates, so the old signature is removed");
@@ -749,7 +749,7 @@ public class ChangeSignatureWrapperTests
     public int Use(Pair p) => p.M(3, 4);
 }";
         SetFiles(("Pair.cs", pairSource), ("Caller.cs", callerSource));
-        var result = await _signatureEditEngine.ChangeSignatureAsync("Pair.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(0), new NewParameterSpec("c", "int", "0"), new ExistingParameterSpec(1) }, oldSignature: ChangeSignatureOldSignature.remove);
+        var result = await _changeSignatureEngine.ChangeSignatureAsync("Pair.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(0), new NewParameterSpec("c", "int", "0"), new ExistingParameterSpec(1) }, oldSignature: ChangeSignatureOldSignature.remove);
 
         Assert.That(result.IsError, Is.False, result.Error);
         Assert.That(result.OldSignatureOutcome, Is.EqualTo(ChangeSignatureOldSignature.remove));

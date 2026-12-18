@@ -104,7 +104,7 @@ public class RegressionTests
                 """));
 
         // Reorder [a, b, c] -> [c, a, b] using permutation index [2, 0, 1]
-        var changeResult = await _signatureEditEngine.ChangeSignatureAsync("Math.cs", "Add", new SignatureParameterSpec[] { new ExistingParameterSpec(2), new ExistingParameterSpec(0), new ExistingParameterSpec(1) });
+        var changeResult = await _changeSignatureEngine.ChangeSignatureAsync("Math.cs", "Add", new SignatureParameterSpec[] { new ExistingParameterSpec(2), new ExistingParameterSpec(0), new ExistingParameterSpec(1) });
         var result = changeResult.Changes;
         Assert.That(changeResult.SkippedCallSites, Is.Empty, "This call site has matching arity and should not be skipped");
 
@@ -136,7 +136,7 @@ public class RegressionTests
         // Swapping parameters and back should produce stable output.
         SetSource("public class C { public void Greet(string first, string last) { } }");
 
-        var swapped = (await _signatureEditEngine.ChangeSignatureAsync("Test.cs", "Greet", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) })).Changes;
+        var swapped = (await _changeSignatureEngine.ChangeSignatureAsync("Test.cs", "Greet", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) })).Changes;
 
         Assert.That(swapped, Is.Not.Empty);
         var content = swapped["Test.cs"];

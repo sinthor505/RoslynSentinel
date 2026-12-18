@@ -180,7 +180,7 @@ public class ChangeSignatureRenameStageTests
             .ToHashSet();
         var stage = await ChangeSignatureRenameStage.ApplyAsync(target, renames, removed, CancellationToken.None);
         Assert.That(stage.Error, Is.Null);
-        var planned = await new SignatureEditEngine(workspace.Manager).ChangeSignatureAsync(
+        var planned = await new RoslynSentinel.Engines.Basic.SignatureEdit.ChangeSignatureEngine(workspace.Manager).ChangeSignatureAsync(
             "Calc.cs", target.Symbol.Name, parameters, oldSignature: oldSignature, renamedBase: stage.Request);
         Assert.That(planned.Error, Is.Null);
         var composed = await ChangeSignatureRenameStage.ComposeAsync(target.Solution, stage.Request!, planned.Changes, newNames, null, CancellationToken.None);
@@ -287,7 +287,7 @@ public class ChangeSignatureRenameStageTests
         var target = await TargetAsync(workspace, "Calc", "Sub");
         var stage = await ChangeSignatureRenameStage.ApplyAsync(target, [new ParameterRename(1, "first")], new HashSet<int> { 0 }, CancellationToken.None);
 
-        var thrown = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await new SignatureEditEngine(workspace.Manager)
+        var thrown = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await new RoslynSentinel.Engines.Basic.SignatureEdit.ChangeSignatureEngine(workspace.Manager)
             .ChangeSignatureAsync("Calc.cs", "Sub", [new ExistingParameterSpec(1)], renamedBase: stage.Request));
 
         Assert.That(thrown!.Message, Does.Contain("'first'").And.Not.Contain(PlaceholderMarker));

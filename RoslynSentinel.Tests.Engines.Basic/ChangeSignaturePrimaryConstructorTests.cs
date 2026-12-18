@@ -59,7 +59,7 @@ public class ChangeSignaturePrimaryConstructorTests
     }
 
     private Task<ChangeSignatureResult> Change(string filePath, string typeName, params SignatureParameterSpec[] parameters) =>
-        _signatureEditEngine.ChangeSignatureAsync(filePath, typeName, parameters);
+        _changeSignatureEngine.ChangeSignatureAsync(filePath, typeName, parameters);
 
     // The text of one file after the change: its rewritten text when the engine changed it, else the original.
     private static string TextOf(ChangeSignatureResult result, string name, string original) =>

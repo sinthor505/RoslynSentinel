@@ -103,7 +103,7 @@ public class BasicRefactoringEngineFormatCharacterizationTests
 
     private async Task<string> SwapAddParametersAsync()
     {
-        var result = await _signatureEditEngine.ChangeSignatureAsync("Test.cs", "Add", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) });
+        var result = await _changeSignatureEngine.ChangeSignatureAsync("Test.cs", "Add", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) });
         Assert.That(result.Changes, Is.Not.Empty, "ChangeSignature returned no changes.");
         return result.Changes["Test.cs"];
     }

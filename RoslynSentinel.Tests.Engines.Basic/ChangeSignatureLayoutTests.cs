@@ -38,13 +38,13 @@ public class ChangeSignatureLayoutTests
     public void TearDown() => _workspaceManager?.Dispose();
 
     private Task<ChangeSignatureResult> Change(string filePath, string methodName, params SignatureParameterSpec[] parameters) =>
-        _signatureEditEngine.ChangeSignatureAsync(filePath, methodName, parameters);
+        _changeSignatureEngine.ChangeSignatureAsync(filePath, methodName, parameters);
 
     private Task<ChangeSignatureResult> ChangeAt(string filePath, string methodName, string contextSnippet, params SignatureParameterSpec[] parameters) =>
-        _signatureEditEngine.ChangeSignatureAsync(filePath, methodName, parameters, contextSnippet: contextSnippet);
+        _changeSignatureEngine.ChangeSignatureAsync(filePath, methodName, parameters, contextSnippet: contextSnippet);
 
     private Task<ChangeSignatureResult> KeepWrapper(string filePath, string methodName, params SignatureParameterSpec[] parameters) =>
-        _signatureEditEngine.ChangeSignatureAsync(filePath, methodName, parameters, oldSignature: ChangeSignatureOldSignature.keepAsDeprecatedWrapper);
+        _changeSignatureEngine.ChangeSignatureAsync(filePath, methodName, parameters, oldSignature: ChangeSignatureOldSignature.keepAsDeprecatedWrapper);
 
     private void SetFile(string name, string content)
     {

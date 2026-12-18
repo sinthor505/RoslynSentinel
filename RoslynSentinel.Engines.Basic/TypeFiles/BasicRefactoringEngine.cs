@@ -2076,7 +2076,7 @@ public class BasicRefactoringEngine
     }
 }
 /// <summary>
-/// One entry in the desired end-state parameter list for <see cref="SignatureEditEngine.ChangeSignatureAsync"/>.
+/// One entry in the desired end-state parameter list for <see cref="ChangeSignatureEngine.ChangeSignatureAsync"/>.
 /// The list's position expresses the new order; an original parameter simply omitted from the list is a removal.
 /// </summary>
 public abstract record SignatureParameterSpec;

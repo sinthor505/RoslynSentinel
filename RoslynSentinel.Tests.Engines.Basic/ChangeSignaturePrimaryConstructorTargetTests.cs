@@ -54,7 +54,7 @@ public class ChangeSignaturePrimaryConstructorTargetTests
 
     // Adds a defaulted bool parameter c after the existing a, targeting the type named Widget.
     private Task<ChangeSignatureResult> AddBoolToWidget(string filePath, string? containerName = null, string? contextSnippet = null) =>
-        _signatureEditEngine.ChangeSignatureAsync(filePath, "Widget",
+        _changeSignatureEngine.ChangeSignatureAsync(filePath, "Widget",
             [new ExistingParameterSpec(0), new NewParameterSpec("c", "bool", "true")],
             contextSnippet: contextSnippet, containerName: containerName);
 

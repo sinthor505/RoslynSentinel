@@ -32,7 +32,7 @@ public class ChangeSignatureCallBindingTests
         Support.Basic.TestEngines.SignatureEditEngine(workspace.Manager, Support.Basic.TestEngines.SentinelConfiguration());
 
     private static Task<ChangeSignatureResult> ChangeAsync(SignatureEditEngine engine, InMemoryWorkspace workspace, string fileName, string methodName, string? contextSnippet, ChangeSignatureOldSignature oldSignature, params SignatureParameterSpec[] parameters) =>
-        engine.ChangeSignatureAsync(workspace.PathOf(fileName), methodName, parameters, contextSnippet, null, null, CancellationToken.None, oldSignature);
+        new RoslynSentinel.Engines.Basic.SignatureEdit.ChangeSignatureEngine(workspace.Manager).ChangeSignatureAsync(workspace.PathOf(fileName), methodName, parameters, contextSnippet, null, null, CancellationToken.None, oldSignature);
 
     private static async Task<string> RefusalMessageAsync(SignatureEditEngine engine, InMemoryWorkspace workspace, string fileName, string methodName, string? contextSnippet, ChangeSignatureOldSignature oldSignature, params SignatureParameterSpec[] parameters)
     {

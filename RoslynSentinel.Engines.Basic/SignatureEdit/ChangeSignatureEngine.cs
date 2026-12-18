@@ -1,4 +1,21 @@
 using RoslynSentinel.Common.WorkspaceManagement;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.FindSymbols;
+using Microsoft.CodeAnalysis.Formatting;
+using Microsoft.CodeAnalysis;
+using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.LineEndings;
+using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common;
+using RoslynSentinel.Engines.Basic.EditValidation;
+using RoslynSentinel.Engines.Basic.TypeFiles;
+using RoslynSentinel.Engines.Core.Resolution;
+using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic.SignatureEdit;
 
@@ -10,5 +27,1367 @@ public class ChangeSignatureEngine
     public ChangeSignatureEngine(IWorkspaceManager workspaceManager)
     {
         _workspaceManager = workspaceManager;
+    }
+
+    /// <summary>
+    /// The method or constructor ChangeSignatureAsync would edit for these arguments (null when none matches), resolved exactly as ChangeSignatureAsync does:
+    /// an ambiguous name or an unmatched snippet throws the usual typed error.
+    /// </summary>
+    internal static async Task<BaseMethodDeclarationSyntax?> FindChangeSignatureTargetAsync(Document document, CompilationUnitSyntax root, FilePathWrapper filePath, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken, string? containerName = null, string? signatureEntry = null)
+    {
+        // BaseMethodDeclarationSyntax covers both ordinary methods and constructors, so a
+        // constructor target (matched by its class name, same as GetMethodSource/LocateSymbol
+        // already do for ctors) is found here too instead of silently falling through to
+        // emptyResult - see blocking_error_changesignature_silent_noop_on_valid_constructor.md.
+        var methodMatches = root.DescendantNodes().OfType<BaseMethodDeclarationSyntax>()
+            .Where(m => m switch
+            {
+                MethodDeclarationSyntax method => method.Identifier.Text == methodName,
+                ConstructorDeclarationSyntax ctor => ctor.Identifier.Text == methodName,
+                _ => false
+            })
+            .ToList();
+        // A container and/or a signature entry narrows the matches (AND). Narrowing that empties a non-empty set is a not-found; an empty set is left as it was.
+        var narrowedByFilter = false;
+        if (!string.IsNullOrWhiteSpace(containerName) || signatureEntry is not null)
+        {
+            var filtered = methodMatches
+                .Where(m => string.IsNullOrWhiteSpace(containerName) || SyntaxTargetResolver.ContainerMatches(m, containerName))
+                .Where(m => signatureEntry is null || SignatureEntries.MatchesSignature(m, signatureEntry))
+                .ToList();
+            if (filtered.Count == 0 && methodMatches.Count > 0)
+            {
+                throw await BuildSignatureNarrowingMissAsync(document, methodName, filePath, containerName, signatureEntry, methodMatches, root, cancellationToken);
+            }
+
+            narrowedByFilter = methodMatches.Count > 0;
+            methodMatches = filtered;
+        }
+
+        if (string.IsNullOrWhiteSpace(contextSnippet) && string.IsNullOrWhiteSpace(lineBefore) && string.IsNullOrWhiteSpace(lineAfter))
+        {
+            // No snippet: an interface member plus its implementation resolves to the interface member (its TargetIneligible refusal names the interface).
+            var interfacePair = await FindInterfaceDeclarationOfPairAsync(document, methodMatches, cancellationToken);
+            if (interfacePair is not null)
+            {
+                return interfacePair;
+            }
+
+            // No snippet: an ambiguous name stays Ambiguous, and the retry hint names the real narrowing parameter.
+            return RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(methodMatches, "Method", methodName,
+                retryCall: firstLine => ToolCallHint.Call("ChangeSignature", ("filePath", filePath.ToString()), ("methodName", methodName), ("contextSnippet", firstLine)));
+        }
+
+        // A snippet selects the overload/constructor whose declaration contains it; none or several is the usual snippet error, never a first pick.
+        var sourceText = await document.GetTextAsync(cancellationToken);
+        var candidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, methodName, cancellationToken)
+            .Where(c => c.Kind is CandidateKind.Method or CandidateKind.Constructor).ToList();
+        if (narrowedByFilter)
+        {
+            candidates = candidates.Where(c => c.Node is BaseMethodDeclarationSyntax declaration && methodMatches.Contains(declaration)).ToList();
+        }
+        return SyntaxTargetResolver.ResolveBySnippetOrThrow(candidates, sourceText, contextSnippet, lineBefore, lineAfter,
+            (c, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(c, matches, failureMode))?.Node as BaseMethodDeclarationSyntax;
+    }
+
+    /// <summary>
+    /// The not-found error for a container or signature entry that matches none of the declarations named methodName: names the declared signatures,
+    /// gives the next call and attaches the declarations as candidates. Nothing is changed.
+    /// </summary>
+    private static async Task<NotFoundException> BuildSignatureNarrowingMissAsync(Document document, string methodName, FilePathWrapper filePath, string? containerName, string? signatureEntry, IReadOnlyList<BaseMethodDeclarationSyntax> unfilteredMatches, CompilationUnitSyntax root, CancellationToken cancellationToken)
+    {
+        var target = $"'{methodName}'"
+            + (string.IsNullOrWhiteSpace(containerName) ? string.Empty : $" in '{containerName}'")
+            + (signatureEntry is null ? string.Empty : $" with signature '{signatureEntry}'");
+        var declared = string.Join("; ", unfilteredMatches.Select(SignatureEntries.SignatureEntryOf).OfType<string>());
+        var primaryNote = ChangeSignaturePrimaryConstructor.FindTypeWithPrimaryConstructor(root, methodName) is not null
+            ? " The primary constructor is not selectable by signature (the signatures listed are of declared constructors)."
+            : string.Empty;
+        var hasContainer = !string.IsNullOrWhiteSpace(containerName);
+        var scoped = hasContainer
+            ? unfilteredMatches.Where(m => SyntaxTargetResolver.ContainerMatches(m, containerName!)).ToList()
+            : unfilteredMatches.ToList();
+        var pool = scoped.Count > 0 ? scoped : unfilteredMatches;
+        // The retry offers a signature only when exactly one declaration in the pool carries it, and keeps containerName only when it narrowed the pool (as GetMethodSource does).
+        var uniqueEntry = pool.Select(SignatureEntries.SignatureEntryOf).OfType<string>()
+            .FirstInOrderOrDefault(entry => pool.Count(m => SignatureEntries.MatchesSignature(m, entry)) == 1);
+        var retryPairs = new List<(string Name, string Value)> { ("filePath", filePath.ToString()) };
+        if (hasContainer && scoped.Count > 0)
+        {
+            retryPairs.Add(("containerName", containerName!));
+        }
+        retryPairs.Add(("methodName", uniqueEntry ?? methodName));
+        var next = ToolCallHint.Call("ChangeSignature", retryPairs.ToArray());
+        var sourceText = await document.GetTextAsync(cancellationToken);
+        var described = unfilteredMatches.Select(m => SyntaxTargetResolver.DescribeNode(m, methodName, sourceText)).ToList();
+        var candidates = SyntaxTargetResolver.BuildDeclarationCandidates(described, sourceText, filePath.ToString());
+        return new NotFoundException($"No declaration matches {target} in '{filePath}'. Declared signatures: {declared}.{primaryNote} Nothing was changed. Next: {next}", MissingTargetKinds.Method, methodName, candidates: candidates);
+    }
+
+    /// <summary>
+    /// The interface method when the matches are one interface declaration plus its implementations (explicit implementations included),
+    /// so the pair resolves to the interface member whichever declaration comes first; null otherwise.
+    /// </summary>
+    private static async Task<BaseMethodDeclarationSyntax?> FindInterfaceDeclarationOfPairAsync(Document document, IReadOnlyList<BaseMethodDeclarationSyntax> matches, CancellationToken cancellationToken)
+    {
+        if (matches.Count < 2)
+        {
+            return null;
+        }
+
+        var interfaceMatches = matches.Where(m => m.Parent is InterfaceDeclarationSyntax).ToList();
+        if (interfaceMatches is not [var interfaceMethod])
+        {
+            return null;
+        }
+
+        var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
+        if (semanticModel is null)
+        {
+            return null;
+        }
+
+        if (semanticModel.GetDeclaredSymbol(interfaceMethod, cancellationToken) is not IMethodSymbol interfaceSymbol)
+        {
+            return null;
+        }
+
+        foreach (var match in matches)
+        {
+            if (ReferenceEquals(match, interfaceMethod))
+            {
+                continue;
+            }
+
+            var implementation = semanticModel.GetDeclaredSymbol(match, cancellationToken);
+            var implemented = implementation?.ContainingType?.FindImplementationForInterfaceMember(interfaceSymbol);
+            if (implementation is null || !SymbolEqualityComparer.Default.Equals(implemented, implementation))
+            {
+                return null;
+            }
+        }
+
+        return interfaceMethod;
+    }
+
+    /// <summary>
+    /// How many parameters the method or constructor ChangeSignatureAsync would edit declares today, whether it is a constructor, and each parameter's declared type text and
+    /// name in order (null when the target is not found), read from the committed solution. Call it before the change is applied; the tool uses it to say whether a change
+    /// removed a parameter and to refuse an entry that asks to retype a kept parameter.
+    /// </summary>
+    public async Task<ChangeSignatureTargetShape?> GetChangeSignatureTargetShapeAsync(FilePathWrapper filePath, string methodName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default, string? containerName = null, string? signatureEntry = null)
+    {
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var document = DocumentLookup.RequireDocument(solution, filePath);
+        if (await document.GetSyntaxRootAsync(cancellationToken) is not CompilationUnitSyntax root)
+        {
+            return null;
+        }
+
+        var target = await FindChangeSignatureTargetAsync(document, root, filePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken, containerName: containerName, signatureEntry: signatureEntry);
+        if (target is null)
+        {
+            return null;
+        }
+
+        return new ChangeSignatureTargetShape(target is ConstructorDeclarationSyntax, DescribeParameters(target.ParameterList));
+    }
+
+    /// <summary>
+    /// The member ChangeSignatureAsync would edit for these arguments, as a symbol on the committed solution; null when nothing matches.
+    /// The lookup, and the typed errors for an ambiguous name or an unmatched snippet, are those of ChangeSignatureAsync.
+    /// </summary>
+    public async Task<ChangeSignatureTarget?> ResolveChangeSignatureTargetAsync(FilePathWrapper filePath, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter, string? containerName, string? signatureEntry, CancellationToken cancellationToken)
+    {
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var document = DocumentLookup.RequireDocument(solution, filePath);
+        var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
+        if (await document.GetSyntaxRootAsync(cancellationToken) is not CompilationUnitSyntax root || semanticModel is null)
+        {
+            return null;
+        }
+
+        var (methodDecl, primaryType) = await FindMethodOrPrimaryConstructorAsync(document, root, filePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken, containerName, signatureEntry);
+        if (methodDecl is null && primaryType is null)
+        {
+            return null;
+        }
+
+        var symbol = primaryType is null
+            ? semanticModel.GetDeclaredSymbol(methodDecl!, cancellationToken) as IMethodSymbol
+            : ChangeSignaturePrimaryConstructor.ResolvePrimaryConstructor(semanticModel, primaryType, cancellationToken);
+        if (symbol?.GetDocumentationCommentId() is not { } docCommentId)
+        {
+            return null;
+        }
+
+        var parameterList = (methodDecl?.ParameterList ?? primaryType!.ParameterList)!;
+        return new ChangeSignatureTarget(solution, symbol, docCommentId, symbol.MethodKind == MethodKind.Constructor, DescribeParameters(parameterList));
+    }
+
+    private static List<MethodParameterInfo> DescribeParameters(BaseParameterListSyntax parameterList) =>
+        parameterList.Parameters.Select(p => new MethodParameterInfo(p.Identifier.Text, p.Type?.ToString() ?? string.Empty, p.Default?.Value.ToString())).ToList();
+
+    /// <summary>
+    /// The method or constructor declaration ChangeSignature edits for these arguments or, when no declaration has that name, the type
+    /// whose primary constructor carries the parameter list. Both are null when nothing matches.
+    /// </summary>
+    private static async Task<(BaseMethodDeclarationSyntax? Method, TypeDeclarationSyntax? PrimaryType)> FindMethodOrPrimaryConstructorAsync(Document document, CompilationUnitSyntax root, FilePathWrapper filePath, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken, string? containerName, string? signatureEntry)
+    {
+        var methodDecl = await FindChangeSignatureTargetAsync(document, root, filePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken, containerName: containerName, signatureEntry: signatureEntry);
+        if (methodDecl != null)
+        {
+            return (methodDecl, null);
+        }
+
+        var primaryType = ChangeSignaturePrimaryConstructor.FindTypeWithPrimaryConstructor(root, methodName, containerName, await document.GetTextAsync(cancellationToken), contextSnippet);
+        if (primaryType != null && signatureEntry is not null)
+        {
+            throw new NotFoundException($"Type '{methodName}' is a primary constructor with parameters {primaryType.ParameterList?.ToString() ?? "()"}. Parameter types in methodName select only declared methods and constructors. Nothing was changed. The same call with methodName '{methodName}' (no parameter types) edits the primary constructor. Next: {ToolCallHint.Call("ChangeSignature", ("filePath", filePath.ToString()), ("methodName", methodName))}", MissingTargetKinds.Method, methodName);
+        }
+
+        return (null, primaryType);
+    }
+
+    // TODO: fold ChangeSignatureAsync and RemoveMethodParameterAsync overlap (see RemoveMethodParameterAsync doc comment)
+    public async Task<ChangeSignatureResult> ChangeSignatureAsync(FilePathWrapper filePath, string methodName, IReadOnlyList<SignatureParameterSpec> parameters, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default, ChangeSignatureOldSignature oldSignature = ChangeSignatureOldSignature.auto, string? containerName = null, string? signatureEntry = null, RenamedSignatureRequest? renamedBase = null)
+    {
+        // oldSignature auto is resolved to remove or keepAsDeprecatedWrapper (wrapperMode, below) once the call sites are planned and BEFORE anything is
+        // written, so a dry run and the real apply (same planning pass) report the same outcome.
+        var keepRequested = oldSignature == ChangeSignatureOldSignature.keepAsDeprecatedWrapper;
+        var autoRequested = oldSignature == ChangeSignatureOldSignature.auto;
+        // Every early exit names its reason: an empty result with no Error reads to the caller as a successful no-op.
+        static ChangeSignatureResult Refuse(string error) => new(new DocumentChangeSet(), new List<SkippedCallSite>(), error);
+
+        var committed = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        // With renamedBase every text is read, planned from and checked on the solution the rename stage produced.
+        var solution = renamedBase?.Solution ?? committed;
+        var document = DocumentLookup.RequireDocument(solution, filePath);
+
+        var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
+        var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
+        if (root == null || semanticModel == null)
+        {
+            return Refuse($"Could not load the syntax tree or semantic model for '{filePath}'. Nothing was changed.");
+        }
+
+        // No method or constructor declaration of that name: the target may be a type with a primary constructor, whose parameter list sits on the type. It is edited
+        // through the same planner as an ordinary constructor (call sites, defaults, the call-binding gate); only the declaration, the removed-parameter scope and the
+        // wrapper (a primary constructor cannot carry one) differ, and a record is decided by RecordPolicyRefusal.
+        // The renamed solution need not match the caller's snippet or signature, so there the target is found by its documentation comment id.
+        var (methodDecl, primaryType) = renamedBase is null
+            ? await FindMethodOrPrimaryConstructorAsync(document, root, filePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken, containerName, signatureEntry)
+            : await ChangeSignatureRenamedBase.LocateAsync(document, renamedBase.TargetDocCommentId, cancellationToken);
+        if (methodDecl == null)
+        {
+            if (primaryType != null)
+            {
+                if (ChangeSignaturePrimaryConstructor.RecordPolicyRefusal(primaryType, parameters) is { } recordRefusal)
+                {
+                    return Refuse(ChangeSignatureRenamedBase.Restore(recordRefusal, renamedBase));
+                }
+            }
+            else
+            {
+                var fileMethodNames = root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(methodNode => methodNode.Identifier.Text);
+                var fileCtorNames = root.DescendantNodes().OfType<ConstructorDeclarationSyntax>().Select(ctorNode => ctorNode.Identifier.Text);
+                var detail = RoslynSentinel.Engines.Core.NotFound.DeclarationNotFound.Describe("method or constructor", nameof(methodName), methodName, fileMethodNames.Concat(fileCtorNames), filePath.ToString());
+                return Refuse($"Method or constructor '{methodName}' was not found in '{filePath}' (a constructor is matched by its class name). Nothing was changed. " + detail.Message) with { Facts = detail.Facts };
+            }
+        }
+
+        // The parameter list being edited: the method's or constructor's own, or the primary constructor's on the type.
+        var declaredParameterList = (methodDecl?.ParameterList ?? primaryType!.ParameterList)!;
+
+        var declaredSymbol = primaryType is null
+            ? semanticModel.GetDeclaredSymbol(methodDecl!, cancellationToken) as IMethodSymbol
+            : ChangeSignaturePrimaryConstructor.ResolvePrimaryConstructor(semanticModel, primaryType, cancellationToken);
+        if (declaredSymbol is null)
+        {
+            // Without the symbol no call site can be found, and editing only the declaration would break them.
+            return Refuse($"Could not resolve '{methodName}' to a method or constructor symbol, so its call sites cannot be found. Nothing was changed.");
+        }
+
+        var originalParams = declaredParameterList.Parameters.ToList();
+        if (methodDecl is ConstructorDeclarationSyntax staticConstructor && staticConstructor.Modifiers.Any(SyntaxKind.StaticKeyword))
+        {
+            return Refuse($"'{methodName}' is a static constructor: it takes no parameters, so there is no signature to change. Nothing was changed. Narrow the target to an instance constructor with contextSnippet.");
+        }
+
+        if (originalParams.Count == 0)
+        {
+            // Thrown, not returned: a deliberate refusal of this target maps to TargetIneligible (nothing has been planned or written yet).
+            throw new TargetIneligibleException($"'{methodName}' declares no parameters, and ChangeSignature cannot add a parameter to a parameterless method. Nothing was changed. Edit the declaration and its call sites directly."); // hint-ok: names the tool in prose, not a call to make
+        }
+
+        if (parameters.Count == 0)
+        {
+            throw new TargetIneligibleException("The parameters list is empty, and ChangeSignature does not remove every parameter in one call. Nothing was changed. Edit the declaration and its call sites directly."); // hint-ok: names the tool in prose, not a call to make
+        }
+
+        // Validate: every ExistingParameterSpec.OriginalIndex must be in range and referenced at most once.
+        var existingIndexes = parameters.OfType<ExistingParameterSpec>().Select(e => e.OriginalIndex).ToList();
+        if (existingIndexes.Any(i => i < 0 || i >= originalParams.Count) || existingIndexes.Distinct().Count() != existingIndexes.Count)
+        {
+            return Refuse($"parameters contains an originalIndex that is out of range or used more than once. '{methodName}' has {originalParams.Count} parameter(s), so valid originalIndex values are 0..{originalParams.Count - 1}, each used at most once. Nothing was changed.");
+        }
+
+        // Every declaration the new parameter list is written to: the target's own, plus its overrides, base declarations, interface members and implementations.
+        var hierarchy = await ChangeSignatureHierarchy.FindAsync(solution, declaredSymbol, cancellationToken);
+        if (hierarchy.Refusal is not null)
+        {
+            return Refuse(hierarchy.Refusal);
+        }
+
+        // Single pass: every edit in a file (parameter lists and call sites) is planned against ONE original root per file path and applied
+        // with one ReplaceNodes, so no edit can shift the span of another (re-locating a call site by span after an earlier edit missed the
+        // second site in the same document). The target's file is keyed by the document's own FilePath (not the caller-supplied filePath,
+        // which may be a bare file name) so call sites in the same file land on the same entry.
+        FilePathWrapper declPath = document.FilePath ?? filePath;
+        var rootByPath = new Dictionary<FilePathWrapper, SyntaxNode> { [declPath] = root };
+        var documentByPath = new Dictionary<FilePathWrapper, Document> { [declPath] = document };
+        var modelByPath = new Dictionary<FilePathWrapper, SemanticModel> { [declPath] = semanticModel };
+        // Declaring files are in the write set even when they hold no call site.
+        var declarations = await ChangeSignatureHierarchy.OntoRootsAsync(hierarchy.Declarations, rootByPath, documentByPath, modelByPath, cancellationToken);
+        if (declarations is null)
+        {
+            return Refuse($"Could not load every declaration of '{methodName}', so its parameter list cannot be changed across them. Nothing was changed.");
+        }
+
+        var changedDeclarations = new Dictionary<ISymbol, HierarchyDeclaration>(SymbolEqualityComparer.Default);
+        foreach (var declaration in declarations)
+        {
+            changedDeclarations.TryAdd(declaration.Symbol.OriginalDefinition, declaration);
+        }
+
+        // A removed parameter (an existing one absent from the new list) a body still uses would leave CS0103 behind: refuse before anything is planned, in every oldSignature mode.
+        foreach (var declaration in declarations)
+        {
+            var declarationModel = modelByPath[(FilePathWrapper)declaration.Document.FilePath!];
+            if (ChangeSignatureHierarchy.RemovedParameterUseRefusal(declaration, declarationModel, changedDeclarations, existingIndexes, methodName, cancellationToken) is { } removedParameterStillUsed)
+            {
+                throw new TargetIneligibleException(ChangeSignatureRenamedBase.Restore(removedParameterStillUsed, renamedBase));
+            }
+        }
+
+        // A new parameter's defaultValue is its declaration default and, where the parameter ends up required, the fill-in argument of every call site, so a new parameter
+        // without one is refused up front (keepAsDeprecatedWrapper refuses it in Prepare with the wrapper-specific text).
+        if (!keepRequested && parameters.OfType<NewParameterSpec>().FirstInOrderOrDefault(s => string.IsNullOrWhiteSpace(s.DefaultValueExpression)) is { } noDefault)
+        {
+            return Refuse($"New parameter '{noDefault.Name}' has no defaultValue, and every migrated call site receives it as its fill-in argument. Nothing was changed. Pass defaultValue for '{noDefault.Name}'.");
+        }
+
+        // keepAsDeprecatedWrapper and auto: every wrapper refusal (partial/extern constructor, virtual/override/abstract/interface member, a new parameter without a default
+        // value, old and new signature colliding) is decided here, before any call site is planned or anything is written. An explicit keep refuses on it;
+        // auto only remembers it (wrapperRefusal): it matters only if some call site cannot be migrated, and then the change is refused like remove.
+        var oldSignatureText = string.Empty;
+        var newSignatureText = string.Empty;
+        string? wrapperRefusal = null;
+        if (oldSignature != ChangeSignatureOldSignature.remove && primaryType is not null)
+        {
+            wrapperRefusal = ChangeSignaturePrimaryConstructor.WrapperRefusal(methodName);
+            if (keepRequested)
+            {
+                return Refuse($"{wrapperRefusal}. Nothing was changed. Retry with {ToolCallHint.Call("ChangeSignature", ("oldSignature", "remove"))}.");
+            }
+        }
+        else if (oldSignature != ChangeSignatureOldSignature.remove)
+        {
+            var prepared = ChangeSignatureWrapper.Prepare(semanticModel, methodDecl!, declaredSymbol, parameters, originalParams, methodName, autoMode: autoRequested);
+            if (prepared.Error is not null)
+            {
+                if (keepRequested)
+                {
+                    return Refuse(prepared.Error);
+                }
+
+                wrapperRefusal = prepared.Error;
+            }
+            else
+            {
+                if (keepRequested && declarations.Count > 1)
+                {
+                    return Refuse(ChangeSignatureMessages.WrapperAcrossDeclarations(methodName, ToolCallHint.Call("ChangeSignature", ("oldSignature", "remove"))));
+                }
+
+                (oldSignatureText, newSignatureText) = (prepared.OldSignature, prepared.NewSignature);
+            }
+        }
+
+        // A new parameter's defaultValue that names something (_logger, Instance, DateTime.UtcNow) is copied into every call site as its fill-in argument, so it must bind in that
+        // site's scope; a site where it does not is unmigratable for this change (skipped below). One that is not a compile-time constant cannot be a declaration default either.
+        var newDefaults = ChangeSignatureWrapper.AnalyzeNewDefaults(semanticModel, declaredParameterList, methodDecl is null ? ChangeSignaturePrimaryConstructor.ScopePosition(primaryType!) : ChangeSignatureWrapper.ScopePosition(methodDecl), parameters);
+        var scopeCheckedDefaults = newDefaults.Where(d => d.NeedsScopeCheck).ToList();
+        var nonConstantDefaultSlots = newDefaults.Where(d => !d.IsConstant).Select(d => d.Slot).ToHashSet();
+
+        // Per call site the argument list is planned twice, because the old-signature decision (wrapperMode, below) is only made once every site is planned and it changes which
+        // new parameters the declaration makes optional: Optional is the plan for a change without a wrapper, Filled the one with a wrapper (every new parameter required). A plan
+        // is null when its variant leaves the call exactly as written (that call is not edited, not even formatted) or the variant is not needed for this oldSignature.
+        var callSitePlansByPath = rootByPath.Keys.ToDictionary(path => path, _ => new Dictionary<SyntaxNode, (List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>? Optional, List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>? Filled)>());
+        var skippedCallSites = new List<SkippedCallSite>();
+        // Per call with a renamed named argument, the old names it takes if it stays on a wrapper (which keeps the old parameter names).
+        var oldArgumentNames = new Dictionary<SyntaxNode, Dictionary<int, string>>();
+        // Doc-comment crefs with a parameter list that bind to the changed member: the original list and its replacement (the new signature's types), per file.
+        var crefListsByPath = new Dictionary<FilePathWrapper, Dictionary<CrefParameterListSyntax, CrefParameterListSyntax>>();
+        var migratedCallSites = new List<RewrittenCallSite>();
+        // File and line of every call site this change plans to rewrite; with skippedCallSites (the ones it leaves alone) it is the plan the call-binding check holds the result to.
+        var plannedCallSiteLines = new List<(string FilePath, int Line)>();
+
+        if (declaredSymbol != null)
+        {
+            var references = await SymbolFinder.FindReferencesAsync(declaredSymbol, solution, cancellationToken);
+            var referenceGroups = new List<List<(Document Document, Microsoft.CodeAnalysis.Text.TextSpan Span)>>();
+            foreach (var reference in references)
+            {
+                referenceGroups.Add(reference.Locations
+                    .Where(location => !location.IsImplicit && location.Document?.FilePath != null)
+                    .Select(location => (location.Document, location.Location.SourceSpan))
+                    .ToList());
+            }
+
+            if (declaredSymbol.MethodKind == MethodKind.Constructor)
+            {
+                // SymbolFinder reports no location for a target-typed `new(...)` call of the constructor, so those calls are found by binding them.
+                referenceGroups.Add(await FindTargetTypedConstructorCallsAsync(solution, declaredSymbol, referenceGroups.SelectMany(group => group), cancellationToken));
+            }
+
+            // The same location can be reported for more than one declaration of the hierarchy, or once per project that links the file.
+            var seenReferences = new HashSet<(FilePathWrapper Path, Microsoft.CodeAnalysis.Text.TextSpan Span)>();
+            foreach (var referenceGroup in referenceGroups)
+            {
+                foreach (var (refDoc, span) in referenceGroup)
+                {
+                    var refDocPath = (FilePathWrapper)refDoc.FilePath!;
+                    if (!seenReferences.Add((refDocPath, span)))
+                    {
+                        continue;
+                    }
+
+                    if (!rootByPath.TryGetValue(refDocPath, out var refRoot))
+                    {
+                        var loadedRoot = await refDoc.GetSyntaxRootAsync(cancellationToken);
+                        if (loadedRoot == null)
+                        {
+                            continue;
+                        }
+
+                        refRoot = loadedRoot;
+                        rootByPath[refDocPath] = refRoot;
+                        documentByPath[refDocPath] = refDoc;
+                        callSitePlansByPath[refDocPath] = new();
+                    }
+
+                    // One model per path: it must belong to the same tree as the root kept for that path.
+                    if (!modelByPath.TryGetValue(refDocPath, out var refSemanticModel))
+                    {
+                        refSemanticModel = await documentByPath[refDocPath].GetSemanticModelAsync(cancellationToken);
+                        if (refSemanticModel == null)
+                        {
+                            continue;
+                        }
+
+                        modelByPath[refDocPath] = refSemanticModel;
+                    }
+
+                    var refLineNumber = refRoot.SyntaxTree.GetLineSpan(span, cancellationToken: cancellationToken).StartLinePosition.Line + 1;
+                    // A reference inside a doc comment is a cref, not a call: FindToken without findInsideTrivia would land on the token the comment is attached to. A cref
+                    // with a parameter list is rewritten from the new signature (it would stop binding, CS1574/CS1580); a name-only cref binds by name and stays as written.
+                    var crefToken = refRoot.FindToken(span.Start, findInsideTrivia: true);
+                    if (crefToken.Parent?.AncestorsAndSelf().OfType<NameMemberCrefSyntax>().FirstInOrderOrDefault() is { } crefMember && crefMember.Name.Span.Contains(crefToken.Span))
+                    {
+                        if (crefMember.Parameters is not { } crefParameters)
+                        {
+                            continue;
+                        }
+
+                        var crefSymbol = refSemanticModel.GetSymbolInfo(crefMember, cancellationToken).Symbol as IMethodSymbol;
+                        if (crefSymbol == null || !changedDeclarations.TryGetValue(crefSymbol.OriginalDefinition, out var crefTarget))
+                        {
+                            continue;
+                        }
+
+                        // The types are those of the declaration the cref names (a generic override spells them differently).
+                        var newCrefParameters = BuildCrefParameterList(crefParameters, parameters, crefTarget.ParameterList.Parameters.ToList(), modelByPath[(FilePathWrapper)crefTarget.Document.FilePath!], crefTarget.ParameterList.SpanStart);
+                        if (newCrefParameters == null)
+                        {
+                            skippedCallSites.Add(new SkippedCallSite(refDocPath, refLineNumber, "A doc-comment cref to the method has a parameter list that cannot be rewritten for the new signature (a parameter type cannot be written as a cref)."));
+                            continue;
+                        }
+
+                        if (!crefListsByPath.TryGetValue(refDocPath, out var crefLists))
+                        {
+                            crefLists = new();
+                            crefListsByPath[refDocPath] = crefLists;
+                        }
+
+                        crefLists[crefParameters] = newCrefParameters;
+                        continue;
+                    }
+
+                    var token = refRoot.FindToken(span.Start);
+                    // A constructor reference has no InvocationExpressionSyntax - its call sites are
+                    // `new Foo(...)` (ObjectCreationExpressionSyntax) or `Foo x = new(...)`
+                    // (ImplicitObjectCreationExpressionSyntax). BaseObjectCreationExpressionSyntax
+                    // covers both; ArgumentList is nullable there (e.g. `new Foo { X = 1 }`), unlike
+                    // InvocationExpressionSyntax's non-nullable one.
+                    // The nearest call-like ancestor decides: a constructor initializer (`: base(...)` / `: this(...)`) and a primary-constructor base call
+                    // (`class D(int x) : B(x)`) are call sites too. The reference must be that call's callee (or its `new` / type), otherwise it is an
+                    // argument such as a method group (`Run(Save)`) and the nearest call is some other member's.
+                    var nearestCall = FindNearestCall(token);
+                    if (nearestCall is InvocationExpressionSyntax possibleNameof && IsNameofInvocation(possibleNameof, refSemanticModel))
+                    {
+                        // nameof(Save) is a compile-time string, not a call: there is no argument list to migrate and nothing to skip, so the reference is left as written.
+                        continue;
+                    }
+
+                    SyntaxNode? invocation = nearestCall != null && IsCalleeToken(nearestCall, token) ? nearestCall : null;
+                    if (invocation == null)
+                    {
+                        skippedCallSites.Add(new SkippedCallSite(refDocPath, refLineNumber, "Reference is not a simple invocation or object-creation expression with an argument list (e.g. method group, delegate conversion, or object-initializer-only construction)."));
+                        continue;
+                    }
+
+                    var boundMethod = refSemanticModel.GetSymbolInfo(invocation, cancellationToken).Symbol as IMethodSymbol;
+                    if (boundMethod == null)
+                    {
+                        skippedCallSites.Add(new SkippedCallSite(refDocPath, refLineNumber, "Could not resolve the bound overload for this call site via the semantic model."));
+                        continue;
+                    }
+
+                    // Map original parameter ordinal -> the argument syntax actually supplied at this call
+                    // site (null if the argument was omitted, relying on the parameter's own default).
+                    // The null-forgiving ArgumentList access is safe: the object-creation branch above
+                    // only matches nodes whose ArgumentList is non-null.
+                    // A reduced extension call (receiver.M(a)) has no argument for the `this` receiver and numbers boundMethod.Parameters without it,
+                    // so every bound ordinal is shifted by one to land on the declaration's own parameter index (the receiver is parameter 0).
+                    // The receiver stays first and unchanged in a reduced call; any other treatment of it cannot be written in that form, so the site is skipped.
+                    var receiverOffset = boundMethod.ReducedFrom != null ? 1 : 0;
+                    if (renamedBase is not null && oldSignature != ChangeSignatureOldSignature.remove)
+                    {
+                        var callArguments = invocation switch
+                        {
+                            InvocationExpressionSyntax inv => inv.ArgumentList.Arguments,
+                            BaseObjectCreationExpressionSyntax obj => obj.ArgumentList!.Arguments,
+                            ConstructorInitializerSyntax init => init.ArgumentList.Arguments,
+                            PrimaryConstructorBaseTypeSyntax primaryBase => primaryBase.ArgumentList.Arguments,
+                            _ => default
+                        };
+                        var onWrapper = ChangeSignatureRenamedBase.NamesOnWrapper(callArguments, boundMethod, receiverOffset, renamedBase.OldNames);
+                        if (onWrapper.Count > 0)
+                        {
+                            oldArgumentNames[invocation] = onWrapper;
+                        }
+                    }
+
+                    if (receiverOffset == 1 && !(parameters is [ExistingParameterSpec { OriginalIndex: 0 }, ..]))
+                    {
+                        skippedCallSites.Add(new SkippedCallSite(refDocPath, refLineNumber, "Call is an extension method called on its receiver, and the change moves or removes the receiver (the 'this' parameter), so the call cannot keep that form."));
+                        continue;
+                    }
+
+                    var argsByOriginalIndex = new ArgumentSyntax?[originalParams.Count];
+                    // Expanded params call: the positional arguments past the last declared parameter all belong to the params parameter
+                    // (the first one binds to it by ordinal below). They are carried right after that parameter's slot, in source order.
+                    var paramsExtraIndexes = new List<int>();
+                    var unbindableArgument = false;
+                    var arguments = invocation switch
+                    {
+                        InvocationExpressionSyntax inv => inv.ArgumentList.Arguments,
+                        BaseObjectCreationExpressionSyntax obj => obj.ArgumentList!.Arguments,
+                        ConstructorInitializerSyntax init => init.ArgumentList.Arguments,
+                        PrimaryConstructorBaseTypeSyntax primaryBase => primaryBase.ArgumentList.Arguments,
+                        _ => throw new NotSupportedException($"ChangeSignatureAsync: unhandled call-site expression type {invocation.GetType().Name}.")
+                    };
+                    for (int i = 0; i < arguments.Count; i++)
+                    {
+                        var arg = arguments[i];
+                        int originalIndex;
+                        if (arg.NameColon != null)
+                        {
+                            var namedParam = boundMethod.Parameters.ExactlyOneOrDefault(p => p.Name == arg.NameColon.Name.Identifier.Text);
+                            if (namedParam == null || namedParam.Ordinal + receiverOffset >= originalParams.Count)
+                            {
+                                continue;
+                            }
+                            originalIndex = namedParam.Ordinal + receiverOffset;
+                        }
+                        else
+                        {
+                            // Positional argument: bound parameter ordinal handles params-array expansion too
+                            // (each expanded element binds to the same trailing params parameter).
+                            if (i >= boundMethod.Parameters.Length)
+                            {
+                                // More positional arguments than declared parameters: the trailing arguments of an expanded params call.
+                                if (boundMethod.Parameters.Length > 0 && boundMethod.Parameters[boundMethod.Parameters.Length - 1].IsParams
+                                    && boundMethod.Parameters[boundMethod.Parameters.Length - 1].Ordinal + receiverOffset < originalParams.Count)
+                                {
+                                    paramsExtraIndexes.Add(i);
+                                    continue;
+                                }
+
+                                skippedCallSites.Add(new SkippedCallSite(refDocPath, refLineNumber, "Call passes more positional arguments than the bound method declares parameters and is not a plain expanded params call, so its arguments cannot be re-ordered safely."));
+                                unbindableArgument = true;
+                                break;
+                            }
+                            var boundParam = boundMethod.Parameters[i];
+                            if (boundParam.Ordinal + receiverOffset >= originalParams.Count)
+                            {
+                                continue;
+                            }
+                            originalIndex = boundParam.Ordinal + receiverOffset;
+                        }
+                        argsByOriginalIndex[originalIndex] = arg;
+                    }
+
+                    if (unbindableArgument)
+                    {
+                        continue;
+                    }
+
+                    // Extra params arguments need the params parameter's own first argument to follow; without it (a named argument claimed the slot
+                    // or the call is malformed) their place in the new list is not known, so the call is left alone instead of guessed at.
+                    var paramsOrdinal = originalParams.Count - 1;
+                    if (paramsExtraIndexes.Count > 0 && argsByOriginalIndex[paramsOrdinal] == null)
+                    {
+                        skippedCallSites.Add(new SkippedCallSite(refDocPath, refLineNumber, "Call passes extra positional arguments to a params parameter whose own argument could not be identified, so its arguments cannot be re-ordered safely."));
+                        continue;
+                    }
+
+                    var unboundDefault = scopeCheckedDefaults
+                        .Select(d => (Default: d, Problem: ChangeSignatureWrapper.DefaultBindingProblem(refSemanticModel, invocation.SpanStart, d.Expression, d.ParameterType, ChangeSignatureWrapper.IsInstanceContext(invocation))))
+                        .FirstInOrderOrDefault(check => check.Problem is not null);
+                    if (unboundDefault.Problem is not null)
+                    {
+                        skippedCallSites.Add(new SkippedCallSite(refDocPath, refLineNumber, $"defaultValue '{unboundDefault.Default.Text}' of new parameter '{unboundDefault.Default.Name}' does not bind in this scope: {unboundDefault.Problem}."));
+                        continue;
+                    }
+
+                    // Build the new argument list in new-parameter order (PlanCallSiteArguments). An omitted optional parameter stays omitted and a later argument is then written
+                    // named (`loopLatch: latch`); a named argument stays named. A new parameter is NOT written into the call when the declaration makes it optional (the call
+                    // omits it and keeps compiling); it is filled with its defaultValue only when it ends up required (wrapper mode, a required parameter after it, or a non-constant
+                    // default). Only a params argument, which cannot be named, still gets every earlier omitted slot materialized. Decided: no per-call flag.
+                    // The plans are computed for the variants this oldSignature can still end up as (remove: no wrapper, keepAsDeprecatedWrapper: wrapper, auto: either), and the
+                    // site is skipped when any of them cannot be planned.
+                    List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>? optionalPlan = null;
+                    List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>? filledPlan = null;
+                    string? planSkipReason = null;
+                    // Names, defaults and required slots are those of the declaration this call binds to, which may differ across the hierarchy.
+                    var boundDeclaredParams = ChangeSignatureHierarchy.BoundParameters(boundMethod, changedDeclarations, originalParams);
+                    var boundHasParams = boundMethod.Parameters is [.., { IsParams: true }];
+                    if (!keepRequested)
+                    {
+                        var optionalSlots = ClassifySlots(parameters, boundDeclaredParams, nonConstantDefaultSlots, wrapperMode: false);
+                        (optionalPlan, planSkipReason) = PlanCallSiteArguments(parameters, boundDeclaredParams, boundHasParams, argsByOriginalIndex, arguments, paramsExtraIndexes, receiverOffset, paramsOrdinal, optionalSlots.AddedRequired, optionalSlots.DefaultDropped);
+                    }
+
+                    if (planSkipReason is null && oldSignature != ChangeSignatureOldSignature.remove)
+                    {
+                        var filledSlots = ClassifySlots(parameters, boundDeclaredParams, nonConstantDefaultSlots, wrapperMode: true);
+                        (filledPlan, planSkipReason) = PlanCallSiteArguments(parameters, boundDeclaredParams, boundHasParams, argsByOriginalIndex, arguments, paramsExtraIndexes, receiverOffset, paramsOrdinal, filledSlots.AddedRequired, filledSlots.DefaultDropped);
+                    }
+
+                    if (planSkipReason is not null)
+                    {
+                        skippedCallSites.Add(new SkippedCallSite(refDocPath, refLineNumber, planSkipReason));
+                        continue;
+                    }
+
+                    // Each plan is over the ORIGINAL node: every slot either carries over the argument at a given index of the (possibly already-rewritten) current argument
+                    // list, or inserts a literal expression. Resolving carried arguments from the rewritten node at apply time keeps edits to call sites nested inside an
+                    // argument (e.g. Process(Process(...), ...)). A call a plan would leave as written is stored as null: it is no edit, but it is still a planned site for the
+                    // call-binding check (it binds to the new member).
+                    var optionalEdit = optionalPlan != null && !LeavesCallUnchanged(optionalPlan, arguments) ? optionalPlan : null;
+                    var filledEdit = filledPlan != null && !LeavesCallUnchanged(filledPlan, arguments) ? filledPlan : null;
+                    if (callSitePlansByPath[refDocPath].TryAdd(invocation, (optionalEdit, filledEdit)))
+                    {
+                        plannedCallSiteLines.Add((refDocPath.ToString(), refLineNumber));
+                        if (filledPlan != null)
+                        {
+                            migratedCallSites.Add(ChangeSignatureWrapper.DescribeMigratedCall(refDocPath, refLineNumber, invocation, arguments, filledPlan));
+                        }
+                    }
+                }
+            }
+        }
+
+        // Refuse if any call sites could not be rewritten: report them and do not apply a partial
+        // change that would leave the code not compiling. The caller must fix or remove the skipped
+        // call sites first, or split the change into smaller steps. Wrapper mode keeps them on the deprecated wrapper instead.
+        // The old-signature decision, made here from the planned call sites and before any write (so a dry run decides identically): keepAsDeprecatedWrapper always
+        // keeps the wrapper; auto keeps it only when some call site cannot be migrated AND a wrapper is possible; otherwise the old signature is removed.
+        var wrapperMode = keepRequested || (autoRequested && skippedCallSites.Count > 0 && wrapperRefusal is null && declarations.Count == 1);
+        if (autoRequested && skippedCallSites is [var unmigrated, ..] && wrapperRefusal is null && declarations.Count > 1)
+        {
+            return new ChangeSignatureResult(new DocumentChangeSet(), skippedCallSites, ChangeSignatureMessages.MethodGroupInHierarchy($"{Path.GetFileName(unmigrated.FilePath)}:{unmigrated.LineNumber} ({unmigrated.Reason})"));
+        }
+
+        if (skippedCallSites.Count > 0 && !wrapperMode)
+        {
+            var lines = new List<string> { $"Nothing was changed. Could not rewrite {skippedCallSites.Count} call site(s)" };
+            var count = 0;
+            foreach (var site in skippedCallSites)
+            {
+                if (count >= 5)
+                {
+                    break;
+                }
+                var fileName = Path.GetFileName(site.FilePath);
+                lines.Add($"{fileName}:{site.LineNumber} ({site.Reason})");
+                count++;
+            }
+            if (skippedCallSites.Count > 5)
+            {
+                lines.Add($"... and {skippedCallSites.Count - 5} more.");
+            }
+            if (wrapperRefusal is not null)
+            {
+                lines.Add("oldSignature auto cannot keep the old signature for them because " + wrapperRefusal);
+            }
+
+            lines.Add("Fix or remove those call sites first, or split the change.");
+            var errorMessage = string.Join("; ", lines);
+            return new ChangeSignatureResult(new DocumentChangeSet(), skippedCallSites, errorMessage);
+        }
+
+        // The declaration side. A kept wrapper declares every new parameter REQUIRED (defaultValue only fills call sites and the wrapper body): an optional one
+        // would make the new signature compete with the wrapper for old-shaped calls. Without a wrapper a new parameter stays optional unless a later parameter has
+        // no default (an optional parameter before a required one is CS1737, and every call site receives the value anyway). Existing defaults in front of a
+        // required parameter are dropped on the new member in every mode (call sites that omitted them pass them explicitly; the wrapper keeps the old list and its defaults).
+        // Keyed by the original parameter-list node; each declaration's list is built from its own parameters.
+        var newLists = declarations.ToDictionary(
+            declaration => declaration.ParameterList,
+            declaration => ChangeSignatureHierarchy.BuildParameterList(declaration, parameters, nonConstantDefaultSlots, wrapperMode));
+
+        static SeparatedSyntaxList<ArgumentSyntax> RebuildArguments(SeparatedSyntaxList<ArgumentSyntax> current, List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)> plan)
+        {
+            // A carried argument keeps its ref/out/in keyword (dropping it would not compile) and is written under its parameter name when the plan names it (the colon carries its
+            // own space, so a list that is not formatted needs no formatter pass). A multi-line call keeps its layout (RebuildListKeepingLayout).
+            return RebuildListKeepingLayout(current, plan.Select(p =>
+            {
+                var nameColon = p.Name == null ? null : SyntaxFactory.NameColon(SyntaxFactory.IdentifierName(p.Name), SyntaxFactory.Token(SyntaxKind.ColonToken).WithTrailingTrivia(SyntaxFactory.Space));
+                return p.Literal != null
+                    ? (SyntaxFactory.Argument(nameColon, default, p.Literal), -1)
+                    : (SyntaxFactory.Argument(nameColon, current[p.SrcIndex].RefKindKeyword, current[p.SrcIndex].Expression), p.SrcIndex);
+            }).ToList());
+        }
+
+        // A multi-line list (the declaration's parameter list, a `: this(...)` / `: base(...)` argument list) keeps its layout from RebuildListKeepingLayout and every token it
+        // adds carries its own whitespace, so it is not annotated for formatting: formatting a list that spans lines would also move a body brace on its closing line onto its
+        // own line. A single-line list still takes the formatter (its separators need it).
+        static ConstructorInitializerSyntax RebuildInitializer(ConstructorInitializerSyntax initializer, List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)> plan)
+        {
+            var keepsLayout = ListKeepsLayout(initializer.ArgumentList.Arguments);
+            var rebuilt = initializer.WithArgumentList(initializer.ArgumentList.WithArguments(RebuildArguments(initializer.ArgumentList.Arguments, plan)));
+            return keepsLayout ? rebuilt : rebuilt.WithAdditionalAnnotations(Formatter.Annotation);
+        }
+
+        // Apply every planned edit per document in one ReplaceNodes pass, then format.
+        var result = new DocumentChangeSet();
+        // The same texts keyed by the documents' own paths (result is keyed by the caller-supplied path for the declaration file), for the trial solution.
+        var trialChanges = new DocumentChangeSet();
+        var wrapperAnnotation = new SyntaxAnnotation();
+        var memberAnnotation = new SyntaxAnnotation();
+        foreach (var (path, plans) in callSitePlansByPath)
+        {
+            // A site whose plan for the old-signature outcome is null needs no edit (the call is already right as written); it is never looked up below.
+            List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)> PlanFor(SyntaxNode call) => (wrapperMode ? plans[call].Filled : plans[call].Optional)!;
+            var nodes = plans.Where(site => (wrapperMode ? site.Value.Filled : site.Value.Optional) != null).Select(site => site.Key).ToList();
+            nodes.AddRange(newLists.Keys.Where(list => list.SyntaxTree == rootByPath[path].SyntaxTree));
+            // Calls this change leaves on the wrapper (no plan) write their named arguments with the old names.
+            var leftOnWrapper = wrapperMode
+                ? oldArgumentNames.Where(call => call.Key.SyntaxTree == rootByPath[path].SyntaxTree && !plans.ContainsKey(call.Key)).ToDictionary(call => call.Key, call => call.Value)
+                : new Dictionary<SyntaxNode, Dictionary<int, string>>();
+            nodes.AddRange(leftOnWrapper.Keys);
+            SyntaxNode RewrittenList(ParameterListSyntax original)
+            {
+                // Only the target's list is annotated as the member a wrapper goes beside (a wrapper exists only for a single declaration).
+                var list = original == declaredParameterList ? newLists[original].WithAdditionalAnnotations(memberAnnotation) : newLists[original];
+                return ListKeepsLayout(original.Parameters) ? list : list.WithAdditionalAnnotations(Formatter.Annotation);
+            }
+
+            crefListsByPath.TryGetValue(path, out var crefListsInFile);
+            if (crefListsInFile != null)
+            {
+                nodes.AddRange(crefListsInFile.Keys);
+            }
+
+            var newRoot = rootByPath[path].ReplaceNodes(nodes, (original, rewritten) => leftOnWrapper.TryGetValue(original, out var names) ? ChangeSignatureRenamedBase.WithArgumentNames(rewritten, names) : rewritten switch
+            {
+                ParameterListSyntax => RewrittenList((ParameterListSyntax)original),
+                InvocationExpressionSyntax inv => inv.WithArgumentList(inv.ArgumentList.WithArguments(RebuildArguments(inv.ArgumentList.Arguments, PlanFor(original)))).WithAdditionalAnnotations(Formatter.Annotation),
+                BaseObjectCreationExpressionSyntax obj => obj.WithArgumentList(obj.ArgumentList!.WithArguments(RebuildArguments(obj.ArgumentList.Arguments, PlanFor(original)))).WithAdditionalAnnotations(Formatter.Annotation),
+                CrefParameterListSyntax => crefListsInFile![(CrefParameterListSyntax)original],
+                ConstructorInitializerSyntax init => RebuildInitializer(init, PlanFor(original)),
+                PrimaryConstructorBaseTypeSyntax primaryBase => primaryBase.WithArgumentList(primaryBase.ArgumentList.WithArguments(RebuildArguments(primaryBase.ArgumentList.Arguments, PlanFor(original)))).WithAdditionalAnnotations(Formatter.Annotation),
+                _ => rewritten
+            });
+            var eol = await _workspaceManager.ResolveEolAsync(documentByPath[path], cancellationToken);
+            if (wrapperMode && path.Equals(declPath))
+            {
+                // The wrapper (old signature, [Obsolete], forwards to the new member) lands right after the member in the SAME edit set, so it is
+                // applied, validated and rolled back together with the call-site edits. A blank line before it and a line end after it come from the text.
+                var newMember = newRoot.GetAnnotatedNodes(memberAnnotation).Select(n => n.Parent).OfType<BaseMethodDeclarationSyntax>().ExactlyOneOrDefault();
+                var wrapperText = ChangeSignatureWrapper.BuildWrapperText(methodDecl!, declaredSymbol!, parameters, originalParams, newSignatureText, eol, renamedBase?.OldNames);
+                if (newMember == null || SyntaxFactory.ParseMemberDeclaration(eol + wrapperText + eol) is not BaseMethodDeclarationSyntax wrapperNode)
+                {
+                    return Refuse($"Could not generate the deprecated wrapper for '{methodName}'. Nothing was changed. Retry with {ToolCallHint.Call("ChangeSignature", ("oldSignature", "remove"))}.");
+                }
+
+                newRoot = newRoot.InsertNodesAfter(newMember, new[] { wrapperNode.WithAdditionalAnnotations(Formatter.Annotation, wrapperAnnotation) });
+                // Prove the wrapper's call binds to the new member (never to itself) before anything leaves the engine.
+                var verifyDocument = documentByPath[path].WithSyntaxRoot(newRoot);
+                var bindingError = ChangeSignatureWrapper.VerifyBinding((await verifyDocument.GetSemanticModelAsync(cancellationToken))!, (await verifyDocument.GetSyntaxRootAsync(cancellationToken))!, wrapperAnnotation, memberAnnotation, newSignatureText);
+                if (bindingError is not null)
+                {
+                    return Refuse(bindingError);
+                }
+            }
+
+            // Only the rewritten parameter list and call sites are formatted (C5c-3); the rest of the file keeps its text and
+            // line endings, and every line the rewrite changed takes the resolved line ending (IWorkspaceMutator.ResolveEol).
+            var formatted = await RoslynFormattingHelper.FormatAnnotatedSpansAsync(documentByPath[path], newRoot, eol, cancellationToken);
+            var formattedText = (await formatted.GetTextAsync(cancellationToken)).ToString();
+            // A file whose every call site was left alone (skipped, or kept on the wrapper) has nothing to write: it is not a change.
+            if (formattedText != (await documentByPath[path].GetTextAsync(cancellationToken)).ToString())
+            {
+                result[path.Equals(declPath) ? filePath : path] = formattedText;
+            }
+
+            trialChanges[path] = formattedText;
+        }
+
+        // The final gate, before anything leaves the engine (so a dry run and the real apply refuse identically): no call may silently bind to a different method than the plan accounts for.
+        var changedForCheck = declarations
+            .Select(declaration => new ChangedDeclaration(declaration.Symbol, newLists[declaration.ParameterList], declaration.Document.FilePath!))
+            .ToList();
+        if (renamedBase is not null)
+        {
+            await ChangeSignatureRenamedBase.RefuseWhenPlaceholderRemainsAsync(committed, renamedBase, trialChanges, cancellationToken);
+        }
+
+        try
+        {
+            await RequireSignatureChangeKeepsCallBindingsAsync(solution, changedForCheck, methodName, trialChanges, wrapperMode, plannedCallSiteLines, skippedCallSites, cancellationToken);
+        }
+        catch (InvalidArgumentException ex) when (renamedBase is not null)
+        {
+            throw new InvalidArgumentException(ChangeSignatureRenamedBase.Restore(ex.Message, renamedBase));
+        }
+
+        // A call as it was before this change can still carry a placeholder in an argument the change drops.
+        migratedCallSites = migratedCallSites
+            .Select(site => site with { OldText = ChangeSignatureRenamedBase.Restore(site.OldText, renamedBase), NewText = ChangeSignatureRenamedBase.Restore(site.NewText, renamedBase) })
+            .ToList();
+
+        // ActivatorUtilities.CreateInstance(sp, args) and similar bind to no constructor, so they are not call sites above: they compile after the change and fail at runtime. Reported, never rewritten.
+        var reflectiveSites = declaredSymbol is { MethodKind: MethodKind.Constructor }
+            ? await ConstructionSiteFinder.FindReflectiveConstructionSitesAsync(solution, declaredSymbol.ContainingType, cancellationToken)
+            : null;
+
+        return wrapperMode
+            ? new ChangeSignatureResult(result, skippedCallSites, null, migratedCallSites, oldSignatureText, newSignatureText, ChangeSignatureOldSignature.keepAsDeprecatedWrapper, reflectiveSites)
+            : new ChangeSignatureResult(result, skippedCallSites, OldSignatureOutcome: ChangeSignatureOldSignature.remove, ReflectiveConstructionSites: reflectiveSites);
+    }
+
+    /// <summary>
+    /// Which slots of the new parameter list are required in the declaration ChangeSignatureAsync writes, per slot. <c>AddedRequired</c>: a new parameter is
+    /// declared without a default (wrapper mode, a required parameter after it, or a defaultValue that is not a compile-time constant). <c>DefaultDropped</c>: a kept
+    /// parameter loses its default because a required parameter follows it (optional before required is CS1737); it is then required, so a call that omits it passes the original default. The declaration loop and the call-site
+    /// planner both read this, so a call site omits a new parameter exactly when the declaration makes it optional.
+    /// </summary>
+    internal static (bool[] AddedRequired, bool[] DefaultDropped) ClassifySlots(IReadOnlyList<SignatureParameterSpec> parameters, IReadOnlyList<ParameterSyntax> originalParams, HashSet<int> nonConstantDefaultSlots, bool wrapperMode)
+    {
+        var addedRequired = new bool[parameters.Count];
+        var defaultDropped = new bool[parameters.Count];
+        var laterParameterRequired = false;
+        for (var slot = parameters.Count - 1; slot >= 0; slot--)
+        {
+            if (parameters[slot] is ExistingParameterSpec keptSpec)
+            {
+                var kept = originalParams[keptSpec.OriginalIndex];
+                if (kept.Default == null)
+                {
+                    laterParameterRequired |= !kept.Modifiers.Any(SyntaxKind.ParamsKeyword);
+                }
+                else if (laterParameterRequired)
+                {
+                    // An optional parameter in front of a required one is CS1737 in every mode, so it becomes required.
+                    defaultDropped[slot] = true;
+                }
+            }
+            else if (parameters[slot] is NewParameterSpec)
+            {
+                addedRequired[slot] = wrapperMode || laterParameterRequired || nonConstantDefaultSlots.Contains(slot);
+                laterParameterRequired |= addedRequired[slot];
+            }
+        }
+
+        return (addedRequired, defaultDropped);
+    }
+
+    /// <summary>
+    /// Plans the new argument list of one call site as a list of slots, each either carrying the argument at <c>SrcIndex</c> of the call's current argument list or inserting
+    /// <c>Literal</c> (SrcIndex -1); <c>Name</c> is the parameter name the argument is written under, or null for a positional one. An omitted optional parameter stays
+    /// omitted, and every argument after such a gap is written named, so a later argument still binds to its own parameter. An argument that was named in the source stays
+    /// named. A new parameter is written only when <paramref name="addedRequired"/> says its slot is required. A params argument cannot be named, so a call that passes
+    /// one is written positionally: every omitted slot before it is materialized with its default value instead. Returns a skip reason (Plan null) when that cannot be done.
+    /// </summary>
+    private static (List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>? Plan, string? SkipReason) PlanCallSiteArguments(
+        IReadOnlyList<SignatureParameterSpec> parameters,
+        IReadOnlyList<ParameterSyntax> originalParams,
+        bool hasParams,
+        ArgumentSyntax?[] argsByOriginalIndex,
+        SeparatedSyntaxList<ArgumentSyntax> arguments,
+        IReadOnlyList<int> paramsExtraIndexes,
+        int receiverOffset,
+        int paramsOrdinal,
+        bool[] addedRequired,
+        bool[] defaultDropped)
+    {
+        const string NoDefaultToMaterialize = "Call site omits a required argument for a parameter that must be materialized in its new position, and the original parameter has no default value to fall back on.";
+        var slotCount = parameters.Count;
+        var hasArgument = new bool[slotCount];
+        var carried = new ArgumentSyntax?[slotCount];
+        var literal = new ExpressionSyntax?[slotCount];
+        var slotNames = new string[slotCount];
+        var paramsSlot = -1;
+        // A reduced extension call has no argument slot for the receiver (checked by the caller to stay parameter 0).
+        for (var slot = receiverOffset; slot < slotCount; slot++)
+        {
+            if (parameters[slot] is ExistingParameterSpec existing)
+            {
+                var original = originalParams[existing.OriginalIndex];
+                slotNames[slot] = original.Identifier.Text;
+                if (argsByOriginalIndex[existing.OriginalIndex] is { } bound)
+                {
+                    carried[slot] = bound;
+                    hasArgument[slot] = true;
+                    // From the bound symbol: an override is a params method without writing the keyword.
+                    if (hasParams && existing.OriginalIndex == paramsOrdinal)
+                    {
+                        paramsSlot = slot;
+                    }
+                }
+                else if (defaultDropped[slot] && original.Default?.Value is { } droppedDefault)
+                {
+                    // The new declaration makes this parameter required, so the call must pass it: its original default goes in.
+                    literal[slot] = droppedDefault;
+                    hasArgument[slot] = true;
+                }
+            }
+            else if (parameters[slot] is NewParameterSpec added)
+            {
+                slotNames[slot] = added.Name;
+                if (addedRequired[slot])
+                {
+                    // (A defaultValue that names something was checked to bind at this site by the caller.)
+                    literal[slot] = SyntaxFactory.ParseExpression(added.DefaultValueExpression);
+                    hasArgument[slot] = true;
+                }
+            }
+        }
+
+        if (paramsSlot >= 0)
+        {
+            // Expanded params arguments cannot be named, so no gap may remain before the params slot: materialize every omitted one.
+            for (var slot = receiverOffset; slot < paramsSlot; slot++)
+            {
+                if (hasArgument[slot])
+                {
+                    continue;
+                }
+
+                if (parameters[slot] is ExistingParameterSpec existing)
+                {
+                    var originalDefault = originalParams[existing.OriginalIndex].Default?.Value;
+                    if (originalDefault == null)
+                    {
+                        return (null, NoDefaultToMaterialize);
+                    }
+
+                    literal[slot] = originalDefault;
+                }
+                else if (parameters[slot] is NewParameterSpec { DefaultValueExpression: { } newDefault } && !string.IsNullOrWhiteSpace(newDefault))
+                {
+                    literal[slot] = SyntaxFactory.ParseExpression(newDefault);
+                }
+                else
+                {
+                    return (null, NoDefaultToMaterialize);
+                }
+
+                hasArgument[slot] = true;
+            }
+        }
+        else
+        {
+            // A required parameter the call omits before a later argument cannot be bridged by a name either: the call was not valid to begin with.
+            var lastArgumentSlot = Array.FindLastIndex(hasArgument, has => has);
+            for (var slot = receiverOffset; slot < lastArgumentSlot; slot++)
+            {
+                if (!hasArgument[slot] && parameters[slot] is ExistingParameterSpec existing
+                    && originalParams[existing.OriginalIndex].Default is null
+                    && !(hasParams && existing.OriginalIndex == paramsOrdinal))
+                {
+                    return (null, NoDefaultToMaterialize);
+                }
+            }
+        }
+
+        var plan = new List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>();
+        var gapSeen = false;
+        for (var slot = receiverOffset; slot < slotCount; slot++)
+        {
+            if (!hasArgument[slot])
+            {
+                gapSeen = true;
+                continue;
+            }
+
+            // Named only where needed: after a gap, or where the source already named it. A call with a params argument is positional throughout.
+            var name = paramsSlot < 0 && (gapSeen || carried[slot]?.NameColon != null) ? slotNames[slot] : null;
+            if (carried[slot] is { } source)
+            {
+                plan.Add((arguments.IndexOf(source), null, name));
+                if (parameters[slot] is ExistingParameterSpec { } boundSpec && boundSpec.OriginalIndex == paramsOrdinal)
+                {
+                    // The rest of an expanded params call follows its slot; when the params parameter is removed this branch is never
+                    // reached, so all of its arguments go with it.
+                    plan.AddRange(paramsExtraIndexes.Select(index => (index, (ExpressionSyntax?)null, (string?)null)));
+                }
+            }
+            else
+            {
+                plan.Add((-1, literal[slot], name));
+            }
+        }
+
+        return (plan, null);
+    }
+
+    /// <summary>True when rewriting the call with <paramref name="plan"/> would give back its current argument list: same arguments, same order, same names, nothing inserted.</summary>
+    private static bool LeavesCallUnchanged(IReadOnlyList<(int SrcIndex, ExpressionSyntax? Literal, string? Name)> plan, SeparatedSyntaxList<ArgumentSyntax> arguments)
+    {
+        if (plan.Count != arguments.Count)
+        {
+            return false;
+        }
+
+        for (var index = 0; index < plan.Count; index++)
+        {
+            var (srcIndex, literal, name) = plan[index];
+            if (literal != null || srcIndex != index || (name != null) != (arguments[index].NameColon != null)
+                || (name != null && arguments[index].NameColon!.Name.Identifier.Text != name))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    internal static bool IsCommentTrivia(SyntaxTrivia trivia) =>
+    trivia.IsKind(SyntaxKind.SingleLineCommentTrivia) || trivia.IsKind(SyntaxKind.MultiLineCommentTrivia)
+    || trivia.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia) || trivia.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia);
+
+    // True when a line end sits in an item's own trivia or in a separator's trivia, i.e. the list is laid out over several lines.
+    internal static bool HasLineBreakBetweenItems<TNode>(SeparatedSyntaxList<TNode> list) where TNode : SyntaxNode
+    {
+        for (var index = 0; index < list.Count; index++)
+        {
+            if (list[index].GetLeadingTrivia().Any(SyntaxKind.EndOfLineTrivia) || list[index].GetTrailingTrivia().Any(SyntaxKind.EndOfLineTrivia))
+            {
+                return true;
+            }
+
+            if (index < list.Count - 1)
+            {
+                var separator = list.GetSeparator(index);
+                if (separator.LeadingTrivia.Any(SyntaxKind.EndOfLineTrivia) || separator.TrailingTrivia.Any(SyntaxKind.EndOfLineTrivia))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    // True when RebuildListKeepingLayout must carry the list's own trivia over: two or more items with a line break between them or after the open parenthesis, or one
+    // item after such a break (`f(\n    a)`). Anything else is a single-line list, rebuilt with the default separators and formatted.
+    internal static bool ListKeepsLayout<TNode>(SeparatedSyntaxList<TNode> list) where TNode : SyntaxNode
+    {
+        var breaksAfterOpen = list.Count > 0 && list[0].GetFirstToken().GetPreviousToken().TrailingTrivia.Any(SyntaxKind.EndOfLineTrivia);
+        return list.Count >= 2 ? breaksAfterOpen || HasLineBreakBetweenItems(list) : breaksAfterOpen;
+    }
+
+    // The layout part of a trivia list: comments and the whitespace in front of them are removed; with dropFollowingLineEnd the line end that closed a
+    // single-line comment goes too (leading trivia, where that line end belongs to the comment's line); trailing trivia keeps its line end.
+    internal static List<SyntaxTrivia> WithoutComments(SyntaxTriviaList trivia, bool dropFollowingLineEnd)
+    {
+        var kept = new List<SyntaxTrivia>();
+        for (var index = 0; index < trivia.Count; index++)
+        {
+            if (!IsCommentTrivia(trivia[index]))
+            {
+                kept.Add(trivia[index]);
+                continue;
+            }
+
+            while (kept.Count > 0 && kept[^1].IsKind(SyntaxKind.WhitespaceTrivia))
+            {
+                kept.RemoveAt(kept.Count - 1);
+            }
+
+            if (dropFollowingLineEnd && trivia[index].IsKind(SyntaxKind.SingleLineCommentTrivia) && index + 1 < trivia.Count && trivia[index + 1].IsKind(SyntaxKind.EndOfLineTrivia))
+            {
+                index++;
+            }
+        }
+
+        return kept;
+    }
+
+    // Collects each comment of a trailing trivia list together with the whitespace in front of it, so a comment can be re-attached after a comma.
+    internal static void AddCommentsWithIndent(SyntaxTriviaList trivia, List<SyntaxTrivia> into)
+    {
+        for (var index = 0; index < trivia.Count; index++)
+        {
+            if (!IsCommentTrivia(trivia[index]))
+            {
+                continue;
+            }
+
+            if (index > 0 && trivia[index - 1].IsKind(SyntaxKind.WhitespaceTrivia))
+            {
+                into.Add(trivia[index - 1]);
+            }
+
+            into.Add(trivia[index]);
+        }
+    }
+
+    /// <summary>
+    /// Rebuilds an argument or parameter list for ChangeSignatureAsync. A list that fits on one line (or has fewer than two items) is rebuilt with the default
+    /// ", " separators exactly as before. A multi-line list keeps its layout by position: the leading/trailing trivia and the separator layout of slot i
+    /// (indentation, line ends) go to the item now at position i, an unchanged slot keeps its trivia verbatim, a new item copies its neighbours' layout, and an
+    /// item's own comments travel with it. The line ends come from the existing trivia, never from a literal. <paramref name="items"/> pairs each new node with
+    /// the index it had in <paramref name="current"/>, or -1 for an added one.
+    /// </summary>
+    internal static SeparatedSyntaxList<TNode> RebuildListKeepingLayout<TNode>(SeparatedSyntaxList<TNode> current, IReadOnlyList<(TNode Node, int SourceIndex)> items) where TNode : SyntaxNode
+    {
+        var oldCount = current.Count;
+        var newCount = items.Count;
+        if (!ListKeepsLayout(current))
+        {
+            return SyntaxFactory.SeparatedList(items.Select(item => item.Node));
+        }
+
+        var rebuilt = new List<SyntaxNodeOrToken>();
+        for (var position = 0; position < newCount; position++)
+        {
+            var (node, sourceIndex) = items[position];
+            var isLast = position == newCount - 1;
+            var bare = node.WithoutTrivia();
+            if (sourceIndex == position && isLast == (sourceIndex == oldCount - 1))
+            {
+                // The slot is unchanged: keep the original trivia and separator byte for byte.
+                rebuilt.Add(bare.WithLeadingTrivia(current[sourceIndex].GetLeadingTrivia()).WithTrailingTrivia(current[sourceIndex].GetTrailingTrivia()));
+                if (!isLast)
+                {
+                    rebuilt.Add(current.GetSeparator(sourceIndex));
+                }
+
+                continue;
+            }
+
+            // A list with one original item has no separator to copy: the separator comma takes the line end that follows the open parenthesis, and every item copies the indentation of that one item.
+            var singleOld = oldCount == 1;
+            var ownLeading = sourceIndex >= 0 ? current[sourceIndex].GetLeadingTrivia() : default;
+            var leading = ownLeading.Any(IsCommentTrivia) ? ownLeading.ToList()
+                : WithoutComments(current[Math.Min(position, oldCount - 1)].GetLeadingTrivia(), dropFollowingLineEnd: true);
+            var tailComments = new List<SyntaxTrivia>();
+            if (sourceIndex >= 0)
+            {
+                AddCommentsWithIndent(current[sourceIndex].GetTrailingTrivia(), tailComments);
+                if (sourceIndex < oldCount - 1)
+                {
+                    AddCommentsWithIndent(current.GetSeparator(sourceIndex).TrailingTrivia, tailComments);
+                }
+            }
+
+            if (isLast)
+            {
+                // The last item carries the line end of the old last slot (the list's closing line), after any comment that used to follow its comma.
+                var trailing = tailComments.Concat(WithoutComments(current[oldCount - 1].GetTrailingTrivia(), dropFollowingLineEnd: false));
+                rebuilt.Add(bare.WithLeadingTrivia(leading).WithTrailingTrivia(trailing));
+            }
+            else
+            {
+                var separator = singleOld
+                    ? SyntaxFactory.Token(SyntaxKind.CommaToken).WithTrailingTrivia(current[0].GetFirstToken().GetPreviousToken().TrailingTrivia.Where(trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia)))
+                    : current.GetSeparator(Math.Min(position, oldCount - 2));
+                rebuilt.Add(bare.WithLeadingTrivia(leading));
+                rebuilt.Add(SyntaxFactory.Token(SyntaxKind.CommaToken)
+                    .WithLeadingTrivia(WithoutComments(separator.LeadingTrivia, dropFollowingLineEnd: false))
+                    .WithTrailingTrivia(tailComments.Concat(WithoutComments(separator.TrailingTrivia, dropFollowingLineEnd: false))));
+            }
+        }
+
+        return SyntaxFactory.SeparatedList<TNode>(rebuilt);
+    }
+
+    /// <summary>
+    /// The final gate of ChangeSignatureAsync: applies the planned file texts to a trial solution, captures every call of the changed
+    /// member's name there and in the original, and refuses the whole change (before anything is written) when a call would bind to a
+    /// different method than the plan accounts for, or when the check itself cannot run. Skipped only when the trial has compile errors of
+    /// its own: the write's compile gate reports those with their real cause, and unbound calls would only add noise.
+    /// </summary>
+    internal static async Task RequireSignatureChangeKeepsCallBindingsAsync(Solution solution, IReadOnlyList<ChangedDeclaration> changed, string methodName, Dictionary<FilePathWrapper, string> trialChanges, bool wrapperMode, IReadOnlyCollection<(string FilePath, int Line)> plannedSites, IReadOnlyCollection<SkippedCallSite> skippedSites, CancellationToken cancellationToken)
+    {
+        CallBindingCheckResult check;
+        try
+        {
+            var trial = await ValidationEngine.ValidateChangesWithCandidateAsync(solution, trialChanges, null, cancellationToken);
+            if (trial.Report.IsError)
+            {
+                return;
+            }
+
+            check = await ChangeSignatureCallBindingCheck.CheckAsync(solution, trial.Candidate, changed, methodName, wrapperMode, plannedSites, skippedSites.Select(s => (s.FilePath.ToString(), s.LineNumber)).ToList(), cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Fails closed. Only the exception type is echoed: its text can carry file paths.
+            check = CallBindingCheckResult.Failed($"the trial solution could not be built ({ex.GetType().Name})");
+        }
+
+        if (check.IsRefusal)
+        {
+            var fix = check.Status == CallBindingCheckStatus.Discrepancies
+                ? " Fix for this change: pick a parameter list that does not make those calls applicable to another overload, rename or remove the competing overload first, or update those calls by hand before changing the signature."
+                : string.Empty;
+            throw new InvalidArgumentException(CallBindingCheck.FormatRefusal(check, $"change the signature of '{methodName}'", solutionRoot: Path.GetDirectoryName(solution.FilePath)) + fix);
+        }
+    }
+
+    /// <summary>True for the nameof(...) operator (not a method that happens to be called nameof): the name is not bound to a symbol and the whole expression is a constant.</summary>
+    internal static bool IsNameofInvocation(InvocationExpressionSyntax invocation, SemanticModel semanticModel)
+    {
+        return invocation.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" } name
+            && semanticModel.GetSymbolInfo(name).Symbol == null
+            && semanticModel.GetConstantValue(invocation).HasValue;
+    }
+
+    /// <summary>The nearest enclosing node that carries an argument list a ChangeSignature call site could be: an invocation, an object creation (`new T(...)` or target-typed `new(...)`) with an argument list, a constructor initializer, or a primary-constructor base call.</summary>
+    internal static SyntaxNode? FindNearestCall(SyntaxToken token) =>
+        token.Parent?.AncestorsAndSelf().FirstInOrderOrDefault(n => n is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax { ArgumentList: not null } or ConstructorInitializerSyntax or PrimaryConstructorBaseTypeSyntax);
+
+    /// <summary>True when <paramref name="token"/> names the thing <paramref name="call"/> calls (the callee of an invocation, the `new` keyword or type of a creation, the `this`/`base` keyword of an initializer, the base type of a primary-constructor base call), not one of its arguments.</summary>
+    internal static bool IsCalleeToken(SyntaxNode call, SyntaxToken token) => call switch
+    {
+        InvocationExpressionSyntax invocation => invocation.Expression.Span.Contains(token.Span),
+        ObjectCreationExpressionSyntax creation => token == creation.NewKeyword || creation.Type.Span.Contains(token.Span),
+        ImplicitObjectCreationExpressionSyntax implicitCreation => token == implicitCreation.NewKeyword,
+        ConstructorInitializerSyntax initializer => token == initializer.ThisOrBaseKeyword,
+        PrimaryConstructorBaseTypeSyntax primaryBase => primaryBase.Type.Span.Contains(token.Span),
+        _ => false,
+    };
+
+    /// <summary>
+    /// The parameter list of a doc-comment cref (`&lt;see cref="M(int, string)"/&gt;`) rewritten for the changed signature: the types of the new parameters in new order, with
+    /// ref/out/in kept (a cref has no `this`/`params`/`scoped`), `{}` for generic arguments and no nullable-reference annotation (a cref has none). The text is parsed back
+    /// as a cref so the result is cref-valid syntax; the surrounding trivia of <paramref name="original"/> is kept. Null when a type cannot be written or parsed as a cref
+    /// (the caller then reports the cref as a skipped site rather than writing a broken one).
+    /// </summary>
+    internal static CrefParameterListSyntax? BuildCrefParameterList(CrefParameterListSyntax original, IReadOnlyList<SignatureParameterSpec> parameters, IReadOnlyList<ParameterSyntax> originalParams, SemanticModel declarationModel, int scopePosition)
+    {
+        var entries = new List<string>();
+        foreach (var spec in parameters)
+        {
+            TypeSyntax? type;
+            var modifier = string.Empty;
+            switch (spec)
+            {
+                case ExistingParameterSpec existing:
+                    var kept = originalParams[existing.OriginalIndex];
+                    type = kept.Type;
+                    modifier = kept.Modifiers.Any(SyntaxKind.RefKeyword) ? (kept.Modifiers.Any(SyntaxKind.ReadOnlyKeyword) ? "in " : "ref ")
+                        : kept.Modifiers.Any(SyntaxKind.OutKeyword) ? "out "
+                        : kept.Modifiers.Any(SyntaxKind.InKeyword) ? "in "
+                        : string.Empty;
+                    break;
+                case NewParameterSpec added:
+                    type = SyntaxFactory.ParseTypeName(added.Type.Trim());
+                    break;
+                default:
+                    return null;
+            }
+
+            if (type is null)
+            {
+                return null;
+            }
+
+            // A fresh node (the original is part of the model's tree, which speculative binding does not accept). A `T?` whose T is not a value type is
+            // an annotation a cref cannot carry; an element that does not bind is treated the same way.
+            var fresh = SyntaxFactory.ParseTypeName(type.ToString().Trim());
+            var annotations = fresh.DescendantNodesAndSelf().OfType<NullableTypeSyntax>()
+                .Where(nullable => declarationModel.GetSpeculativeTypeInfo(scopePosition, SyntaxFactory.ParseTypeName(nullable.ElementType.ToString()), SpeculativeBindingOption.BindAsTypeOrNamespace).Type is not { IsValueType: true })
+                .ToList();
+            if (annotations.Count > 0)
+            {
+                fresh = fresh.ReplaceNodes(annotations, (_, rewritten) => rewritten.ElementType);
+            }
+
+            entries.Add(modifier + fresh.ToString().Replace('<', '{').Replace('>', '}'));
+        }
+
+        var expected = "(" + string.Join(", ", entries) + ")";
+        var docTrivia = SyntaxFactory.ParseLeadingTrivia("/// <see cref=\"M" + expected + "\"/>\n");
+        var structure = docTrivia.Select(trivia => trivia.GetStructure()).OfType<DocumentationCommentTriviaSyntax>().FirstInOrderOrDefault();
+        var parsed = structure?.DescendantNodes().OfType<CrefParameterListSyntax>().FirstInOrderOrDefault();
+        if (parsed is null || parsed.ToFullString() != expected || parsed.ContainsDiagnostics
+            || parsed.DescendantTokens().Any(token => token.IsMissing) || parsed.DescendantTrivia().Any(trivia => trivia.IsKind(SyntaxKind.SkippedTokensTrivia)))
+        {
+            return null;
+        }
+
+        return parsed.WithLeadingTrivia(original.GetLeadingTrivia()).WithTrailingTrivia(original.GetTrailingTrivia());
+    }
+
+    /// <summary>
+    /// The target-typed `new(...)` calls (their `new` keyword) that bind to <paramref name="constructor"/>, in C# documents where
+    /// SymbolFinder did not already report a location (<paramref name="alreadyFound"/>).
+    /// </summary>
+    internal static async Task<List<(Document Document, Microsoft.CodeAnalysis.Text.TextSpan Span)>> FindTargetTypedConstructorCallsAsync(Solution solution, IMethodSymbol constructor, IEnumerable<(Document Document, Microsoft.CodeAnalysis.Text.TextSpan Span)> alreadyFound, CancellationToken cancellationToken)
+    {
+        var seen = new HashSet<(string Path, int Start)>(alreadyFound.Select(found => (found.Document.FilePath!, found.Span.Start)));
+        var calls = new List<(Document Document, Microsoft.CodeAnalysis.Text.TextSpan Span)>();
+        foreach (var document in solution.Projects.Where(project => project.Language == LanguageNames.CSharp).SelectMany(project => project.Documents))
+        {
+            if (document.FilePath == null || await document.GetSyntaxRootAsync(cancellationToken) is not { } root)
+            {
+                continue;
+            }
+
+            var creations = root.DescendantNodes().OfType<ImplicitObjectCreationExpressionSyntax>().ToList();
+            if (creations.Count == 0 || await document.GetSemanticModelAsync(cancellationToken) is not { } model)
+            {
+                continue;
+            }
+
+            foreach (var creation in creations)
+            {
+                if (model.GetSymbolInfo(creation, cancellationToken).Symbol is IMethodSymbol bound
+                    && SymbolEqualityComparer.Default.Equals(bound.OriginalDefinition, constructor.OriginalDefinition)
+                    && seen.Add((document.FilePath, creation.NewKeyword.SpanStart)))
+                {
+                    calls.Add((document, creation.NewKeyword.Span));
+                }
+            }
+        }
+
+        return calls;
     }
 }

@@ -238,7 +238,7 @@ internal static class ChangeSignatureHierarchy
         var originalParams = declared.Parameters.ToList();
         var ignoresDefaults = declaration.Symbol.MethodKind == MethodKind.ExplicitInterfaceImplementation || declaration.Symbol.PartialDefinitionPart is not null;
         var newParameterSyntaxes = new ParameterSyntax[parameters.Count];
-        var declaredSlots = SignatureEditEngine.ClassifySlots(parameters, originalParams, nonConstantDefaultSlots, wrapperMode);
+        var declaredSlots = ChangeSignatureEngine.ClassifySlots(parameters, originalParams, nonConstantDefaultSlots, wrapperMode);
         for (var slot = parameters.Count - 1; slot >= 0; slot--)
         {
             if (parameters[slot] is ExistingParameterSpec keptSpec)
@@ -265,7 +265,7 @@ internal static class ChangeSignatureHierarchy
         }
 
         // A multi-line parameter list keeps its layout (RebuildListKeepingLayout); a single-line one is rebuilt as before.
-        return declared.WithParameters(SignatureEditEngine.RebuildListKeepingLayout(
+        return declared.WithParameters(ChangeSignatureEngine.RebuildListKeepingLayout(
             declared.Parameters,
             newParameterSyntaxes.Select((syntax, slot) => (syntax, parameters[slot] is ExistingParameterSpec existingSpec ? existingSpec.OriginalIndex : -1)).ToList()));
     }

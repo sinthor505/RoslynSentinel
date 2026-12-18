@@ -35,7 +35,7 @@ public class ChangeSignatureExtensionCallTests
     public void TearDown() => _workspaceManager?.Dispose();
 
     private Task<ChangeSignatureResult> Change(string filePath, string methodName, params SignatureParameterSpec[] parameters) =>
-        _signatureEditEngine.ChangeSignatureAsync(filePath, methodName, parameters);
+        _changeSignatureEngine.ChangeSignatureAsync(filePath, methodName, parameters);
 
     private void SetFile(string name, string content)
     {

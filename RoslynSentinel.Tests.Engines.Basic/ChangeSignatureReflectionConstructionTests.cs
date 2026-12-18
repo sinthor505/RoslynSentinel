@@ -65,7 +65,7 @@ public class ChangeSignatureReflectionConstructionTests
     public async Task ConstructorReorder_ReportsReflectiveCallsAtTheirLines_WithoutRewritingThem()
     {
         SetFiles(("Svc.cs", SvcSource), ("Use.cs", UseSource));
-        var result = await _signatureEditEngine.ChangeSignatureAsync("Svc.cs", "Svc",
+        var result = await _changeSignatureEngine.ChangeSignatureAsync("Svc.cs", "Svc",
             new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) });
 
         Assert.That(result.Error, Is.Null, result.Error);
@@ -89,7 +89,7 @@ public class ChangeSignatureReflectionConstructionTests
     public async Task MethodChange_ReflectiveConstructionSitesIsNull()
     {
         SetFiles(("Svc.cs", SvcSource), ("Use.cs", UseSource));
-        var result = await _signatureEditEngine.ChangeSignatureAsync("Svc.cs", "Run",
+        var result = await _changeSignatureEngine.ChangeSignatureAsync("Svc.cs", "Run",
             new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) });
 
         Assert.That(result.Error, Is.Null, result.Error);
@@ -103,7 +103,7 @@ public class ChangeSignatureReflectionConstructionTests
     public async Task OtherConstructorChange_ReportsOnlyTheCreateInstanceOfOther()
     {
         SetFiles(("Svc.cs", SvcSource), ("Use.cs", UseSource));
-        var result = await _signatureEditEngine.ChangeSignatureAsync("Svc.cs", "Other",
+        var result = await _changeSignatureEngine.ChangeSignatureAsync("Svc.cs", "Other",
             new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) });
 
         Assert.That(result.Error, Is.Null, result.Error);

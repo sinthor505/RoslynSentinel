@@ -353,7 +353,7 @@ public class CoreRefactoringService
 
         // A kept entry with a name may be a rename, and one with a type may be a retype: either way the target is resolved here, so RefuseTypeChange also covers primary constructors (which have no targetShape below).
         var target = parameters.Any(p => p.OriginalIndex is not null && (!string.IsNullOrWhiteSpace(p.Name) || !string.IsNullOrWhiteSpace(p.Type)))
-            ? await _signatureEditEngine.ResolveChangeSignatureTargetAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, containerName, signatureEntry, cancellationToken)
+            ? await _changeSignatureEngine.ResolveChangeSignatureTargetAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, containerName, signatureEntry, cancellationToken)
             : null;
         ParameterRenameStageResult? renameStage = null;
         List<ParameterRename> renames = [];
@@ -387,7 +387,7 @@ public class CoreRefactoringService
         var renamed = renameStage?.Request;
         var result = renamed is not null && renameOnly
             ? new ChangeSignatureResult(new DocumentChangeSet(), [])
-            : await _signatureEditEngine.ChangeSignatureAsync(resolvedFilePath, methodName, specs, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken, oldSignature: oldSignature, containerName: containerName, signatureEntry: signatureEntry, renamedBase: renamed);
+            : await _changeSignatureEngine.ChangeSignatureAsync(resolvedFilePath, methodName, specs, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken, oldSignature: oldSignature, containerName: containerName, signatureEntry: signatureEntry, renamedBase: renamed);
         if (result.Error is not null)
             throw new ResultErrorException(new ResultError(result.Code!, result.Error) { Facts = result.Facts });
         var changes = result.Changes;
@@ -404,7 +404,7 @@ public class CoreRefactoringService
         else
         {
             // Read before ValidateAndApplyAsync writes: after an apply the committed declaration already has the new parameter list.
-            targetShape = await _signatureEditEngine.GetChangeSignatureTargetShapeAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken, containerName: containerName, signatureEntry: signatureEntry);
+            targetShape = await _changeSignatureEngine.GetChangeSignatureTargetShapeAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken, containerName: containerName, signatureEntry: signatureEntry);
             // Nothing is written yet: the engine only computed the change set, so a refusal here leaves every file as it was (dry run and apply alike).
             if (targetShape is { } shape && (RefuseTypeChange(parameters, shape.Parameters) ?? RefuseIdentityList(parameters, shape.ParameterCount)) is { } unchangeableRefusal)
             {
