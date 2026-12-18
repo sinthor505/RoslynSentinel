@@ -359,20 +359,13 @@ public class ChangeSignatureEngine
         }
 
         // A removed parameter (an existing one absent from the new list) a body still uses would leave CS0103 behind: refuse before anything is planned, in every oldSignature mode.
-        foreach (var declaration in declarations)
-        {
-            var declarationModel = modelByPath[(FilePathWrapper)declaration.Document.FilePath!];
-            if (ChangeSignatureHierarchy.RemovedParameterUseRefusal(declaration, declarationModel, changedDeclarations, existingIndexes, methodName, cancellationToken) is { } removedParameterStillUsed)
-            {
-                throw new TargetIneligibleException(ChangeSignatureRenamedBase.Restore(removedParameterStillUsed, renamedBase));
-            }
-        }
+        RequireRemovedParametersUnused(declarations, modelByPath, changedDeclarations, existingIndexes, methodName, renamedBase, cancellationToken);
 
         // A new parameter's defaultValue is its declaration default and, where the parameter ends up required, the fill-in argument of every call site, so a new parameter
         // without one is refused up front (keepAsDeprecatedWrapper refuses it in Prepare with the wrapper-specific text).
-        if (!keepRequested && parameters.OfType<NewParameterSpec>().FirstInOrderOrDefault(s => string.IsNullOrWhiteSpace(s.DefaultValueExpression)) is { } noDefault)
+        if (RefuseNewParameterWithoutDefault(parameters, keepRequested) is { } noDefaultRefusal)
         {
-            return Refuse($"New parameter '{noDefault.Name}' has no defaultValue, and every migrated call site receives it as its fill-in argument. Nothing was changed. Pass defaultValue for '{noDefault.Name}'.");
+            return noDefaultRefusal;
         }
 
         // keepAsDeprecatedWrapper and auto: every wrapper refusal (partial/extern constructor, virtual/override/abstract/interface member, a new parameter without a default
@@ -721,30 +714,7 @@ public class ChangeSignatureEngine
 
         if (skippedCallSites.Count > 0 && !wrapperMode)
         {
-            var lines = new List<string> { $"Nothing was changed. Could not rewrite {skippedCallSites.Count} call site(s)" };
-            var count = 0;
-            foreach (var site in skippedCallSites)
-            {
-                if (count >= MaxListedSkippedSites)
-                {
-                    break;
-                }
-                var fileName = Path.GetFileName(site.FilePath);
-                lines.Add($"{fileName}:{site.LineNumber} ({site.Reason})");
-                count++;
-            }
-            if (skippedCallSites.Count > MaxListedSkippedSites)
-            {
-                lines.Add($"... and {skippedCallSites.Count - MaxListedSkippedSites} more.");
-            }
-            if (wrapperRefusal is not null)
-            {
-                lines.Add("oldSignature auto cannot keep the old signature for them because " + wrapperRefusal);
-            }
-
-            lines.Add("Fix or remove those call sites first, or split the change.");
-            var errorMessage = string.Join("; ", lines);
-            return new ChangeSignatureResult(new DocumentChangeSet(), skippedCallSites, errorMessage);
+            return new ChangeSignatureResult(new DocumentChangeSet(), skippedCallSites, BuildSkippedSitesRefusal(skippedCallSites, wrapperRefusal));
         }
 
         // The declaration side. A kept wrapper declares every new parameter REQUIRED (defaultValue only fills call sites and the wrapper body): an optional one
@@ -1403,4 +1373,53 @@ public class ChangeSignatureEngine
 
     // Every early exit of ChangeSignatureAsync names its reason: an empty result with no Error reads to the caller as a successful no-op.
     private static ChangeSignatureResult Refuse(string error) => new(new DocumentChangeSet(), new List<SkippedCallSite>(), error);
+
+    private static string BuildSkippedSitesRefusal(IReadOnlyList<SkippedCallSite> skippedCallSites, string? wrapperRefusal)
+    {
+        var lines = new List<string> { $"Nothing was changed. Could not rewrite {skippedCallSites.Count} call site(s)" };
+        var count = 0;
+        foreach (var site in skippedCallSites)
+        {
+            if (count >= MaxListedSkippedSites)
+            {
+                break;
+            }
+            var fileName = Path.GetFileName(site.FilePath);
+            lines.Add($"{fileName}:{site.LineNumber} ({site.Reason})");
+            count++;
+        }
+        if (skippedCallSites.Count > MaxListedSkippedSites)
+        {
+            lines.Add($"... and {skippedCallSites.Count - MaxListedSkippedSites} more.");
+        }
+        if (wrapperRefusal is not null)
+        {
+            lines.Add("oldSignature auto cannot keep the old signature for them because " + wrapperRefusal);
+        }
+
+        lines.Add("Fix or remove those call sites first, or split the change.");
+        return string.Join("; ", lines);
+    }
+
+    private static void RequireRemovedParametersUnused(IReadOnlyList<HierarchyDeclaration> declarations, IReadOnlyDictionary<FilePathWrapper, SemanticModel> modelByPath, IReadOnlyDictionary<ISymbol, HierarchyDeclaration> changedDeclarations, IReadOnlyCollection<int> existingIndexes, string methodName, RenamedSignatureRequest? renamedBase, CancellationToken cancellationToken)
+    {
+        foreach (var declaration in declarations)
+        {
+            var declarationModel = modelByPath[(FilePathWrapper)declaration.Document.FilePath!];
+            if (ChangeSignatureHierarchy.RemovedParameterUseRefusal(declaration, declarationModel, changedDeclarations, existingIndexes, methodName, cancellationToken) is { } removedParameterStillUsed)
+            {
+                throw new TargetIneligibleException(ChangeSignatureRenamedBase.Restore(removedParameterStillUsed, renamedBase));
+            }
+        }
+    }
+
+    private static ChangeSignatureResult? RefuseNewParameterWithoutDefault(IReadOnlyList<SignatureParameterSpec> parameters, bool keepRequested)
+    {
+        if (!keepRequested && parameters.OfType<NewParameterSpec>().FirstInOrderOrDefault(s => string.IsNullOrWhiteSpace(s.DefaultValueExpression)) is { } noDefault)
+        {
+            return Refuse($"New parameter '{noDefault.Name}' has no defaultValue, and every migrated call site receives it as its fill-in argument. Nothing was changed. Pass defaultValue for '{noDefault.Name}'.");
+        }
+
+        return null;
+    }
 }
