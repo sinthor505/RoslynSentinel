@@ -738,4 +738,101 @@ public class RefactoringSignatureService
 
         return writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), description, changedContent: changes, validated: true));
     }
+
+    public async Task<object> ParameterEdit(
+        ToolCallReason reason,
+        ParameterEditOperation operation,
+        string filePath,
+        MethodParameterAction action,
+        string? methodName,
+        string? className,
+        string? paramName,
+        string? paramType,
+        string? fieldName,
+        string? defaultValue,
+        bool nullDefault,
+        Dictionary<string, string>? callSiteFixups,
+        string? contextSnippet,
+        string? lineBefore,
+        string? lineAfter,
+        bool dryRun,
+        bool returnDiff,
+        CancellationToken ct)
+    {
+        // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
+        const bool autoStage = true;
+        switch (operation)
+        {
+            case ParameterEditOperation.method:
+                {
+                    RejectForeignParams("method", ("className", className is not null), ("fieldName", fieldName is not null), ("callSiteFixups", callSiteFixups is not null));
+
+                    if (string.IsNullOrEmpty(methodName))
+                    {
+                        throw InvalidArgument("operation 'method' requires 'methodName'.");
+                    }
+
+                    var missing = MissingForAction(action, paramName, paramType);
+                    if (missing is not null)
+                    {
+                        throw InvalidArgument($"operation 'method', action '{action}' requires {missing}.");
+                    }
+
+                    return await MethodSignature(reason, filePath, action, methodName, paramName, paramType, defaultValue, contextSnippet, lineBefore, lineAfter, autoStage, dryRun, returnDiff, ct, nullDefault);
+                }
+
+            case ParameterEditOperation.constructor:
+                {
+                    RejectForeignParams("constructor", ("methodName", methodName is not null));
+
+                    if (string.IsNullOrEmpty(className))
+                    {
+                        throw InvalidArgument("operation 'constructor' requires 'className'.");
+                    }
+
+                    if (action is MethodParameterAction.addParams or MethodParameterAction.removeParams)
+                    {
+                        throw InvalidArgument($"action '{action}' applies to operation 'method' only.");
+                    }
+
+                    var missing = MissingForAction(action, paramName, paramType);
+                    if (missing is not null)
+                    {
+                        throw InvalidArgument($"operation 'constructor', action '{action}' requires {missing}.");
+                    }
+
+                    // add, remove and view share their numeric values between the two enums.
+                    return await ConstructorParameter(reason, filePath, (AddRemoveViewAction)(int)action, className, paramName, paramType, fieldName, contextSnippet, lineBefore, lineAfter, autoStage, dryRun, returnDiff, ct, defaultValue, nullDefault, callSiteFixups);
+                }
+
+            default:
+                throw InvalidArgument($"Unhandled operation '{operation}'. Valid values: {string.Join(", ", Enum.GetNames<ParameterEditOperation>())}.");
+        }
+    }
+
+    // add needs paramName and paramType, remove needs paramName, the others need neither; null when nothing is missing.
+    private static string? MissingForAction(MethodParameterAction action, string? paramName, string? paramType)
+    {
+        bool needsName = action is MethodParameterAction.add or MethodParameterAction.remove && string.IsNullOrEmpty(paramName);
+        bool needsType = action == MethodParameterAction.add && string.IsNullOrEmpty(paramType);
+        return (needsName, needsType) switch
+        {
+            (true, true) => "'paramName' and 'paramType'",
+            (true, false) => "'paramName'",
+            (false, true) => "'paramType'",
+            _ => null,
+        };
+    }
+
+    // Names every supplied param that belongs to the other operation, so a wrong subset fails before delegation.
+    private static void RejectForeignParams(string operationName, params (string Name, bool Present)[] foreign)
+    {
+        var present = foreign.Where(p => p.Present).Select(p => $"'{p.Name}'").ToList();
+        if (present.Count > 0)
+        {
+            throw InvalidArgument($"operation '{operationName}' does not take {string.Join(", ", present)}; see the 'operation' description for the params each operation takes.");
+        }
+    }
+
+    private static InvalidArgumentException InvalidArgument(string message) => new($"ParameterEdit: {message}");
 }
