@@ -234,7 +234,7 @@ public class ChangeSignaturePrimaryConstructorTests
 
         Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.Changes, Is.Not.Empty);
-        var committed = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
+        var committed = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
         var texts = new List<string>();
         foreach (var document in committed.Projects.SelectMany(project => project.Documents))
         {

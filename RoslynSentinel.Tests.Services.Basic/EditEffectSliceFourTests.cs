@@ -234,7 +234,7 @@ public class EditEffectMoveSignatureEmitterTests
     {
         const string partialPath = "ContosoOrders.Core/Del/Parts.cs";
         using var workspace = InMemoryWorkspace.Create((partialPath, "namespace Del;\r\n\r\npublic partial class Parts\r\n{\r\n}\r\n\r\npublic struct Whole\r\n{\r\n}\r\n"));
-        var committed = await ((IWorkspaceReader)workspace.Manager).GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
+        var committed = await workspace.Manager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
 
         var inSolution = await DeleteFileEditEffectFacts.DescribeDeclaredTypesAsync(committed, new FilePathWrapper(workspace.PathOf(partialPath)), CancellationToken.None);
         var outside = await DeleteFileEditEffectFacts.DescribeDeclaredTypesAsync(committed, new FilePathWrapper(workspace.PathOf("NotInTheSolution.cs")), CancellationToken.None);

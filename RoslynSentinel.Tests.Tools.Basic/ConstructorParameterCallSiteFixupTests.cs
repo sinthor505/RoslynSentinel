@@ -379,7 +379,7 @@ public class Caller
         var result = await tools.ConstructorParameterTool(reason: "test", "Svc.cs", AddRemoveViewAction.add, "Svc", "config", "Config", dryRun: true, callSiteFixups: new() { ["*"] = "new Config()" });
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message + " " + result.ErrorData?.Detail);
-        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
         var documents = solution.Projects.SelectMany(p => p.Documents).ToList();
         var callerText = (await documents.First(d => d.Name == "Caller.cs").GetTextAsync()).ToString();
         var svcText = (await documents.First(d => d.Name == "Svc.cs").GetTextAsync()).ToString();

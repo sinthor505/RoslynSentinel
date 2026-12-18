@@ -201,7 +201,7 @@ public class ForwarderRetargetEngineTests
     public async Task Cleanup_SameNamedNestedClass_RefusesAsAmbiguous()
     {
         using var workspace = InMemoryWorkspace.Create((ShapesFileName, SameNamedNestedSource));
-        var solution = await ((IWorkspaceReader)workspace.Manager).GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
+        var solution = await workspace.Manager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
 
         await Assert.ThrowsAsync<AmbiguousTargetException>(() => ForwarderCleanup.RunAsync(solution, workspace.Manager, new FilePathWrapper(workspace.PathOf(ShapesFileName)), "Old", null, [], false, CancellationToken.None));
     }
