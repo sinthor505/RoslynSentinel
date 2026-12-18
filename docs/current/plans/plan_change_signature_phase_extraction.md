@@ -1,6 +1,6 @@
 # Plan: move the ChangeSignature cluster to ChangeSignatureEngine and extract the phases of ChangeSignatureAsync
 
-**Status:** IN PROGRESS 2026-12-18. Steps 1-3 done (Step 1 baseline at b904ce47b, Step 2 86d1cb210, Step 3 694aa5903). Move the ChangeSignature cluster into `ChangeSignatureEngine` (one `MoveMember`) and extract the phases of `ChangeSignatureAsync`; 15 steps, Batched.
+**Status:** IN PROGRESS 2026-12-18. Steps 1-7 done (Step 1 baseline at b904ce47b, Step 2 86d1cb210, Step 3 694aa5903, Step 4 cc8b1fb8f, Step 5 3d79cd3d2, Step 6 48cd00ef5, Step 7 113fa7b19). Move the ChangeSignature cluster into `ChangeSignatureEngine` (one `MoveMember`) and extract the phases of `ChangeSignatureAsync`; 15 steps, Batched.
 
 **Part of:** [finding_class_split_candidates_from_code_metrics.md](../findings/finding_class_split_candidates_from_code_metrics.md), item 6 (SignatureEditEngine). This plan does the "ChangeSignature operation class" half of the split and decomposes the method; the constructor-parameter and params editors stay a later plan.
 
@@ -248,6 +248,7 @@ Steps 9-14 edit one file and are serial, so no skeleton step is needed (Q12). Ea
 - Done when: `Build` 0 errors.
 - Defaults: unused-field warnings (CS0414/IDE0052) in this window are expected and cleared in Step 6; the lower-risk option on a shape question is to leave the fixture for Step 5's fixups.
 - Effort: M. Lane: implementer-senior. Does not collapse into Step 5 (see the Decision entry "Tool gap logged": `unresolvedSites` stays at `refuse`).
+- Done: cc8b1fb8f (Build 0 errors, 75 warnings = baseline; safety net Engines.Basic 303 and Engines.Advanced 11 green). 15 of the 18 fixtures gained `_changeSignatureEngine`; `ChangeSignatureCallBindingTests`, `ChangeSignatureHierarchyTests` and `ChangeSignatureRenameStageTests` were left unchanged (no clean in-scope reference) for Step 5's fixups.
 
 ### Step 5 - Move the cluster
 - Files: `SignatureEditEngine.cs`, `ChangeSignatureEngine.cs`, `ChangeSignatureHierarchy.cs`, `RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs` (doc cref at line 2079, retargeted by the tool), `CoreRefactoringService.cs`, the 18 test classes
@@ -266,6 +267,9 @@ Steps 9-14 edit one file and are serial, so no skeleton step is needed (Q12). Ea
 - Defaults: a leftover unresolved site is fixed by a fixup, never by hand-editing 60 call sites; if the tool refuses with a different companion list, take the list from its error text (it names them) but never pass `unresolvedSites`; the real apply is unprobed, so
   on any unexpected failure undo (`UndoChange`) and report instead of patching by hand.
 - Effort: M. Lane: implementer-senior (one tool call plus fixups).
+- Done: 3d79cd3d2. The dry run was refused with exactly 4 `NoCandidateIntroducible` sites (`ChangeSignatureHierarchyTests.cs:27`, `ChangeSignatureCallBindingTests.cs:35`, `ChangeSignatureRenameStageTests.cs:183` and `:291`); the real apply was one `MoveMember` call with `callSiteFixups` for those 4 keys (value `new RoslynSentinel.Engines.Basic.SignatureEdit.ChangeSignatureEngine(workspace.Manager)`), `unresolvedSites` left at `refuse`.
+  It moved 23 members (3 instance, 20 static) and also retargeted `ChangeSignatureHierarchy.cs` (2 lines), the doc cref in `BasicRefactoringEngine.cs`, `CoreRefactoringService.cs` and 18 test classes. `SignatureEditEngine.cs` is 1150 lines (target "about 1170"), `ChangeSignatureEngine.cs` 1394 lines.
+  `docs/known-services-namespace-users.txt` is a plain path list: one line added for `ChangeSignatureEngine.cs`. Build 0 errors, 75 warnings (= baseline); safety net 303 + 11 + 54 + 16 equal to Step 1; `LayeringRatchetTests` 6 passed. `scripts/build.ps1 -Flavor Solution` was NOT run: it stops every running RoslynSentinel* process (including the live MCP server); the solution `Build` plus `LayeringRatchetTests` covered the layering check.
 
 ### Step 6 - Remove the old receivers
 - Files: the 18 test classes, `CoreRefactoringService.cs`, `CoreRefactoringTools.cs`, `RoslynSentinel.Tests.Support.Basic/TestEngines.cs` (only if a factory becomes unused and is not used elsewhere).
@@ -277,6 +281,8 @@ Steps 9-14 edit one file and are serial, so no skeleton step is needed (Q12). Ea
 - Done when: `Build` 0 errors and no new CS0414/IDE0052/CS0618 warnings versus `docs/known-build-warnings.*.txt`; safety net green.
 - Defaults: when unsure whether a field is still used, keep it; the unused-warning count must go down, not up.
 - Effort: M. Lane: implementer-senior. Pairs with Step 7 (disjoint files; the dispatcher builds once).
+- Done: 48cd00ef5. Removed `_signatureEditEngine` (and `_config` in `ChangeSignatureWrapperTests`) from 14 classes; `ChangeSignatureCallBindingTests` lost the `SignatureEditEngine engine` parameter of `ChangeAsync` and `RefusalMessageAsync` (via `ChangeSignature`) plus 30 locals and `CreateEngine`; `ChangeSignatureHierarchyTests` lost its local; `ChangeSignatureRenameStageTests` needed no edit.
+  `CoreRefactoringService` and `CoreRefactoringTools` lost the `signatureEditEngine` constructor parameter (the three ChangeSignature call sites were its only use; `TestTools.cs` builds both by `ActivatorUtilities` and is unaffected). `TestEngines.cs` not edited (its `SignatureEditEngine` factories are used by about 10 other test files). Stale comment fixed. Warnings 75 = baseline (73 CS0618 in `Tests.Harness`, CS8620, CS8602; no CS0414/IDE0052 appeared and none disappeared, the removed fields were assigned-but-unused reference fields that the compiler did not flag).
 
 ### Step 7 - Characterization tests
 - Files: `RoslynSentinel.Tests.Engines.Basic/ChangeSignaturePhaseCharacterizationTests.cs` (new).
@@ -291,6 +297,8 @@ Steps 9-14 edit one file and are serial, so no skeleton step is needed (Q12). Ea
 - Done when: the new class passes on the post-move code (dispatcher runs `FullyQualifiedName~ChangeSignaturePhaseCharacterization`); each dropped best-effort test is named in the report with the reason.
 - Defaults: assert structured fields only; the remainder text is asserted via a local `const int Cap = 5` until Step 8 swaps it for the constant; a test that cannot be made green on the unchanged code is dropped, never adapted to the extracted code.
 - Effort: S. Lane: test-writer.
+- Done: 113fa7b19 (Engines.Basic safety net plus the new class: 307 passed = 303 + 4). Written: `NonWrapper_NewParameterWithoutDefault_IsRefused`, `SkippedSites_BeyondCap_ListsCapAndCountsRemainder` (asserts "and {7 - Cap} more." against a local `const int Cap = 5`, category `MessageTextSubject`), `Result_DeclaringFileIsFirstEntry`, `WrapperWouldBindToExistingOverload_IsRefused` (uses `signatureEntry: "Set(int)"` to avoid an ambiguous-target refusal; that the refusal comes from `VerifyBinding` rather than another path was not confirmed, only `Error` not null and `Changes` empty are asserted).
+  Dropped: `CrefWithUnrewritableParameterList_IsSkippedWithReason`: a tuple-typed new parameter is a writable cref type, so the cref is rewritten, not skipped (the null return of `BuildCrefParameterList` covers only types that fail to parse or bind); the repro does not trigger.
 
 ### Step 8 - Named records and constant (enabling, text-neutral)
 - Files: `ChangeSignatureEngine.cs`, `RoslynSentinel.Engines.Basic/SignatureEdit/PlanArgument.cs` (new), `ChangeSignatureWrapper.cs`, `ChangeSignaturePhaseCharacterizationTests.cs`.
