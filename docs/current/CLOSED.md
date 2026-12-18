@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## PWM composition facade P2: breaker, rate-limiter and observed-ledger interfaces off PWM and IWorkspaceManager - resolved (2026-12-18)
+
+PWM composition facade P2: remove the breaker, rate-limiter and observed-ledger interfaces from PWM and `IWorkspaceManager`, callers use `Breakers`/`RateLimiter`/`ObservedContent` accessors (2026-12-17) - scoped ledger and symbol resolver are a follow-up plan; effort L - [plan](plans/closed/plan_pwm_p2_role_interface_removal.md), [proposal](proposals/proposal_pwm_composition_facade.md)
+
+Evidence: plan plans/closed/plan_pwm_p2_role_interface_removal.md; commits 2acbcc4d..06a21b73, docs 9f60c912, 10008bab; Build 0 errors; filtered test runs 0 failures; follow-up for IScopedOperationLedger and ISymbolResolver in INBOX
+
 ## ChangeSignature cluster moved to ChangeSignatureEngine and ChangeSignatureAsync phases extracted - resolved (2026-12-18)
 
 Move the ChangeSignature cluster to `ChangeSignatureEngine` and extract the phases of `ChangeSignatureAsync` (2026-12-17) - 15 steps: baseline, new class and receivers, one `MoveMember` of 23 members, characterization tests, named records, then phase extraction (CC 129, 638 lines); the 1600-line result and a `ChangeSignatureCallSitePlanner` split are a follow-up; effort L - [plan](plans/plan_change_signature_phase_extraction.md), [finding](findings/finding_class_split_candidates_from_code_metrics.md)

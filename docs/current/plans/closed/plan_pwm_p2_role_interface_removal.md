@@ -1,8 +1,8 @@
 # Plan: Remove five role interfaces from PersistentWorkspaceManager and IWorkspaceManager (P2)
 
-**Status:** IN PROGRESS 2026-12-18. Steps 1-11 done (2acbcc4d, 2c552f3f, 50e76c54, 11242909, 8e7e7cdd, 17a92cc9, 314e4aad, 2d3178da, 96fa40bc, 04494279, 06a21b73). Five role interfaces leave PWM and `IWorkspaceManager`; callers move to `Breakers`, `RateLimiter` and `ObservedContent` accessors in 14 steps; 17 questions settled.
+**Status:** IMPLEMENTED 2026-12-18. Steps 1-14 done (2acbcc4d, 2c552f3f, 50e76c54, 11242909, 8e7e7cdd, 17a92cc9, 314e4aad, 2d3178da, 96fa40bc, 04494279, 06a21b73, 9f60c912, 10008bab, final verification Step 14 in the close commit). Five role interfaces left PWM and `IWorkspaceManager`; callers use the `Breakers`, `RateLimiter` and `ObservedContent` accessors; 17 questions settled. Baseline pin: e6f241a19 (parent of Step 1, 2acbcc4d). Follow-up: `IScopedOperationLedger` and `ISymbolResolver` (INBOX, 2026-12-18).
 
-**Part of:** [proposal_pwm_composition_facade.md](../proposals/proposal_pwm_composition_facade.md), phase P2 (cut to its small-to-medium moves; the scoped ledger and the symbol resolver are a follow-up plan).
+**Part of:** [proposal_pwm_composition_facade.md](../../proposals/proposal_pwm_composition_facade.md), phase P2 (cut to its small-to-medium moves; the scoped ledger and the symbol resolver are a follow-up plan).
 
 ## Problem
 `PersistentWorkspaceManager` (PWM, `RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs`, 3,594 lines) still
@@ -28,7 +28,7 @@ their feature off without an error). Source: the proposal's P2 text, corrected b
 - **Aims:** consumers inject the narrow role where cheap (later); fewer role interfaces on PWM (the proposal's count, IDisposable excluded: this plan 17 -> 12;
   `GetInterfaces()` in the snapshot test goes 20 -> 14).
 - **Why:** PWM is too big to split; roles reached by cast fail silently when they move.
-- **Parent target state:** [proposal](../proposals/proposal_pwm_composition_facade.md): PWM is a facade that composes named roles
+- **Parent target state:** [proposal](../../proposals/proposal_pwm_composition_facade.md): PWM is a facade that composes named roles
   and implements 4 interfaces. P2 is interim: the roles are still built inside PWM, and `IWorkspaceManager` carries the accessors
   until a later phase moves consumers to the narrow role.
 
@@ -138,7 +138,7 @@ with its neighbours, so one orchestrator runs them in order; the only pairs are 
 - **Change ids and undo:** every apply (retarget, `ReplaceSnippet` batch, `Member` removal) gets its own change id with no grouping, and `UndoChange` only works newest first
   (otherwise `PreconditionNotMet`; probe 2026-12-18 in `plan_movemember_unresolved_call_sites.md`). The implementer records each change id in apply order in its report.
   The tool's unresolved text offers no retry call, so the fixups route is stated in each step, not expected from the tool.
-- **Related plan:** `plan_movemember_unresolved_call_sites.md` (DRAFT) changes `ForwarderRetargetEngine.RetargetAsync` and the service-level retarget tool additively
+- **Related plan:** `plan_movemember_unresolved_call_sites.md` (IMPLEMENTED 2026-12-18 before this plan ran) changed `ForwarderRetargetEngine.RetargetAsync` and the service-level retarget tool additively
   (`deriveInitializers` defaults to false, the standalone tool schema is unchanged). No P2 step depends on it, in either order; files are disjoint. If it lands first and its
   `MoveMember` composition code calls one of the five roles through `IWorkspaceManager`, the compile-error-driven rule in the role steps catches it at `Build`.
 - **Read-only seams that must not change:** `TryGetObservedHash`, `RefreshObservedForWriter`, `RemoveObservedForAllAgents` (internal or private, PWM and `ObservedHashLedger`).
@@ -352,6 +352,7 @@ Sizing (implementer-tiers.json: depth lane `implementer` cap tier 1 = 3 files / 
 - Done when: the files are edited and read back consistent with the source (`Search` for each named member).
 - Defaults: wording follows the surrounding doc; only the facts above change.
 - Effort: S
+- Done: 9f60c912 (new `WorkspaceBreakers` row in the family map; the stale "moved to `RoslynSentinel.Engines.Workspace/`" text at `reference_common_family_map.md` line 61 is outside this step and left as is; `known-services-namespace-users.txt` unchanged, layering ratchet green)
 
 ### Step 13 - Proposal and follow-up record
 - Files: `docs/current/proposals/proposal_pwm_composition_facade.md`; `docs/current/INBOX.md`.
@@ -364,6 +365,7 @@ Sizing (implementer-tiers.json: depth lane `implementer` cap tier 1 = 3 files / 
 - Done when: the files are edited.
 - Defaults: wording follows the surrounding doc.
 - Effort: S
+- Done: 10008bab (proposal Status line, Progress table, P2 phase text, code-sketch comment and open question 2; INBOX line for the follow-up)
 
 ### Step 14 - Final verification (dispatcher, plain calls)
 - Files: none
@@ -375,6 +377,7 @@ Sizing (implementer-tiers.json: depth lane `implementer` cap tier 1 = 3 files / 
 - Done when: all the above pass; failures are reported against the baseline pin.
 - Defaults: a failure outside the named classes and the nightly list is reported as new.
 - Effort: S
+- Done: close commit (Build 0 errors, 75 warnings = baseline; filtered runs: Tests 59, Tests.Common 58, Tests.Tools.Basic 158, Tests.Tools.Basic.BuildRunTest 25 (suite full), Tests.Engines.Advanced 6, Tests.Battery.Basic 15, Tests.Asyncify project 160, Tests.Server fast 1498 passed / 34 skipped, Tests.Ratchets fast 125 passed / 1 skipped; 0 failures. Remaining hits of the "no hit" searches are `typeof(...)` in registration tests and `AccessorRoleTypes`, plus the `IManualCircuitBreaker` locals in `OrientationBreakerTests` assigned from `Breakers.Manual`; no cast, no `AmbiguousBreakerView`, no `CheckRateLimit` forwarder call)
 
 ## Tests (checklist items 8-11)
 
