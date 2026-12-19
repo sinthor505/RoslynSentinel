@@ -1,6 +1,6 @@
 # Plan: playbook scripts over a private HTTP server, plus in-session tool schema lookup (McpToolSearch)
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-3 done (c256b67b2, ba845604a, 851d87a9c). Six steps; Steps 4-6 wait for the server-control tools move to land.
+**Status:** IN PROGRESS 2026-12-19. Steps 1-4 done (c256b67b2, ba845604a, 851d87a9c, 8053d3297). Six steps; the server-control tools move has landed.
 
 ## Problem
 
@@ -169,6 +169,7 @@ coordination with the authoring sessions is needed.
   unchanged.
 - Defaults: a special case whose meaning is not "always available" is left as is.
 - Effort: M
+- Done: 8053d3297
 
 ### Step 5 - `McpToolSearch`
 - Files: SC `McpToolSearchTools.cs` (new), SC `DeclaredToolListing.cs` (new), SC `ServerStatusTools.cs`;
