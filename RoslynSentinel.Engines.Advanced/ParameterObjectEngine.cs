@@ -123,48 +123,61 @@ public class ParameterObjectEngine
         return newMethodNode;
     }
 
-    public async Task<DocumentEditResult> IntroduceParameterObjectAsync(FilePathWrapper filePath, string methodName, string? newTypeName = null, string[]? parameterNames = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
+    // The document this call named, loaded: solution, document, its syntax root and the document's line-ending trivia.
+    private sealed record ParameterObjectDocument(Solution Solution, Document Document, SyntaxNode Root, SyntaxTrivia NewLine);
+
+    // The method this call resolved to, with its symbol and model (both null when the document has no semantic model).
+    private sealed record ParameterObjectMethod(MethodDeclarationSyntax Node, IMethodSymbol? Symbol, SemanticModel? SemanticModel);
+
+    private async Task<ParameterObjectDocument> LoadDocumentAsync(FilePathWrapper filePath, CancellationToken cancellationToken)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var newLine = SyntaxFactory.EndOfLine(await _workspaceManager.ResolveEolAsync(document, cancellationToken));
         var root = RequireSyntaxRoot(await document.GetSyntaxRootAsync(cancellationToken), filePath.ToString());
+        return new ParameterObjectDocument(solution, document, root, newLine);
+    }
 
+    // A method and the interface member it implements are one logical family: collapse each family to its first
+    // candidate before deciding whether the name is ambiguous.
+    // A class method implementing a constructed interface (I<int>.Run) and the open interface member (I<T>.Run) are one
+    // family, so both keys must be the open definition; otherwise the same family gets two keys and is never collapsed.
+    private static ISymbol? MethodFamilyKey(IMethodSymbol? symbol)
+    {
+        if (symbol is null)
+        {
+            return null;
+        }
+
+        if (symbol.ContainingType.TypeKind == TypeKind.Interface)
+        {
+            return symbol.OriginalDefinition;
+        }
+
+        return ImplicitInterfaceMembers(symbol).AnyOneOrDefault()?.OriginalDefinition ?? symbol;
+    }
+
+    // Interface members this (non-explicit) method implements by name and signature.
+    private static IEnumerable<IMethodSymbol> ImplicitInterfaceMembers(IMethodSymbol symbol) =>
+        symbol.ContainingType.AllInterfaces
+            .SelectMany(i => i.GetMembers(symbol.Name).OfType<IMethodSymbol>())
+            .Where(member => SymbolEqualityComparer.Default.Equals(symbol.ContainingType.FindImplementationForInterfaceMember(member), symbol));
+
+    // Every interface member a class/struct method implements, explicitly or implicitly (open generic definitions).
+    private static List<IMethodSymbol> ImplementedInterfaceMembers(IMethodSymbol symbol) =>
+        symbol.ExplicitInterfaceImplementations.Concat(ImplicitInterfaceMembers(symbol))
+            .Select(member => member.OriginalDefinition)
+            .Distinct<IMethodSymbol>(SymbolEqualityComparer.Default)
+            .ToList();
+
+    private static async Task<ParameterObjectMethod> ResolveMethodAsync(Document document, SyntaxNode root, FilePathWrapper filePath, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken)
+    {
         var sourceText = await document.GetTextAsync(cancellationToken);
         // Overloads share the name: never take the first one silently. The OrderBy keeps the non-interface
         // declaration first, so an interface + implementation pair still resolves to the implementation.
         var methodMatches = root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).OrderBy(m => m.Parent is InterfaceDeclarationSyntax ? 1 : 0).ToList();
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
-        // A method and the interface member it implements are one logical family: collapse each family to its first
-        // candidate before deciding whether the name is ambiguous.
-        // A class method implementing a constructed interface (I<int>.Run) and the open interface member (I<T>.Run) are one
-        // family, so both keys must be the open definition; otherwise the same family gets two keys and is never collapsed.
-        static ISymbol? MethodFamilyKey(IMethodSymbol? symbol)
-        {
-            if (symbol is null)
-            {
-                return null;
-            }
-
-            if (symbol.ContainingType.TypeKind == TypeKind.Interface)
-            {
-                return symbol.OriginalDefinition;
-            }
-
-            return ImplicitInterfaceMembers(symbol).AnyOneOrDefault()?.OriginalDefinition ?? symbol;
-        }
-        // Interface members this (non-explicit) method implements by name and signature.
-        static IEnumerable<IMethodSymbol> ImplicitInterfaceMembers(IMethodSymbol symbol) =>
-            symbol.ContainingType.AllInterfaces
-                .SelectMany(i => i.GetMembers(symbol.Name).OfType<IMethodSymbol>())
-                .Where(member => SymbolEqualityComparer.Default.Equals(symbol.ContainingType.FindImplementationForInterfaceMember(member), symbol));
-        // Every interface member a class/struct method implements, explicitly or implicitly (open generic definitions).
-        static List<IMethodSymbol> ImplementedInterfaceMembers(IMethodSymbol symbol) =>
-            symbol.ExplicitInterfaceImplementations.Concat(ImplicitInterfaceMembers(symbol))
-                .Select(member => member.OriginalDefinition)
-                .Distinct<IMethodSymbol>(SymbolEqualityComparer.Default)
-                .ToList();
         var familySeen = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
         var representatives = new List<MethodDeclarationSyntax>();
         foreach (var candidate in methodMatches)
@@ -222,6 +235,20 @@ public class ParameterObjectEngine
             methodSymbol = semanticModel.GetDeclaredSymbol(methodNode, cancellationToken);
         }
 
+        return new ParameterObjectMethod(methodNode, methodSymbol, semanticModel);
+    }
+
+    // Which parameters (by position in the method this call named) go into the record and which stay.
+    private sealed record ParameterObjectGrouping(int ParameterCount, List<int> GroupedIndices, List<int> KeptIndices);
+
+    // An interface member the target method implements, with its declaration and the document that holds it.
+    private sealed record ParameterObjectEditableMember(IMethodSymbol Member, MethodDeclarationSyntax Declaration, Document Document);
+
+    // The declaration that owns the signature (and the record), its document and, for an interface contract, its symbol.
+    private sealed record ParameterObjectContract(IMethodSymbol? Symbol, MethodDeclarationSyntax Target, Document TargetDocument);
+
+    private static ParameterObjectGrouping GroupParameters(MethodDeclarationSyntax methodNode, string methodName, string[]? parameterNames)
+    {
         var allParams = methodNode.ParameterList.Parameters.ToList();
         // Separate CancellationToken params from the rest
         var ctParams = allParams.Where(p => p.Type?.ToString().Contains("CancellationToken") == true).ToList();
@@ -257,7 +284,15 @@ public class ParameterObjectEngine
         // then the CancellationToken parameters).
         var groupedIndices = groupedParams.Select(p => allParams.IndexOf(p)).ToList();
         var keptIndices = candidateParams.Where(p => !groupedParams.Contains(p)).Concat(ctParams).Select(p => allParams.IndexOf(p)).ToList();
+        return new ParameterObjectGrouping(allParams.Count, groupedIndices, keptIndices);
+    }
 
+    private static string Describe(IEnumerable<IMethodSymbol> members) => string.Join(", ", members.Select(m => $"{m.ContainingType.ToDisplayString()}.{m.Name}"));
+
+    private static async Task<ParameterObjectContract> ResolveContractAsync(Solution solution, Document document, ParameterObjectMethod method, string methodName, int parameterCount, CancellationToken cancellationToken)
+    {
+        var methodNode = method.Node;
+        var methodSymbol = method.Symbol;
         // The declaration that owns the signature (and, below, the record): the method itself, or - when it implements an
         // interface member - that member, so a class-targeted call is handled as if the interface had been targeted.
         var target = methodNode;
@@ -268,7 +303,7 @@ public class ParameterObjectEngine
             var implemented = ImplementedInterfaceMembers(methodSymbol);
             if (implemented.Count > 0)
             {
-                var editable = new List<(IMethodSymbol Member, MethodDeclarationSyntax Declaration, Document Document)>();
+                var editable = new List<ParameterObjectEditableMember>();
                 var external = new List<IMethodSymbol>();
                 foreach (var member in implemented)
                 {
@@ -278,7 +313,7 @@ public class ParameterObjectEngine
                         if (solution.GetDocument(reference.SyntaxTree) is { } declaringDocument
                             && await reference.GetSyntaxAsync(cancellationToken) is MethodDeclarationSyntax declaringSyntax)
                         {
-                            editable.Add((member, declaringSyntax, declaringDocument));
+                            editable.Add(new ParameterObjectEditableMember(member, declaringSyntax, declaringDocument));
                             found = true;
                             break;
                         }
@@ -290,7 +325,6 @@ public class ParameterObjectEngine
                     }
                 }
 
-                static string Describe(IEnumerable<IMethodSymbol> members) => string.Join(", ", members.Select(m => $"{m.ContainingType.ToDisplayString()}.{m.Name}"));
                 if (external.Count > 0)
                 {
                     // Refused before anything is edited: rewriting the implementation would break a contract the tool cannot change.
@@ -306,17 +340,32 @@ public class ParameterObjectEngine
                 }
 
                 // Exactly one editable entry here: more than one threw above, and this branch implements at least one.
-                if (editable[0].Declaration.ParameterList.Parameters.Count != allParams.Count)
+                if (editable[0].Declaration.ParameterList.Parameters.Count != parameterCount)
                 {
                     throw new TargetIneligibleException($"'{methodName}' implements {Describe([editable[0].Member])}, but that declaration has a different parameter count, so the parameters cannot be mapped by position. Nothing was changed.");
                 }
 
-                (contractSymbol, target, targetDocument) = editable[0];
+                var only = editable[0];
+                contractSymbol = only.Member;
+                target = only.Declaration;
+                targetDocument = only.Document;
             }
         }
 
-        var targetRoot = targetDocument.Id == document.Id ? root : await target.SyntaxTree.GetRootAsync(cancellationToken);
-        var targetSemanticModel = targetDocument.Id == document.Id ? semanticModel : await targetDocument.GetSemanticModelAsync(cancellationToken);
+        return new ParameterObjectContract(contractSymbol, target, targetDocument);
+    }
+
+    private static bool UsesTypeParameter(ITypeSymbol type) => type switch
+    {
+        ITypeParameterSymbol => true,
+        IArrayTypeSymbol array => UsesTypeParameter(array.ElementType),
+        IPointerTypeSymbol pointer => UsesTypeParameter(pointer.PointedAtType),
+        INamedTypeSymbol named => named.TypeArguments.Any(UsesTypeParameter),
+        _ => false,
+    };
+
+    private static void RefuseGenericContractParameters(MethodDeclarationSyntax target, SemanticModel? targetSemanticModel, IReadOnlyList<int> groupedIndices, CancellationToken cancellationToken)
+    {
         // The record takes its property names and types from the declaration that owns the signature (the interface member in
         // a cascade), because the record lives beside it and those types must resolve there.
         // A generic interface member (I<T>.Run(T x)) would yield a record whose property types mention the interface's type
@@ -324,14 +373,6 @@ public class ParameterObjectEngine
         var targetSymbol = targetSemanticModel?.GetDeclaredSymbol(target, cancellationToken);
         if (targetSymbol is not null)
         {
-            static bool UsesTypeParameter(ITypeSymbol type) => type switch
-            {
-                ITypeParameterSymbol => true,
-                IArrayTypeSymbol array => UsesTypeParameter(array.ElementType),
-                IPointerTypeSymbol pointer => UsesTypeParameter(pointer.PointedAtType),
-                INamedTypeSymbol named => named.TypeArguments.Any(UsesTypeParameter),
-                _ => false,
-            };
             foreach (var i in groupedIndices)
             {
                 var parameter = targetSymbol.Parameters[i];
@@ -341,26 +382,37 @@ public class ParameterObjectEngine
                 }
             }
         }
+    }
 
+    // The generated record declaration and the property names of its parameters (capitalized, in grouped order).
+    private sealed record ParameterObjectRecord(RecordDeclarationSyntax Declaration, List<string> PropertyNames);
+
+    // A method declaration that takes the record too, with its document and the namespace of its containing type.
+    private sealed record ParameterObjectImplementer(MethodDeclarationSyntax Declaration, Document Document, INamespaceSymbol Namespace);
+
+    // The implementers found for the contract, the types without editable source, and the warning for the caller (null when none).
+    private sealed record ParameterObjectImplementers(List<ParameterObjectImplementer> Implementers, List<string> WithoutSource, string? Warning);
+
+    private static string Capitalize(string s) => s.Length == 0 ? s : char.ToUpper(s[0]) + s.Substring(1);
+
+    private static ParameterObjectRecord BuildRecord(MethodDeclarationSyntax target, IReadOnlyList<int> groupedIndices, string recordName)
+    {
         var targetParams = target.ParameterList.Parameters;
-        var recordName = newTypeName ?? (methodName + "Parameters");
         // Build record properties: capitalize first letter
-        static string Capitalize(string s) => s.Length == 0 ? s : char.ToUpper(s[0]) + s.Substring(1);
         var recordParams = groupedIndices.Select(i => SyntaxFactory.Parameter(SyntaxFactory.Identifier(Capitalize(targetParams[i].Identifier.Text))).WithType(targetParams[i].Type!));
         var recordDecl = SyntaxFactory.RecordDeclaration(SyntaxFactory.Token(SyntaxKind.RecordKeyword), SyntaxFactory.Identifier(recordName)).WithModifiers(SyntaxFactory.TokenList(SyntaxFactory.Token(SyntaxKind.PublicKeyword))).WithParameterList(SyntaxFactory.ParameterList(SyntaxFactory.SeparatedList(recordParams))).WithSemicolonToken(SyntaxFactory.Token(SyntaxKind.SemicolonToken));
         var propertyNames = groupedIndices.Select(i => Capitalize(targetParams[i].Identifier.Text)).ToList();
-        // Shared annotation for every node introduced/replaced below (the rewritten methods and,
-        // further down, the newly-appended record declaration) -> lets the final
-        // RoslynFormattingHelper.FormatAnnotatedSpansAsync pass reformat just these edited spans instead of
-        // reflowing the whole file, in the document's own line ending.
-        var editAnnotation = Formatter.Annotation;
-        var targetMarker = new SyntaxAnnotation("IntroduceParameterObject.Target");
-        var annotatedNewMethodNode = RewriteMethodForParameterObject(target, groupedIndices, keptIndices, propertyNames, recordName, newLine, targetSemanticModel).WithAdditionalAnnotations(editAnnotation, targetMarker);
+        return new ParameterObjectRecord(recordDecl, propertyNames);
+    }
+
+    private static async Task<ParameterObjectImplementers> DiscoverImplementersAsync(Solution solution, Document document, IMethodSymbol? contractSymbol, MethodDeclarationSyntax target, ParameterObjectMethod method, int parameterCount, CancellationToken cancellationToken)
+    {
+        var methodNode = method.Node;
         string? warning = null;
 
         // Interface contract (targeted directly, or reached from an implementing method): every implementer takes the record
         // too (call sites stay manual).
-        var implementers = new List<(MethodDeclarationSyntax Declaration, Document Document, INamespaceSymbol Namespace)>();
+        var implementers = new List<ParameterObjectImplementer>();
         var withoutSource = new List<string>();
         if (contractSymbol is not null)
         {
@@ -371,9 +423,9 @@ public class ParameterObjectEngine
                 {
                     if (solution.GetDocument(reference.SyntaxTree) is { } implementerDocument
                         && await reference.GetSyntaxAsync(cancellationToken) is MethodDeclarationSyntax implementerDeclaration
-                        && implementerDeclaration.ParameterList.Parameters.Count == allParams.Count)
+                        && implementerDeclaration.ParameterList.Parameters.Count == parameterCount)
                     {
-                        implementers.Add((implementerDeclaration, implementerDocument, implementation.ContainingType.ContainingNamespace));
+                        implementers.Add(new ParameterObjectImplementer(implementerDeclaration, implementerDocument, implementation.ContainingType.ContainingNamespace));
                         resolved = true;
                     }
                 }
@@ -387,7 +439,7 @@ public class ParameterObjectEngine
             // The method this call named always takes the record, even if the symbol search did not return it.
             if (!ReferenceEquals(target, methodNode) && !implementers.Any(i => i.Document.Id == document.Id && i.Declaration.Span == methodNode.Span))
             {
-                implementers.Add((methodNode, document, methodSymbol!.ContainingType.ContainingNamespace));
+                implementers.Add(new ParameterObjectImplementer(methodNode, document, method.Symbol!.ContainingType.ContainingNamespace));
             }
 
             if (withoutSource.Count > 0)
@@ -399,6 +451,52 @@ public class ParameterObjectEngine
                 warning = "WARNING: The interface method was updated, but no implementations of it were found in the solution. Update any implementations outside the solution manually.";
             }
         }
+
+        return new ParameterObjectImplementers(implementers, withoutSource, warning);
+    }
+
+    public async Task<DocumentEditResult> IntroduceParameterObjectAsync(FilePathWrapper filePath, string methodName, string? newTypeName = null, string[]? parameterNames = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
+    {
+        var loaded = await LoadDocumentAsync(filePath, cancellationToken);
+        var solution = loaded.Solution;
+        var document = loaded.Document;
+        var root = loaded.Root;
+        var newLine = loaded.NewLine;
+
+        var resolvedMethod = await ResolveMethodAsync(document, root, filePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+        var methodNode = resolvedMethod.Node;
+        var methodSymbol = resolvedMethod.Symbol;
+        var semanticModel = resolvedMethod.SemanticModel;
+
+        var grouping = GroupParameters(methodNode, methodName, parameterNames);
+        var groupedIndices = grouping.GroupedIndices;
+        var keptIndices = grouping.KeptIndices;
+
+        var contract = await ResolveContractAsync(solution, document, resolvedMethod, methodName, grouping.ParameterCount, cancellationToken);
+        var target = contract.Target;
+        var targetDocument = contract.TargetDocument;
+        var contractSymbol = contract.Symbol;
+
+        var targetRoot = targetDocument.Id == document.Id ? root : await target.SyntaxTree.GetRootAsync(cancellationToken);
+        var targetSemanticModel = targetDocument.Id == document.Id ? semanticModel : await targetDocument.GetSemanticModelAsync(cancellationToken);
+        RefuseGenericContractParameters(target, targetSemanticModel, groupedIndices, cancellationToken);
+
+        var recordName = newTypeName ?? (methodName + "Parameters");
+        var parameterRecord = BuildRecord(target, groupedIndices, recordName);
+        var recordDecl = parameterRecord.Declaration;
+        var propertyNames = parameterRecord.PropertyNames;
+        // Shared annotation for every node introduced/replaced below (the rewritten methods and,
+        // further down, the newly-appended record declaration) -> lets the final
+        // RoslynFormattingHelper.FormatAnnotatedSpansAsync pass reformat just these edited spans instead of
+        // reflowing the whole file, in the document's own line ending.
+        var editAnnotation = Formatter.Annotation;
+        var targetMarker = new SyntaxAnnotation("IntroduceParameterObject.Target");
+        var annotatedNewMethodNode = RewriteMethodForParameterObject(target, groupedIndices, keptIndices, propertyNames, recordName, newLine, targetSemanticModel).WithAdditionalAnnotations(editAnnotation, targetMarker);
+
+        var implementerSearch = await DiscoverImplementersAsync(solution, document, contractSymbol, target, resolvedMethod, grouping.ParameterCount, cancellationToken);
+        var implementers = implementerSearch.Implementers;
+        var withoutSource = implementerSearch.WithoutSource;
+        var warning = implementerSearch.Warning;
 
         // Group the implementer declarations by document; each document is edited in one pass over its root.
         var implementersByDocument = implementers

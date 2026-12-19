@@ -31,7 +31,7 @@
 1	RoslynSentinel.Engines.Advanced/ModernizationEngine.cs::ConvertMethodToExpressionBodyAsync
 1	RoslynSentinel.Engines.Advanced/ModernizationEngine.cs::UseSpanForParsingAsync
 1	RoslynSentinel.Engines.Advanced/OutParamRefactoringEngine.cs::ConvertOutParamsToValueTupleAsync
-1	RoslynSentinel.Engines.Advanced/ParameterObjectEngine.cs::IntroduceParameterObjectAsync
+1	RoslynSentinel.Engines.Advanced/ParameterObjectEngine.cs::ResolveMethodAsync
 1	RoslynSentinel.Engines.Advanced/TestingEngine.cs::CalculateComplexityAsync
 1	RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs::AnalyzeControlFlowAsync
 1	RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs::AnalyzeDataFlowAsync
