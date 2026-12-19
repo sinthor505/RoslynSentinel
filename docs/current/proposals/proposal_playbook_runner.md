@@ -1,6 +1,10 @@
 # Playbook runner: run a JSON list of tool calls in-process
 
-**Status:** APPROVED 2026-12-01. Owner decisions settled (below); technical open questions 3-6 go to `/plan-design`; nothing built.
+**Status:** APPROVED 2026-12-19. Plan: [plan_playbook_runner](../plans/plan_playbook_runner.md) (PowerShell
+scripts over a private HTTP server, plus `McpToolSearch`).
+
+The plan reverses the invocation route below (owner 2026-12-19). The in-server `Playbook` tool described here is
+a parked later phase, to revisit only if the scripts fall short; open questions 3-6 apply only to it.
 
 ## Decisions
 
