@@ -1,6 +1,6 @@
 # Plan: playbook scripts over a private HTTP server, plus in-session tool schema lookup (McpToolSearch)
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-2 done (c256b67b2, ba845604a). Six steps; Steps 4-6 wait for the server-control tools move to land.
+**Status:** IN PROGRESS 2026-12-19. Steps 1-3 done (c256b67b2, ba845604a, 851d87a9c). Six steps; Steps 4-6 wait for the server-control tools move to land.
 
 ## Problem
 
@@ -148,6 +148,7 @@ coordination with the authoring sessions is needed.
   `Test-PlaybookSteps`.
 - Defaults: shorter wins.
 - Effort: S
+- Done: 851d87a9c
 
 ### Step 4 - One definition of the always-available tools
 - Files: `RoslynSentinel.Common/ToolSurface/ToolsetModels.cs` (`ToolSurfaceNames`), `ToolsetResolver.cs`,
