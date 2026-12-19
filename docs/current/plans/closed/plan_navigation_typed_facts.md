@@ -1,10 +1,10 @@
 # Plan: Navigation engines and services report typed facts; Rendering writes their next steps
 
-**Status:** IN PROGRESS 2026-12-18. Run started (away, batched); gates closed; Steps 10, 11, 12 done (c3907213d, 762464791, f58c1053d, 3767baaf4, tests cbddcc3b4, 3bed17e63, 5e6e125d1; the member-view `DeclarationNotFound` container miss is deferred, `// TODO:` left); Steps 7, 8, 9 done (e9fb49925, 521d148ec, 698a6a5dc, tests 014e11931, e1b5d33c7); Steps 6a, 6b done (354ad7ab2, 7edb3b083, 375d2b817, ae8194fc7, tests e0c0de947, be3e60e92); Steps 4, 5a-5c done (b001e380f, 71ff32ad4, e25acd1af, 0de5a1c9a, e1401f03b, f1c5d74fd; `DeclarationNotFoundHint` moved to `Common/NotFound`); Steps 1a, 1b, 2a-2e, 3 done (c6bf76e5c, e40c58bf3, d2622fea4, b9f966086, 2693fc3d0, 27db3a216, f985fba84; fixes 2e70b7ed0, 0ef800e65). Navigation engines and services report four typed facts and `Rendering` turns them into the caller's own call, corrected.
+**Status:** IMPLEMENTED 2026-12-19. c6bf76e5c..516977d54. Navigation engines and services report typed facts and `Rendering` turns them into the caller's own call. Interim: `SymbolNotFoundDetail.BuildAsync` stays for tests; the member-view `DeclarationNotFound` container retry is still text (`// TODO:`); `MemberCallSitesHint` is a fifth navigation fact, added to keep the object-creations retry.
 
-**Note 2026-12-18 (class-split pilot Lane A, landed in 5fbb072b7..53b37771b):** `ConstructionReplacer` now holds one shared `UnresolvedAsync` (also used by `InvocationReplacer`), and both `PlanAsync` methods are phase-extracted orchestrators (`ConstructionReplacer.GetSkipReason` became the private `DecideSite`); line numbers in `ConstructionReplacer.cs` and `InvocationReplacer.cs` named by Step 5b have shifted ([plan](plan_class_split_pilot_small_engines.md)).
+**Note 2026-12-18 (class-split pilot Lane A, landed in 5fbb072b7..53b37771b):** `ConstructionReplacer` now holds one shared `UnresolvedAsync` (also used by `InvocationReplacer`), and both `PlanAsync` methods are phase-extracted orchestrators (`ConstructionReplacer.GetSkipReason` became the private `DecideSite`); line numbers in `ConstructionReplacer.cs` and `InvocationReplacer.cs` named by Step 5b have shifted ([plan](../plan_class_split_pilot_small_engines.md)).
 
-**Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, second plan (first engine area: navigation).
+**Part of:** [roadmap: layering and project splits](../plan_roadmap_layering_and_project_splits.md), Phase 5, second plan (first engine area: navigation).
 
 ## Problem
 
@@ -51,13 +51,13 @@ Confirmed by the owner 2026-12-18. Only the owner changes this section.
 - **Goal:** navigation engines and services report typed facts and typed exceptions and never name a tool or take a callable check;
   `RoslynSentinel.Rendering` writes their next steps. Second result: an ordered list of the remaining Phase 5 area plans, in the roadmap.
 - **Non-goals:** the other Phase 5 areas; splitting `SymbolNavigationEngine` or `WorkspaceReadNavigationService` by size
-  ([finding](../findings/finding_class_split_candidates_from_code_metrics.md), items 3 and 14); moving code to `Services.Core` or `Tools.Core`
+  ([finding](../../findings/finding_class_split_candidates_from_code_metrics.md), items 3 and 14); moving code to `Services.Core` or `Tools.Core`
   (Phase 5.5); the tool-boundary plans (Phase 5.4).
 - **Hard requirements:** same information reaches the caller (error code, diagnosis facts, next steps; wording free); no extra round trip for a
   strong caller; every refusal keeps a verified one-call retry or a block reason; each step builds.
 - **Aims:** patterns the later area plans can copy.
 - **Why:** Phase 6 waits for Phase 5, and Phase 5.5 moves this same navigation code into the foundation projects.
-- **Parent target state:** [roadmap "Target state"](plan_roadmap_layering_and_project_splits.md): engines and services are a library that knows
+- **Parent target state:** [roadmap "Target state"](../plan_roadmap_layering_and_project_splits.md): engines and services are a library that knows
   nothing about tools; only `Rendering` turns facts into tool calls and advice.
 
 ## Decision
@@ -132,7 +132,7 @@ Confirmed by the owner 2026-12-18. Only the owner changes this section.
 
 ## Phase 5 area plans
 
-The ordered list (Q1) is in the [roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5.
+The ordered list (Q1) is in the [roadmap](../plan_roadmap_layering_and_project_splits.md), Phase 5.
 
 ## Contract
 

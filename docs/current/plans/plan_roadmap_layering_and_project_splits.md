@@ -32,7 +32,7 @@ commits are in each phase under "Steps". Read "Target state" before designing an
 | Phase 4.3: Build/RunTest move ([plan](closed/plan_isolate_build_test_area_into_own_project.md)) | done 2026-12-13 (commits 4f0e890d..c410751b) | M |
 | Phase 4.0b: Common family namespace sweep | done 2026-12-13 except the result-envelope and tool-layer families (Phase 4.1e step 7, Phase 6); hub [plan](closed/plan_common_hub_family_namespace_sweep.md) (commits 75dbe876..9ede3f6c) | L |
 | Phase 0.3: doc hygiene | open | S |
-| Phase 5: shared text builders, engine areas by tier, services | open; first plan (shared text builders, [plan](closed/plan_shared_text_builders_typed_facts.md)) done 2026-12-16 (commits 7a18f40a1..e5e5bf7a1; Closes plan_shared_text_builders_typed_facts); nine area plans in order since 2026-12-18 (table in Phase 5): area plan 0, navigation, is APPROVED ([plan](plan_navigation_typed_facts.md)), not run; area plans 1 to 8 are not designed | L (several plans) |
+| Phase 5: shared text builders, engine areas by tier, services | open; first plan (shared text builders, [plan](closed/plan_shared_text_builders_typed_facts.md)) done 2026-12-16 (commits 7a18f40a1..e5e5bf7a1; Closes plan_shared_text_builders_typed_facts); nine area plans in order since 2026-12-18 (table in Phase 5): area plan 0, navigation, done 2026-12-19 ([plan](closed/plan_navigation_typed_facts.md), c6bf76e5c..516977d54); area plans 1 to 8 are not designed | L (several plans) |
 | Phase 5.0: dead-end checks ([plan](closed/plan_dead_end_checks.md)) | done 2026-12-16 (commits 5f462dc39..dc87cbdf4 plus a step 10 docs commit; Closes dead_end_checks) | M |
 | Phase 5.2b: service tests into `*Service` test projects | partial: projects created, direct-call files moved 2026-12-10 | DS |
 | `Services.Advanced` extraction (outside the phase order): [part 1](closed/plan_extract_advanced_services.md), [rewrite tool](closed/plan_envelope_unwrap_tool.md), [part 2](closed/plan_move_advanced_services_into_services_advanced.md) | done 2026-12-13: part 1 (5788357a), tool (6f11374b), part 2 (32858838) | L |
@@ -494,12 +494,12 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   `RefactoringSignatureService`, `QualifyCrefsService`, `TestCategoryTaggingService`, `WorkspaceFileEditService`). `ResultUnwrapEngine` still
   writes `ResultErrorException` into converted code (`// TODO:` at the site). Lower the baseline file as counts fall.
 - Effort: L (nine area plans, re-estimated 2026-12-18).
-- **Area plans, in order** (owner, 2026-12-18, [navigation plan](plan_navigation_typed_facts.md), Q1). Basic tools come first, and types change project only
+- **Area plans, in order** (owner, 2026-12-18, [navigation plan](closed/plan_navigation_typed_facts.md), Q1). Basic tools come first, and types change project only
   after their text is converted. Each area also converts its own lookups that return `[]` or null for a named target that does not exist.
 
   | # | Area plan | Hint lines | `ResultErrorException` | Effort | Waits for |
   | --- | --- | --- | --- | --- | --- |
-  | 0 | Navigation ([plan](plan_navigation_typed_facts.md)) | done 2026-12-19 (Step 14 part 1; goldens pending) | done | L | PWM follow-up |
+  | 0 | Navigation ([plan](closed/plan_navigation_typed_facts.md)) | done 2026-12-19 | done | L | PWM follow-up |
   | 1 | Workspace, `SolutionNotLoadedMessage`, docs, build and Git leftovers, `CandidateCallRenderer` to `Rendering` | 21 | 4 | M | navigation's first slice, PWM follow-up |
   | 2 | Edit validation and file edits | 32 | 45 | L | navigation, PWM follow-up |
   | 3 | Member, declaration and semantic edits (with `MemberRefactoringNotFound`) | 56 | 33 | M | navigation |
