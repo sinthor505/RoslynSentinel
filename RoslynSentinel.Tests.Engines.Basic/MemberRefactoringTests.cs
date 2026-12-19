@@ -32,6 +32,7 @@ public class MemberRefactoringTests
     private DeclarationModifierEngine _declarationModifierEngine;
     private EnumMemberEditEngine _enumMemberEditEngine;
     private ModifierEditEngine _modifierEditEngine;
+    private BaseTypeEditEngine _baseTypeEditEngine;
     private MemberEditEngine _memberEditEngine;
     private BasicRefactoringEngine _basicRefactoringEngine;
     private SymbolNavigationEngine _symbolNavigationEngine;
@@ -66,6 +67,7 @@ public class MemberRefactoringTests
         _declarationModifierEngine = provider.GetRequiredService<DeclarationModifierEngine>();
         _enumMemberEditEngine = provider.GetRequiredService<EnumMemberEditEngine>();
         _modifierEditEngine = provider.GetRequiredService<ModifierEditEngine>();
+        _baseTypeEditEngine = provider.GetRequiredService<BaseTypeEditEngine>();
         _memberEditEngine = provider.GetRequiredService<MemberEditEngine>();
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Wrappers.cs", GenericSource)]);
@@ -683,7 +685,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
-            await _declarationModifierEngine.RemoveBaseTypeAsync("HolderRemoveBaseNotFound.cs", "Holder", "IFoo", contextSnippet: "public class Missing");
+            await _baseTypeEditEngine.RemoveBaseTypeAsync("HolderRemoveBaseNotFound.cs", "Holder", "IFoo", contextSnippet: "public class Missing");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -705,7 +707,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
-            await _declarationModifierEngine.AddBaseTypeAsync("HolderAddBaseNotFound.cs", "Holder", "IFoo", contextSnippet: "public class Missing");
+            await _baseTypeEditEngine.AddBaseTypeAsync("HolderAddBaseNotFound.cs", "Holder", "IFoo", contextSnippet: "public class Missing");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -816,7 +818,7 @@ public class C
     {
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
-            await _declarationModifierEngine.AddBaseTypeAsync("MissingFileForNotFoundPin.cs", "Holder", "IFoo");
+            await _baseTypeEditEngine.AddBaseTypeAsync("MissingFileForNotFoundPin.cs", "Holder", "IFoo");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -980,7 +982,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<BatchEditException>(async () =>
         {
-            await _declarationModifierEngine.ApplyBaseTypeBatchAsync(
+            await _baseTypeEditEngine.ApplyBaseTypeBatchAsync(
                 "BaseBatchNotFound.cs",
                 [new(0, "NoSuchType", "IDisposable", AddRemoveAction.add, null, null, null)]);
         });
@@ -997,7 +999,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<BatchEditException>(async () =>
         {
-            await _declarationModifierEngine.ApplyBaseTypeBatchAsync(
+            await _baseTypeEditEngine.ApplyBaseTypeBatchAsync(
                 "BaseBatchAmbiguous.cs",
                 [new(0, "Dup", "IDisposable", AddRemoveAction.add, "public class Dup", null, null)]);
         });
@@ -1014,7 +1016,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<BatchEditException>(async () =>
         {
-            await _declarationModifierEngine.ApplyBaseTypeBatchAsync(
+            await _baseTypeEditEngine.ApplyBaseTypeBatchAsync(
                 "BaseBatchMixed.cs",
                 [
                     new(0, "Dup", "IDisposable", AddRemoveAction.add, "no such text anywhere", null, null),
@@ -1033,7 +1035,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
-            await _declarationModifierEngine.ApplyBaseTypeBatchAsync(
+            await _baseTypeEditEngine.ApplyBaseTypeBatchAsync(
                 "NoSuchFile.cs",
                 [new(0, "Dup", "IDisposable", AddRemoveAction.add, "public class Dup", null, null)]);
         });
@@ -1952,7 +1954,7 @@ public class Repository
 }
 ", "Repository.cs");
 
-        var result = await _declarationModifierEngine.AddBaseTypeAsync("Repository.cs", "Repository", "IRepository");
+        var result = await _baseTypeEditEngine.AddBaseTypeAsync("Repository.cs", "Repository", "IRepository");
 
         Assert.That(result.UpdatedText, Does.Contain("IRepository"), "Interface should be added to base list.");
     }
@@ -1967,7 +1969,7 @@ public class Service : IService
 }
 ", "Service.cs");
 
-        var result = await _declarationModifierEngine.AddBaseTypeAsync("Service.cs", "Service", "IDisposable");
+        var result = await _baseTypeEditEngine.AddBaseTypeAsync("Service.cs", "Service", "IDisposable");
 
         Assert.That(result.UpdatedText, Does.Contain("IService"), "First interface should still be present.");
         Assert.That(result.UpdatedText, Does.Contain("IDisposable"), "Second interface should be added.");
@@ -1983,7 +1985,7 @@ public class Worker : IWorker
 }
 ", "Worker.cs");
 
-        var result = await _declarationModifierEngine.AddBaseTypeAsync("Worker.cs", "Worker", "IWorker");
+        var result = await _baseTypeEditEngine.AddBaseTypeAsync("Worker.cs", "Worker", "IWorker");
 
         // Only one occurrence in the base list
         var count = System.Text.RegularExpressions.Regex.Matches(result.UpdatedText, "IWorker").Count;
@@ -2094,7 +2096,7 @@ public class Outer2
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
-            await _declarationModifierEngine.AddBaseTypeAsync("C.cs", "Nested", "IFoo",
+            await _baseTypeEditEngine.AddBaseTypeAsync("C.cs", "Nested", "IFoo",
                 contextSnippet: "this text does not appear anywhere in the file");
         });
 
@@ -2120,7 +2122,7 @@ public class Service : IService, IDisposable
 }
 ", "Service.cs");
 
-        var result = await _declarationModifierEngine.RemoveBaseTypeAsync("Service.cs", "Service", "IDisposable");
+        var result = await _baseTypeEditEngine.RemoveBaseTypeAsync("Service.cs", "Service", "IDisposable");
 
         Assert.That(result.UpdatedText, Does.Contain("IService"), "IService should remain.");
         Assert.That(result.UpdatedText, Does.Not.Contain("IDisposable"), "IDisposable should be removed.");
@@ -2136,7 +2138,7 @@ public class Child : Parent
 }
 ", "Child.cs");
 
-        var result = await _declarationModifierEngine.RemoveBaseTypeAsync("Child.cs", "Child", "Parent");
+        var result = await _baseTypeEditEngine.RemoveBaseTypeAsync("Child.cs", "Child", "Parent");
 
         Assert.That(result.UpdatedText, Does.Not.Contain(": Parent"), "Base list should be gone.");
         Assert.That(result.UpdatedText, Does.Contain("public class Child"), "Class declaration should remain.");
@@ -2149,7 +2151,7 @@ public class Child : Parent
 public class Worker : IWorker { }
 ", "Worker.cs");
 
-        var result = await _declarationModifierEngine.RemoveBaseTypeAsync("Worker.cs", "Worker", "IDisposable");
+        var result = await _baseTypeEditEngine.RemoveBaseTypeAsync("Worker.cs", "Worker", "IDisposable");
 
         Assert.That(result.UpdatedText, Does.Contain(": IWorker"), "Base list should be unchanged.");
     }

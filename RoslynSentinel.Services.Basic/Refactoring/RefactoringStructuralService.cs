@@ -620,7 +620,7 @@ public class RefactoringStructuralService
             DocumentEditResult updated;
             try
             {
-                updated = await _declarationModifierEngine.ApplyBaseTypeBatchAsync(filePathResolved, engineEdits, cancellationToken);
+                updated = await _baseTypeEditEngine.ApplyBaseTypeBatchAsync(filePathResolved, engineEdits, cancellationToken);
             }
             catch (SentinelException ex)
             {
@@ -1496,11 +1496,11 @@ public class RefactoringStructuralService
         DocumentEditResult updated;
         if (action == AddRemoveAction.add)
         {
-            updated = await _declarationModifierEngine.AddBaseTypeAsync(filePathResolved, typeName!, baseTypeName!, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
+            updated = await _baseTypeEditEngine.AddBaseTypeAsync(filePathResolved, typeName!, baseTypeName!, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
         }
         else if (action == AddRemoveAction.remove)
         {
-            updated = await _declarationModifierEngine.RemoveBaseTypeAsync(filePathResolved, typeName!, baseTypeName!, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
+            updated = await _baseTypeEditEngine.RemoveBaseTypeAsync(filePathResolved, typeName!, baseTypeName!, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
         }
         else
         {
