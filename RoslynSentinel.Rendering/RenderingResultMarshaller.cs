@@ -41,7 +41,7 @@ public sealed class RenderingResultMarshaller : IToolResultMarshaller
     {
         if (result is IErrorItemsEnvelope envelope && result is IHasFacts { Facts.Count: > 0 } hasFacts)
         {
-            var context = new RenderContext(toolName, _surface is null ? _ => true : _surface.IsCallable);
+            var context = new RenderContext(toolName, _surface is null ? _ => true : _surface.IsCallable, null, RoslynSentinel.Common.CallContext.ToolCallContext.Current?.Arguments);
             var hints = _dispatcher.Render(hasFacts.Facts, context);
             if (hints.Count > 0)
             {

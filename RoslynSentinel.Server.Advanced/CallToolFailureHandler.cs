@@ -146,7 +146,7 @@ public static class CallToolFailureHandler
             }
 
             var surface = services.GetService<ActiveToolSurface>();
-            var context = new RenderContext(toolName, surface is null ? _ => true : surface.IsCallable);
+            var context = new RenderContext(toolName, surface is null ? _ => true : surface.IsCallable, null, RoslynSentinel.Common.CallContext.ToolCallContext.Current?.Arguments);
             return dispatcher.Render(error.Facts, context);
         }
         catch (Exception renderFailure)

@@ -1,4 +1,6 @@
 using System.Linq;
+using System.Text.Json;
+using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Core.CallArgs;
 
@@ -27,6 +29,50 @@ public static class CallBuilder
         }
 
         return new ResponseHint(ResponseHintKind.NextCall, purpose) { Tool = TTool.ToolName, Arguments = values };
+    }
+
+    /// <summary>
+    /// Builds a hint repeating the caller's own call with named values replaced or removed. Returns null when the tool or the original
+    /// arguments are unknown, the tool is not callable, or the tool lacks a parameter in <paramref name="set"/>.
+    /// </summary>
+    /// <param name="context">Per-call render inputs; supplies the tool name and the caller's original arguments.</param>
+    /// <param name="purpose">Why the call is suggested.</param>
+    /// <param name="set">Argument values to set, replacing the original ones; new names are appended.</param>
+    /// <param name="remove">Argument names to drop.</param>
+    public static ResponseHint? SameCall(
+        RenderContext context,
+        string purpose,
+        IReadOnlyDictionary<string, string> set,
+        IReadOnlyCollection<string> remove)
+    {
+        var toolName = context.ToolName;
+        if (string.IsNullOrEmpty(toolName) || context.CallArguments is null || !context.IsCallable(toolName))
+        {
+            return null;
+        }
+
+        if (set.Keys.Any(name => !CandidateCallRenderer.HasParameter(toolName, name)))
+        {
+            return null;
+        }
+
+        var values = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (name, value) in context.CallArguments)
+        {
+            if (name == "reason" || remove.Contains(name) || value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+            {
+                continue;
+            }
+
+            values[name] = value.ValueKind == JsonValueKind.String ? value.GetString()! : value.GetRawText();
+        }
+
+        foreach (var (name, value) in set)
+        {
+            values[name] = value;
+        }
+
+        return new ResponseHint(ResponseHintKind.NextCall, purpose) { Tool = toolName, Arguments = values };
     }
 
     /// <summary>Formats a hint as display text.</summary>
