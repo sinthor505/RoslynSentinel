@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Rendering;
@@ -12,13 +13,16 @@ public sealed class RenderingResultMarshaller : IToolResultMarshaller
     private readonly IToolResultMarshaller _inner;
     private readonly FactRenderDispatcher _dispatcher;
     private readonly ActiveToolSurface? _surface;
+    private readonly ISolutionCandidateSource? _solutionCandidates;
 
     /// <summary>Creates the marshaller.</summary>
     /// <param name="inner">The marshaller that owns the wire form when no hints apply.</param>
     /// <param name="dispatcher">Routes the engine facts of the call to response hints.</param>
     /// <param name="surface">The active tool surface, or null when none is set.</param>
-    public RenderingResultMarshaller(IToolResultMarshaller inner, FactRenderDispatcher dispatcher, ActiveToolSurface? surface)
+    /// <param name="solutionCandidates">Finds loadable solution files for the not-loaded hint, or null when there is no search.</param>
+    public RenderingResultMarshaller(IToolResultMarshaller inner, FactRenderDispatcher dispatcher, ActiveToolSurface? surface, ISolutionCandidateSource? solutionCandidates = null)
     {
+        _solutionCandidates = solutionCandidates;
         _inner = inner;
         _dispatcher = dispatcher;
         _surface = surface;
@@ -41,7 +45,8 @@ public sealed class RenderingResultMarshaller : IToolResultMarshaller
     {
         if (result is IErrorItemsEnvelope envelope && FactsOf(envelope) is { Count: > 0 } facts)
         {
-            var context = new RenderContext(toolName, _surface is null ? _ => true : _surface.IsCallable, null, RoslynSentinel.Common.CallContext.ToolCallContext.Current?.Arguments);
+            var context = new RenderContext(toolName, _surface is null ? _ => true : _surface.IsCallable, null, RoslynSentinel.Common.CallContext.ToolCallContext.Current?.Arguments,
+                _solutionCandidates is { } source ? source.GetSolutionCandidates : null);
             var hints = _dispatcher.Render(facts, context);
             if (hints.Count > 0)
             {

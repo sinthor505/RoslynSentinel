@@ -121,6 +121,7 @@ public static class EngineServiceCollectionExtensionsBasic
         typeof(IEditEffectIndexProvider),
         typeof(IEdgeGateLeaseSource),
         typeof(IBackgroundReloadSource),
+        typeof(RoslynSentinel.Common.WorkspaceManagement.ISolutionCandidateSource),
     };
 
     /// <summary>

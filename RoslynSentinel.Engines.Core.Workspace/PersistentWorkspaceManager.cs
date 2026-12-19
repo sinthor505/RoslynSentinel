@@ -45,8 +45,11 @@ namespace RoslynSentinel.Engines.Core.Workspace;
 /// <c>RoslynSentinel.Tests.TestSolutionFixture</c>, which stands up a disposable on-disk copy of
 /// the Samples/ContosoOrders scenario and loads it through this class.
 /// </summary>
-public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceHealthReporter, IWorkspaceMutator, IWorkspaceReader, IWorkspaceReloadFailureProvider, IEditAttributionLedgerProvider, IEditEffectIndexProvider, IEdgeGateLeaseSource, IBackgroundReloadSource
+public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceHealthReporter, IWorkspaceMutator, IWorkspaceReader, IWorkspaceReloadFailureProvider, IEditAttributionLedgerProvider, IEditEffectIndexProvider, IEdgeGateLeaseSource, IBackgroundReloadSource, ISolutionCandidateSource
 {
+    // The resolved path of the last load request, kept whether or not the load succeeds; offered again as a candidate.
+    private string? _lastRequestedSolutionPath;
+
     private readonly ILogger<IWorkspaceManager> _logger;
     private readonly ActiveToolSurface? _activeToolSurface;
     private MSBuildWorkspace? _workspace;
@@ -158,6 +161,10 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     internal int DebounceRetryDelayMs { get; set; } = 3000;
 
     public SolutionLoadState LoadState => new(SolutionLoadState.ProcessStartedUtc, _lastSuccessfulLoadUtc, Volatile.Read(ref _loadsInProgress) > 0, Volatile.Read(ref _lastLoadFailure));
+
+    /// <inheritdoc/>
+    public SolutionCandidates GetSolutionCandidates()
+        => SolutionCandidateFinder.Find(Volatile.Read(ref _lastRequestedSolutionPath), BaseRepoDirectory, Directory.GetCurrentDirectory());
 
     /// <summary>The last failed workspace reload, or null when none is recorded.</summary>
     public WorkspaceReloadFailure? ReloadFailure => Volatile.Read(ref _reloadFailure);
@@ -758,6 +765,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     {
         solutionPath = SolutionPathResolver.ResolveSolutionPath(solutionPath, baseRepoDir, BaseRepoDirectory,
                     _activeToolSurface is null ? null : _activeToolSurface.IsCallable);
+        Volatile.Write(ref _lastRequestedSolutionPath, solutionPath);
 
         // Created before BeginLoadTracking so a bad timeout value (CancelAfter throws) cannot leave a pending
         // load registered. The token covers BOTH the _solutionLock wait and OpenSolutionAsync.
