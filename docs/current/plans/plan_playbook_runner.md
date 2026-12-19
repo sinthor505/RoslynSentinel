@@ -1,6 +1,6 @@
 # Plan: playbook scripts over a private HTTP server, plus in-session tool schema lookup (McpToolSearch)
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-5 done (c256b67b2, ba845604a, 851d87a9c, 8053d3297, a5434c9e0). Six steps; the server-control tools move has landed.
+**Status:** IN PROGRESS 2026-12-19. All six steps done (c256b67b2, ba845604a, 851d87a9c, 8053d3297, a5434c9e0, 186773a2d). Not closed: the owner's `CLAUDE.md` and `.claude/agents/` edits are pending.
 
 ## Problem
 
@@ -260,6 +260,10 @@ coordination with the authoring sessions is needed.
   schema.
 - Defaults: hint wording carries facts and the call only.
 - Effort: M
+- Run note 2026-12-19: status-only cases of `McpServerStatusToolListingTests` are now `McpServerStatusFieldTests`.
+  The `CLAUDE.md` and `.claude/agents/` text edits (Steps 5 and 6) were left for the owner to apply.
+- LIVE 2026-12-19: passed on build 186773a2 (schema returned).
+- Done: 186773a2d
 
 ## Tests
 
