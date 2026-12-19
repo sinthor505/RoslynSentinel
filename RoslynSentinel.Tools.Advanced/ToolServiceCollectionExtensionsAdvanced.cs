@@ -1,8 +1,17 @@
 using System.Reflection;
 
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.Migration;
+using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Engines.Advanced.Migration;
+using RoslynSentinel.Engines.Basic.SmallRefactors;
+using RoslynSentinel.Services.Advanced.Asyncify;
+using RoslynSentinel.Services.Core;
 using RoslynSentinel.Tools.Advanced;
 
 #pragma warning disable IDE0130 // Namespace does not match folder structure
@@ -17,14 +26,27 @@ public static class ToolServiceCollectionExtensionsAdvanced
 {
     /// <summary>
     /// Registers the dependencies of the Advanced tool classes: <see cref="ToolGraph"/> (scanned from
-    /// <see cref="AsyncifyTools"/>'s <c>[Produces]</c> attributes) and <see cref="FailureRouter"/>. The Advanced
-    /// tools have no <c>*Service</c> helpers registered in DI.
+    /// <see cref="AsyncifyTools"/>'s <c>[Produces]</c> attributes), <see cref="FailureRouter"/> and
+    /// <c>AsyncifyService</c>.
     /// </summary>
     public static IServiceCollection AddRoslynSentinelToolServicesAdvanced(this IServiceCollection services)
     {
         // ToolGraph + FailureRouter -> pilot: scans AsyncifyTools for [Produces] attributes.
         services.TryAddSingleton(BuildToolGraph(new[] { typeof(AsyncifyTools) }));
         services.TryAddSingleton<FailureRouter>();
+
+        // A factory: the service takes a plain ILogger and logs under the tool class's category.
+        // TODO: the other Tools.Advanced and Tools.Basic classes still build their *Service in the constructor; register and inject them the same way
+        services.TryAddSingleton(sp => new AsyncifyService(
+            sp.GetRequiredService<AntiPatternEngine>(),
+            sp.GetRequiredService<AsyncOptimizationEngine>(),
+            sp.GetRequiredService<AsyncBatchEngine>(),
+            sp.GetRequiredService<MsToolAugmentEngine>(),
+            sp.GetRequiredService<IWorkspaceManager>(),
+            sp.GetRequiredService<ValidationEngine>(),
+            sp.GetRequiredService<FailureRouter>(),
+            sp.GetRequiredService<MigrationLedger>(),
+            sp.GetRequiredService<ILogger<AsyncifyTools>>()));
 
         return services;
     }

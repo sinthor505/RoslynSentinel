@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.OperationLedger;
+using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Refactoring;
 
@@ -81,6 +82,30 @@ public class UnresolvedCallSiteGroupsTests
         Assert.That(groups.Select(g => g.Lines.ToArray()).ToArray(), Is.EqualTo(new[] { new[] { 12 }, new[] { 10, 30 }, new[] { 3 } }));
         Assert.That(groups.Select(g => g.Candidates.Count).ToArray(), Is.EqualTo(new[] { 0, 0, 0 }));
         Assert.That(groups.Select(g => g.SuggestedFix).ToArray(), Is.EqualTo(new[] { Fix, Fix, Fix }));
+    }
+
+    [Test]
+    public void FromSkipped_GroupsByFullPathWithReasonCounts()
+    {
+        var root = Path.GetTempPath();
+        var fileA = new FilePathWrapper(Path.Combine(root, "A.cs"), root, validated: true);
+        var fileB = new FilePathWrapper(Path.Combine(root, "B.cs"), root, validated: true);
+        var sites = new List<SkippedCallSite>
+        {
+            new(fileB, 30, "no receiver"),
+            new(fileA, 12, "no receiver"),
+            new(fileB, 10, "no receiver"),
+        };
+
+        var groups = UnresolvedCallSiteGroups.FromSkipped(sites, Fix);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(groups.Select(g => g.FilePath).ToArray(), Is.EqualTo(new[] { fileA.Absolute, fileB.Absolute }));
+            Assert.That(groups.Select(g => g.SiteCount).ToArray(), Is.EqualTo(new[] { 1, 2 }));
+            Assert.That(groups.Select(g => g.Lines.ToArray()).ToArray(), Is.EqualTo(new[] { new[] { 12 }, new[] { 10, 30 } }));
+            Assert.That(groups[1].Reasons.Select(r => (r.Reason, r.Count)).ToArray(), Is.EqualTo(new[] { ("no receiver", 2) }));
+        }
     }
 
     [Test]

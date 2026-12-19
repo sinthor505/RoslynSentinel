@@ -4,7 +4,7 @@
 
 | Class | Tool name | Modes | Breaker | Summary |
 |-------|-----------|-------|---------|---------|
-| AdvancedRefactoringTools | ConvertAnonymousToNamed | Claude, Refactor | - | Converts the first anonymous object creation in a file into a named class declaration. |
+| AdvancedRefactoringTools | ConvertAnonymousToNamed | Claude, Refactor | - | Converts the anonymous object creation in a file into a named class declaration. |
 | AdvancedRefactoringTools | ExtractMembers | Claude, Refactor | - | Extracts class members into a new interface or partial class (newType=superclass is not implemented). |
 | AdvancedRefactoringTools | Inline | Claude, Refactor | - | Inlines a symbol by replacing all usages with its definition. |
 | AdvancedRefactoringTools | InlineClass | Claude, Refactor | - | Merges a source class's members into a target class and removes the source declaration. |

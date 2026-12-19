@@ -2377,6 +2377,10 @@ public class SymbolNavigationEngine
         /// <summary>The automatic pick of a type over other declarations of the name; null when there was none.</summary>
         [System.Text.Json.Serialization.JsonIgnore]
         public SelectionFact? Selection { get; init; }
+
+        /// <summary>What the caller should also know about the pick (constructor, local function, shadowed name); null when nothing.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string? Note { get; init; }
     }
     /// <summary>
     /// Lists the direct members of one container (class/struct/interface/record) in one file,
@@ -2467,7 +2471,7 @@ public class SymbolNavigationEngine
     /// 200 lines; past the cap Source is the first 200 lines, IsComplete is false, and MemberEndLine is
     /// still the member's real last line so a follow-up file-read call is one precise call.
     /// </summary>
-    public async Task<(EditOutcome Outcome, string? Message, string? ErrorCode, MemberSourceInfo? Source)> GetMemberSourceAsync(FilePathWrapper filePath, string memberName, string? containerName = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, PreferredTarget? preferredTarget = null, CancellationToken cancellationToken = default)
+    public async Task<MemberSourceInfo> ReadMemberSourceAsync(FilePathWrapper filePath, string memberName, string? containerName = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, PreferredTarget? preferredTarget = null, CancellationToken cancellationToken = default)
     {
         const int MaxSourceLines = 200;
 
@@ -2623,7 +2627,15 @@ public class SymbolNavigationEngine
             hint = hint is null ? shadowHint : hint + " " + shadowHint;
         }
 
-        return (EditOutcome.Modified, hint, null, info);
+        return info with { Note = hint };
+    }
+
+    // TODO: move the MemberRefactoringTests, MemberReadScenarioTests and MemberNotFoundDetailTests calls to ReadMemberSourceAsync, then remove this wrapper
+    [Obsolete("Use ReadMemberSourceAsync")]
+    public async Task<(EditOutcome Outcome, string? Message, string? ErrorCode, MemberSourceInfo? Source)> GetMemberSourceAsync(FilePathWrapper filePath, string memberName, string? containerName = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, PreferredTarget? preferredTarget = null, CancellationToken cancellationToken = default)
+    {
+        var info = await ReadMemberSourceAsync(filePath, memberName, containerName, contextSnippet, lineBefore, lineAfter, preferredTarget, cancellationToken);
+        return (EditOutcome.Modified, info.Note, null, info);
     }
 
     // A row whose retry must ask for the constructor: an omitted preferredTarget reads the type.

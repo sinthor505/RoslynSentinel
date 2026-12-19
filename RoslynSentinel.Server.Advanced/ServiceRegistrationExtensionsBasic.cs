@@ -304,7 +304,7 @@ public static class RoslynSentinelServiceExtensionsBasic
     /// isServerBinaryStale and launchWarning to every JSON object body (written by ResponseEmit).
     /// The error-policy entry (see <see cref="RecordStages.CreateErrorPolicyFilter"/>) is added only when ErrorPolicyOptions.Mode is not Off, directly outside WorkspaceNotLoaded.
     /// </summary>
-    // TODO: generate the filter order into docs/generated from CallToolFilterNames so ArchitectureDocFreshnessTests catches a stale filter list in the reference doc.
+    // The order is also committed as docs/generated/call_tool_filters.md (ArchitectureDocFreshnessTests regenerates and checks it).
     private static IReadOnlyList<ResponseStage> BuildCallToolFilterRegistrations()
     {
         var stages = new List<ResponseStage>

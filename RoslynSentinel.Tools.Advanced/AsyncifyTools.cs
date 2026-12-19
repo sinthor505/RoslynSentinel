@@ -35,21 +35,11 @@ public class AsyncifyTools
 
     private readonly ILogger<AsyncifyTools> _logger;
 
-    // TODO: constructor-injection cleanup (plan_tool_migration Step 6): take the service by DI instead of building it from engines here, and drop the unused _logger; every converted tool class has the same pair (INBOX 2026-12-18).
-    public AsyncifyTools(
-        AntiPatternEngine antiPatternEngine,
-        AsyncOptimizationEngine asyncOptimizationEngine,
-        AsyncBatchEngine asyncBatchEngine,
-        MsToolAugmentEngine msToolAugmentEngine,
-        IWorkspaceManager workspaceManager,
-        ValidationEngine validationEngine,
-        FailureRouter failureRouter,
-        MigrationLedger ledger,
-        ILogger<AsyncifyTools> logger)
+    public AsyncifyTools(AsyncifyService asyncifyService, IWorkspaceManager workspaceManager, ILogger<AsyncifyTools> logger)
     {
         _workspaceManager = workspaceManager;
         _logger = logger;
-        _asyncifyService = new AsyncifyService(antiPatternEngine, asyncOptimizationEngine, asyncBatchEngine, msToolAugmentEngine, workspaceManager, validationEngine, failureRouter, ledger, logger);
+        _asyncifyService = asyncifyService;
     }
 
     // Score thresholds -> used as parameter defaults and referenced in zero-result Directive messages.

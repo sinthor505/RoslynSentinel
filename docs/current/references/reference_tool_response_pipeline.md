@@ -217,7 +217,7 @@ flag the tool set. The payload outranks the flag. A result with neither payload 
 The host registers one SDK call-tool filter, `ResponsePipeline.Compose(stages)`. A stage is a `ResponseStage` (name plus
 the SDK filter delegate); the first stage in the list is the outermost. The list is `BuildCallToolFilterRegistrations` in
 `Server.Advanced/ServiceRegistrationExtensionsBasic.cs` (18 fixed stages, plus the optional `NearMissRecord` and
-`ErrorPolicy`), pinned by `ToolTelemetryFilterOrderTests` via `CallToolFilterNames`. The stage classes are `RecordStages`,
+`ErrorPolicy`; current order: [call_tool_filters.md](../../generated/call_tool_filters.md)), pinned by `ToolTelemetryFilterOrderTests` via `CallToolFilterNames`. The stage classes are `RecordStages`,
 `StampStages`, `GuardStages` and `OutcomeStages` in `Server.Advanced/Response/`; `LargeResultOffloadFilter` and
 `BreakerFilters` create their own. A filter a test adds after the server's registration lands inside the pipeline.
 

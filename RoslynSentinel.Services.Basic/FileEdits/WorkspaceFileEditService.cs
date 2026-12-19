@@ -242,7 +242,7 @@ public class WorkspaceFileEditService
     // NOTE: shared process-wide through SharedAppliedEdits, like RejectedEditMemory.
     private sealed class AppliedEditMemory
     {
-        private const int MaxEntriesPerFile = 3;
+        private const int MaxCallsPerFile = 3;
         private readonly Dictionary<string, List<(string OldContent, string NewContent, string WrittenContent, string ChangeId)>> _byFile = new(StringComparer.OrdinalIgnoreCase);
         private readonly Lock _gate = new();
 
@@ -271,8 +271,12 @@ public class WorkspaceFileEditService
                 if (!_byFile.TryGetValue(key, out var entries))
                     _byFile[key] = entries = [];
                 entries.Add((oldContent ?? string.Empty, newContent, writtenContent ?? newContent, changeId));
-                while (entries.Count > MaxEntriesPerFile)
-                    entries.RemoveAt(0);
+                // Bounded by calls, not entries: a batch adds one entry per edit and a repeat of it needs all of them.
+                while (entries.Select(e => e.ChangeId).Distinct().Count() > MaxCallsPerFile)
+                {
+                    var oldest = entries[0].ChangeId;
+                    entries.RemoveAll(e => e.ChangeId == oldest);
+                }
             }
         }
 
@@ -813,11 +817,11 @@ public class WorkspaceFileEditService
             // fold queued/differing disk text first so the read and its recorded hash match disk (plan_stale_read_guard_followups 9e/9f-2)
             await _workspaceManager.FlushPendingFoldsAsync(cancellationToken);
             await _workspaceManager.SyncFileFromDiskIfStaleAsync(filePathResolved, cancellationToken);
-            // GetMemberSourceAsync throws on failure and returns Modified with a non-null source.
-            var (_, message, _, source) = await _symbolNavigationEngine.GetMemberSourceAsync(filePathResolved, memberName, containerName, null, null, null, MemberReadDefaultOptions.Apply(preferredTarget), cancellationToken: cancellationToken);
+            // ReadMemberSourceAsync throws on failure.
+            var source = await _symbolNavigationEngine.ReadMemberSourceAsync(filePathResolved, memberName, containerName, null, null, null, MemberReadDefaultOptions.Apply(preferredTarget), cancellationToken: cancellationToken);
             // Extra whole-file fetch the member read costs (the member slice alone cannot be recorded).
             await RecordWholeFileObservedAsync(filePathResolved, cancellationToken);
-            return MemberSourcePaging.ToViewResult(source!, message, (string)filePathResolved);
+            return MemberSourcePaging.ToViewResult(source, source.Note, (string)filePathResolved);
         }
         if (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded
             && !string.IsNullOrWhiteSpace(filePath)
@@ -2096,7 +2100,9 @@ public class WorkspaceFileEditService
         // Per file, each item's span in the NEW text, to name the batchEdits item a compile error falls in.
         var batchItemSpans = new List<BatchItemSpan>();
         var namespaceFindings = new List<OtherDataItem>();
-        var newContentsByFile = new Dictionary<string, List<(string? OldContent, string NewContent)>>(StringComparer.OrdinalIgnoreCase);
+        var newContentsByFile = new Dictionary<string, List<(string? OldContent, string NewContent, string InsertedText)>>(StringComparer.OrdinalIgnoreCase);
+        // The items an earlier call already applied (changeId each); when that is every item, the whole batch is a no-op.
+        var alreadyApplied = new List<string>();
         foreach (var fileGroup in editsByFile)
         {
             var filePathResolved = fileGroup.Key;
@@ -2170,10 +2176,14 @@ public class WorkspaceFileEditService
                 }
                 catch (SentinelException toolEx)
                 {
-                    // TODO: duplicate-apply no-op for batch edits (single-edit path has it: AppliedEditMemory, Batch H4 R1)
-                    var rejectedOriginNote = toolEx is NotFoundException && _rejectedEdits.Explains((string)canonicalPath, edit.OldContent, originalString)
-                        ? " " + RejectedOriginNote
-                        : "";
+                    var duplicateOf = toolEx is NotFoundException ? _appliedEdits.FindDuplicate((string)canonicalPath, edit.OldContent, edit.NewContent, originalString) : null;
+                    if (duplicateOf is not null)
+                        alreadyApplied.Add(duplicateOf);
+                    var rejectedOriginNote = duplicateOf is not null
+                        ? $" This item was already applied by an earlier ReplaceSnippet call (changeId {duplicateOf}): send the batch again without batchEdits[{index}]."
+                        : toolEx is NotFoundException && _rejectedEdits.Explains((string)canonicalPath, edit.OldContent, originalString)
+                            ? " " + RejectedOriginNote
+                            : "";
                     // H3: or the oldContent holds the old text of a line the server rewrote earlier (a lifted rename or RenameSymbol).
                     if (rejectedOriginNote.Length == 0 && toolEx is NotFoundException && RewrittenLineMemory.Shared.Explain((string)canonicalPath, edit.OldContent, originalString) is { } rewriteNote)
                         rejectedOriginNote = " " + rewriteNote;
@@ -2239,7 +2249,19 @@ public class WorkspaceFileEditService
             batchItemSpans.AddRange(BatchItemSpansInNewText(
                 (string)canonicalPath, spliced, normalizedSpliced, targetEol,
                 resolved.Select((r, i) => (r.index, r.match.Start, r.match.Length, reindent.InsertedTexts[i])).ToList()));
-            newContentsByFile[(string)canonicalPath] = resolved.Select(r => (r.oldContent, r.newContent)).ToList();
+            newContentsByFile[(string)canonicalPath] = resolved.Select((r, i) => (r.oldContent, r.newContent, reindent.InsertedTexts[i])).ToList();
+        }
+
+        // Every item is a repeat of an applied edit (the batch counterpart of the single-edit no-op).
+        if (alreadyApplied.Count == batchEdits.Count && perEditErrors.Count == batchEdits.Count)
+        {
+            return new ReplaceSnippetResult(
+                new ApplyChangesResult(
+                    IsError: false,
+                    SucceededFiles: new List<string>(),
+                    FailedFiles: new Dictionary<FilePathWrapper, string>(),
+                    Summary: $"No change: every edit in this batch was already applied by an earlier ReplaceSnippet call (changeId {string.Join(", ", alreadyApplied.Distinct())}), and the files already contain your newContent. Do not send it again; continue with the next step."),
+                null, null, null);
         }
 
         if (perEditErrors.Count > 0)
@@ -2277,9 +2299,9 @@ public class WorkspaceFileEditService
 
         try
         {
-            // One key per edit for the rejected-edit memory; a null inserted text keeps the batch out of the applied-edit memory (TODO duplicate-apply no-op above).
+            // One key per edit for the rejected-edit and applied-edit memories.
             var batchEditKeys = newContentsByFile
-                .SelectMany(kv => kv.Value.Select(c => (Path: kv.Key, c.OldContent, c.NewContent, InsertedText: (string?)null)))
+                .SelectMany(kv => kv.Value.Select(c => (Path: kv.Key, c.OldContent, c.NewContent, InsertedText: (string?)c.InsertedText)))
                 .ToList();
             return await ApplyEditTailAsync(
                 "ReplaceSnippet", "replace_snippet_batch", newContentsByFile.Keys.FirstInOrder(), finalContents, liftSpans,

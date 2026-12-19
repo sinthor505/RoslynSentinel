@@ -121,7 +121,7 @@ public class AsyncifyToolsTests
         ToolGraph toolGraph = ToolGraph.Empty;
         FailureRouter failureRouter = new FailureRouter(toolGraph);
 
-        _asyncifyTools = new AsyncifyTools(
+        _asyncifyTools = new AsyncifyTools(new RoslynSentinel.Services.Advanced.Asyncify.AsyncifyService(
             antiPatternEngine,
             asyncOptEngine,
             asyncBatchEngine,
@@ -130,7 +130,7 @@ public class AsyncifyToolsTests
             validationEngine,
             failureRouter,
             new MigrationLedger(),
-            NullLogger<AsyncifyTools>.Instance);
+            NullLogger<AsyncifyTools>.Instance), _workspaceManager, NullLogger<AsyncifyTools>.Instance);
     }
 
     // For tests that depend on disk bytes, read-only files or operation-blob contents. Call before SetSource.

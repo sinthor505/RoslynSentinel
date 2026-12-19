@@ -106,7 +106,7 @@ public class StaleReadAsyncifyTests
         ToolGraph toolGraph = ToolGraph.Empty;
         FailureRouter failureRouter = new FailureRouter(toolGraph);
 
-        _asyncifyTools = new AsyncifyTools(
+        _asyncifyTools = new AsyncifyTools(new RoslynSentinel.Services.Advanced.Asyncify.AsyncifyService(
             antiPatternEngine,
             asyncOptEngine,
             asyncBatchEngine,
@@ -115,7 +115,7 @@ public class StaleReadAsyncifyTests
             validationEngine,
             failureRouter,
             new MigrationLedger(),
-            NullLogger<AsyncifyTools>.Instance);
+            NullLogger<AsyncifyTools>.Instance), _workspaceManager, NullLogger<AsyncifyTools>.Instance);
     }
 
     [TearDown]

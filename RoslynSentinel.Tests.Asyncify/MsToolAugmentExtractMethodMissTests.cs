@@ -63,7 +63,7 @@ public class MsToolAugmentExtractMethodMissTests
             new MigrationLedger(),
             NullLogger<AsyncBatchEngine>.Instance);
 
-        _asyncifyTools = new AsyncifyTools(
+        _asyncifyTools = new AsyncifyTools(new RoslynSentinel.Services.Advanced.Asyncify.AsyncifyService(
             antiPatternEngine,
             asyncOptEngine,
             asyncBatchEngine,
@@ -72,7 +72,7 @@ public class MsToolAugmentExtractMethodMissTests
             validationEngine,
             new FailureRouter(ToolGraph.Empty),
             new MigrationLedger(),
-            NullLogger<AsyncifyTools>.Instance);
+            NullLogger<AsyncifyTools>.Instance), _workspaceManager, NullLogger<AsyncifyTools>.Instance);
 
         var path = Path.Combine(_tempDir, FileName);
         File.WriteAllText(path, Source);

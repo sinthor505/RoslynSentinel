@@ -57,6 +57,27 @@ public static class UnresolvedCallSiteGroups
             .ToList();
     }
 
+    /// <summary>Groups the engine's skipped call sites by file; <see cref="UnresolvedCallSiteGroup.FilePath"/> is the full path, the callSiteFixups key.</summary>
+    /// <param name="sites">Sites the engine did not rewrite, each with its reason text.</param>
+    /// <param name="suggestedFix">Fix text attached to every group.</param>
+    public static IReadOnlyList<UnresolvedCallSiteGroup> FromSkipped(IReadOnlyList<SkippedCallSite> sites, string suggestedFix)
+    {
+        return sites
+            .GroupBy(s => s.FilePath.Absolute, StringComparer.Ordinal)
+            .OrderBy(g => g.Key, StringComparer.Ordinal)
+            .Select(g => new UnresolvedCallSiteGroup(
+                g.Key,
+                g.Count(),
+                g.GroupBy(s => s.Reason, StringComparer.Ordinal)
+                    .OrderBy(r => r.Key, StringComparer.Ordinal)
+                    .Select(r => new UnresolvedReasonCount(r.Key, r.Count()))
+                    .ToList(),
+                g.Select(s => s.LineNumber).Distinct().OrderBy(l => l).ToList(),
+                Array.Empty<string>(),
+                suggestedFix))
+            .ToList();
+    }
+
     /// <summary>Formats one group as a single report line.</summary>
     /// <param name="group">The group to format.</param>
     public static string FormatLine(UnresolvedCallSiteGroup group)

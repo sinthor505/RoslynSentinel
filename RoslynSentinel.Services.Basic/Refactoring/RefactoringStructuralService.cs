@@ -729,9 +729,8 @@ public class RefactoringStructuralService
     {
         if (!string.IsNullOrEmpty(memberName))
         {
-            // TODO: GetMemberSourceAsync still returns a 4-tuple; return MemberSourceInfo directly (S3 item h, callers: this, WorkspaceFileEditService, 11 test sites in MemberRefactoringTests)
-            var (_, message, _, source) = await _symbolNavigationEngine.GetMemberSourceAsync(filePathResolved, memberName, containerName, contextSnippet, lineBefore, lineAfter, MemberReadDefaultOptions.Apply(preferredTarget), cancellationToken: cancellationToken);
-            return FileEdits.MemberSourcePaging.ToViewResult(source!, message, (string)filePathResolved);
+            var source = await _symbolNavigationEngine.ReadMemberSourceAsync(filePathResolved, memberName, containerName, contextSnippet, lineBefore, lineAfter, MemberReadDefaultOptions.Apply(preferredTarget), cancellationToken: cancellationToken);
+            return FileEdits.MemberSourcePaging.ToViewResult(source, source.Note, (string)filePathResolved);
         }
 
         if (string.IsNullOrEmpty(containerName))

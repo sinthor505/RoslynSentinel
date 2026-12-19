@@ -48,6 +48,32 @@ public class ArchitectureDocFreshnessTests
     }
 
     [Test]
+    public void CallToolFiltersDocFreshness_WhenUpdateEnvVarSet_RegeneratesFile()
+    {
+        GeneratedDocFile.RegenerateWhenRequested("call_tool_filters.md", GenerateCallToolFiltersMarkdown());
+    }
+
+    [Test]
+    [Category("Ratchet")]
+    public void CallToolFiltersDocFreshness_WhenCommittedFileExists_MatchesRegeneratedContent()
+    {
+        GeneratedDocFile.AssertCommittedFileIsFresh("call_tool_filters.md", GenerateCallToolFiltersMarkdown());
+    }
+
+    // The optional stages are left out of the table: whether they are present depends on process-wide options.
+    private static string GenerateCallToolFiltersMarkdown()
+    {
+        var rows = RoslynSentinelServiceExtensionsBasic.CallToolFilterNames
+            .Where(name => name is not ("NearMissRecord" or "ErrorPolicy"))
+            .Select((name, index) => $"| {index + 1} | {name} |\n");
+        return "# Call-tool filter stages\n\n"
+            + "Generated from `CallToolFilterNames`; do not edit. Regenerate with `scripts/Generate-ArchitectureMap.ps1`.\n\n"
+            + "Outermost first. Optional stages, not listed: `NearMissRecord` (directly inside `ToolTelemetry`), `ErrorPolicy` (directly outside `WorkspaceNotLoaded`).\n\n"
+            + "| # | Stage |\n|---|---|\n"
+            + string.Concat(rows);
+    }
+
+    [Test]
     public void ToolsMarkdown_ClaudeLeanModeIsPerTool_NotPerClass()
     {
         var markdown = ArchitectureDocGenerator.GenerateToolsMarkdown();

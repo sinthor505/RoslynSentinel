@@ -399,7 +399,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         _mutationBreaker = new MutationCircuitBreaker(logger);
         _orientationBreaker = new OrientationCircuitBreaker(logger, OrientationBreakerOptions.TripThreshold);
         Breakers = new WorkspaceBreakers(_mutationBreaker, _orientationBreaker, _unrecoverableBreaker);
-        _symbolResolver = new SymbolResolver(ct => GetSolutionAsync(ReadSource.Committed, ct), _activeToolSurface is null ? null : _activeToolSurface.IsCallable);
+        _symbolResolver = new SymbolResolver(ct => GetSolutionAsync(ReadSource.Committed, ct));
         _debounceTimer = new Timer(OnDebounceTimerElapsed, null, Timeout.Infinite, Timeout.Infinite);
 
         lock (MsBuildRegistrationLock)

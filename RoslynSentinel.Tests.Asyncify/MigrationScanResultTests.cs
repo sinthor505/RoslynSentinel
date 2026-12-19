@@ -74,7 +74,7 @@ public class MigrationScanResultTests
         // AsyncifyTools during the Basic/Advanced server split.
         var validationEngine = Support.Basic.TestEngines.ValidationEngine(
             _workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        _asyncifyTools = new AsyncifyTools(
+        _asyncifyTools = new AsyncifyTools(new RoslynSentinel.Services.Advanced.Asyncify.AsyncifyService(
             _antiPatternEngine,
             _asyncOptimizationEngine,
             RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncBatchEngine(
@@ -89,7 +89,7 @@ public class MigrationScanResultTests
             validationEngine,
             new FailureRouter(ToolGraph.Empty),
             new MigrationLedger(),
-            NullLogger<AsyncifyTools>.Instance);
+            NullLogger<AsyncifyTools>.Instance), _workspaceManager, NullLogger<AsyncifyTools>.Instance);
 
         var config = Support.Basic.TestEngines.SentinelConfiguration();
         var symbolNavEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
@@ -457,7 +457,7 @@ public class Svc
         var validationEngine = Support.Basic.TestEngines.ValidationEngine(manager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
         var asyncOptimizationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(manager);
         var antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(manager);
-        var asyncifyTools = new AsyncifyTools(
+        var asyncifyTools = new AsyncifyTools(new RoslynSentinel.Services.Advanced.Asyncify.AsyncifyService(
             antiPatternEngine,
             asyncOptimizationEngine,
             RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncBatchEngine(
@@ -472,7 +472,7 @@ public class Svc
             validationEngine,
             new FailureRouter(ToolGraph.Empty),
             new MigrationLedger(),
-            NullLogger<AsyncifyTools>.Instance);
+            NullLogger<AsyncifyTools>.Instance), manager, NullLogger<AsyncifyTools>.Instance);
 
         using var cts = new CancellationTokenSource();
         cts.Cancel(); // already cancelled

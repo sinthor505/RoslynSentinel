@@ -688,9 +688,9 @@ public class CoreRefactoringService
 
             if (result.SkippedCallSites.Count > 0)
             {
-                var detail = string.Join("; ", result.SkippedCallSites.Select(s => $"{s.FilePath}:{s.LineNumber} ({s.Reason})"));
-                // TODO: group by file like UnresolvedCallSitesError
-                throw new ResultErrorException(new ResultError(FailureCode.UnresolvedCallSites, $"{result.SkippedCallSites.Count} call site(s) could not be automatically rewritten, so the move was rejected. " + UnresolvedCallSitesRetrySentence(), detail, result.SkippedCallSites.Cast<object>().ToList()) { OtherData = apply.Error.OtherData });
+                var groups = UnresolvedCallSiteGroups.FromSkipped(result.SkippedCallSites, UnresolvedCallSitesRetrySentence());
+                var summary = $"{result.SkippedCallSites.Count} call site(s) in {groups.Count} file(s)";
+                throw new ResultErrorException(new ResultError(FailureCode.UnresolvedCallSites, $"{summary} could not be automatically rewritten, so the move was rejected. " + UnresolvedCallSitesRetrySentence(), $"{summary}; see structuredDetail", groups.Cast<object>().ToList()) { OtherData = apply.Error.OtherData });
             }
 
             // Raw compile-gate rejection. If caller-supplied fixups were applied and the errors sit

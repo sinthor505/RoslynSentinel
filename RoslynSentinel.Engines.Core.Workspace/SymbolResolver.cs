@@ -8,13 +8,10 @@ namespace RoslynSentinel.Engines.Core.Workspace;
 public class SymbolResolver : ISymbolResolver
 {
     private readonly Func<CancellationToken, Task<Solution>> _getCommittedSolution;
-    // TODO: unused after plan_navigation_typed_facts Step 5c; remove with the constructor parameter in Step 13
-    private readonly Func<string, bool>? _isCallable;
 
-    public SymbolResolver(Func<CancellationToken, Task<Solution>> getCommittedSolution, Func<string, bool>? isCallable = null)
+    public SymbolResolver(Func<CancellationToken, Task<Solution>> getCommittedSolution)
     {
         _getCommittedSolution = getCommittedSolution;
-        _isCallable = isCallable;
     }
 
     public async Task<ISymbol?> ResolveSymbolAsync(SymbolHandle handle, CancellationToken cancellationToken)
