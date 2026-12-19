@@ -9,7 +9,7 @@ using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Modernization;
 
 /// <summary>
 /// Regression tests for AddBraces and UpgradePatternMatching null-return bugs:

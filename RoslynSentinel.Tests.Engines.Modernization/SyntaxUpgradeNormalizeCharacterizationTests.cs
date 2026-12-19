@@ -11,7 +11,7 @@ using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Modernization;
 
 /// <summary>
 /// C6 proof slice 1 characterization tests (docs/current/proposals/closed/proposal_enforce_normalize_whole_subtree_whitespace_rule.md).

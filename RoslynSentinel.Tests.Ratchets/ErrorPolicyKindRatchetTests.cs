@@ -30,7 +30,7 @@ public class ErrorPolicyKindRatchetTests
     private const string DeclarationFactoryType = "DeclarationNotFound";
     private const string FactoryFile = "RoslynSentinel.Engines.Core/NotFound/MemberRefactoringNotFound.cs";
 
-    private static readonly string[] ScannedProjects = { "RoslynSentinel.Common", "RoslynSentinel.Git", "RoslynSentinel.Engines.Basic", "RoslynSentinel.Engines.Advanced", "RoslynSentinel.Engines.Core", "RoslynSentinel.Engines.BuildTest", "RoslynSentinel.Engines.Analysis", "RoslynSentinel.Engines.Core.Workspace", "RoslynSentinel.Tools.Basic", "RoslynSentinel.Services.Core", "RoslynSentinel.Rendering", "RoslynSentinel.Services.Basic", "RoslynSentinel.Services.Advanced" };
+    private static readonly string[] ScannedProjects = { "RoslynSentinel.Common", "RoslynSentinel.Git", "RoslynSentinel.Engines.Basic", "RoslynSentinel.Engines.Advanced", "RoslynSentinel.Engines.Core", "RoslynSentinel.Engines.BuildTest", "RoslynSentinel.Engines.Analysis", "RoslynSentinel.Engines.Modernization", "RoslynSentinel.Engines.Core.Workspace", "RoslynSentinel.Tools.Basic", "RoslynSentinel.Services.Core", "RoslynSentinel.Rendering", "RoslynSentinel.Services.Basic", "RoslynSentinel.Services.Advanced" };
 
     // Statement-like and structural targets with no policy key. Compared case-insensitively.
     private static readonly IReadOnlySet<string> DeliberatelyUnmappedKinds = MissingTargetKinds.UnmappedKinds;

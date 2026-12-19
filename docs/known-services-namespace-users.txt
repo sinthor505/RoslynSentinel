@@ -53,7 +53,6 @@ RoslynSentinel.Engines.Basic/SemanticReplace/SemanticReplaceEngine.cs
 RoslynSentinel.Engines.Basic/SignatureEdit/SignatureEditEngine.cs
 RoslynSentinel.Engines.Basic/StaticConversionEngine.cs
 RoslynSentinel.Engines.Basic/DeclarationEdit/StructuralRefinementEngine.cs
-RoslynSentinel.Engines.Basic/Modernization/SyntaxUpgradeEngine.cs
 RoslynSentinel.Engines.Basic/Analysis/ThreadSafetyEngine.cs
 RoslynSentinel.Engines.Core/Navigation/SymbolNavigationEngine.cs
 RoslynSentinel.Engines.Core/NotFound/MemberNotFoundDetail.cs
@@ -65,3 +64,4 @@ RoslynSentinel.Engines.Core/Support/CompilerErrorLookupHelper.cs
 RoslynSentinel.Engines.Core.Workspace/MutationCircuitBreaker.cs
 RoslynSentinel.Engines.Core.Workspace/OrientationCircuitBreaker.cs
 RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs
+RoslynSentinel.Engines.Modernization/SyntaxUpgradeEngine.cs

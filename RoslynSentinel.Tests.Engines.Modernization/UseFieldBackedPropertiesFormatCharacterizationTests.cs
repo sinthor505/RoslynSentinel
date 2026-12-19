@@ -9,7 +9,7 @@ using static RoslynSentinel.Tests.Support.FormatKit;
 using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Modernization;
 
 /// <summary>
 /// C5c-4 characterization tests (docs/current/proposals/closed/proposal_enforce_normalize_whole_subtree_whitespace_rule.md).

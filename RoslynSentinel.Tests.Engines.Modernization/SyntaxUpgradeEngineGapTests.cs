@@ -10,7 +10,7 @@ using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Modernization;
 
 [TestFixture]
 [Category("SyntaxUpgradeEngine")] // sentinel:auto-category

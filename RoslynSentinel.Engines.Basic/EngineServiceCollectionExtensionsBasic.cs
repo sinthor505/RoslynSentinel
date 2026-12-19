@@ -27,7 +27,6 @@ using RoslynSentinel.Engines.Basic.TestCategorization;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Workspace;
-using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Git;
 
 #pragma warning disable IDE0130 // Namespace does not match folder structure
@@ -89,7 +88,6 @@ public static class EngineServiceCollectionExtensionsBasic
         services.AddSingleton<SymbolNavigationEngine>(sp => new SymbolNavigationEngine(
             sp.GetRequiredService<IWorkspaceManager>(),
             sp.GetService<ILogger<SymbolNavigationEngine>>() ?? NullLogger<SymbolNavigationEngine>.Instance));
-        services.AddSingleton<SyntaxUpgradeEngine>();
         services.AddSingleton<ThreadSafetyEngine>();
         services.AddSingleton<ValidationEngine>();
         services.AddSingleton<IValidationRejectionDescriber>(sp => new ValidationRejectionDescriber(
