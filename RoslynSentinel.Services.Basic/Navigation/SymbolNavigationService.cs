@@ -159,6 +159,7 @@ public class SymbolNavigationService
             if (!filePathResolved.Validated
                 && (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded || string.IsNullOrWhiteSpace(filePathResolved.Absolute)))
             {
+                // TODO: a not-loaded InspectSymbol reports InvalidArgument; it should be SolutionNotLoadedException like the other tools.
                 throw new InvalidArgumentException(filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded ? SolutionNotLoadedMessage.Build(_workspaceManager.LoadState) : "path could not be resolved.")
                 {
                     Facts = filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded ? SolutionNotLoadedMessage.FactsFor(_workspaceManager.LoadState) : [],

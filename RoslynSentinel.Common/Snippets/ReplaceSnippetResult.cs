@@ -18,8 +18,13 @@ public record ReplaceSnippetResult(
     string? DiffContent,
     string? ChangeId = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null
-) : IOtherDataResult, IHasResponseHints
+) : IOtherDataResult, IHasResponseHints, IHasFacts
 {
+    /// <summary>The facts of the nested apply result and of its findings, which the renderer does not otherwise see one level down.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts =>
+        [.. ReplacementResult?.Facts ?? [], .. (ReplacementResult?.OtherData ?? []).Select(item => item.Fact).OfType<IEngineHint>()];
+
     /// <summary>Advice for the caller, lifted onto the response envelope; never part of the payload.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<ResponseHint>? ResponseHints { get; init; }
