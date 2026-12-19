@@ -2077,7 +2077,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         string? unrecoverableHalt = _unrecoverableBreaker.StateMessage();
         if (unrecoverableHalt is not null)
         {
-            throw new SessionHaltedException(unrecoverableHalt);
+            throw new SessionHaltedException(unrecoverableHalt) { Facts = _unrecoverableBreaker.Facts };
         }
 
         // A failed reload leaves the loaded solution possibly out of sync with disk, so refuse source

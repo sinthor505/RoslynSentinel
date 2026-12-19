@@ -7,6 +7,7 @@ using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Server.Advanced.Response;
 
@@ -68,7 +69,6 @@ public static class StampStages
                         return result;
                     }
 
-                    // TODO: render info.Facts into sessionHaltRecovery after the block reason (workspace typed facts plan, step 6b)
                     var info = HaltInfo.From(unrecoverable, orientation, mutation);
 
                     if (info is null)
@@ -76,7 +76,8 @@ public static class StampStages
                         return result;
                     }
 
-                    ResponseTransport.From(context.Items).Halt = info;
+                    ResponseTransport.From(context.Items).Halt =
+                        info with { Recovery = WithNextSteps(services, context.Params?.Name, info.Recovery, info.Facts) };
                 }
                 catch (Exception ex)
                 {
@@ -108,7 +109,9 @@ public static class StampStages
                     {
                         var transport = ResponseTransport.From(context.Items);
                         transport.StaleReason = WorkspaceStaleText.Reason(failure);
-                        transport.StaleRecovery = StaleRecoveryText(context.Server.Services, context.Params?.Name);
+                        var services = context.Server.Services;
+                        var reload = new WorkspaceReloadHint(services?.GetService<IWorkspaceManager>()?.SolutionPath);
+                        transport.StaleRecovery = WithNextSteps(services, context.Params?.Name, WorkspaceStaleText.Recovery, [reload]);
                     }
                 }
                 catch (Exception ex)
@@ -120,28 +123,27 @@ public static class StampStages
             });
     }
 
-    // The block sentence plus the reload call, rendered in every marshaller mode: the stamp is not an envelope hint, so
-    // nothing else writes the call. No call when the path is unknown, the tool is not callable or rendering fails.
-    private static string StaleRecoveryText(IServiceProvider? services, string? toolName)
+    // The block sentence plus the calls of the facts, rendered in every marshaller mode: a stamp is not an envelope hint, so
+    // nothing else writes the calls. The sentence alone when there is no fact, no callable tool or rendering fails.
+    private static string WithNextSteps(IServiceProvider? services, string? toolName, string blockReason, IReadOnlyList<IEngineHint> facts)
     {
         try
         {
-            if (services?.GetService<FactRenderDispatcher>() is not { } dispatcher)
+            if (facts.Count == 0 || services?.GetService<FactRenderDispatcher>() is not { } dispatcher)
             {
-                return WorkspaceStaleText.Recovery;
+                return blockReason;
             }
 
-            var fact = new WorkspaceReloadHint(services.GetService<IWorkspaceManager>()?.SolutionPath);
             var surface = services.GetService<ActiveToolSurface>();
             var context = new RenderContext(toolName, surface is null ? _ => true : surface.IsCallable);
-            var hints = dispatcher.Render([fact], context);
+            var hints = dispatcher.Render(facts, context);
             FactRenderDispatcher.RecordGuidance(hints);
-            return string.Join(" ", hints.Select(CallBuilder.Format).Prepend(WorkspaceStaleText.Recovery));
+            return string.Join(" ", hints.Select(CallBuilder.Format).Prepend(blockReason));
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"Workspace stale recovery rendering failed: {ex}");
-            return WorkspaceStaleText.Recovery;
+            Debug.WriteLine($"Stamp recovery rendering failed: {ex}");
+            return blockReason;
         }
     }
 

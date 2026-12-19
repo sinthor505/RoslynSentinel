@@ -90,6 +90,11 @@ public class HaltStampFilterTests
         if (registerResetMutationBreakerProbe)
         {
             mcpBuilder.WithTools<ResetMutationBreakerProbeTool>();
+
+            // Callability follows the declaring class, so the probe and the real tool's class are both made active.
+            var none = new HashSet<string>();
+            var classes = new HashSet<string> { nameof(ResetMutationBreakerProbeTool), "AsyncifyTools" };
+            services.AddSingleton(new ActiveToolSurface("test", ActiveModes, none, none, classes));
         }
 
         var hostBuilder = Host.CreateApplicationBuilder();
@@ -257,9 +262,8 @@ public class HaltStampFilterTests
         Assert.That(recovery, Does.Not.Contain("ResetMutationBreaker"));
     }
 
-    // TODO: assert the reset call in sessionHaltRecovery once halt facts render there (workspace typed facts plan, step 6b)
     [Test]
-    public async Task MutationBreakerTripped_WithResetToolRegistered_RecoveryCarriesTheBlockReason()
+    public async Task MutationBreakerTripped_WithResetToolCallable_RecoveryCarriesReasonAndResetCall()
     {
         (_probeHost, _probeClient) = await StartHostAsync(registerResetMutationBreakerProbe: true);
         var manager = ManagerOf(_probeHost);
@@ -270,11 +274,25 @@ public class HaltStampFilterTests
 
         var body = ParseBody(text);
         AssertStampedAs(body, "mutation");
-        Assert.That(body["sessionHaltRecovery"]!.GetValue<string>(), Is.Not.Empty);
+        Assert.That(body["sessionHaltRecovery"]!.GetValue<string>(), Does.Contain("ResetMutationBreaker"));
     }
 
     [Test]
-    public async Task OrientationBreakerTripped_RefusedCall_RecoveryIsTheBreakersStateMessage()
+    public async Task Status_BreakerFacts_Render()
+    {
+        (_probeHost, _probeClient) = await StartHostAsync(registerResetMutationBreakerProbe: true);
+        TripMutationBreaker(ManagerOf(_probeHost));
+
+        var (result, text) = await CallAsync(_probeClient, "McpServerStatus", new() { ["reason"] = "test message" });
+        Assert.That(result.IsError, Is.Not.True, $"Got: {text}");
+
+        var body = ParseBody(text);
+        var hintedTools = body["hints"]?.AsArray().Select(hint => hint!["tool"]?.GetValue<string>()).ToArray();
+        Assert.That(hintedTools, Does.Contain("ResetMutationBreaker"), $"Got: {text}");
+    }
+
+    [Test]
+    public async Task OrientationBreakerTripped_RefusedCall_RecoveryCarriesStateMessageAndListingCall()
     {
         var manager = ManagerOf(_host);
         var tripped = false;
@@ -294,7 +312,8 @@ public class HaltStampFilterTests
 
         var body = ParseBody(text);
         AssertStampedAs(body, "orientation");
-        Assert.That(body["sessionHaltRecovery"]!.GetValue<string>(), Is.EqualTo(stateMessage));
+        var listingTool = body["hints"]!.AsArray()[0]!["tool"]!.GetValue<string>();
+        Assert.That(body["sessionHaltRecovery"]!.GetValue<string>(), Does.StartWith(stateMessage!).And.Contain(listingTool));
         var errorData = body["errorData"]!.AsObject();
         Assert.That(errorData["errorCode"]?.GetValue<string>(), Is.EqualTo(FailureCode.OrientationRequired));
         Assert.That(errorData["message"]?.GetValue<string>(), Is.EqualTo(stateMessage));

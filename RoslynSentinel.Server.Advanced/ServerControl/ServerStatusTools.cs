@@ -7,6 +7,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
@@ -211,7 +212,10 @@ public class ServerStatusTools
             Configuration: BuildConfiguration(settings),
             // Background compilation warm-up state; null when no IWorkspaceWarmup was injected.
             CompilationWarmup: _warmup?.Status
-        ));
+        )
+        {
+            Facts = [.. _workspaceManager.Breakers.Manual.Facts, .. automatic.Facts, .. unrecoverable.Facts],
+        });
     }
 
     private static McpServerStatusConfiguration BuildConfiguration(McpServerStatusSettingsListing settings)
@@ -364,7 +368,12 @@ public sealed record McpServerStatusResult(
     // Startup configuration registry state (problems, halt, undeclared env); lists only with settings != none.
     McpServerStatusConfiguration? Configuration = null,
     // Background compilation warm-up state (IWorkspaceWarmup.Status); null when no warm-up is registered.
-    CompilationWarmupSnapshot? CompilationWarmup = null);
+    CompilationWarmupSnapshot? CompilationWarmup = null) : IHasFacts
+{
+    /// <summary>The tripped breakers' next steps, rendered into hints; not serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
+}
 /// <summary>
 /// One <see cref="McpServerToolAttribute"/>-carrying method discovered via reflection, as reported
 /// by McpToolSearch's <c>showList</c>. Ground truth for "does this tool exist in this
