@@ -1,6 +1,6 @@
 # Plan: move IScopedOperationLedger and ISymbolResolver off PersistentWorkspaceManager and IWorkspaceManager
 
-**Status:** APPROVED 2026-12-18. Ten steps move `IScopedOperationLedger` and `ISymbolResolver` off PWM and `IWorkspaceManager` behind `OperationLedger` and `Symbols` accessors; not run.
+**Status:** IN PROGRESS 2026-12-18. Steps 1-5 done (02b3a732d, 2ced38894, b2936f25e, 88b5906f9, 51bf8294f); Steps 6-10 remain (removals, docs, final check).
 
 **Part of:** [proposal_pwm_composition_facade.md](../proposals/proposal_pwm_composition_facade.md), phase P2 follow-up (the two roles the closed plan [plan_pwm_p2_role_interface_removal.md](closed/plan_pwm_p2_role_interface_removal.md) cut).
 
@@ -136,6 +136,7 @@ Sizing (`.claude/implementer-tiers.json` 2026-12-18; `"tier": 1` = depth D1: 3 f
 - Done when: `Build` 0 errors; `RunTest` `PersistentWorkspaceManagerApiSnapshotTests`, `ScopedLedgerOperatingModeTests`, `ScopedOperationLedgerBlockingTests`, `ScopedOperationLedgerRefusalTests` pass.
 - Defaults: the logger parameter is `ILogger` (PWM passes its `ILogger<IWorkspaceManager>`); any behaviour not copied verbatim is a RESCOPE; `ScopedOperationLedgerEngine` is not edited. `CreateFile` for the new class is the standard route (path not git-ignored, not present: checked 2026-12-18); the edit of `ApplyProposedChangesCoreAsync` must not add a raw formatter (`WhitespaceRatchetTests` is keyed on that member).
 - Effort: M; lane: implementer
+- Done: 02b3a732d
 
 ### Step 2 - Resolver object: `SymbolResolver` implements `ISymbolResolver`
 - Files: `RoslynSentinel.Engines.Core.Workspace/SymbolResolver.cs`; `RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs`; `RoslynSentinel.Tests/Fakes/FakeWorkspaceManager.cs`.
@@ -151,6 +152,7 @@ Sizing (`.claude/implementer-tiers.json` 2026-12-18; `"tier": 1` = depth D1: 3 f
 - Done when: `Build` 0 errors; `RunTest` `SurfaceAwareHintsSymbolResolverTests`, `DocCommentIdNotFoundCandidateTests`, `EditImpactAnalyzerTests`, `PersistentWorkspaceManagerApiSnapshotTests` pass.
 - Defaults: if the fake constructor cannot reach `GetSolutionAsync` before `CurrentSolution` is set, the delegate is lazy (it is a lambda, so it is); a `SymbolResolver` caller outside the two named sites is fixed the same way and listed.
 - Effort: S; lane: implementer
+- Done: 2ced38894
 
 ### Step 3 - Resolver tests T4
 - Files: `RoslynSentinel.Tests/SymbolResolverTests.cs` (new)
@@ -162,6 +164,7 @@ Sizing (`.claude/implementer-tiers.json` 2026-12-18; `"tier": 1` = depth D1: 3 f
 - Done when: `RunTest` `SymbolResolverTests` passes.
 - Defaults: the known doc-comment id comes from a type declared in `OrderPricingFixture.Source` (read the fixture); if no id in the fixture makes `isCallable` run (T4c), drop T4c and say so in the report (the pass-through is one line, covered by reading).
 - Effort: S; lane: test-writer
+- Done: b2936f25e
 
 ### Step 4 - Accessors `OperationLedger` and `Symbols`
 - Files: `RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs`; `RoslynSentinel.Common/WorkspaceManagement/IWorkspaceManager.cs`; `RoslynSentinel.Tests/PersistentWorkspaceManagerApiSnapshotTests.cs`. (The fake's accessors landed in Step 2.)
@@ -174,6 +177,7 @@ Sizing (`.claude/implementer-tiers.json` 2026-12-18; `"tier": 1` = depth D1: 3 f
 - Done when: `Build` 0 errors; `RunTest` `PersistentWorkspaceManagerApiSnapshotTests` passes.
 - Defaults: run the snapshot test and take the diff it prints for row text; another `IWorkspaceManager` implementer that fails to compile (the `DispatchProxy` manager in `ValidateAndApplyServiceTests` is never passed where the interface members are called; only PWM and the fake implement it, checked 2026-12-18) is fixed minimally and listed.
 - Effort: S; lane: implementer
+- Done: 88b5906f9
 
 ### Step 5 - DI resolves both roles from the accessors; registration tests T1, T2
 - Files: `RoslynSentinel.Engines.Basic/EngineServiceCollectionExtensionsBasic.cs`; `RoslynSentinel.Tests.Server/PersistentWorkspaceRegistrationTests.cs`; `RoslynSentinel.Tests.Server/TestServiceProviderBuilder.cs`.
@@ -184,6 +188,7 @@ Sizing (`.claude/implementer-tiers.json` 2026-12-18; `"tier": 1` = depth D1: 3 f
 - Done when: `Build` 0 errors; `RunTest` `PersistentWorkspaceRegistrationTests`, `PersistentWorkspaceManagerApiSnapshotTests`, `ScopedLedgerOperatingModeTests` pass.
 - Defaults: keep the two public `AddWorkspaceRoles` signatures; one selector list (single definition, item 2); T1 and T2 use the fixtures the class already uses (`TestServiceProviderBuilder.BuildWithRealWorkspace()` and `FakeWorkspaceManager.ReadOnly()`), no `InternalsVisibleTo` change.
 - Effort: S; lane: implementer
+- Done: 51bf8294f
 
 ### Step 6 - Scoped operation ledger: callers, interface, forwarders
 - Files (production): `RoslynSentinel.Tools.Basic/AdminTools.cs` (98; the comment at 97); `RoslynSentinel.Server.Advanced/IdleRestartMonitor.cs` (85); `RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs` (715);
