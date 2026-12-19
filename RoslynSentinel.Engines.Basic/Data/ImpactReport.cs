@@ -8,6 +8,7 @@ public record ImpactReport(
     List<ReferenceInfo> References,
     int TotalCallSites,
     int AffectedProjectsCount,
+    // TODO: Error and ErrorCode are no longer set (AnalyzeImpactAsync throws NotFoundException); remove them once ResultStatusTests stops pinning the shared result shape.
     string? Error = null,
     [property: System.Text.Json.Serialization.JsonIgnore] string? ErrorCode = null,
     List<OtherDataItem>? OtherData = null

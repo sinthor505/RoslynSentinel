@@ -36,95 +36,82 @@ public class ImpactAnalyzer
 
     public async Task<ImpactReport> AnalyzeImpactAsync(FilePathWrapper filePath, string contextSnippet, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
-        try
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        // A missing file throws NotFoundException (kind document) carrying the file-miss facts; the boundary maps it.
+        var document = DocumentLookup.RequireDocument(solution, filePath);
+
+        var syntaxRoot = await document.GetSyntaxRootAsync(cancellationToken);
+        var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
+
+        if (syntaxRoot == null || semanticModel == null)
         {
-            var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-            var documentLookup = DocumentLookup.TryGetDocument(solution, filePath);
-            if (!documentLookup.TryGetDocument(out var document))
-            {
-                // TODO: ImpactReport has no Facts member, so the file-miss facts (next steps) are dropped here; carry them when the report gets a Facts member (plan_shared_text_builders_typed_facts Step 25, advice outside the builders).
-                return new ImpactReport("", "", [], 0, 0, Error: documentLookup.Describe(), ErrorCode: documentLookup.Code);
-            }
-
-            var syntaxRoot = await document.GetSyntaxRootAsync(cancellationToken);
-            var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
-
-            if (syntaxRoot == null || semanticModel == null)
-            {
-                return new ImpactReport("", "", [], 0, 0, Error: "Could not retrieve syntax root or semantic model.");
-            }
-
-            // Find the symbol at the given position
-            var sourceText = await document.GetTextAsync(cancellationToken);
-            // Same resolution as InspectSymbol(info): no guess among several names and no walk up to an enclosing declaration.
-            var symbol = await SnippetSymbolLocator.ResolveForInspectionAsync(document, contextSnippet, lineBefore, lineAfter, cancellationToken);
-
-            if (symbol == null)
-            {
-                var snippetMatch = SnippetLookup.ResolveOrThrow(sourceText, contextSnippet, lineBefore, lineAfter);
-                var token = syntaxRoot.FindToken(snippetMatch.Start);
-                return new ImpactReport("", "", [], 0, 0, Error: $"No symbol was found for the snippet matched at line {sourceText.Lines.GetLinePosition(snippetMatch.Start).Line + 1} of '{filePath}': the snippet matched there, but its innermost node ({token.Parent?.GetType().Name}) has no declared or referenced symbol. To see what the file declares, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath.ToString()))}. A snippet on a declaration, or one narrowed with lineBefore/lineAfter, resolves to a symbol.", ErrorCode: FailureCode.NotFound);
-            }
-
-            // Metadata (BCL/referenced) symbols have no source location; reporting their references would be a silent mis-resolution
-            if (!symbol.Locations.Any(l => l.IsInSource))
-            {
-                // TODO: offer ranked candidates (SymbolNotFoundDetail.FindCandidatesAsync over the solution's source symbols) next to this fact
-                return new ImpactReport("", "", [], 0, 0, Error: $"The snippet resolved to '{symbol.ToDisplayString()}' ({symbol.Kind}), a referenced (metadata) symbol that is not declared in this solution, so it has no source references to report. A contextSnippet that starts at the member name resolves to that member.", ErrorCode: FailureCode.NotFound);
-            }
-
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Analyzing impact for symbol: {SymbolName} ({Kind})", symbol.Name, symbol.Kind);
-            }
-
-            var references = await SymbolFinder.FindReferencesAsync(symbol, solution, cancellationToken);
-            var referenceInfos = new List<ReferenceInfo>();
-            var affectedProjects = new HashSet<ProjectId>();
-
-            foreach (var referencedSymbol in references)
-            {
-                foreach (var location in referencedSymbol.Locations)
-                {
-                    var loc = location.Location;
-                    var lineSpan = loc.GetLineSpan();
-
-                    var refDocument = solution.GetDocument(location.Document.Id);
-                    var text = await refDocument!.GetTextAsync(cancellationToken);
-                    var lineText = text.Lines[lineSpan.StartLinePosition.Line].ToString().Trim();
-
-                    referenceInfos.Add(new ReferenceInfo(
-                        lineSpan.Path,
-                        lineSpan.StartLinePosition.Line + 1,
-                        lineSpan.StartLinePosition.Character + 1,
-                        lineText
-                    ));
-
-                    affectedProjects.Add(location.Document.Project.Id);
-                }
-            }
-
-            // Reflective construction and DI registration bind to no constructor, so the reference search above cannot see them: listed as findings, never as references.
-            var constructionFindings = await ConstructionSiteFindings.ForSymbolAsync(solution, symbol, "InspectSymbol", cancellationToken);
-            return new ImpactReport(
-                symbol.ToDisplayString(),
-                symbol.Kind.ToString(),
-                referenceInfos,
-                referenceInfos.Count,
-                affectedProjects.Count,
-                OtherData: constructionFindings
-            );
+            throw new InvalidOperationException("Could not retrieve syntax root or semantic model.");
         }
-        catch (SentinelException)
+
+        // Find the symbol at the given position
+        var sourceText = await document.GetTextAsync(cancellationToken);
+        // Same resolution as InspectSymbol(info): no guess among several names and no walk up to an enclosing declaration.
+        var symbol = await SnippetSymbolLocator.ResolveForInspectionAsync(document, contextSnippet, lineBefore, lineAfter, cancellationToken);
+
+        if (symbol == null)
         {
-            // Thrown on to the tool boundary, which keeps the error code, candidates and snippet detail; an ImpactReport error has none.
-            throw;
+            var snippetMatch = SnippetLookup.ResolveOrThrow(sourceText, contextSnippet, lineBefore, lineAfter);
+            var token = syntaxRoot.FindToken(snippetMatch.Start);
+            throw new NotFoundException(
+                $"No symbol was found for the snippet matched at line {sourceText.Lines.GetLinePosition(snippetMatch.Start).Line + 1} of '{filePath}': the snippet matched there, but its innermost node ({token.Parent?.GetType().Name}) has no declared or referenced symbol. A snippet on a declaration, or one narrowed with lineBefore/lineAfter, resolves to a symbol.",
+                MissingTargetKinds.Symbol);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+
+        // Metadata (BCL/referenced) symbols have no source location; reporting their references would be a silent mis-resolution
+        if (!symbol.Locations.Any(l => l.IsInSource))
         {
-            _logger.LogError(ex, "Impact analysis failed for {FilePath}", filePath);
-            return new ImpactReport("", "", [], 0, 0, Error: $"Impact analysis failed: {WorkspaceReloadCause.Sanitize(ex)}");
+            // TODO: offer ranked candidates (SymbolNotFoundDetail.FindCandidatesAsync over the solution's source symbols) next to this fact
+            throw new NotFoundException(
+                $"The snippet resolved to '{symbol.ToDisplayString()}' ({symbol.Kind}), a referenced (metadata) symbol that is not declared in this solution, so it has no source references to report. A contextSnippet that starts at the member name resolves to that member.",
+                MissingTargetKinds.Symbol);
         }
+
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Analyzing impact for symbol: {SymbolName} ({Kind})", symbol.Name, symbol.Kind);
+        }
+
+        var references = await SymbolFinder.FindReferencesAsync(symbol, solution, cancellationToken);
+        var referenceInfos = new List<ReferenceInfo>();
+        var affectedProjects = new HashSet<ProjectId>();
+
+        foreach (var referencedSymbol in references)
+        {
+            foreach (var location in referencedSymbol.Locations)
+            {
+                var loc = location.Location;
+                var lineSpan = loc.GetLineSpan();
+
+                var refDocument = solution.GetDocument(location.Document.Id);
+                var text = await refDocument!.GetTextAsync(cancellationToken);
+                var lineText = text.Lines[lineSpan.StartLinePosition.Line].ToString().Trim();
+
+                referenceInfos.Add(new ReferenceInfo(
+                    lineSpan.Path,
+                    lineSpan.StartLinePosition.Line + 1,
+                    lineSpan.StartLinePosition.Character + 1,
+                    lineText
+                ));
+
+                affectedProjects.Add(location.Document.Project.Id);
+            }
+        }
+
+        // Reflective construction and DI registration bind to no constructor, so the reference search above cannot see them: listed as findings, never as references.
+        var constructionFindings = await ConstructionSiteFindings.ForSymbolAsync(solution, symbol, "InspectSymbol", cancellationToken);
+        return new ImpactReport(
+            symbol.ToDisplayString(),
+            symbol.Kind.ToString(),
+            referenceInfos,
+            referenceInfos.Count,
+            affectedProjects.Count,
+            OtherData: constructionFindings
+        );
     }
 
     public async Task<ImpactReport> FindDerivedTypesAsync(FilePathWrapper filePath, int line, int column, CancellationToken cancellationToken = default)

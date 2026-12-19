@@ -44,6 +44,7 @@ public record SymbolHoverInfo(
     string? DefinedInFile,
     int? DefinedAtLine,
     List<string> Modifiers,
+    // TODO: Error and ErrorCode are no longer set (GetSymbolInfoAsync throws NotFoundException); remove them once ResultStatusTests stops pinning the shared result shape.
     string? Error = null,
     [property: System.Text.Json.Serialization.JsonIgnore] string? ErrorCode = null
 ) : IOperationResult
@@ -414,7 +415,7 @@ public class SymbolNavigationEngine
         };
     }
 
-    public async Task<SymbolHoverInfo?> GetSymbolInfoAsync(FilePathWrapper filePath, string contextSnippet, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
+    public async Task<SymbolHoverInfo> GetSymbolInfoAsync(FilePathWrapper filePath, string contextSnippet, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
@@ -427,8 +428,8 @@ public class SymbolNavigationEngine
             // semantic model); the error then carries the candidate listing.
             if (!SnippetLookup.TryResolve(text, contextSnippet, lineBefore, lineAfter, out var snippetResult))
             {
-                var formatted = SnippetErrorFormatter.Build(snippetResult, text, contextSnippet, "contextSnippet");
-                return ErrorHoverInfo(formatted.Message) with { Facts = formatted.Facts };
+                // Kind stays snippet (Step 8 defaults); the service adds the outline fact for it.
+                throw SnippetErrorFormatter.Build(snippetResult, text, contextSnippet, "contextSnippet");
             }
 
             var snippetMatch = snippetResult.Matches.ExactlyOne();
@@ -437,11 +438,14 @@ public class SymbolNavigationEngine
             if (root != null)
             {
                 // The snippet matched, but at a node that is not a symbol: word it like the other wrong-node-kind sites.
-                return ErrorHoverInfo(SnippetNodeKindError.Describe(text, root, snippetMatch, "symbol", "includes the identifier directly (e.g. the method name or property name)"), FailureCode.NotFound);
+                throw new NotFoundException(
+                    SnippetNodeKindError.Describe(text, root, snippetMatch, "symbol", "includes the identifier directly (e.g. the method name or property name)"),
+                    MissingTargetKinds.Symbol);
             }
 
-            return ErrorHoverInfo($"No symbol found at snippet '{contextSnippet}'. " +
-                "Try a snippet that includes the identifier directly (e.g. the method name or property name).");
+            throw new NotFoundException(
+                $"No symbol found at snippet '{contextSnippet}': the document has no syntax root. A snippet that includes the identifier directly (e.g. the method name or property name) resolves to a symbol.",
+                MissingTargetKinds.Symbol);
         }
 
         var location = symbol.Locations.FirstOrDefault(l => l.IsInSource);
@@ -589,22 +593,6 @@ public class SymbolNavigationEngine
             Modifiers: modifiers
         );
     }
-
-    private static SymbolHoverInfo ErrorHoverInfo(string error, string? errorCode = null) =>
-        new SymbolHoverInfo(
-            Name: string.Empty,
-            Kind: "Error",
-            FullSignature: string.Empty,
-            ContainingType: null,
-            ContainingNamespace: null,
-            Documentation: null,
-            Accessibility: "Unknown",
-            DefinedInFile: null,
-            DefinedAtLine: null,
-            Modifiers: new List<string>(),
-            Error: error,
-            ErrorCode: errorCode
-        );
 
     public async Task<TypeLookupItems<ImplementationInfo>> FindAllImplementationsAsync(
         string typeName, string? projectName = null, string? containerName = null, CancellationToken cancellationToken = default)

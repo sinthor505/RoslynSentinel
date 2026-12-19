@@ -155,8 +155,6 @@ public class SymbolNavigationService
         )
     {
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
-        // Prefilled option for a not-found snippet, shared by the info branch, its default text and the catch path.
-        var outlineOption = $"{ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} shows the file's members and their lines; lineBefore/lineAfter pin a match.";
 
         try
         {
@@ -168,28 +166,12 @@ public class SymbolNavigationService
                 throw new InvalidArgumentException(filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded ? SolutionNotLoadedMessage.Build(_workspaceManager.LoadState) : "path could not be resolved.");
             }
             var lookup = await _workspaceManager.GetDocumentAsync(filePathResolved, ReadSource.Committed, cancellationToken);
-            if (!lookup.TryGetDocument(out _))
-            {
-                throw new ResultErrorException(lookup.ToResultError());
-            }
+            // A missing or ambiguous file throws with its file-miss facts; the boundary maps it.
+            lookup.GetDocumentOrThrow();
 
             if (aspect == InspectSymbolAspect.info)
             {
                 var symbolInfo = await _symbolNavigationEngine.GetSymbolInfoAsync(filePathResolved, contextSnippet, lineBefore, lineAfter, cancellationToken);
-                if (symbolInfo == null || symbolInfo.Kind == "Error")
-                {
-                    var snippetPreview = contextSnippet.Length > 60 ? contextSnippet[..60] + "..." : contextSnippet;
-                    var errorMsg = string.IsNullOrEmpty(symbolInfo?.Error) ?
-                        $"Could not resolve a symbol in '{filePathResolved}' for contextSnippet \"{snippetPreview}\". " +
-                        "This means one of: the snippet text does not appear verbatim in the file, it matched a " +
-                        "location with no bindable symbol (e.g. whitespace, a keyword, or a comment), or it matched " +
-                        "more than one location and lineBefore/lineAfter did not disambiguate. " +
-                        outlineOption
-                        : symbolInfo!.Error + " " + outlineOption;
-                    // error-policy side channel (plan_error_policy_pointer Step 5); text-neutral
-                    ToolCallContext.Current?.RecordMissingTarget("symbol");
-                    throw new ResultErrorException(new ResultError(symbolInfo?.ErrorCode ?? FailureCode.NotFound, errorMsg) { Facts = symbolInfo?.Facts ?? [] });
-                }
                 // records the DECLARING file (metadata symbols have no DefinedInFile and record nothing)
                 if (!string.IsNullOrEmpty(symbolInfo.DefinedInFile))
                 {
@@ -200,31 +182,14 @@ public class SymbolNavigationService
             if (aspect == InspectSymbolAspect.blastRadius)
             {
                 var result = await _impactAnalyzer.AnalyzeImpactAsync(filePathResolved, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
-
-                if (!string.IsNullOrEmpty(result.Error))
-                {
-                    // error-policy side channel (plan_error_policy_pointer Step 5); text-neutral
-                    // Only a symbol-resolution miss (ErrorCode NotFound) counts; every lookup miss carries a code, and a null code is an
-                    // internal failure (no syntax root, or an unexpected exception) that Code reports as Exception.
-                    if (result.ErrorCode == FailureCode.NotFound) { ToolCallContext.Current?.RecordMissingTarget("symbol"); }
-                    throw new ResultErrorException(new ResultError(result.Code!, result.Error));
-                }
-
                 return result;
             }
             throw new InvalidArgumentException($"Unhandled aspect '{aspect}'.");
         }
-        catch (NotFoundException ex) when (aspect == InspectSymbolAspect.info || aspect == InspectSymbolAspect.blastRadius)
+        catch (NotFoundException ex) when (ex.MissingTargetKind is null || !MissingTargetKinds.FileKinds.Contains(ex.MissingTargetKind))
         {
-            // The engine throws a snippet miss; the mapped text gets the same prefilled option as the info branch.
-            var mapped = ToolErrorMapper.ToResultError(ex, _workspaceManager, "InspectSymbol");
-            // with: the structured detail, facts and trace of the mapped error stay.
-            throw new ResultErrorException(mapped with { Message = mapped.Message + " " + outlineOption });
-        }
-        catch (Exception ex) when (ex is not SentinelException)
-        {
-            _logger.LogError(ex, "InspectSymbol ({Aspect}) failed in '{FilePathWrapper}'", aspect, filePathResolved);
-            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "InspectSymbol"));
+            // A symbol or snippet miss (not a missing file): the file is known to exist, so its outline is the next lookup.
+            throw ex.WithFacts([new DeclarationNotFoundHint(DeclarationNotFoundHintKey.NoSimilarName, filePath)]);
         }
     }
 
