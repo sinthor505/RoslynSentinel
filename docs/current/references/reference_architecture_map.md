@@ -188,8 +188,10 @@ and the blind-timer `ProcessExitScheduler` remains only for `IdleRestartMonitor`
 
 A tool may return its plain result or throw. `SentinelToolFactory`'s `ErrorRouteAIFunction` and `PlainReturn` build every
 response: a thrown error is mapped by `IToolFailureMapper` (`ToolFailureMapping.Map`), and both paths go through the same
-marshaller. Tools not yet converted still return `SentinelCallToolResult<T>` (`Common/SentinelCallToolResult.cs`) with
-`IsError=true`, which `ToolCall` builds; see the CLAUDE.md rule on `ResultError`.
+marshaller. Converted tools (all but the ones in `docs/known-envelope-returning-tools.txt`, 11 methods on 2026-12-18) return the
+plain `Task<T>`; the rest still return `SentinelCallToolResult<T>` (`Common/SentinelCallToolResult.cs`) with
+`IsError=true`, which `ToolCall` (`Tools.Core/ToolCall.cs`) builds; see the CLAUDE.md rule on `ResultError`. Their tool classes still
+build their service from engines in the constructor and hold an unused `_logger` (constructor-injection cleanup, INBOX).
 
 ### Workspace manager (`Engines.Core.Workspace/PersistentWorkspaceManager.cs`)
 

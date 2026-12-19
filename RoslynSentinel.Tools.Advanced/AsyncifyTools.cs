@@ -35,6 +35,7 @@ public class AsyncifyTools
 
     private readonly ILogger<AsyncifyTools> _logger;
 
+    // TODO: constructor-injection cleanup (plan_tool_migration Step 6): take the service by DI instead of building it from engines here, and drop the unused _logger; every converted tool class has the same pair (INBOX 2026-12-18).
     public AsyncifyTools(
         AntiPatternEngine antiPatternEngine,
         AsyncOptimizationEngine asyncOptimizationEngine,

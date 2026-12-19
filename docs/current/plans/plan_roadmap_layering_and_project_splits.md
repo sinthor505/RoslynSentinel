@@ -17,7 +17,8 @@ commits are in each phase under "Steps". Read "Target state" before designing an
 - Phase 4.0b hub sweep done 2026-12-13 (last code 9ede3f6c): 61 files stay in the root namespace (result-envelope and
   tool-layer files) for Phase 4.1e step 7 and Phase 6.
 - Phase 5.4 design APPROVED 2026-12-17 ([plan_tool_boundary_design](plan_tool_boundary_design.md)): tools return the plain result, one
-  server route builds every response, server-control tools move to `Server.Advanced`; five plans, two ready.
+  server route builds every response, server-control tools move to `Server.Advanced`; five plans, plans 1 and 2 done (2026-12-18),
+  plan 3 next.
 
 ## Progress
 
@@ -36,7 +37,7 @@ commits are in each phase under "Steps". Read "Target state" before designing an
 | Phase 5.2b: service tests into `*Service` test projects | partial: projects created, direct-call files moved 2026-12-10 | DS |
 | `Services.Advanced` extraction (outside the phase order): [part 1](closed/plan_extract_advanced_services.md), [rewrite tool](closed/plan_envelope_unwrap_tool.md), [part 2](closed/plan_move_advanced_services_into_services_advanced.md) | done 2026-12-13: part 1 (5788357a), tool (6f11374b), part 2 (32858838) | L |
 | Phase 5.3: exception taxonomy ([plan](closed/plan_exception_taxonomy.md)) | done 2026-12-16 (commits 1e0ae8267..5ea22c018; Closes plan_exception_taxonomy); 187 passed-on `ResultErrorException` sites in 30 files convert inside Phase 5 | L |
-| Phase 5.4: tool boundary design ([design](plan_tool_boundary_design.md)) | design APPROVED 2026-12-17: [plan 1 response route](closed/plan_tool_response_route.md) done 2026-12-17 (a12831608..be20ff99e); [plan 2 tool migration](plan_tool_migration.md) ready; plans 3 (server-control tools into `Server.Advanced`), 4 (tests to services, merges 5.2b) and 5 (layout flip) are outlines in the design | L (five plans) |
+| Phase 5.4: tool boundary design ([design](plan_tool_boundary_design.md)) | design APPROVED 2026-12-17: [plan 1 response route](closed/plan_tool_response_route.md) done 2026-12-17 (a12831608..be20ff99e); [plan 2 tool migration](closed/plan_tool_migration.md) done 2026-12-18 (edb13daf3..a2153f5cd; 117 of 128 tool methods return the plain result); plans 3 (server-control tools into `Server.Advanced`), 4 (tests to services, merges 5.2b) and 5 (layout flip) are outlines in the design | L (five plans) |
 | Phase 5.5: `Services.Core` and `Tools.Core` slices of the foundation (Q18) | open; engine layer done 2026-12-17 ([plan](closed/plan_engines_core_navigation_support_lift.md)) | not estimated |
 | Phase 6: rest of Common | open, after Phase 5; the workspace manager was pulled ahead and no longer belongs to this phase: [plan](closed/plan_move_persistent_workspace_manager_into_own_project.md) moved it into `Engines.Workspace` 2026-12-13 (968fb0b0, closed) | L (several plans) |
 | Phase 7: `ToolException` family rename | replaced by Phase 5.3 | - |
@@ -563,7 +564,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 
 ### Phase 5.4 - Tool boundary design (owner, 2026-12-15)
 - Doc: [plan_tool_boundary_design.md](plan_tool_boundary_design.md) (design APPROVED 2026-12-17; its type-home table is Phase 6's input),
-  with child plans [plan_tool_response_route.md](closed/plan_tool_response_route.md) and [plan_tool_migration.md](plan_tool_migration.md).
+  with child plans [plan_tool_response_route.md](closed/plan_tool_response_route.md) and [plan_tool_migration.md](closed/plan_tool_migration.md).
 - Depends on: Phase 5.3 design (what a service can throw); before the result-delivery part of Phase 6.
 - Effect: design only (the child plans carry the code).
 - Change: settle (a) what a tool is, now that its body is a service: a thin MCP wrapper; (b) whether the tool returns the plain result and

@@ -1,13 +1,13 @@
 # Plan: Tools become thin MCP wrappers that return the plain result
 
-**Status:** APPROVED 2026-12-17. Tools become thin plain-return wrappers; starts after plan_tool_response_route (Steps 1-6); run with `/implement-plan`.
+**Status:** IMPLEMENTED 2026-12-18. edb13daf3..a2153f5cd (final doc commit carries `Closes: plan_tool_migration`). 117 of 128 tool methods return the plain result; the rest are in `docs/known-envelope-returning-tools.txt`.
 
-**Part of:** [plan_tool_boundary_design.md](plan_tool_boundary_design.md), plan 2 of 5 (response route, tool migration, server-control move,
-tests to services, layout flip); Phase 5.4 of [the roadmap](plan_roadmap_layering_and_project_splits.md).
+**Part of:** [plan_tool_boundary_design.md](../plan_tool_boundary_design.md), plan 2 of 5 (response route, tool migration, server-control move,
+tests to services, layout flip); Phase 5.4 of [the roadmap](../plan_roadmap_layering_and_project_splits.md).
 
 ## Problem
 
-After [plan_tool_response_route](closed/plan_tool_response_route.md) a tool may return its plain result, but 126 of 128 tool methods still return
+After [plan_tool_response_route](plan_tool_response_route.md) a tool may return its plain result, but 126 of 128 tool methods still return
 `SentinelCallToolResult<T>` through `ToolCall.RunAsync`. Census 2026-12-16 (128 tool methods): 105 call exactly one service; 12 do a service
 plus logic (`Search` mode dispatch, `Declaration` and `ParameterEdit` operation switches, 8 `AsyncifyTools` pre-checks, `EditSnippets`); 4
 are server-control or transport tools (`McpServerStatus`, `McpToolsetControl`, `McpServerControl`, `GetLargeResult`; they move to the
@@ -181,6 +181,7 @@ under a smaller tier by calls, the brief may use the smaller tier; the lane stay
 - Done when: per slice `Build` 0 errors and the dispatcher runs the touched test classes plus `WireGoldenTests` and `ToolReturnShapeRatchetTests`/`ToolEnvelopeReturnRatchetTests` green; after S-B and S-D also `McpTasksHarnessTests`, `McpTasksHarnessBulkCommentTests`, `TasksResponseSlotTests`.
 - Defaults: a refused method stays on the envelope with `// TODO: convert (plan_tool_migration)` and stays in the baseline; a test call that the transform lists as `manual` is fixed by hand with the same `TestCall.Run` wrap, except `Assert.ThrowsAsync` shapes, which stay.
 - Effort: L
+- Done: S-A a56d9422, 6125a79a3, 0ad20d926, daf120e13 (engine fixes 5669aef5, 34c260496, 773076e8b); S-B 7d25db0ea; S-C 7b49574d (`QualityTools.DescribeAdvancedToolOptionsTool` stays on the envelope: it builds a Caveat hint, TODO in code; `GenerateClassesFromJsonTool` hand-fixed); S-D 1 a2153f5cd (8 pre-checks deleted; 9 `AsyncifyTools` block bodies reshaped by hand, 3 `Ok(...)` bodies moved to `ToolCall.Run`). Test runs 0 failures after each slice; task tests, `WireGoldenTests` and both ratchets green. 117 of 128 tool methods now return the plain result.
 
 ### Step 6 - Guard shrinks and docs
 - Files: `docs/known-envelope-returning-tools.txt` (regenerated), `RoslynSentinel.Tests.Server/ToolEnvelopeReturnRatchetTests.cs`, `docs/current/references/reference_tool_response_pipeline.md`, `docs/current/references/reference_architecture_map.md`, the roadmap (progress line, Phase 5.4 row).
@@ -188,6 +189,7 @@ under a smaller tier by calls, the brief may use the smaller tier; the lane stay
 - Change: regenerate the baseline (`ROSLYNSENTINEL_UPDATE_TOOL_ENVELOPE_BASELINE=1`); it lists `CodeTransformTools` (4 tools after Step 2), `MigrationMetaTools` (1), `EditSnippetsTools` (1), the 4 server-control tools until plan 3, and any refusal kept with a TODO. `// TODO:` for the constructor-injection cleanup (tool classes build services from engines in their constructors; `Tools.*` csproj files still reference `Engines.*`); INBOX line for it. `Search(mode: text, query: "NotImplementedException")` over the plan's new files finds nothing.
 - Done when: both ratchets green; `ToolReturnShapeRatchetTests` baseline unchanged or listed.
 - Effort: S
+- Done: baseline regenerated (11 entries left: the 4 `CodeTransformTools`, `EditSnippetsTools`, `MigrationMetaTools`, `QualityTools.DescribeAdvancedToolOptionsTool`, the 4 server-control tools incl. `GetLargeResultTool` counted in plan 3); pipeline and architecture-map references and the roadmap updated; TODO and INBOX lines for the constructor-injection cleanup; no `NotImplementedException` in the plan's new files.
 
 ## Test table (new tests; existing suites are the regression net)
 

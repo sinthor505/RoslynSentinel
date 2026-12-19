@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Tool migration (Phase 5.4 plan 2) - resolved (2026-12-18)
+
+Tool migration, roadmap Phase 5.4 plan 2 (2026-12-17) - meta-tool extraction, forwarder transform, stragglers into services, conversion sweeps of ~126 tools; after plan 1; effort L - [plan](plans/plan_tool_migration.md), [design](plans/plan_tool_boundary_design.md)
+
+Evidence: edb13daf3..a2153f5cd; 117 of 128 tool methods return the plain result, 8 Asyncify pre-checks deleted
+
 ## PWM composition facade P2: breaker, rate-limiter and observed-ledger interfaces off PWM and IWorkspaceManager - resolved (2026-12-18)
 
 PWM composition facade P2: remove the breaker, rate-limiter and observed-ledger interfaces from PWM and `IWorkspaceManager`, callers use `Breakers`/`RateLimiter`/`ObservedContent` accessors (2026-12-17) - scoped ledger and symbol resolver are a follow-up plan; effort L - [plan](plans/closed/plan_pwm_p2_role_interface_removal.md), [proposal](proposals/proposal_pwm_composition_facade.md)
