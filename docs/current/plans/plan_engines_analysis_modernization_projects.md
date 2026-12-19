@@ -1,6 +1,6 @@
 # Plan: create the Analysis and Modernization engine projects and move the first code into them
 
-**Status:** APPROVED 2026-12-19. First slice of the Analysis and Modernization split; not started.
+**Status:** IN PROGRESS 2026-12-19. Steps 1-1 done (415ddb612).
 
 **Part of:** [Engines.Basic regrouping](../proposals/proposal_engines_basic_regrouping.md), decision 3, step 4.
 
@@ -115,6 +115,8 @@ Steps run one at a time (project reloads, shared csproj, DI and composition file
 - Done when: `Build` 0 errors; `Tests.Ratchets` green.
 - Defaults: follow the BuildTest csproj on any property not listed; drop packages nothing uses.
 - Effort: M
+- Done: 415ddb612 (also: `InternalsVisibleTo` from `Common` and `Git` to the new test projects; architecture map rows;
+  `docs/generated/architecture_projects.md` regenerated here, since `ArchitectureDocFreshness` would be red until Step 7).
 
 ### Step 2 - shared helpers move down
 - Files: `Engines.Basic/ImplicitExtensionUses.cs`, `TypeUseWalker.cs`, `CopyAndObsolete/` (2 callers),
