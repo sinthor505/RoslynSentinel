@@ -1,6 +1,6 @@
 # Turn PersistentWorkspaceManager into a facade that composes named roles
 
-**Status:** PROPOSED 2026-11-30. P2 done in part 2026-12-18 by plans/closed/plan_pwm_p2_role_interface_removal.md (the three breakers, `IRateLimiter` and `IObservedContentLedger` left PWM and `IWorkspaceManager`; accessors `Breakers`, `RateLimiter`, `ObservedContent`); `IScopedOperationLedger` and `ISymbolResolver` are the follow-up, done 2026-12-18 by plans/plan_pwm_p2_followup_ledger_and_symbol_resolver.md (Steps 1-7, commits 02b3a732d..365a82194; the plan stays until the dispatcher closes it). P0: defects fixed 2026-12-07 (commit 68648939e); regression tests added 2026-12-17 by plans/closed/plan_pwm_p0_regression_tests.md (IMPLEMENTED). Owner adopted the composition model and lock-free reads; each phase below needs its own plan-design pass. P1: DONE 2026-11-30, implemented by plans/closed/plan_pwm_di_role_registration.md (commits 03a7f24f, 0b644cd8, 1dbee1ac, 66039949, 2f7847d1, c0feebcc, 58a53a1b, b96800ce, c4ecf846, 0e525dec, 0c244775, 9d3c96f7, d601aa50, ed034dbf, 353b20aa, aa41b309, fd9a9b6a, c697da1e, 7b1e58db, d573f95d, bde6cd51).
+**Status:** PROPOSED 2026-11-30. P2 done in part 2026-12-18 by plans/closed/plan_pwm_p2_role_interface_removal.md (the three breakers, `IRateLimiter` and `IObservedContentLedger` left PWM and `IWorkspaceManager`; accessors `Breakers`, `RateLimiter`, `ObservedContent`); `IScopedOperationLedger` and `ISymbolResolver` are the follow-up, done 2026-12-18 by plans/closed/plan_pwm_p2_followup_ledger_and_symbol_resolver.md (Steps 1-7, commits 02b3a732d..365a82194; the plan stays until the dispatcher closes it). P0: defects fixed 2026-12-07 (commit 68648939e); regression tests added 2026-12-17 by plans/closed/plan_pwm_p0_regression_tests.md (IMPLEMENTED). Owner adopted the composition model and lock-free reads; each phase below needs its own plan-design pass. P1: DONE 2026-11-30, implemented by plans/closed/plan_pwm_di_role_registration.md (commits 03a7f24f, 0b644cd8, 1dbee1ac, 66039949, 2f7847d1, c0feebcc, 58a53a1b, b96800ce, c4ecf846, 0e525dec, 0c244775, 9d3c96f7, d601aa50, ed034dbf, 353b20aa, aa41b309, fd9a9b6a, c697da1e, 7b1e58db, d573f95d, bde6cd51).
 
 ## Progress
 
@@ -9,7 +9,7 @@
 | P0 defect fixes and their regression tests | done | S-M |
 | P1 DI step zero (`AddPersistentWorkspace`, cast sites to injection) | done | M |
 | P2 breakers, `IRateLimiter`, `IObservedContentLedger` off PWM and `IWorkspaceManager` ([plan](../plans/closed/plan_pwm_p2_role_interface_removal.md)) | done 2026-12-18 | L |
-| P2 follow-up: `IScopedOperationLedger` and `ISymbolResolver` ([plan](../plans/plan_pwm_p2_followup_ledger_and_symbol_resolver.md)) | done 2026-12-18 (opener logic in `OpenerTrackingLedger`; `SymbolResolver` reached through `Symbols`; accessor `OperationLedger`) | L |
+| P2 follow-up: `IScopedOperationLedger` and `ISymbolResolver` ([plan](../plans/closed/plan_pwm_p2_followup_ledger_and_symbol_resolver.md)) | done 2026-12-18 (opener logic in `OpenerTrackingLedger`; `SymbolResolver` reached through `Symbols`; accessor `OperationLedger`) | L |
 | P3 kernel with lock API and lock-free reads | open, after PWM composition facade P2 | DS |
 | P4 state helpers | open, after P3 | DS |
 | P5 kernel-dependent role interfaces | open, after P4 | M |
@@ -143,7 +143,7 @@ role property for each. After P1 no consumer depends on PWM implementing a role 
 [plans/closed/plan_pwm_p2_role_interface_removal.md](../plans/closed/plan_pwm_p2_role_interface_removal.md). Done: the
 three breakers (`_mutationBreaker`, `_orientationBreaker`, `_unrecoverableBreaker`), `IRateLimiter` (`ToolCallRateLimiter`)
 and `IObservedContentLedger` (`ObservedHashLedger`) left PWM and `IWorkspaceManager`; they are reached through the
-accessors `Breakers`, `RateLimiter` and `ObservedContent`. That is 5 of the 7 interfaces. Not done in this phase; the follow-up was done 2026-12-18 by plans/plan_pwm_p2_followup_ledger_and_symbol_resolver.md (Steps 1-7). Its original scope:
+accessors `Breakers`, `RateLimiter` and `ObservedContent`. That is 5 of the 7 interfaces. Not done in this phase; the follow-up was done 2026-12-18 by plans/closed/plan_pwm_p2_followup_ledger_and_symbol_resolver.md (Steps 1-7). Its original scope:
 `IScopedOperationLedger` (`_ledger`; its opener logic moves into its own object first) and `ISymbolResolver`
 (`SymbolResolver`; `ResolveFromWireAsync` needs the active tool surface and a solution source). Each needed a design
 decision first. `ResolveFromWire` is an `ISolutionProvider` member and `CountLines` is a private chokepoint helper, so

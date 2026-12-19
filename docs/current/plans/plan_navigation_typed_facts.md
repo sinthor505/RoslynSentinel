@@ -166,7 +166,7 @@ NEW-DTO: `NotFoundText` - a message with its facts and candidate rows, returned 
 
 Run mode: Batched - about 27 slices over ten projects.
 
-- **Gate:** `plan_pwm_p2_followup_ledger_and_symbol_resolver` is closed (APPROVED 2026-12-18, not run): it moves `ResolveFromWireAsync`, which Step 5c changes, and adds
+- **Gate:** `plan_pwm_p2_followup_ledger_and_symbol_resolver` is closed (IMPLEMENTED 2026-12-18, closed by the PWM follow-up run): it moves `ResolveFromWireAsync`, which Step 5c changes, and adds
   `SymbolResolverTests`. `plan_tool_migration`, the other gate, closed 2026-12-18 (823542a10).
 - **Baseline:** 0 test failures at the start commit, recorded in the tracker (the nightly at f48bdb1b had one, `Test_Literals_AreDeclared`). Re-read every
   anchor before editing: line numbers are from 2026-12-18 and the gate plans move them.

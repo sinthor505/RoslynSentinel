@@ -8,9 +8,15 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## PWM composition facade P2 follow-up (ledger and resolver accessors) - resolved (2026-12-18)
+
+PWM composition facade P2 follow-up: `IScopedOperationLedger` and `ISymbolResolver` off PWM and `IWorkspaceManager` behind `OperationLedger` and `Symbols` accessors (2026-12-18) - ten steps, designed with the owner, API exception accepted; effort L - [plan](plans/plan_pwm_p2_followup_ledger_and_symbol_resolver.md), [proposal](proposals/proposal_pwm_composition_facade.md)
+
+Evidence: 02b3a732d..6b16b86ad plus the closing commit; plan plans/closed/plan_pwm_p2_followup_ledger_and_symbol_resolver.md
+
 ## PWM P2 follow-up: IScopedOperationLedger and ISymbolResolver off PWM - resolved (2026-12-18)
 
-INBOX line 2026-12-18 04:54 (PWM P2 follow-up not yet planned) - done by [plan](plans/plan_pwm_p2_followup_ledger_and_symbol_resolver.md), commits 02b3a732d..365a82194: PWM and `IWorkspaceManager` no longer implement `IScopedOperationLedger` or `ISymbolResolver`; both roles are reached through the accessors `OperationLedger` and `Symbols` ([proposal](proposals/proposal_pwm_composition_facade.md)).
+INBOX line 2026-12-18 04:54 (PWM P2 follow-up not yet planned) - done by [plan](plans/closed/plan_pwm_p2_followup_ledger_and_symbol_resolver.md), commits 02b3a732d..365a82194: PWM and `IWorkspaceManager` no longer implement `IScopedOperationLedger` or `ISymbolResolver`; both roles are reached through the accessors `OperationLedger` and `Symbols` ([proposal](proposals/proposal_pwm_composition_facade.md)).
 
 ## Tool migration (Phase 5.4 plan 2) - resolved (2026-12-18)
 

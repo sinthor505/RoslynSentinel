@@ -1,8 +1,8 @@
 # Plan: move IScopedOperationLedger and ISymbolResolver off PersistentWorkspaceManager and IWorkspaceManager
 
-**Status:** IN PROGRESS 2026-12-18. Steps 1-5 done (02b3a732d, 2ced38894, b2936f25e, 88b5906f9, 51bf8294f); Steps 6-10 remain (removals, docs, final check).
+**Status:** IMPLEMENTED 2026-12-18. 02b3a732d, 2ced38894, b2936f25e, 88b5906f9, 51bf8294f, 5ef1c070b, 365a82194, 4efdb989d, 6b16b86ad; `IScopedOperationLedger` and `ISymbolResolver` are off PWM and `IWorkspaceManager`, reached through `OperationLedger` and `Symbols`.
 
-**Part of:** [proposal_pwm_composition_facade.md](../proposals/proposal_pwm_composition_facade.md), phase P2 follow-up (the two roles the closed plan [plan_pwm_p2_role_interface_removal.md](closed/plan_pwm_p2_role_interface_removal.md) cut).
+**Part of:** [proposal_pwm_composition_facade.md](../../proposals/proposal_pwm_composition_facade.md), phase P2 follow-up (the two roles the closed plan [plan_pwm_p2_role_interface_removal.md](plan_pwm_p2_role_interface_removal.md) cut).
 
 ## Problem
 PWM (`RoslynSentinel.Engines.Core.Workspace`, 3,515 lines) still implements `IScopedOperationLedger` and `ISymbolResolver`;
@@ -26,7 +26,7 @@ silently null the moment PWM drops the interface, so they move in the same step 
 - **Aims:** consumers inject the narrow role instead of reaching through `IWorkspaceManager` (later, by slices).
 - **Why:** composition facade target state: PWM is one object to construct and discover from, roles are named properties.
 - **Parent target state:** PWM implements only the 4 core interfaces and exposes every other role as a named property
-  ([proposal](../proposals/proposal_pwm_composition_facade.md), "Target shape"). This plan is interim: the roles are still built inside PWM
+  ([proposal](../../proposals/proposal_pwm_composition_facade.md), "Target shape"). This plan is interim: the roles are still built inside PWM
   and `IWorkspaceManager` carries the accessors until a later phase moves consumers to the narrow role.
 
 ## Decision
@@ -209,6 +209,7 @@ Sizing (`.claude/implementer-tiers.json` 2026-12-18; `"tier": 1` = depth D1: 3 f
   `PersistentWorkspaceManagerApiSnapshotTests`, `PersistentWorkspaceRegistrationTests` pass; `Search(mode: text, query: "\(IScopedOperationLedger\)|as IScopedOperationLedger|IScopedOperationLedger \w+ = \w+;", includeTests: true)` has no hit (a hit that is a parameter or field type, not a cast, is listed in the report; the retained locals `IScopedOperationLedger ledger = fake.OperationLedger;` do not match).
 - Defaults: `AdminTools.LedgerResult(IScopedOperationLedger?, ...)` keeps its nullable parameter (tests pass bare engines); the fake keeps its bare `ScopedOperationLedgerEngine` (Q7); a site this list does not name is fixed the same way and listed.
 - Effort: L; lane: implementer-senior (more than the depth lane's 3-file cap; two operations kinds: caller batches and member removals)
+- Done: 5ef1c070b
 
 ### Step 7 - Symbol resolver: callers, interface, member
 - Files (production): `RoslynSentinel.Engines.Basic/Queries/DiscoveryEngine.cs` (557); `RoslynSentinel.Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs` (925); `RoslynSentinel.Services.Basic/Refactoring/RefactoringSignatureService.cs` (158); `RoslynSentinel.Common/WorkspaceManagement/IWorkspaceManager.cs` (base list line 22);
@@ -223,6 +224,7 @@ Sizing (`.claude/implementer-tiers.json` 2026-12-18; `"tier": 1` = depth D1: 3 f
   `Search(mode: text, query: "(_workspaceManager|workspaceManager|fake|manager)\.ResolveFromWireAsync\(", includeTests: true)` has no hit (the remaining `ResolveFromWireAsync` hits are `.Symbols.`, `SymbolResolver`, `SymbolResolverTests` and the interface declaration).
 - Defaults: `ISolutionProvider.ResolveFromWire(string?)` is a different member and is not touched; a site this list does not name is fixed the same way and listed. The stale header comment of `FakeWorkspaceManager` (lines 28-31, about `ResolveFromWireAsync`) is reworded or deleted.
 - Effort: M; lane: implementer-senior
+- Done: 365a82194
 
 ### Step 8 - No-role-interface test T3
 - Files: `RoslynSentinel.Tests.Server/PersistentWorkspaceRegistrationTests.cs`
@@ -233,6 +235,7 @@ Sizing (`.claude/implementer-tiers.json` 2026-12-18; `"tier": 1` = depth D1: 3 f
 - Done when: `RunTest` `PersistentWorkspaceRegistrationTests` passes.
 - Defaults: reflection only, no fixture.
 - Effort: S; lane: test-writer
+- Done: 4efdb989d
 
 ### Step 9 - Reference docs, proposal and INBOX
 - Files: `docs/current/references/reference_architecture_map.md` (line 199 and the role-accessor sentences at 200-205: the scoped operation ledger is held by `OpenerTrackingLedger`, reached through `OperationLedger`; `Symbols` for the resolver); `docs/current/references/reference_common_family_map.md` (the `IWorkspaceManager` row near 343: add `OperationLedger`, `Symbols`);
@@ -245,6 +248,7 @@ Sizing (`.claude/implementer-tiers.json` 2026-12-18; `"tier": 1` = depth D1: 3 f
 - Done when: the files are edited and read back consistent with the source (`Search` for each named member).
 - Defaults: wording follows the surrounding doc; only the facts above change. If `reference_architecture_map.md` is dirty in a peer session (see Overlap), do this file last.
 - Effort: S; lane: implementer (docs only, no `.cs`)
+- Done: 6b16b86ad
 
 ### Step 10 - Final verification (dispatcher, plain calls)
 - Files: none
@@ -255,6 +259,7 @@ Sizing (`.claude/implementer-tiers.json` 2026-12-18; `"tier": 1` = depth D1: 3 f
 - Done when: all the above pass; failures are reported against the baseline pin.
 - Defaults: a failure outside the named classes and `Test_Literals_AreDeclared` is reported as new.
 - Effort: S
+- Done: final commit of this plan (Build 0 errors, 75 warnings as at Batch A; filtered runs green in Tests 39, Tests.Server 68 passed/32 skipped, Battery.Basic 44, Asyncify 45, Services.Basic 10, Tools.Basic 43, Engines.Advanced 26; the one `NotImplementedException` hit is an existing doc comment in PWM line 42)
 
 ## Tests (checklist items 8-11)
 
