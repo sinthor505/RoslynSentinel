@@ -1,6 +1,6 @@
 # Plan: create the Analysis and Modernization engine projects and move the first code into them
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-2 done (415ddb612, 900ffe816).
+**Status:** IN PROGRESS 2026-12-19. Steps 1-3 done (415ddb612, 900ffe816, aa2e2126b).
 
 **Part of:** [Engines.Basic regrouping](../proposals/proposal_engines_basic_regrouping.md), decision 3, step 4.
 
@@ -152,6 +152,8 @@ Steps run one at a time (project reloads, shared csproj, DI and composition file
 - Done when: `Build` 0 errors; the five moved test classes and the affected test projects pass.
 - Defaults: a test host gets the registration call, never a Basic reference to the new project.
 - Effort: M
+- Done: aa2e2126b (50 tests moved, same names; `Services.Basic`, `Services.Advanced` and `Tools.Advanced` now
+  reference `Engines.Analysis`; `MoveAllTypesToFilesInProjectAsync` also uses `ProjectLookup.NotFound`).
 
 ### Step 4 - metrics and control flow
 - Files: `Engines.Advanced/MetricsEngine.cs`, `ControlFlowEngine.cs`, `Data/PathCoverageReport.cs`; the Advanced
