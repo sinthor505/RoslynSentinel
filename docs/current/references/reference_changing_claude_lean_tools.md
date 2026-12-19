@@ -54,7 +54,7 @@ All are in `RoslynSentinel.Tests.Server` unless noted. Rows marked B pin behavio
 | `ClaudeLeanSchemaBudgetTests` | Absolute serialized schema size of the core surface, total and per tool, per flavour | Raise the constants if growth is intended; say why in the commit message |
 | `ArchitectureDocFreshnessTests` | `docs/generated/architecture_*.md` and `docs/generated/toolsets/*.txt` equal fresh output. On failure the message lists the first differing lines and the regen command. | Regenerate (step 4) |
 | `ArchitectureDocFreshnessTests` `*_RegeneratesFile` twins | Regeneration only | Skipped unless `ROSLYNSENTINEL_UPDATE_GENERATED_DOCS` is set |
-| `McpServerStatusToolListingTests.ClaudeLeanAllowList...` (`Tests.Tools.Basic`) | Inactive-tool hints | Rarely |
+| `McpServerStatusToolListingTests.ClaudeLeanAllowList...` (`Tests.Server`) | Inactive-tool hints | Rarely |
 | `ParameterEditToolTests`, `BatteryTwentyFourTests` (B) | MethodSignature/ParameterEdit behaviour | Behaviour changes only |
 | `SchemaLeanProfileTests` | `--schema-profile=lean` stripping. Not the claude-lean mode. | Usually none |
 

@@ -147,7 +147,9 @@ In order:
 `largeResult` (`LargeResultInfo`, `resultType: "Envelope"`) is written as the first key of the response. A stored
 result is addressed by `resultId` only: the pointer carries no file path and `GetLargeResult` takes none.
 
-### Paging back (`GetLargeResult`, `Tools.Basic/LargeResultReader.cs`)
+### Paging back (`GetLargeResult`, `Server.Advanced/ServerControl/LargeResultReader.cs`)
+
+The tool is `LargeResultTools.GetLargeResultTool`, in the same folder.
 
 An `Envelope` file (`LargeResultHelper.StoreEnvelopeAsync`) holds the full marshaller text plus the `Sequence` or
 `Omitted` it was cut with, under `.roslynsentinel/largeresults/` (`RetentionDays`: 7). The file's contents select the reader:
@@ -411,7 +413,7 @@ Tests, one `RunTest` at a time:
 | Filters | `LargeResultOffloadFilterTests`, `LargeResultOffloadFilterHandlerTests`, `ToolTelemetryFilterOrderTests`, `ToolCallTranscriptTests` (`Tests.Server`) |
 | Stage pipeline, emit and typed reads | `ResponsePipelineTests`, `ResponseTransportTests`, `ResponseReadTests`, `ResponseSlotTests`, `TasksResponseSlotTests` (`Tests.Server`) |
 | Budget | `LargeResultHelperBudgetTests`, `McpServerStatusWireSizeTests` (`Tests.Server`) |
-| `GetLargeResult` | `SequenceLargeResultPagingTests`, `EnvelopeLargeResultPagingTests`, `GetLargeResultTests`, `LargeResultHintsTests` (`Tests.Tools.Basic`) |
+| `GetLargeResult` | `SequenceLargeResultPagingTests`, `EnvelopeLargeResultPagingTests`, `GetLargeResultTests`, `LargeResultHintsTests` (`Tests.Server`) |
 | Readers of stored results | `SubAgentOffloadedResultTests` (`Tests.Harness`) |
 | A model following the pointer | `LargeResultPagingAgentTests` (`Tests.ModelEval.Live`; run with `modeleval-runner`) |
 

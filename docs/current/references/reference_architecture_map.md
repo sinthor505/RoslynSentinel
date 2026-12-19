@@ -28,9 +28,9 @@ below-layer users and only shrinks (Phases 5 and 6 drive it to zero).
 | Engines.BuildTest | `Engines.BuildTest` | The Build and RunTest area: `BuildEngine`, `TestRunEngine`, `BuildIsolation`/`BuildGate`, `TestInstanceLauncher` and their result types, registered by `AddRoslynSentinelEnginesBuildTest`. Sits above `Engines.Basic` (references `Common`, `Git`, `Engines.Core`, `Engines.Basic`); `MsBuildPins` stays in `Engines.Basic`; `TestProjectDetector` is in `Engines.Core` (`Support/`). Its slow tests are `Tests.Tools.Basic.BuildRunTest` |
 | Engines.RoslynFeatures | `Engines.RoslynFeatures` | Trial home (plan D13, layering exception) of the Roslyn Features host adapter: MEF provider host, changed-solution converter, refactoring/code-fix/analyzer runner, ExtractInterface by reflected options; the only `Microsoft.CodeAnalysis.CSharp.Features` reference. References only `Common`; only `Tools.Experimental` and its test project reference it. Its contents are rehomed to proper layers if the trial passes (TODO.md) |
 | Services | `Services.Core`, `Services.Basic`, `Services.Advanced` | The tool-layer text and result building that engines must not own. `Services.Core -> Common`: `ToolErrorMapper` (attaches exception facts to `ResultError.Facts`, renders nothing). `Services.Basic -> Services.Core, Engines.Basic`: the Basic `*Service` classes with their helpers, one folder and namespace per area (`Refactoring`, `Navigation`, `FileEdits`, `GitOps`, `BuildTest`, `ProjectAdmin`, `Docs`). Engines report typed facts (`IEngineHint`, `IHasFacts` in `Common/EngineHints`); a service copies them onto its result or error, and `Rendering` turns them into sentences. `Services.Advanced -> Services.Core, Engines.Basic, Engines.Advanced, AgentLoop, Git`: the Advanced `*Service` classes (areas `Asyncify`, `Scan`, `Refactoring`, `Generation`, `Analysis`, `SubAgent`), which return domain results or throw `ResultErrorException` |
-| Tools | `Tools.Core`, `Tools.Basic`, `Tools.Advanced`, `Tools.Experimental` | `[McpServerToolType]` classes; `Tools.Basic` also holds its DI registration file (its `*Service` classes are in `Services.Basic`, the Advanced ones in `Services.Advanced`). `Tools.Core` declares no tool: it holds code shared by the other `Tools.*` projects (`ToolCall.RunAsync`) and references only `Common` and `Services.Core` |
+| Tools | `Tools.Core`, `Tools.Basic`, `Tools.Advanced`, `Tools.Experimental` | `[McpServerToolType]` classes; `Tools.Basic` also holds its DI registration file (its `*Service` classes are in `Services.Basic`, the Advanced ones in `Services.Advanced`). `Tools.Core` declares no tool: it holds code shared by the other `Tools.*` projects (`ToolCall.RunAsync`) and references only `Common` and `Services.Core`; its `CallArgs/` folder holds `McpServerControlCallArgs` and the `McpServerControlOperation` enum, which `Rendering` and the server both need |
 | Rendering | `Rendering` (`RoslynSentinel.Rendering`) | Turns typed facts into hints and sentences, between Tools and Server; references `Tools.Basic`. One `FactRenderer<TFact>` per fact type (`DocHintRenderer`, `ThreadSafetyHintRenderer`), `FactRenderDispatcher` (fact type -> renderer), `CallBuilder` (callable check and the one sentence form), `RenderContext`, `RenderingResultMarshaller` and `AddRendering()`. Renderers name tools through the `<Tool>CallArgs` types in `Tools.*` (contract: `Common/ToolSurface/CallArgs/`, namespace `RoslynSentinel.Tools.Core.CallArgs`) |
-| Server | `Server.Advanced` (the only server project; the former `Server.Basic` was folded in) | Entry points, arg parsing, mode resolution, DI + request filters. No tool/engine logic |
+| Server | `Server.Advanced` (the only server project; the former `Server.Basic` was folded in) | Entry points, arg parsing, mode resolution, DI + request filters, and the server-control tools in `Server.Advanced/ServerControl/` (`ServerStatusTools` `McpServerStatus`, `ToolsetControlTools` `McpToolsetControl`, `ServerControlTools` `McpServerControl`, `LargeResultTools` `GetLargeResult` with `LargeResultReader`). No engine logic, and no tool that works on a solution |
 | Harness | `AgentLoop` (`RoslynSentinel.AgentLoop`, namespace `RoslynSentinel.Common.AgentLoop` kept), `Utilities.PlanStepRunner` | `AgentLoop`: the agent-loop harness (runner, transcript, `LmStudioAgentClient`, tool hosts, run archive); references only `Common`. `Utilities.PlanStepRunner`: plan-step runner exe; references only `Common`, `Git` (worktree harness) and `AgentLoop`. Consumers of `AgentLoop`: `Services.Advanced` (SubAgent), `PlanStepRunner` and test projects; `ToolLoopLatch`, `LoopLatchOptions` and `ErrorPolicyDocument` stay in `Common` (server-side) |
 
 Sibling projects cannot see each other (`Tools.Advanced` cannot reach `Tools.Basic`; `Engines.Basic`
@@ -75,14 +75,16 @@ selects the `StopServer` text), `--log-dir`, and `--working-dir=<path>` (`Common
 
 ### Tool registration: one place
 
-The class: `[McpServerToolType]` with `[McpServerTool(Name = ...)]` methods, in a `Tools.*` project. Nothing else
+The class: `[McpServerToolType]` with `[McpServerTool(Name = ...)]` methods, in a `Tools.*` project (server-control
+tools: `Server.Advanced/ServerControl/`, namespace `DeclaredToolCatalog.ServerControlNamespace`). Nothing else
 (a new `Tools.*` project also needs a `<ProjectReference>` from `Server.Advanced` and an anchor type in
 `DeclaredToolCatalog`):
-`DeclaredToolCatalog` (`Server.Advanced`) finds every such class in the `RoslynSentinel.Tools.*` assemblies by
-reflection, `AddRoslynSentinelToolsBasic`/`Advanced` register each as a singleton (so `ValidateOnBuild` checks its
+`DeclaredToolCatalog` (`Server.Advanced`) finds every such class in the `RoslynSentinel.Tools.*` assemblies and the
+server assembly by reflection (`BasicTypes` = `Tools.Basic` plus the server-control namespace),
+`AddRoslynSentinelToolsBasic`/`Advanced` register each as a singleton (so `ValidateOnBuild` checks its
 dependencies) with one `ToolSurfaceStartupRequest` per flavor, and `ToolRegistry` (`Common/ToolSurface/`) builds every
-tool once through `CreateSentinelTool` (the schema-patch pipeline, see "Tool surface" below), ordered by declaring
-class name, then tool name (ordinal; this is the `tools/list` order).
+tool once through `CreateSentinelTool` (the schema-patch pipeline, see "Tool surface" below), ordered by tool name
+(ordinal; this is the `tools/list` order).
 
 The exposed surface is the registry filtered by one live name set, `ToolSurfaceFilter`. `ToolSurfaceStartupPopulation`
 (an `IPostConfigureOptions<McpServerOptions>` singleton) adds the enabled tools to every `McpServerOptions` it sees,

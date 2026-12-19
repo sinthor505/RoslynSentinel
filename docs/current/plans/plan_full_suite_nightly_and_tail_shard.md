@@ -352,6 +352,7 @@ by the quoted code.
 - Files (all `RoslynSentinel.Tests.Git/`): `GitCasCommitEnvironmentTests.cs`, `GitConfigOperationTests.cs`,
   `GitConfigReadParityTests.cs`, `GitHooksGlobalConfigTests.cs`, `GitInProcessCommitRouteSetupTests.cs`,
   `GitInProcessCommitRouteTests.cs`, `GitReaderEnvironmentTests.cs`, `McpServerStatusGitBackendTests.cs`
+  (this last one is in `RoslynSentinel.Tests.Server/` since 2026-12-19)
 - Depends on: Step 1a.
 - Effect: text-neutral (categories change no run until Step 4b).
 - Change: one `ReplaceSnippet` per file: the class-level line `[NonParallelizable]` (the only `[NonParallelizable]` in each of

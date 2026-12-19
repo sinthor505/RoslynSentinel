@@ -100,8 +100,8 @@ Run mode: Batched (orchestrator per batch); 17 slices across 12 product projects
 - Every new `Facts` property is `[JsonIgnore]`: no new wire key.
 - Call-args parameters are strings or enums (`CallArgsCatalogTests`).
 - Line numbers are anchors at 8131a6f72; the member names are authoritative (the TODO-marker wave moved lines).
-- Overlap: the [server-control tools plan](plan_server_control_tools_move.md) (APPROVED) moves `ServerStatusTools` and
-  `LargeResultReader`; never run the two at the same time, and re-anchor steps 3, 5 and 6b if it ran first.
+- Overlap: the [server-control tools plan](plan_server_control_tools_move.md) ran first (2026-12-19): `ServerStatusTools` and
+  `LargeResultReader` are now in `Server.Advanced/ServerControl/`; re-anchor steps 3, 5 and 6b.
 
 | Step | Lane | Files (approx.) | Edits (approx.) | Effort | Pairs with |
 |---|---|---|---|---|---|
@@ -269,7 +269,7 @@ Tests for each step: `test-writer`, one test project per slice.
 
 ### Step 6b - Halt rendering and status
 - Files: `Server.Advanced` `BreakerFilters`, `HaltStamp`, `Response/StampStages.cs` (halt stamp),
-  `PersistentWorkspaceManager.cs` (unrecoverable refusal ~:2083), `Tools.Basic/ServerStatusTools.cs`.
+  `PersistentWorkspaceManager.cs` (unrecoverable refusal ~:2083), `Server.Advanced/ServerControl/ServerStatusTools.cs`.
 - Depends on: 6a
 - Effect: behaviour-changing; wire shape unchanged.
 - Change: facts render into `sessionHaltRecovery` after the block reason; `McpServerStatusResult` implements `IHasFacts`.

@@ -4,6 +4,8 @@
 
 **Names (plan_exception_taxonomy, 2026-12-16):** type and code names below are the current ones (`NotFoundException`, `SentinelException`, `FailureCode`, ...); counts, file names with line numbers and the quoted old text are the 2026-11-12 measurement. The codes `FileNotFound`, `MethodNotFound` and `NoOperationBlobFound` are folded into `NotFound` (the target kind says File, Method or Operation); `SyntaxRootNotFound` and `NoReversibleItems` are folded into `TargetIneligible`. `EngineError` and `EngineErrorCode` are deleted: the symbol resolver throws `NotFoundException` (kind Symbol) or `InvalidArgumentException`. Rows that mention a retired code or `EngineError` describe the code as it was at survey time.
 
+**Moved since the survey (2026-12-19):** rows TB-T2e to TB-T2h (stored-result paging, cited in `WorkspaceReadNavigationService.cs`) are in `Server.Advanced/ServerControl/LargeResultReader.cs`; rows TB-T6a to TB-T6c (cited in `AdminTools.cs`) are in `Services.Basic/FileEdits/ExternalFileDriftService.cs`; `McpServerControl` is in `Server.Advanced/ServerControl/ServerControlTools.cs`.
+
 **Rows updated so far:** batch D (Steps 5a, 5b, 5d) and batch E (Steps 4d, 5c-prep to 5c-C, 5e-1 to 5e-6, and the 5e breaker note
 in section 3 "Not tool not-found errors") carry an `Updated <hash> (<slice>)` note in the Note column, with the previous text kept
 after `Before:`; the file:line cells of those rows are still the survey's lines, which batch E moved by up to ~+135 lines in

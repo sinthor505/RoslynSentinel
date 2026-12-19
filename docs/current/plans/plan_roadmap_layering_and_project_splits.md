@@ -537,8 +537,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Change: slice 2 `NamedArgumentsTools`, `SemanticFindReplaceTools` (one `ExtractClassWithForwarders` call each); slice 3 a tool-fix plan for
   the three `ExtractClassWithForwarders` INBOX defects of 2026-11-28 (escaped `@` names, wrapper-field collision, a warning for every duplicated
   companion); slice 4 `GitTools`, `GitRemoteTools`, `WholeFileWriteTools` (rule for the test seam `BetweenEdgeGateAndApply`); slice 5
-  `CoreRefactoringTools` (several constructors). New classes stay in `Tools.Basic`, built with `new` in the wrapper's constructor; `AdminTools`,
-  `ServerStatusTools`, `ToolsetControlTools` wait for Phase 6.
+  `CoreRefactoringTools` (several constructors). New classes stay in `Tools.Basic`, built with `new` in the wrapper's constructor; `AdminTools`
+  waits for Phase 6 (`ServerStatusTools` and `ToolsetControlTools` moved to `Server.Advanced/ServerControl/`, 2026-12-19).
 - Done when: every Basic tool class except the three named forwards to an `*Service`.
 - Status: slice 2 done (`NamedArgumentsService`, `SemanticFindReplaceService`); slice 3 done (escaped parameter names, wrapper-field collision handled by
   a fresh field name (`_target_` plus 8 random characters) with a `WrapperFieldRenamed` warning, duplicated-companion warnings for properties and cref-only private helpers). Left from slice 3, in INBOX:
