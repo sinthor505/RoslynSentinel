@@ -1,6 +1,6 @@
 # Plan: Workspace and leftover engines and services report typed facts; CandidateCallRenderer moves to Rendering
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1, 2, 3, 4a, 4b, 5, 5b, 6a, 9b, 7, 9a, 6b done (7a55249c6, bb640ddda, 755655555, 7df6276bf, d1d094572, d2393cd34, 4cd7ee2db, 4efed2f1d, 4efed2f1d, 6899795da, 7e14171da, 70b16037b).
+**Status:** IN PROGRESS 2026-12-19. Steps 1, 2, 3, 4a, 4b, 5, 5b, 6a, 9b, 7, 9a, 6b, 8a, 8b done (7a55249c6, bb640ddda, 755655555, 7df6276bf, d1d094572, d2393cd34, 4cd7ee2db, 4efed2f1d, 4efed2f1d, 6899795da, 7e14171da, 70b16037b, 0157d6a0c, 0157d6a0c).
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 1 (Workspace and leftovers).
 
@@ -320,6 +320,8 @@ Tests for each step: `test-writer`, one test project per slice.
 - Done when: `Build` 0 errors; T12, T23, T27 pass.
 - Defaults: `ChangeSignature` only after the body uses are deleted.
 - Effort: M
+- Done: 0157d6a0c (one commit with step 8b: both lower the same baselines. The missing-`baseRepoDir` refusal was converted too;
+  a bad `timeoutSeconds` retries with `RetryInputsHint`, not a forced reload)
 
 ### Step 8b - Health
 - Files: `Services.Basic/ProjectAdmin/WorkspaceHealthMiscService.cs`, `Common/WorkspaceManagement/WorkspaceHealthReport.cs`.
@@ -331,6 +333,7 @@ Tests for each step: `test-writer`, one test project per slice.
 - Done when: `Build` 0 errors; T26 passes.
 - Defaults: none.
 - Effort: S
+- Done: 0157d6a0c (the "names is required" message keeps its "Use action=list" sentence, a parameter, not a call)
 
 ### Step 9a - Git errors
 - Files: `Services.Basic/GitOps/GitResultErrors.cs`, `GitService.cs` (~:98, :212), `GitRemoteService.cs` (~:69, :123),
