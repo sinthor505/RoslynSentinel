@@ -1,14 +1,14 @@
 # Plan: create the Analysis and Modernization engine projects and move the first code into them
 
-**Status:** IMPLEMENTED 2026-12-19, not yet moved to closed. Steps 1-7 done (415ddb612, 900ffe816, aa2e2126b, 669019fc5, a11f62f04, 111113083, 7f20e24bb).
+**Status:** IMPLEMENTED 2026-12-19. Steps 1-7 done (415ddb612, 900ffe816, aa2e2126b, 669019fc5, a11f62f04, 111113083, 7f20e24bb).
 
-**Part of:** [Engines.Basic regrouping](../proposals/proposal_engines_basic_regrouping.md), decision 3, step 4.
+**Part of:** [Engines.Basic regrouping](../../proposals/proposal_engines_basic_regrouping.md), decision 3, step 4.
 
 ## Problem
 
 `RoslynSentinel.Engines.Basic` mixes investigation code and syntax modernization with edit engines. Investigation
 code is used by both Basic and Advanced projects, so roadmap area plan 8 (no Advanced reference to Basic,
-[roadmap](plan_roadmap_layering_and_project_splits.md)) waits for it. Most detectors already sit in
+[roadmap](../plan_roadmap_layering_and_project_splits.md)) waits for it. Most detectors already sit in
 `Engines.Advanced`; `Engines.Basic` holds about 25 (estimate by method name, 2026-12-19).
 
 ## Original intent

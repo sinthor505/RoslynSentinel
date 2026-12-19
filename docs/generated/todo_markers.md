@@ -2,7 +2,7 @@
 
 # Code TODO markers
 
-156 markers in 104 files. Links are relative to this file.
+158 markers in 106 files. Links are relative to this file.
 
 ## .claude/hooks/enforce-dogfood.ps1 (1)
 
@@ -77,12 +77,12 @@
 
 ## RoslynSentinel.Engines.Basic/ProjectStructure/SolutionStructureEngine.cs (2)
 
-- [21](../../RoslynSentinel.Engines.Basic/ProjectStructure/SolutionStructureEngine.cs#L21) `// TODO: grab-bag, analysis members belong in Analysis, ConvertToBackgroundService in Modernization`
-- [1891](../../RoslynSentinel.Engines.Basic/ProjectStructure/SolutionStructureEngine.cs#L1891) `// TODO: implement SplitProjectByFolderAsync: create the target project, move the folder's documents with references, IVT and package references`
+- [19](../../RoslynSentinel.Engines.Basic/ProjectStructure/SolutionStructureEngine.cs#L19) `// TODO: grab-bag, analysis members belong in Analysis`
+- [1805](../../RoslynSentinel.Engines.Basic/ProjectStructure/SolutionStructureEngine.cs#L1805) `// TODO: implement SplitProjectByFolderAsync: create the target project, move the folder's documents with references, IVT and package references`
 
 ## RoslynSentinel.Engines.Basic/Queries/DiscoveryEngine.cs (1)
 
-- [32](../../RoslynSentinel.Engines.Basic/Queries/DiscoveryEngine.cs#L32) `// TODO: grab-bag, Find*Sites belong in Analysis, FindBestInsertionPoint in Core`
+- [24](../../RoslynSentinel.Engines.Basic/Queries/DiscoveryEngine.cs#L24) `// TODO: grab-bag, FindBestInsertionPoint belongs in Core`
 
 ## RoslynSentinel.Engines.Basic/SemanticReplace/InvocationReplacer.cs (1)
 
@@ -165,6 +165,10 @@
 
 - [1495](../../RoslynSentinel.Git/GitEngine.cs#L1495) `// TODO: the line re-join below reproduces the old BeginOutputReadLine/AppendLine output (every line ends in`
 
+## RoslynSentinel.Server.Advanced/ServerControl/ServerControlTools.cs (1)
+
+- [94](../../RoslynSentinel.Server.Advanced/ServerControl/ServerControlTools.cs#L94) `// TODO: retire the string-returning wrapper once the tests assert the envelope (Phase 4.2)`
+
 ## RoslynSentinel.Server.Advanced/ServerHttp.cs (1)
 
 - [32](../../RoslynSentinel.Server.Advanced/ServerHttp.cs#L32) `// TODO: symbol member inventory untested (plan_error_policy_pointer arm I never reached a container); decide default after an eval that exercises containingType/filePath misses`
@@ -179,7 +183,7 @@
 
 ## RoslynSentinel.Server.Advanced/ToolArgumentValidator.cs (1)
 
-- [1480](../../RoslynSentinel.Server.Advanced/ToolArgumentValidator.cs#L1480) `// TODO: per-value option hint for near-miss enum values, first case Search(mode: "file"/"files"/"filename")`
+- [1489](../../RoslynSentinel.Server.Advanced/ToolArgumentValidator.cs#L1489) `// TODO: per-value option hint for near-miss enum values, first case Search(mode: "file"/"files"/"filename")`
 
 ## RoslynSentinel.Services.Advanced/Asyncify/AsyncifyService.cs (2)
 
@@ -261,6 +265,10 @@
 
 - [75](../../RoslynSentinel.Tests.Engines.Advanced/SolutionWideFunctionalTests.cs#L75) `// TODO SIGNAL-GAP: ComprehensiveHealthReport has no typed field that tells a timed-out report from a completed one.`
 
+## RoslynSentinel.Tests.Engines.Advanced/ToolForwarderUnwrapEngineTests.cs (1)
+
+- [690](../../RoslynSentinel.Tests.Engines.Advanced/ToolForwarderUnwrapEngineTests.cs#L690) `// TODO: still finds no site through the emitted image even with an OutputFilePath on the fixture project.`
+
 ## RoslynSentinel.Tests.Engines.Basic/GenericContainerNameTests.cs (4)
 
 - [95](../../RoslynSentinel.Tests.Engines.Basic/GenericContainerNameTests.cs#L95) `// TODO: SIGNAL-GAP: SyntaxTargetMessages.cs (DescribeContainerNotFoundAsync) - the other-file hit is text only; no fact or candidate row carries B.cs.`
@@ -295,9 +303,15 @@
 
 - [15](../../RoslynSentinel.Tests.ModelEval/ModelTestingResultsArchiver.cs#L15) `// TODO: move with ModelTestingResultsArchiverTests and RewriteBodyArchivedOutcome* to Tests.Harness: needs this type public (about 15 live fixtures use it) and an [assembly: RewriteBodyArchivedOutcome] line in both assemblies (TODO.md "remaining model-free Tests.ModelEval fixtures")`
 
+## RoslynSentinel.Tests.Server/SequenceLargeResultPagingTests.cs (3)
+
+- [140](../../RoslynSentinel.Tests.Server/SequenceLargeResultPagingTests.cs#L140) `// TODO: SIGNAL-GAP: the next-call hint has no typed field on EnvelopePageResult; it is only in the page item message`
+- [192](../../RoslynSentinel.Tests.Server/SequenceLargeResultPagingTests.cs#L192) `// TODO: SIGNAL-GAP: no typed file-line range on EnvelopePageResult for Unit "lines"; the range is only in the page item message`
+- [338](../../RoslynSentinel.Tests.Server/SequenceLargeResultPagingTests.cs#L338) `// TODO: SIGNAL-GAP: no typed field says the requested path was ignored; the note is only in the page item message`
+
 ## RoslynSentinel.Tests.Services.Basic/BatteryTwentyTwoTests.cs (1)
 
-- [45](../../RoslynSentinel.Tests.Services.Basic/BatteryTwentyTwoTests.cs#L45) `// TODO: SIGNAL-GAP: a typed hidden test-project name on the excluded-hit note; the tests that named TestsProj now only check the note's Source (QuerySymbolRelationships).`
+- [46](../../RoslynSentinel.Tests.Services.Basic/BatteryTwentyTwoTests.cs#L46) `// TODO: SIGNAL-GAP: a typed hidden test-project name on the excluded-hit note; the tests that named TestsProj now only check the note's Source (QuerySymbolRelationships).`
 
 ## RoslynSentinel.Tests.Services.Basic/ConstructionSiteFindingsTests.cs (1)
 
@@ -389,12 +403,6 @@
 - [895](../../RoslynSentinel.Tests.Tools.Basic/ReadFileTests.cs#L895) `// TODO SIGNAL-GAP: mixed-ending item has no count field; its '(CRLF): 2' text is the only carrier (WorkspaceFileEditService.ReadFile)`
 - [978](../../RoslynSentinel.Tests.Tools.Basic/ReadFileTests.cs#L978) `// TODO SIGNAL-GAP: the preferredTarget hint has no typed field; only the MemberSource note text carries it (Engines.Basic production)`
 
-## RoslynSentinel.Tests.Tools.Basic/SequenceLargeResultPagingTests.cs (3)
-
-- [140](../../RoslynSentinel.Tests.Tools.Basic/SequenceLargeResultPagingTests.cs#L140) `// TODO: SIGNAL-GAP: the next-call hint has no typed field on EnvelopePageResult; it is only in the page item message`
-- [192](../../RoslynSentinel.Tests.Tools.Basic/SequenceLargeResultPagingTests.cs#L192) `// TODO: SIGNAL-GAP: no typed file-line range on EnvelopePageResult for Unit "lines"; the range is only in the page item message`
-- [338](../../RoslynSentinel.Tests.Tools.Basic/SequenceLargeResultPagingTests.cs#L338) `// TODO: SIGNAL-GAP: no typed field says the requested path was ignored; the note is only in the page item message`
-
 ## RoslynSentinel.Tests.Tools.Basic/StaleReadWriteToolsTests.cs (1)
 
 - [270](../../RoslynSentinel.Tests.Tools.Basic/StaleReadWriteToolsTests.cs#L270) `// TODO: SIGNAL-GAP: OtherDataItem has no path field, so the file name is only in the message (PersistentWorkspaceManager.cs:2891 BuildUnobservedTargetFinding); a path or Source of its own would replace the text check.`
@@ -452,17 +460,13 @@
 
 - [39](../../RoslynSentinel.Tools.Advanced/ToolServiceCollectionExtensionsAdvanced.cs#L39) `// TODO: the other Tools.Advanced and Tools.Basic classes still build their *Service in the constructor; register and inject them the same way`
 
-## RoslynSentinel.Tools.Basic/AdminTools.cs (1)
-
-- [117](../../RoslynSentinel.Tools.Basic/AdminTools.cs#L117) `// TODO: retire the string-returning wrapper once the tests assert the envelope (Phase 4.2)`
-
 ## RoslynSentinel.Tools.Basic/EditSnippetsTools.cs (1)
 
 - [29](../../RoslynSentinel.Tools.Basic/EditSnippetsTools.cs#L29) `// TODO: remove EditSnippets or replace ReplaceSnippet after the A/B decision`
 
 ## RoslynSentinel.Tools.Experimental/CodeTransformTools.cs (1)
 
-- [659](../../RoslynSentinel.Tools.Experimental/CodeTransformTools.cs#L659) `// TODO: no selector picks an overload for this transform`
+- [661](../../RoslynSentinel.Tools.Experimental/CodeTransformTools.cs#L661) `// TODO: no selector picks an overload for this transform`
 
 ## scripts/Get-TodoMarkers.ps1 (1)
 
@@ -471,3 +475,7 @@
 ## scripts/roslynsentinel-interrogate.ps1 (1)
 
 - [239](../../scripts/roslynsentinel-interrogate.ps1#L239) `# TODO replays ResultJson; a run with ROSLYNSENTINEL_MODELEVAL_TOOL_RESULT_FORMAT=plain|xml showed the model rendered text instead (plan_plain_text_tool_results_for_eval_model Q12)`
+
+## scripts/roslynsentinel-playbook.ps1 (1)
+
+- [236](../../scripts/roslynsentinel-playbook.ps1#L236) `# TODO: a throw from the two handshake messages below leaves the server process running (the caller never gets $server).`

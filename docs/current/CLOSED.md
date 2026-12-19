@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Engines.Analysis and Engines.Modernization projects, first slice - resolved (2026-12-19)
+
+Engines.Basic regrouping step 4, first slice (2026-12-19): create `Engines.Analysis` and `Engines.Modernization` and move the first code; effort L - [plan](plans/plan_engines_analysis_modernization_projects.md)
+
+Evidence: 415ddb612, 900ffe816, aa2e2126b, 669019fc5, a11f62f04, 111113083, 7f20e24bb; plans/closed/plan_engines_analysis_modernization_projects.md
+
 ## Playbook runner and McpToolSearch - resolved (2026-12-19)
 
 Playbook runner and McpToolSearch (2026-12-01) - PowerShell playbooks over a private HTTP server, a `run-playbook` skill, and `McpToolSearch` taking over the `McpServerStatus` tool listing; Steps 4-6 wait for plan_server_control_tools_move to land; the in-process runner is parked in the proposal; effort M - [plan](plans/plan_playbook_runner.md)
