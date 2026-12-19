@@ -246,11 +246,10 @@ public class MemberInsertAnchorTests
         {
             Assert.That(result.IsError, Is.True, "an unknown container must be an error");
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-            Assert.That(result.ErrorData?.Message, Does.Contain("No type declared in this file has a similar name"), "the message must say no similar type exists");
-            Assert.That(result.ErrorData?.Message, Does.Contain("GetFileOutline"), "the message must give the listing call");
-            Assert.That(result.ErrorData?.Message, Does.Contain("A type named 'ShippingLabelPrinter' that no file declares does not exist."), "the message must state the type does not exist");
-            Assert.That(result.ErrorData?.Message, Does.Not.Contain("tell the user"), "the message must not carry policy");
+            Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>(), Is.Empty, "no declared type is similar, so no retry row");
         }
+        // TODO: SIGNAL-GAP: the declared-type listing ("Types declared here") is message text only; no fact carries the type names (SyntaxTargetMessages.cs:286).
+        DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FixtureRelativePath));
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a not-found container must not write");
     }
 

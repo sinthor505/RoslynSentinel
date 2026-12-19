@@ -702,17 +702,14 @@ public class ReadFileTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData!.Message;
-        Assert.That(message, Does.Contain("Second"));
-        Assert.That(message, Does.Contain("declares no member named 'Value'"));
-        Assert.That(message, Does.Contain("First."));
-        Assert.That(message, Does.Contain("lines"));
-        Assert.That(message, Does.Contain("ReadFile(reason:"));
-        Assert.That(message, Does.Contain("containerName: \"First\""));
         Assert.That(result.ErrorData!.StructuredDetail, Has.Count.EqualTo(1));
         var candidate = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().Single();
         Assert.That(candidate.ContainingType, Is.EqualTo("First"));
         Assert.That(candidate.Line, Is.EqualTo(3));
+        Assert.That(candidate.Selections!.Select(s => s.ContainerName), Does.Contain("First"));
+        var target = result.ErrorData!.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Single();
+        Assert.That(target.StartLine, Is.EqualTo(3));
+        Assert.That(target.EndLine, Is.EqualTo(3));
     }
 
     [Test]
@@ -748,15 +745,12 @@ public class ReadFileTests
         var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Value", containerName: "Second"));
 
         Assert.That(result.IsError, Is.True);
-        var message = result.ErrorData!.Message;
-        Assert.That(message, Does.Contain("First"));
-        Assert.That(message, Does.Contain("Third"));
-        Assert.That(message, Does.Contain("containerName: \"First\""));
-        Assert.That(message, Does.Contain("containerName: \"Third\""));
         Assert.That(result.ErrorData!.StructuredDetail, Has.Count.EqualTo(2));
         var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates.Select(c => c.ContainingType), Is.EquivalentTo(new[] { "First", "Third" }));
         Assert.That(candidates.Select(c => c.Line), Is.EquivalentTo(new[] { 3, 13 }));
+        Assert.That(candidates.Select(c => c.Selections?.Count ?? 0), Is.All.GreaterThan(0), "each row carries a ready retry");
+        Assert.That(candidates.Select(c => c.Selections!.Any(s => s.ContainerName == c.ContainingType)), Is.All.True, "each row retries with its own type as the container");
     }
 
     [Test]
@@ -780,11 +774,13 @@ public class ReadFileTests
         var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Missing", containerName: "First"));
 
         Assert.That(result.IsError, Is.True);
-        var message = result.ErrorData!.Message;
-        Assert.That(message, Does.Contain("No type in this file declares 'Missing'"));
-        Assert.That(message, Does.Contain("GetFileOutline"));
-        Assert.That(message, Does.Not.Contain("Exception"));
-        Assert.That(message, Does.Not.Contain("   at "));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result.ErrorData!.StructuredDetail, Is.Null.Or.Empty);
+        var facts = result.ErrorData!.Facts;
+        Assert.That(facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>().Select(h => (h.Key, h.FilePath)),
+            Does.Contain((RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, _documentPath)));
+        Assert.That(facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Where(h => h.MemberName is null).Select(h => h.FilePath),
+            Does.Contain(_documentPath));
     }
 
     [Test]

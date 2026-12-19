@@ -567,15 +567,13 @@ public class GetMethodSourceTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NotFound"));
-        var message = result.ErrorData!.Message;
-        Assert.That(message, Does.Contain("declares no method"));
-        Assert.That(message, Does.Contain("'Run'"));
-        Assert.That(message, Does.Contain("A."));
-        Assert.That(message, Does.Contain("lines"));
-        Assert.That(message, Does.Contain("containerName: \"A\""));
         var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates, Has.Count.EqualTo(1));
         Assert.That(candidates[0].ContainingType, Is.EqualTo("A"));
+        Assert.That(candidates[0].Selections!.Select(s => s.ContainerName), Does.Contain("A"));
+        var target = result.ErrorData!.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Single();
+        Assert.That(target.StartLine, Is.EqualTo(3));
+        Assert.That(target.EndLine, Is.EqualTo(5));
     }
 
     [Test]
