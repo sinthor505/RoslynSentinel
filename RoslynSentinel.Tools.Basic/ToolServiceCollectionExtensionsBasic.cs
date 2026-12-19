@@ -41,6 +41,8 @@ public static class ToolServiceCollectionExtensionsBasic
         services.TryAddSingleton(WriteToolAdviceHelper.WithAllToolsExposed());
 
         services.AddRoslynSentinelEnginesBuildTest();
+        services.AddRoslynSentinelEnginesAnalysis();
+        services.AddRoslynSentinelEnginesModernization();
 
         services.TryAddSingleton<WorkspaceReadNavigationService>();
         services.TryAddSingleton<SymbolNavigationService>();
