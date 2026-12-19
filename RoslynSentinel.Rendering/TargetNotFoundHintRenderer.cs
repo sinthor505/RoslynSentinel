@@ -43,9 +43,9 @@ public sealed class TargetNotFoundHintRenderer : FactRenderer<TargetNotFoundHint
                 CallBuilder.Call(context, SymbolPurpose, SearchCallArgs.Mode(SymbolMode), SearchCallArgs.Query(fact.MissingTargetName)),
             TargetNotFoundHintKey.Symbol => NextSteps.Pending(context, SymbolNoNamePendingReason),
             TargetNotFoundHintKey.File => NextSteps.ListSolution(context, FilePurpose),
-            // TODO: no lookup tool for this target kind yet (a Git listing operation could serve)
+            // NOTE: no lookup tool for this target kind yet (a Git listing operation could serve)
             TargetNotFoundHintKey.GitTarget => NextSteps.Pending(context, GitTargetPendingReason),
-            // TODO: no lookup tool for this target kind yet
+            // NOTE: no lookup tool for this target kind yet
             TargetNotFoundHintKey.Other => NextSteps.Pending(context, OtherPendingReason),
             _ => null,
         };

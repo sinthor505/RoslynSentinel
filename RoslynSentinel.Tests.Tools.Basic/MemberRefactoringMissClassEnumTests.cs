@@ -204,7 +204,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         var message = result.ErrorData?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("contextSnippet is not inside any constructor of 'OrderPricingCalculator' that declares parameter 'rate'."));
         Assert.That(message, Does.Contain($"Constructors declaring 'rate' start at line {FixtureLineOf("public OrderPricingCalculator(int rate, string currency)")}, {FixtureLineOf("public OrderPricingCalculator(int rate)")}."));
-        Assert.That(message, Does.Contain("ReadFile"));
+        Assert.That(result.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Single().StartLine, Is.EqualTo(FixtureLineOf("public OrderPricingCalculator(int rate, string currency)")));
         AssertFactsAndOptionsOnly(message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }

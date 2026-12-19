@@ -146,31 +146,30 @@ public static class MemberRefactoringNotFound
 
     /// <summary>Enum member miss (kind "enum member"): RemoveEnumMember, ReplaceEnumMember. Lists the members of the named enum.</summary>
     public static NotFoundException EnumMember(string memberName, string enumName, EnumDeclarationSyntax? enumDecl, string filePath, string paramName = "memberName")
-        => new(ScopedMessage("enum member", memberName, paramName, EnumMemberNames(enumDecl), $"enum '{enumName}'", filePath), MissingTargetKinds.EnumMember, memberName);
+        => ScopedMiss(ScopedMessage("enum member", memberName, paramName, EnumMemberNames(enumDecl), $"enum '{enumName}'", filePath), MissingTargetKinds.EnumMember, memberName);
 
     /// <summary>Enum member miss from a caller that holds the enum's member names rather than its syntax (RemoveEnumMember, ReplaceEnumMember read them through GetContainerMembersAsync).</summary>
     public static NotFoundException EnumMember(string memberName, string enumName, IEnumerable<string> enumMemberNames, string filePath, string paramName = "memberName")
-        => new(ScopedMessage("enum member", memberName, paramName, enumMemberNames, $"enum '{enumName}'", filePath), MissingTargetKinds.EnumMember, memberName);
+        => ScopedMiss(ScopedMessage("enum member", memberName, paramName, enumMemberNames, $"enum '{enumName}'", filePath), MissingTargetKinds.EnumMember, memberName);
 
     /// <summary>Constructor parameter miss (kind "parameter"): ConstructorParameter remove. Lists the parameters of the class's constructors.</summary>
     public static NotFoundException ConstructorParameter(string paramName, string className, ClassDeclarationSyntax? classDecl, string filePath, string retryParamName = "paramName")
-        => new(ScopedMessage("constructor parameter", paramName, retryParamName, ConstructorParameterNames(classDecl), $"the constructors of '{className}'", filePath), MissingTargetKinds.Parameter, paramName);
+        => ScopedMiss(ScopedMessage("constructor parameter", paramName, retryParamName, ConstructorParameterNames(classDecl), $"the constructors of '{className}'", filePath), MissingTargetKinds.Parameter, paramName);
 
     /// <summary>
     /// The contextSnippet matched outside every constructor that declares <paramref name="paramName"/> (kind "parameter"): states the
-    /// start lines of those constructors and offers a ReadFile of the first one.
+    /// start lines of those constructors and reports the first one as a read target.
     /// </summary>
     public static NotFoundException SnippetOutsideConstructors(string paramName, string className, IReadOnlyList<int> constructorStartLines, string filePath)
     {
-        // TODO: names ReadFile outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)
         var message = $"contextSnippet is not inside any constructor of '{className}' that declares parameter '{paramName}'.";
-        if (constructorStartLines.Count > 0)
+        if (constructorStartLines.Count == 0)
         {
-            var first = constructorStartLines.Min();
-            message += $" Constructors declaring '{paramName}' start at line {string.Join(", ", constructorStartLines)}. {ToolCallHint.Call("ReadFile", ("filePath", filePath), ("startLine", first.ToString(System.Globalization.CultureInfo.InvariantCulture)))} reads the first one.";
+            return new NotFoundException(message, MissingTargetKinds.Parameter, paramName);
         }
 
-        return new NotFoundException(message, MissingTargetKinds.Parameter, paramName);
+        message += $" Constructors declaring '{paramName}' start at line {string.Join(", ", constructorStartLines)}.";
+        return new NotFoundException(message, MissingTargetKinds.Parameter, paramName) { Facts = [new ReadTargetHint(filePath, StartLine: constructorStartLines.Min())] };
     }
 
     /// <summary>
@@ -178,25 +177,29 @@ public static class MemberRefactoringNotFound
     /// RemoveAttribute. Lists the attributes the target carries.
     /// </summary>
     public static NotFoundException Attribute(string attributeName, string targetName, SyntaxNode? target, string filePath, string paramName = "attributeName")
-        => new(ScopedMessage("attribute", attributeName, paramName, AttributeNames(target), $"'{targetName}'", filePath), MissingTargetKinds.Attribute, attributeName);
+        => ScopedMiss(ScopedMessage("attribute", attributeName, paramName, AttributeNames(target), $"'{targetName}'", filePath), MissingTargetKinds.Attribute, attributeName);
 
     // ---- Exception factories: documents and syntax that are present in the solution but unusable ----
 
     /// <summary>
     /// A document of the solution that gave no <paramref name="what"/> (for example "syntax root", "semantic model"): MoveMember,
-    /// PreviewInstanceMoveCallSites and MoveMembersToBaseType sites. Offers ReadFile for the text the server holds.
+    /// PreviewInstanceMoveCallSites and MoveMembersToBaseType sites. Reports the file as a read target.
     /// </summary>
     public static NotFoundException Unavailable(string what, string filePath)
-        // TODO: names ReadFile outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)
-        => new($"The {what} of '{filePath}' is not available: the file is a document of the loaded solution but did not produce one. {ToolCallHint.Call("ReadFile", ("filePath", filePath))} returns the text the server holds for it.", MissingTargetKinds.Document, filePath);
+        => new($"The {what} of '{filePath}' is not available: the file is a document of the loaded solution but did not produce one.", MissingTargetKinds.Document, filePath)
+        {
+            Facts = [new ReadTargetHint(filePath)],
+        };
 
     /// <summary>
     /// A lookup that failed on server state rather than on a name the caller typed (for example a base class that lives in an external
-    /// assembly): <paramref name="fact"/> is the stated cause; a known <paramref name="filePath"/> adds a prefilled GetFileOutline option.
+    /// assembly): <paramref name="fact"/> is the stated cause; a known <paramref name="filePath"/> adds the file-outline fact.
     /// </summary>
     public static NotFoundException Unresolved(string missingTargetKind, string name, string fact, string? filePath = null)
-        // TODO: names GetFileOutline outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)
-        => new(string.IsNullOrEmpty(filePath) ? fact : $"{fact} To see what the file declares, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))}.", missingTargetKind, name);
+        => new(fact, missingTargetKind, name)
+        {
+            Facts = string.IsNullOrEmpty(filePath) ? [] : [new DeclarationNotFoundHint(DeclarationNotFoundHintKey.NoSimilarName, filePath)],
+        };
 
     /// <summary>The text of a file-wide declaration miss (see <see cref="Declaration"/>) with the facts it was built from.</summary>
     /// <param name="kindLabel">The kind of declaration looked up, for example "method".</param>
@@ -233,19 +236,22 @@ public static class MemberRefactoringNotFound
     /// prefilled retry for a near name. Not a throw: the edit outcome stays AlreadyInTargetState.
     /// </summary>
     public static string ModifierMessage(string modifier, string targetName, MemberDeclarationSyntax? target, string paramName = "modifier")
-        => ScopedMessage("modifier", modifier, paramName, ModifierNames(target), $"'{targetName}'", null);
+        => ScopedMessage("modifier", modifier, paramName, ModifierNames(target), $"'{targetName}'", null).Message;
 
     /// <summary>
     /// Result message for RemoveBaseType when the type's base list does not name <paramref name="baseTypeName"/>: the base types it does
     /// name (or that it has none), with a prefilled retry for a near name. Not a throw: the edit outcome stays AlreadyInTargetState.
     /// </summary>
     public static string BaseTypeMessage(string baseTypeName, string typeName, BaseTypeDeclarationSyntax? container, string paramName = "baseTypeName")
-        => ScopedMessage("base type", baseTypeName, paramName, BaseTypeNames(container), $"the base list of '{typeName}'", null);
+        => ScopedMessage("base type", baseTypeName, paramName, BaseTypeNames(container), $"the base list of '{typeName}'", null).Message;
 
     // ---- Rendering ----
 
+    private static NotFoundException ScopedMiss(DeclarationNotFoundText miss, string missingTargetKind, string name)
+        => new(miss.Message, missingTargetKind, name) { Facts = miss.Facts };
+
     // A lookup inside one named declaration: candidates (retry prefilled) or the no-similar-name fact, and what the scope declares.
-    private static string ScopedMessage(string kindLabel, string wanted, string paramName, IEnumerable<string> declaredNames, string scope, string? filePath)
+    private static DeclarationNotFoundText ScopedMessage(string kindLabel, string wanted, string paramName, IEnumerable<string> declaredNames, string scope, string? filePath)
     {
         var names = Distinct(declaredNames);
         var candidates = NameCandidates.Rank(wanted, names, name => name);
@@ -272,13 +278,10 @@ public static class MemberRefactoringNotFound
             }
         }
 
-        if (candidates.Count == 0 && !string.IsNullOrEmpty(filePath))
-        {
-            // TODO: names GetFileOutline outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)
-            parts.Add($"To see what the file declares, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))}.");
-        }
-
-        return string.Join(" ", parts);
+        var message = string.Join(" ", parts);
+        return candidates.Count == 0 && !string.IsNullOrEmpty(filePath)
+            ? new DeclarationNotFoundText(message, [new DeclarationNotFoundHint(DeclarationNotFoundHintKey.NoSimilarName, filePath)])
+            : new DeclarationNotFoundText(message, []);
     }
 
     // The file declares a type of this name, but of another kind than the lookup wanted (a kind mistake, not a name mistake).

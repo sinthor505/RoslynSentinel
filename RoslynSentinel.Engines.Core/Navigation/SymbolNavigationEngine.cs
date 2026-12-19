@@ -1448,35 +1448,16 @@ public class SymbolNavigationEngine
     }
 
     /// <summary>
-    /// Finds all call sites (references) to a symbol in the solution.
-    /// symbolName: the member name to search for. contextSnippet: optional verbatim substring
-    /// of the declaration to disambiguate overloads (e.g. the method signature line).
-    /// Returns one CallerInfo per call site with the enclosing method, file, line, and code snippet.
+    /// Finds all call sites (references) to a symbol in the solution, one CallerInfo per referencing file line with the
+    /// enclosing method, file, line and code snippet, together with the resolved target and solution snapshot, so a caller
+    /// can ask follow-up questions about the same symbol (for example its construction sites) without resolving the name a
+    /// second time.
     ///
-    /// filePath is optional. When omitted, the symbol is resolved by name across the solution. A name that stands for
-    /// several unrelated declarations is refused as ambiguous; one override/implementation family is one target.
-    /// Supply filePath to pin the resolution to a specific declaring file.
-    /// containingType optionally narrows to the declarations whose containing chain matches it.
-    /// Unlike FindCallersWithTargetAsync, call sites of the whole family are kept even when containingType or
-    /// contextSnippet selected one member, because callers of this method ask whether a member is in use.
-    /// </summary>
-    // Only tests call this and FindImplementationsForMemberAsync. Kept: those BugFixTests cases are the engine-level
-    // coverage of by-name target resolution that the WithTarget members share.
-    // TODO: repoint the BugFixTests cases to the WithTarget members, then remove FindCallersAsync and FindImplementationsForMemberAsync
-    public async Task<List<CallerInfo>> FindCallersAsync(
-        string? filePath,
-        string symbolName,
-        string? contextSnippet = null,
-        string? lineBefore = null,
-        string? lineAfter = null,
-        string? containingType = null,
-        CancellationToken cancellationToken = default)
-        => (await SearchCallersAsync(new UsageTargetQuery(filePath, symbolName, contextSnippet, lineBefore, lineAfter, containingType, UsageTargetPurpose.Callers), narrowToTarget: false, cancellationToken)).Items.ToList();
-
-    /// <summary>
-    /// The call sites together with the resolved target and solution snapshot, so a caller can ask follow-up questions about
-    /// the same symbol (for example its construction sites) without resolving the name a second time. A containingType or
-    /// contextSnippet selection keeps only the target's own references and counts the hidden family call sites.
+    /// contextSnippet: optional verbatim substring of the declaration to disambiguate overloads. filePath is optional:
+    /// when omitted, the symbol is resolved by name across the solution; a name that stands for several unrelated
+    /// declarations is refused as ambiguous (one override/implementation family is one target). containingType optionally
+    /// narrows to the declarations whose containing chain matches it. A containingType or contextSnippet selection keeps
+    /// only the target's own references and counts the hidden family call sites.
     /// </summary>
     public Task<UsageSearchHits<CallerInfo>> FindCallersWithTargetAsync(
         string? filePath,
@@ -1491,10 +1472,9 @@ public class SymbolNavigationEngine
         SymbolKindFilter symbolKind = SymbolKindFilter.any)
         => SearchCallersAsync(
             new UsageTargetQuery(filePath, symbolName, contextSnippet, lineBefore, lineAfter, containingType, UsageTargetPurpose.Callers) { IncludeTests = includeTests, SignatureEntry = signatureEntry, SymbolKind = symbolKind },
-            narrowToTarget: true,
             cancellationToken);
 
-    private async Task<UsageSearchHits<CallerInfo>> SearchCallersAsync(UsageTargetQuery query, bool narrowToTarget, CancellationToken cancellationToken)
+    private async Task<UsageSearchHits<CallerInfo>> SearchCallersAsync(UsageTargetQuery query, CancellationToken cancellationToken)
     {
         var target = await _resolver.ResolveAsync(query, cancellationToken);
         var solution = target.Solution;
@@ -1513,7 +1493,7 @@ public class SymbolNavigationEngine
         IEnumerable<ReferencedSymbol> references = await SymbolFinder.FindReferencesAsync(symbol, solution, cancellationToken);
         var hiddenCount = 0;
         IReadOnlyList<string> hiddenMembers = [];
-        if (narrowToTarget && target.ExplicitlySelected)
+        if (target.ExplicitlySelected)
         {
             (references, hiddenCount, hiddenMembers) = UsageTargetResolver.FilterToTarget(references, symbol, query.IncludeTests);
         }
@@ -1687,7 +1667,8 @@ public class SymbolNavigationEngine
     }
 
     /// <summary>
-    /// FindImplementationsForMemberAsync that also returns the resolved target, so a caller can name it. familyAsOneTarget
+    /// Finds all implementations of an interface member or virtual/abstract method, with the resolved target so a caller can
+    /// name it. filePath is optional (omitted: resolved by name across the solution); familyAsOneTarget
     /// applies the override/implementation family rule (the implementations half of a references search).
     /// </summary>
     public async Task<UsageSearchHits<ImplementationInfo>> FindImplementationsWithTargetAsync(
@@ -1776,26 +1757,6 @@ public class SymbolNavigationEngine
         return new UsageSearchHits<ImplementationInfo>(results, target, 0, []);
     }
 
-    /// <summary>
-    /// Finds all implementations of an interface member or virtual/abstract method in the solution.
-    /// Unlike the built-in find_implementations (which requires line numbers), this uses symbolName
-    /// with an optional contextSnippet to locate the symbol without coordinates.
-    /// Returns ImplementationInfo with type name, file, line, and kind.
-    ///
-    /// filePath is optional. When omitted, the symbol is resolved by name across the solution.
-    /// Supply filePath to pin resolution to a specific declaring file.
-    /// containingType optionally narrows to the declarations whose containing chain matches it.
-    /// </summary>
-    public async Task<List<ImplementationInfo>> FindImplementationsForMemberAsync(
-        string? filePath,
-        string symbolName,
-        string? contextSnippet = null,
-        string? lineBefore = null,
-        string? lineAfter = null,
-        string? containingType = null,
-        CancellationToken cancellationToken = default,
-        bool includeTests = true)
-        => (await FindImplementationsWithTargetAsync(filePath, symbolName, contextSnippet, lineBefore, lineAfter, containingType, cancellationToken, includeTests)).Items.ToList();
 
     /// <summary>
     /// Traces a variable's full lifetime from declaration through every read, write, and capture
@@ -2924,8 +2885,8 @@ public class SymbolNavigationEngine
     /// contextSnippet="..."" plus lineBefore="..." when the declaration line is not unique in its file,
     /// then a "(+N more)" line when there are more than 10. If excluded candidates were passed, a
     /// "Not counted (pass filePath to select): file:line (Type.Name, kind), ..." tail lists all of them
-    /// (no cap). Returns an empty string for no candidates. Used by FindCallersAsync/
-    /// FindImplementationsForMemberAsync's by-name-across-solution path when a contextSnippet misses
+    /// (no cap). Returns an empty string for no candidates. Used by FindCallersWithTargetAsync/
+    /// FindImplementationsWithTargetAsync's by-name-across-solution path when a contextSnippet misses
     /// every candidate, or when no contextSnippet was supplied and narrowing still leaves more than
     /// one candidate - both cases where silently picking FirstOrDefault() would resolve to an
     /// arbitrary same-named symbol instead of the one the caller meant. Use it for an ambiguous name

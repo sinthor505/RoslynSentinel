@@ -38,6 +38,7 @@ public sealed class SymbolListHintRenderer : FactRenderer<SymbolListHint>
             return [list];
         }
 
+        // NOTE: Search listings are capped at 30 rows, so this list may be partial; the Search response reports the truncation itself.
         var searchArguments = new List<CallArg<SearchCallArgs>> { SearchCallArgs.Mode(fact.Kind) };
         if (!string.IsNullOrEmpty(fact.ProjectName))
         {

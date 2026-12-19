@@ -151,7 +151,7 @@ public static class SnippetSymbolLocator
             }
         }
 
-        // TODO: only spans bounded by the line ends or the declared name, up to MaxSnippetContextLines away, are tried. When
+        // NOTE: only spans bounded by the line ends or the declared name, up to MaxSnippetContextLines away, are tried. When
         // each one matches several places or also names another symbol of that name (same-named symbols on both sides, or a
         // longer duplicated block), the ambiguity candidate carries the unverified declaration line.
         return null;

@@ -119,7 +119,7 @@ public static class SymbolWireResolver
         }
         else
         {
-            searched = solution.Projects.Where(p => !IsTestProject(p)).ToList();
+            searched = solution.Projects.Where(p => !TestProjectCheck.IsTestProject(p)).ToList();
             scope = $"{searched.Count} project(s), test projects excluded (no project is named '{projectName}')";
             listAllProject = null;
         }
@@ -153,28 +153,5 @@ public static class SymbolWireResolver
             }
             : "any";
         return (body, kind);
-    }
-
-    // TODO: unify with RoslynSentinel.Engines.Core.Support.TestProjectDetector (same Microsoft.NET.Test.Sdk check, cached); it lives a layer up, so move it to Common and delete this copy
-    private static bool IsTestProject(Project project)
-    {
-        var path = project.FilePath;
-        if (path is null || !File.Exists(path))
-        {
-            return false;
-        }
-
-        try
-        {
-            return File.ReadAllText(path).Contains("Microsoft.NET.Test.Sdk", StringComparison.OrdinalIgnoreCase);
-        }
-        catch (IOException)
-        {
-            return false;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return false;
-        }
     }
 }

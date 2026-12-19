@@ -118,7 +118,7 @@ public sealed class SingleDataWireShape : WireShape
 
     private static void HoistErrorData(JsonObject body, string? toolName)
     {
-        // TODO: an offload pointer already has a top-level message, so its errorData is left nested under single-data.
+        // NOTE: an offload pointer already has a top-level message, so its errorData is left nested under single-data.
         if (body.ContainsKey(WireShapeKeys.Offloaded) || body[WireKeys.ErrorData] is not JsonObject error)
         {
             return;

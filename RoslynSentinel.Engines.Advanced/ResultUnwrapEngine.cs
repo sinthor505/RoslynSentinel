@@ -14,17 +14,16 @@ using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Support;
 
+using static RoslynSentinel.Engines.Advanced.Meta.EnvelopeShapes;
+
 namespace RoslynSentinel.Engines.Advanced.Meta;
 
 /// <summary>Plans the conversion of result-envelope forwarders into plain task-returning methods.</summary>
 public class ResultUnwrapEngine
 {
     // The envelope and its companions are matched by name: an engine must not reference the envelope type itself.
-    private const string EnvelopeNamespace = "RoslynSentinel.Common";
-    private const string EnvelopeTypeName = "SentinelCallToolResult";
     private const string ErrorTypeFullName = "RoslynSentinel.Common.ResultError";
     private const string ThrowNamespace = "RoslynSentinel.Common.ErrorVocabulary";
-    private const string RunnerNamespace = "RoslynSentinel.Tools.Core";
 
     private readonly IWorkspaceManager _workspaceManager;
 
@@ -780,50 +779,7 @@ public class ResultUnwrapEngine
 
     private static int Indent(string line) => line.Length - line.TrimStart().Length;
 
-    private static bool IsComment(SyntaxTrivia trivia) =>
-        trivia.IsKind(SyntaxKind.SingleLineCommentTrivia) || trivia.IsKind(SyntaxKind.MultiLineCommentTrivia)
-        || trivia.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia) || trivia.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia);
-
-    private static bool IsEnvelope(ITypeSymbol? type)
-    {
-        for (var current = type; current is not null; current = current.BaseType)
-        {
-            if (current.Name == EnvelopeTypeName && current.ContainingNamespace?.ToDisplayString() == EnvelopeNamespace)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static bool ReturnsEnvelope(ITypeSymbol type) =>
-        IsEnvelope(type)
-        || (type is INamedTypeSymbol { Name: "Task" or "ValueTask", TypeArguments: [var result] } && IsEnvelope(result));
-
-    private static bool IsTaskOfSingleArgumentEnvelope(ITypeSymbol type, out INamedTypeSymbol envelope)
-    {
-        if (type is INamedTypeSymbol { Name: "Task", TypeArguments: [INamedTypeSymbol { Name: EnvelopeTypeName, Arity: 1 } result] }
-            && IsEnvelope(result))
-        {
-            envelope = result;
-            return true;
-        }
-
-        envelope = null!;
-        return false;
-    }
-
-    private static bool ImplementsInterfaceMember(IMethodSymbol method) =>
-        method.ContainingType.AllInterfaces
-            .SelectMany(i => i.GetMembers(method.Name))
-            .Any(m => SymbolEqualityComparer.Default.Equals(method.ContainingType.FindImplementationForInterfaceMember(m), method));
-
-    private static bool IsLogger(ITypeSymbol? type) => type is { Name: "ILogger", TypeKind: TypeKind.Interface };
-
     private static string FullName(ITypeSymbol type) => $"{type.ContainingNamespace?.ToDisplayString()}.{type.MetadataName}";
-
-    private static int LineOf(SyntaxToken token) => token.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 
     private FilePathWrapper PathOf(Document document) =>
         new(document.FilePath ?? document.Name, _workspaceManager.GetSolutionRoot());

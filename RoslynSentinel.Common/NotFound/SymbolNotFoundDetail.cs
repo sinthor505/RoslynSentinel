@@ -5,7 +5,6 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Common.Snippets;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Common.NotFound;
 
@@ -18,16 +17,15 @@ namespace RoslynSentinel.Common.NotFound;
 public sealed record SymbolCandidate(string Name, string Kind, string? Container, string? FilePath, int? Line, string? DocCommentId, int Distance);
 
 /// <summary>
-/// The shared text builder for "symbol not found" errors. <see cref="BuildAsync"/> is the one entry point: it looks for
+/// The shared text builder for "symbol not found" errors. <see cref="DescribeAsync"/> is the one entry point: it looks for
 /// similarly named declared symbols in the projects the caller already filtered (this layer cannot see
-/// SymbolLocation or TestProjectDetector), lists them with a prefilled next call, or, when none is similar, names
-/// exactly one orientation call and says the symbol does not exist. Syntax and symbols only; no tool is run here.
+/// SymbolLocation), lists them with retry facts, or, when none is similar, reports one orientation fact.
+/// Syntax and symbols only; no tool is run or named here.
 /// </summary>
 public static class SymbolNotFoundDetail
 {
-    private const string DoesNotExistSentence = "the symbol does not exist in this solution.";
 
-    // Only the first candidates get a next call (DescribeAsync: a RetryTargetHint each; the obsolete BuildAsync: a recorded call each); a long list of them is noise.
+    // Only the first candidates get a RetryTargetHint; a long list of them is noise.
     private const int CandidatesWithCall = 3;
 
     /// <summary>
@@ -97,205 +95,8 @@ public static class SymbolNotFoundDetail
     }
 
     /// <summary>
-    /// Renders the "did you mean" text for <paramref name="candidates"/>: one line per candidate (name, kind, container,
-    /// file) with a next call, then the retry sentence. <paramref name="isCallable"/> says whether a tool can be called on
-    /// this server (null = every tool can). With <paramref name="nextCall"/> null the next call is a prefilled
-    /// Search(mode: symbol) when Search is callable; a supplied <paramref name="nextCall"/> is invoked at render time only,
-    /// and an empty result leaves the line without a call. Hints are built only here, never speculatively, because
-    /// <see cref="ToolCallHint.Call(string, (string Name, string Value)[])"/> records each one as issued.
-    /// <paramref name="retryCall"/> is for a tool whose input is a docCommentId: when it is supplied, each candidate that has an
-    /// id also states that id as a fact, and the call is <c>retryCall(candidate id)</c> (the calling tool's own call with only the
-    /// id corrected) in place of the default Search call; a null result falls back to the default. A supplied
-    /// <paramref name="nextCall"/> wins over it. It is the last parameter so existing positional callers compile unchanged.
-    /// </summary>
-    public static string RenderCandidates(
-        string wantedName, string symbolKind, string scopeDescription, IReadOnlyList<SymbolCandidate> candidates,
-        Func<string, bool>? isCallable = null, Func<SymbolCandidate, string>? nextCall = null, Func<string, string?>? retryCall = null,
-        bool wholeSolution = false, string? containingType = null, int omittedCount = 0)
-    {
-        var text = new StringBuilder();
-        var exact = candidates.Any(c => c.Distance == 0);
-        text.Append($"Symbol '{wantedName}' ({symbolKind})");
-        if (containingType is not null)
-        {
-            text.Append($" in type '{containingType}'");
-        }
-
-        text.Append($" was not found in {scopeDescription}.");
-        text.Append(exact ? $" '{wantedName}' is declared in:" : " Did you mean one of these?");
-        foreach (var (candidate, index) in candidates.Select((c, i) => (c, i)))
-        {
-            text.Append($"\n  - {candidate.Name} ({candidate.Kind})");
-            if (!string.IsNullOrEmpty(candidate.Container))
-            {
-                text.Append($" in {candidate.Container}");
-            }
-
-            if (!string.IsNullOrEmpty(candidate.FilePath))
-            {
-                text.Append($", {candidate.FilePath}");
-            }
-
-            var hasId = retryCall is not null && !string.IsNullOrEmpty(candidate.DocCommentId);
-            if (hasId)
-            {
-                text.Append($", docCommentId '{candidate.DocCommentId}'");
-            }
-
-            var call = index >= CandidatesWithCall
-                ? null
-                : nextCall is not null
-                    ? nextCall(candidate)
-                    : (hasId ? retryCall!(candidate.DocCommentId!) : null) ?? (Callable(isCallable, "Search") ? DefaultSearchCall(candidate) : string.Empty);
-            if (!string.IsNullOrEmpty(call))
-            {
-                text.Append($" -> {call}");
-            }
-        }
-
-        if (omittedCount > 0)
-        {
-            text.Append($"\n  (+{omittedCount} more not listed)");
-        }
-
-        text.Append("\nRetry with the exact symbol you meant.");
-        if (wholeSolution && omittedCount == 0 && !exact)
-        {
-            text.Append(' ');
-            text.Append(SpeculativeAdvice.Resolve("If none of these is the symbol you meant, it does not exist in this solution."));
-        }
-        else
-        {
-            var effectFact = SpeculativeAdvice.Resolve(string.Empty);
-            if (effectFact.Length > 0)
-            {
-                text.Append(' ').Append(effectFact);
-            }
-        }
-        return text.ToString();
-    }
-
-    /// <summary>
-    /// Renders the text for a symbol with no similar name: it says so and names at most one orientation call. When
-    /// <paramref name="orientationFilePath"/> is not null and GetFileOutline is callable the call is GetFileOutline of that
-    /// file; otherwise, when ListAll is callable, ListAll with the kind mapped from <paramref name="symbolKind"/>
-    /// (method, property and field map to themselves; type, event and any map to "all", ListAll's nearest values) and
-    /// <paramref name="projectName"/> when not null; when neither is callable but Search is, the call is Search with the same kind and projectName; with none callable there is no call. With a call, the text ends
-    /// with the fact that a symbol missing from what that call shows does not exist in this solution.
-    /// <paramref name="wholeSolution"/> says the search was not narrowed by project, file, containing type or namespace, or test exclusion (default false, last
-    /// parameter so positional callers compile). With a current workspace (<see cref="ToolCallContext.WorkspaceCurrent"/>) and a whole-solution search the text
-    /// leads with the well-formed-call fact and drops the orientation call (arm H of plan_error_policy_pointer, Step 11g); every other case is unchanged.
-    /// </summary>
-    public static string RenderNoCandidates(
-        string wantedName, string symbolKind, string scopeDescription, string? orientationFilePath, string? projectName,
-        Func<string, bool>? isCallable = null, bool wholeSolution = false)
-    {
-        if (wholeSolution && ToolCallContext.Current?.WorkspaceCurrent == true)
-        {
-            return WorkspaceCurrentNoMatchText(wantedName, symbolKind, scopeDescription);
-        }
-
-        var text = $"Symbol '{wantedName}' ({symbolKind}) was not found in {scopeDescription}. No symbol in the solution has a similar name. ";
-        if (orientationFilePath is not null && Callable(isCallable, "GetFileOutline"))
-        {
-            return text + $"To see what exists in the file you named, call {ToolCallHint.Call("GetFileOutline", ("filePath", orientationFilePath))}. " + SpeculativeAdvice.Resolve($"If it is not there, {DoesNotExistSentence}");
-        }
-
-        if (Callable(isCallable, "ListAll"))
-        {
-            var pairs = new List<(string Name, string Value)> { ("kind", ListAllKindFor(symbolKind)) };
-            if (projectName is not null)
-            {
-                pairs.Add(("projectName", projectName));
-            }
-
-            return text + $"To see what exists, call {ToolCallHint.Call("ListAll", pairs.ToArray())}. " + SpeculativeAdvice.Resolve($"If it is not in that list, {DoesNotExistSentence}");
-        }
-
-        if (Callable(isCallable, "Search"))
-        {
-            // TODO: Search listings are capped at 30 rows, so the list may be partial; a hasMoreData-aware sentence could follow.
-            var searchPairs = new List<(string Name, string Value)> { ("mode", ListAllKindFor(symbolKind)) };
-            if (projectName is not null)
-            {
-                searchPairs.Add(("projectName", projectName));
-            }
-
-            return (text + $"To see what exists, call {ToolCallHint.Call("Search", searchPairs.ToArray())}.").TrimEnd();
-        }
-
-        // No orientation call is callable: the no-similar-name fact above is all that is true for every caller.
-        return text.TrimEnd();
-    }
-
-    // The no-candidates text for a current workspace and a whole-solution search: the well-formed-call fact first (the name is the bare name after SplitQuery),
-    // then the search facts. No orientation call and no "does not exist if not in that list" hedge; a recorded edit-effect fact (SpeculativeAdvice.Resolve) still
-    // follows. A later slice appends an optional inventory here.
-    private static string WorkspaceCurrentNoMatchText(string wantedName, string symbolKind, string scopeDescription)
-    {
-        var text = $"Your tool call was well-formed, but symbol `{wantedName}` does not exist in the solution. " +
-                   $"Searched {scopeDescription} (symbol kind: {symbolKind}); no symbol in the solution has a similar name.";
-        var effectFact = SpeculativeAdvice.Resolve(string.Empty);
-        return effectFact.Length > 0 ? text + " " + effectFact : text;
-    }
-
-    /// <summary>
-    /// The one entry point for a symbol-not-found error. Splits <paramref name="query"/> into a container (text before the
-    /// last '.', ignoring anything from the first '(') and a name, looks for similar symbols by name, and renders either
-    /// the candidate list or the no-candidate text. For no candidates a container that resolves to exactly one declared
-    /// type gives GetFileOutline of that type's file; otherwise ListAll. <paramref name="scopeDescription"/> states what
-    /// was searched (for example "3 project(s), test projects excluded"); <paramref name="projectName"/> is passed to ListAll.
-    /// <paramref name="wholeSolution"/> is true only when the caller's search was not narrowed by project, file, containing type or namespace, or test
-    /// exclusion (a qualified query still counts: the name search is solution-wide); see <see cref="RenderNoCandidates"/>.
-    /// <paramref name="containingType"/> and <paramref name="containerFilePath"/> (arm I of plan_error_policy_pointer, Step 11g; the call's containing-type and pinned-file
-    /// arguments, default null) name the container the symbol was looked up in. They matter only while <see cref="NotFoundInventoryOptions"/> is on, the workspace
-    /// is current and no candidate was found: the no-candidates text then ends with that container's member inventory (<see cref="NotFoundMemberInventory"/>; a
-    /// qualified query supplies the container itself when neither argument is given). Without a container nothing is appended.
-    /// </summary>
-    // TODO: remove when SymbolNotFoundDetailTests and NotFoundInventoryTests are converted to DescribeAsync; then delete BuildAsync, RenderCandidates, RenderNoCandidates and DefaultSearchCall (no production caller is left).
-    [Obsolete("Use DescribeAsync")]
-    public static Task<string> BuildAsync(
-        IReadOnlyCollection<Project> searchedProjects, string query, string symbolKind, string scopeDescription, string? projectName,
-        Func<string, bool>? isCallable = null, Func<SymbolCandidate, string>? nextCall = null, CancellationToken cancellationToken = default,
-        Func<string, string?>? retryCall = null, bool wholeSolution = false, string? containingType = null, string? containerFilePath = null)
-    {
-        return BuildAsyncCore(searchedProjects, query, symbolKind, scopeDescription, projectName, isCallable, nextCall, cancellationToken, retryCall, wholeSolution, containingType, containerFilePath);
-    }
-
-    private static async Task<string> BuildAsyncCore(
-        IReadOnlyCollection<Project> searchedProjects, string query, string symbolKind, string scopeDescription, string? projectName,
-        Func<string, bool>? isCallable = null, Func<SymbolCandidate, string>? nextCall = null, CancellationToken cancellationToken = default,
-        Func<string, string?>? retryCall = null, bool wholeSolution = false, string? containingType = null, string? containerFilePath = null)
-    {
-        var (container, name) = SplitQuery(query);
-        var candidates = await FindCandidatesAsync(searchedProjects, name, symbolKind, cap: int.MaxValue, cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (candidates.Count > 0)
-        {
-            // Container proximity: candidates declared in the named container's file are listed first.
-            var knownContainer = containingType ?? container;
-            var preferredFile = knownContainer is null
-                ? null
-                : await FindContainerFileAsync(searchedProjects, knownContainer, cancellationToken).ConfigureAwait(false);
-            var ordered = preferredFile is null
-                ? candidates
-                : candidates.OrderBy(c => string.Equals(c.FilePath, preferredFile, StringComparison.Ordinal) ? 0 : 1).ToList();
-            // Up to 10 exact-name ties; when fewer than 3 are exact, fill with the nearest near names up to 3 shown in total.
-            var exact = ordered.Where(c => c.Distance == 0).Take(10).ToList();
-            var shown = exact.Count >= 3 ? exact : exact.Concat(ordered.Where(c => c.Distance > 0).Take(3 - exact.Count)).ToList();
-            return RenderCandidates(name, symbolKind, scopeDescription, shown, isCallable, nextCall, retryCall, wholeSolution, knownContainer, candidates.Count - shown.Count);
-        }
-
-        var containerFile = container is null
-            ? null
-            : await FindContainerFileAsync(searchedProjects, container, cancellationToken).ConfigureAwait(false);
-        var text = RenderNoCandidates(name, symbolKind, scopeDescription, containerFile, projectName, isCallable, wholeSolution);
-        var inventory = await NotFoundMemberInventory.BuildAsync(searchedProjects, container, containingType, containerFilePath, cancellationToken).ConfigureAwait(false);
-        return inventory is null ? text : text + " " + inventory;
-    }
-
-    /// <summary>
-    /// The one entry point for a symbol-not-found error, with typed facts instead of tool calls in the text. Splits <paramref name="query"/> like
-    /// <see cref="BuildAsync"/>. With candidates the message lists them (name, kind, container, file; with <paramref name="failedId"/> set also each
+    /// The one entry point for a symbol-not-found error, with typed facts instead of tool calls in the text. Splits <paramref name="query"/> into a
+    /// container (text before the last '.', ignoring anything from the first '(') and a name. With candidates the message lists them (name, kind, container, file; with <paramref name="failedId"/> set also each
     /// docCommentId) and the first <see cref="CandidatesWithCall"/> give a <see cref="RetryTargetHint"/> (with <paramref name="failedId"/> as
     /// <see cref="RetryTargetHint.FailedValue"/> and the candidate's id as the corrected value). Without candidates a container file gives a
     /// <see cref="DeclarationNotFoundHint"/> (<see cref="DeclarationNotFoundHintKey.NoSimilarName"/>), else a <see cref="SymbolListHint"/>; a
@@ -310,7 +111,8 @@ public static class SymbolNotFoundDetail
         var candidates = await FindCandidatesAsync(searchedProjects, name, symbolKind, cap: int.MaxValue, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (candidates.Count > 0)
         {
-            // Container proximity and the exact-first selection are the same as BuildAsync.
+            // Container proximity: candidates declared in the named container's file are listed first. Up to 10 exact-name
+            // ties; when fewer than 3 are exact, the nearest near names fill up to 3 shown in total.
             var knownContainer = containingType ?? container;
             var preferredFile = knownContainer is null
                 ? null
@@ -423,23 +225,6 @@ public static class SymbolNotFoundDetail
         }
 
         return text.ToString();
-    }
-
-    private static bool Callable(Func<string, bool>? isCallable, string toolName) => isCallable is null || isCallable(toolName);
-
-    private static string DefaultSearchCall(SymbolCandidate candidate)
-    {
-        var pairs = new List<(string Name, string Value)> { ("mode", "symbol"), ("query", candidate.Name) };
-        if (!string.IsNullOrEmpty(candidate.Container) && candidate.Kind != "type")
-        {
-            pairs.Add(("containerName", candidate.Container));
-        }
-        if (!string.IsNullOrEmpty(candidate.FilePath))
-        {
-            pairs.Add(("filePath", candidate.FilePath));
-        }
-
-        return ToolCallHint.Call("Search", pairs.ToArray());
     }
 
     // ListAll's kind values: all, namespace, class, interface, method, property, struct, record, enum, enum member, constructor,

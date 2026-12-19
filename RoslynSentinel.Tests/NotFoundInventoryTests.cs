@@ -197,11 +197,12 @@ public class NotFoundInventoryTests
         return TestSolutionBuilder.CreateSolutionWithProject(ProjectName, files.ToArray());
     }
 
-    private static Task<string> BuildSymbolTextAsync(
+    // TODO: SIGNAL-GAP: the member inventory appended to a symbol miss is message text only (no fact or candidate row), so these tests pin the text.
+    private static async Task<string> BuildSymbolTextAsync(
         Solution solution, string query, bool wholeSolution = false, string? containingType = null, string? containerFilePath = null) =>
-        SymbolNotFoundDetail.BuildAsync(
+        (await SymbolNotFoundDetail.DescribeAsync(
             solution.Projects.ToList(), query, "method", ScopeDescription, ProjectName, wholeSolution: wholeSolution,
-            containingType: containingType, containerFilePath: containerFilePath);
+            containingType: containingType, containerFilePath: containerFilePath)).Message;
 
     private const string OrderPricingMembers = "CalcDisc, GetTotal, OrderCheckout";
 
@@ -220,7 +221,7 @@ public class NotFoundInventoryTests
         var text = await BuildSymbolTextAsync(solution, "ApplyLoyaltyBonus", containingType: "OrderPricingCalculator");
 
         Assert.That(text, Is.EqualTo(today + $" Type `Fixture.OrderPricingCalculator` declares 3 members: {OrderPricingMembers}."));
-        Assert.That(today, Does.Contain("If it is not in that list, the symbol does not exist in this solution."), "a narrowed search keeps today's text");
+        Assert.That(today, Does.Not.Contain("declares"));
     }
 
     [Test]
@@ -251,7 +252,7 @@ public class NotFoundInventoryTests
 
         var text = await BuildSymbolTextAsync(solution, "ApplyLoyaltyBonus", wholeSolution: true, containingType: "OrderPricingCalculator");
 
-        Assert.That(text, Does.StartWith("Your tool call was well-formed, but symbol `ApplyLoyaltyBonus` does not exist in the solution. "));
+        Assert.That(text, Does.StartWith("Symbol `ApplyLoyaltyBonus` does not exist in the solution. "));
         Assert.That(text, Does.EndWith($" Type `Fixture.OrderPricingCalculator` declares 3 members: {OrderPricingMembers}."));
     }
 
@@ -264,7 +265,7 @@ public class NotFoundInventoryTests
 
         var text = await BuildSymbolTextAsync(solution, "OrderPricingCalculator.ApplyLoyaltyBonus", wholeSolution: true);
 
-        Assert.That(text, Does.StartWith("Your tool call was well-formed, but symbol `ApplyLoyaltyBonus` does not exist in the solution. "));
+        Assert.That(text, Does.StartWith("Symbol `ApplyLoyaltyBonus` does not exist in the solution. "));
         Assert.That(text, Does.EndWith($" Type `Fixture.OrderPricingCalculator` declares 3 members: {OrderPricingMembers}."));
     }
 
@@ -297,7 +298,7 @@ public class NotFoundInventoryTests
         var text = await BuildSymbolTextAsync(solution, "ApplyLoyaltyBonus", wholeSolution: true);
 
         Assert.That(text, Is.EqualTo(armH));
-        Assert.That(text, Does.StartWith("Your tool call was well-formed, but symbol `ApplyLoyaltyBonus`"));
+        Assert.That(text, Does.StartWith("Symbol `ApplyLoyaltyBonus`"));
         Assert.That(text, Does.Not.Contain("declares"));
     }
 

@@ -10,7 +10,7 @@ namespace RoslynSentinel.Tests;
 
 /// <summary>
 /// The shared symbol-candidate builder (<see cref="SymbolNotFoundDetail"/>): candidate lookup, container resolution, the
-/// two renderers, and the one entry point <see cref="SymbolNotFoundDetail.BuildAsync"/> (builder path). The OrderPricing
+/// and the one entry point <see cref="SymbolNotFoundDetail.DescribeAsync"/> (typed facts). The OrderPricing
 /// fixture declares CalcDisc, OrderCheckout and GetTotal on the static class OrderPricingCalculator and no ApplyLoyaltyBonus.
 /// </summary>
 [TestFixture]
@@ -230,241 +230,69 @@ public class SymbolNotFoundDetailTests
         Assert.That(SymbolNotFoundDetail.SplitQuery(query), Is.EqualTo((container, name)));
     }
 
-    // ── BuildAsync (builder path) ─────────────────────────────────────────────
+    // ── DescribeAsync (candidate and orientation facts) ───────────────────────
 
     [Test]
-    public async Task BuildAsync_MisspeltMethod_NamesCandidateFileAndPrefilledSearchCall()
-    {
-        var projects = Projects(BuildSolution());
-
-        var text = await SymbolNotFoundDetail.BuildAsync(projects, "CalcDsc", "method", ScopeDescription, ProjectName, wholeSolution: true);
-
-        Assert.That(text, Does.Contain("Symbol 'CalcDsc' (method) was not found in " + ScopeDescription));
-        Assert.That(text, Does.Contain("Did you mean one of these?"));
-        Assert.That(text, Does.Contain("CalcDisc (method) in OrderPricingCalculator, " + OrderPricingFixture.FileName));
-        Assert.That(text, Does.Contain(ToolCallHint.Call("Search", ("mode", "symbol"), ("query", "CalcDisc"), ("containerName", "OrderPricingCalculator"), ("filePath", OrderPricingFixture.FileName))));
-        Assert.That(text, Does.Contain("does not exist in this solution"));
-        Assert.That(text, Does.Not.Contain("tell the user"));
-        Assert.That(text, Does.Not.Contain("You MUST"));
-    }
-
-    [Test]
-    public async Task BuildAsync_ManyExactNameTies_ListsUpToTenAndCountsTheRest()
+    // TODO: SIGNAL-GAP: DescribeAsync lists up to 10 exact-name ties and counts the rest in message text only; no typed row or omitted count.
+    public async Task Describe_ManyExactNameTies_OffersThreeRetries()
     {
         var classes = "namespace Fixture;\n" + string.Concat(Enumerable.Range(1, 12).Select(i => $"public class Holder{i:D2} {{ public void Classify() {{ }} }}\n"));
         var projects = Projects(BuildSolution(("Ties.cs", classes)));
 
-        var text = await SymbolNotFoundDetail.BuildAsync(projects, "Classify", "method", ScopeDescription, ProjectName);
+        var result = await SymbolNotFoundDetail.DescribeAsync(projects, "Classify", "method", ScopeDescription, ProjectName);
+        var retries = result.Facts.OfType<RetryTargetHint>().ToList();
 
-        Assert.That(text.Split('\n').Count(line => line.StartsWith("  - Classify (method)", StringComparison.Ordinal)), Is.EqualTo(10));
-        Assert.That(text, Does.Contain("(+2 more not listed)"));
-        Assert.That(text, Does.Contain("'Classify' is declared in:"));
-        Assert.That(text.Split(" -> ").Length - 1, Is.EqualTo(3), "only the first three listed candidates carry a call");
-        Assert.That(text, Does.Not.Contain("does not exist in this solution"));
+        Assert.That(retries, Has.Count.EqualTo(3), "only the first three listed candidates carry a retry");
+        Assert.That(retries.Select(r => r.Selection.Name), Is.All.EqualTo("Classify"));
     }
 
     [Test]
-    public async Task BuildAsync_ContainingTypeGiven_HeaderNamesTypeAndRetryCarriesContainingType()
+    public async Task Describe_ContainingTypeGiven_RetryNamesTheContainer()
     {
         const string holder = "namespace Fixture; public class Holder { public void Classify() { } }";
         var projects = Projects(BuildSolution(("Holder.cs", holder)));
 
-        var text = await SymbolNotFoundDetail.BuildAsync(projects, "Classify", "method", ScopeDescription, ProjectName, containingType: "Holder");
+        var result = await SymbolNotFoundDetail.DescribeAsync(projects, "Classify", "method", ScopeDescription, ProjectName, containingType: "Holder");
 
-        Assert.That(text, Does.Contain("Symbol 'Classify' (method) in type 'Holder' was not found in " + ScopeDescription));
-        Assert.That(text, Does.Contain("containerName:"));
+        Assert.That(result.Facts.OfType<RetryTargetHint>().First().Selection.ContainerName, Is.EqualTo("Holder"));
     }
 
     [Test]
-    public async Task BuildAsync_CandidateInContainerFile_ListedFirst()
+    public async Task Describe_CandidateInContainerFile_OfferedFirst()
     {
         const string others = "namespace Fixture; public class Alpha { public void Classify() { } } public class Beta { public void Classify() { } }";
         const string holder = "namespace Fixture; public class Holder { public void Classify() { } }";
         var projects = Projects(BuildSolution(("Others.cs", others), ("Holder.cs", holder)));
 
-        var text = await SymbolNotFoundDetail.BuildAsync(projects, "Holder.Classify", "method", ScopeDescription, ProjectName);
+        var result = await SymbolNotFoundDetail.DescribeAsync(projects, "Holder.Classify", "method", ScopeDescription, ProjectName);
+        var first = result.Facts.OfType<RetryTargetHint>().First();
 
-        Assert.That(text.Split('\n')[1], Does.StartWith("  - Classify (method) in Holder"));
+        Assert.That(first.Selection.ContainerName, Is.EqualTo("Holder"));
+        Assert.That(first.Selection.FilePath, Is.EqualTo("Holder.cs"));
     }
 
     [Test]
-    public async Task BuildAsync_WholeSolutionNearNamesOnly_KeepsAbsenceSentence()
-    {
-        var projects = Projects(BuildSolution());
-
-        var text = await SymbolNotFoundDetail.BuildAsync(projects, "CalcDsc", "method", ScopeDescription, ProjectName, wholeSolution: true);
-
-        Assert.That(text, Does.Contain("Did you mean one of these?"));
-        Assert.That(text, Does.Contain("does not exist in this solution"));
-    }
-
-    [Test]
-    public async Task BuildAsync_OnlySharedPrefixNamesExist_SaysNoSymbolHasASimilarName()
+    public async Task Describe_OnlySharedPrefixNamesExist_OffersNoRetry()
     {
         const string others = "namespace Fixture; public class Others { public void ApplyDiscount() { } public void ApplyPercentage() { } }";
         var projects = Projects(BuildSolution(("Others.cs", others)));
 
-        var text = await SymbolNotFoundDetail.BuildAsync(projects, "ApplyLoyaltyBonus", "method", ScopeDescription, ProjectName);
+        var result = await SymbolNotFoundDetail.DescribeAsync(projects, "ApplyLoyaltyBonus", "method", ScopeDescription, ProjectName);
 
-        Assert.That(text, Does.Contain("No symbol in the solution has a similar name"));
-        Assert.That(text, Does.Not.Contain("Did you mean"));
-        Assert.That(text, Does.Not.Contain("ApplyDiscount"));
-        Assert.That(text, Does.Not.Contain("ApplyPercentage"));
+        Assert.That(result.Facts.Single(), Is.EqualTo(new SymbolListHint("method", ProjectName)));
     }
 
     [Test]
-    public async Task BuildAsync_NoSimilarNameNoContainer_PointsAtListAllAndSaysItDoesNotExist()
+    public async Task Describe_NoSimilarNameWithUnknownContainer_FallsBackToTheSymbolList()
     {
         var projects = Projects(BuildSolution());
 
-        var text = await SymbolNotFoundDetail.BuildAsync(projects, "ApplyLoyaltyBonus", "method", ScopeDescription, ProjectName);
+        var result = await SymbolNotFoundDetail.DescribeAsync(projects, "ShippingLabelPrinter.ApplyLoyaltyBonus(decimal)", "method", ScopeDescription, null);
 
-        Assert.That(text, Does.Contain(ScopeDescription));
-        Assert.That(text, Does.Contain("No symbol"));
-        Assert.That(text, Does.Contain("similar name"));
-        var listAll = ToolCallHint.Call("ListAll", ("kind", "method"), ("projectName", ProjectName));
-        Assert.That(text, Does.Contain(listAll));
-        Assert.That(listAll, Does.Contain("kind: method"));
-        Assert.That(listAll, Does.Contain("projectName: \"" + ProjectName + "\""));
-        Assert.That(text, Does.Contain("does not exist"));
-        Assert.That(text, Does.Contain("If it is not in that list, the symbol does not exist in this solution."));
-        Assert.That(text, Does.Not.Contain("tell the user"));
-        Assert.That(text, Does.Not.Contain("exactMatch"));
-        Assert.That(text, Does.Not.Contain("MUST"));
-        Assert.That(text, Does.Not.Contain("GetFileOutline"));
-    }
-
-    [Test]
-    public async Task BuildAsync_NoSimilarNameWithResolvingContainer_PointsAtGetFileOutlineOfTheContainerFile()
-    {
-        var projects = Projects(BuildSolution());
-
-        var text = await SymbolNotFoundDetail.BuildAsync(projects, "OrderPricingCalculator.ApplyLoyaltyBonus", "method", ScopeDescription, ProjectName);
-
-        Assert.That(text, Does.Contain("Symbol 'ApplyLoyaltyBonus' (method)"));
-        Assert.That(text, Does.Contain(ToolCallHint.Call("GetFileOutline", ("filePath", OrderPricingFixture.FileName))));
-        Assert.That(text, Does.Not.Contain("ListAll"));
-        Assert.That(text, Does.Contain("does not exist"));
-    }
-
-    [Test]
-    public async Task BuildAsync_NoSimilarNameWithUnknownContainer_FallsBackToListAll()
-    {
-        var projects = Projects(BuildSolution());
-
-        var text = await SymbolNotFoundDetail.BuildAsync(projects, "ShippingLabelPrinter.ApplyLoyaltyBonus(decimal)", "method", ScopeDescription, null);
-
-        Assert.That(text, Does.Contain("Symbol 'ApplyLoyaltyBonus' (method)"));
-        Assert.That(text, Does.Contain(ToolCallHint.Call("ListAll", ("kind", "method"))));
-        Assert.That(text, Does.Not.Contain("projectName"));
-        Assert.That(text, Does.Not.Contain("GetFileOutline"));
-    }
-
-    [Test]
-    public async Task BuildAsync_CallerSuppliedNextCall_ReplacesTheSearchCallAndRunsOnlyWhenCandidatesAreRendered()
-    {
-        var projects = Projects(BuildSolution());
-        var invocations = 0;
-        string NextCall(SymbolCandidate c)
-        {
-            invocations++;
-            return $"Rename(symbol: \"{c.DocCommentId}\")";
-        }
-
-        var withCandidate = await SymbolNotFoundDetail.BuildAsync(projects, "CalcDsc", "method", ScopeDescription, ProjectName, nextCall: NextCall);
-        var invokedForCandidates = invocations;
-        var withoutCandidate = await SymbolNotFoundDetail.BuildAsync(projects, "ApplyLoyaltyBonus", "method", ScopeDescription, ProjectName, nextCall: NextCall);
-
-        Assert.That(withCandidate, Does.Contain("-> Rename(symbol: \"M:Fixture.OrderPricingCalculator.CalcDisc"));
-        Assert.That(withCandidate, Does.Not.Contain("Search("));
-        Assert.That(invokedForCandidates, Is.EqualTo(1));
-        Assert.That(invocations, Is.EqualTo(1), "a no-candidate message must not build a candidate next call");
-        Assert.That(withoutCandidate, Does.Contain("No symbol"));
+        Assert.That(result.Facts.Single(), Is.EqualTo(new SymbolListHint("method", null)));
     }
 
     private const string CalcDiscId = "M:Fixture.OrderPricingCalculator.CalcDisc(System.Decimal,System.Decimal)";
-
-    [Test]
-    public async Task BuildAsync_RetryCall_StatesTheCandidateIdAndUsesTheRetryCallInsteadOfSearch()
-    {
-        var projects = Projects(BuildSolution());
-        var received = new List<string>();
-        string? Retry(string id)
-        {
-            received.Add(id);
-            return $"Tool(docCommentId: \"{id}\", other: \"kept\")";
-        }
-
-        var text = await SymbolNotFoundDetail.BuildAsync(projects, "CalcDsc", "method", ScopeDescription, ProjectName, retryCall: Retry);
-
-        Assert.That(text, Does.Contain($"CalcDisc (method) in OrderPricingCalculator, {OrderPricingFixture.FileName}, docCommentId '{CalcDiscId}' -> Tool(docCommentId: \"{CalcDiscId}\", other: \"kept\")"));
-        Assert.That(text, Does.Not.Contain("Search("));
-        Assert.That(received, Is.EqualTo(new[] { CalcDiscId }));
-    }
-
-    [Test]
-    public async Task BuildAsync_RetryCallReturnsNull_StatesTheIdAndKeepsTheNeutralSearchCall()
-    {
-        var projects = Projects(BuildSolution());
-
-        var text = await SymbolNotFoundDetail.BuildAsync(projects, "CalcDsc", "method", ScopeDescription, ProjectName, retryCall: _ => null);
-
-        Assert.That(text, Does.Contain($"docCommentId '{CalcDiscId}'"));
-        Assert.That(text, Does.Contain(ToolCallHint.Call("Search", ("mode", "symbol"), ("query", "CalcDisc"), ("containerName", "OrderPricingCalculator"), ("filePath", OrderPricingFixture.FileName))));
-    }
-
-    [Test]
-    public async Task BuildAsync_NoRetryCall_OutputHasNoDocCommentIdFact()
-    {
-        var projects = Projects(BuildSolution());
-
-        var text = await SymbolNotFoundDetail.BuildAsync(projects, "CalcDsc", "method", ScopeDescription, ProjectName);
-
-        Assert.That(text, Does.Not.Contain("docCommentId"));
-    }
-
-    [Test]
-    public async Task BuildAsync_RetryCall_NoCandidate_NeverInvokesTheDelegate()
-    {
-        var projects = Projects(BuildSolution());
-        var invocations = 0;
-
-        var text = await SymbolNotFoundDetail.BuildAsync(projects, "ApplyLoyaltyBonus", "method", ScopeDescription, ProjectName,
-            retryCall: _ => { invocations++; return "Tool()"; });
-
-        Assert.That(invocations, Is.EqualTo(0), "the retry call is built only when a candidate is rendered");
-        Assert.That(text, Does.Contain("No symbol"));
-        Assert.That(text, Does.Not.Contain("docCommentId"));
-    }
-
-    [Test]
-    public void RenderCandidates_RetryCall_CandidateWithoutIdKeepsTheNeutralCallAndExplicitNextCallWins()
-    {
-        IReadOnlyList<SymbolCandidate> candidates = [new SymbolCandidate("CalcDisc", "method", "OrderPricingCalculator", "Calc.cs", 3, null, 1)];
-
-        var withoutId = SymbolNotFoundDetail.RenderCandidates("CalcDsc", "method", ScopeDescription, candidates, retryCall: _ => "Tool()");
-        var withNextCall = SymbolNotFoundDetail.RenderCandidates("CalcDsc", "method", ScopeDescription,
-            [candidates[0] with { DocCommentId = CalcDiscId }], nextCall: _ => "Next()", retryCall: _ => "Tool()");
-
-        Assert.That(withoutId, Does.Not.Contain("docCommentId"), "a candidate without an id has no id to state");
-        Assert.That(withoutId, Does.Not.Contain("Tool()"));
-        Assert.That(withoutId, Does.Contain("-> " + ToolCallHint.Call("Search", ("mode", "symbol"), ("query", "CalcDisc"), ("containerName", "OrderPricingCalculator"), ("filePath", "Calc.cs"))));
-        Assert.That(withNextCall, Does.Contain("-> Next()"));
-        Assert.That(withNextCall, Does.Not.Contain("Tool()"));
-    }
-
-    // ── Renderers (builder path, hand-made candidates) ────────────────────────
-
-    [Test]
-    public void RenderCandidates_CandidateWithoutContainerOrFile_ListsNameAndKindOnly()
-    {
-        IReadOnlyList<SymbolCandidate> candidates = [new SymbolCandidate("CalcDisc", "method", null, null, null, null, 1)];
-
-        var text = SymbolNotFoundDetail.RenderCandidates("CalcDsc", "method", ScopeDescription, candidates, name => name != "Search");
-
-        Assert.That(text, Does.Contain("\n  - CalcDisc (method)\n"));
-        Assert.That(text, Does.Not.Contain("(method) in"));
-    }
 
     [TestCase("method", "method")]
     [TestCase("property", "property")]
@@ -472,23 +300,13 @@ public class SymbolNotFoundDetailTests
     [TestCase("type", "all")]
     [TestCase("event", "all")]
     [TestCase("any", "all")]
-    public void RenderNoCandidates_SymbolKind_MapsOntoAListAllKind(string symbolKind, string expectedListAllKind)
+    public async Task Describe_NoSimilarName_SymbolKindMapsOntoAListKind(string symbolKind, string expectedListKind)
     {
-        var text = SymbolNotFoundDetail.RenderNoCandidates("Missing", symbolKind, ScopeDescription, null, null);
+        var projects = Projects(BuildSolution());
 
-        Assert.That(text, Does.Contain(ToolCallHint.Call("ListAll", ("kind", expectedListAllKind))));
-        Assert.That(text, Does.Contain("kind: " + expectedListAllKind));
-    }
+        var result = await SymbolNotFoundDetail.DescribeAsync(projects, "ApplyLoyaltyBonus", symbolKind, ScopeDescription, null);
 
-    [Test]
-    public void RenderNoCandidates_OrientationFileNamed_PrefersGetFileOutlineOverListAll()
-    {
-        var text = SymbolNotFoundDetail.RenderNoCandidates("Missing", "method", ScopeDescription, "Some/File.cs", ProjectName);
-
-        Assert.That(text, Does.Contain("To see what exists in the file you named, call " + ToolCallHint.Call("GetFileOutline", ("filePath", "Some/File.cs"))));
-        Assert.That(text, Does.Not.Contain("ListAll"));
-        Assert.That(text, Does.EndWith("If it is not there, the symbol does not exist in this solution."));
-        Assert.That(text, Does.Not.Contain("tell the user"));
+        Assert.That(result.Facts.Single(), Is.EqualTo(new SymbolListHint(expectedListKind, null)));
     }
 
     // ── DescribeAsync (typed facts; Step 4 of plan_navigation_typed_facts) ────
@@ -557,78 +375,34 @@ public class SymbolNotFoundDetailTests
             : new ToolCallContext("agent-1", null, "LocateSymbol", null, 0) { WorkspaceCurrent = workspaceCurrent, EditEffects = index, MissingTerm = missingTerm, SessionId = sessionId });
     }
 
-    private const string ArmHLead = "Your tool call was well-formed, but symbol `FormatInvoiceTotal` does not exist in the solution. ";
-
-    [Test]
-    public void RenderNoCandidates_WorkspaceCurrentAndWholeSolution_LeadsWithTheFactAndDropsTheOffer()
-    {
-        SetWorkspaceCurrent(true);
-
-        var text = SymbolNotFoundDetail.RenderNoCandidates("FormatInvoiceTotal", "method", "40 project(s), test projects included", "Some/File.cs", ProjectName, wholeSolution: true);
-
-        Assert.That(text, Is.EqualTo(ArmHLead + "Searched 40 project(s), test projects included (symbol kind: method); no symbol in the solution has a similar name."));
-        Assert.That(text, Does.Not.Contain("ListAll"));
-        Assert.That(text, Does.Not.Contain("GetFileOutline"));
-        Assert.That(text, Does.Not.Contain("does not exist in this solution"));
-        Assert.That(text, Does.Not.Contain("Symbol 'FormatInvoiceTotal'"));
-    }
-
-    [Test]
-    public void RenderNoCandidates_WorkspaceCurrentButNarrowedSearch_KeepsTodaysText()
-    {
-        ToolCallContext.Set(null);
-        var today = SymbolNotFoundDetail.RenderNoCandidates("FormatInvoiceTotal", "method", ScopeDescription, null, ProjectName);
-
-        SetWorkspaceCurrent(true);
-        var narrowed = SymbolNotFoundDetail.RenderNoCandidates("FormatInvoiceTotal", "method", ScopeDescription, null, ProjectName, wholeSolution: false);
-
-        Assert.That(narrowed, Is.EqualTo(today));
-        Assert.That(narrowed, Does.Contain("If it is not in that list, the symbol does not exist in this solution."));
-    }
-
-    [Test]
-    public void RenderNoCandidates_WorkspaceStaleOrUnknownEvenWhenWholeSolution_KeepsTodaysText()
-    {
-        ToolCallContext.Set(null);
-        var today = SymbolNotFoundDetail.RenderNoCandidates("FormatInvoiceTotal", "method", ScopeDescription, null, ProjectName);
-
-        SetWorkspaceCurrent(false);
-        var stale = SymbolNotFoundDetail.RenderNoCandidates("FormatInvoiceTotal", "method", ScopeDescription, null, ProjectName, wholeSolution: true);
-        ToolCallContext.Set(null);
-        var unknown = SymbolNotFoundDetail.RenderNoCandidates("FormatInvoiceTotal", "method", ScopeDescription, null, ProjectName, wholeSolution: true);
-
-        Assert.That(stale, Is.EqualTo(today));
-        Assert.That(unknown, Is.EqualTo(today));
-    }
-
-    [Test]
-    public async Task BuildAsync_WorkspaceCurrentWholeSolutionWithResolvingContainer_LeadsWithTheFactAndDropsGetFileOutline()
+    [TestCase(false)]
+    [TestCase(null)]
+    public async Task Describe_WorkspaceStaleOrUnknownEvenWhenWholeSolution_KeepsTheOrientationFact(bool? workspaceCurrent)
     {
         var projects = Projects(BuildSolution());
-        SetWorkspaceCurrent(true);
+        SetWorkspaceCurrent(workspaceCurrent);
 
-        var text = await SymbolNotFoundDetail.BuildAsync(projects, "OrderPricingCalculator.ApplyLoyaltyBonus", "method", ScopeDescription, ProjectName, wholeSolution: true);
+        var result = await SymbolNotFoundDetail.DescribeAsync(projects, "FormatInvoiceTotal", "method", ScopeDescription, ProjectName, wholeSolution: true);
 
-        Assert.That(text, Does.StartWith("Your tool call was well-formed, but symbol `ApplyLoyaltyBonus` does not exist in the solution. Searched " + ScopeDescription));
-        Assert.That(text, Does.Not.Contain("GetFileOutline"));
-        Assert.That(text, Does.Not.Contain("ListAll"));
+        Assert.That(result.Facts.Single(), Is.EqualTo(new SymbolListHint("method", ProjectName)));
     }
 
     [Test]
-    public async Task BuildAsync_WorkspaceCurrentWithCandidates_KeepsTheCandidateText()
+    public async Task Describe_WorkspaceCurrentWithCandidates_KeepsTheRetryFacts()
     {
         var projects = Projects(BuildSolution());
         ToolCallContext.Set(null);
-        var today = await SymbolNotFoundDetail.BuildAsync(projects, "CalcDsc", "method", ScopeDescription, ProjectName, wholeSolution: true);
+        var today = await SymbolNotFoundDetail.DescribeAsync(projects, "CalcDsc", "method", ScopeDescription, ProjectName, wholeSolution: true);
 
         SetWorkspaceCurrent(true);
-        var current = await SymbolNotFoundDetail.BuildAsync(projects, "CalcDsc", "method", ScopeDescription, ProjectName, wholeSolution: true);
+        var current = await SymbolNotFoundDetail.DescribeAsync(projects, "CalcDsc", "method", ScopeDescription, ProjectName, wholeSolution: true);
 
-        Assert.That(current, Is.EqualTo(today));
+        Assert.That(current.Facts, Is.Not.Empty);
+        Assert.That(current.Facts, Is.EqualTo(today.Facts));
     }
 
     [Test]
-    public void RenderNoCandidates_WorkspaceCurrentWithARecordedRename_KeepsTheEditEffectFact()
+    public async Task Describe_WorkspaceCurrentWithARecordedRename_SetsHasEditEffectFact()
     {
         var index = new EditEffectIndex();
         var writer = new ToolCallContext("agent-1", null, "RenameSymbol", "rename", 0) { SessionId = "s1" };
@@ -637,11 +411,8 @@ public class SymbolNotFoundDetailTests
         writer.CommitPendingEffects(index);
         SetWorkspaceCurrent(true, index, missingTerm: "Bar", sessionId: "s1");
 
-        var text = SymbolNotFoundDetail.RenderNoCandidates("Bar", "method", ScopeDescription, null, null, wholeSolution: true);
+        await SymbolNotFoundDetail.DescribeAsync(Projects(BuildSolution()), "Bar", "method", ScopeDescription, null, wholeSolution: true);
 
-        Assert.That(text, Does.StartWith("Your tool call was well-formed, but symbol `Bar` does not exist in the solution. Searched "));
-        Assert.That(text, Does.Contain("no symbol in the solution has a similar name. Call `a76e9f1c` (`RenameSymbol`, this agent, "));
-        Assert.That(text, Does.EndWith(" ago) renamed `N.Foo.Bar` to `N.Foo.Baz`."));
         Assert.That(ToolCallContext.Current!.HasEditEffectFact, Is.True);
     }
 }

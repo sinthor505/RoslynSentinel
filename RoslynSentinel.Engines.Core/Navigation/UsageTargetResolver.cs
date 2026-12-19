@@ -332,7 +332,7 @@ internal class UsageTargetResolver
             // Original path: resolve from the declaring file.
             // Shared document lookup: case-insensitive exact path, then a unique bare name. A miss throws
             // NotFoundException / AmbiguousTargetException naming the closest real paths or the
-            // candidates, like FindCallersAsync (this used to fall through to the by-type-name fallback
+            // candidates, like the callers lookup (this used to fall through to the by-type-name fallback
             // below and could silently answer for a different symbol than the file named).
             var document = (await _workspaceManager.GetDocumentAsync(_workspaceManager.ResolveFromWire(filePath), ReadSource.Committed, cancellationToken))
                 .GetDocumentOrThrow();
@@ -367,7 +367,7 @@ internal class UsageTargetResolver
                         // enrich this message with "symbolName WAS found at line N" when possible ->
                         // does not change resolution/matching behavior, only what the error reports.
                         // Kind-complete (ResolveCandidates), so a type name declared in this file is
-                        // reported too, matching FindCallersAsync's precheck.
+                        // reported too, matching the callers lookup's precheck.
                         var nameOnlyText = await document.GetTextAsync(cancellationToken);
                         var positionalParameters = SyntaxTargetResolver.FindPositionalRecordParameters(root, n => n == symbolName);
                         var nameOnlyCandidates = SyntaxTargetResolver.ResolveCandidates(root, nameOnlyText, symbolName, cancellationToken)
@@ -530,7 +530,7 @@ internal class UsageTargetResolver
     ///
     /// Use this when you need an actual ISymbol per match -- e.g. to hand to
     /// SymbolFinder.FindReferencesAsync/FindImplementationsAsync, or to resolve a name with no
-    /// filePath pinned down (see FindCallersAsync/FindImplementationsForMemberAsync) -- then run
+    /// filePath pinned down (see FindCallersWithTargetAsync/FindImplementationsWithTargetAsync) -- then run
     /// Narrow over SemanticMatches to reach one target or an ambiguity. SemanticSymbolCandidate is deliberately lean (Symbol,
     /// ContainingAssembly, FilePath, IsFromSource); it does not flatten display-ready fields like
     /// Signature/DocCommentId/ContainingNamespace onto every match. For that -- a report of EVERY
@@ -1031,7 +1031,7 @@ internal class UsageTargetResolver
             (atSnippet ? " at the supplied contextSnippet" : string.Empty);
         var hasPrimaryConstructor = matches.Any(c => c.Symbol is INamedTypeSymbol type
             && type.DeclaringSyntaxReferences.Any(r => r.GetSyntax() is TypeDeclarationSyntax { ParameterList: not null }));
-        // TODO: the primary-constructor cause is message text only; add a typed field to the not-found detail when a caller needs it.
+        // NOTE: the primary-constructor cause is message text only; add a typed field to the not-found detail when a caller needs it.
         var primaryConstructorFact = hasPrimaryConstructor && (query.SignatureEntry != null || query.SymbolKind == SymbolKindFilter.method)
             ? " A primary constructor cannot be selected by signature or symbolKind; the name alone resolves to the type."
             : string.Empty;

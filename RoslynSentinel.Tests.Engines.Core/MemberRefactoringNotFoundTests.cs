@@ -212,7 +212,7 @@ public sealed class MemberRefactoringNotFoundTests
         var ex = MemberRefactoringNotFound.EnumMember(AlienName, "OrderStatus", Status, FilePath);
         AssertNoCandidate(ex.Message);
         Assert.That(ex.Message, Does.Contain($"'{AlienName}' is not among them, so it does not exist in enum 'OrderStatus'."));
-        Assert.That(ex.Message, Does.Contain("GetFileOutline"));
+        AssertDeclarationFact(ex.Facts, DeclarationNotFoundHintKey.NoSimilarName);
     }
 
     [Test]
@@ -230,7 +230,7 @@ public sealed class MemberRefactoringNotFoundTests
     {
         var ex = MemberRefactoringNotFound.ConstructorParameter(AlienName, "OrderPricingCalculator", Calculator, FilePath);
         AssertNoCandidate(ex.Message);
-        Assert.That(ex.Message, Does.Contain("GetFileOutline"));
+        AssertDeclarationFact(ex.Facts, DeclarationNotFoundHintKey.NoSimilarName);
     }
 
     [Test]
@@ -239,7 +239,7 @@ public sealed class MemberRefactoringNotFoundTests
         var ex = MemberRefactoringNotFound.SnippetOutsideConstructors("rate", "OrderPricingCalculator", [8, 9], FilePath);
         Assert.That(ex.Message, Does.Contain("contextSnippet is not inside any constructor of 'OrderPricingCalculator' that declares parameter 'rate'."));
         Assert.That(ex.Message, Does.Contain("start at line 8, 9."));
-        Assert.That(ex.Message, Does.Contain("ReadFile"));
+        Assert.That(ex.Facts.Single(), Is.EqualTo(new ReadTargetHint(FilePath, StartLine: 8)));
         Assert.That(ex.MissingTargetKind, Is.EqualTo("parameter"));
         AssertFactsAndOptionsOnly(ex.Message);
     }
@@ -267,7 +267,7 @@ public sealed class MemberRefactoringNotFoundTests
         var money = Root.DescendantNodes().OfType<StructDeclarationSyntax>().First();
         var ex = MemberRefactoringNotFound.Attribute("Serializable", "Money", money, FilePath);
         Assert.That(ex.Message, Does.Contain("No attributes are declared in 'Money'."));
-        Assert.That(ex.Message, Does.Contain("GetFileOutline"));
+        AssertDeclarationFact(ex.Facts, DeclarationNotFoundHintKey.NoSimilarName);
         AssertFactsAndOptionsOnly(ex.Message);
     }
 
@@ -345,7 +345,7 @@ public sealed class MemberRefactoringNotFoundTests
     {
         var ex = MemberRefactoringNotFound.Unavailable("syntax root", "C:\\work\\Calc.cs");
         Assert.That(ex.Message, Does.Contain("The syntax root of 'C:\\work\\Calc.cs' is not available"));
-        Assert.That(ex.Message, Does.Contain("ReadFile"));
+        Assert.That(ex.Facts.Single(), Is.EqualTo(new ReadTargetHint("C:\\work\\Calc.cs")));
         Assert.That(ex.MissingTargetKind, Is.EqualTo("document"));
         Assert.That(ex.MissingTargetName, Is.EqualTo("C:\\work\\Calc.cs"));
         AssertFactsAndOptionsOnly(ex.Message);
@@ -356,7 +356,7 @@ public sealed class MemberRefactoringNotFoundTests
     {
         var ex = MemberRefactoringNotFound.Unresolved("class", "PricingBase", "Base class 'PricingBase' is declared in an external assembly.", FilePath);
         Assert.That(ex.Message, Does.StartWith("Base class 'PricingBase' is declared in an external assembly."));
-        Assert.That(ex.Message, Does.Contain("GetFileOutline"));
+        AssertDeclarationFact(ex.Facts, DeclarationNotFoundHintKey.NoSimilarName);
         Assert.That(ex.MissingTargetKind, Is.EqualTo("class"));
         Assert.That(ex.MissingTargetName, Is.EqualTo("PricingBase"));
     }

@@ -7,7 +7,7 @@ namespace RoslynSentinel.Common.NotFound;
 
 /// <summary>
 /// Arm I of plan_error_policy_pointer (Step 11g): the member inventory appended to a no-candidates symbol-not-found text by
-/// <see cref="SymbolNotFoundDetail.BuildAsync"/>. <see cref="BuildAsync"/> returns null (nothing is appended) unless
+/// <see cref="SymbolNotFoundDetail.DescribeAsync"/>. <see cref="BuildAsync"/> returns null (nothing is appended) unless
 /// <see cref="NotFoundInventoryOptions.Enabled"/> is on, the call's workspace is current and a container is known. Member names only: ordinary methods,
 /// properties (not indexers), fields (including constants and enum members), events and nested types; implicit members, accessors, constructors
 /// and operators are skipped; overloads share one name; names are distinct and sorted ordinal-ignoring-case; at most <see cref="MaxNames"/> are listed

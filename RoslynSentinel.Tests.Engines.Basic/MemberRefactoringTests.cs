@@ -3634,8 +3634,8 @@ public class Service
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(ex.Message, Does.Contain("Constructors declaring 'count' start at line"));
-        Assert.That(ex.Message, Does.Contain("ReadFile"));
+        var read = ((NotFoundException)ex).Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Single();
+        Assert.That(read.StartLine, Is.EqualTo(7));
     }
 
     [Test]

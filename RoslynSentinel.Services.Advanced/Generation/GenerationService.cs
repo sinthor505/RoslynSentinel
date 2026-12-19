@@ -10,7 +10,6 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Services.Advanced.Generation;
 
@@ -67,28 +66,14 @@ public class GenerationService
         // Writes nothing; DocumentEditResult.FilePath states the resolved file (the result has no other-data list).
         FilePathWrapper resolvedFilePath = (await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken)).Path;
 
-        ResultError? fileMiss;
-        try
+        // With no solution loaded this throws SolutionNotLoadedException, whose shared message names the next step.
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var lookup = DocumentLookup.TryGetDocument(solution, resolvedFilePath);
+        if (!lookup.IsFound)
         {
-            var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-            var lookup = DocumentLookup.TryGetDocument(solution, resolvedFilePath);
-            if (!lookup.IsFound)
-            {
-                var missText = lookup.DescribeWithFacts();
-                fileMiss = new ResultError(FailureCode.NotFound, "GenerateHttpClient: " + missText.Message) { Facts = missText.Facts };
-            }
-            else
-            {
-                fileMiss = null;
-            }
+            var missText = lookup.DescribeWithFacts();
+            throw new ResultErrorException(new ResultError(FailureCode.NotFound, "GenerateHttpClient: " + missText.Message) { Facts = missText.Facts });
         }
-        catch (SolutionNotLoadedException)
-        {
-            // TODO: names LoadSolution itself; the no-solution next step belongs in Rendering (plan_shared_text_builders_typed_facts Step 24, advice outside the builders).
-            fileMiss = new ResultError(FailureCode.NotFound, $"GenerateHttpClient: No solution is loaded, so file '{Path.GetFileName(resolvedFilePath)}' could not be looked up. {ToolCallHint.Call("LoadSolution")} loads one.");
-        }
-        if (fileMiss is not null)
-            throw new ResultErrorException(fileMiss);
 
         var result = await _apiGenerationEngine.GenerateHttpClientForControllerAsync(resolvedFilePath, controllerName, cancellationToken);
         return result;
@@ -133,28 +118,14 @@ public class GenerationService
         // Writes nothing; DocumentEditResult.FilePath states the resolved file (the result has no other-data list).
         FilePathWrapper resolvedFilePath = (await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken)).Path;
 
-        ResultError? interpFileMiss;
-        try
+        // With no solution loaded this throws SolutionNotLoadedException, whose shared message names the next step.
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var lookup = DocumentLookup.TryGetDocument(solution, resolvedFilePath);
+        if (!lookup.IsFound)
         {
-            var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-            var lookup = DocumentLookup.TryGetDocument(solution, resolvedFilePath);
-            if (!lookup.IsFound)
-            {
-                var missText = lookup.DescribeWithFacts();
-                interpFileMiss = new ResultError(FailureCode.NotFound, "InterpolateStringSafe: " + missText.Message) { Facts = missText.Facts };
-            }
-            else
-            {
-                interpFileMiss = null;
-            }
+            var missText = lookup.DescribeWithFacts();
+            throw new ResultErrorException(new ResultError(FailureCode.NotFound, "InterpolateStringSafe: " + missText.Message) { Facts = missText.Facts });
         }
-        catch (SolutionNotLoadedException)
-        {
-            // TODO: names LoadSolution itself; the no-solution next step belongs in Rendering (plan_shared_text_builders_typed_facts Step 24, advice outside the builders).
-            interpFileMiss = new ResultError(FailureCode.NotFound, $"InterpolateStringSafe: No solution is loaded, so file '{Path.GetFileName(resolvedFilePath)}' could not be looked up. {ToolCallHint.Call("LoadSolution")} loads one.");
-        }
-        if (interpFileMiss is not null)
-            throw new ResultErrorException(interpFileMiss);
 
         var result = await _codeGenerationEngine.InterpolateStringAsync(resolvedFilePath, contextSnippet, lineBefore, lineAfter, cancellationToken);
         return result;

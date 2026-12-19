@@ -250,11 +250,19 @@ public sealed class StructuralRefinementMissAdvancedTests
     public async Task DeleteUnusedSymbolByPosition_PositionOnALiteral_StatesFileAndPositionAndOffersTheOutlineAsync()
     {
         // Line 12 is "    public int Rate() => 42;": the 4 of 42 sits at column 26 and a numeric literal binds to no symbol.
-        var message = await RunMissAsync(w => DeleteAsync(w, OrderFile, line: 12, column: 26), (OrderFile, OrderSource));
+        using var workspace = InMemoryWorkspace.Create((OrderFile, OrderSource));
+        var before = workspace.ReadText(OrderFile);
+        var r = await TestCall.Run(() => Support.Basic.TestTools.WorkspaceTools(workspace.Manager).DeleteUnusedSymbolTool(
+            reason: "test message", workspace.PathOf(OrderFile), projectName: "", docCommentId: "", symbolName: null, contextSnippet: null, line: 12, column: 26));
+
+        Assert.That(r.IsError, Is.True);
+        Assert.That(r.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = r.ErrorData?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("No symbol was found at line 12, column 26 of"));
         Assert.That(message, Does.Contain("Order.cs"));
-        Assert.That(message, Does.Contain("GetFileOutline"));
+        DeclarationNotFoundAssert.HasHint(r.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(OrderFile));
         AssertFactsAndOptionsOnly(message);
+        Assert.That(workspace.ReadText(OrderFile), Is.EqualTo(before), "A refused lookup must not write any file.");
     }
 
     // ---- DeleteUnusedSymbol(projectName, docCommentId): SafeDeleteSymbolAsync (handle form) ----

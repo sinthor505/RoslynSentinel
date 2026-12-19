@@ -14,6 +14,8 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
 
+using static RoslynSentinel.Engines.Advanced.Meta.EnvelopeShapes;
+
 namespace RoslynSentinel.Engines.Advanced.Meta;
 
 /// <summary>
@@ -27,11 +29,6 @@ namespace RoslynSentinel.Engines.Advanced.Meta;
 /// </remarks>
 public class ToolForwarderUnwrapEngine
 {
-    // The envelope and the runner are matched by name: an engine must not reference Common's envelope or Tools.Core.
-    // TODO: these helpers are copies of private ones in ResultUnwrapEngine; unify them when that file is next touched.
-    private const string EnvelopeNamespace = "RoslynSentinel.Common";
-    private const string EnvelopeTypeName = "SentinelCallToolResult";
-    private const string RunnerNamespace = "RoslynSentinel.Tools.Core";
     private const string TestCallNamespace = "RoslynSentinel.Tests.Support.Basic";
     private const string TestCallTypeName = "TestCall";
 
@@ -744,41 +741,6 @@ public class ToolForwarderUnwrapEngine
         type is INamedTypeSymbol { Name: "Task", TypeArguments: [var argument] }
         && SymbolEqualityComparer.Default.Equals(argument, payload);
 
-    private static bool IsComment(SyntaxTrivia trivia) =>
-        trivia.IsKind(SyntaxKind.SingleLineCommentTrivia) || trivia.IsKind(SyntaxKind.MultiLineCommentTrivia)
-        || trivia.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia) || trivia.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia);
-
-    private static bool IsEnvelope(ITypeSymbol? type)
-    {
-        for (var current = type; current is not null; current = current.BaseType)
-        {
-            if (current.Name == EnvelopeTypeName && current.ContainingNamespace?.ToDisplayString() == EnvelopeNamespace)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static bool ReturnsEnvelope(ITypeSymbol type) =>
-        IsEnvelope(type)
-        || (type is INamedTypeSymbol { Name: "Task" or "ValueTask", TypeArguments: [var result] } && IsEnvelope(result));
-
-    private static bool IsSingleArgumentEnvelope(ITypeSymbol type) =>
-        type is INamedTypeSymbol { Name: EnvelopeTypeName, Arity: 1 } && IsEnvelope(type);
-
-    private static bool IsTaskOfSingleArgumentEnvelope(ITypeSymbol type) =>
-        type is INamedTypeSymbol { Name: "Task", TypeArguments: [var result] } && IsSingleArgumentEnvelope(result);
-
-    private static bool ImplementsInterfaceMember(IMethodSymbol method) =>
-        method.ContainingType.AllInterfaces
-            .SelectMany(i => i.GetMembers(method.Name))
-            .Any(m => SymbolEqualityComparer.Default.Equals(method.ContainingType.FindImplementationForInterfaceMember(m), method));
-
-    private static bool IsLogger(ITypeSymbol? type) => type is { Name: "ILogger", TypeKind: TypeKind.Interface };
-
-    private static int LineOf(SyntaxToken token) => token.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 
     private FilePathWrapper PathOf(Document document) =>
         new(document.FilePath ?? document.Name, _workspaceManager.GetSolutionRoot());

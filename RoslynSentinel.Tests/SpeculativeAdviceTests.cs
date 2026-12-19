@@ -2,6 +2,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.OperationLedger;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests;
 
@@ -153,21 +154,13 @@ public class SpeculativeAdviceTests
     }
 
     [Test]
-    public void SymbolNotFoundDetail_WithCandidates_EndsWithTheDoesNotExistHedgeVerbatim()
+    public async Task SymbolNotFoundDetail_WithCandidates_EndsWithTheDoesNotExistHedgeVerbatim()
     {
-        IReadOnlyList<SymbolCandidate> candidates = [new SymbolCandidate("CalcDiscount", "method", "Calculator", "Calc.cs", 12, null, 1)];
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Calc.cs", "namespace Fixture; public class Calculator { public void CalcDisc() { } }")]);
 
-        var text = SymbolNotFoundDetail.RenderCandidates("CalcDsc", "method", "the loaded solution", candidates, wholeSolution: true);
+        var result = await SymbolNotFoundDetail.DescribeAsync(solution.Projects.ToList(), "CalcDsc", "method", "the loaded solution", null, wholeSolution: true);
 
-        Assert.That(text, Does.EndWith("\nRetry with the exact symbol you meant. If none of these is the symbol you meant, it does not exist in this solution."));
-    }
-
-    [Test]
-    public void SymbolNotFoundDetail_WithoutCandidates_EndsWithTheDoesNotExistHedgeVerbatim()
-    {
-        var text = SymbolNotFoundDetail.RenderNoCandidates("Missing", "method", "the loaded solution", null, null);
-
-        Assert.That(text, Does.EndWith(". If it is not in that list, the symbol does not exist in this solution."));
+        Assert.That(result.Message, Does.EndWith(" If none of these is the symbol you meant, it does not exist in this solution."));
     }
 
     [Test]

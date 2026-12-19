@@ -68,7 +68,7 @@ public sealed class MemberRefactoringMissMoveTests
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("Base class 'Exception' is declared in an external assembly"));
-        Assert.That(message, Does.Contain("GetFileOutline"));
+        Assert.That(result.Facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>().Single().Key, Is.EqualTo(RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName));
         AssertFactsAndOptionsOnly(message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused move must not write the file.");
     }

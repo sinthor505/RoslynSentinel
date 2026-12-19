@@ -516,7 +516,7 @@ namespace RoslynSentinel.Tests.Support.Basic
 
     // The test project reaches the production project only as an emitted assembly (as Tests.Engines.Advanced reaches Tools.Basic
     // through Tools.Advanced), so the called method it binds is a metadata symbol, not the source symbol of ProdProj.
-    private static async Task<Solution> UseMetadataReferenceAsync(Solution solution)
+    private async Task<Solution> UseMetadataReferenceAsync(Solution solution)
     {
         var production = solution.Projects.Single(p => p.Name == "ProdProj");
         var tests = solution.Projects.Single(p => p.Name == "ProdProj.Tests");
@@ -530,7 +530,10 @@ namespace RoslynSentinel.Tests.Support.Basic
             solution = solution.RemoveProjectReference(tests.Id, projectReference);
         }
 
-        return solution.AddMetadataReference(tests.Id, MetadataReference.CreateFromImage(stream.ToArray()));
+        var imagePath = Path.Combine(_scratch!, $"{compilation.AssemblyName}.dll");
+        return solution
+            .WithProjectOutputFilePath(production.Id, imagePath)
+            .AddMetadataReference(tests.Id, MetadataReference.CreateFromImage(stream.ToArray(), filePath: imagePath));
     }
 
     private static int LineOf(string source, string fragment) =>
@@ -682,9 +685,9 @@ public class ToolsTests
         }
     }
 
-    // TODO: the fixture finds no references through the emitted image (the tool project has no OutputFilePath, so Roslyn cannot map the image to it); give the fixture project an OutputFilePath equal to the image path, then remove the Ignore. The real case (Tests.Engines.Advanced reaching RefactoringSignatureTools by metadata) is unverified: S-A3 pre-wrapped those sites by hand; check the next sweep that reaches a site through a metadata reference.
+    // NOTE: the real case (Tests.Engines.Advanced reaching RefactoringSignatureTools by metadata) is unverified: S-A3 pre-wrapped
+    // those sites by hand; check the next sweep that reaches a site through a metadata reference.
     [Test]
-    [Ignore("Fixture cannot map the metadata image to the tool project; see the TODO above")]
     public async Task Wraps_SiteReachedThroughMetadataReference()
     {
         var testSource = TestUsings + "using RoslynSentinel.Tests.Support.Basic;\n" + """

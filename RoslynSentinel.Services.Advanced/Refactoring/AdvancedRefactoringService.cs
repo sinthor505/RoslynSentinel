@@ -59,17 +59,8 @@ public class AdvancedRefactoringService
 
     private async Task<ResultError?> GetFileNotInSolutionError(FilePathWrapper filePath, CancellationToken cancellationToken)
     {
-        Microsoft.CodeAnalysis.Solution solution;
-        try
-        {
-            solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        }
-        catch (SolutionNotLoadedException)
-        {
-            // TODO: names LoadSolution itself; the no-solution next step belongs in Rendering (plan_shared_text_builders_typed_facts Step 24, advice outside the builders).
-            return new ResultError(FailureCode.NotFound, $"No solution is loaded, so file '{Path.GetFileName(filePath)}' could not be looked up. {ToolCallHint.Call("LoadSolution")} loads one.");
-        }
-
+        // With no solution loaded this throws SolutionNotLoadedException, whose shared message names the next step.
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var lookup = DocumentLookup.TryGetDocument(solution, filePath);
         if (lookup.IsFound)
         {
@@ -79,7 +70,7 @@ public class AdvancedRefactoringService
         return new ResultError(FailureCode.NotFound, missText.Message) { Facts = missText.Facts };
     }
 
-    // TODO: only moves and removals pass recordEffects; the adding edits (ConvertAnonymousToNamed, IntroduceParameterObject, IntroduceSymbol, SyncInterface, GenerationTools.GenerateMapping) record no Added effect
+    // NOTE: only moves and removals pass recordEffects; the adding edits (ConvertAnonymousToNamed, IntroduceParameterObject, IntroduceSymbol, SyncInterface, GenerationTools.GenerateMapping) record no Added effect
     /// <summary>
     /// Validates proposed changes against the current in-memory solution and, unless
     /// <paramref name = "dryRun"/> is set, writes them straight to disk (write-through -> no
