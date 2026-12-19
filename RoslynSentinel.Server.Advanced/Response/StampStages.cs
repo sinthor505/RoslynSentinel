@@ -5,6 +5,8 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Rendering;
+using RoslynSentinel.Common;
 
 namespace RoslynSentinel.Server.Advanced.Response;
 
@@ -125,7 +127,7 @@ public static class StampStages
                     {
                         var transport = ResponseTransport.From(context.Items);
                         transport.StaleReason = WorkspaceStaleText.Reason(failure);
-                        transport.StaleRecovery = WorkspaceStaleText.Recovery;
+                        transport.StaleRecovery = StaleRecoveryText(context.Server.Services, context.Params?.Name);
                     }
                 }
                 catch (Exception ex)
@@ -135,6 +137,31 @@ public static class StampStages
 
                 return result;
             });
+    }
+
+    // The block sentence plus the reload call, rendered in every marshaller mode: the stamp is not an envelope hint, so
+    // nothing else writes the call. No call when the path is unknown, the tool is not callable or rendering fails.
+    private static string StaleRecoveryText(IServiceProvider? services, string? toolName)
+    {
+        try
+        {
+            if (services?.GetService<FactRenderDispatcher>() is not { } dispatcher)
+            {
+                return WorkspaceStaleText.Recovery;
+            }
+
+            var fact = new WorkspaceReloadHint(services.GetService<IWorkspaceManager>()?.SolutionPath);
+            var surface = services.GetService<ActiveToolSurface>();
+            var context = new RenderContext(toolName, surface is null ? _ => true : surface.IsCallable);
+            var hints = dispatcher.Render([fact], context);
+            FactRenderDispatcher.RecordGuidance(hints);
+            return string.Join(" ", hints.Select(CallBuilder.Format).Prepend(WorkspaceStaleText.Recovery));
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"Workspace stale recovery rendering failed: {ex}");
+            return WorkspaceStaleText.Recovery;
+        }
     }
 
     /// <summary>

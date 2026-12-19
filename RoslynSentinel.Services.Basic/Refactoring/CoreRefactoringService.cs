@@ -715,6 +715,10 @@ public class CoreRefactoringService
         {
             var opened = _workspaceManager.OperationLedger.TryOpen(result.PendingLedgerOperationName ?? "MoveMember", pendingEntries, out var rejectionReason, apply.ChangeId);
             summaryNote += opened ? $" Opened a scoped operation ledger with {pendingEntries.Count} unresolved call site(s) - resolve them before making unrelated changes." : $" WARNING: {pendingEntries.Count} call site(s) could not be automatically rewritten, and a ledger could not be opened to track them ({rejectionReason}). Fix them manually: " + string.Join("; ", pendingEntries.Select(e => $"{Path.GetFileName(e.FilePath)}:{e.Line} ({e.BlockReason})"));
+            if (!opened)
+            {
+                conversionFindings.Add(new OtherDataItem("MoveMember", $"{pendingEntries.Count} call site(s) are not tracked because another scoped operation ledger is already open.", FindingSeverity.Caution) { Fact = new LedgerHint(LedgerHintKey.List) });
+            }
         }
 
         if (result.SkippedCallSites.Count > 0)

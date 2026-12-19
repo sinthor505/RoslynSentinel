@@ -1,7 +1,6 @@
 using System.Text.RegularExpressions;
 
 using Microsoft.CodeAnalysis;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Common.WorkspaceManagement;
 
@@ -109,8 +108,11 @@ public static class WorkspaceReloadCause
 /// </summary>
 public static class WorkspaceStaleText
 {
-    /// <summary>How a stale workspace is recovered: a forced reload once the cause is fixed.</summary>
-    public static string Recovery => $"{ToolCallHint.Call("LoadSolution", ("forceReload", "true"))} reloads the workspace once the cause (for example a broken .csproj or .sln file) is fixed. Edits to .csproj, .sln and .slnx files are still allowed.";
+    /// <summary>
+    /// How a stale workspace is recovered: a forced reload once the cause is fixed. The block sentence only; the reload call
+    /// comes from <see cref="WorkspaceReloadHint"/>.
+    /// </summary>
+    public static string Recovery => "Source edits stay refused until a forced reload succeeds, after the cause (for example a broken .csproj or .sln file) is fixed. Edits to .csproj, .sln and .slnx files are still allowed.";
 
     /// <summary>One-line reason naming the failed reload trigger, its file (when known) and its cause.</summary>
     public static string Reason(WorkspaceReloadFailure failure)

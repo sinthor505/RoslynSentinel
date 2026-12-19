@@ -294,7 +294,10 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
                     SucceededFiles: [],
                     FailedFiles: new Dictionary<FilePathWrapper, string> { [target] = ledgerBlockReason ?? "Blocked by an open scoped operation ledger entry." },
                     Summary: $"Refused - '{Path.GetFileName(target)}' has an open scoped operation ledger entry: {ledgerBlockReason}",
-                    RefusalCode: FailureCode.ScopedLedgerBlocked);
+                    RefusalCode: FailureCode.ScopedLedgerBlocked)
+                {
+                    Facts = [new LedgerHint(LedgerHintKey.List)]
+                };
             }
         }
 

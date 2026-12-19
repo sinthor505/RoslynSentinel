@@ -52,6 +52,7 @@ public class WorkspaceStaleRefusalTests
         Assert.That(result.IsError, Is.True, "a .cs write against a stale workspace must be refused");
         Assert.That(result.Code, Is.EqualTo(FailureCode.WorkspaceStale), "a stale refusal carries the WorkspaceStale code");
         Assert.That(result.FailedFiles.Keys, Is.EquivalentTo(new[] { new FilePathWrapper(target) }), "the refusal lists exactly the refused target");
+        Assert.That(result.Facts.OfType<WorkspaceReloadHint>().Single().SolutionPath, Is.EqualTo(Manager.CurrentSolution!.FilePath), "the refusal carries the reload fact with the solution path");
         Assert.That(File.Exists(target), Is.False, "a refused write must not touch disk");
         Assert.That(Manager.ReloadFailure, Is.Not.Null, "the latch stays set until a reload succeeds");
     }
@@ -140,7 +141,7 @@ public class WorkspaceStaleRefusalTests
 
     [Test]
     [Category("MessageTextSubject")]
-    public void Reason_NamesTriggerAndCauseAndRecoveryNamesForceReload()
+    public void Reason_NamesTriggerAndCause()
     {
         var failure = new WorkspaceReloadFailure(WorkspaceReloadTriggerKind.SolutionFileChange, "My.sln", DateTime.UtcNow, 1, true, "IOException: locked");
 
@@ -149,6 +150,5 @@ public class WorkspaceStaleRefusalTests
         Assert.That(reason, Does.Contain("SolutionFileChange"));
         Assert.That(reason, Does.Contain("My.sln"));
         Assert.That(reason, Does.Contain("locked"));
-        Assert.That(WorkspaceStaleText.Recovery, Does.Contain("forceReload: true"));
     }
 }

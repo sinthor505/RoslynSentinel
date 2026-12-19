@@ -2079,7 +2079,8 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 return Refuse(
                     FailureCode.WorkspaceStale,
                     $"Refused - the workspace is stale. {WorkspaceStaleText.Reason(reloadFailure)} {WorkspaceStaleText.Recovery}",
-                    staleBlocked.ToDictionary(f => f, _ => "Workspace is stale after a failed reload."));
+                    staleBlocked.ToDictionary(f => f, _ => "Workspace is stale after a failed reload."),
+                    facts: [new WorkspaceReloadHint(CurrentSolution?.FilePath ?? SolutionPath)]);
             }
         }
 
@@ -2104,7 +2105,8 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 return Refuse(
                     FailureCode.ScopedLedgerBlocked,
                     $"Refused - '{Path.GetFileName(target)}' has an open scoped operation ledger entry: {ledgerBlockReason}",
-                    new Dictionary<FilePathWrapper, string> { [target] = ledgerBlockReason ?? "Blocked by an open scoped operation ledger entry." });
+                    new Dictionary<FilePathWrapper, string> { [target] = ledgerBlockReason ?? "Blocked by an open scoped operation ledger entry." },
+                    facts: [new LedgerHint(LedgerHintKey.List)]);
             }
         }
 

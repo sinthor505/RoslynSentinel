@@ -14,7 +14,7 @@ public class ScopedOperationLedgerEngine : IScopedOperationLedger
         {
             if (_entries is not null)
             {
-                rejectionReason = $"A ledger is already open for operation '{_openOperationName}' with {_entries.Count} entries ({_entries.Count(e => !e.IsFixed)} unresolved). Resolve it before starting another blast-radius operation. {LedgerMessages.Recovery()}";
+                rejectionReason = $"A ledger is already open for operation '{_openOperationName}' with {_entries.Count} entries ({_entries.Count(e => !e.IsFixed)} unresolved). Resolve it before starting another blast-radius operation: fix those call sites and mark the entries fixed, or abandon the ledger.";
                 return false;
             }
 
@@ -51,7 +51,7 @@ public class ScopedOperationLedgerEngine : IScopedOperationLedger
                 return false;
             }
 
-            blockReason = $"A scoped ledger is open for operation '{_openOperationName}' with unresolved entries outside this file. Resolve the open ledger's entries before making unrelated changes. {LedgerMessages.Recovery()}";
+            blockReason = $"A scoped ledger is open for operation '{_openOperationName}' with unresolved entries outside this file. Resolve the open ledger's entries before making unrelated changes: fix those call sites and mark the entries fixed, or abandon the ledger.";
             return true;
         }
     }

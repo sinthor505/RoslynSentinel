@@ -184,6 +184,8 @@ internal sealed class WireGoldenRig : IAsyncDisposable
         string dirJson = solutionDir.Replace("\\", "\\\\");
         string dirFwd = solutionDir.Replace('\\', '/');
         string s = text;
+        // A rendered call inside a string escapes its path argument once more than JSON does; longest form first.
+        s = Apply(s, Regex.Escape(dirJson.Replace("\\", "\\\\")), "<SOLUTIONDIR>");
         s = Apply(s, Regex.Escape(dirJson), "<SOLUTIONDIR>");
         s = Apply(s, Regex.Escape(solutionDir), "<SOLUTIONDIR>");
         s = Apply(s, Regex.Escape(dirFwd), "<SOLUTIONDIR>");

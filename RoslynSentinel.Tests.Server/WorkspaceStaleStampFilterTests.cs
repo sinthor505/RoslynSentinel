@@ -35,7 +35,10 @@ public class WorkspaceStaleStampFilterTests
     private static readonly HashSet<string> ActiveModes = new(StringComparer.OrdinalIgnoreCase) { "Workspace" };
 
     [SetUp]
-    public async Task SetUp()
+    public Task SetUp() => StartAsync(surface: null);
+
+    // A non-null surface replaces the registered ActiveToolSurface, which decides what hint text may name.
+    private async Task StartAsync(ActiveToolSurface? surface)
     {
         _solutionDirectory = Path.Combine(Path.GetTempPath(), "WorkspaceStaleStampFilterTests_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_solutionDirectory);
@@ -50,6 +53,10 @@ public class WorkspaceStaleStampFilterTests
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
         mcpBuilder.AddRoslynSentinelToolsBasic(services, ActiveModes);
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
+        if (surface is not null)
+        {
+            services.AddSingleton(surface);
+        }
 
         var hostBuilder = Host.CreateApplicationBuilder();
         foreach (var descriptor in services)
@@ -132,8 +139,43 @@ public class WorkspaceStaleStampFilterTests
         var body = JsonNode.Parse(text)!.AsObject();
         Assert.That(body["workspaceStale"]?.GetValue<bool>(), Is.True, $"workspaceStale missing in: {text}");
         Assert.That(body["workspaceStaleReason"]?.GetValue<string>(), Is.EqualTo(WorkspaceStaleText.Reason(latched)));
+        var recovery = body["workspaceStaleRecovery"]!.GetValue<string>();
+        Assert.That(recovery, Does.StartWith(WorkspaceStaleText.Recovery));
+        // The rendered call: its tool and arguments.
+        Assert.That(recovery, Does.Contain("LoadSolution(").And.Contain("ContosoOrders.sln").And.Contain("forceReload: true"));
+    }
+
+    [Test]
+    public async Task LatchedReloadFailure_UnknownSolutionPath_IsStampedWithTheBlockSentenceOnly()
+    {
+        var manager = ManagerOfHost();
+        manager.ReloadFailure = SampleFailure();
+        manager.SolutionPath = null;
+
+        var (_, text) = await CallHealthAsync();
+
+        var body = JsonNode.Parse(text)!.AsObject();
+        Assert.That(body["workspaceStale"]?.GetValue<bool>(), Is.True, $"workspaceStale missing in: {text}");
         Assert.That(body["workspaceStaleRecovery"]?.GetValue<string>(), Is.EqualTo(WorkspaceStaleText.Recovery));
     }
+
+    [Test]
+    public async Task LatchedReloadFailure_ReloadToolNotCallable_IsStampedWithTheBlockSentenceOnly()
+    {
+        await TearDown();
+        var none = new HashSet<string>(StringComparer.Ordinal);
+        await StartAsync(new ActiveToolSurface("none", none, none, none, none, allowedToolNames: none));
+        ManagerOfHost().ReloadFailure = SampleFailure();
+
+        var (_, text) = await CallHealthAsync();
+
+        var body = JsonNode.Parse(text)!.AsObject();
+        Assert.That(body["workspaceStale"]?.GetValue<bool>(), Is.True, $"workspaceStale missing in: {text}");
+        Assert.That(body["workspaceStaleRecovery"]?.GetValue<string>(), Is.EqualTo(WorkspaceStaleText.Recovery));
+    }
+
+    private static WorkspaceReloadFailure SampleFailure() => new(
+        WorkspaceReloadTriggerKind.ProjectFileChange, "Broken.csproj", DateTime.UtcNow, 1, true, "InvalidOperationException: boom");
 
     [Test]
     public async Task FailureClearedBeforeTheCall_Response_IsNotStamped()

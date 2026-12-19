@@ -1043,7 +1043,10 @@ public class WorkspaceFileEditService
                 ? new ResultError(FailureCode.TargetIneligible,
                     $"{cause} (for example removed by <Compile Remove>). Such a file is not edited as text, because the server would compile it as part of that project. Nothing was written.")
                 : new ResultError(FailureCode.WorkspaceStale,
-                    $"{cause}, and the workspace is stale. {WorkspaceStaleText.Reason(reloadFailure)} {WorkspaceStaleText.Recovery} Nothing was written."));
+                    $"{cause}, and the workspace is stale. {WorkspaceStaleText.Reason(reloadFailure)} {WorkspaceStaleText.Recovery} Nothing was written.")
+                {
+                    Facts = [new WorkspaceReloadHint(solution.FilePath ?? _workspaceManager.SolutionPath)]
+                });
         }
 
         if (status != NonProjectFileStatus.EligibleText)

@@ -14,9 +14,4 @@ public static class LedgerMessages
     public static string FixCall(string entryId) => ToolCallHint.Call("ExternalFileDrift", ("operation", "LedgerFix"), ("entryIds", entryId));
 
     public static string ReleaseCall() => ToolCallHint.Call("ExternalFileDrift", ("operation", "LedgerRelease"));
-
-    /// <summary>How to resolve an open ledger: list it, mark fixed entries, or abandon it.</summary>
-    public static string Recovery() =>
-        $"To resolve it: list the entries with {ListCall()}, fix those call sites, then mark them with {FixCall("<entryId>")}; " +
-        $"or abandon the ledger with {ReleaseCall()}.";
 }

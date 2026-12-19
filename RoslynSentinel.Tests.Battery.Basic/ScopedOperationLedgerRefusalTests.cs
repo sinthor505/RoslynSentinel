@@ -94,9 +94,7 @@ public class ScopedOperationLedgerRefusalTests
             Assert.That(result.IsError, Is.True);
             Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.ScopedLedgerBlocked));
             Assert.That(result.Code, Is.EqualTo(FailureCode.ScopedLedgerBlocked));
-            Assert.That(result.Summary, Does.Contain("ExternalFileDrift"));
-            Assert.That(result.Summary, Does.Contain("LedgerList"));
-            Assert.That(result.Summary, Does.Contain("LedgerRelease"));
+            Assert.That(result.Facts.OfType<LedgerHint>().Select(f => f.Key), Is.EqualTo(new[] { LedgerHintKey.List }));
         }
         Assert.That(await File.ReadAllTextAsync(unrelated), Is.EqualTo(unrelatedOriginal),
             "the refused write must not have reached disk");
