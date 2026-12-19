@@ -108,7 +108,7 @@ public class SymbolRelationshipService
             if (resolved.Count > 0 && resolved.All(s => MemberSymbolKinds.Contains(s.SymbolKind)))
             {
                 var kindsFound = string.Join(", ", resolved.Select(s => s.SymbolKind).Distinct());
-                throw new InvalidArgumentException($"'{name}' resolves to a {kindsFound} ({resolved.Count} declaration(s) found), not a type - " + "objectCreations only matches 'new TypeName(...)' expressions and is structurally incapable of " + $"returning anything for a member name. Use {ToolCallHint.Call("Search", ("mode", "callers"), ("query", name))} " + $"to find call sites, or {ToolCallHint.Call("Search", ("mode", "implementations"), ("query", name))} for overrides.");
+                throw new InvalidArgumentException($"'{name}' resolves to a {kindsFound} ({resolved.Count} declaration(s) found), not a type - " + "objectCreations only matches 'new TypeName(...)' expressions and is structurally incapable of " + "returning anything for a member name.");
             }
         }
 
@@ -200,9 +200,12 @@ public class SymbolRelationshipService
         // (host 113, 2026-11-10, run 209) repeated the same call 9 times. Say what is missing and how to get it.
         if (string.IsNullOrWhiteSpace(filePath) && string.IsNullOrWhiteSpace(docCommentId))
         {
-            var search = RoslynSentinel.Services.Core.Hints.ToolCallHint.Call("Search", ("mode", "symbol"), ("query", symbolName ?? "<name>"));
+            // The lookup never ran, so the symbol is not known to be missing; the fact lets the renderer offer the symbol lookup that finds the declaring file.
             throw new InvalidArgumentException($"PreviewRenameImpact needs filePath (the file that declares '{symbolName}') or docCommentId plus projectName; " +
-                $"symbolName alone cannot locate the symbol. Get the declaring file from {search}, then retry with filePath. Nothing was run.");
+                "symbolName alone cannot locate the symbol. Nothing was run.")
+            {
+                Facts = string.IsNullOrWhiteSpace(symbolName) ? [] : [TargetNotFoundHint.From(MissingTargetKinds.Symbol, symbolName)],
+            };
         }
 
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
@@ -274,7 +277,7 @@ public class SymbolRelationshipService
     }
 
     /// <summary>
-    /// Zero-hit explanation for FindReferences: names the project scope that was searched and how to pin or scan instead.
+    /// Zero-hit explanation for FindReferences: names the project scope that was searched.
     /// Returns an empty string when the summary has hits.
     /// </summary>
     private static string ZeroResultScopeNote(ListSummary summary, string symbolName, bool includeTests)
@@ -285,7 +288,7 @@ public class SymbolRelationshipService
         }
 
         var scope = includeTests ? "all projects including test projects" : "non-test projects only (includeTests: false)";
-        return $" Searched {scope} for the declaration resolved from '{symbolName}'. If you expected hits, pin the right declaration with filePath and contextSnippet, or scan text with {ToolCallHint.Call("Search", ("mode", "text"), ("query", SignatureEntries.IsSignatureEntry(symbolName) ? SignatureEntries.NameOf(symbolName) : symbolName))}.";
+        return $" Searched {scope} for the declaration resolved from '{symbolName}'.";
     }
 
     // otherData items for the non-empty notes; null when there are none, so the member is omitted from the payload.
@@ -313,14 +316,17 @@ public class SymbolRelationshipService
     private static string? ZeroResultTargetId(ListSummary summary, UsageTarget target)
         => summary.TotalCount == 0 ? target.Symbol?.GetDocumentationCommentId() : null;
 
-    private static string HiddenFamilyNote<TItem>(UsageSearchHits<TItem> hits, string? containingType, string? contextSnippet)
+    // Count and member names only; the call that includes them is the RetryInputsHint of HiddenFamilyFacts.
+    private static string HiddenFamilyNote<TItem>(UsageSearchHits<TItem> hits)
         => hits.HiddenCount == 0
             ? string.Empty
-            : CandidateCallRenderer.RenderHiddenFamilyNote(
-                hits.HiddenCount,
-                hits.HiddenMembers,
-                ToolCallContext.Current?.ToolName ?? "Search",
-                string.IsNullOrWhiteSpace(containingType) && contextSnippet != null ? SelectorParameters.ContextSnippet : null);
+            : $"{hits.HiddenCount} more call sites bind to other members of this family ({string.Join(", ", hits.HiddenMembers)}).";
+
+    // The input that narrowed the target (contextSnippet when no container did, else the container), dropped to include the hidden call sites.
+    private static IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> HiddenFamilyFacts<TItem>(UsageSearchHits<TItem> hits, string? containingType, string? contextSnippet)
+        => hits.HiddenCount == 0
+            ? []
+            : [new RetryInputsHint(new Dictionary<string, string>(), [string.IsNullOrWhiteSpace(containingType) && contextSnippet != null ? SelectorParameters.ContextSnippet : SelectorParameters.ContainerName])];
 
     public async Task<object> FindReferences(ToolCallReason reason, string symbolName, FindReferencesKind kind, string? filePath = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containingType = null, bool includeTests = true, CancellationToken cancellationToken = default, SymbolKindFilter symbolKind = SymbolKindFilter.any)
     {
@@ -341,9 +347,10 @@ public class SymbolRelationshipService
             {
                 Selection = hits.Target.Selection,
                 ResolvedTargetDocCommentId = ZeroResultTargetId(summary, hits.Target),
+                Facts = HiddenFamilyFacts(hits, containingType, contextSnippet),
                 OtherData = OtherDataItem.Merge(
                     Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests),
-                        ResolvedTargetNote(summary, hits.Target), HiddenFamilyNote(hits, containingType, contextSnippet)),
+                        ResolvedTargetNote(summary, hits.Target), HiddenFamilyNote(hits)),
                     await ConstructionSiteFindings.ForSymbolAsync(hits.Target.Solution, hits.Target.Symbol!, "Search", cancellationToken, path => testDocProjects.ContainsKey(path)))
             };
         }
@@ -388,9 +395,10 @@ public class SymbolRelationshipService
             {
                 Selection = hits.Target.Selection,
                 ResolvedTargetDocCommentId = ZeroResultTargetId(summary, hits.Target),
+                Facts = HiddenFamilyFacts(hits, containingType, contextSnippet),
                 OtherData = OtherDataItem.Merge(
                     Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests),
-                        ResolvedTargetNote(summary, hits.Target), HiddenFamilyNote(hits, containingType, contextSnippet),
+                        ResolvedTargetNote(summary, hits.Target), HiddenFamilyNote(hits),
                         implementationsSkipped ? "Implementations skipped: the target cannot have implementations (sealed/static type or non-virtual member)." : string.Empty),
                     await ConstructionSiteFindings.ForSymbolAsync(hits.Target.Solution, hits.Target.Symbol!, "Search", cancellationToken, path => testDocProjects.ContainsKey(path)))
             };
