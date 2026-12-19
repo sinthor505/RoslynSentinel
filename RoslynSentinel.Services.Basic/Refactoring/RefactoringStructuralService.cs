@@ -768,7 +768,7 @@ public class RefactoringStructuralService
             DocumentEditResult enumReplaced;
             try
             {
-                enumReplaced = await _declarationModifierEngine.ReplaceEnumMemberAsync(filePathResolved, replaceEnumName, memberName, newMemberSource, contextSnippet, lineBefore, lineAfter, cancellationToken);
+                enumReplaced = await _enumMemberEditEngine.ReplaceEnumMemberAsync(filePathResolved, replaceEnumName, memberName, newMemberSource, contextSnippet, lineBefore, lineAfter, cancellationToken);
             }
             catch (SentinelException toolEx)
             {
@@ -888,7 +888,7 @@ public class RefactoringStructuralService
             DocumentEditResult enumRemoved;
             try
             {
-                enumRemoved = await _declarationModifierEngine.RemoveEnumMemberAsync(filePathResolved, removeEnumName, memberName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+                enumRemoved = await _enumMemberEditEngine.RemoveEnumMemberAsync(filePathResolved, removeEnumName, memberName, contextSnippet, lineBefore, lineAfter, cancellationToken);
             }
             catch (SentinelException toolEx)
             {
@@ -1059,7 +1059,7 @@ public class RefactoringStructuralService
         DocumentEditResult enumAdded;
         try
         {
-            enumAdded = await _declarationModifierEngine.AddEnumMemberAsync(filePathResolved, containerName!, newMemberSource!, insertAfterMemberName, insertBeforeMemberName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+            enumAdded = await _enumMemberEditEngine.AddEnumMemberAsync(filePathResolved, containerName!, newMemberSource!, insertAfterMemberName, insertBeforeMemberName, contextSnippet, lineBefore, lineAfter, cancellationToken);
         }
         catch (SentinelException toolEx)
         {
@@ -1241,7 +1241,7 @@ public class RefactoringStructuralService
     {
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
         FilePathWrapper filePathResolved = writeTarget.Path;
-        var updated = await _declarationModifierEngine.ModifyEnumAsync(filePathResolved, enumName, values, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
+        var updated = await _enumMemberEditEngine.ModifyEnumAsync(filePathResolved, enumName, values, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
         if (!autoStage)
         {
             var noStageDescription = string.IsNullOrEmpty(updated.Message)

@@ -30,6 +30,7 @@ public class MemberRefactoringTests
     private IWorkspaceManager _workspaceManager;
     private SignatureEditEngine _signatureEditEngine;
     private DeclarationModifierEngine _declarationModifierEngine;
+    private EnumMemberEditEngine _enumMemberEditEngine;
     private MemberEditEngine _memberEditEngine;
     private BasicRefactoringEngine _basicRefactoringEngine;
     private SymbolNavigationEngine _symbolNavigationEngine;
@@ -62,6 +63,7 @@ public class MemberRefactoringTests
         _basicRefactoringEngine = provider.GetRequiredService<BasicRefactoringEngine>();
         _signatureEditEngine = provider.GetRequiredService<SignatureEditEngine>();
         _declarationModifierEngine = provider.GetRequiredService<DeclarationModifierEngine>();
+        _enumMemberEditEngine = provider.GetRequiredService<EnumMemberEditEngine>();
         _memberEditEngine = provider.GetRequiredService<MemberEditEngine>();
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Wrappers.cs", GenericSource)]);
@@ -1297,7 +1299,7 @@ public class C
     {
         SetSource(ToolScopeEnumSource, "ToolScope.cs");
 
-        var result = await _declarationModifierEngine.AddEnumMemberAsync("ToolScope.cs", "ToolScope", "process");
+        var result = await _enumMemberEditEngine.AddEnumMemberAsync("ToolScope.cs", "ToolScope", "process");
 
         Assert.That(result.UpdatedText, Does.Contain("process"));
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
@@ -1308,7 +1310,7 @@ public class C
     {
         SetSource(ToolScopeEnumSource, "ToolScope.cs");
 
-        var result = await _declarationModifierEngine.AddEnumMemberAsync("ToolScope.cs", "ToolScope", "process", afterMemberName: "project");
+        var result = await _enumMemberEditEngine.AddEnumMemberAsync("ToolScope.cs", "ToolScope", "process", afterMemberName: "project");
 
         Assert.That(result.UpdatedText, Does.Contain("process"));
         var projectIndex = result.UpdatedText.IndexOf("project", StringComparison.Ordinal);
@@ -1323,7 +1325,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
         {
-            await _declarationModifierEngine.AddEnumMemberAsync("ToolScope.cs", "ToolScope", "project");
+            await _enumMemberEditEngine.AddEnumMemberAsync("ToolScope.cs", "ToolScope", "project");
         });
 
         Assert.That(ex!.Message, Does.Contain("already has a member named"));
@@ -1335,7 +1337,7 @@ public class C
     {
         SetSource(ToolScopeEnumSource, "ToolScope.cs");
 
-        var result = await _declarationModifierEngine.RemoveEnumMemberAsync("ToolScope.cs", "ToolScope", "project");
+        var result = await _enumMemberEditEngine.RemoveEnumMemberAsync("ToolScope.cs", "ToolScope", "project");
 
         Assert.That(result.UpdatedText, Does.Not.Contain("project"));
         Assert.That(result.UpdatedText, Does.Contain("file"));
@@ -1349,7 +1351,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
-            await _declarationModifierEngine.RemoveEnumMemberAsync("ToolScope.cs", "ToolScope", "nonexistent");
+            await _enumMemberEditEngine.RemoveEnumMemberAsync("ToolScope.cs", "ToolScope", "nonexistent");
         });
 
         Assert.That(ex!.Message, Does.Contain("Declared in enum 'ToolScope': file, project, solution."));
@@ -1368,7 +1370,7 @@ public enum Singleton
 
         var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
         {
-            await _declarationModifierEngine.RemoveEnumMemberAsync("Singleton.cs", "Singleton", "only");
+            await _enumMemberEditEngine.RemoveEnumMemberAsync("Singleton.cs", "Singleton", "only");
         });
 
         Assert.That(ex!.Message, Does.Contain("no members"));
@@ -1379,7 +1381,7 @@ public enum Singleton
     {
         SetSource(ToolScopeEnumSource, "ToolScope.cs");
 
-        var result = await _declarationModifierEngine.ReplaceEnumMemberAsync("ToolScope.cs", "ToolScope", "project", "workspace=5");
+        var result = await _enumMemberEditEngine.ReplaceEnumMemberAsync("ToolScope.cs", "ToolScope", "project", "workspace=5");
 
         Assert.That(result.UpdatedText, Does.Contain("workspace"));
         Assert.That(result.UpdatedText, Does.Not.Contain("project"));
@@ -1394,7 +1396,7 @@ public enum Singleton
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
-            await _declarationModifierEngine.ReplaceEnumMemberAsync("ToolScope.cs", "ToolScope", "nonexistent", "workspace");
+            await _enumMemberEditEngine.ReplaceEnumMemberAsync("ToolScope.cs", "ToolScope", "nonexistent", "workspace");
         });
 
         Assert.That(ex!.Message, Does.Contain("Declared in enum 'ToolScope': file, project, solution."));
@@ -1569,7 +1571,7 @@ public enum Color
 }
 ", "Color.cs");
 
-        var result = await _declarationModifierEngine.ModifyEnumAsync("Color.cs", "Color", "Red,Green,Blue");
+        var result = await _enumMemberEditEngine.ModifyEnumAsync("Color.cs", "Color", "Red,Green,Blue");
 
         Assert.That(result.UpdatedText, Does.Contain("Blue"), "New enum value should be present.");
         Assert.That(result.UpdatedText, Does.Contain("Red"), "Existing values should remain.");
@@ -1586,7 +1588,7 @@ public enum Status
 }
 ", "Status.cs");
 
-        var result = await _declarationModifierEngine.ModifyEnumAsync("Status.cs", "Status", "Active,Inactive,Archived=99");
+        var result = await _enumMemberEditEngine.ModifyEnumAsync("Status.cs", "Status", "Active,Inactive,Archived=99");
 
         Assert.That(result.UpdatedText, Does.Contain("Archived"), "New value should be present.");
         Assert.That(result.UpdatedText, Does.Contain("99"), "Explicit integer value should be present.");
@@ -1604,7 +1606,7 @@ public enum Color
 }
 ", "Color.cs");
 
-        var result = await _declarationModifierEngine.ModifyEnumAsync("Color.cs", "Color", "Blue,Red");
+        var result = await _enumMemberEditEngine.ModifyEnumAsync("Color.cs", "Color", "Blue,Red");
 
         Assert.That(result.UpdatedText, Does.Contain("Blue"));
         Assert.That(result.UpdatedText, Does.Contain("Red"));
@@ -1622,7 +1624,7 @@ public class Foo { }
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
-            await _declarationModifierEngine.ModifyEnumAsync("Foo.cs", "NonExistentEnum", "SomeValue");
+            await _enumMemberEditEngine.ModifyEnumAsync("Foo.cs", "NonExistentEnum", "SomeValue");
         });
 
         Assert.That(ex!.Message, Does.Contain("No enum is declared in '"));
@@ -3695,7 +3697,7 @@ public enum Color
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
-            await _declarationModifierEngine.ModifyEnumAsync("Color.cs", "Color", "Red, Green", contextSnippet: "NoSuchSnippetAnywhere");
+            await _enumMemberEditEngine.ModifyEnumAsync("Color.cs", "Color", "Red, Green", contextSnippet: "NoSuchSnippetAnywhere");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
