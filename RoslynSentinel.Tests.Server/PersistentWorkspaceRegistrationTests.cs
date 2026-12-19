@@ -154,4 +154,17 @@ public class PersistentWorkspaceRegistrationTests
             Assert.That(typeof(PersistentWorkspaceManager).GetInterfaces(), Does.Not.Contain(role), "PersistentWorkspaceManager: " + role.Name);
         }
     }
+
+    // Pins plan_pwm_p2_followup_ledger_and_symbol_resolver Step 8 (T3): the scoped ledger and symbol resolver are reached through accessors, not inherited.
+    [Test]
+    public void IWorkspaceManager_AndPwm_InheritNeitherLedgerNorResolverInterface()
+    {
+        var roles = new[] { typeof(IScopedOperationLedger), typeof(ISymbolResolver) };
+        foreach (var role in roles)
+        {
+            Assert.That(typeof(IWorkspaceManager).GetInterfaces(), Does.Not.Contain(role), "IWorkspaceManager: " + role.Name);
+            Assert.That(typeof(PersistentWorkspaceManager).GetInterfaces(), Does.Not.Contain(role), "PersistentWorkspaceManager: " + role.Name);
+            Assert.That(typeof(FakeWorkspaceManager).GetInterfaces(), Does.Not.Contain(role), "FakeWorkspaceManager: " + role.Name);
+        }
+    }
 }
