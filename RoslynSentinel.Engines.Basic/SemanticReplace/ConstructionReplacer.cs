@@ -35,6 +35,49 @@ public static class ConstructionReplacer
     /// <returns>Sites, a per-file full new text dictionary (empty when nothing can be rewritten) and an error for a refused operation.</returns>
     public static async Task<SemanticReplaceOutcome> PlanAsync(Solution solution, string symbolId, string factoryId, string? projectFilter, CancellationToken ct)
     {
+        var argumentRefusal = CheckArguments(symbolId, factoryId);
+        if (argumentRefusal is not null)
+        {
+            return argumentRefusal;
+        }
+
+        var filter = ParseProjectFilter(projectFilter);
+        var unknownFilter = UnknownProjectFilterMessage(solution, filter);
+        if (unknownFilter is not null)
+        {
+            return Fail(FailureCode.InvalidArgument, unknownFilter);
+        }
+
+        var targetPhase = await ResolveTargetAsync(solution, symbolId, factoryId, projectFilter, filter, ct);
+        if (targetPhase.Refusal is not null)
+        {
+            return targetPhase.Refusal;
+        }
+
+        var factoryPhase = await ResolveFactoryAsync(solution, symbolId, factoryId, projectFilter, filter, targetPhase.Target!, ct);
+        if (factoryPhase.Refusal is not null)
+        {
+            return factoryPhase.Refusal;
+        }
+
+        var context = new ScanContext(targetPhase.Target!, factoryPhase.Factory!, new ConstructionScanState());
+        foreach (var project in solution.Projects)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (filter is not null && !filter.Contains(project.Name, StringComparer.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            await ScanProjectAsync(context, project, ct);
+        }
+
+        var changes = ApplyEdits(context.State);
+        return new SemanticReplaceOutcome(OrderSites(context.State.Sites), changes, null);
+    }
+
+    private static SemanticReplaceOutcome? CheckArguments(string symbolId, string factoryId)
+    {
         if (string.IsNullOrWhiteSpace(symbolId))
         {
             return Fail(FailureCode.InvalidArgument, $"symbol cannot be empty. {SymbolHint}");
@@ -45,18 +88,16 @@ public static class ConstructionReplacer
             return Fail(FailureCode.InvalidArgument, $"factory cannot be empty for operation replaceConstruction. {FactoryHint}");
         }
 
-        var filter = ParseProjectFilter(projectFilter);
-        var unknownFilter = UnknownProjectFilterMessage(solution, filter);
-        if (unknownFilter is not null)
-        {
-            return Fail(FailureCode.InvalidArgument, unknownFilter);
-        }
+        return null;
+    }
 
+    private static async Task<TargetResolution> ResolveTargetAsync(Solution solution, string symbolId, string factoryId, string? projectFilter, List<string>? filter, CancellationToken ct)
+    {
         // Several declarations of one id (two projects declaring the same name) throw AmbiguousTargetException unless projectFilter selects one.
         var targetDecl = await ResolveDeclarationAsync(solution, symbolId, filter, name => RetryCall(symbolId, factoryId, name), ct);
         if (targetDecl is null)
         {
-            return Fail(FailureCode.NotFound, await UnresolvedAsync(solution, "symbol", symbolId, retryId => RetryCall(retryId, factoryId, projectFilter), ct));
+            return new TargetResolution(null, Fail(FailureCode.NotFound, await UnresolvedAsync(solution, "symbol", symbolId, retryId => RetryCall(retryId, factoryId, projectFilter), ct)));
         }
 
         var targetSymbol = targetDecl.Symbol;
@@ -74,24 +115,29 @@ public static class ConstructionReplacer
         }
         else
         {
-            return Fail(FailureCode.InvalidArgument, $"symbol: '{symbolId}' resolves to a {DescribeKind(targetSymbol)}, not a type or an instance constructor. {SymbolHint}");
+            return new TargetResolution(null, Fail(FailureCode.InvalidArgument, $"symbol: '{symbolId}' resolves to a {DescribeKind(targetSymbol)}, not a type or an instance constructor. {SymbolHint}"));
         }
 
         if (targetType.TypeKind is not (TypeKind.Class or TypeKind.Struct))
         {
-            return Fail(FailureCode.InvalidArgument, $"symbol: '{targetType.Name}' is a {targetType.TypeKind.ToString().ToLowerInvariant()}, which cannot be constructed with new. {SymbolHint}");
+            return new TargetResolution(null, Fail(FailureCode.InvalidArgument, $"symbol: '{targetType.Name}' is a {targetType.TypeKind.ToString().ToLowerInvariant()}, which cannot be constructed with new. {SymbolHint}"));
         }
 
         var targetTypeId = targetType.GetDocumentationCommentId();
         if (targetTypeId is null)
         {
-            return Fail(FailureCode.InvalidArgument, $"symbol: '{symbolId}' has no documentation comment id. {SymbolHint}");
+            return new TargetResolution(null, Fail(FailureCode.InvalidArgument, $"symbol: '{symbolId}' has no documentation comment id. {SymbolHint}"));
         }
 
+        return new TargetResolution(new ConstructionTarget(targetDecl, targetType, targetTypeId, targetCtorId), null);
+    }
+
+    private static async Task<FactoryResolution> ResolveFactoryAsync(Solution solution, string symbolId, string factoryId, string? projectFilter, List<string>? filter, ConstructionTarget target, CancellationToken ct)
+    {
         var factoryDecl = await ResolveDeclarationAsync(solution, factoryId, filter, name => RetryCall(symbolId, factoryId, name), ct);
         if (factoryDecl is null)
         {
-            return Fail(FailureCode.NotFound, await UnresolvedAsync(solution, "factory", factoryId, retryId => RetryCall(symbolId, retryId, projectFilter), ct));
+            return new FactoryResolution(null, Fail(FailureCode.NotFound, await UnresolvedAsync(solution, "factory", factoryId, retryId => RetryCall(symbolId, retryId, projectFilter), ct)));
         }
 
         var factorySymbol = factoryDecl.Symbol;
@@ -99,141 +145,146 @@ public static class ConstructionReplacer
 
         if (factorySymbol is not IMethodSymbol { MethodKind: MethodKind.Ordinary } factory)
         {
-            return Fail(FailureCode.InvalidArgument, $"factory: '{factoryId}' resolves to a {DescribeKind(factorySymbol)}, not a method. {FactoryHint}");
+            return new FactoryResolution(null, Fail(FailureCode.InvalidArgument, $"factory: '{factoryId}' resolves to a {DescribeKind(factorySymbol)}, not a method. {FactoryHint}"));
         }
 
         if (!factory.IsStatic || factory.IsGenericMethod || IsGenericContainer(factory.ContainingType))
         {
-            return Fail(FailureCode.TargetIneligible, $"factory: '{factory.ToDisplayString()}' must be a static, non-generic method on a non-generic type. {FactoryHint}");
+            return new FactoryResolution(null, Fail(FailureCode.TargetIneligible, $"factory: '{factory.ToDisplayString()}' must be a static, non-generic method on a non-generic type. {FactoryHint}"));
         }
 
-        var typeInFactoryCompilation = SymbolOf(targetDecl, targetTypeId, factoryCompilation) as INamedTypeSymbol;
+        var targetType = target.Type;
+        var typeInFactoryCompilation = SymbolOf(target.Decl, target.TypeId, factoryCompilation) as INamedTypeSymbol;
         if (typeInFactoryCompilation is null)
         {
-            return Fail(FailureCode.TargetIneligible, $"factory: the project that declares '{factory.ToDisplayString()}' cannot see type '{targetType.ToDisplayString()}'. Pass a factory declared in a project that references it.");
+            return new FactoryResolution(null, Fail(FailureCode.TargetIneligible, $"factory: the project that declares '{factory.ToDisplayString()}' cannot see type '{targetType.ToDisplayString()}'. Pass a factory declared in a project that references it."));
         }
 
         if (!targetType.IsGenericType)
         {
             if (!IsAssignable(factoryCompilation!, factory.ReturnType, typeInFactoryCompilation))
             {
-                return Fail(FailureCode.TargetIneligible, BuildNotAssignableMessage(factoryCompilation!, factory, typeInFactoryCompilation));
+                return new FactoryResolution(null, Fail(FailureCode.TargetIneligible, BuildNotAssignableMessage(factoryCompilation!, factory, typeInFactoryCompilation)));
             }
         }
         else if (!DerivesFromConstructedForm(factory.ReturnType, typeInFactoryCompilation))
         {
-            return Fail(FailureCode.TargetIneligible, BuildNotAssignableGenericMessage(factory, targetType));
+            return new FactoryResolution(null, Fail(FailureCode.TargetIneligible, BuildNotAssignableGenericMessage(factory, targetType)));
         }
 
-        var factoryTypeIds = ContainingTypeIds(factory.ContainingType);
+        return new FactoryResolution(new FactoryTarget(factoryDecl, factoryId, factory, ContainingTypeIds(factory.ContainingType)), null);
+    }
 
-        var sites = new List<SemanticReplaceSite>();
-        var editsByFile = new Dictionary<string, List<(TextSpan Span, string NewText, int SiteIndex)>>(StringComparer.Ordinal);
-        var textByFile = new Dictionary<string, SourceText>(StringComparer.Ordinal);
-        var seen = new HashSet<(string Path, int Start)>();
-
-        foreach (var project in solution.Projects)
+    private static async Task ScanProjectAsync(ScanContext context, Project project, CancellationToken ct)
+    {
+        var compilation = await project.GetCompilationAsync(ct);
+        if (compilation is null || !context.Target.Decl.SeenFromProjects.Contains(project.Name, StringComparer.Ordinal))
         {
-            ct.ThrowIfCancellationRequested();
-            if (filter is not null && !filter.Contains(project.Name, StringComparer.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            var compilation = await project.GetCompilationAsync(ct);
-            if (compilation is null || !targetDecl.SeenFromProjects.Contains(project.Name, StringComparer.Ordinal))
-            {
-                // The project does not see the chosen declaration of the type, so it cannot construct it.
-                continue;
-            }
-
-            var factoryHere = factoryDecl.SeenFromProjects.Contains(project.Name, StringComparer.Ordinal)
-                ? SymbolOf(factoryDecl, factoryId, compilation) as IMethodSymbol
-                : null;
-
-            foreach (var document in project.Documents)
-            {
-                if (document.FilePath is null)
-                {
-                    continue;
-                }
-
-                var root = await document.GetSyntaxRootAsync(ct);
-                if (root is null)
-                {
-                    continue;
-                }
-
-                var creations = root.DescendantNodes().OfType<BaseObjectCreationExpressionSyntax>().ToList();
-                if (creations.Count == 0)
-                {
-                    continue;
-                }
-
-                var model = await document.GetSemanticModelAsync(ct);
-                if (model is null)
-                {
-                    continue;
-                }
-
-                var text = await document.GetTextAsync(ct);
-                foreach (var node in creations)
-                {
-                    if (model.GetSymbolInfo(node, ct).Symbol is not IMethodSymbol { MethodKind: MethodKind.Constructor } ctor
-                        || !Matches(ctor, targetTypeId, targetCtorId))
-                    {
-                        continue;
-                    }
-
-                    if (!seen.Add((document.FilePath, node.SpanStart)))
-                    {
-                        continue;
-                    }
-
-                    var line = text.Lines.GetLineFromPosition(node.SpanStart).LineNumber + 1;
-                    var before = node.ToString();
-                    var skipReason = GetSkipReason(node, model, factoryHere, factory, factoryTypeIds, project.Name, ctor.ContainingType, targetType.IsGenericType, out var replacementPrefix, out var wholeNodeReplacement);
-                    if (skipReason is not null)
-                    {
-                        sites.Add(new SemanticReplaceSite(document.FilePath, line, SemanticReplaceRole.Unsupported, before, before, skipReason));
-                        continue;
-                    }
-
-                    TextSpan span;
-                    string after;
-                    string editText;
-                    if (wholeNodeReplacement is not null)
-                    {
-                        // Initializer site: the whole creation (including the initializer) becomes the factory call.
-                        span = node.Span;
-                        after = wholeNodeReplacement;
-                        editText = wholeNodeReplacement;
-                    }
-                    else
-                    {
-                        var argumentStart = node.ArgumentList!.SpanStart;
-                        span = TextSpan.FromBounds(node.SpanStart, argumentStart);
-                        after = replacementPrefix + before[(argumentStart - node.SpanStart)..];
-                        editText = replacementPrefix;
-                    }
-
-                    sites.Add(new SemanticReplaceSite(document.FilePath, line, SemanticReplaceRole.Construction, before, after, null));
-                    if (!editsByFile.TryGetValue(document.FilePath, out var fileEdits))
-                    {
-                        fileEdits = [];
-                        editsByFile[document.FilePath] = fileEdits;
-                        textByFile[document.FilePath] = text;
-                    }
-
-                    fileEdits.Add((span, editText, sites.Count - 1));
-                }
-            }
+            // The project does not see the chosen declaration of the type, so it cannot construct it.
+            return;
         }
 
+        var factoryHere = context.Factory.Decl.SeenFromProjects.Contains(project.Name, StringComparer.Ordinal)
+            ? SymbolOf(context.Factory.Decl, context.Factory.Id, compilation) as IMethodSymbol
+            : null;
+
+        foreach (var document in project.Documents)
+        {
+            await ScanDocumentAsync(context, project, document, factoryHere, ct);
+        }
+    }
+
+    private static async Task ScanDocumentAsync(ScanContext context, Project project, Document document, IMethodSymbol? factoryHere, CancellationToken ct)
+    {
+        if (document.FilePath is null)
+        {
+            return;
+        }
+
+        var root = await document.GetSyntaxRootAsync(ct);
+        if (root is null)
+        {
+            return;
+        }
+
+        var creations = root.DescendantNodes().OfType<BaseObjectCreationExpressionSyntax>().ToList();
+        if (creations.Count == 0)
+        {
+            return;
+        }
+
+        var model = await document.GetSemanticModelAsync(ct);
+        if (model is null)
+        {
+            return;
+        }
+
+        var text = await document.GetTextAsync(ct);
+        foreach (var node in creations)
+        {
+            ScanCreation(context, node, model, text, document.FilePath, project.Name, factoryHere, ct);
+        }
+    }
+
+    private static void ScanCreation(ScanContext context, BaseObjectCreationExpressionSyntax node, SemanticModel model, SourceText text, string filePath, string projectName, IMethodSymbol? factoryHere, CancellationToken ct)
+    {
+        var state = context.State;
+        if (model.GetSymbolInfo(node, ct).Symbol is not IMethodSymbol { MethodKind: MethodKind.Constructor } ctor
+            || !Matches(ctor, context.Target.TypeId, context.Target.CtorId))
+        {
+            return;
+        }
+
+        if (!state.Seen.Add((filePath, node.SpanStart)))
+        {
+            return;
+        }
+
+        var line = text.Lines.GetLineFromPosition(node.SpanStart).LineNumber + 1;
+        var before = node.ToString();
+        var decision = DecideSite(node, model, factoryHere, context.Factory, projectName, ctor.ContainingType, context.Target.Type.IsGenericType);
+        if (decision.SkipReason is not null)
+        {
+            state.Sites.Add(new SemanticReplaceSite(filePath, line, SemanticReplaceRole.Unsupported, before, before, decision.SkipReason));
+            return;
+        }
+
+        TextSpan span;
+        string after;
+        string editText;
+        if (decision.WholeNodeReplacement is not null)
+        {
+            // Initializer site: the whole creation (including the initializer) becomes the factory call.
+            span = node.Span;
+            after = decision.WholeNodeReplacement;
+            editText = decision.WholeNodeReplacement;
+        }
+        else
+        {
+            var argumentStart = node.ArgumentList!.SpanStart;
+            span = TextSpan.FromBounds(node.SpanStart, argumentStart);
+            after = decision.ReplacementPrefix + before[(argumentStart - node.SpanStart)..];
+            editText = decision.ReplacementPrefix;
+        }
+
+        state.Sites.Add(new SemanticReplaceSite(filePath, line, SemanticReplaceRole.Construction, before, after, null));
+        if (!state.EditsByFile.TryGetValue(filePath, out var fileEdits))
+        {
+            fileEdits = [];
+            state.EditsByFile[filePath] = fileEdits;
+            state.TextByFile[filePath] = text;
+        }
+
+        fileEdits.Add((span, editText, state.Sites.Count - 1));
+    }
+
+    private static DocumentChangeSet ApplyEdits(ConstructionScanState state)
+    {
+        var sites = state.Sites;
         var changes = new DocumentChangeSet();
-        foreach (var (path, fileEdits) in editsByFile)
+        foreach (var (path, fileEdits) in state.EditsByFile)
         {
-            var result = textByFile[path].ToString();
+            var result = state.TextByFile[path].ToString();
             // A whole-node (initializer) edit can contain another matched creation. Keep the outer edit and drop any edit
             // that lies inside an already kept one; applying both would corrupt the text. Each dropped site is reported as skipped.
             var keptEdits = new List<(TextSpan Span, string NewText, int SiteIndex)>();
@@ -259,37 +310,67 @@ public static class ConstructionReplacer
             changes[path] = result;
         }
 
-        sites = OrderSites(sites);
-        return new SemanticReplaceOutcome(sites, changes, null);
+        return changes;
     }
 
-    private static string? GetSkipReason(
+    private static SiteDecision DecideSite(
         BaseObjectCreationExpressionSyntax node,
         SemanticModel model,
         IMethodSymbol? factoryHere,
-        IMethodSymbol factory,
-        HashSet<string> factoryTypeIds,
+        FactoryTarget factory,
         string projectName,
         INamedTypeSymbol siteType,
-        bool targetIsGeneric,
-        out string replacementPrefix,
-        out string? wholeNodeReplacement)
+        bool targetIsGeneric)
     {
-        replacementPrefix = string.Empty;
-        wholeNodeReplacement = null;
+        var insideFactory = CheckInsideFactory(node, model, factory);
+        if (insideFactory is not null)
+        {
+            return Skipped(insideFactory);
+        }
 
+        var initializerEntries = new List<AssignmentExpressionSyntax>();
+        var initializerRefusal = ReadInitializerEntries(node, initializerEntries);
+        if (initializerRefusal is not null)
+        {
+            return Skipped(initializerRefusal);
+        }
+
+        var guardRefusal = CheckSiteGuards(node, model, factoryHere, projectName, siteType, targetIsGeneric);
+        if (guardRefusal is not null)
+        {
+            return Skipped(guardRefusal);
+        }
+
+        var mapping = BuildArgumentList(node, initializerEntries, factoryHere!, factory);
+        if (mapping.Refusal is not null)
+        {
+            return Skipped(mapping.Refusal);
+        }
+
+        return BindSpeculatively(node, model, factoryHere!, factory, mapping.ArgumentListText);
+    }
+
+    private static SiteDecision Skipped(string reason) => new(reason, string.Empty, null);
+
+    private static string? CheckInsideFactory(BaseObjectCreationExpressionSyntax node, SemanticModel model, FactoryTarget factory)
+    {
         var enclosing = model.GetEnclosingSymbol(node.SpanStart);
         for (var container = enclosing as INamedTypeSymbol ?? enclosing?.ContainingType; container is not null; container = container.ContainingType)
         {
             var id = container.OriginalDefinition.GetDocumentationCommentId();
-            if (id is not null && factoryTypeIds.Contains(id))
+            if (id is not null && factory.TypeIds.Contains(id))
             {
-                return $"site is inside the factory's containing type '{factory.ContainingType.Name}'; rewriting it would make the factory call itself";
+                return $"site is inside the factory's containing type '{factory.Method.ContainingType.Name}'; rewriting it would make the factory call itself";
             }
         }
 
+        return null;
+    }
+
+    // Validates the object initializer (or the missing argument list) and collects its plain 'Member = value' entries.
+    private static string? ReadInitializerEntries(BaseObjectCreationExpressionSyntax node, List<AssignmentExpressionSyntax> initializerEntries)
+    {
         var initializer = node.Initializer;
-        var initializerEntries = new List<AssignmentExpressionSyntax>();
         if (initializer is not null)
         {
             if (!initializer.IsKind(SyntaxKind.ObjectInitializerExpression))
@@ -317,6 +398,11 @@ public static class ConstructionReplacer
             return "creation expression has no argument list to forward to the factory";
         }
 
+        return null;
+    }
+
+    private static string? CheckSiteGuards(BaseObjectCreationExpressionSyntax node, SemanticModel model, IMethodSymbol? factoryHere, string projectName, INamedTypeSymbol siteType, bool targetIsGeneric)
+    {
         if (factoryHere is null)
         {
             return $"project '{projectName}' does not reference the assembly that declares the factory";
@@ -332,57 +418,62 @@ public static class ConstructionReplacer
             return $"factory returns '{factoryHere.ReturnType.ToMinimalDisplayString(model, node.SpanStart)}', which is not implicitly assignable to this site's type '{siteType.ToMinimalDisplayString(model, node.SpanStart)}'; the site was left unchanged";
         }
 
-        string argumentListText;
-        if (initializer is null)
+        return null;
+    }
+
+    private static ArgumentMapping BuildArgumentList(BaseObjectCreationExpressionSyntax node, List<AssignmentExpressionSyntax> initializerEntries, IMethodSymbol factoryHere, FactoryTarget factory)
+    {
+        if (node.Initializer is null)
         {
-            argumentListText = node.ArgumentList!.ToString();
-        }
-        else
-        {
-            // Map each initializer member onto a factory parameter of the same name (case-insensitive) that the
-            // existing arguments do not already supply, and append it as a named argument.
-            var existingArguments = node.ArgumentList is null ? new List<ArgumentSyntax>() : node.ArgumentList.Arguments.ToList();
-            var positionalCount = existingArguments.Count(a => a.NameColon is null);
-            var covered = new HashSet<string>(
-                existingArguments.Where(a => a.NameColon is not null).Select(a => a.NameColon!.Name.Identifier.ValueText),
-                StringComparer.Ordinal);
-            var unmapped = new List<string>();
-            var namedArguments = new List<string>();
-            foreach (var entry in initializerEntries)
-            {
-                var memberName = ((IdentifierNameSyntax)entry.Left).Identifier.ValueText;
-                IParameterSymbol? parameter = null;
-                for (var p = positionalCount; p < factoryHere.Parameters.Length; p++)
-                {
-                    var candidate = factoryHere.Parameters[p];
-                    if (string.Equals(candidate.Name, memberName, StringComparison.OrdinalIgnoreCase) && !covered.Contains(candidate.Name))
-                    {
-                        parameter = candidate;
-                        break;
-                    }
-                }
-
-                if (parameter is null)
-                {
-                    unmapped.Add(memberName);
-                    continue;
-                }
-
-                covered.Add(parameter.Name);
-                var parameterName = SyntaxFacts.GetKeywordKind(parameter.Name) == SyntaxKind.None && SyntaxFacts.GetContextualKeywordKind(parameter.Name) == SyntaxKind.None
-                    ? parameter.Name
-                    : "@" + parameter.Name;
-                namedArguments.Add($"{parameterName}: {entry.Right}");
-            }
-
-            if (unmapped.Count > 0)
-            {
-                return $"initializer member(s) {string.Join(", ", unmapped.Select(n => $"'{n}'"))} have no unbound parameter of the same name on factory {factory.ContainingType.Name}.{factory.Name}, so the site was left unchanged";
-            }
-
-            argumentListText = "(" + string.Join(", ", existingArguments.Select(a => a.ToString()).Concat(namedArguments)) + ")";
+            return new ArgumentMapping(null, node.ArgumentList!.ToString());
         }
 
+        // Map each initializer member onto a factory parameter of the same name (case-insensitive) that the
+        // existing arguments do not already supply, and append it as a named argument.
+        var existingArguments = node.ArgumentList is null ? new List<ArgumentSyntax>() : node.ArgumentList.Arguments.ToList();
+        var positionalCount = existingArguments.Count(a => a.NameColon is null);
+        var covered = new HashSet<string>(
+            existingArguments.Where(a => a.NameColon is not null).Select(a => a.NameColon!.Name.Identifier.ValueText),
+            StringComparer.Ordinal);
+        var unmapped = new List<string>();
+        var namedArguments = new List<string>();
+        foreach (var entry in initializerEntries)
+        {
+            var memberName = ((IdentifierNameSyntax)entry.Left).Identifier.ValueText;
+            IParameterSymbol? parameter = null;
+            for (var p = positionalCount; p < factoryHere.Parameters.Length; p++)
+            {
+                var candidate = factoryHere.Parameters[p];
+                if (string.Equals(candidate.Name, memberName, StringComparison.OrdinalIgnoreCase) && !covered.Contains(candidate.Name))
+                {
+                    parameter = candidate;
+                    break;
+                }
+            }
+
+            if (parameter is null)
+            {
+                unmapped.Add(memberName);
+                continue;
+            }
+
+            covered.Add(parameter.Name);
+            var parameterName = SyntaxFacts.GetKeywordKind(parameter.Name) == SyntaxKind.None && SyntaxFacts.GetContextualKeywordKind(parameter.Name) == SyntaxKind.None
+                ? parameter.Name
+                : "@" + parameter.Name;
+            namedArguments.Add($"{parameterName}: {entry.Right}");
+        }
+
+        if (unmapped.Count > 0)
+        {
+            return new ArgumentMapping($"initializer member(s) {string.Join(", ", unmapped.Select(n => $"'{n}'"))} have no unbound parameter of the same name on factory {factory.Method.ContainingType.Name}.{factory.Method.Name}, so the site was left unchanged", string.Empty);
+        }
+
+        return new ArgumentMapping(null, "(" + string.Join(", ", existingArguments.Select(a => a.ToString()).Concat(namedArguments)) + ")");
+    }
+
+    private static SiteDecision BindSpeculatively(BaseObjectCreationExpressionSyntax node, SemanticModel model, IMethodSymbol factoryHere, FactoryTarget factory, string argumentListText)
+    {
         var qualifier = factoryHere.ContainingType.ToMinimalDisplayString(model, node.SpanStart);
         var prefix = $"{qualifier}.{factoryHere.Name}";
         var probe = SyntaxFactory.ParseExpression(prefix + argumentListText);
@@ -390,17 +481,27 @@ public static class ConstructionReplacer
         if (info.Symbol is not IMethodSymbol bound
             || !SymbolEqualityComparer.Default.Equals(bound.OriginalDefinition, factoryHere.OriginalDefinition))
         {
-            return $"argument shape does not match factory {factory.ContainingType.Name}.{factory.Name}({string.Join(", ", factory.Parameters.Select(p => p.Type.ToMinimalDisplayString(model, node.SpanStart) + " " + p.Name))})";
+            return Skipped($"argument shape does not match factory {factory.Method.ContainingType.Name}.{factory.Method.Name}({string.Join(", ", factory.Method.Parameters.Select(p => p.Type.ToMinimalDisplayString(model, node.SpanStart) + " " + p.Name))})");
         }
 
-        replacementPrefix = prefix;
-        if (initializer is not null)
-        {
-            wholeNodeReplacement = prefix + argumentListText;
-        }
-
-        return null;
+        return new SiteDecision(null, prefix, node.Initializer is not null ? prefix + argumentListText : null);
     }
+
+    private sealed record ConstructionTarget(ResolvedDeclaration Decl, INamedTypeSymbol Type, string TypeId, string? CtorId);
+
+    private sealed record TargetResolution(ConstructionTarget? Target, SemanticReplaceOutcome? Refusal);
+
+    private sealed record FactoryTarget(ResolvedDeclaration Decl, string Id, IMethodSymbol Method, HashSet<string> TypeIds);
+
+    private sealed record FactoryResolution(FactoryTarget? Factory, SemanticReplaceOutcome? Refusal);
+
+    private sealed record ScanContext(ConstructionTarget Target, FactoryTarget Factory, ConstructionScanState State);
+
+    // The outcome of deciding one creation site: a skip reason, or the factory call text that replaces it.
+    private sealed record SiteDecision(string? SkipReason, string ReplacementPrefix, string? WholeNodeReplacement);
+
+    // The named-argument text of a rewritten site, or the reason the initializer members cannot be mapped.
+    private sealed record ArgumentMapping(string? Refusal, string ArgumentListText);
 
     private static bool Matches(IMethodSymbol ctor, string targetTypeId, string? targetCtorId)
     {
@@ -581,4 +682,15 @@ public static class ConstructionReplacer
 
     private static SemanticReplaceOutcome Fail(string code, string message) =>
         new(new List<SemanticReplaceSite>(), new DocumentChangeSet(), new ResultError(code, $"SemanticFindReplace replaceConstruction: {message}"));
+}
+/// <summary>The mutable collections one <see cref="ConstructionReplacer.PlanAsync"/> scan fills: sites, per-file edits and original texts, and the creations already visited.</summary>
+internal sealed class ConstructionScanState
+{
+    public List<SemanticReplaceSite> Sites { get; } = [];
+
+    public Dictionary<string, List<(TextSpan Span, string NewText, int SiteIndex)>> EditsByFile { get; } = new(StringComparer.Ordinal);
+
+    public Dictionary<string, SourceText> TextByFile { get; } = new(StringComparer.Ordinal);
+
+    public HashSet<(string Path, int Start)> Seen { get; } = [];
 }
