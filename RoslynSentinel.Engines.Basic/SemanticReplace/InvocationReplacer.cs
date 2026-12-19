@@ -33,6 +33,39 @@ public static class InvocationReplacer
     /// <returns>Sites, a per-file full new text dictionary (empty when nothing can be rewritten) and an error for a refused operation.</returns>
     public static async Task<SemanticReplaceOutcome> PlanAsync(Solution solution, string symbolId, string factoryId, string? projectFilter, string methodHint, Func<string, string, string> retryCall, CancellationToken ct)
     {
+        var argumentRefusal = CheckArguments(solution, symbolId, factoryId, projectFilter, methodHint, out var filter);
+        if (argumentRefusal is not null)
+        {
+            return argumentRefusal;
+        }
+
+        var resolution = await ResolveAsync(solution, symbolId, factoryId, filter, methodHint, retryCall, ct);
+        if (resolution.Context is null)
+        {
+            return resolution.Refusal!;
+        }
+
+        var context = resolution.Context;
+        var state = new InvocationScanState();
+
+        // TODO: recursion through a helper outside the target's type is not detected.
+        var targetTypeIds = ConstructionReplacer.ContainingTypeIds(context.Target.ContainingType);
+
+        await ScanSolutionAsync(solution, context, filter, targetTypeIds, state, ct);
+
+        if (context.TypeDifference.Length > 0)
+        {
+            return RefuseWithCallGroups(solution, context.Source, context.Target, context.TypeDifference, state.Calls);
+        }
+
+        var changes = ApplyEdits(state);
+        return new SemanticReplaceOutcome(ConstructionReplacer.OrderSites(state.Sites), changes, null);
+    }
+
+    /// <summary>Phase 1: empty-id guards and the project filter. Returns the refusal, or null when the arguments are usable.</summary>
+    private static SemanticReplaceOutcome? CheckArguments(Solution solution, string symbolId, string factoryId, string? projectFilter, string methodHint, out List<string>? filter)
+    {
+        filter = null;
         if (string.IsNullOrWhiteSpace(symbolId))
         {
             return Fail(FailureCode.InvalidArgument, $"symbol cannot be empty. {methodHint}");
@@ -43,25 +76,31 @@ public static class InvocationReplacer
             return Fail(FailureCode.InvalidArgument, $"factory cannot be empty for operation replaceInvocation. {methodHint}");
         }
 
-        var filter = ConstructionReplacer.ParseProjectFilter(projectFilter);
+        filter = ConstructionReplacer.ParseProjectFilter(projectFilter);
         var unknownFilter = ConstructionReplacer.UnknownProjectFilterMessage(solution, filter);
         if (unknownFilter is not null)
         {
             return Fail(FailureCode.InvalidArgument, unknownFilter);
         }
 
+        return null;
+    }
+
+    /// <summary>Phase 2: resolves source and target and runs the kind, id, eligibility, signature and return/constraint checks.</summary>
+    private static async Task<InvocationResolution> ResolveAsync(Solution solution, string symbolId, string factoryId, List<string>? filter, string methodHint, Func<string, string, string> retryCall, CancellationToken ct)
+    {
         // Several declarations of one id (two projects declaring the same name) throw AmbiguousTargetException unless projectFilter selects one.
         string? ProjectRetry(string name) => ToolCallHint.Call("SemanticFindReplace", ("operation", "replaceInvocation"), ("symbol", symbolId), ("factory", factoryId), ("mode", "preview"), ("projectFilter", name));
         var sourceDecl = await ConstructionReplacer.ResolveDeclarationAsync(solution, symbolId, filter, ProjectRetry, ct);
         if (sourceDecl is null)
         {
-            return Fail(FailureCode.NotFound, await ConstructionReplacer.UnresolvedAsync(solution, "symbol", symbolId, retryId => retryCall(retryId, factoryId), ct));
+            return Refused(Fail(FailureCode.NotFound, await ConstructionReplacer.UnresolvedAsync(solution, "symbol", symbolId, retryId => retryCall(retryId, factoryId), ct)));
         }
 
         var targetDecl = await ConstructionReplacer.ResolveDeclarationAsync(solution, factoryId, filter, ProjectRetry, ct);
         if (targetDecl is null)
         {
-            return Fail(FailureCode.NotFound, await ConstructionReplacer.UnresolvedAsync(solution, "factory", factoryId, retryId => retryCall(symbolId, retryId), ct));
+            return Refused(Fail(FailureCode.NotFound, await ConstructionReplacer.UnresolvedAsync(solution, "factory", factoryId, retryId => retryCall(symbolId, retryId), ct)));
         }
 
         var sourceSymbol = sourceDecl.Symbol;
@@ -69,31 +108,31 @@ public static class InvocationReplacer
 
         if (sourceSymbol is not IMethodSymbol { MethodKind: MethodKind.Ordinary } source)
         {
-            return Fail(FailureCode.InvalidArgument, $"symbol: '{symbolId}' resolves to a {ConstructionReplacer.DescribeKind(sourceSymbol)}, not a method. {methodHint}");
+            return Refused(Fail(FailureCode.InvalidArgument, $"symbol: '{symbolId}' resolves to a {ConstructionReplacer.DescribeKind(sourceSymbol)}, not a method. {methodHint}"));
         }
 
         if (targetSymbol is not IMethodSymbol { MethodKind: MethodKind.Ordinary } target)
         {
-            return Fail(FailureCode.InvalidArgument, $"factory: '{factoryId}' resolves to a {ConstructionReplacer.DescribeKind(targetSymbol)}, not a method. {methodHint}");
+            return Refused(Fail(FailureCode.InvalidArgument, $"factory: '{factoryId}' resolves to a {ConstructionReplacer.DescribeKind(targetSymbol)}, not a method. {methodHint}"));
         }
 
         var sourceId = source.OriginalDefinition.GetDocumentationCommentId();
         var targetId = target.OriginalDefinition.GetDocumentationCommentId();
         if (sourceId is null || targetId is null)
         {
-            return Fail(FailureCode.InvalidArgument, $"symbol and factory must both have a documentation comment id. {methodHint}");
+            return Refused(Fail(FailureCode.InvalidArgument, $"symbol and factory must both have a documentation comment id. {methodHint}"));
         }
 
         if (sourceId == targetId)
         {
-            return Fail(FailureCode.InvalidArgument, $"symbol and factory both name '{source.ToDisplayString()}', so there is nothing to replace.");
+            return Refused(Fail(FailureCode.InvalidArgument, $"symbol and factory both name '{source.ToDisplayString()}', so there is nothing to replace."));
         }
 
         foreach (var (parameter, method) in new[] { ("symbol", source), ("factory", target) })
         {
             if (!method.IsStatic || ConstructionReplacer.IsGenericContainer(method.ContainingType))
             {
-                return Fail(FailureCode.TargetIneligible, $"{parameter}: '{method.ToDisplayString()}' must be a static method on a non-generic type. {methodHint}");
+                return Refused(Fail(FailureCode.TargetIneligible, $"{parameter}: '{method.ToDisplayString()}' must be a static method on a non-generic type. {methodHint}"));
             }
         }
 
@@ -101,24 +140,21 @@ public static class InvocationReplacer
         var difference = DescribeSignatureDifference(source, target);
         if (difference is not null)
         {
-            return Fail(FailureCode.TargetIneligible,
-                $"factory: '{target.ToDisplayString()}' does not match '{source.ToDisplayString()}': {difference}, so no call site was rewritten. Pass a static method whose parameter list matches.");
+            return Refused(Fail(FailureCode.TargetIneligible,
+                $"factory: '{target.ToDisplayString()}' does not match '{source.ToDisplayString()}': {difference}, so no call site was rewritten. Pass a static method whose parameter list matches."));
         }
 
         // A return type or constraint difference also refuses, but only after every call has been sorted into the two groups.
         var returnDifference = await DescribeReturnDifferenceAsync(solution, sourceDecl, targetDecl, sourceId, targetId, source, target, ct);
         var typeDifference = string.Join(" and ", new[] { DescribeConstraintDifference(source, target), returnDifference }.Where(d => d is not null));
-        var calls = new List<(SemanticReplaceSite Site, string Use)>();
+        return new InvocationResolution(null, new InvocationContext(sourceDecl, targetDecl, source, target, sourceId, targetId, returnDifference, typeDifference));
+    }
 
-        // TODO: recursion through a helper outside the target's type is not detected.
-        var targetTypeIds = ConstructionReplacer.ContainingTypeIds(target.ContainingType);
+    private static InvocationResolution Refused(SemanticReplaceOutcome refusal) => new(refusal, null);
 
-        var sites = new List<SemanticReplaceSite>();
-        var editsByFile = new Dictionary<string, List<(TextSpan Span, string NewText)>>(StringComparer.Ordinal);
-        var textByFile = new Dictionary<string, SourceText>(StringComparer.Ordinal);
-        var seen = new HashSet<(string Path, int Start)>();
-        var todos = new HashSet<(string Path, int Position)>();
-
+    /// <summary>Phase 3: walks every project that sees the source declaration and scans its documents.</summary>
+    private static async Task ScanSolutionAsync(Solution solution, InvocationContext context, List<string>? filter, HashSet<string> targetTypeIds, InvocationScanState state, CancellationToken ct)
+    {
         foreach (var project in solution.Projects)
         {
             ct.ThrowIfCancellationRequested();
@@ -128,179 +164,226 @@ public static class InvocationReplacer
             }
 
             var compilation = await project.GetCompilationAsync(ct);
-            if (compilation is null || !sourceDecl.SeenFromProjects.Contains(project.Name, StringComparer.Ordinal))
+            if (compilation is null || !context.SourceDecl.SeenFromProjects.Contains(project.Name, StringComparer.Ordinal))
             {
                 // The project does not see the chosen declaration of the source method, so it cannot call it.
                 continue;
             }
 
-            var targetHere = targetDecl.SeenFromProjects.Contains(project.Name, StringComparer.Ordinal)
-                ? ConstructionReplacer.SymbolOf(targetDecl, targetId, compilation) as IMethodSymbol
+            var targetHere = context.TargetDecl.SeenFromProjects.Contains(project.Name, StringComparer.Ordinal)
+                ? ConstructionReplacer.SymbolOf(context.TargetDecl, context.TargetId, compilation) as IMethodSymbol
                 : null;
 
             foreach (var document in project.Documents)
             {
-                if (document.FilePath is null)
-                {
-                    continue;
-                }
-
-                var root = await document.GetSyntaxRootAsync(ct);
-                if (root is null)
-                {
-                    continue;
-                }
-
-                // Trivia is entered so that XML doc crefs to the source are listed (they are never rewritten).
-                var names = root.DescendantNodes(descendIntoTrivia: true).OfType<SimpleNameSyntax>()
-                    .Where(n => n.Identifier.ValueText == source.Name)
-                    .ToList();
-                if (names.Count == 0)
-                {
-                    continue;
-                }
-
-                var model = await document.GetSemanticModelAsync(ct);
-                if (model is null)
-                {
-                    continue;
-                }
-
-                var text = await document.GetTextAsync(ct);
-                foreach (var name in names)
-                {
-                    var info = model.GetSymbolInfo(name, ct);
-                    var matched = info.Symbol is not null
-                        ? Matches(info.Symbol, sourceId)
-                        : info.CandidateSymbols.Any(c => Matches(c, sourceId));
-                    if (!matched || !seen.Add((document.FilePath, name.SpanStart)))
-                    {
-                        continue;
-                    }
-
-                    ExpressionSyntax callee = name.Parent switch
-                    {
-                        MemberAccessExpressionSyntax access when access.Name == name => access,
-                        MemberBindingExpressionSyntax binding when binding.Name == name => binding,
-                        _ => name,
-                    };
-                    var invocation = callee.Parent is InvocationExpressionSyntax parent && parent.Expression == callee ? parent : null;
-                    var line = text.Lines.GetLineFromPosition(name.SpanStart).LineNumber + 1;
-                    var cref = name.FirstAncestorOrSelf<XmlCrefAttributeSyntax>()?.Cref;
-                    var before = cref?.ToString() ?? (invocation is null ? callee.ToString() : invocation.ToString());
-
-                    string? newCallee = null;
-                    var editSpan = callee.Span;
-                    var isNameEdit = false;
-                    string? skipReason;
-                    (string? Problem, string Use) classified = default;
-                    try
-                    {
-                        if (cref is not null)
-                        {
-                            skipReason = "XML doc cref, not a call; it still names the source method";
-                        }
-                        else if (IsInNameOf(name, model, ct))
-                        {
-                            skipReason = "reference is inside nameof, not a call";
-                        }
-                        else if (invocation is null)
-                        {
-                            skipReason = "method group use (for example a delegate conversion), not a call";
-                        }
-                        else if (info.Symbol is not IMethodSymbol bound)
-                        {
-                            skipReason = "call does not bind to a single method (dynamic argument or compile error)";
-                        }
-                        else if (bound.MethodKind == MethodKind.ReducedExtension)
-                        {
-                            if (source.IsExtensionMethod && target.IsExtensionMethod && callee is MemberAccessExpressionSyntax or MemberBindingExpressionSyntax)
-                            {
-                                // Both are extension methods with a matching signature: only the name changes, the receiver stays where it is.
-                                skipReason = GetExtensionSkipReason(invocation, name, model, source, target, targetHere, targetId, project.Name, out newCallee);
-                                editSpan = name.Span;
-                                isNameEdit = true;
-                            }
-                            else
-                            {
-                                skipReason = "call uses extension-method syntax; the receiver would have to move into the argument list";
-                            }
-                        }
-                        else
-                        {
-                            skipReason = GetSkipReason(invocation, model, source, target, targetHere, targetId, project.Name, out newCallee);
-                        }
-
-                        if (typeDifference.Length > 0 && invocation is not null && !IsInNameOf(name, model, ct))
-                        {
-                            classified = ClassifyCall(invocation, model, info.Symbol as IMethodSymbol, targetHere, returnDifference is not null, skipReason, ct);
-                        }
-                    }
-                    catch (Exception ex) when (ex is not OperationCanceledException)
-                    {
-                        // One site the analysis cannot handle must not fail a project-wide scan: report it as skipped, naming the cause.
-                        newCallee = null;
-                        skipReason = $"could not analyse this call ({ex.GetType().Name} at {document.FilePath}:{line}); rewrite it by hand";
-                        classified = (skipReason, "the call could not be analysed");
-                    }
-
-                    if (typeDifference.Length > 0)
-                    {
-                        // Nothing is rewritten: only calls are grouped, and a compatible row shows the call it would have become.
-                        if (invocation is not null && !IsInNameOf(name, model, ct))
-                        {
-                            var compatible = classified.Problem is null && newCallee is not null;
-                            var proposed = !compatible ? before
-                                : isNameEdit ? before[..(name.SpanStart - invocation.SpanStart)] + newCallee + before[(name.Span.End - invocation.SpanStart)..]
-                                : newCallee + invocation.ArgumentList.ToString();
-                            var role = compatible ? SemanticReplaceRole.Invocation : SemanticReplaceRole.Unsupported;
-                            var use = string.IsNullOrEmpty(classified.Use) ? classified.Problem ?? string.Empty : classified.Use;
-                            calls.Add((new SemanticReplaceSite(document.FilePath, line, role, before, proposed, classified.Problem), use));
-                        }
-
-                        continue;
-                    }
-
-                    if (skipReason is not null)
-                    {
-                        sites.Add(new SemanticReplaceSite(document.FilePath, line, SemanticReplaceRole.Unsupported, before, before, skipReason));
-                        continue;
-                    }
-
-                    var after = isNameEdit
-                        ? invocation!.ToString()[..(name.SpanStart - invocation.SpanStart)] + newCallee + invocation.ToString()[(name.Span.End - invocation.SpanStart)..]
-                        : newCallee + invocation!.ArgumentList.ToString();
-                    var recursionReview = IsInsideType(model, invocation!.SpanStart, targetTypeIds);
-                    sites.Add(new SemanticReplaceSite(document.FilePath, line, SemanticReplaceRole.Invocation, before, after, null, RecursionReview: recursionReview));
-                    if (!editsByFile.TryGetValue(document.FilePath, out var fileEdits))
-                    {
-                        fileEdits = [];
-                        editsByFile[document.FilePath] = fileEdits;
-                        textByFile[document.FilePath] = text;
-                    }
-
-                    fileEdits.Add((editSpan, newCallee!));
-                    if (recursionReview)
-                    {
-                        var (position, comment) = RecursionTodo(invocation!, text, target);
-                        if (todos.Add((document.FilePath, position)))
-                        {
-                            fileEdits.Add((new TextSpan(position, 0), comment));
-                        }
-                    }
-                }
+                await ScanDocumentAsync(document, project.Name, context, targetHere, targetTypeIds, state, ct);
             }
         }
+    }
 
-        if (typeDifference.Length > 0)
+    private static async Task ScanDocumentAsync(Document document, string projectName, InvocationContext context, IMethodSymbol? targetHere, HashSet<string> targetTypeIds, InvocationScanState state, CancellationToken ct)
+    {
+        if (document.FilePath is null)
         {
-            return RefuseWithCallGroups(solution, source, target, typeDifference, calls);
+            return;
         }
 
-        var changes = new DocumentChangeSet();
-        foreach (var (path, fileEdits) in editsByFile)
+        var root = await document.GetSyntaxRootAsync(ct);
+        if (root is null)
         {
-            var result = textByFile[path].ToString();
+            return;
+        }
+
+        // Trivia is entered so that XML doc crefs to the source are listed (they are never rewritten).
+        var names = root.DescendantNodes(descendIntoTrivia: true).OfType<SimpleNameSyntax>()
+            .Where(n => n.Identifier.ValueText == context.Source.Name)
+            .ToList();
+        if (names.Count == 0)
+        {
+            return;
+        }
+
+        var model = await document.GetSemanticModelAsync(ct);
+        if (model is null)
+        {
+            return;
+        }
+
+        var text = await document.GetTextAsync(ct);
+        foreach (var name in names)
+        {
+            var info = model.GetSymbolInfo(name, ct);
+            var matched = info.Symbol is not null
+                ? Matches(info.Symbol, context.SourceId)
+                : info.CandidateSymbols.Any(c => Matches(c, context.SourceId));
+            if (!matched || !state.Seen.Add((document.FilePath, name.SpanStart)))
+            {
+                continue;
+            }
+
+            ScanSite(CreateSite(document.FilePath, projectName, name, info, model, text, targetHere), context, targetTypeIds, state, ct);
+        }
+    }
+
+    private static InvocationSite CreateSite(string filePath, string projectName, SimpleNameSyntax name, SymbolInfo info, SemanticModel model, SourceText text, IMethodSymbol? targetHere)
+    {
+        ExpressionSyntax callee = name.Parent switch
+        {
+            MemberAccessExpressionSyntax access when access.Name == name => access,
+            MemberBindingExpressionSyntax binding when binding.Name == name => binding,
+            _ => name,
+        };
+        var invocation = callee.Parent is InvocationExpressionSyntax parent && parent.Expression == callee ? parent : null;
+        var line = text.Lines.GetLineFromPosition(name.SpanStart).LineNumber + 1;
+        var cref = name.FirstAncestorOrSelf<XmlCrefAttributeSyntax>()?.Cref;
+        var before = cref?.ToString() ?? (invocation is null ? callee.ToString() : invocation.ToString());
+        return new InvocationSite(filePath, projectName, name, info, model, text, callee, invocation, line, cref, before, targetHere);
+    }
+
+    /// <summary>Phase 4: classifies one matched site, then groups it (type difference) or records it as skipped or rewritten.</summary>
+    private static void ScanSite(InvocationSite site, InvocationContext context, HashSet<string> targetTypeIds, InvocationScanState state, CancellationToken ct)
+    {
+        var classification = ClassifySite(site, context, ct);
+
+        if (context.TypeDifference.Length > 0)
+        {
+            GroupCall(site, classification, state, ct);
+            return;
+        }
+
+        if (classification.SkipReason is not null)
+        {
+            state.Sites.Add(new SemanticReplaceSite(site.FilePath, site.Line, SemanticReplaceRole.Unsupported, site.Before, site.Before, classification.SkipReason));
+            return;
+        }
+
+        RecordSite(site, context, classification, targetTypeIds, state);
+    }
+
+    /// <summary>Phase 4a: decides why a site is skipped (or how its callee is rewritten); an analysis failure becomes a skip, never a scan failure.</summary>
+    private static SiteClassification ClassifySite(InvocationSite site, InvocationContext context, CancellationToken ct)
+    {
+        var name = site.Name;
+        var info = site.Info;
+        var model = site.Model;
+        var callee = site.Callee;
+        var invocation = site.Invocation;
+        var source = context.Source;
+        var target = context.Target;
+        var targetHere = site.TargetHere;
+
+        string? newCallee = null;
+        var editSpan = callee.Span;
+        var isNameEdit = false;
+        string? skipReason;
+        (string? Problem, string? Use) classified = default;
+        try
+        {
+            if (site.Cref is not null)
+            {
+                skipReason = "XML doc cref, not a call; it still names the source method";
+            }
+            else if (IsInNameOf(name, model, ct))
+            {
+                skipReason = "reference is inside nameof, not a call";
+            }
+            else if (invocation is null)
+            {
+                skipReason = "method group use (for example a delegate conversion), not a call";
+            }
+            else if (info.Symbol is not IMethodSymbol bound)
+            {
+                skipReason = "call does not bind to a single method (dynamic argument or compile error)";
+            }
+            else if (bound.MethodKind == MethodKind.ReducedExtension)
+            {
+                if (source.IsExtensionMethod && target.IsExtensionMethod && callee is MemberAccessExpressionSyntax or MemberBindingExpressionSyntax)
+                {
+                    // Both are extension methods with a matching signature: only the name changes, the receiver stays where it is.
+                    skipReason = GetExtensionSkipReason(invocation, name, model, source, target, targetHere, context.TargetId, site.ProjectName, out newCallee);
+                    editSpan = name.Span;
+                    isNameEdit = true;
+                }
+                else
+                {
+                    skipReason = "call uses extension-method syntax; the receiver would have to move into the argument list";
+                }
+            }
+            else
+            {
+                skipReason = GetSkipReason(invocation, model, source, target, targetHere, context.TargetId, site.ProjectName, out newCallee);
+            }
+
+            if (context.TypeDifference.Length > 0 && invocation is not null && !IsInNameOf(name, model, ct))
+            {
+                classified = ClassifyCall(invocation, model, info.Symbol as IMethodSymbol, targetHere, context.ReturnDifference is not null, skipReason, ct);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // One site the analysis cannot handle must not fail a project-wide scan: report it as skipped, naming the cause.
+            newCallee = null;
+            skipReason = $"could not analyse this call ({ex.GetType().Name} at {site.FilePath}:{site.Line}); rewrite it by hand";
+            classified = (skipReason, "the call could not be analysed");
+        }
+
+        return new SiteClassification(skipReason, newCallee, editSpan, isNameEdit, classified.Problem, classified.Use);
+    }
+
+    /// <summary>Phase 4b: nothing is rewritten; only calls are grouped, and a compatible row shows the call it would have become.</summary>
+    private static void GroupCall(InvocationSite site, SiteClassification classification, InvocationScanState state, CancellationToken ct)
+    {
+        var invocation = site.Invocation;
+        var name = site.Name;
+        var before = site.Before;
+        if (invocation is not null && !IsInNameOf(name, site.Model, ct))
+        {
+            var compatible = classification.Problem is null && classification.NewCallee is not null;
+            var proposed = !compatible ? before
+                : classification.IsNameEdit ? before[..(name.SpanStart - invocation.SpanStart)] + classification.NewCallee + before[(name.Span.End - invocation.SpanStart)..]
+                : classification.NewCallee + invocation.ArgumentList.ToString();
+            var role = compatible ? SemanticReplaceRole.Invocation : SemanticReplaceRole.Unsupported;
+            var use = string.IsNullOrEmpty(classification.Use) ? classification.Problem ?? string.Empty : classification.Use;
+            state.Calls.Add((new SemanticReplaceSite(site.FilePath, site.Line, role, before, proposed, classification.Problem), use));
+        }
+    }
+
+    /// <summary>Phase 4c: records a rewritten call, its edit and (inside the target's own type) the recursion-review TODO edit.</summary>
+    private static void RecordSite(InvocationSite site, InvocationContext context, SiteClassification classification, HashSet<string> targetTypeIds, InvocationScanState state)
+    {
+        var invocation = site.Invocation;
+        var name = site.Name;
+        var newCallee = classification.NewCallee;
+        var after = classification.IsNameEdit
+            ? invocation!.ToString()[..(name.SpanStart - invocation.SpanStart)] + newCallee + invocation.ToString()[(name.Span.End - invocation.SpanStart)..]
+            : newCallee + invocation!.ArgumentList.ToString();
+        var recursionReview = IsInsideType(site.Model, invocation!.SpanStart, targetTypeIds);
+        state.Sites.Add(new SemanticReplaceSite(site.FilePath, site.Line, SemanticReplaceRole.Invocation, site.Before, after, null, RecursionReview: recursionReview));
+        if (!state.EditsByFile.TryGetValue(site.FilePath, out var fileEdits))
+        {
+            fileEdits = [];
+            state.EditsByFile[site.FilePath] = fileEdits;
+            state.TextByFile[site.FilePath] = site.Text;
+        }
+
+        fileEdits.Add((classification.EditSpan, newCallee!));
+        if (recursionReview)
+        {
+            var (position, comment) = RecursionTodo(invocation!, site.Text, context.Target);
+            if (state.Todos.Add((site.FilePath, position)))
+            {
+                fileEdits.Add((new TextSpan(position, 0), comment));
+            }
+        }
+    }
+
+    /// <summary>Phase 5: applies each file's collected edits to its text, last position first.</summary>
+    private static DocumentChangeSet ApplyEdits(InvocationScanState state)
+    {
+        var changes = new DocumentChangeSet();
+        foreach (var (path, fileEdits) in state.EditsByFile)
+        {
+            var result = state.TextByFile[path].ToString();
             // End descending breaks the tie with a TODO inserted where a replaced callee starts (ReferenceEdit.ApplicationOrder).
             foreach (var edit in fileEdits.OrderByDescending(e => e.Span.Start).ThenByDescending(e => e.Span.End))
             {
@@ -310,9 +393,20 @@ public static class InvocationReplacer
             changes[path] = result;
         }
 
-        sites = ConstructionReplacer.OrderSites(sites);
-        return new SemanticReplaceOutcome(sites, changes, null);
+        return changes;
     }
+
+    /// <summary>Phase 2 result: a refusal, or the resolved methods and signature facts.</summary>
+    private sealed record InvocationResolution(SemanticReplaceOutcome? Refusal, InvocationContext? Context);
+
+    /// <summary>The resolved source and target and the difference text, read by the scan phases.</summary>
+    private sealed record InvocationContext(ResolvedDeclaration SourceDecl, ResolvedDeclaration TargetDecl, IMethodSymbol Source, IMethodSymbol Target, string SourceId, string TargetId, string? ReturnDifference, string TypeDifference);
+
+    /// <summary>One matched name of the source method, with the syntax facts every site phase needs.</summary>
+    private sealed record InvocationSite(string FilePath, string ProjectName, SimpleNameSyntax Name, SymbolInfo Info, SemanticModel Model, SourceText Text, ExpressionSyntax Callee, InvocationExpressionSyntax? Invocation, int Line, CrefSyntax? Cref, string Before, IMethodSymbol? TargetHere);
+
+    /// <summary>Outcome of classifying one site: skip reason (null = rewrite), the new callee text, its edit span and the call-group problem and use.</summary>
+    private sealed record SiteClassification(string? SkipReason, string? NewCallee, TextSpan EditSpan, bool IsNameEdit, string? Problem, string? Use);
 
     private static string? GetSkipReason(
         InvocationExpressionSyntax invocation,
@@ -904,4 +998,19 @@ public static class InvocationReplacer
 
     private static SemanticReplaceOutcome Fail(string code, string message) =>
         new(new List<SemanticReplaceSite>(), new DocumentChangeSet(), new ResultError(code, $"SemanticFindReplace replaceInvocation: {message}"));
+}
+/// <summary>The mutable collections one <see cref="InvocationReplacer"/> scan fills: sites, per-file edits and texts, visited names, recursion TODO positions and type-difference call groups.</summary>
+internal sealed class InvocationScanState
+{
+    public List<SemanticReplaceSite> Sites { get; } = [];
+
+    public Dictionary<string, List<(TextSpan Span, string NewText)>> EditsByFile { get; } = new(StringComparer.Ordinal);
+
+    public Dictionary<string, SourceText> TextByFile { get; } = new(StringComparer.Ordinal);
+
+    public HashSet<(string Path, int Start)> Seen { get; } = [];
+
+    public HashSet<(string Path, int Position)> Todos { get; } = [];
+
+    public List<(SemanticReplaceSite Site, string Use)> Calls { get; } = [];
 }
