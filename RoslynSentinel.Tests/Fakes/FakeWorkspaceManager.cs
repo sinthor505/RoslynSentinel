@@ -35,6 +35,8 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
 {
     private readonly ScopedOperationLedgerEngine _ledger = new();
 
+    private readonly SymbolResolver _symbols;
+
     private readonly MutationCircuitBreaker _mutationBreaker = new(NullLogger.Instance);
 
     // Forwarded to the real class, like the other two breakers.
@@ -51,6 +53,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     {
         Access = access;
         _orientationBreaker = new(NullLogger.Instance, orientationBreakerThreshold ?? OrientationBreakerOptions.TripThreshold);
+        _symbols = new SymbolResolver(ct => GetSolutionAsync(ReadSource.Committed, ct));
         Breakers = new WorkspaceBreakers(_mutationBreaker, _orientationBreaker, _unrecoverableBreaker);
     }
 
@@ -193,6 +196,12 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
 
     /// <summary>Observed-content ledger role; the fake implements IObservedContentLedger itself.</summary>
     public IObservedContentLedger ObservedContent => this;
+
+    /// <summary>Scoped operation ledger role; the fake's bare ScopedOperationLedgerEngine.</summary>
+    public IScopedOperationLedger OperationLedger => _ledger;
+
+    /// <summary>Symbol resolver role; the real SymbolResolver over this fake's committed solution.</summary>
+    public ISymbolResolver Symbols => _symbols;
 
     public int ProjectCount => CurrentSolution?.ProjectIds.Count ?? 0;
     public string? SolutionPath
@@ -462,14 +471,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     public Task RemoveDocumentByPathAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     public Task<ISymbol?> ResolveByDocCommentIdAsync(string symbolId, string projectName, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     public Task<SymbolResolution> ResolveFromWireAsync(string projectName, string docCommentId, CancellationToken cancellationToken, Func<string, string?>? retryCall = null) =>
-        // Same shared not-found path as PersistentWorkspaceManager (SymbolWireResolver), so a fake-backed tool test sees the production text.
-        SymbolWireResolver.ResolveAsync(
-            (handle, ct) => new SymbolResolver(this).ResolveSymbolAsync(handle, ct),
-            ct => GetSolutionAsync(ReadSource.Committed, ct),
-            projectName,
-            docCommentId,
-            cancellationToken,
-            retryCall);
+        _symbols.ResolveFromWireAsync(projectName, docCommentId, cancellationToken, retryCall);
     public Task<ISymbol?> ResolveSymbolAsync(SymbolHandle handle, CancellationToken cancellationToken) => throw new NotImplementedException();
     public Task<ApplyChangesResult> RetryFailedChangesAsync(List<string>? specificFiles = null, int retryCount = 3, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     // Mirrors PersistentWorkspaceManager.ResolveFromWire(): checks CurrentSolution directly (not

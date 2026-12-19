@@ -399,7 +399,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         _mutationBreaker = new MutationCircuitBreaker(logger);
         _orientationBreaker = new OrientationCircuitBreaker(logger, OrientationBreakerOptions.TripThreshold);
         Breakers = new WorkspaceBreakers(_mutationBreaker, _orientationBreaker, _unrecoverableBreaker);
-        _symbolResolver = new SymbolResolver(this);
+        _symbolResolver = new SymbolResolver(ct => GetSolutionAsync(ReadSource.Committed, ct), _activeToolSurface is null ? null : _activeToolSurface.IsCallable);
         _debounceTimer = new Timer(OnDebounceTimerElapsed, null, Timeout.Infinite, Timeout.Infinite);
 
         lock (MsBuildRegistrationLock)
@@ -3407,15 +3407,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         string docCommentId,
         CancellationToken cancellationToken,
         Func<string, string?>? retryCall = null) =>
-        // The not-found path (shape check, missing-parameter-list fallback, ranked candidates) is shared with the test fake.
-        SymbolWireResolver.ResolveAsync(
-            this.ResolveSymbolAsync,
-            ct => this.GetSolutionAsync(ReadSource.Committed, ct),
-            projectName,
-            docCommentId,
-            cancellationToken,
-            retryCall,
-            _activeToolSurface is null ? null : _activeToolSurface.IsCallable);
+        _symbolResolver.ResolveFromWireAsync(projectName, docCommentId, cancellationToken, retryCall);
 
     private static int CountLines(string text)
     {
