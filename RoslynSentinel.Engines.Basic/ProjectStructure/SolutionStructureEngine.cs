@@ -385,14 +385,6 @@ public class SolutionStructureEngine
     }
 
     /// <summary>
-    /// The not-found error for a project name that did not resolve: the facts and ranked retry options of
-    /// <see cref="ProjectNotFoundDetail"/> over the loaded projects, with kind "project" and the wanted name.
-    /// <paramref name="paramName"/> is the tool parameter a retry sets.
-    /// </summary>
-    internal static NotFoundException ProjectNotFound(string projectName, Solution solution, string paramName = "projectName")
-        => new(ProjectNotFoundDetail.Build(projectName, solution.Projects.Select(p => p.Name).ToList(), paramName), MissingTargetKinds.Project, projectName);
-
-    /// <summary>
     /// Extracts all public API members (methods, properties, constructors) from a project or file.
     /// Save the returned list as a JSON baseline to compare against later.
     /// </summary>
@@ -407,7 +399,7 @@ public class SolutionStructureEngine
         }
         else if (!string.IsNullOrEmpty(projectName))
         {
-            var project = ProjectLookup.FindProject(solution, projectName, ignoreCase: true) ?? throw ProjectNotFound(projectName, solution);
+            var project = ProjectLookup.FindProject(solution, projectName, ignoreCase: true) ?? throw ProjectLookup.NotFound(projectName, solution);
             documents = project?.Documents.Cast<Document?>() ?? Enumerable.Empty<Document?>();
         }
         else
@@ -1085,7 +1077,7 @@ public class SolutionStructureEngine
         }
         else if (!string.IsNullOrEmpty(projectName))
         {
-            var project = ProjectLookup.FindProject(solution, projectName, ignoreCase: true) ?? throw ProjectNotFound(projectName, solution);
+            var project = ProjectLookup.FindProject(solution, projectName, ignoreCase: true) ?? throw ProjectLookup.NotFound(projectName, solution);
             documents = project.Documents.Cast<Document?>();
         }
         else
@@ -1499,7 +1491,7 @@ public class SolutionStructureEngine
     public async Task<ProjectDependencyReport> GetProjectDependenciesAsync(string projectName, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var project = ProjectLookup.FindProject(solution, projectName, ignoreCase: true) ?? throw ProjectNotFound(projectName, solution);
+        var project = ProjectLookup.FindProject(solution, projectName, ignoreCase: true) ?? throw ProjectLookup.NotFound(projectName, solution);
         var projectRefs = project.ProjectReferences
             .Select(r => solution.Projects.FirstInOrder(p => p.Id == r.ProjectId).Name)
             .ToList();
@@ -1524,7 +1516,7 @@ public class SolutionStructureEngine
     public async Task<List<string>> FindUnusedReferencesAsync(string projectName, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var project = ProjectLookup.FindProject(solution, projectName) ?? throw ProjectNotFound(projectName, solution);
+        var project = ProjectLookup.FindProject(solution, projectName) ?? throw ProjectLookup.NotFound(projectName, solution);
 
         var compilation = await project.GetCompilationAsync(cancellationToken) ?? throw new InvalidOperationException($"Failed to get compilation for project '{projectName}'.");
         var usedAssemblies = new HashSet<string>();
@@ -1883,7 +1875,7 @@ public class SolutionStructureEngine
     {
         // 1. Resolve the source project first: a name that does not resolve must not leave a created target project behind.
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var sourceProject = ProjectLookup.FindProject(solution, sourceProjectName) ?? throw ProjectNotFound(sourceProjectName, solution, nameof(sourceProjectName));
+        var sourceProject = ProjectLookup.FindProject(solution, sourceProjectName) ?? throw ProjectLookup.NotFound(sourceProjectName, solution, nameof(sourceProjectName));
 
         // 2. The move itself is not implemented. The former body created the target project and reported "Moved N files"
         // without moving any file, a false success; it now fails before creating anything.

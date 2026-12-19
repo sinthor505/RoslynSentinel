@@ -2,14 +2,14 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.Support;
 
 /// <summary>
 /// The static classes of extension methods that a file reaches through syntax with no name node of their own: the GetEnumerator / GetAsyncEnumerator of a
 /// foreach, the GetAwaiter of an await, the Add of a collection initializer and the Deconstruct of a deconstruction. A name walk (SimpleNameSyntax) never
 /// sees these, so a using directive needed only for them would be dropped from a copy or from a rewritten caller.
 /// </summary>
-internal static class ImplicitExtensionUses
+public static class ImplicitExtensionUses
 {
     /// <summary>The distinct static classes (original definitions) holding the extension methods <paramref name="root"/> reaches without a name node.</summary>
     public static List<INamedTypeSymbol> Collect(SyntaxNode root, SemanticModel model, CancellationToken cancellationToken)

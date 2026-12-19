@@ -7,6 +7,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.Resolution;
+using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Engines.Basic.CopyAndObsolete;
 

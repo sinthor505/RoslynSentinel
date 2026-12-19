@@ -28,7 +28,17 @@ public static class ProjectLookup
     /// </summary>
     public static Microsoft.CodeAnalysis.Project RequireProject(Microsoft.CodeAnalysis.Solution solution, string projectName, bool ignoreCase = true, string paramName = "projectName")
     {
-        return FindProject(solution, projectName, ignoreCase) ?? throw new NotFoundException(ProjectNotFoundDetail.Build(projectName, solution.Projects.Select(p => p.Name).ToList(), paramName), MissingTargetKinds.Project, projectName);
+        return FindProject(solution, projectName, ignoreCase) ?? throw NotFound(projectName, solution, paramName);
+    }
+
+    /// <summary>
+    /// The not-found error for a project name that did not resolve: the facts and ranked retry options of
+    /// <see cref="ProjectNotFoundDetail"/> over the loaded projects, with kind "project" and the wanted name.
+    /// <paramref name="paramName"/> is the tool parameter a retry sets.
+    /// </summary>
+    public static NotFoundException NotFound(string projectName, Microsoft.CodeAnalysis.Solution solution, string paramName = "projectName")
+    {
+        return new NotFoundException(ProjectNotFoundDetail.Build(projectName, solution.Projects.Select(p => p.Name).ToList(), paramName), MissingTargetKinds.Project, projectName);
     }
 
     /// <summary>

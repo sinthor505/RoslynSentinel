@@ -70,7 +70,7 @@ public class DiagnosticEngine
     public async Task<DiagnosticSummary> GetProjectDiagnosticsAsync(string projectName, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var project = ProjectLookup.FindProject(solution, projectName) ?? throw SolutionStructureEngine.ProjectNotFound(projectName, solution);
+        var project = ProjectLookup.FindProject(solution, projectName) ?? throw ProjectLookup.NotFound(projectName, solution);
         var compilation = await project.GetCompilationAsync(cancellationToken);
         IEnumerable<Diagnostic> diagnostics = compilation is null
             ? Enumerable.Empty<Diagnostic>()

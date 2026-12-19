@@ -250,7 +250,7 @@ public class DiscoveryEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var results = new List<ApiSurfaceEntry>();
         //return results;
-        var project = ProjectLookup.FindProject(solution, projectName, ignoreCase: true) ?? throw SolutionStructureEngine.ProjectNotFound(projectName, solution);
+        var project = ProjectLookup.FindProject(solution, projectName, ignoreCase: true) ?? throw ProjectLookup.NotFound(projectName, solution);
         foreach (var doc in project.Documents)
         {
             var root = await doc.GetSyntaxRootAsync(cancellationToken);
@@ -641,7 +641,7 @@ public class DiscoveryEngine
         }
         else if (!string.IsNullOrEmpty(projectName))
         {
-            var proj = ProjectLookup.FindProject(solution, projectName, ignoreCase: true) ?? throw SolutionStructureEngine.ProjectNotFound(projectName, solution);
+            var proj = ProjectLookup.FindProject(solution, projectName, ignoreCase: true) ?? throw ProjectLookup.NotFound(projectName, solution);
             documents = proj.Documents.Cast<Document?>();
         }
         else
