@@ -52,4 +52,16 @@ public interface IWorkspaceManager :
     {
         get;
     }
+
+    /// <summary>Scoped operation ledger role of this manager.</summary>
+    IScopedOperationLedger OperationLedger
+    {
+        get;
+    }
+
+    /// <summary>Symbol resolver role of this manager.</summary>
+    ISymbolResolver Symbols
+    {
+        get;
+    }
 }

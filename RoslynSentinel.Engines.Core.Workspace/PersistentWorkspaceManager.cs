@@ -355,6 +355,12 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
     /// <summary>Observed-content ledger for this workspace.</summary>
     public IObservedContentLedger ObservedContent => _observedLedger;
+
+    /// <summary>Scoped operation ledger for this workspace.</summary>
+    public IScopedOperationLedger OperationLedger => _ledger;
+
+    /// <summary>Symbol resolver for this workspace.</summary>
+    public ISymbolResolver Symbols => _symbolResolver;
     // Points at the solution-wide shared instance rather than constructing its own, per
     // docs/current/plans/closed/plan_shared_json_serializer_options.md.
     private static readonly JsonSerializerOptions _jsonOptions = SharedJsonOptions.Default;
