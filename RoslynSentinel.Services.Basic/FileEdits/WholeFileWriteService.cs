@@ -1051,13 +1051,22 @@ public class WholeFileWriteService
             return strippedResult;
         }
 
-        return new
-        {
-            result = strippedResult,
-            diff = returnDiff ? ValidateAndApplyHelper.BuildDiffFromPreImages(diffChanges, preImages) : null,
-            // TODO: this anonymous payload is not IOtherDataResult, so a finding's Fact inside result.OtherData renders no hint.
-            diffHunkFindings = diffReport.HasFindings ? diffReport.Describe() : null
-        };
+        return new DiffApplyResponse(
+            strippedResult,
+            returnDiff ? ValidateAndApplyHelper.BuildDiffFromPreImages(diffChanges, preImages) : null,
+            diffReport.HasFindings ? diffReport.Describe() : null);
+    }
+
+    // The apply result beside its diff. It forwards the result's facts, and those of its findings, which are otherwise
+    // out of the renderer's sight one level down.
+    private sealed record DiffApplyResponse(
+        [property: System.Text.Json.Serialization.JsonPropertyName("result")] ApplyChangesResult Result,
+        [property: System.Text.Json.Serialization.JsonPropertyName("diff")] object? Diff,
+        [property: System.Text.Json.Serialization.JsonPropertyName("diffHunkFindings"), System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] object? DiffHunkFindings) : RoslynSentinel.Common.EngineHints.IHasFacts
+    {
+        [System.Text.Json.Serialization.JsonIgnore]
+        public IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> Facts =>
+            [.. Result.Facts, .. (Result.OtherData ?? []).Select(item => item.Fact).OfType<RoslynSentinel.Common.EngineHints.IEngineHint>()];
     }
 
     // The diff writers' checks on the file's text before and after the hunks (see TypeDeclarationEditGuard).
@@ -1227,11 +1236,7 @@ public class WholeFileWriteService
                 // ApplyDiffTool responses exceeding the calling harness's token limit on large files.
                 var strippedResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null, OtherData = OtherDataItem.Merge(result.OtherData, nearMissFindings) };
                 object responseData = returnDiff
-                    ? new
-                    {
-                        result = strippedResult,
-                        diff = ValidateAndApplyHelper.BuildDiffFromPreImages(resolvedChanges, result.PreImages)
-                    }
+                    ? new DiffApplyResponse(strippedResult, ValidateAndApplyHelper.BuildDiffFromPreImages(resolvedChanges, result.PreImages), null)
                     : strippedResult;
                 return responseData;
             }

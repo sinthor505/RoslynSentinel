@@ -1159,7 +1159,7 @@ public class CreateFileDeleteFileTests
     }
 
     private static object? DiffPayloadProperty(object? payload, string name) =>
-        payload?.GetType().GetProperty(name)?.GetValue(payload);
+        payload?.GetType().GetProperty(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.IgnoreCase)?.GetValue(payload);
 
     private static void AssertOneUncheckedWarning(IEnumerable<OtherDataItem>? findings, string path)
     {

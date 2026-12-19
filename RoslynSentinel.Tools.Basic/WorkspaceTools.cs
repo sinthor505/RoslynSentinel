@@ -52,10 +52,6 @@ public class WorkspaceTools
     private readonly WorkspaceReadNavigationService _readNav;
     private readonly WriteToolAdviceHelper _writeAdvice;
 
-    // Which tools this server can serve, for the edit-impact next step; null (unit tests, hosts without a surface) = every tool callable.
-    // TODO: _activeToolSurface is assigned but never read; remove the field and the constructor parameter.
-    private readonly ActiveToolSurface? _activeToolSurface;
-
     private readonly WorkspaceProjectManagementService _projectManagement;
 
     private readonly WorkspaceBuildTestService _buildTest;
@@ -68,7 +64,6 @@ public class WorkspaceTools
 
     public WorkspaceTools(IWorkspaceManager workspaceManager, ValidationEngine validationEngine, DiffEngine diffEngine, DiagnosticEngine diagnosticEngine, StructuralRefinementEngine structuralRefinementEngine, SentinelConfiguration config, ILogger<WorkspaceTools> logger, BuildEngine buildEngine, SymbolNavigationEngine symbolNavigationEngine, TestRunEngine testRunEngine, WorkspaceReadNavigationService readNav, WriteToolAdviceHelper writeAdvice, ActiveToolSurface? activeToolSurface = null, IEditEffectIndexProvider? editEffectIndexProvider = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null, IBackgroundReloadSource? backgroundReloadSource = null, ILogger<WorkspaceReadNavigationTools>? readNavLogger = null)
     {
-        _activeToolSurface = activeToolSurface;
         _workspaceManager = workspaceManager;
         _validationEngine = validationEngine;
         _diagnosticEngine = diagnosticEngine;

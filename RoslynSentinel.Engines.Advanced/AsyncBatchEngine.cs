@@ -647,7 +647,7 @@ public class AsyncBatchEngine
                                 skipped.Add(new BridgeSkippedInfo(
                                     candidate.FilePath, candidate.MethodName,
                                     $"Write refused while adding CancellationToken to '{asyncMethodName}': {ctApply.Summary}",
-                                    new List<DiagnosticInfo>(), AttemptedSource: ctResult.UpdatedText));
+new List<DiagnosticInfo>(), AttemptedSource: ctResult.UpdatedText) { Facts = ctApply.Facts });
                                 continue;
                             }
                             applied.Add(new BridgeAppliedInfo(candidate.FilePath, candidate.MethodName, asyncMethodName)
@@ -704,7 +704,7 @@ public class AsyncBatchEngine
                                     skipped.Add(new BridgeSkippedInfo(
                                         candidate.FilePath, candidate.MethodName,
                                         $"Write refused while rewriting bridge calls in '{asyncMethodName}': {bodyApply.Summary}",
-                                        new List<DiagnosticInfo>(), AttemptedSource: bodyRewrite.UpdatedText));
+new List<DiagnosticInfo>(), AttemptedSource: bodyRewrite.UpdatedText) { Facts = bodyApply.Facts });
                                     continue;
                                 }
                                 applied.Add(new BridgeAppliedInfo(candidate.FilePath, candidate.MethodName, asyncMethodName)
@@ -997,7 +997,7 @@ public class AsyncBatchEngine
                     candidate.FilePath, candidate.MethodName,
                     $"Write refused: {bridgeApply.Summary}",
                     new List<DiagnosticInfo>(),
-                    AttemptedSource: sourceToValidate));
+                    AttemptedSource: sourceToValidate) { Facts = bridgeApply.Facts });
                 continue;
             }
 
@@ -1357,7 +1357,7 @@ public class AsyncBatchEngine
                         string.IsNullOrEmpty(upliftApply.RefusalCode)
                             ? "skipped; the uplifted caller could not be written"
                             : $"skipped; the uplifted caller could not be written ({upliftApply.RefusalCode})",
-                        new List<DiagnosticInfo>(), CallerType: callerType));
+                        new List<DiagnosticInfo>(), CallerType: callerType) { Facts = upliftApply.Facts });
                     continue;
                 }
 
@@ -2199,7 +2199,8 @@ public class AsyncBatchEngine
                     FilePath = target.FilePath,
                     Reason = string.IsNullOrEmpty(ctApply.RefusalCode)
                         ? "The updated file could not be written"
-                        : $"The updated file could not be written ({ctApply.RefusalCode})"
+                        : $"The updated file could not be written ({ctApply.RefusalCode})",
+                    Facts = ctApply.Facts
                 });
                 filesProcessed++;
                 continue;

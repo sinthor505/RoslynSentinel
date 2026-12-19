@@ -58,10 +58,18 @@ public class SyntaxUpgradeEngineMissTests : CodeTransformMissFixtureBase
     {
         var path = SetSource("Counter.cs", CounterWithSwitch);
 
-        var message = AssertNotFound(await Tools.ApplyMethodCodeTransform("miss test", path, "Plain", "convert_switch_to_expression"));
+        var result = await Tools.ApplyMethodCodeTransform("miss test", path, "Plain", "convert_switch_to_expression");
+        var message = AssertNotFound(result);
+        using var wire = await RefusalRetryCallRenderingTests.MarshalAsync(result);
 
         Assert.That(message, Does.Contain("No switch statement is declared in method 'Plain'"));
-        Assert.That(message, Does.Contain("GetMethodSource("));
+        var arguments = RefusalRetryCallRenderingTests.ReadFileArguments(wire);
+        Assert.Multiple(() =>
+        {
+            Assert.That(arguments.GetProperty("filePath").GetString(), Does.EndWith("Counter.cs"));
+            Assert.That(arguments.GetProperty("memberName").GetString(), Is.EqualTo("Plain"));
+            Assert.That(arguments.GetProperty("containerName").GetString(), Is.EqualTo("Counter"));
+        });
     }
 
     [Test]

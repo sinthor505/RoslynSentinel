@@ -141,6 +141,7 @@ public class CommentingService
                     BreakerOpen = _workspaceManager.Breakers.Manual.GetBreakerStatus().Open,
                     DryRun = false,
                     FailureCode = seedApply.RefusalCode ?? FailureCode.ValidationFailed,
+                    Facts = seedApply.Facts,
                 };
                 ApplySampling(abortResult, seedChanges.Keys.Select(path => new FailureDetail
                 {
@@ -291,6 +292,7 @@ public class CommentingService
 
             if (applyResult.IsError)
             {
+                failedFacts.AddRange(applyResult.Facts.Where(fact => !failedFacts.Contains(fact)).ToList());
                 var reason = applyResult.RefusalCode != null
                     ? $"write refused: {applyResult.Summary}"
                     : applyResult.ValidationResult != null

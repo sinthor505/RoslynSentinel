@@ -14,7 +14,6 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Modernization;
 
@@ -142,8 +141,11 @@ public class SyntaxUpgradeEngine
         if (switchStmt == null)
         {
             throw new NotFoundException(
-                $"No switch statement is declared in method '{methodName}' of '{filePath}', so there is nothing to convert. {ToolCallHint.Call("GetMethodSource", ("filePath", filePath), ("methodName", methodName))} shows the method body.",
-                MissingTargetKinds.SwitchStatement, methodName);
+                $"No switch statement is declared in method '{methodName}' of '{filePath}', so there is nothing to convert.",
+                MissingTargetKinds.SwitchStatement, methodName)
+            {
+                Facts = [new ReadTargetHint((string)filePath, methodName, (method.Parent as TypeDeclarationSyntax)?.Identifier.Text)]
+            };
         }
 
         var arms = switchStmt.Sections.Select(s =>

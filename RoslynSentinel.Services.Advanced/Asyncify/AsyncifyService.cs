@@ -350,7 +350,7 @@ public class AsyncifyService
             if (applyResult.IsError)
             {
                 throw new ResultErrorException(new ResultError(applyResult.Code!,
-                              $"Flag removal was refused: {applyResult.Summary}"));
+                              $"Flag removal was refused: {applyResult.Summary}") { Facts = applyResult.Facts });
             }
         }
 
@@ -1028,6 +1028,7 @@ public class AsyncifyService
                         new DocumentChangeSet { { target.FilePath, updatedSource } }, validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                     if (applyResult.IsError)
                     {
+                        facts.AddRange(applyResult.Facts);
                         var refusedReason = $"Write refused: {applyResult.Summary}";
                         items.Add(new OperationItemRecord
                         {
@@ -1097,6 +1098,7 @@ public class AsyncifyService
                                 }
                                 else
                                 {
+                                    facts.AddRange(ctApplyResult.Facts);
                                     reason = $"Write refused while adding CancellationToken to '{asyncMethodName}': {ctApplyResult.Summary}";
                                 }
                             }
@@ -1296,7 +1298,7 @@ public class AsyncifyService
             var applyResult941 = await _workspaceManager.ApplyProposedChangesAsync(allChanges, validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
             if (applyResult941.IsError)
             {
-                var refusedReason = DescribeRefusedApply(applyResult941)!;
+                var refusedReason = DescribeRefusedApply(applyResult941, facts)!;
                 foreach (var item in items)
                 {
                     if (item.Outcome == ItemRecordOutcome.Succeeded)
@@ -1680,16 +1682,17 @@ public class AsyncifyService
     /// Null when the apply succeeded. Otherwise the Failed-item reason: "Write refused: &lt;Summary&gt;" when the write was refused
     /// by the chokepoint (RefusalCode set) or before validation ran (ValidationResult null), or "Validation: N error(s) - [id] msg" when validation rejected the change.
     /// </summary>
-    private static string? DescribeRefusedApply(ApplyChangesResult applyResult)
+    private static string? DescribeRefusedApply(ApplyChangesResult applyResult, List<IEngineHint> facts)
     {
         if (!applyResult.IsError)
         {
             return null;
         }
 
+        // The reason is message text; the refusal's next calls go up as facts on the batch result.
+        facts.AddRange(applyResult.Facts);
         if (applyResult.RefusalCode != null || applyResult.ValidationResult == null)
         {
-            // TODO: applyResult.Facts (the re-read targets of a stale or concurrent refusal) are dropped from this reason.
             return $"Write refused: {applyResult.Summary}";
         }
 
@@ -1713,6 +1716,7 @@ public class AsyncifyService
         int skipped = 0;
         var items = new List<OperationItemRecord>();
         var failures = new List<FailureDetail>();
+        var facts = new List<IEngineHint>();
         var changeId = Guid.NewGuid().ToString("N")[..8];
         int? minCandidateScore = null;
 
@@ -1730,7 +1734,7 @@ public class AsyncifyService
                     if (applyResult1126.IsError && applyResult1126.ValidationResult != null)
                         _logger.LogWarning("FlagMigrationCandidates: validation found {Count} error(s) in attribute changes - skipping write",
                             applyResult1126.ValidationResult.Diagnostics.Count);
-                    var writeFailure1126 = DescribeRefusedApply(applyResult1126);
+                    var writeFailure1126 = DescribeRefusedApply(applyResult1126, facts);
 
                     foreach (var f in engineResult.Flagged)
                     {
@@ -1876,7 +1880,7 @@ public class AsyncifyService
                     if (applyResult1223.IsError && applyResult1223.ValidationResult != null)
                         _logger.LogWarning("FlagMigrationCandidates: validation found {Count} error(s) in attribute changes - skipping write",
                             applyResult1223.ValidationResult.Diagnostics.Count);
-                    var writeFailure1223 = DescribeRefusedApply(applyResult1223);
+                    var writeFailure1223 = DescribeRefusedApply(applyResult1223, facts);
                     if (writeFailure1223 != null)
                     {
                         // Nothing was written: every item recorded as Succeeded above becomes Failed.
@@ -1958,6 +1962,7 @@ public class AsyncifyService
             DirectiveKind = BatchResultSummary.DeriveDirectiveKind(succeeded, failed, skipped),
             BreakerOpen = status.Open,
             MinCandidateScore = minCandidateScore,
+            Facts = facts.Distinct().ToList(),
         };
     }
 
@@ -2177,6 +2182,7 @@ public class AsyncifyService
                     validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                 if (applyResult.IsError)
                 {
+                    state.Facts.AddRange(applyResult.Facts);
                     var applyReason = $"apply refused [{applyResult.Code}]: {applyResult.Summary}";
                     state.Items.Add(new OperationItemRecord { FilePath = candidate.FilePath, MethodName = candidate.MethodName, Outcome = ItemRecordOutcome.Failed, Reason = applyReason });
                     if (state.Failures.Count < 10) state.Failures.Add(new FailureDetail { FilePath = candidate.FilePath, MethodName = candidate.MethodName, Reason = applyReason, Outcome = ItemRecordOutcome.Failed });
@@ -2244,7 +2250,7 @@ public class AsyncifyService
                 if (applyResult1317.IsError && applyResult1317.ValidationResult != null)
                     _logger.LogWarning("AsyncifyCore Phase 1: validation found {Count} error(s) in flag attribute changes - skipping write",
                         applyResult1317.ValidationResult.Diagnostics.Count);
-                var writeFailure1317 = DescribeRefusedApply(applyResult1317);
+                var writeFailure1317 = DescribeRefusedApply(applyResult1317, state.Facts);
 
                 foreach (var f in flagResult.Flagged)
                 {
@@ -2407,7 +2413,7 @@ public class AsyncifyService
                     if (applyResult1421.IsError && applyResult1421.ValidationResult != null)
                         _logger.LogWarning("AsyncifyCore Phase 1: validation found {Count} error(s) in explicit-target flag changes - skipping write",
                             applyResult1421.ValidationResult.Diagnostics.Count);
-                    var writeFailure1421 = DescribeRefusedApply(applyResult1421);
+                    var writeFailure1421 = DescribeRefusedApply(applyResult1421, state.Facts);
                     if (writeFailure1421 != null)
                     {
                         // Nothing was written: every phase-1 item recorded as Succeeded above becomes Failed.
@@ -2745,6 +2751,7 @@ public class AsyncifyService
                 {
                     if (applyResult3a.RefusalCode != null || applyResult3a.ValidationResult == null)
                     {
+                        state.Facts.AddRange(applyResult3a.Facts);
                         throw new InvalidOperationException($"Write refused: {applyResult3a.Summary}");
                     }
                     var diagMsg = string.Join("; ", applyResult3a.ValidationResult.Diagnostics.Take(3).Select(d => $"[{d.Id}] {d.Message}"));
@@ -2857,6 +2864,7 @@ public class AsyncifyService
                 {
                     if (applyResult3b.RefusalCode != null || applyResult3b.ValidationResult == null)
                     {
+                        state.Facts.AddRange(applyResult3b.Facts);
                         throw new InvalidOperationException($"Write refused: {applyResult3b.Summary}");
                     }
                     var diagMsg = string.Join("; ", applyResult3b.ValidationResult.Diagnostics.Take(3).Select(d => $"[{d.Id}] {d.Message}"));
@@ -3258,7 +3266,7 @@ public class AsyncifyService
 
                 var applyResult = await _workspaceManager.ApplyProposedChangesAsync(
                     new DocumentChangeSet { { filePath, updatedSource } }, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-            var refusedReason = DescribeRefusedApply(applyResult);
+                var refusedReason = DescribeRefusedApply(applyResult, facts);
                 if (refusedReason != null)
                 {
                     items.Add(new OperationItemRecord { FilePath = filePath, MethodName = methodName, Outcome = ItemRecordOutcome.Failed, Reason = refusedReason });
@@ -3492,7 +3500,7 @@ public class AsyncifyService
                 var updatedContent = extractResult.UpdatedContent!;
                 var applyResult = await _workspaceManager.ApplyProposedChangesAsync(
                     new DocumentChangeSet { { target.FilePath, updatedContent } }, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-                var refusedReason = DescribeRefusedApply(applyResult);
+                var refusedReason = DescribeRefusedApply(applyResult, facts);
                 if (refusedReason != null)
                 {
                     items.Add(new OperationItemRecord { FilePath = target.FilePath, MethodName = target.NewMethodName, Outcome = ItemRecordOutcome.Failed, Reason = refusedReason });

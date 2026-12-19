@@ -54,4 +54,3 @@ RoslynSentinel.Engines.Core/NotFound/SyntaxTargetMessages.cs
 RoslynSentinel.Engines.Core/SnippetMatching/SnippetErrorFormatter.cs
 RoslynSentinel.Engines.Core/Resolution/MultiVariableFieldGuard.cs
 RoslynSentinel.Engines.Core/Support/CompilerErrorLookupHelper.cs
-RoslynSentinel.Engines.Modernization/SyntaxUpgradeEngine.cs

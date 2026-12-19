@@ -1982,6 +1982,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
         var result = new DocumentChangeSet { { filePath, newSource } };
 
         // ── Inject MigrationCandidateAttribute.cs if not yet in the solution ─
+        // TODO: "already defined" is decided by file name only; a MigrationCandidateAttribute declared in another file gets a duplicate and the validated write fails.
         var alreadyDefined = solution.Projects
             .SelectMany(p => p.Documents)
             .Any(d => d.FilePath != null &&

@@ -41,7 +41,7 @@
 | RoslynSentinel.Tests.ModelEval.Live | RoslynSentinel.AgentLoop, RoslynSentinel.Common, RoslynSentinel.Server.Advanced, RoslynSentinel.Tests, RoslynSentinel.Tests.Harness, RoslynSentinel.Tests.ModelEval, RoslynSentinel.Tests.ModelEval.ErrorVariants |
 | RoslynSentinel.Tests.Ratchets | RoslynSentinel.Common, RoslynSentinel.Engines.Basic, RoslynSentinel.Engines.BuildTest, RoslynSentinel.Engines.Core.Workspace, RoslynSentinel.Tests, RoslynSentinel.Tests.Support.Basic, RoslynSentinel.Utilities.AgentIdentityHook |
 | RoslynSentinel.Tests.Resolution | RoslynSentinel.Common, RoslynSentinel.Engines.Basic, RoslynSentinel.Engines.Core, RoslynSentinel.Tests, RoslynSentinel.Tests.Support.Basic |
-| RoslynSentinel.Tests.Server | RoslynSentinel.Common, RoslynSentinel.Engines.BuildTest, RoslynSentinel.Engines.Core, RoslynSentinel.Server.Advanced, RoslynSentinel.Tests, RoslynSentinel.Tests.Support.Basic |
+| RoslynSentinel.Tests.Server | RoslynSentinel.Common, RoslynSentinel.Engines.BuildTest, RoslynSentinel.Engines.Core, RoslynSentinel.Server.Advanced, RoslynSentinel.Tests, RoslynSentinel.Tests.Support.Advanced, RoslynSentinel.Tests.Support.Basic |
 | RoslynSentinel.Tests.Services.Advanced | RoslynSentinel.Tests, RoslynSentinel.Tests.Support.Advanced |
 | RoslynSentinel.Tests.Services.Basic | RoslynSentinel.Common, RoslynSentinel.Engines.Basic, RoslynSentinel.Engines.BuildTest, RoslynSentinel.Engines.Core, RoslynSentinel.Rendering, RoslynSentinel.Services.Basic, RoslynSentinel.Services.Core, RoslynSentinel.Tests, RoslynSentinel.Tests.Support.Basic |
 | RoslynSentinel.Tests.Support.Advanced | RoslynSentinel.Common, RoslynSentinel.Engines.Advanced, RoslynSentinel.Services.Advanced, RoslynSentinel.Tests.Support.Basic, RoslynSentinel.Tools.Advanced |
