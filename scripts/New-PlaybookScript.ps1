@@ -12,7 +12,9 @@
             "args": { "filePath": "Proj/A.cs", "className": "A", "methodNames": ["M"], "targetClassName": "AService" } },
           { "id": "build", "tool": "Build", "args": {} } ] }
     args are the tool's own arguments; paths are relative to the solution. 'dryRun' is set by the runner and
-    'reason' is filled in when absent. Supported tools: $script:MoveTools in roslynsentinel-playbook.ps1.
+    'reason' is filled in when absent. A step may name any tool the server serves except McpServerControl and
+    McpToolsetControl. Only the file's structure is checked here; tool names and required arguments are checked
+    against the server's tool list when the runner starts.
 
     Runner switches: -DryRunOnly (write nothing), -StartAt <id> -AllowDirty (resume), -SolutionPath (for example a
     worktree's solution), -ServerDir (default: the newest committed build).

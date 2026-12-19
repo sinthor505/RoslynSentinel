@@ -4,8 +4,12 @@
     runs the steps against it (dry run, then real) and stops it. Dot-source it; do not run it.
 .DESCRIPTION
     The server is the newest committed build under <instances root>\builds (what a restart serves), with
-    --tools=*,CodeTransformTools so gated tools are on, and its own working directory under the scratch root. Each step's
-    raw response and a summary CSV go to the run directory under the scratch root.
+    --tools=*,CodeTransformTools,MigrationMetaTools,DeclarationTools,ParameterEditTools so gated tools are on, and its
+    own working directory under the scratch root. Each step's raw response and a summary CSV go to the run directory
+    under the scratch root.
+    A step may name any tool the server serves (checked against tools/list before anything runs) except
+    McpServerControl and McpToolsetControl. A hand-written script dot-sources this file, starts a server with
+    Start-PlaybookServer, reads the tools with Get-PlaybookTools and calls them only through Invoke-PlaybookTool.
     A stopgap for the in-process playbook runner (docs/current/proposals/proposal_playbook_runner.md); the input
     uses that proposal's {name, steps:[{id, tool, args}]} shape.
 #>
@@ -13,21 +17,11 @@
 . (Join-Path $PSScriptRoot 'roslynsentinel-scratch.ps1')
 . (Join-Path $PSScriptRoot 'roslynsentinel-wireshape.ps1')
 
-# The one definition of the tools a playbook file may name. Required = argument names checked before anything runs.
-$script:MoveTools = @{
-    ExtractClassWithForwarders = @{ DryRun = $true; Required = 'filePath', 'className', 'methodNames', 'targetClassName' }
-    MoveMember                 = @{ DryRun = $true; Required = 'sourceFilePath', 'sourceClassName', 'memberNames', 'targetClassName' }
-    MoveType                   = @{ DryRun = $true; Required = 'filePath', 'typeName', 'destination' }
-    MoveFile                   = @{ DryRun = $true; Required = @('moves') }
-    ChangeNamespace            = @{ DryRun = $true; Required = @('filePath') }
-    UsingDirective             = @{ DryRun = $true; Required = 'filePath', 'operation' }
-    UnwrapResultEnvelope       = @{ DryRun = $true; Required = 'filePath', 'className' }
-    Build                      = @{ DryRun = $false; Required = @() }
-    Git                        = @{ DryRun = $false; Required = @('operation') }
-    UndoChange                 = @{ DryRun = $false; Required = @('changeId') }
-}
+# Tools a playbook may not call: they restart the server or change its tool surface in the middle of a run.
+$script:RefusedPlaybookTools = 'McpServerControl', 'McpToolsetControl'
 
-# Returns the parsed playbook file, or throws with every problem found.
+# Returns the parsed playbook file, or throws with every structure problem found. Tool names and arguments are checked
+# against the server's tool list by Test-PlaybookSteps.
 function Read-PlaybookFile([string]$Json) {
     $playbook = $Json | ConvertFrom-Json -AsHashtable
     $problems = [System.Collections.Generic.List[string]]::new()
@@ -43,14 +37,84 @@ function Read-PlaybookFile([string]$Json) {
         if (-not $step.id) { $problems.Add("$label has no 'id'") }
         elseif ($seen.ContainsKey($step.id)) { $problems.Add("$label appears twice") }
         else { $seen[$step.id] = $true }
-        $spec = if ($step.tool) { $script:MoveTools[[string]$step.tool] } else { $null }
-        if (-not $spec) { $problems.Add("$label has unsupported tool '$($step.tool)' (supported: $(($script:MoveTools.Keys | Sort-Object) -join ', '))"); continue }
+        if (-not $step.tool) { $problems.Add("$label has no 'tool'") }
         if ($step.args -isnot [System.Collections.IDictionary]) { $problems.Add("$label has no 'args' object"); continue }
-        foreach ($name in $spec.Required) { if (-not $step.args.Contains($name)) { $problems.Add("$label ($($step.tool)) lacks argument '$name'") } }
         if ($step.args.Contains('dryRun')) { $problems.Add("$label sets 'dryRun'; the runner controls it") }
     }
     if ($problems.Count) { throw "Playbook file rejected:`n  " + ($problems -join "`n  ") }
     $playbook
+}
+
+# True when the tool's input schema has the named property.
+function Test-PlaybookToolProperty($Tool, [string]$Name) {
+    $properties = $Tool.inputSchema.properties
+    ($null -ne $properties) -and ($null -ne $properties.PSObject.Properties[$Name])
+}
+
+# Emits one line per problem of the playbook's steps against $Tools (the tools/list entries); no output means ok.
+# Call as @(Test-PlaybookSteps $playbook $tools).
+function Test-PlaybookSteps($Playbook, $Tools) {
+    foreach ($step in $Playbook.steps) {
+        $label = "step '$($step.id)'"
+        $name = [string]$step.tool
+        if ($name -in $script:RefusedPlaybookTools) { "$label calls '$name', which a playbook may not call"; continue }
+        $tool = @($Tools | Where-Object { $_.name -ceq $name })[0]
+        if (-not $tool) { "$label names tool '$name', which the server does not serve (names are case-sensitive)"; continue }
+        # 'reason' and 'dryRun' are filled in by the runner.
+        foreach ($required in @($tool.inputSchema.required | Where-Object { $_ -and $_ -notin 'reason', 'dryRun' })) {
+            if (-not ($step.args -and $step.args.Contains($required))) { "$label ($name) lacks argument '$required'" }
+        }
+    }
+}
+
+# Emits the phases to run for a step: 'dryRun' when the tool can, then 'apply' unless -DryRunOnly. No output means the
+# step is skipped. Call as @(Get-PlaybookPhases $step $tool).
+function Get-PlaybookPhases($Step, $Tool, [switch]$DryRunOnly) {
+    # copyAndObsolete is the one MoveFile form that refuses a dry run.
+    $refusesDryRun = $Step.tool -eq 'MoveFile' -and $Step.args['namespaceHandling'] -eq 'copyAndObsolete'
+    if ((Test-PlaybookToolProperty $Tool 'dryRun') -and -not $refusesDryRun) { 'dryRun' }
+    if (-not $DryRunOnly) { 'apply' }
+}
+
+<#
+  Runs the steps in order. $CallTool is called as & $CallTool $step $phase $arguments and returns an object shaped like
+  Invoke-McpTool's result (Ok, Status, ChangeId, Code, Message); it does any printing and file writing.
+  Returns { Rows; Failed }, a row being { Step; Tool; Phase; Ok; Status; ChangeId; Code; Message }.
+  A real run stops at the first failed step; -DryRunOnly goes on to the next step. An exception from $CallTool, or a
+  tool that is not in $Tools, becomes a failed row and stops either kind of run.
+#>
+function Invoke-PlaybookSteps($Steps, $Tools, [scriptblock]$CallTool, [switch]$DryRunOnly) {
+    $rows = [System.Collections.Generic.List[object]]::new()
+    $failed = $false
+    $aborted = $false
+    foreach ($step in $Steps) {
+        $tool = @($Tools | Where-Object { $_.name -ceq $step.tool })[0]
+        if (-not $tool) {
+            $message = "tool '$($step.tool)' is not in the server's tool list"
+            Write-Host "FAIL $($step.id): $message"
+            $rows.Add([pscustomobject]@{ Step = $step.id; Tool = $step.tool; Phase = 'check'; Ok = $false; Status = ''; ChangeId = ''; Code = 'unserved'; Message = $message })
+            $failed = $true
+            break
+        }
+        $phases = @(Get-PlaybookPhases $step $tool -DryRunOnly:$DryRunOnly)
+        if (-not $phases) { $rows.Add([pscustomobject]@{ Step = $step.id; Tool = $step.tool; Phase = 'skipped'; Ok = $true; Status = ''; ChangeId = ''; Code = ''; Message = 'no dry run for this step' }) }
+        foreach ($phase in $phases) {
+            $arguments = @{}
+            foreach ($key in $step.args.Keys) { $arguments[$key] = $step.args[$key] }
+            if (-not $arguments.ContainsKey('reason') -and (Test-PlaybookToolProperty $tool 'reason')) { $arguments['reason'] = "playbook step $($step.id)" }
+            if ($phases -contains 'dryRun') { $arguments['dryRun'] = ($phase -eq 'dryRun') }
+            try { $result = & $CallTool $step $phase $arguments }
+            catch {
+                Write-Host "FAIL $($step.id) [$phase] $($step.tool): $($_.Exception.Message)"
+                $result = [pscustomobject]@{ Ok = $false; Status = $null; ChangeId = $null; Code = 'exception'; Message = $_.Exception.Message }
+                $aborted = $true
+            }
+            $rows.Add([pscustomobject]@{ Step = $step.id; Tool = $step.tool; Phase = $phase; Ok = $result.Ok; Status = $result.Status; ChangeId = $result.ChangeId; Code = $result.Code; Message = $result.Message })
+            if (-not $result.Ok) { $failed = $true; break }
+        }
+        if ($aborted -or ($failed -and -not $DryRunOnly)) { break }
+    }
+    [pscustomobject]@{ Rows = $rows.ToArray(); Failed = $failed }
 }
 
 function Send-McpMessage($Server, [hashtable]$Body) {
@@ -100,6 +164,28 @@ function Invoke-McpTool($Server, [string]$Tool, [System.Collections.IDictionary]
     }
 }
 
+# Returns every tools/list entry (name, description, inputSchema), following nextCursor.
+function Get-PlaybookTools($Server) {
+    $cursor = $null
+    do {
+        $Server.RequestId++
+        $params = @{}
+        if ($cursor) { $params['cursor'] = $cursor }
+        $message = Send-McpMessage $Server @{ jsonrpc = '2.0'; id = $Server.RequestId; method = 'tools/list'; params = $params }
+        if ($message.error) { throw "tools/list failed: rpc $($message.error.code) $($message.error.message)" }
+        $message.result.tools
+        $cursor = $message.result.nextCursor
+    } while ($cursor)
+}
+
+# The one call for hand-written scripts: returns Invoke-McpTool's result, or throws so the script stops and names the
+# step. $Arguments are sent as given; include 'reason' when the tool takes it.
+function Invoke-PlaybookTool($Server, [string]$StepId, [string]$Tool, [System.Collections.IDictionary]$Arguments) {
+    $result = Invoke-McpTool $Server $Tool $Arguments
+    if (-not $result.Ok) { throw "step '$StepId' failed: $(if ($result.Code) { $result.Code } else { $result.Status }) $($result.Message)" }
+    $result
+}
+
 # Prints the stale-name report of a namespace change and copies its full rows into the run directory. The inline
 # report holds a few examples per bucket; the rest is a stored large result under the solution, which outlives the
 # private server.
@@ -118,13 +204,21 @@ function Write-ResidualMentions($Mentions, [string]$RepoRoot, [string]$RowsFile)
     else { Write-Host '       all rows: not stored; only the examples above and in the response file' }
 }
 
+# The Advanced server folder of the newest committed build.
+function Get-PlaybookServerDir {
+    $instancesRoot = if ($env:ROSLYNSENTINEL_INSTANCES_ROOT) { [Environment]::ExpandEnvironmentVariables($env:ROSLYNSENTINEL_INSTANCES_ROOT) } else { Join-Path $HOME 'RoslynSentinelInstances' }
+    $latest = Get-Content -LiteralPath (Join-Path $instancesRoot 'builds\latest.json') -Raw | ConvertFrom-Json
+    Join-Path $instancesRoot ("builds\{0}\Advanced" -f $latest.buildSha8)
+}
+
 function Start-PlaybookServer([string]$ServerDir, [string]$SolutionPath, [string]$RunDir) {
+    if (-not $ServerDir) { $ServerDir = Get-PlaybookServerDir }
     $exe = Join-Path $ServerDir 'RoslynSentinel.Server.Advanced.exe'
     if (-not (Test-Path -LiteralPath $exe)) { throw "Server binary not found: $exe (pass -ServerDir)." }
     $workDir = Join-Path $RunDir 'wd'
     New-Item -ItemType Directory -Force -Path $workDir | Out-Null
     $out = Join-Path $RunDir 'server.out.log'
-    $serverArgs = @('--transport=http', '--port=0', '--bind=loopback', '--respawn=none', '--tools=*,CodeTransformTools',"--solution=`"$SolutionPath`"", "--working-dir=`"$workDir`"")
+    $serverArgs = @('--transport=http', '--port=0', '--bind=loopback', '--respawn=none', '--tools=*,CodeTransformTools,MigrationMetaTools,DeclarationTools,ParameterEditTools', "--solution=`"$SolutionPath`"", "--working-dir=`"$workDir`"")
     $process = Start-Process -FilePath $exe -ArgumentList $serverArgs -WindowStyle Hidden -PassThru -RedirectStandardOutput $out -RedirectStandardError (Join-Path $RunDir 'server.err.log')
     $url = $null
     $deadline = [DateTime]::UtcNow.AddSeconds(90)
@@ -185,11 +279,7 @@ function Invoke-PlaybookRun {
         if ($LASTEXITCODE -ne 0) { throw "git status failed in $repoRoot." }
         if ($dirty.Count) { throw "Uncommitted C# or project changes in $repoRoot (commit them, or pass -AllowDirty to resume a partial run):`n  " + ($dirty -join "`n  ") }
     }
-    if (-not $ServerDir) {
-        $instancesRoot = if ($env:ROSLYNSENTINEL_INSTANCES_ROOT) { [Environment]::ExpandEnvironmentVariables($env:ROSLYNSENTINEL_INSTANCES_ROOT) } else { Join-Path $HOME 'RoslynSentinelInstances' }
-        $latest = Get-Content -LiteralPath (Join-Path $instancesRoot 'builds\latest.json') -Raw | ConvertFrom-Json
-        $ServerDir = Join-Path $instancesRoot ("builds\{0}\Advanced" -f $latest.buildSha8)
-    }
+    if (-not $ServerDir) { $ServerDir = Get-PlaybookServerDir }
     # From this script's repo, not the target solution's: a worktree under the scratch root would nest a second one.
     $runDir = Join-Path (Get-RoslynSentinelScratchRoot -RepoRoot (Split-Path $PSScriptRoot -Parent))('playbook\{0}-{1}' -f ($playbook.name -replace '[^\w.-]', '_'), (Get-Date -Format 'yyyyMMdd-HHmmss'))
     New-Item -ItemType Directory -Force -Path $runDir | Out-Null
@@ -197,43 +287,34 @@ function Invoke-PlaybookRun {
     Write-Host "Solution : $SolutionPath"
     Write-Host "Run dir  : $runDir"
 
-    $rows = [System.Collections.Generic.List[object]]::new()
+    $rows = @()
     $failed = $false
     $server = $null
     try {
         $server = Start-PlaybookServer $ServerDir $SolutionPath $runDir
+        $tools = @(Get-PlaybookTools $server)
+        $problems = @(Test-PlaybookSteps $playbook $tools)
+        if ($problems.Count) { throw "Playbook rejected:`n  " + ($problems -join "`n  ") }
         $load = Invoke-McpTool $server 'LoadSolution' @{ reason = 'playbook runner loads the solution'; solutionPath = $SolutionPath; timeoutSeconds = 600 }
         if (-not $load.Ok) { throw "LoadSolution failed: $($load.Code) $($load.Message)" }
 
-        foreach ($step in $steps) {
-            $spec = $script:MoveTools[[string]$step.tool]
-            # copyAndObsolete is the one MoveFile form that refuses a dry run.
-            $canDryRun = $spec.DryRun -and $step.args['namespaceHandling'] -ne 'copyAndObsolete'
-            $phases = @()
-            if ($canDryRun) { $phases += 'dryRun' }
-            if (-not $DryRunOnly) { $phases += 'apply' }
-            if (-not $phases) { $rows.Add([pscustomobject]@{ Step = $step.id; Tool = $step.tool; Phase = 'skipped'; Ok = $true; Status = ''; ChangeId = ''; Code = ''; Message = 'no dry run for this step' }) }
-            foreach ($phase in $phases) {
-                $arguments = @{}
-                foreach ($key in $step.args.Keys) { $arguments[$key] = $step.args[$key] }
-                if (-not $arguments.ContainsKey('reason')) { $arguments['reason'] = "playbook step $($step.id)" }
-                if ($canDryRun) { $arguments['dryRun'] = ($phase -eq 'dryRun') }
-                $result = Invoke-McpTool $server $step.tool $arguments
-                $responseFile = Join-Path $runDir ('{0}.{1}.json' -f ($step.id -replace '[^\w.-]', '_'), $phase)
-                Set-Content -LiteralPath $responseFile -Value $result.Raw
-                $rows.Add([pscustomobject]@{ Step = $step.id; Tool = $step.tool; Phase = $phase; Ok = $result.Ok; Status = $result.Status; ChangeId = $result.ChangeId; Code = $result.Code; Message = $result.Message })
-                Write-Host ('{0,-4} {1} [{2}] {3} {4}' -f $(if ($result.Ok) { 'ok' } else { 'FAIL' }), $step.id, $phase, $step.tool, $result.Status)
-                foreach ($warning in $result.Warnings) { Write-Host "       warning $($warning.kind) $($warning.memberName)" }
-                if ($result.Mentions) { Write-ResidualMentions $result.Mentions $repoRoot ($responseFile -replace '\.json$', '.mentions.json') }
-                if (-not $result.Ok) {
-                    Write-Host "       $($result.Code): $($result.Message)"
-                    Write-Host "       full response: $responseFile"
-                    $failed = $true
-                    break
-                }
+        $callTool = {
+            param($Step, $Phase, $Arguments)
+            $result = Invoke-McpTool $server $Step.tool $Arguments
+            $responseFile = Join-Path $runDir ('{0}.{1}.json' -f ($Step.id -replace '[^\w.-]', '_'), $Phase)
+            Set-Content -LiteralPath $responseFile -Value $result.Raw
+            Write-Host ('{0,-4} {1} [{2}] {3} {4}' -f $(if ($result.Ok) { 'ok' } else { 'FAIL' }), $Step.id, $Phase, $Step.tool, $result.Status)
+            foreach ($warning in $result.Warnings) { Write-Host "       warning $($warning.kind) $($warning.memberName)" }
+            if ($result.Mentions) { Write-ResidualMentions $result.Mentions $repoRoot ($responseFile -replace '\.json$', '.mentions.json') }
+            if (-not $result.Ok) {
+                Write-Host "       $($result.Code): $($result.Message)"
+                Write-Host "       full response: $responseFile"
             }
-            if ($failed -and -not $DryRunOnly) { break }
+            $result
         }
+        $run = Invoke-PlaybookSteps $steps $tools $callTool -DryRunOnly:$DryRunOnly
+        $rows = $run.Rows
+        $failed = $run.Failed
     }
     finally {
         Stop-PlaybookServer $server
