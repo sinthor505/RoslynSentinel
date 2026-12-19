@@ -520,7 +520,7 @@ public sealed class MemberRemoveTests
     [Category("RefactoringStructuralTools")] // sentinel:auto-category
     public async Task DeleteUnusedSymbol_OnNamespacePosition_IsRefusedAsTargetIneligible()
     {
-        // Line 1, column 1 is the 'namespace' keyword; it resolves to the namespace symbol, which must never be deleted.
+        // Line 1, column 11 is the namespace name: it resolves to the namespace symbol, which must never be deleted.
         using var workspace = InMemoryWorkspace.Create(("Legacy.cs", Crlf("""
                 namespace TestProj;
 
@@ -531,7 +531,7 @@ public sealed class MemberRemoveTests
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.TestTools.WorkspaceTools(workspace.Manager);
         var before = workspace.ReadText("Legacy.cs");
 
-        var result = await TestCall.Run(() => workspaceTools.DeleteUnusedSymbolTool(reason: "test message", filePath: workspace.PathOf("Legacy.cs"), projectName: "", docCommentId: "", line: 1, column: 1));
+        var result = await TestCall.Run(() => workspaceTools.DeleteUnusedSymbolTool(reason: "test message", filePath: workspace.PathOf("Legacy.cs"), projectName: "", docCommentId: "", line: 1, column: 11));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
