@@ -5,6 +5,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.Queries;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Services.Basic.Data;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
@@ -12,10 +13,9 @@ using RoslynSentinel.Tests.Support;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 // SearchService refuses a missing query and misplaced parameters before it touches the workspace, so the
-// FakeWorkspaceManager (no solution loaded) is enough for the refusal cases. The per-mode routing and payload types
-// stay covered at tool level by SearchModeTests, BatteryTwentyTests and SearchRetryProbeTests (ContosoOrdersInMemory,
-// internal to this project).
-// TODO: add Search_RoutesEachModeToItsService (payload type per mode) once the FakeWorkspaceManager can serve a loaded solution to this fixture
+// FakeWorkspaceManager (no solution loaded) is enough for the refusal cases; the routing case loads a one-file solution.
+// Mode behaviour beyond the payload type is covered at tool level by SearchModeTests, BatteryTwentyTests and
+// SearchRetryProbeTests.
 [TestFixture]
 [Parallelizable(ParallelScope.All)]
 [Category("WorkspaceTools")] // sentinel:auto-category
@@ -51,6 +51,35 @@ public class SearchServiceTests
             hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+    }
+
+    [TestCase(SearchMode.text, "Target", null, typeof(TextSearchResult))]
+    [TestCase(SearchMode.symbol, "ProbeCaller", null, typeof(SymbolSearchResult))]
+    [TestCase(SearchMode.references, "Target", "IProbe", typeof(ReferencesSearchResult))]
+    [TestCase(SearchMode.callers, "Target", "IProbe", typeof(CallersSearchResult))]
+    [TestCase(SearchMode.implementations, "Target", "IProbe", typeof(ImplementationsSearchResult))]
+    [TestCase(SearchMode.attribute, "ProbeMarker", null, typeof(SymbolRelationshipsResult))]
+    [TestCase(SearchMode.@class, "ProbeCaller", null, typeof(SymbolListResult))]
+    public async Task Search_RoutesEachModeToItsService(SearchMode mode, string query, string? containerName, Type payloadType)
+    {
+        const string source =
+            "public interface IProbe { void Target(); }\n" +
+            "public class ProbeImpl : IProbe { public void Target() { } }\n" +
+            "public class ProbeCaller { public void Invoke(IProbe probe) { probe.Target(); } }\n" +
+            "public sealed class ProbeMarkerAttribute : System.Attribute { }\n" +
+            "[ProbeMarker] public class MarkedProbe { }\n";
+        var root = Path.Combine(Path.GetPathRoot(Path.GetTempPath())!, "SearchServiceFixture");
+        using var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadWrite);
+        workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject(
+            "ProbeProj", Path.Combine(root, "ProbeProj.csproj"), [("Probe.cs", source, Path.Combine(root, "Probe.cs"))]));
+        var service = Build(workspaceManager);
+
+        var payload = await service.Search(
+            "routing", mode, query, fileGlob: null, maxResults: 200, symbolKind: SymbolKindFilter.any, containerName: containerName, containingNamespace: null,
+            projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false,
+            hasAttribute: null, contextLines: 0, ct: default);
+
+        Assert.That(payload, Is.InstanceOf(payloadType));
     }
 
     // With no solution loaded no retry can be verified, so the refusal reports the misplaced input for removal only.

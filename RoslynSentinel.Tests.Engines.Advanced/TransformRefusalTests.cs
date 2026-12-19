@@ -47,6 +47,7 @@ public class TransformRefusalTests
     [TestCase("public interface IThing { void M(ref int x); }")]
     [TestCase("public interface IThing { void M(params int[] x); }")]
     [TestCase("public interface IThing { void M<T>(T x) where T : class; }")]
+    [TestCase("public interface IThing { int Value { get; init; } }")]
     public async Task GenerateDecorator_UnsupportedShape_ThrowsTargetIneligible(string source)
     {
         SetSource(source);

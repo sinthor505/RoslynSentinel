@@ -623,7 +623,17 @@ public class Svc
         Assert.That(result.SuccessData, Is.Not.Null);
         Assert.That(result.SuccessData!.TotalAsyncMethods, Is.EqualTo(1));
         Assert.That(result.SuccessData.WithoutCancellationToken, Is.EqualTo(1));
-        // TODO: scope test: add a nonexistent projectName case once the tool's unknown-project behaviour is pinned
+    }
+
+    [Test, CancelAfter(15000)]
+    public async Task T14_GetAsyncMigrationProgress_UnknownProjectName_ThrowsNotFound()
+    {
+        SetSource("public class Svc { }");
+
+        var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.NotFoundException>(
+            () => _asyncifyTools.GetAsyncMigrationProgressTool(reason: "test message", projectName: "NoSuchProj"));
+
+        Assert.That(ex!.MissingTargetKind, Is.EqualTo(RoslynSentinel.Common.NotFound.MissingTargetKinds.Project));
     }
 
     // ══════════════════════════════════════════════════════════════════════════

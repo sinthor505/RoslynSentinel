@@ -2499,11 +2499,9 @@ public class AntiPatternEngine
         int withCt = 0;
         int asyncVoidHandlers = 0;
         int bridgeWrappers = 0;
-        IEnumerable<Project> projects = solution.Projects;
-        if (projectName != null)
-        {
-            projects = projects.Where(p => p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase));
-        }
+        // A blank name means the whole solution (also for the obsolete-caller count below); an unknown one is refused, never counted as zero.
+        projectName = string.IsNullOrWhiteSpace(projectName) ? null : projectName;
+        var projects = RoslynSentinel.Common.Lookup.ProjectLookup.RequireProjects(solution, projectName);
 
         await Parallel.ForEachAsync(projects, async (project, cancellationToken) =>
         {

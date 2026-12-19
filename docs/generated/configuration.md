@@ -298,8 +298,8 @@ Shipped toolset JSON files are documented in [toolsets/](toolsets/).
 | TestHarnessSettings.ModelEvalReplayTranscript |  | `ROSLYNSENTINEL_MODELEVAL_REPLAY_TRANSCRIPT` | string | `(none)` | TestHarness | Live | Path of the transcript to replay in the replay test. |
 | TestHarnessSettings.ModelEvalRescoreRun |  | `ROSLYNSENTINEL_MODELEVAL_RESCORE_RUN` | string | `(none)` | TestHarness | Live | Run identifier for the rescore test. |
 | TestHarnessSettings.ModelEvalResumeContinueTurns |  | `ROSLYNSENTINEL_MODELEVAL_RESUME_CONTINUE_TURNS` | string | `(none)` | TestHarness | Live | Number of turns to continue when resuming a transcript. |
+| TestHarnessSettings.ModelEvalResumeHistoryVariant |  | `ROSLYNSENTINEL_MODELEVAL_RESUME_HISTORY_VARIANT` | string | `(none)` | TestHarness | Live | History variant selection for the replay test. |
 | TestHarnessSettings.ModelEvalResumeKeepTurns |  | `ROSLYNSENTINEL_MODELEVAL_RESUME_KEEP_TURNS` | string | `(none)` | TestHarness | Live | Number of turns to keep when resuming a transcript. |
-| TestHarnessSettings.ModelEvalResumeLiteralCase |  | `ROSLYNSENTINEL_MODELEVAL_RESUME_LITERAL_CASE` | string | `(none)` | TestHarness | Live | Literal case selection for the resume test. |
 | TestHarnessSettings.ModelEvalResumeSamples |  | `ROSLYNSENTINEL_MODELEVAL_RESUME_SAMPLES` | string | `(none)` | TestHarness | Live | Number of samples to take when resuming a transcript. |
 | TestHarnessSettings.ModelEvalResumeStep |  | `ROSLYNSENTINEL_MODELEVAL_RESUME_STEP` | string | `(none)` | TestHarness | Live | Step selection for the resume test. |
 | TestHarnessSettings.ModelEvalResumeTranscript |  | `ROSLYNSENTINEL_MODELEVAL_RESUME_TRANSCRIPT` | string | `(none)` | TestHarness | Live | Path of the transcript to resume from. |

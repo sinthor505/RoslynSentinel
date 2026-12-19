@@ -792,6 +792,12 @@ public class CodeGenerationEngine
             unsupported.Add("indexers");
         }
 
+        // NOTE: an init accessor cannot forward to _inner (CS8852), and a set accessor does not implement it (CS8854)
+        if (interfaceSymbol.GetMembers().OfType<IPropertySymbol>().Any(p => p.SetMethod?.IsInitOnly == true))
+        {
+            unsupported.Add("init-only properties");
+        }
+
         if (interfaceSymbol.IsGenericType || methods.SelectMany(m => m.TypeParameters).Any(t => t.HasReferenceTypeConstraint || t.HasValueTypeConstraint
             || t.HasUnmanagedTypeConstraint || t.HasNotNullConstraint || t.HasConstructorConstraint || t.ConstraintTypes.Length > 0))
         {
@@ -872,7 +878,6 @@ public class CodeGenerationEngine
                     sb.AppendLine($"        // TODO: Add {decoratorPrefix.ToLowerInvariant()} cross-cutting concern here");
                     sb.AppendLine($"        get => _inner.{property.Name};");
                 }
-                // TODO: an init-only property gets a set accessor here, so the generated decorator does not compile (CS8854).
                 if (!property.IsReadOnly)
                 {
                     sb.AppendLine($"        set => _inner.{property.Name} = value;");

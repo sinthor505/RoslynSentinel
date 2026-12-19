@@ -250,10 +250,10 @@
     -ResumeKeepTurns, -Samples and -ContinueTurns; keep the turns up to the read of ShippingKinds.cs (2) and continue 1 turn to
     sample the first edit. Count typos in the saved samples with scripts/Get-ShippingKindTypoCounts.ps1.
 
-.PARAMETER LiteralCase
+.PARAMETER HistoryVariant
     ShippingKindReplay only: Original (default) keeps the saved history as recorded; Capitalized rewrites the quoted values "standard",
     "express", "overnight", "pickup" in it to "Standard", ... so a value is spelled exactly like its constant name
-    (ROSLYNSENTINEL_MODELEVAL_RESUME_LITERAL_CASE). -Test ShippingKindReplay seeds the saved turns 1..-ResumeKeepTurns (use 2: up to the
+    (ROSLYNSENTINEL_MODELEVAL_RESUME_HISTORY_VARIANT). -Test ShippingKindReplay seeds the saved turns 1..-ResumeKeepTurns (use 2: up to the
     read of ShippingKinds.cs), runs no fixture and no tools, and samples one live turn -Samples times; it takes -ResumeTranscript
     and -Samples. Count typos with scripts/Get-ShippingKindTypoCounts.ps1.
 
@@ -391,7 +391,7 @@ param(
     [int]$ResumeStep,
 
     [ValidateSet('Original', 'Capitalized', 'QualifiedResult', 'ExampleOvernight')]
-    [string]$LiteralCase = 'Original',
+    [string]$HistoryVariant = 'Original',
 
     [int]$Samples = 10,
 
@@ -521,7 +521,7 @@ $testNames = @{
     'ShippingKindResume'            = 'ResumeShippingKindStep_SamplesTheNextTurns'
     # One text turn with the step 4 files in the prompt and no tools: how often does the model misspell a constant it can see? Uses -Samples.
     'ShippingKindMappingProbe'      = 'ShippingKindMappingProbe_SamplesTheMapping'
-    # Stateless replay of a saved ShippingKind transcript: no fixture or tool execution, one live turn per sample; needs -ResumeTranscript, optional -LiteralCase.
+    # Stateless replay of a saved ShippingKind transcript: no fixture or tool execution, one live turn per sample; needs -ResumeTranscript, optional -HistoryVariant.
     'ShippingKindReplay'            = 'ShippingKindReplay_SamplesTheDecisionTurn'
     # Data-driven implementation scenarios (ImplementationScenarioRegistry); cases are named ImplScenario_<Id>_Step<k> via SetName.
     # -Scenario <Id> picks one scenario (default: all), -Step narrows to its steps.
@@ -734,10 +734,10 @@ else {
 }
 if ($currentTest -eq 'ShippingKindReplay') {
     # Always set so an A/B pair is never skewed by a value left in the shell; the replay runs one live turn, so no -ContinueTurns.
-    $env:ROSLYNSENTINEL_MODELEVAL_RESUME_LITERAL_CASE = $LiteralCase
+    $env:ROSLYNSENTINEL_MODELEVAL_RESUME_HISTORY_VARIANT = $HistoryVariant
 }
 else {
-    Remove-Item Env:\ROSLYNSENTINEL_MODELEVAL_RESUME_LITERAL_CASE -ErrorAction SilentlyContinue
+    Remove-Item Env:\ROSLYNSENTINEL_MODELEVAL_RESUME_HISTORY_VARIANT -ErrorAction SilentlyContinue
 }
 if ($currentTest -in 'ResumeTranscript', 'ShippingKindResume', 'ShippingKindReplay') {
     $env:ROSLYNSENTINEL_MODELEVAL_RESUME_TRANSCRIPT = $ResumeTranscript

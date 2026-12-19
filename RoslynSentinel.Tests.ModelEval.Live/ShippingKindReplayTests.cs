@@ -21,7 +21,7 @@ namespace RoslynSentinel.Tests.ModelEval.Live;
 /// <see cref="ShippingKindResumeAgentTests"/> there is no fixture, no solution load and no MCP server: the tool list is rebuilt from
 /// the transcript header and a call the live model makes is answered with a placeholder, because the question is only what the model
 /// writes in that turn. With a small model a sample takes seconds, so hundreds are practical.
-/// ROSLYNSENTINEL_MODELEVAL_RESUME_LITERAL_CASE=Capitalized rewrites the quoted values "standard", "express", "overnight" and "pickup"
+/// ROSLYNSENTINEL_MODELEVAL_RESUME_HISTORY_VARIANT=Capitalized rewrites the quoted values "standard", "express", "overnight" and "pickup"
 /// in the kept history to "Standard", ... (<see cref="TranscriptResume.CapitalizeShippingKindLiterals"/>) so the value is spelled
 /// exactly like its constant name: the A/B arm for the hypothesis that the lowercase literal primes the misspelling.
 /// Each sample is cut as soon as the model has written a ShippingKinds.O... member (the decision is made, the rest of the turn is
@@ -37,8 +37,8 @@ namespace RoslynSentinel.Tests.ModelEval.Live;
 [TestFixture]
 public class ShippingKindReplayTests
 {
-    /// <summary>Original (default) keeps the history as recorded; Capitalized capitalizes the quoted kind values in it.</summary>
-    public const string LiteralCaseVariable = "ROSLYNSENTINEL_MODELEVAL_RESUME_LITERAL_CASE";
+    /// <summary>A <c>HistoryVariant</c> name; Original (default) keeps the history as recorded.</summary>
+    public const string HistoryVariantVariable = "ROSLYNSENTINEL_MODELEVAL_RESUME_HISTORY_VARIANT";
 
     /// <summary>Early stop is on by default; 0, false or off (case-insensitive) replays whole turns instead.</summary>
     public const string EarlyStopVariable = "ROSLYNSENTINEL_MODELEVAL_REPLAY_EARLY_STOP";
@@ -63,7 +63,7 @@ public class ShippingKindReplayTests
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     [Test]
-    [Explicit("Requires loaded model. Manually run using roslynsentinel-modeleval.ps1 -Test ShippingKindReplay -ResumeTranscript <path> -Samples <n> [-LiteralCase Capitalized]")]
+    [Explicit("Requires loaded model. Manually run using roslynsentinel-modeleval.ps1 -Test ShippingKindReplay -ResumeTranscript <path> -Samples <n> [-HistoryVariant Capitalized]")]
     public async Task ShippingKindReplay_SamplesTheDecisionTurn()
     {
         LlmOptions.Configure([]);
@@ -80,13 +80,12 @@ public class ShippingKindReplayTests
             Assert.Ignore($"{ResumeSettings.TranscriptVariable} is not set - point it at a saved ShippingKind transcript.json (or its run folder).");
         }
 
-        var literalCase = ReadLiteralCase();
+        var literalCase = ReadHistoryVariant();
         var cancellationToken = TestContext.CurrentContext.CancellationToken;
         var source = TranscriptResume.Load(TranscriptResume.ResolveTranscriptPath(settings.TranscriptPath!));
         var host = new ReplayToolHost(source);
         var keptTurns = TranscriptResume.KeepTurns(source, settings.KeepTurns);
 
-        // TODO: the env variable and script parameter are still named LiteralCase although the variants now go beyond casing
         Func<string?, string?> rewrite = literalCase switch
         {
             HistoryVariant.Capitalized => TranscriptResume.CapitalizeShippingKindLiterals,
@@ -224,9 +223,9 @@ public class ShippingKindReplayTests
         return new ReplayRow(sampleIndex, elapsed, literalCase, unknown, inReasoning, !inReasoning, false, "", "EarlyStopAtDecision");
     }
 
-    private static HistoryVariant ReadLiteralCase()
+    private static HistoryVariant ReadHistoryVariant()
     {
-        var raw = Environment.GetEnvironmentVariable(LiteralCaseVariable);
+        var raw = Environment.GetEnvironmentVariable(HistoryVariantVariable);
         if (string.IsNullOrWhiteSpace(raw))
         {
             return HistoryVariant.Original;
@@ -234,7 +233,7 @@ public class ShippingKindReplayTests
 
         if (!Enum.TryParse<HistoryVariant>(raw.Trim(), ignoreCase: true, out var value))
         {
-            throw new ArgumentException($"{LiteralCaseVariable} must be Original or Capitalized, got '{raw}'.");
+            throw new ArgumentException($"{HistoryVariantVariable} must be one of {string.Join(", ", Enum.GetNames<HistoryVariant>())}, got '{raw}'.");
         }
 
         return value;

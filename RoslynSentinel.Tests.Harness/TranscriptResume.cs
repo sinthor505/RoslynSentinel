@@ -127,7 +127,7 @@ public static class TranscriptResume
     // CountResultDrift flags a field that is not a wording change.
     // Ids embedded inside strings (the large-result file name, the changeId in a prose hint and the resultId in a paging hint) are masked by their own
     // regexes in NormalizeResultText, not by this key list.
-    // TODO: a field this survey missed will show up as drift on every sample; when that happens, add its key to this list (or, if it sits inside a string, a narrow regex in NormalizeResultText).
+    // NOTE: a field this survey missed will show up as drift on every sample; when that happens, add its key to this list (or, if it sits inside a string, a narrow regex in NormalizeResultText).
     private static readonly Regex VolatileJsonValueRegex = new(
         @"""(toolCallId|changeId|resultId|duration|durationMs|elapsed|elapsedMs|sizeBytes|sizeChars|workspaceVersion)""\s*:\s*(""(?:[^""\\]|\\.)*""|-?[0-9.]+)",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
