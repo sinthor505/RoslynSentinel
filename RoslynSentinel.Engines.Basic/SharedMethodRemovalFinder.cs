@@ -141,7 +141,7 @@ public static class SharedMethodRemovalFinder
     {
         try
         {
-            var plan = await InvocationReplacer.PlanAsync(solution, sourceId, factoryId, null, string.Empty, (_, _) => string.Empty, cancellationToken);
+            var plan = await InvocationReplacer.PlanAsync(solution, sourceId, factoryId, null, string.Empty, cancellationToken);
             if (plan.Error is not null || plan.Changes.Count == 0 || plan.Sites.Any(s => s.UnsupportedReason is not null))
             {
                 return false;

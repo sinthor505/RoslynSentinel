@@ -24,17 +24,12 @@ public static class SymbolWireResolver
     /// <param name="getCommittedSolution">The committed solution, read only on the not-found path.</param>
     /// <param name="projectName">The project the caller named.</param>
     /// <param name="docCommentId">The id the caller passed.</param>
-    /// <param name="retryCall">Unused since plan_navigation_typed_facts Step 5a; see the TODO on the signature.</param>
-    /// <param name="isCallable">Unused since plan_navigation_typed_facts Step 5a; see the TODO on the signature.</param>
     public static async Task<SymbolResolution> ResolveAsync(
         Func<SymbolHandle, CancellationToken, Task<ISymbol?>> resolveSymbol,
         Func<CancellationToken, Task<Solution>> getCommittedSolution,
         string projectName,
         string docCommentId,
-        CancellationToken cancellationToken,
-        // TODO: unused after plan_navigation_typed_facts Step 5a; removed in Step 5c
-        Func<string, string?>? retryCall = null,
-        Func<string, bool>? isCallable = null)
+        CancellationToken cancellationToken)
     {
         SymbolHandle handle = new SymbolHandle(projectName, docCommentId);
         ISymbol? symbol = await resolveSymbol(handle, cancellationToken);

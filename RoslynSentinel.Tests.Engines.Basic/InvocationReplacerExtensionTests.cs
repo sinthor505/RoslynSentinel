@@ -21,7 +21,7 @@ public sealed class InvocationReplacerExtensionTests
         var solution = TestSolutionBuilder.CreateSolution(
             Root,
             new TestProjectSpec("ExtProj", [], [new TestSourceFile("Ext.cs", source)]));
-        return InvocationReplacer.PlanAsync(solution, oldId, newId, null, "Pass a method id.", (symbol, factory) => $"{symbol}->{factory}", CancellationToken.None);
+        return InvocationReplacer.PlanAsync(solution, oldId, newId, null, "Pass a method id.", CancellationToken.None);
     }
 
     private static List<SemanticReplaceSite> Rewritten(SemanticReplaceOutcome outcome) =>

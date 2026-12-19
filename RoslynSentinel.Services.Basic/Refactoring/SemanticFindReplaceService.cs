@@ -103,7 +103,7 @@ public class SemanticFindReplaceService
             SemanticReplaceOperation.invertBoolean => await _engine.InvertBooleanAndRenameAsync(symbol, newName!, InvertBooleanProjectFilter(projectFilter), cancellationToken),
             SemanticReplaceOperation.replaceConstruction => await _engine.ReplaceConstructionAsync(symbol, factory!, projectFilter, cancellationToken),
             SemanticReplaceOperation.replaceInvocation => await _engine.ReplaceInvocationAsync(
-                symbol, factory!, projectFilter, InvocationMethodHint(), (symbolId, factoryId) => InvocationRetryCall(symbolId, factoryId, projectFilter), cancellationToken),
+                symbol, factory!, projectFilter, InvocationMethodHint(), cancellationToken),
             _ => await _engine.RemoveNullForgivingAsync(symbol, projectFilter, fileFilter, cancellationToken),
         };
 
@@ -257,18 +257,6 @@ public class SemanticFindReplaceService
     private static string InvocationMethodHint() =>
         $"Pass the id of a static method such as 'M:Ns.Type.Method(System.Int32)' (from {ToolCallHint.Call("Search", ("mode", "symbol"))}).";
 
-    // This tool's own call with only the one id corrected; preview so the retry writes nothing.
-    private static string InvocationRetryCall(string symbolId, string factoryId, string? projectFilter)
-    {
-        var pairs = new List<(string Name, string Value)> { ("operation", "replaceInvocation"), ("symbol", symbolId), ("factory", factoryId), ("mode", "preview") };
-        if (!string.IsNullOrWhiteSpace(projectFilter))
-        {
-            pairs.Add(("projectFilter", projectFilter));
-        }
-
-        return ToolCallHint.Call("SemanticFindReplace", pairs.ToArray());
-    }
-
-    private static ResultErrorException InvalidArgument(string message) =>
+        private static ResultErrorException InvalidArgument(string message) =>
         new(new ResultError(FailureCode.InvalidArgument, $"SemanticFindReplace: {message}"));
 }

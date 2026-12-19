@@ -4,9 +4,8 @@ namespace RoslynSentinel.Common.Lookup;
 public interface ISymbolResolver
 {
     /// <summary>
-    /// Single integration point for all symbol-accepting tools: resolves the doc-comment ID to a symbol.
-    /// <paramref name="retryCall"/> (optional, last so positional callers are unchanged) maps a not-found candidate's docCommentId to
-    /// the calling tool's own call with only the id corrected; see <see cref="SymbolWireResolver.ResolveAsync"/>.
+    /// Single integration point for all symbol-accepting tools: resolves the doc-comment ID to a symbol. A miss throws
+    /// <c>NotFoundException</c> with facts; see <see cref="SymbolWireResolver.ResolveAsync"/>.
     /// </summary>
-    Task<SymbolResolution> ResolveFromWireAsync(string projectName, string docCommentId, CancellationToken cancellationToken, Func<string, string?>? retryCall = null);
+    Task<SymbolResolution> ResolveFromWireAsync(string projectName, string docCommentId, CancellationToken cancellationToken);
 }

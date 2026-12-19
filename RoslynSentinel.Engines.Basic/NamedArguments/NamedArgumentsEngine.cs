@@ -75,7 +75,7 @@ public sealed class NamedArgumentsEngine
         string? targetDocCommentId = null;
         if (!string.IsNullOrWhiteSpace(targetSymbol))
         {
-            var (resolvedId, targetError) = await ResolveTargetAsync(solution, targetSymbol, RetryCallFor(scope, scopeName, options), cancellationToken);
+            var (resolvedId, targetError) = await ResolveTargetAsync(solution, targetSymbol, cancellationToken);
             if (targetError is not null)
             {
                 return Failed(targetError);
@@ -192,30 +192,7 @@ public sealed class NamedArgumentsEngine
         }
     }
 
-    // The calling tool's own call with only targetSymbol corrected; preview so the retry writes nothing.
-    private static Func<string, string?> RetryCallFor(NamedArgumentsScope scope, string? scopeName, NamedArgumentsOptions options)
-    {
-        return retryId =>
-        {
-            var pairs = new List<(string Name, string Value)> { ("scope", scope.ToString()) };
-            if (!string.IsNullOrWhiteSpace(scopeName))
-            {
-                pairs.Add(("scopeName", scopeName));
-            }
-
-            pairs.Add(("targetSymbol", retryId));
-            if (options.MinParameters != 1)
-            {
-                pairs.Add(("minParameters", options.MinParameters.ToString(System.Globalization.CultureInfo.InvariantCulture)));
-            }
-
-            pairs.Add(("literalArgumentsOnly", options.LiteralArgumentsOnly ? "true" : "false"));
-            pairs.Add(("mode", "preview"));
-            return ToolCallHint.Call("NamedArguments", pairs.ToArray());
-        };
-    }
-
-    private static async Task<(string? DocCommentId, ResultError? Error)> ResolveTargetAsync(Solution solution, string targetSymbol, Func<string, string?> retryCall, CancellationToken cancellationToken)
+        private static async Task<(string? DocCommentId, ResultError? Error)> ResolveTargetAsync(Solution solution, string targetSymbol, CancellationToken cancellationToken)
     {
         // TODO: converting one declaration's callers across a whole solution needs a declaring-project parameter (plan_resolver_write_residue Step 11, Q9); handle when it bites
         // Per project, GetFirstSymbolForDeclarationId supplies the one resolved symbol for the id; every project's source location set is compared below.
@@ -253,8 +230,8 @@ public sealed class NamedArgumentsEngine
 
         if (method is null)
         {
-            var detail = await SymbolWireResolver.DescribeUnresolvedIdAsync(solution, targetSymbol, retryCall, cancellationToken);
-            return (null, new ResultError(FailureCode.NotFound, $"targetSymbol: docCommentId '{targetSymbol}' resolves to no symbol in any project of the loaded solution. " + detail));
+            var unresolved = await SymbolWireResolver.DescribeUnresolvedAsync(solution, targetSymbol, cancellationToken);
+            return (null, new ResultError(FailureCode.NotFound, $"targetSymbol: docCommentId '{targetSymbol}' resolves to no symbol in any project of the loaded solution. " + unresolved.Message) { Facts = unresolved.Facts });
         }
 
         if (locationSets.Count > 1)

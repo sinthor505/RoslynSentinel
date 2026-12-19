@@ -4,7 +4,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core.Hints;
 
@@ -48,13 +50,13 @@ public static class ConstructionReplacer
             return Fail(FailureCode.InvalidArgument, unknownFilter);
         }
 
-        var targetPhase = await ResolveTargetAsync(solution, symbolId, factoryId, projectFilter, filter, ct);
+        var targetPhase = await ResolveTargetAsync(solution, symbolId, factoryId, filter, ct);
         if (targetPhase.Refusal is not null)
         {
             return targetPhase.Refusal;
         }
 
-        var factoryPhase = await ResolveFactoryAsync(solution, symbolId, factoryId, projectFilter, filter, targetPhase.Target!, ct);
+        var factoryPhase = await ResolveFactoryAsync(solution, symbolId, factoryId, filter, targetPhase.Target!, ct);
         if (factoryPhase.Refusal is not null)
         {
             return factoryPhase.Refusal;
@@ -91,13 +93,14 @@ public static class ConstructionReplacer
         return null;
     }
 
-    private static async Task<TargetResolution> ResolveTargetAsync(Solution solution, string symbolId, string factoryId, string? projectFilter, List<string>? filter, CancellationToken ct)
+    private static async Task<TargetResolution> ResolveTargetAsync(Solution solution, string symbolId, string factoryId, List<string>? filter, CancellationToken ct)
     {
         // Several declarations of one id (two projects declaring the same name) throw AmbiguousTargetException unless projectFilter selects one.
         var targetDecl = await ResolveDeclarationAsync(solution, symbolId, filter, name => RetryCall(symbolId, factoryId, name), ct);
         if (targetDecl is null)
         {
-            return new TargetResolution(null, Fail(FailureCode.NotFound, await UnresolvedAsync(solution, "symbol", symbolId, retryId => RetryCall(retryId, factoryId, projectFilter), ct)));
+            var unresolved = await UnresolvedAsync(solution, "symbol", symbolId, ct);
+            return new TargetResolution(null, Fail(FailureCode.NotFound, unresolved.Message, unresolved.Facts));
         }
 
         var targetSymbol = targetDecl.Symbol;
@@ -132,12 +135,13 @@ public static class ConstructionReplacer
         return new TargetResolution(new ConstructionTarget(targetDecl, targetType, targetTypeId, targetCtorId), null);
     }
 
-    private static async Task<FactoryResolution> ResolveFactoryAsync(Solution solution, string symbolId, string factoryId, string? projectFilter, List<string>? filter, ConstructionTarget target, CancellationToken ct)
+    private static async Task<FactoryResolution> ResolveFactoryAsync(Solution solution, string symbolId, string factoryId, List<string>? filter, ConstructionTarget target, CancellationToken ct)
     {
         var factoryDecl = await ResolveDeclarationAsync(solution, factoryId, filter, name => RetryCall(symbolId, factoryId, name), ct);
         if (factoryDecl is null)
         {
-            return new FactoryResolution(null, Fail(FailureCode.NotFound, await UnresolvedAsync(solution, "factory", factoryId, retryId => RetryCall(symbolId, retryId, projectFilter), ct)));
+            var unresolved = await UnresolvedAsync(solution, "factory", factoryId, ct);
+            return new FactoryResolution(null, Fail(FailureCode.NotFound, unresolved.Message, unresolved.Facts));
         }
 
         var factorySymbol = factoryDecl.Symbol;
@@ -663,10 +667,13 @@ public static class ConstructionReplacer
     internal static List<SemanticReplaceSite> OrderSites(IEnumerable<SemanticReplaceSite> sites)
         => sites.OrderBy(s => s.FilePath, StringComparer.Ordinal).ThenBy(s => s.Line).ToList();
 
-    // The docCommentId a parameter carried resolved in no project: the shared text (ranked candidates with their exact ids and the
-    // SemanticFindReplace retry call, or the no-similar-name fact and one orientation call), prefixed with the parameter it concerns.
-    internal static async Task<string> UnresolvedAsync(Solution solution, string parameter, string id, Func<string, string?> retryCall, CancellationToken ct)
-        => $"{parameter}: docCommentId '{id}' resolves to no symbol in any project of the loaded solution. " + await SymbolWireResolver.DescribeUnresolvedIdAsync(solution, id, retryCall, ct);
+    // The docCommentId a parameter carried resolved in no project: the shared text (ranked candidates with their exact ids, or the
+    // no-similar-name fact) prefixed with the parameter it concerns; the facts carry the retry (the caller's own call with the id replaced).
+    internal static async Task<NotFoundText> UnresolvedAsync(Solution solution, string parameter, string id, CancellationToken ct)
+    {
+        var text = await SymbolWireResolver.DescribeUnresolvedAsync(solution, id, ct);
+        return new NotFoundText($"{parameter}: docCommentId '{id}' resolves to no symbol in any project of the loaded solution. " + text.Message, text.Facts, text.Candidates);
+    }
 
     // The calling tool's own call with only the one id corrected; preview so the retry writes nothing.
     private static string RetryCall(string symbolId, string factoryId, string? projectFilter)
@@ -680,8 +687,8 @@ public static class ConstructionReplacer
         return ToolCallHint.Call("SemanticFindReplace", pairs.ToArray());
     }
 
-    private static SemanticReplaceOutcome Fail(string code, string message) =>
-        new(new List<SemanticReplaceSite>(), new DocumentChangeSet(), new ResultError(code, $"SemanticFindReplace replaceConstruction: {message}"));
+    private static SemanticReplaceOutcome Fail(string code, string message, IReadOnlyList<IEngineHint>? facts = null) =>
+        new(new List<SemanticReplaceSite>(), new DocumentChangeSet(), new ResultError(code, $"SemanticFindReplace replaceConstruction: {message}") { Facts = facts ?? [] });
 }
 /// <summary>The mutable collections one <see cref="ConstructionReplacer.PlanAsync"/> scan fills: sites, per-file edits and original texts, and the creations already visited.</summary>
 internal sealed class ConstructionScanState

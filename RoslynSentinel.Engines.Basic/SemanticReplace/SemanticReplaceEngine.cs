@@ -66,11 +66,8 @@ public class SemanticReplaceEngine
 
         if (symbol is null)
         {
-            Func<string, string?>? retryCall = newName is null
-                ? null
-                : retryId => ToolCallHint.Call("SemanticFindReplace", ("operation", "invertBoolean"), ("symbol", retryId), ("newName", newName), ("mode", "preview"));
-            var detail = await SymbolWireResolver.DescribeUnresolvedIdAsync(solution, docCommentId, retryCall, ct);
-            return (null, new ResultError(FailureCode.NotFound, $"docCommentId '{docCommentId}' resolves to no symbol in any project of the loaded solution. {detail}"));
+            var unresolved = await SymbolWireResolver.DescribeUnresolvedAsync(solution, docCommentId, ct);
+            return (null, new ResultError(FailureCode.NotFound, $"docCommentId '{docCommentId}' resolves to no symbol in any project of the loaded solution. {unresolved.Message}") { Facts = unresolved.Facts });
         }
 
         // Check if symbol is a property or field
@@ -1603,10 +1600,10 @@ public class SemanticReplaceEngine
     /// Plans the <c>replaceInvocation</c> operation: rewrites calls of the static method named by <paramref name="symbolId"/>
     /// into calls of the static method named by <paramref name="targetId"/>. See <see cref="InvocationReplacer"/>.
     /// </summary>
-    public async Task<SemanticReplaceOutcome> ReplaceInvocationAsync(string symbolId, string targetId, string? projectFilter, string methodHint, Func<string, string, string> retryCall, CancellationToken cancellationToken = default)
+    public async Task<SemanticReplaceOutcome> ReplaceInvocationAsync(string symbolId, string targetId, string? projectFilter, string methodHint, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        return await InvocationReplacer.PlanAsync(solution, symbolId, targetId, projectFilter, methodHint, retryCall, cancellationToken);
+        return await InvocationReplacer.PlanAsync(solution, symbolId, targetId, projectFilter, methodHint, cancellationToken);
     }
 
     /// <summary>

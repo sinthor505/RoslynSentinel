@@ -32,8 +32,7 @@ public class SurfaceAwareHintsSymbolResolverTests
             ct => Task.FromResult(solution),
             ProjectName,
             MissingId,
-            CancellationToken.None,
-            isCallable: isCallable));
+            CancellationToken.None));
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Symbol));
         return ex.Message;
     }

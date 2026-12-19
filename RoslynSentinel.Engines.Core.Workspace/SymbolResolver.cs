@@ -8,6 +8,7 @@ namespace RoslynSentinel.Engines.Core.Workspace;
 public class SymbolResolver : ISymbolResolver
 {
     private readonly Func<CancellationToken, Task<Solution>> _getCommittedSolution;
+    // TODO: unused after plan_navigation_typed_facts Step 5c; remove with the constructor parameter in Step 13
     private readonly Func<string, bool>? _isCallable;
 
     public SymbolResolver(Func<CancellationToken, Task<Solution>> getCommittedSolution, Func<string, bool>? isCallable = null)
@@ -41,15 +42,12 @@ public class SymbolResolver : ISymbolResolver
     public Task<SymbolResolution> ResolveFromWireAsync(
         string projectName,
         string docCommentId,
-        CancellationToken cancellationToken,
-        Func<string, string?>? retryCall = null) =>
+        CancellationToken cancellationToken) =>
         // The not-found path (shape check, missing-parameter-list fallback, ranked candidates) is shared with the test fake.
         SymbolWireResolver.ResolveAsync(
             this.ResolveSymbolAsync,
             _getCommittedSolution,
             projectName,
             docCommentId,
-            cancellationToken,
-            retryCall,
-            _isCallable);
+            cancellationToken);
 }

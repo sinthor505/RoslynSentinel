@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.Operations;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core.Hints;
@@ -29,9 +30,8 @@ public static class InvocationReplacer
 {
     /// <summary>Plans the rewrite. Rewritten sites have Role Invocation; skipped sites have Role Unsupported and an UnsupportedReason.</summary>
     /// <param name="methodHint">The caller's sentence saying what id to pass, appended to refusals about <paramref name="symbolId"/> or <paramref name="factoryId"/>.</param>
-    /// <param name="retryCall">The caller's own call for a (symbol id, factory id) pair, offered when an id resolves to nothing.</param>
-    /// <returns>Sites, a per-file full new text dictionary (empty when nothing can be rewritten) and an error for a refused operation.</returns>
-    public static async Task<SemanticReplaceOutcome> PlanAsync(Solution solution, string symbolId, string factoryId, string? projectFilter, string methodHint, Func<string, string, string> retryCall, CancellationToken ct)
+        /// <returns>Sites, a per-file full new text dictionary (empty when nothing can be rewritten) and an error for a refused operation.</returns>
+    public static async Task<SemanticReplaceOutcome> PlanAsync(Solution solution, string symbolId, string factoryId, string? projectFilter, string methodHint, CancellationToken ct)
     {
         var argumentRefusal = CheckArguments(solution, symbolId, factoryId, projectFilter, methodHint, out var filter);
         if (argumentRefusal is not null)
@@ -39,7 +39,7 @@ public static class InvocationReplacer
             return argumentRefusal;
         }
 
-        var resolution = await ResolveAsync(solution, symbolId, factoryId, filter, methodHint, retryCall, ct);
+        var resolution = await ResolveAsync(solution, symbolId, factoryId, filter, methodHint, ct);
         if (resolution.Context is null)
         {
             return resolution.Refusal!;
@@ -87,20 +87,22 @@ public static class InvocationReplacer
     }
 
     /// <summary>Phase 2: resolves source and target and runs the kind, id, eligibility, signature and return/constraint checks.</summary>
-    private static async Task<InvocationResolution> ResolveAsync(Solution solution, string symbolId, string factoryId, List<string>? filter, string methodHint, Func<string, string, string> retryCall, CancellationToken ct)
+    private static async Task<InvocationResolution> ResolveAsync(Solution solution, string symbolId, string factoryId, List<string>? filter, string methodHint, CancellationToken ct)
     {
         // Several declarations of one id (two projects declaring the same name) throw AmbiguousTargetException unless projectFilter selects one.
         string? ProjectRetry(string name) => ToolCallHint.Call("SemanticFindReplace", ("operation", "replaceInvocation"), ("symbol", symbolId), ("factory", factoryId), ("mode", "preview"), ("projectFilter", name));
         var sourceDecl = await ConstructionReplacer.ResolveDeclarationAsync(solution, symbolId, filter, ProjectRetry, ct);
         if (sourceDecl is null)
         {
-            return Refused(Fail(FailureCode.NotFound, await ConstructionReplacer.UnresolvedAsync(solution, "symbol", symbolId, retryId => retryCall(retryId, factoryId), ct)));
+            var unresolvedSource = await ConstructionReplacer.UnresolvedAsync(solution, "symbol", symbolId, ct);
+            return Refused(Fail(FailureCode.NotFound, unresolvedSource.Message, unresolvedSource.Facts));
         }
 
         var targetDecl = await ConstructionReplacer.ResolveDeclarationAsync(solution, factoryId, filter, ProjectRetry, ct);
         if (targetDecl is null)
         {
-            return Refused(Fail(FailureCode.NotFound, await ConstructionReplacer.UnresolvedAsync(solution, "factory", factoryId, retryId => retryCall(symbolId, retryId), ct)));
+            var unresolvedTarget = await ConstructionReplacer.UnresolvedAsync(solution, "factory", factoryId, ct);
+            return Refused(Fail(FailureCode.NotFound, unresolvedTarget.Message, unresolvedTarget.Facts));
         }
 
         var sourceSymbol = sourceDecl.Symbol;
@@ -996,8 +998,8 @@ public static class InvocationReplacer
         return null;
     }
 
-    private static SemanticReplaceOutcome Fail(string code, string message) =>
-        new(new List<SemanticReplaceSite>(), new DocumentChangeSet(), new ResultError(code, $"SemanticFindReplace replaceInvocation: {message}"));
+    private static SemanticReplaceOutcome Fail(string code, string message, IReadOnlyList<IEngineHint>? facts = null) =>
+        new(new List<SemanticReplaceSite>(), new DocumentChangeSet(), new ResultError(code, $"SemanticFindReplace replaceInvocation: {message}") { Facts = facts ?? [] });
 }
 /// <summary>The mutable collections one <see cref="InvocationReplacer"/> scan fills: sites, per-file edits and texts, visited names, recursion TODO positions and type-difference call groups.</summary>
 internal sealed class InvocationScanState

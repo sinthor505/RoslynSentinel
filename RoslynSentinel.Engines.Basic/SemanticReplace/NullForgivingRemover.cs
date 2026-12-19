@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.SemanticReplace;
@@ -53,8 +54,8 @@ internal static class NullForgivingRemover
         var targetSymbol = targetDecl?.Symbol;
         if (targetDecl is null || targetSymbol is null)
         {
-            var detail = await SymbolWireResolver.DescribeUnresolvedIdAsync(solution, symbolDocCommentId, retryId => RetryCall(retryId, projectFilter, fileFilter), ct);
-            return Fail(FailureCode.NotFound, $"symbol: docCommentId '{symbolDocCommentId}' resolves to no symbol in any project of the loaded solution. {detail}");
+            var unresolved = await SymbolWireResolver.DescribeUnresolvedAsync(solution, symbolDocCommentId, ct);
+            return Fail(FailureCode.NotFound, $"symbol: docCommentId '{symbolDocCommentId}' resolves to no symbol in any project of the loaded solution. {unresolved.Message}", unresolved.Facts);
         }
 
         var memberType = targetSymbol switch
@@ -217,8 +218,8 @@ internal static class NullForgivingRemover
         return ToolCallHint.Call("SemanticFindReplace", pairs.ToArray());
     }
 
-    private static SemanticReplaceOutcome Fail(string code, string message) =>
-    new(new List<SemanticReplaceSite>(), new DocumentChangeSet(), new ResultError(code, $"SemanticFindReplace removeNullForgiving: {message}"));
+    private static SemanticReplaceOutcome Fail(string code, string message, IReadOnlyList<IEngineHint>? facts = null) =>
+    new(new List<SemanticReplaceSite>(), new DocumentChangeSet(), new ResultError(code, $"SemanticFindReplace removeNullForgiving: {message}") { Facts = facts ?? [] });
 
     /// <summary>Translates a glob ('*' within a segment, '**' across segments, '?' one non-separator character) into an anchored, case-insensitive regex.</summary>
     private static Regex BuildGlobRegex(string glob)
