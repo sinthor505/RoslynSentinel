@@ -11,4 +11,7 @@ public sealed class ListAllCallArgs : IToolCallArgs
 
     /// <summary>The <c>kind</c> argument, passed as its wire string (for example "all" or "enum member").</summary>
     public static CallArg<ListAllCallArgs> Kind(string value) => new("kind", value);
+
+    /// <summary>The <c>projectName</c> argument.</summary>
+    public static CallArg<ListAllCallArgs> ProjectName(string value) => new("projectName", value);
 }

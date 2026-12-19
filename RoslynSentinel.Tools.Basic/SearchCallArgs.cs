@@ -14,4 +14,7 @@ public sealed class SearchCallArgs : IToolCallArgs
 
     /// <summary>The <c>query</c> argument.</summary>
     public static CallArg<SearchCallArgs> Query(string value) => new("query", value);
+
+    /// <summary>The <c>projectName</c> argument.</summary>
+    public static CallArg<SearchCallArgs> ProjectName(string value) => new("projectName", value);
 }
