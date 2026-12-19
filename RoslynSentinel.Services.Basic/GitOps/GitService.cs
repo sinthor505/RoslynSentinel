@@ -95,7 +95,7 @@ public class GitService
 
         var gitRoot = _gitOperations.TryGetGitRoot(out var rootError, out var rootFailure, isReadOnlyOperation ? repoPath : null);
         if (gitRoot is null)
-            throw new ResultErrorException(GitResultErrors.RootNotFound(rootError, rootFailure));
+            throw GitResultErrors.RootNotFound(rootError, rootFailure);
 
         // `ref` is the single spelling for "a git ref" (target/commitHash/branchName/files are renamed to
         // ref/paths by ToolArgumentValidator.ParameterAliases before binding).
@@ -209,7 +209,7 @@ public class GitService
         else
         {
             ToolCallContext.Current?.RecordMissingTarget(GitErrorCodes.MissingTargetKind(result.ErrorKind));
-            throw new ResultErrorException(GitResultErrors.From(result));
+            throw GitResultErrors.From(result);
         }
     }
 }

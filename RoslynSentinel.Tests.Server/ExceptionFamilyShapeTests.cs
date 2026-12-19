@@ -48,6 +48,7 @@ public class ExceptionFamilyShapeTests
         ("SessionHaltedException", "OperationBlockedException"),
         ("MutationBreakerOpenException", "OperationBlockedException"),
         ("BuildGateBusyException", "OperationBlockedException"),
+        ("GitFailedException", "OperationBlockedException"),
     };
 
     private static readonly string[] ForbiddenNameParts = { "Tool", "Mcp", "Wire" };

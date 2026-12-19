@@ -48,12 +48,11 @@ public static class ToolErrorDetail
         var detail = (ex as IOperationError)?.StructuredDetail;
         if (ex is SentinelException { AttachedDetail.Count: > 0 } attached)
             detail = [.. (detail ?? Array.Empty<object>()), .. attached.AttachedDetail];
-        // Detail stays unset: a SentinelException's text is already in Message, and for any other exception
-        // Detail would put the unsanitised text back on the wire.
+        // Detail is only what a family error declares for it: its text is already in Message, and for any other
+        // exception Detail would put the unsanitised text back on the wire.
+        var errorDetail = (ex as SentinelException)?.ErrorDataDetail;
         var facts = (ex as IHasFacts)?.Facts ?? [];
-        if (detail is { Count: > 0 })
-            return new ResultError(code, message, StructuredDetail: detail) { Facts = facts };
-        return new ResultError(code, message) { Facts = facts };
+        return new ResultError(code, message, errorDetail, detail is { Count: > 0 } ? detail : null) { Facts = facts };
     }
 
     /// <summary>

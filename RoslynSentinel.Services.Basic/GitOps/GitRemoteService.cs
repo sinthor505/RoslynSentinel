@@ -66,7 +66,7 @@ public class GitRemoteService
 
         var gitRoot = _gitOperations.TryGetGitRoot(out var rootError, out var rootFailure, isReadOnlyOperation ? repoPath : null);
         if (gitRoot is null)
-            throw new ResultErrorException(GitResultErrors.RootNotFound(rootError, rootFailure));
+            throw GitResultErrors.RootNotFound(rootError, rootFailure);
 
         string? resolvedRef = string.IsNullOrWhiteSpace(@ref) ? null : @ref.Trim();
         if (resolvedRef is not null && operation != GitRemoteOperation.tag)
@@ -120,7 +120,7 @@ public class GitRemoteService
         }
         else
         {
-            throw new ResultErrorException(GitResultErrors.From(result));
+            throw GitResultErrors.From(result);
         }
     }
 }

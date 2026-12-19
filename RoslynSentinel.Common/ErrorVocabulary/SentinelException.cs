@@ -36,6 +36,9 @@ public abstract class SentinelException : Exception, IOperationError
     /// <summary>The cause category for this failure; subtypes may override. Defaults to the category implied by <see cref="ErrorCode"/>.</summary>
     public virtual ResultStatus Category => ResultStatusExtensions.FromErrorCode(ErrorCode);
 
+    /// <summary>Caller-facing text for <c>errorData.detail</c>; null when there is none. Subtypes override.</summary>
+    public virtual string? ErrorDataDetail => null;
+
     /// <summary>Wire-safe payload objects for the tool layer; null when there is none. Subtypes override.</summary>
     public virtual IReadOnlyList<object>? StructuredDetail
     {
