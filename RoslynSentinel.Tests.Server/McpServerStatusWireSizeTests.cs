@@ -5,7 +5,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Server.Advanced;
-using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Server;

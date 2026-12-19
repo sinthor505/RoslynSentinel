@@ -5,11 +5,12 @@ using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.ToolSurface;
+using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
 /// ToolsetService.ToolListChangedRaised counts only SetEnabled calls that mutated the tool collection, and
@@ -119,10 +120,10 @@ public class McpServerStatusToolsetCountTests
     public void StopServer_NoTabStateDir_NamesRuntimeEnabledToolsThatAreLost()
     {
         var (service, _) = CreateService();
-        var before = AdminTools.ApplyStopToolsets(null, service, keepToolsets: true, added: Array.Empty<string>());
+        var before = ServerControlTools.ApplyStopToolsets(null, service, keepToolsets: true, added: Array.Empty<string>());
         service.SetEnabled(["testCategories"], true);
 
-        var after = AdminTools.ApplyStopToolsets(null, service, keepToolsets: true, added: Array.Empty<string>());
+        var after = ServerControlTools.ApplyStopToolsets(null, service, keepToolsets: true, added: Array.Empty<string>());
 
         Assert.That(before, Is.Empty);
         Assert.That(after, Does.Contain("TagTestCategories"));

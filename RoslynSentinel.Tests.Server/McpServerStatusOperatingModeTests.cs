@@ -1,11 +1,11 @@
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Lifecycle;
-using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
 // AgentOperatingModeOptions and ToolCallContext are process-wide statics, so these tests must not run in parallel.

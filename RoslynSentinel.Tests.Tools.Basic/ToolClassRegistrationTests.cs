@@ -7,7 +7,6 @@
 using System.Reflection;
 
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 
 using ModelContextProtocol.Server;
 
@@ -32,11 +31,6 @@ public class ToolClassRegistrationTests
         _services.AddRoslynSentinelToolServicesBasic();
         _services.AddRoslynSentinelToolClassesBasic();
 
-        // Host state, not registered by the flat methods: ToolsetControlTools needs a ToolsetService, which a real
-        // host builds from the live McpServerOptions and the declared tool catalog. A stand-in over empty
-        // options is enough to prove the class itself is constructible (no allowlist entry needed).
-        _services.AddSingleton(sp => new ToolsetService(new ToolSurfaceController(Options.Create(new McpServerOptions()))));
-
         // ValidateOnBuild checks every registered constructor graph up front, the same check the server enables.
         _provider = _services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
     }
@@ -44,13 +38,9 @@ public class ToolClassRegistrationTests
     [TearDown]
     public void TearDown() => _provider?.Dispose();
 
-    // ServerStatusTools carries [McpServerToolType] but is the always-on class
-    // (ToolClassRegistry.AlwaysOnToolClasses). The host registers it, deliberately outside the mode map and
-    // AddRoslynSentinelToolClassesBasic, so it is exempt from the registered/resolves checks below.
     private static IReadOnlyList<Type> ToolClasses() =>
         typeof(WorkspaceTools).Assembly.GetTypes()
             .Where(t => t.IsClass && !t.IsAbstract && t.GetCustomAttribute<McpServerToolTypeAttribute>() != null)
-            .Where(t => t != typeof(ServerStatusTools))
             .OrderBy(t => t.Name, StringComparer.Ordinal)
             .ToArray();
 

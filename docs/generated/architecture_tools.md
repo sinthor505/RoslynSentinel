@@ -5,6 +5,9 @@
 | Class | Tool name | Modes | Breaker | Summary |
 |-------|-----------|-------|---------|---------|
 | LargeResultTools | GetLargeResult | Claude, claude-lean, Workspace, WorkspaceReadNav | Allowed | Pages a stored large result (the largeResult pointer). offset counts units of its sequence (list records interleaved,... |
+| ServerControlTools | McpServerControl | Admin, Claude, claude-lean | - | Operator control. |
+| ServerStatusTools | McpServerStatus | always on | Allowed | Diagnostic snapshot: server build identity (serverVersion, serverBuildTimeUtc, serverBinaryPath, serverPid, buildSha,... |
+| ToolsetControlTools | McpToolsetControl | claude-lean | - | Enables or disables tools on this server's surface by tool, class or toolset name; McpServerStatus(toolListing:... |
 
 ## RoslynSentinel.Tools.Advanced
 
@@ -66,7 +69,6 @@
 | Class | Tool name | Modes | Breaker | Summary |
 |-------|-----------|-------|---------|---------|
 | AdminTools | ExternalFileDrift | Admin, Claude, claude-lean | Allowed | Inspect and clear external file drift: a tracked file changed on disk outside this server. |
-| AdminTools | McpServerControl | Admin, Claude, claude-lean | - | Operator control. |
 | CoreRefactoringTools | ChangeNamespace | Claude, Refactor | - | Changes the namespace of a file's types (a folder: every .cs under it, subfolders included, no globs): moves the... |
 | CoreRefactoringTools | ChangeSignature | Claude, claude-lean, Refactor | - | Reorders, adds, removes or renames method parameters and updates all call sites and every override and interface... |
 | CoreRefactoringTools | ExtractClassWithForwarders | Claude, Refactor | - | Extracts methods of a class into a new class and leaves forwarders in the source, keeping its public surface. |
@@ -96,7 +98,6 @@
 | RefactoringStructuralTools | ModifyModifier | Claude, Refactor, RefactoringStructural | - | Adds or removes a non-accessibility modifier keyword (use ChangeAccessibility for private/public/etc.,... |
 | RefactoringStructuralTools | SyncTypeAndFilename | Claude, Refactor, RefactoringStructural | - | Synchronizes the filename to match a type declared in the file. |
 | SemanticFindReplaceTools | SemanticFindReplace | claude-lean, SemanticFindReplace | - | Semantic (compiler-aware, not text) find-replace. invertBoolean renames a bool property or field and inverts its... |
-| ServerStatusTools | McpServerStatus | always on | Allowed | Diagnostic snapshot: server build identity (serverVersion, serverBuildTimeUtc, serverBinaryPath, serverPid, buildSha,... |
 | SymbolNavigationTools | GetTypeInfo | Claude, SymbolNavigation, Workspace | - | Returns type information for a type you already know the name of - hierarchy, members, or both. |
 | SymbolNavigationTools | InspectSymbol | Claude, claude-lean, SymbolNavigation, Workspace | - | Inspects a symbol in depth. |
 | SymbolNavigationTools | LocateSymbol | Claude, SymbolNavigation, Workspace | - | Locates declaration sites for a symbol by name. |
@@ -105,7 +106,6 @@
 | SymbolRelationshipTools | PreviewRenameImpact | Claude, SymbolRelationship, Workspace | - | Previews the impact of renaming a symbol across the solution without applying changes. |
 | SymbolRelationshipTools | QuerySymbolRelationships | Claude, SymbolRelationship, Workspace | - | Queries type-relationship facts by name: implementors of an interface, attribute usages, object-creation sites,... |
 | TestCategoryTaggingTools | TagTestCategories | TestCategories | - | Plan test-category attributes: for every test method, find the production types it references (semantic model: calls,... |
-| ToolsetControlTools | McpToolsetControl | claude-lean | - | Enables or disables tools on this server's surface by tool, class or toolset name; McpServerStatus(toolListing:... |
 | TypedMemberTools | TypedMember | Claude, Refactor, RefactoringStructural | - | Generates a typed property or field in an existing type. |
 | TypePlacementTools | SuggestTypePlacement | TypePlacement, Workspace | - | Given projects that share a type, returns the narrowest project(s) every listed project sees, from the project... |
 | TypePlacementTools | TypeConsumers | TypePlacement, Workspace | - | Finds the consumers of each type declared in a project and suggests where each type belongs. |

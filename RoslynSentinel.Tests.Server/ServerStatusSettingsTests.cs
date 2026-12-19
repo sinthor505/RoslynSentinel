@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Lifecycle;
-using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 

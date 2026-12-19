@@ -9,7 +9,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Envelope;
-using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Server.Advanced.ServerControl;
 
 namespace RoslynSentinel.Server.Advanced;
 

@@ -3,7 +3,6 @@
 # This file may only shrink; migrate a tool to return its plain result and remove its line.
 # Refresh after a migration: set ROSLYNSENTINEL_UPDATE_TOOL_ENVELOPE_BASELINE=1 and run
 # ToolEnvelopeReturnRatchetTests.Scan_MatchesBaseline. Line format: <DeclaringType>.<Method>
-AdminTools.McpServerControlTool
 CodeTransformTools.ApplyClassCodeTransform
 CodeTransformTools.ApplyFileCodeTransform
 CodeTransformTools.ApplyMethodCodeTransform
@@ -12,5 +11,6 @@ EditSnippetsTools.EditSnippetsTool
 LargeResultTools.GetLargeResultTool
 MigrationMetaTools.UnwrapResultEnvelope
 QualityTools.DescribeAdvancedToolOptionsTool
+ServerControlTools.McpServerControlTool
 ServerStatusTools.McpServerStatusTool
 ToolsetControlTools.McpToolsetControlTool

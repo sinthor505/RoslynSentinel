@@ -1,0 +1,13 @@
+// Global namespace on purpose - a SetUpFixture in a namespace only covers that namespace.
+
+// ToolCallHint builds its fallback tool catalog once per process from the assemblies loaded at that moment (it
+// force-loads only Tools.*). The server-control tools are declared in Server.Advanced, so without this a test that
+// builds the catalog before any server type is used would make hint fixtures that expect a call to one of those tools
+// render a bare name, depending on test order.
+[SetUpFixture]
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1050:Declare types in namespaces", Justification = "Global namespace on purpose: covers the whole assembly.")]
+public sealed class ServerAssemblySetUp
+{
+    [OneTimeSetUp]
+    public void LoadServerAssembly() => _ = typeof(RoslynSentinel.Server.Advanced.DeclaredToolCatalog).Assembly;
+}

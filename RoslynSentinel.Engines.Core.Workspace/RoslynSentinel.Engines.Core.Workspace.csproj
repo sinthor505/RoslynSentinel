@@ -38,4 +38,7 @@
 	<ItemGroup>
 		<InternalsVisibleTo Include="RoslynSentinel.Tests.Common" />
 	</ItemGroup>
+	<ItemGroup>
+		<InternalsVisibleTo Include="RoslynSentinel.Tests.Server" />
+	</ItemGroup>
 </Project>

@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using ModelContextProtocol.Server;
 
+using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Server;

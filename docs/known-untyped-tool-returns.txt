@@ -4,7 +4,6 @@
 # Refresh after a migration: set ROSLYNSENTINEL_UPDATE_TOOL_RETURN_BASELINE=1 and run
 # ToolReturnShapeRatchetTests.Scan_MatchesBaseline. Line format: <DeclaringType>.<Method> | <category>
 AdminTools.ExternalFileDriftTool | string
-AdminTools.McpServerControlTool | object
 AdvancedRefactoringTools.ConvertAnonymousToNamedTool | object
 AdvancedRefactoringTools.InlineClassTool | object
 AdvancedRefactoringTools.InlineSymbolTool | object
@@ -57,6 +56,7 @@ ScanTools.RunScanDetectorTool | object
 ScanTools.ScanBreakingChangesTool | object
 ScanTools.ScanDuplicateBlocksInClassTool | object
 SemanticFindReplaceTools.SemanticFindReplaceTool | object
+ServerControlTools.McpServerControlTool | object
 SymbolNavigationTools.GetTypeInfoTool | object
 SymbolNavigationTools.InspectSymbolTool | object
 SymbolNavigationTools.LocateSymbolTool | object

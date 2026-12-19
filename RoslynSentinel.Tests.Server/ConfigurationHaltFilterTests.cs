@@ -16,7 +16,7 @@ using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Server.Advanced;
-using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Server;

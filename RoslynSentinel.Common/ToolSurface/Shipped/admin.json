@@ -1,1 +1,1 @@
-{"name": "admin", "tools": ["AdminTools"]}
+{"name": "admin", "tools": ["AdminTools", "ServerControlTools"]}

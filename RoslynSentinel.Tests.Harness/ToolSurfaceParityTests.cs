@@ -135,7 +135,7 @@ public class ToolSurfaceParityTests
         yield return Case("basic-claude-lean", "--mode=claude-lean", basic: true);
 
         yield return Case("claude-lean+subagenteval", "--mode=claude-lean,subagenteval");
-        yield return Case("claude-lean-exclude-AdminTools", "--mode=claude-lean --exclude-tools=AdminTools");
+        yield return Case("claude-lean-exclude-AdminTools", "--mode=claude-lean --exclude-tools=AdminTools,ServerControlTools");
         yield return Case("mode-Workspace-hide-Git-ReadFile", "--mode=Workspace --hide-tools=Git,ReadFile");
 
         // SubAgent child: pins the legacy flags the sub-agent child used before the subagent-child toolset.

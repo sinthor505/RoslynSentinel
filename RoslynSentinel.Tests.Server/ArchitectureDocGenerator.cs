@@ -8,6 +8,7 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Server;

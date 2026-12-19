@@ -301,86 +301,10 @@ public class TestInstanceLauncherTests
         Assert.That(how.ToolsCall, Does.Contain("Mcp-Name"), "tools/call names the tool");
     }
 
-    // ---- the three operations: structured results and errors ----
-
-    private static (AdminTools Tools, FakeWorkspaceManager Workspace) NewTools()
-    {
-        var workspace = FakeWorkspaceManager.ReadWrite();
-        return (new AdminTools(workspace), workspace);
-    }
-
     private static JsonElement Parse(string json)
     {
         using var document = JsonDocument.Parse(json);
         return document.RootElement.Clone();
-    }
-
-    [Test]
-    public async Task LaunchTestInstance_NoSolutionLoaded_ReturnsStructuredSolutionNotLoadedError()
-    {
-        var (tools, workspace) = NewTools();
-        using var _ = workspace;
-
-        var json = Parse(await tools.ControlTestInstancesAsync(
-            McpServerControlOperation.LaunchTestInstance, build: null, toolset: null, tools: null, pid: null, CancellationToken.None));
-
-        Assert.That(json.GetProperty("isError").GetBoolean(), Is.True);
-        var error = json.GetProperty("errorData");
-        Assert.That(error.GetProperty("errorCode").GetString(), Is.EqualTo(FailureCode.SolutionNotLoaded));
-        Assert.That(error.GetProperty("message").GetString(), Does.Contain("LoadSolution"));
-        Assert.That(json.ToString(), Does.Not.Contain("   at "), "no stack trace on the wire");
-    }
-
-    [Test]
-    public async Task StopTestInstance_UnknownPid_ReturnsNotFoundWithInstanceNotTrackedFact()
-    {
-        var (tools, workspace) = NewTools();
-        using var _ = workspace;
-
-        var result = await tools.ControlTestInstancesResultAsync(
-            McpServerControlOperation.StopTestInstance, build: null, toolset: null, tools: null, pid: 99999991, CancellationToken.None);
-
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.ErrorData.Facts.OfType<TestInstanceHint>().Select(h => h.Key), Is.EqualTo(new[] { TestInstanceHintKey.InstanceNotTracked }));
-    }
-
-    [Test]
-    public async Task StopTestInstance_NoPidAndNothingRunning_ReportsNothingToStop()
-    {
-        var (tools, workspace) = NewTools();
-        using var _ = workspace;
-
-        var json = Parse(await tools.ControlTestInstancesAsync(
-            McpServerControlOperation.StopTestInstance, build: null, toolset: null, tools: null, pid: null, CancellationToken.None));
-
-        Assert.That(json.GetProperty("stopped").GetArrayLength(), Is.EqualTo(0));
-        Assert.That(json.GetProperty("note").GetString(), Does.Contain("No test instances"));
-    }
-
-    [Test]
-    public async Task ListTestInstances_Empty_ReturnsEmptyListAndHowToStart()
-    {
-        var (tools, workspace) = NewTools();
-        using var _ = workspace;
-
-        var json = Parse(await tools.ControlTestInstancesAsync(
-            McpServerControlOperation.ListTestInstances, build: null, toolset: null, tools: null, pid: null, CancellationToken.None));
-
-        Assert.That(json.GetProperty("instances").GetArrayLength(), Is.EqualTo(0));
-        Assert.That(json.GetProperty("note").GetString(), Does.Contain("LaunchTestInstance"));
-    }
-
-    [Test]
-    public void McpServerControl_NewOperationsAndParameters_AreInTheToolSignature()
-    {
-        Assert.That(Enum.GetNames<McpServerControlOperation>(),
-            Is.SupersetOf(new[] { "LaunchTestInstance", "StopTestInstance", "ListTestInstances" }));
-
-        var parameters = typeof(AdminTools).GetMethod(nameof(AdminTools.McpServerControlTool))!.GetParameters().Select(p => p.Name).ToList();
-        Assert.That(parameters, Is.SupersetOf(new[] { "build", "toolset", "tools", "additionalTools", "pid" }));
-        Assert.That(parameters, Has.None.AnyOf("mode", "includeTools", "toolsets"));
-        Assert.That(parameters.Last(), Is.EqualTo("cancellationToken"), "CancellationToken stays last");
     }
 
     [Test]

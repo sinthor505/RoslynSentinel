@@ -17,7 +17,7 @@ using RoslynSentinel.Git;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Server.Advanced.ServerControl;
 
 // Carries [McpServerToolType] so every reflection scanner sees it, but is registered explicitly as an always-on class
 // (ServiceRegistrationExtensionsBasic) and deliberately kept out of ToolClassRegistry, so it is never counted or excludable.

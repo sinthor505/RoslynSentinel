@@ -10,7 +10,7 @@ using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Server.Advanced.ServerControl;
 
 /// <summary>
 /// <c>McpToolsetControlTool</c>: switches tools on and off at runtime (by tool, class or toolset name) so a lean session

@@ -9,11 +9,12 @@ using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
 [Category("McpServerStatusDeclaredTool")] // sentinel:auto-category
@@ -113,9 +114,10 @@ public class McpServerStatusToolListingTests
     public void EveryToolName_IsDeclaredByExactlyOneClass()
     {
         _ = typeof(WorkspaceTools).Assembly; // make sure Tools.Basic is loaded before scanning
-        // TODO: once server-control tools live in Server.Advanced, scan that assembly here too (this project has no server reference).
+        // Server.Advanced declares the server-control tools.
         var assemblies = AppDomain.CurrentDomain.GetAssemblies()
             .Where(a => a.GetName().Name?.StartsWith("RoslynSentinel.Tools.", StringComparison.Ordinal) == true)
+            .Append(typeof(ServerStatusTools).Assembly)
             .ToArray();
 
         var duplicates = McpToolSchemaPatcher.DiscoverAllDeclaredTools(assemblies)

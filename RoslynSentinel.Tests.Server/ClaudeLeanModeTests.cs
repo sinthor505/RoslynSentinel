@@ -380,11 +380,12 @@ public class ClaudeLeanModeTests
     [Test]
     public void AllowedToolNames_NonLeanMode_ArePerTool()
     {
-        // Admin selects AdminTools only: ExternalFileDrift (declared there) is allowed, Build (WorkspaceTools) is not.
+        // Admin selects AdminTools and ServerControlTools: their tools are allowed, Build (WorkspaceTools) is not.
         var surface = ResolveActiveToolSurfaceForModes("Admin");
 
         Assert.That(surface.AllowedToolNames, Is.Not.Null, "a non-claude-lean mode now carries a per-tool allow-list");
         Assert.That(surface.AllowedToolNames, Does.Contain("ExternalFileDrift"));
+        Assert.That(surface.AllowedToolNames, Does.Contain("McpServerControl"));
         Assert.That(surface.AllowedToolNames, Does.Not.Contain("Build"));
     }
 

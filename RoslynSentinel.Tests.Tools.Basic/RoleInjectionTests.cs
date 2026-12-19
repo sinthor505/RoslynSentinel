@@ -5,9 +5,6 @@
 using System.Reflection;
 
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-
-using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lifecycle;
@@ -56,11 +53,6 @@ public class RoleInjectionTests
         _services.AddRoslynSentinelToolServicesBasic();
         _services.AddRoslynSentinelToolClassesBasic();
 
-        // Host state, not registered by the flat methods: ToolsetControlTools needs a ToolsetService, which a real
-        // host builds from the live McpServerOptions and the declared tool catalog. A stand-in over empty
-        // options is enough to prove the class itself is constructible (no allowlist entry needed).
-        _services.AddSingleton(sp => new ToolsetService(new ToolSurfaceController(Options.Create(new McpServerOptions()))));
-
         // ValidateOnBuild checks every registered constructor graph up front, the same check the server enables.
         _provider = _services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
     }
@@ -92,14 +84,11 @@ public class RoleInjectionTests
     {
         var manager = _provider.GetRequiredService<PersistentWorkspaceManager>();
 
-        var none = new HashSet<string>();
-        var activeSurface = new ActiveToolSurface("test", none, none, new HashSet<string>(), new HashSet<string>(), null);
         var toolInstances = new object[]
         {
             _provider.GetRequiredService<WorkspaceTools>(),
             _provider.GetRequiredService<WholeFileWriteTools>(),
             _provider.GetRequiredService<GitTools>(),
-            ActivatorUtilities.CreateInstance<ServerStatusTools>(_provider, activeSurface, new StoppedByScriptMarker(WasFound: false, Details: null)),
         };
 
         var roleFieldCounts = new Dictionary<Type, int>();
@@ -134,8 +123,5 @@ public class RoleInjectionTests
             Assert.That(roleFieldCounts.GetValueOrDefault(consumer), Is.GreaterThanOrEqualTo(1),
                 $"{consumer.Name} has no role-typed field, so no role reached it from the container");
         }
-
-        Assert.That(roleFieldCounts.GetValueOrDefault(typeof(ServerStatusTools)), Is.GreaterThanOrEqualTo(1),
-            "ServerStatusTools has no role-typed field");
     }
 }

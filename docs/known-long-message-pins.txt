@@ -11,7 +11,7 @@ AddMemberCallBindingTests.cs | 25
 AddMemberManyCallBindingTests.cs | 14
 AddMembersAsyncTests.cs | 14
 AdminToolsLedgerTests.cs | 2
-AdminToolsTests.cs | 10
+AdminToolsTests.cs | 6
 AdvancedResultStatusTests.cs | 4
 AdvancedStructuralFormatCharacterizationTests.cs | 21
 AdvancedToolsTests.cs | 8
@@ -192,7 +192,8 @@ ImplementationScenarioGoldenTests.cs | 4
 InventoryMissAdvancedTests.cs | 14
 LargeResultHintsTests.cs | 1
 LargeResultMissTests.cs | 18
-LaunchBuildMarkerTests.cs | 15
+LaunchBuildMarkerRestartHintTests.cs | 8
+LaunchBuildMarkerTests.cs | 7
 LineBlockAlignerTests.cs | 2
 LmStudioAgentClientIncompleteResponseTests.cs | 1
 LmStudioAgentClientInputItemsTests.cs | 1
@@ -338,6 +339,7 @@ SentinelAsyncifyToolsTests.cs | 3
 SequenceLargeResultPagingTests.cs | 5
 ServerBinaryStalenessGitTests.cs | 1
 ServerBinaryStalenessTests.cs | 3
+ServerControlToolsTests.cs | 4
 ShippingKindStepGoldenTests.cs | 1
 SnippetCandidateTests.cs | 5
 SnippetLookupTests.cs | 9

@@ -3,11 +3,11 @@ using System.Diagnostics;
 
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Git;
-using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tests.Git;
+namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
 /// The gitBackend block of McpServerStatus and the <see cref="GitBackendWarmup"/> behind it: the normal environment reports
@@ -110,13 +110,13 @@ public class McpServerStatusGitBackendTests
     {
         // One planned decline (NotSupportedException), one real failure (DllNotFoundException), one call libgit2 serves: the block must keep them in three counters.
         var logged = new ConcurrentQueue<string>();
-        var primary = new GitReaderParityTests.ScriptedReader("primary", call => call switch
+        var primary = new ScriptedReader("primary", call => call switch
         {
             0 => new NotSupportedException("pathspec magic"),
             1 => new DllNotFoundException("native library missing"),
             _ => null,
         });
-        var reader = new FallbackGitReader(primary, new GitReaderParityTests.ScriptedReader("fallback", _ => null), logged.Enqueue);
+        var reader = new FallbackGitReader(primary, new ScriptedReader("fallback", _ => null), logged.Enqueue);
         var warmup = new GitBackendWarmup(() => "v1", _ => "ok", reader, logged.Enqueue);
         warmup.Start();
         Assert.That(warmup.NativeStatus.Wait(TimeSpan.FromSeconds(10)), Is.True);
@@ -142,8 +142,8 @@ public class McpServerStatusGitBackendTests
     public void GitBackendBlock_WhenNothingDeclinedOrFailed_ReportsZeroAndNullForBoth()
     {
         var reader = new FallbackGitReader(
-            new GitReaderParityTests.ScriptedReader("primary", _ => null),
-            new GitReaderParityTests.ScriptedReader("fallback", _ => null),
+            new ScriptedReader("primary", _ => null),
+            new ScriptedReader("fallback", _ => null),
             _ => { });
         var warmup = new GitBackendWarmup(() => "v1", _ => "ok", reader, log: null);
         warmup.Start();

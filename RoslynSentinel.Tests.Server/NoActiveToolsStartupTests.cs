@@ -170,7 +170,7 @@ public class NoActiveToolsStartupTests
         var failure = Describe(
             modeArg: "Admin",
             activeModes: ["Admin"],
-            excludeTools: ["AdminTools"]);
+            excludeTools: ["AdminTools", "ServerControlTools"]);
 
         Assert.That(failure, Is.Not.Null);
         using (Assert.EnterMultipleScope())

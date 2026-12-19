@@ -89,7 +89,6 @@ public static class ToolServiceCollectionExtensionsBasic
         services.TryAddSingleton<SymbolRelationshipTools>();
         services.TryAddSingleton<TestCategoryTaggingTools>();
         services.TryAddSingleton<TypePlacementTools>();
-        services.TryAddSingleton<ToolsetControlTools>();
         services.TryAddSingleton<TypedMemberTools>();
         services.TryAddSingleton<WholeFileWriteTools>();
         services.TryAddSingleton<WorkspaceReadNavigationTools>();

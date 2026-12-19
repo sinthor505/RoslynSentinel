@@ -121,4 +121,29 @@ public class DeclaredToolCatalogTests
 
         Assert.That(offenders, Is.Empty, "Catalog classes with no [McpServerTool] method: " + string.Join(", ", offenders));
     }
+
+    [Test]
+    public void ServerControlClasses_AreBasicNotAdvanced()
+    {
+        var catalog = DeclaredToolCatalog.Instance;
+        var basic = catalog.BasicTypes.Select(type => type.Name).ToList();
+        var advanced = catalog.AdvancedTypes.Select(type => type.Name).ToList();
+        var expected = new Dictionary<string, string>
+        {
+            ["McpServerStatus"] = "ServerStatusTools",
+            ["McpToolsetControl"] = "ToolsetControlTools",
+            ["McpServerControl"] = "ServerControlTools",
+            ["GetLargeResult"] = "LargeResultTools",
+        };
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(basic, Is.SupersetOf(expected.Values));
+            Assert.That(advanced.Intersect(expected.Values), Is.Empty);
+            foreach (var (tool, className) in expected)
+            {
+                Assert.That(catalog.ClassByTool[tool], Is.EqualTo(className), tool);
+            }
+        }
+    }
 }

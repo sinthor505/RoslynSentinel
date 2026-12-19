@@ -9,10 +9,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Workspace;
-using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
 // Q-7b (2026-11-22): the fixture runs in parallel with other fixtures; only the debounce/watcher tests below keep a method-level [NonParallelizable] (timing-sensitive real debounce, no shared static or path).
