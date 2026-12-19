@@ -6,14 +6,18 @@ using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Server.Advanced.ServerControl;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
 [Category("WorkspaceTools")]
 public class LargeResultHintsTests
 {
+    // The hint catalog force-loads only Tools.*; GetLargeResult is declared by the server assembly.
+    [OneTimeSetUp]
+    public void LoadServerToolAssembly() => _ = typeof(LargeResultTools).Assembly;
+
     [Test]
     public void FetchCall_EmitsReasonAndResultId()
     {
@@ -35,7 +39,7 @@ public class LargeResultHintsTests
     [Test]
     public void FetchCall_NamesEveryRequiredGetLargeResultParameter()
     {
-        var parameters = typeof(WorkspaceReadNavigationTools)
+        var parameters = typeof(LargeResultTools)
             .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static)
             .Single(m => m.GetCustomAttributes<McpServerToolAttribute>().Any(a => a.Name == "GetLargeResult"))
             .GetParameters()

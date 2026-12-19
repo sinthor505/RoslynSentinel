@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618
@@ -14,10 +15,10 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
-/// Tests for WorkspaceTools.GetLargeResultTool (file resolution, load, the Envelope branch and the old-file error):
+/// Tests for LargeResultTools.GetLargeResultTool (file resolution, load, the Envelope branch and the old-file error):
 ///   T2  - Unknown resultId (file doesn't exist) -> error
 ///   T18-T20 - Envelope paging budget/limit behaviour
 ///   T21 - A file written by an older server (Raw or typed wrapper Type) -> structured "older server version" error
@@ -28,7 +29,7 @@ public class GetLargeResultTests
 {
     private IWorkspaceManager _workspaceManager;
     //private ScanTools _scanTools;
-    private WorkspaceTools _workspaceTools;
+    private LargeResultTools _largeResults;
     private string _tempDir;
 
     private static readonly JsonSerializerOptions TestJsonOptions = new()
@@ -48,7 +49,7 @@ public class GetLargeResultTests
         _workspaceManager.SolutionPath = Path.Combine(_tempDir, "Test.sln");
         _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", []));
 
-        _workspaceTools =Support.Basic.TestTools.WorkspaceTools(_workspaceManager);
+        _largeResults = TestLargeResultTools.Create(_workspaceManager);
     }
 
     [TearDown]
@@ -88,7 +89,7 @@ public class GetLargeResultTests
     [Test, CancelAfter(5000)]
     public async Task T2_GetLargeResult_UnknownResultId_ReturnsError()
     {
-        var result = await _workspaceTools.GetLargeResultTool(reason: "test message", resultId: "00000000000000000000000000000000");
+        var result = await _largeResults.GetLargeResultTool(reason: "test message", resultId: "00000000000000000000000000000000");
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData, Is.Not.Null);
@@ -96,21 +97,19 @@ public class GetLargeResultTests
         Assert.That(result.ErrorData!.Message, Does.Contain("No stored result matches resultId '00000000000000000000000000000000'."));
     }
 
-    // Deliberately no SetTestSolution or SolutionPath: solution root remains empty.
-    private WorkspaceTools CreateWorkspaceToolsWithoutSolution() =>
-       Support.Basic.TestTools.WorkspaceTools(FakeWorkspaceManager.ReadWrite());
-
-    // ══════════════════════════════════════════════════════════════════════════
+        // ══════════════════════════════════════════════════════════════════════════
     // T2b – No solution loaded, unknown resultId -> SolutionNotLoaded error
     // ══════════════════════════════════════════════════════════════════════════
 
     [Test, CancelAfter(5000)]
     public async Task GetLargeResult_NoSolutionLoaded_ReturnsSolutionNotLoadedNotFileNotFoundAsync()
     {
-        var workspaceTools = CreateWorkspaceToolsWithoutSolution();
+        // Deliberately no SetTestSolution or SolutionPath: solution root remains empty.
+        var unloadedWorkspaceManager = FakeWorkspaceManager.ReadWrite();
+        var largeResults = TestLargeResultTools.Create(unloadedWorkspaceManager);
         try
         {
-            var result = await workspaceTools.GetLargeResultTool(reason: "test message", resultId: "00000000000000000000000000000000");
+            var result = await largeResults.GetLargeResultTool(reason: "test message", resultId: "00000000000000000000000000000000");
 
             Assert.That(result.IsError, Is.True);
             Assert.That(result.ErrorData, Is.Not.Null);
@@ -121,11 +120,7 @@ public class GetLargeResultTests
         finally
         {
             // Dispose the unloaded workspace manager created for this test
-            var workspaceManagerField = typeof(WorkspaceTools).GetField("_workspaceManager", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            if (workspaceManagerField?.GetValue(workspaceTools) is IWorkspaceManager unloadedWm)
-            {
-                unloadedWm.Dispose();
-            }
+            unloadedWorkspaceManager.Dispose();
         }
     }
 
@@ -138,7 +133,7 @@ public class GetLargeResultTests
         var resultId = Guid.NewGuid().ToString("N");
         WriteLargeResultFile(new { successData = new { text } }, ResultWrapperType.Envelope, resultId);
 
-        var result = await _workspaceTools.GetLargeResultTool(reason: "test message", resultId: resultId);
+        var result = await _largeResults.GetLargeResultTool(reason: "test message", resultId: resultId);
 
         Assert.That(result.IsError, Is.False);
         var returned = (int)result.SuccessData!.GetType().GetProperty("Returned")!.GetValue(result.SuccessData)!;
@@ -156,7 +151,7 @@ public class GetLargeResultTests
         var resultId = Guid.NewGuid().ToString("N");
         WriteLargeResultFile(new { successData = new { text } }, ResultWrapperType.Envelope, resultId);
 
-        var result = await _workspaceTools.GetLargeResultTool(reason: "test message", resultId: resultId, limit: 10);
+        var result = await _largeResults.GetLargeResultTool(reason: "test message", resultId: resultId, limit: 10);
 
         Assert.That(result.IsError, Is.False);
         var returned = (int)result.SuccessData!.GetType().GetProperty("Returned")!.GetValue(result.SuccessData)!;
@@ -174,7 +169,7 @@ public class GetLargeResultTests
         var resultId = Guid.NewGuid().ToString("N");
         WriteLargeResultFile(new { successData = new { text } }, ResultWrapperType.Envelope, resultId);
 
-        var result = await _workspaceTools.GetLargeResultTool(reason: "test message", resultId: resultId);
+        var result = await _largeResults.GetLargeResultTool(reason: "test message", resultId: resultId);
 
         Assert.That(result.IsError, Is.False);
         var returned = (int)result.SuccessData!.GetType().GetProperty("Returned")!.GetValue(result.SuccessData)!;
@@ -193,7 +188,7 @@ public class GetLargeResultTests
         var resultId = Guid.NewGuid().ToString("N");
         WriteLargeResultFile(new { isError = true, errorData = new { errorCode = "InvalidArgument", message } }, ResultWrapperType.Envelope, resultId);
 
-        var first = await _workspaceTools.GetLargeResultTool(reason: "test message", resultId: resultId);
+        var first = await _largeResults.GetLargeResultTool(reason: "test message", resultId: resultId);
 
         Assert.That(first.IsError, Is.False, first.ErrorData?.Message);
         var unit = (string)first.SuccessData!.GetType().GetProperty("Unit")!.GetValue(first.SuccessData)!;
@@ -205,7 +200,7 @@ public class GetLargeResultTests
         Assert.That(first.HasMoreData, Is.True);
         Assert.That(first.NextOffset, Is.EqualTo(returned));
 
-        var second = await _workspaceTools.GetLargeResultTool(reason: "test message", resultId: resultId, offset: first.NextOffset!.Value);
+        var second = await _largeResults.GetLargeResultTool(reason: "test message", resultId: resultId, offset: first.NextOffset!.Value);
 
         Assert.That(second.IsError, Is.False, second.ErrorData?.Message);
         var secondOffset = (int)second.SuccessData!.GetType().GetProperty("Offset")!.GetValue(second.SuccessData)!;
@@ -229,7 +224,7 @@ public class GetLargeResultTests
         // Written by hand: the Type names no longer exist in ResultWrapperType, so the test cannot build the wrapper from the enum.
         File.WriteAllText(LargeResultsFilePath(resultId), $"{{\"Type\":\"{oldTypeName}\",\"Data\":{{\"text\":\"old payload\"}}}}", new UTF8Encoding(false));
 
-        var result = await _workspaceTools.GetLargeResultTool(reason: "test message", resultId: resultId);
+        var result = await _largeResults.GetLargeResultTool(reason: "test message", resultId: resultId);
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);

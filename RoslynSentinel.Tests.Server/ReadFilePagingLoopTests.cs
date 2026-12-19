@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
 /// The deterministic replacement for the retired ModelEval ReadFile-only scenario: ReadFile on the 300-method TierRates.cs

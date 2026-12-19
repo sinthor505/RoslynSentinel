@@ -15,10 +15,10 @@ using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Server.Advanced.ServerControl;
 
 /// <summary>
-/// Reads and pages stored large results for GetLargeResult (<see cref="WorkspaceReadNavigationTools"/>).
+/// Reads and pages stored large results for GetLargeResult (<see cref="LargeResultTools"/>).
 /// Builds the response envelope itself, so it lives in the tool layer.
 /// </summary>
 public class LargeResultReader

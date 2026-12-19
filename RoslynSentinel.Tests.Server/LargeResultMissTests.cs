@@ -7,12 +7,13 @@ using ModelContextProtocol;
 
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Tools.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Server;
 
 // Miss text of WorkspaceReadNavigationService: a page path that selects nothing in a stored result (PageEnvelope, ranked pageable paths with a
 // prefilled fetch call) and a GetLargeResult call that resolves to no stored result file (the resultId asked for, how many results are stored). Plan_not_found_error_orientation, Step 5e slice 5. The golden search_300_hits.json (embedded in this
@@ -24,7 +25,7 @@ public sealed class LargeResultMissTests
     private static readonly JsonSerializerOptions Wire = McpJsonUtilities.DefaultOptions;
 
     private IWorkspaceManager _workspaceManager = null!;
-    private WorkspaceTools _tools = null!;
+    private LargeResultTools _tools = null!;
     private string _tempDir = string.Empty;
 
     [SetUp]
@@ -35,7 +36,7 @@ public sealed class LargeResultMissTests
         Directory.CreateDirectory(_tempDir);
         _workspaceManager.SolutionPath = Path.Combine(_tempDir, "Test.sln");
         _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", []));
-        _tools =Support.Basic.TestTools.WorkspaceTools(_workspaceManager);
+        _tools = TestLargeResultTools.Create(_workspaceManager);
     }
 
     [TearDown]

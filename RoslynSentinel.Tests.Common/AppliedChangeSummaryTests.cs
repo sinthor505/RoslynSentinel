@@ -75,25 +75,6 @@ public class AppliedChangeSummaryTests
     }
 
     [Test]
-    public void RealApply_WithDetachedChangedFiles_NotePointsAtLargeResultAndTheChangedFilesPath()
-    {
-        DetachChangedFilesOnTheCall();
-        var filePath = new FilePathWrapper("test.cs");
-        var summary = new AppliedChangeSummary(
-            ChangeId: "abc12345",
-            AffectedFiles: new List<FilePathWrapper> { filePath },
-            Description: "test",
-            DryRun: false,
-            ChangedContent: null,
-            Validated: true);
-
-        // The complete call (resultId and path rendered) is asserted in RoslynSentinel.Tests ConvertedToolHintTests (this project sees no tool schemas, so ToolCallHint renders the bare tool name).
-        Assert.That(summary.Note, Does.Contain("GetLargeResult"));
-        Assert.That(summary.Note, Does.Contain("largeResult.resultId"));
-        Assert.That(summary.Note, Does.Contain("successData.changedFiles"));
-    }
-
-    [Test]
     public void RealApply_NothingDetached_NoteNamesReadFile()
     {
         var filePath = new FilePathWrapper("test.cs");
@@ -126,17 +107,6 @@ public class AppliedChangeSummaryTests
 
         Assert.That(summary.Note, Does.Contain("lineChanges[].changedRanges"));
         Assert.That(summary.Note, Does.Contain("ReadFile("));
-    }
-
-    [Test]
-    [Category("MessageTextSubject")]
-    public void RealApply_DetachedChangedFilesAndRanges_NoteAlsoNamesTheChangedRanges()
-    {
-        DetachChangedFilesOnTheCall();
-        var summary = AppliedWith(new FileLineChange("test.cs", 1, 1, false, new[] { "12-14" }));
-
-        Assert.That(summary.Note, Does.Contain("GetLargeResult"));
-        Assert.That(summary.Note, Does.Contain("lineChanges[].changedRanges"));
     }
 
     [Test]
@@ -370,23 +340,5 @@ public class AppliedChangeSummaryTests
             Validated: true);
 
         Assert.That(summary.Status, Is.EqualTo("applied"));
-    }
-
-    [Test]
-    public void NonValidatedSiteWithDetachedChangedFiles_NoteNamesGetLargeResult()
-    {
-        DetachChangedFilesOnTheCall();
-        var filePath = new FilePathWrapper("test.cs");
-        var summary = new AppliedChangeSummary(
-            ChangeId: "abc",
-            AffectedFiles: new List<FilePathWrapper> { filePath },
-            Description: "test",
-            DryRun: false,
-            ChangedContent: null,
-            Validated: false);
-
-        // The complete call is asserted in RoslynSentinel.Tests ConvertedToolHintTests (this project sees no tool schemas, so ToolCallHint renders the bare tool name).
-        Assert.That(summary.Note, Does.Contain("GetLargeResult"));
-        Assert.That(summary.Note, Does.Contain("successData.changedFiles"));
     }
 }

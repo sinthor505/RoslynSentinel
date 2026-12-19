@@ -21,6 +21,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Advanced;
+using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Tools.Basic;
 
 using RoslynSentinel.Tests.Fakes;
@@ -808,16 +809,20 @@ public class McpToolsetControlTests
         Assert.That(host.Services.GetService<WorkspaceTools>(), Is.Not.Null, "WorkspaceTools must resolve");
         Assert.That(host.Services.GetService<WorkspaceReadNavigationTools>(), Is.Not.Null, "WorkspaceReadNavigationTools must resolve");
 
-        // Tool names declared by the two classes, as the registry would expose them: each name exactly once.
-        var declared = new[] { typeof(WorkspaceTools), typeof(WorkspaceReadNavigationTools) }
+        Assert.That(host.Services.GetService<LargeResultTools>(), Is.Not.Null, "LargeResultTools must resolve");
+
+        // Tool names declared by the three classes, as the registry would expose them: each name exactly once.
+        var declared = new[] { typeof(WorkspaceTools), typeof(WorkspaceReadNavigationTools), typeof(LargeResultTools) }
             .SelectMany(t => t.GetMethods()
                 .Select(m => (Class: t.Name, Attr: m.GetCustomAttributes(typeof(McpServerToolAttribute), inherit: false).OfType<McpServerToolAttribute>().FirstOrDefault()))
                 .Where(x => x.Attr?.Name is not null)
                 .Select(x => (x.Class, Name: x.Attr!.Name!)))
             .ToArray();
-        Assert.That(declared.GroupBy(x => x.Name).Where(g => g.Count() > 1).Select(g => g.Key), Is.Empty, "no tool name may be declared by both classes");
+        Assert.That(declared.GroupBy(x => x.Name).Where(g => g.Count() > 1).Select(g => g.Key), Is.Empty, "no tool name may be declared by two of the classes");
 
-        foreach (var name in new[] { "Search", "GetMethodSource", "GetFileOutline", "ListAll", "GetOperationDetail", "GetLargeResult" })
+        Assert.That(declared.Single(x => x.Name == "GetLargeResult").Class, Is.EqualTo(nameof(LargeResultTools)), "GetLargeResult lives on LargeResultTools");
+
+        foreach (var name in new[] { "Search", "GetMethodSource", "GetFileOutline", "ListAll", "GetOperationDetail" })
         {
             Assert.That(declared.Count(x => x.Name == name), Is.EqualTo(1), $"{name} must be declared exactly once");
             Assert.That(declared.Single(x => x.Name == name).Class, Is.EqualTo(nameof(WorkspaceReadNavigationTools)), $"{name} lives on WorkspaceReadNavigationTools");

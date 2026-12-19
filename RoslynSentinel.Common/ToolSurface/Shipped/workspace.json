@@ -1,1 +1,1 @@
-{"name": "workspace", "tools": ["WorkspaceTools", "WorkspaceReadNavigationTools", "DocumentationTools", "SymbolNavigationTools", "SymbolRelationshipTools", "TypePlacementTools", "GitTools", "GitRemoteTools"]}
+{"name": "workspace", "tools": ["WorkspaceTools", "WorkspaceReadNavigationTools", "LargeResultTools", "DocumentationTools", "SymbolNavigationTools", "SymbolRelationshipTools", "TypePlacementTools", "GitTools", "GitRemoteTools"]}

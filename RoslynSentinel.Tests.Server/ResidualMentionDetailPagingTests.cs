@@ -7,11 +7,12 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Basic.Refactoring;
+using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Tools.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
 /// Proof (not the final suite) that the detail envelope RenameSymbol stores for residual mentions can be paged per
@@ -22,7 +23,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 public class ResidualMentionDetailPagingTests
 {
     private IWorkspaceManager _workspaceManager = null!;
-    private WorkspaceTools _tools = null!;
+    private LargeResultTools _tools = null!;
     private string _tempDir = string.Empty;
 
     [SetUp]
@@ -33,7 +34,7 @@ public class ResidualMentionDetailPagingTests
         Directory.CreateDirectory(_tempDir);
         _workspaceManager.SolutionPath = Path.Combine(_tempDir, "Test.sln");
         _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", []));
-        _tools =Support.Basic.TestTools.WorkspaceTools(_workspaceManager);
+        _tools = TestLargeResultTools.Create(_workspaceManager);
     }
 
     [TearDown]

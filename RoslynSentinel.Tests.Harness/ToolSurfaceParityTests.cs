@@ -145,7 +145,7 @@ public class ToolSurfaceParityTests
         // scripts/roslynsentinel-planstep.ps1:172), passed by Program.cs:205. PlanStepRunnerSurfaceTests pins it.
         yield return Case(
             "planstep-default-include",
-            "--include-tools=WorkspaceTools,WorkspaceReadNavigationTools,WholeFileWriteTools,RefactoringStructuralTools,"
+            "--include-tools=WorkspaceTools,WorkspaceReadNavigationTools,LargeResultTools,WholeFileWriteTools,RefactoringStructuralTools,"
             + "RefactoringSignatureTools,RefactoringExtractionDocsTools,CoreRefactoringTools");
 
         // Edge pins: a claude-lean-only class outside claude-lean registers nothing today; a single include class.

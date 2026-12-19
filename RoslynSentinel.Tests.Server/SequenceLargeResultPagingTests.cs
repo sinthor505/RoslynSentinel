@@ -15,7 +15,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
 /// proposal_sequence_pager.md slice 6 (Decided 10), end to end: a big result is marshalled by <see cref="ToolResultMarshaller"/>
@@ -74,7 +74,7 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
     }
 
     private async Task<SentinelCallToolResult<object>> PageAsync(string resultId, int offset, int? limit = null, string? path = null) =>
-        await _tools.GetLargeResultTool(reason: "test message", resultId: resultId, limit: limit, offset: offset, path: path);
+        await _largeResults.GetLargeResultTool(reason: "test message", resultId: resultId, limit: limit, offset: offset, path: path);
 
     private static EnvelopePageResult PageOf(SentinelCallToolResult<object> result)
     {

@@ -154,20 +154,6 @@ public class ResidualMentionSummarizerTests
     }
 
     [Test]
-    public void Summarize_DetailHints_AreExactlyFetchCallForEachBucketPath()
-    {
-        var view = ResidualMentionSummarizer.Summarize(VolumeMentions(), OldName, FakeResultId);
-
-        Assert.That(view.Details, Is.Not.Null);
-        foreach (var bucket in AllBuckets)
-        {
-            string hint = view.Details![Key(bucket)];
-            Assert.That(hint, Is.EqualTo(LargeResultHints.FetchCall(FakeResultId, path: ResidualMentionSummarizer.DetailPath(bucket))), Key(bucket));
-            Assert.That(hint, Does.Contain(FakeResultId));
-        }
-    }
-
-    [Test]
     public void Summarize_PathsAreRepoRelative_AndNeverCarryTheRootPrefix()
     {
         var mentions = new List<ResidualMention>
@@ -356,32 +342,6 @@ public class ResidualMentionSummarizerTests
 
         // details null: the property is either omitted or written as null; both read as null here.
         Assert.That(root["details"], Is.Null);
-    }
-
-    [Test]
-    public void Serialize_WithDetailId_WritesCamelCaseBucketKeysUnderDetails()
-    {
-        var mentions = new List<ResidualMention>
-        {
-            Mention("a.cs", 3, "var x = OldName;", ResidualBucket.Code, 8),
-            Mention("c.md", 1, "OldName docs", ResidualBucket.NonSource, 0),
-        };
-
-        var json = JsonSerializer.Serialize(ResidualMentionSummarizer.Summarize(mentions, OldName, FakeResultId), Wire);
-        var root = JsonNode.Parse(json)!.AsObject();
-
-        var details = root["details"]!.AsObject();
-        Assert.That(details.Select(p => p.Key), Is.EquivalentTo(new[] { "code", "nonSource" }));
-        Assert.That(details["nonSource"]!.GetValue<string>(), Does.Contain(FakeResultId));
-    }
-
-    [Test]
-    public void Serialize_VolumeCase_StaysUnderEightThousandChars()
-    {
-        var json = JsonSerializer.Serialize(ResidualMentionSummarizer.Summarize(VolumeMentions(), OldName, FakeResultId), Wire);
-
-        TestContext.Out.WriteLine($"residualMentions wire length for 1200 mentions: {json.Length}");
-        Assert.That(json.Length, Is.LessThan(8000));
     }
 
     [Test]

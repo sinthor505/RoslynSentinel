@@ -30,8 +30,8 @@ namespace RoslynSentinel.Tools.Basic;
 /// <summary>
 /// MCP surface for the workspace tools. The tool methods here carry the [McpServerTool] attributes and call the
 /// <c>Workspace*Service</c> classes directly (project management, build/test, file edit, health/misc).
-/// GetMethodSourceTool, GetFileOutlineTool, ListAllTool, SearchSolutionTool, GetOperationDetailTool and
-/// GetLargeResultTool are the exception: attribute-less delegators to <see cref="WorkspaceReadNavigationTools"/>
+/// GetMethodSourceTool, GetFileOutlineTool, ListAllTool, SearchSolutionTool and GetOperationDetailTool
+/// are the exception: attribute-less delegators to <see cref="WorkspaceReadNavigationTools"/>
 /// (field <c>_readNavTools</c>), which carries their [McpServerTool] attributes and delegates to
 /// <see cref="WorkspaceReadNavigationService"/>. They exist so existing callers keep compiling and no tool name is
 /// registered twice. See docs/current/plans/closed/plan_split_workspace_refactoring_tools_for_di.md.
@@ -64,7 +64,7 @@ public class WorkspaceTools
 
     private readonly WorkspaceReadNavigationTools _readNavTools;
 
-    public WorkspaceTools(IWorkspaceManager workspaceManager, ValidationEngine validationEngine, DiffEngine diffEngine, DiagnosticEngine diagnosticEngine, StructuralRefinementEngine structuralRefinementEngine, SentinelConfiguration config, ILogger<WorkspaceTools> logger, BuildEngine buildEngine, SymbolNavigationEngine symbolNavigationEngine, TestRunEngine testRunEngine, WorkspaceReadNavigationService readNav, WriteToolAdviceHelper writeAdvice, ActiveToolSurface? activeToolSurface = null, IEditEffectIndexProvider? editEffectIndexProvider = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null, IBackgroundReloadSource? backgroundReloadSource = null, LargeResultReader? largeResultReader = null, ILogger<WorkspaceReadNavigationTools>? readNavLogger = null)
+    public WorkspaceTools(IWorkspaceManager workspaceManager, ValidationEngine validationEngine, DiffEngine diffEngine, DiagnosticEngine diagnosticEngine, StructuralRefinementEngine structuralRefinementEngine, SentinelConfiguration config, ILogger<WorkspaceTools> logger, BuildEngine buildEngine, SymbolNavigationEngine symbolNavigationEngine, TestRunEngine testRunEngine, WorkspaceReadNavigationService readNav, WriteToolAdviceHelper writeAdvice, ActiveToolSurface? activeToolSurface = null, IEditEffectIndexProvider? editEffectIndexProvider = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null, IBackgroundReloadSource? backgroundReloadSource = null, ILogger<WorkspaceReadNavigationTools>? readNavLogger = null)
     {
         _activeToolSurface = activeToolSurface;
         _workspaceManager = workspaceManager;
@@ -96,9 +96,8 @@ public class WorkspaceTools
         // don't all need updating for a dependency only Search uses.
         _symbolNavigation = new SymbolNavigationService(symbolNavigationEngine, new ImpactAnalyzer(workspaceManager), workspaceManager, logger);
         _symbolRelationship = new SymbolRelationshipService(new DiscoveryEngine(workspaceManager), symbolNavigationEngine, workspaceManager);
-        // The fallback is for direct construction only; the container supplies both the reader and the logger.
         _readNavTools = new WorkspaceReadNavigationTools(readNav, new SearchService(readNav, _symbolNavigation, _symbolRelationship, new SearchRetryProbe(readNav, _symbolNavigation, workspaceManager)),
-            largeResultReader ?? new LargeResultReader(workspaceManager, NullLogger<LargeResultReader>.Instance), readNavLogger);
+            readNavLogger);
     }
     [McpServerTool(Name = "AnalyzerRules")]
     [Produces(DataTag.Report)]
@@ -413,15 +412,6 @@ public class WorkspaceTools
         [Description(ToolParams.Reason)] ToolCallReason reason,
         CancellationToken cancellationToken = default)
         => _projectManagement.ListProjectFrameworkTargets(reason, cancellationToken);
-
-    // ── get_large_result ────────────────────────────────────────────────────────
-
-    // Non-tool delegator: the GetLargeResult [McpServerTool] lives on WorkspaceReadNavigationTools.
-    // limit null = fill the size budget (see GetLargeResult); a non-null value is an upper bound.
-    public Task<SentinelCallToolResult<object>> GetLargeResultTool(
-        ToolCallReason reason, string resultId, int? limit = null, int offset = 0,
-        string? path = null, CancellationToken cancellationToken = default)
-        => _readNavTools.GetLargeResultTool(reason, resultId, limit, offset, path, cancellationToken);
 
     private readonly SymbolNavigationService _symbolNavigation;
 

@@ -2,7 +2,9 @@
 
 ## RoslynSentinel.Server.Advanced
 
-(No tool classes in this project)
+| Class | Tool name | Modes | Breaker | Summary |
+|-------|-----------|-------|---------|---------|
+| LargeResultTools | GetLargeResult | Claude, claude-lean, Workspace, WorkspaceReadNav | Allowed | Pages a stored large result (the largeResult pointer). offset counts units of its sequence (list records interleaved,... |
 
 ## RoslynSentinel.Tools.Advanced
 
@@ -113,7 +115,6 @@
 | WholeFileWriteTools | MoveFile | Claude, claude-lean, WholeFileWrite | - | Moves or renames text files in one step that is checked against the build (destinations may be in other projects) and... |
 | WholeFileWriteTools | WriteFile | Claude, claude-lean, WholeFileWrite | - | Writes a whole file to disk, creating or overwriting it. |
 | WorkspaceReadNavigationTools | GetFileOutline | Claude, claude-lean, Workspace, WorkspaceReadNav | Allowed | Returns a structural outline of a file: types with their members, 1-based line ranges, and signature/contextSnippet... |
-| WorkspaceReadNavigationTools | GetLargeResult | Claude, claude-lean, Workspace, WorkspaceReadNav | Allowed | Pages a stored large result (the largeResult pointer). offset counts units of its sequence (list records interleaved,... |
 | WorkspaceReadNavigationTools | GetMethodSource | Claude, claude-lean, Workspace, WorkspaceReadNav | - | Returns a method's or constructor's full source text and attributes. |
 | WorkspaceReadNavigationTools | GetOperationDetail | Claude, Workspace, WorkspaceReadNav | Allowed | Returns a filtered, paged slice of an operation result blob by changeId. |
 | WorkspaceReadNavigationTools | ListAll | Claude, Workspace, WorkspaceReadNav | Allowed | Lists every declared symbol in the loaded solution with file, kind, name, container, and line range. |

@@ -183,26 +183,4 @@ public class CompactResultDefaultTests
             ChangedContentOptions.InlineOnApply = original;
         }
     }
-
-    [Test]
-    public async Task ModifyModifier_Applied_DetachesTheUpdatedTextAsChangedFilesAndNotePointsAtLargeResultAsync()
-    {
-        using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
-        var tools = BuildTools(workspace.Manager);
-        var context = new ToolCallContext("agent-1", "implementer", "ModifyModifier", "test detach", 0);
-        ToolCallContext.Set(context);
-
-        var result = await AddVirtualAsync(tools, workspace);
-
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = result.SuccessData!;
-        Assert.That(summary.ChangedContent, Is.Null);
-        var detached = context.Detached.Single(d => d.Name == "changedFiles");
-        var rows = detached.Payload as List<ChangedFile>;
-        Assert.That(rows, Is.Not.Null.And.Count.EqualTo(1));
-        Assert.That(rows![0].Path, Does.EndWith("CompactResultFixture.cs"));
-        Assert.That(rows[0].Text, Does.Contain("public virtual int Target()"), "the detached text must be the updated file");
-        Assert.That(JsonSerializer.Serialize(summary), Does.Not.Contain("public virtual int Target()"), "the file text is not in the serialized summary");
-        Assert.That(summary.Note, Does.Contain("GetLargeResult").And.Contain("largeResult.resultId").And.Contain("successData.changedFiles"));
-    }
 }

@@ -34,6 +34,7 @@ IntelligenceTools.GetDiRegistrationsTool | object
 IntelligenceTools.GetSolutionMetricsTool | object
 IntelligenceTools.PreviewMoveFileToNamespaceFolderTool | string
 IntelligenceTools.TraceVariableLifetimeTool | object
+LargeResultTools.GetLargeResultTool | object
 NamedArgumentsTools.NamedArgumentsTool | object
 ParameterEditTools.ParameterEditTool | object
 QualifyCrefsTools.QualifyCrefsTool | object
@@ -69,7 +70,6 @@ WholeFileWriteTools.ApplyDiffTool | object
 WholeFileWriteTools.ApplyUnifiedDiffTool | object
 WholeFileWriteTools.DeleteFileTool | object
 WholeFileWriteTools.WriteFileTool | object
-WorkspaceReadNavigationTools.GetLargeResultTool | object
 WorkspaceReadNavigationTools.GetOperationDetailTool | object
 WorkspaceReadNavigationTools.ListAllTool | object
 WorkspaceReadNavigationTools.SearchSolutionTool | object

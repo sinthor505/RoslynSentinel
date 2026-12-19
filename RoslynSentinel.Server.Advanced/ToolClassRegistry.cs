@@ -67,7 +67,7 @@ public static class ToolClassRegistry
     /// </summary>
     private static readonly string[] ClaudeLeanToolClasses =
     [
-        "WorkspaceTools", "WorkspaceReadNavigationTools", "SymbolNavigationTools", "SymbolRelationshipTools", "TypePlacementTools", "GitTools",
+        "WorkspaceTools", "WorkspaceReadNavigationTools", "LargeResultTools", "SymbolNavigationTools", "SymbolRelationshipTools", "TypePlacementTools", "GitTools",
         "RefactoringExtractionDocsTools", "RefactoringStructuralTools", "RefactoringSignatureTools",
         "CoreRefactoringTools", "AdvancedRefactoringTools", "AdminTools", "WholeFileWriteTools", "ToolsetControlTools", "DeclarationTools", "ParameterEditTools",
         "SemanticFindReplaceTools", "NamedArgumentsTools", "TestCategoryTaggingTools", "QualifyCrefsTools",
@@ -83,7 +83,7 @@ public static class ToolClassRegistry
     /// </summary>
     public static readonly IReadOnlySet<string> ClaudeLeanOnDemandToolClasses = new HashSet<string>(
         [
-            "WorkspaceTools", "WorkspaceReadNavigationTools", "DocumentationTools", "SymbolNavigationTools", "SymbolRelationshipTools", "TypePlacementTools", "GitTools", "GitRemoteTools", "TypedMemberTools",
+            "WorkspaceTools", "WorkspaceReadNavigationTools", "LargeResultTools", "DocumentationTools", "SymbolNavigationTools", "SymbolRelationshipTools", "TypePlacementTools", "GitTools", "GitRemoteTools", "TypedMemberTools",
             "RefactoringExtractionDocsTools", "RefactoringStructuralTools", "RefactoringSignatureTools",
             "CoreRefactoringTools", "AdvancedRefactoringTools", "AdminTools", "WholeFileWriteTools", "DeclarationTools", "ParameterEditTools",
             "SemanticFindReplaceTools", "NamedArgumentsTools", "TestCategoryTaggingTools", "QualifyCrefsTools", "SubAgentTools",
@@ -131,7 +131,7 @@ public static class ToolClassRegistry
     public static readonly IReadOnlyDictionary<string, string[]> ModeToToolClasses =
         new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
         {
-            ["Workspace"] = ["WorkspaceTools", "WorkspaceReadNavigationTools", "DocumentationTools", "SymbolNavigationTools", "SymbolRelationshipTools", "TypePlacementTools", "GitTools", "GitRemoteTools"],
+            ["Workspace"] = ["WorkspaceTools", "WorkspaceReadNavigationTools", "LargeResultTools", "DocumentationTools", "SymbolNavigationTools", "SymbolRelationshipTools", "TypePlacementTools", "GitTools", "GitRemoteTools"],
             ["Admin"] = ["AdminTools"],
             ["WholeFileWrite"] = ["WholeFileWriteTools"],
             ["Refactor"] = ["RefactoringExtractionDocsTools", "RefactoringStructuralTools", "TypedMemberTools", "RefactoringSignatureTools", "CoreRefactoringTools", "AdvancedRefactoringTools"],
@@ -148,7 +148,7 @@ public static class ToolClassRegistry
             ["NamedArguments"] = ["NamedArgumentsTools"],
             ["TestCategories"] = ["TestCategoryTaggingTools"],
             ["QualifyCrefs"] = ["QualifyCrefsTools"],
-            ["Claude"] = ["WorkspaceTools", "WorkspaceReadNavigationTools", "DocumentationTools", "SymbolNavigationTools", "SymbolRelationshipTools", "GitTools", "GitRemoteTools", "RefactoringExtractionDocsTools", "RefactoringStructuralTools", "TypedMemberTools", "RefactoringSignatureTools", "CoreRefactoringTools", "AdvancedRefactoringTools", "AdminTools", "WholeFileWriteTools"],
+            ["Claude"] = ["WorkspaceTools", "WorkspaceReadNavigationTools", "LargeResultTools", "DocumentationTools", "SymbolNavigationTools", "SymbolRelationshipTools", "GitTools", "GitRemoteTools", "RefactoringExtractionDocsTools", "RefactoringStructuralTools", "TypedMemberTools", "RefactoringSignatureTools", "CoreRefactoringTools", "AdvancedRefactoringTools", "AdminTools", "WholeFileWriteTools"],
             ["SemanticFindReplace"] = ["SemanticFindReplaceTools"],
             [ClaudeLeanMode] = ClaudeLeanToolClasses,
             [ExperimentalMode] = ["CodeTransformTools", "MigrationMetaTools"],
@@ -157,7 +157,7 @@ public static class ToolClassRegistry
 
             // Fine-grained sub-modes (docs/current/plans/closed/plan_split_workspace_refactoring_tools_for_di.md):
             // independently opt-in-able, none require "Workspace"/"Refactor".
-            ["WorkspaceReadNav"] = ["WorkspaceReadNavigationTools"],
+            ["WorkspaceReadNav"] = ["WorkspaceReadNavigationTools", "LargeResultTools"],
             ["RefactorSignature"] = ["RefactoringSignatureTools"],
             ["RefactoringStructural"] = ["RefactoringStructuralTools", "TypedMemberTools"],
             ["RefactorExtractionDocs"] = ["RefactoringExtractionDocsTools"],

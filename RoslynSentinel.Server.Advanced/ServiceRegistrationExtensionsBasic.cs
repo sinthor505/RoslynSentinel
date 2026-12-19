@@ -390,6 +390,8 @@ public static class RoslynSentinelServiceExtensionsBasic
         // and a default WriteToolAdviceHelper). TryAdd-only, so the gated WriteToolAdviceHelper registered right after
         // (plain AddSingleton, last wins) overrides the default. See Tools.Basic's ToolServiceCollectionExtensionsBasic.
         services.AddRoslynSentinelToolServicesBasic();
+        // Server-control dependency of LargeResultTools, which this assembly declares.
+        services.TryAddSingleton<ServerControl.LargeResultReader>();
 
         // Advice names only what ActiveToolSurface.IsCallable accepts, so error text never points at a gated-off tool.
         services.AddSingleton(sp => new WriteToolAdviceHelper(sp.GetRequiredService<ActiveToolSurface>().IsCallable));

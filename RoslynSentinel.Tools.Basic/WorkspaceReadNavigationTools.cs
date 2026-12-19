@@ -15,9 +15,8 @@ namespace RoslynSentinel.Tools.Basic;
 
 /// <summary>
 /// MCP surface for the read/navigation slice of workspace tools (GetMethodSource, GetFileOutline, ListAll, Search,
-/// GetOperationDetail, GetLargeResult). Holds the [McpServerTool] attributes and delegates to
-/// <see cref="WorkspaceReadNavigationService"/> (Search to the symbol engines, GetLargeResult to
-/// <see cref="LargeResultReader"/>). Registered in ToolClassRegistry and DI;
+/// GetOperationDetail). Holds the [McpServerTool] attributes and delegates to
+/// <see cref="WorkspaceReadNavigationService"/> (Search to the symbol engines). Registered in ToolClassRegistry and DI;
 /// WorkspaceTools keeps attribute-less delegators for source compatibility. See
 /// docs/current/plans/closed/plan_split_workspace_refactoring_tools_for_di.md (Decision 1-Amendment).
 /// </summary>
@@ -26,18 +25,15 @@ public class WorkspaceReadNavigationTools
 {
     private readonly WorkspaceReadNavigationService _service;
     private readonly SearchService _search;
-    private readonly LargeResultReader _largeResultReader;
     private readonly ILogger<WorkspaceReadNavigationTools> _logger;
 
     public WorkspaceReadNavigationTools(
         WorkspaceReadNavigationService service,
         SearchService search,
-        LargeResultReader largeResultReader,
         ILogger<WorkspaceReadNavigationTools>? logger = null)
     {
         _search = search;
         _service = service;
-        _largeResultReader = largeResultReader;
         _logger = logger ?? NullLogger<WorkspaceReadNavigationTools>.Instance;
     }
     [McpServerTool(Name = "GetMethodSource", ReadOnly = true)]
@@ -110,24 +106,6 @@ public class WorkspaceReadNavigationTools
         [ToolOptionAttribute(ToolOptionTag.Offset)] int offset = 0,
         CancellationToken cancellationToken = default)
         => _service.GetOperationDetail(reason, changeId, filter, maxItems, offset, cancellationToken);
-    // Allowed while halted: the other allowed tools can return a resultId that only this tool can page.
-    [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]
-    [McpServerTool(Name = "GetLargeResult", ReadOnly = true)]
-    [Produces(DataTag.Report)]
-    [Description("Pages a stored large result (the largeResult pointer). offset counts units of its sequence (list records interleaved, or lines); follow nextOffset until hasMoreData is false. path is only for results whose largeResult lists omitted.")]
-    public Task<SentinelCallToolResult<object>> GetLargeResultTool(
-        [Description(ToolParams.Reason)] ToolCallReason reason,
-        [Description("The resultId from the original truncated result.")]
-        [Consumes(DataTag.ResultId)] string resultId,
-        [Description("Max units (records or lines) per page; omit to fill the size budget.")]
-        [ToolOption(ToolOptionTag.ResultLimit)] int? limit = null,
-        [Description("Units (records or lines) to skip: the previous nextOffset.")]
-        [ToolOption(ToolOptionTag.Offset)] int offset = 0,
-        [Description("Only for results whose largeResult lists omitted: the omitted[].path to page (default first); ignored otherwise.")]
-        string? path = null,
-        CancellationToken cancellationToken = default)
-        => _largeResultReader.GetLargeResult(reason, resultId, limit, offset, path: path, cancellationToken: cancellationToken);
-
     [McpServerTool(Name = "Search", ReadOnly = true)]
     [Produces(DataTag.Report)]
     [Produces(DataTag.FileList)]

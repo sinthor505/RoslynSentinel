@@ -9,7 +9,7 @@ using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
 /// The GetLargeResult path read under the single-data wire shape: a data.&lt;x&gt; path is mapped back to successData.&lt;x&gt;
@@ -49,7 +49,7 @@ public class GetLargeResultShapeTests : LargeResultPagingFixtureBase
     }
 
     private async Task<SentinelCallToolResult<object>> PageAsync(string resultId, int offset, int? limit, string path) =>
-        await _tools.GetLargeResultTool(reason: "test message", resultId: resultId, limit: limit, offset: offset, path: path);
+        await _largeResults.GetLargeResultTool(reason: "test message", resultId: resultId, limit: limit, offset: offset, path: path);
 
     private static EnvelopePageResult PageOf(SentinelCallToolResult<object> result)
     {

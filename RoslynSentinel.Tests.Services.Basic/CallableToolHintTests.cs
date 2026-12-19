@@ -60,11 +60,11 @@ public class CallableToolHintTests
         System.Reflection.Assembly.Load("RoslynSentinel.Tools.Basic");
 
         var classes = new[] { "WorkspaceTools", "WorkspaceReadNavigationTools" };
-        var allowList = new HashSet<string> { "ReadFile", "GetLargeResult" };
+        var allowList = new HashSet<string> { "ReadFile", "GetFileOutline" };
 
         var restricted = Surface(allowList, classes);
         Assert.That(restricted.IsCallable("ReadFile"), Is.True, "on the allow-list and its class is active");
-        Assert.That(restricted.IsCallable("GetLargeResult"), Is.True);
+        Assert.That(restricted.IsCallable("GetFileOutline"), Is.True);
         Assert.That(restricted.IsCallable("ListSolutionItems"), Is.False, "class is active but the name is not on the allow-list");
         Assert.That(restricted.IsCallable("ListAll"), Is.False);
 
