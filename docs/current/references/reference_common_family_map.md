@@ -340,7 +340,7 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/WorkspaceManagement/IBackgroundReloadSource.cs | 14 | IBackgroundReloadSource | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
 | RoslynSentinel.Common/WorkspaceManagement/ISolutionProvider.cs | 59 | ISolutionProvider | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
 | RoslynSentinel.Common/WorkspaceManagement/IWorkspaceHealthReporter.cs | 32 | IWorkspaceHealthReporter | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
-| RoslynSentinel.Common/WorkspaceManagement/IWorkspaceManager.cs | 34 | IWorkspaceManager | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred | role accessors `Breakers`, `RateLimiter`, `ObservedContent`; no role interfaces inherited |
+| RoslynSentinel.Common/WorkspaceManagement/IWorkspaceManager.cs | 34 | IWorkspaceManager | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred | role accessors `Breakers`, `RateLimiter`, `ObservedContent`, `OperationLedger`, `Symbols`; no role interfaces inherited |
 | RoslynSentinel.Common/WorkspaceManagement/IWorkspaceMutator.cs | 57 | StaleReadPolicy, IWorkspaceMutator | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
 | RoslynSentinel.Common/WorkspaceManagement/IWorkspaceReader.cs | 75 | ReadSource, IWorkspaceReader | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
 | RoslynSentinel.Common/WorkspaceManagement/IWorkspaceWarmup.cs | 30 | IWorkspaceWarmup | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |

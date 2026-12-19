@@ -32,7 +32,7 @@ These came out of the fix in 4dedc78, a23c581, 4aa2dc2 and 389ae1b. The details 
 See `blockers/closed/blocking_error_movemember_ledger_discarded_on_apply.md` (FIXED; the tool-layer
 discard bug is resolved). Every real (non-dry-run) `MoveMember` apply so far either had zero unresolved
 call sites at apply time (the real apply resolved all 14 via `callSiteFixups` first) or was rejected
-before the ledger-open check, so `((IScopedOperationLedger)_workspaceManager).TryOpen(...)` in
+before the ledger-open check, so `_workspaceManager.OperationLedger.TryOpen(...)` in
 `AdvancedRefactoringTools`'s `MoveMember` has never actually run. **Not yet exercised:** a real apply
 where `autoResolveCallSites` is true, `callSiteFixups` deliberately covers fewer than all unresolved
 sites, and the apply still succeeds overall (the resolved sites compile, leaving only the
