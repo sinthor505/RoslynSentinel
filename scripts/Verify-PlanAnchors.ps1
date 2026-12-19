@@ -1,0 +1,442 @@
+<#
+.SYNOPSIS
+    Checks the "## Anchors" table of a plan against the current tree and a private RoslynSentinel server.
+
+.DESCRIPTION
+    Parses the first Markdown table under the first "## Anchors" heading of the plan (columns Kind | Target | Expect;
+    extra whitespace and backtick-quoted cells are tolerated) and verifies each row. Mechanical claims in a plan (does
+    this symbol exist, is it public, how many references does it have, does this tool take that parameter) become one
+    script run instead of a reviewer's reading. Judgement stays with the reviewer.
+
+    Row kinds and results (MATCH, MISS = not found or the expectation fails outright, CHANGED = found but different,
+    SKIP = not checked, with the reason):
+      symbol   Target: doc comment ID or qualified name. Expect: exists | public | internal | visible to <project>.
+               A miss shows the server's not-found candidates.
+      type     Same as symbol, but the target must be a type.
+      path     Target: repo-relative path. Expect: exists | absent | not git-ignored (clauses combine).
+      tool     Target: Tool or Tool.param. The tool must be served and have the parameter.
+               Expect: on toolset <name> (checked against the Shipped toolset JSON files).
+      refs     Target: symbol. Expect: a reference count (tests excluded unless Expect says "tests"). Different = CHANGED.
+      snippet  Target: path: exact text (text may be backtick-quoted). Expect: N match(es), default 1.
+      slice, probe, number   Not automated yet: SKIP.
+    An unknown kind is SKIP.
+
+    The server is a private one on the newest committed build (see scripts\roslynsentinel-playbook.ps1); it is started
+    and the solution loaded once, and only when a row needs it. It is always stopped at the end. Nothing is written
+    to the repo: the report goes under <scratch root>\plan-anchors\<plan-slug>-<time>\report.md with the server logs.
+
+    Exit code: 0 = no MISS or CHANGED row; 1 = at least one; 2 = the plan has no readable Anchors table or the run
+    failed before any row was checked.
+
+.PARAMETER Plan
+    Path of the plan Markdown file (relative to the current directory, or absolute).
+
+.PARAMETER SolutionPath
+    Solution to load. Default: RoslynSentinel.slnx in this repo.
+
+.PARAMETER ServerDir
+    Another server build's Advanced folder. Default: the newest committed build.
+
+.EXAMPLE
+    .\scripts\Verify-PlanAnchors.ps1 -Plan docs\current\plans\plan_foo.md
+#>
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$Plan,
+    [string]$SolutionPath,
+    [string]$ServerDir
+)
+
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Net.Http
+. (Join-Path $PSScriptRoot 'roslynsentinel-playbook.ps1')
+
+$repoRoot = (Split-Path $PSScriptRoot -Parent)
+if (-not $SolutionPath) { $SolutionPath = Join-Path $repoRoot 'RoslynSentinel.slnx' }
+$planFull = (Resolve-Path -LiteralPath $Plan).Path
+
+# ---------- parsing ----------
+
+function Remove-Quote([string]$Text) {
+    $t = $Text.Trim()
+    if ($t.Length -ge 2 -and $t.StartsWith('`') -and $t.EndsWith('`')) { $t = $t.Substring(1, $t.Length - 2).Trim() }
+    $t
+}
+
+function Split-Row([string]$Line) {
+    $inner = $Line.Trim()
+    if ($inner.StartsWith('|')) { $inner = $inner.Substring(1) }
+    if ($inner.EndsWith('|') -and -not $inner.EndsWith('\|')) { $inner = $inner.Substring(0, $inner.Length - 1) }
+    # Split on pipes that are not escaped; a pipe inside a backtick span is not handled (write \| in the cell).
+    @([regex]::Split($inner, '(?<!\\)\|') | ForEach-Object { $_.Replace('\|', '|').Trim() })
+}
+
+# Returns the data rows ({Kind; Target; Expect}) of the first Anchors table, or throws.
+function Read-AnchorRows([string]$PlanPath) {
+    $lines = @(Get-Content -LiteralPath $PlanPath)
+    $start = -1
+    for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match '^##\s+Anchors\b') { $start = $i; break } }
+    if ($start -lt 0) { throw "No '## Anchors' heading in $PlanPath." }
+    $rows = [System.Collections.Generic.List[object]]::new()
+    $inTable = $false
+    for ($i = $start + 1; $i -lt $lines.Count; $i++) {
+        $line = $lines[$i]
+        if ($line -match '^\s*\|') {
+            $inTable = $true
+            if ($line -match '^\s*\|[\s:|\-]+\|\s*$') { continue }   # separator row
+            $cells = @(Split-Row $line)
+            if ($cells.Count -lt 2) { continue }
+            if ((Remove-Quote $cells[0]) -ieq 'Kind') { continue }   # header row
+            $rows.Add([pscustomobject]@{ Kind = (Remove-Quote $cells[0]); Target = $cells[1]; Expect = $(if ($cells.Count -ge 3) { $cells[2] } else { '' }) })
+        }
+        elseif ($inTable) { break }
+        elseif ($line -match '^#{1,2}\s') { break }   # next section before any table
+    }
+    if (-not $rows.Count) { throw "The Anchors section of $PlanPath has no table rows (columns: Kind | Target | Expect)." }
+    $rows.ToArray()
+}
+
+# ---------- result helpers ----------
+
+function New-Clause([string]$Result, [string]$Detail) { [pscustomobject]@{ Result = $Result; Detail = $Detail } }
+
+# MISS beats CHANGED beats MATCH; all SKIP is SKIP. Skipped clauses are noted after a MATCH.
+function Join-Clauses($Clauses) {
+    $all = @($Clauses)
+    foreach ($r in 'MISS', 'CHANGED') {
+        $hit = @($all | Where-Object Result -eq $r)
+        if ($hit) { return New-Clause $r (($hit | ForEach-Object Detail) -join '; ') }
+    }
+    $matched = @($all | Where-Object Result -eq 'MATCH')
+    $skipped = @($all | Where-Object Result -eq 'SKIP')
+    if (-not $matched) { return New-Clause 'SKIP' (($skipped | ForEach-Object Detail) -join '; ') }
+    $detail = ($matched | ForEach-Object Detail | Where-Object { $_ }) -join '; '
+    if ($skipped) { $detail += ' (skipped: ' + (($skipped | ForEach-Object Detail) -join '; ') + ')' }
+    New-Clause 'MATCH' $detail
+}
+
+# ---------- server calls ----------
+
+$script:Server = $null
+
+# Calls a tool and returns { Ok; Data (parsed response or $null); Message (error text) }.
+function Invoke-Tool([string]$Tool, [hashtable]$Arguments) {
+    $r = Invoke-McpTool $script:Server $Tool $Arguments
+    $data = $null
+    try { $data = $r.Raw | ConvertFrom-Json } catch { }
+    $message = if ($data.errorData.message) { $data.errorData.message } elseif ($r.Message) { $r.Message } else { '' }
+    [pscustomobject]@{ Ok = ($r.Ok -and -not $data.isError); Data = $data; Message = $message }
+}
+
+# Not-found text of a Search/LocateSymbol response: error message, or the otherData notes minus the "tests excluded" boilerplate.
+function Get-NotFoundText($Call) {
+    $text = $Call.Message
+    if (-not $text) {
+        $text = (@($Call.Data.successData.otherData | Where-Object { $_.message -and $_.message -notmatch '^\d+ test project\(s\) were excluded' } | ForEach-Object message)) -join ' '
+    }
+    $text = ($text -replace '\s+', ' ').Trim()
+    if ($text.Length -gt 700) { $text = $text.Substring(0, 700) + '...' }
+    $text
+}
+
+# Resolves a doc comment ID or qualified name. Returns { Matches; Text (not-found text when no match); Name; Container }.
+function Resolve-Symbol([string]$Target, [string]$SymbolKind) {
+    $t = Remove-Quote $Target
+    $docId = $null
+    if ($t -match '^[A-Z]:') { $docId = $t; $t = $t.Substring(2) }
+    $bare = $t -replace '\(.*$', ''
+    $segments = $bare.Split('.')
+    $attempts = [System.Collections.Generic.List[hashtable]]::new()
+    $attempts.Add(@{ query = $bare })
+    if ($segments.Count -ge 2) { $attempts.Add(@{ query = $segments[-1]; containerName = $segments[-2] }) }
+    $text = ''
+    foreach ($a in $attempts) {
+        $callArgs = @{ reason = 'verify plan anchor symbol'; mode = 'symbol'; includeTests = $true; symbolKind = $SymbolKind } + $a
+        $call = Invoke-Tool 'Search' $callArgs
+        $found = @($call.Data.successData.matches)
+        # A loose second attempt must still end with the qualified name asked for.
+        $found = @($found | Where-Object {
+                $fqn = ([string]$_.fullyQualifiedName) -replace '\(.*$', ''
+                $fqn -ceq $bare -or $fqn.EndsWith('.' + $bare, [StringComparison]::Ordinal)
+            })
+        if ($docId -and $docId.Contains('(')) {
+            $exact = @($found | Where-Object { $_.docCommentId -ceq $docId })
+            if ($exact) { $found = $exact }
+        }
+        if ($found.Count -gt 1) {
+            $prod = @($found | Where-Object { $_.projectName -notmatch '\.Tests?(\.|$)' })
+            if ($prod) { $found = $prod }
+        }
+        if ($found) { return [pscustomobject]@{ Matches = $found; Text = ''; Name = $bare } }
+        if (-not $text) { $text = Get-NotFoundText $call }
+    }
+    [pscustomobject]@{ Matches = @(); Text = $text; Name = $bare }
+}
+
+# ---------- row checkers ----------
+
+$script:CsprojCache = $null
+function Get-ProjectFile([string]$ProjectName) {
+    if (-not $script:CsprojCache) {
+        $script:CsprojCache = @(Get-ChildItem -LiteralPath $repoRoot -Recurse -Filter *.csproj -File | Where-Object FullName -notmatch '\\(bin|obj)\\')
+    }
+    $script:CsprojCache | Where-Object { $_.BaseName -ceq $ProjectName } | Select-Object -First 1
+}
+
+function Test-InternalsVisible([string]$ProjectName, [string]$Visitor) {
+    $file = Get-ProjectFile $ProjectName
+    if (-not $file) { return $null }
+    # TODO: also look in Directory.Build.props and [assembly: InternalsVisibleTo] attributes; only the project file is read.
+    $text = Get-Content -LiteralPath $file.FullName -Raw
+    [regex]::IsMatch($text, '<InternalsVisibleTo\s+Include="' + [regex]::Escape($Visitor) + '"')
+}
+
+function Test-SymbolRow($Row, [string]$SymbolKind) {
+    $res = Resolve-Symbol $Row.Target $SymbolKind
+    if (-not $res.Matches) {
+        $what = if ($SymbolKind -eq 'type') { 'type' } else { 'symbol' }
+        return New-Clause 'MISS' "$what '$($res.Name)' not found. Server: $($res.Text)"
+    }
+    $m = $res.Matches
+    $first = $m[0]
+    $where = "$($first.filePath):$($first.line)"
+    if ($m.Count -gt 1) { $where += " (+$($m.Count - 1) more declaration(s))" }
+    $clauses = @(New-Clause 'MATCH' "$($first.accessibility) $($first.symbolKind) in $where")
+    $expect = [string]$Row.Expect
+    $recognized = $false
+    if ($expect -match '\b(public|internal|private|protected)\b') {
+        $recognized = $true
+        $want = $Matches[1]
+        if (@($m | Where-Object { $_.accessibility -ieq $want })) { }
+        else { $clauses += New-Clause 'CHANGED' "expected $want, actual $(($m | ForEach-Object accessibility | Select-Object -Unique) -join '/')" }
+    }
+    if ($expect -match 'visible to\s+`?([A-Za-z0-9_.]+)`?') {
+        $recognized = $true
+        $visitor = $Matches[1]
+        if ($SymbolKind -ne 'type') { $clauses += New-Clause 'SKIP' "visible-to clause is checked for kind 'type' only" }
+        else {
+            $acc = $first.accessibility
+            if ($acc -ieq 'Public') { $clauses += New-Clause 'MATCH' "public, so visible to $visitor" }
+            elseif ($acc -ieq 'Internal') {
+                $ivt = Test-InternalsVisible $first.projectName $visitor
+                if ($null -eq $ivt) { $clauses += New-Clause 'SKIP' "visible to ${visitor}: no project file for $($first.projectName)" }
+                elseif ($ivt) { $clauses += New-Clause 'MATCH' "internal, InternalsVisibleTo $visitor in $($first.projectName)" }
+                else { $clauses += New-Clause 'CHANGED' "internal and $($first.projectName) has no InternalsVisibleTo $visitor" }
+            }
+            else { $clauses += New-Clause 'CHANGED' "accessibility $acc is not visible to $visitor" }
+        }
+    }
+    if ($expect -and $expect -notmatch '^\s*(exists?)?\s*$' -and -not $recognized) {
+        $clauses += New-Clause 'SKIP' "Expect '$expect' not understood (supported: exists, public, internal, visible to <project>)"
+    }
+    Join-Clauses $clauses
+}
+
+function Test-PathRow($Row) {
+    $path = Remove-Quote $Row.Target
+    $full = Join-Path $repoRoot $path
+    $exists = Test-Path -LiteralPath $full
+    $expect = ([string]$Row.Expect).ToLowerInvariant()
+    $clauses = @()
+    $wantAbsent = $expect -match '\babsent\b|\bnew\b|does not exist'
+    if ($wantAbsent) { $clauses += $(if ($exists) { New-Clause 'MISS' 'expected absent, but it exists' } else { New-Clause 'MATCH' 'absent' }) }
+    elseif (-not $expect -or $expect -match '\bexists?\b') { $clauses += $(if ($exists) { New-Clause 'MATCH' 'exists' } else { New-Clause 'MISS' 'does not exist' }) }
+    if ($expect -match 'not\s+git-?ignored') {
+        $null = & git -C $repoRoot check-ignore -q -- $path 2>&1
+        switch ($LASTEXITCODE) {
+            0 { $clauses += New-Clause 'MISS' 'is git-ignored' }
+            1 { $clauses += New-Clause 'MATCH' 'not git-ignored' }
+            default { $clauses += New-Clause 'SKIP' "git check-ignore failed (exit $LASTEXITCODE)" }
+        }
+    }
+    if (-not $clauses) { $clauses += New-Clause 'SKIP' "Expect '$($Row.Expect)' not understood (supported: exists, absent, not git-ignored)" }
+    Join-Clauses $clauses
+}
+
+$script:ToolsetFiles = $null
+function Get-ToolsetsOfClass([string]$ClassName, [string]$ToolName) {
+    if (-not $script:ToolsetFiles) {
+        $script:ToolsetFiles = @(Get-ChildItem -Path (Join-Path $repoRoot '*\ToolSurface\Shipped\*.json') -File | ForEach-Object {
+                $j = Get-Content -LiteralPath $_.FullName -Raw | ConvertFrom-Json
+                [pscustomobject]@{ Name = $(if ($j.name) { $j.name } else { $_.BaseName }); Tools = @($j.tools) }
+            })
+    }
+    @($script:ToolsetFiles | Where-Object { $_.Tools -contains $ClassName -or $_.Tools -contains $ToolName } | ForEach-Object Name)
+}
+
+function Test-ToolRow($Row, $ServedTools) {
+    $t = Remove-Quote $Row.Target
+    $toolName, $param = $t -split '\.', 2
+    $tool = @($ServedTools | Where-Object { $_.name -ceq $toolName })[0]
+    if (-not $tool) { return New-Clause 'MISS' "tool '$toolName' is not in the served tool list (names are case-sensitive)" }
+    $clauses = @(New-Clause 'MATCH' 'tool served')
+    if ($param) {
+        if (Test-PlaybookToolProperty $tool $param) { $clauses += New-Clause 'MATCH' "has parameter '$param'" }
+        else {
+            $have = @($tool.inputSchema.properties.PSObject.Properties.Name) -join ', '
+            $clauses += New-Clause 'MISS' "tool '$toolName' has no parameter '$param'. Parameters: $have"
+        }
+    }
+    if ([string]$Row.Expect -match 'on toolsets?\s+(.+)$') {
+        $wanted = @($Matches[1] -split '[,\s]+(?:and\s+)?' | ForEach-Object { Remove-Quote $_ } | Where-Object { $_ -and $_ -ne 'and' })
+        # The toolset files list tool classes, not tools. The class is found from the [McpServerTool(Name = "<Tool>")]
+        # attribute; by convention a class lives in the file of the same name. A tool named by a constant is not found.
+        # TODO: a tool whose Name is a constant (Name = ToolName) has no literal to search for; the toolset clause is SKIPped.
+        $call = Invoke-Tool 'Search' @{ reason = 'find the tool class for a plan anchor'; mode = 'text'; query = ('McpServerTool\(Name = "' + [regex]::Escape($toolName) + '"') }
+        $cls = @($call.Data.successData.matches | Where-Object { $_.filePath -notmatch 'Tests?[\\/.]' } |
+                ForEach-Object { [IO.Path]::GetFileNameWithoutExtension($_.filePath) } | Select-Object -Unique)
+        if ($cls.Count -ne 1) { $clauses += New-Clause 'SKIP' "toolset clause: found $($cls.Count) tool class file(s) for [McpServerTool(Name = `"$toolName`")], need exactly 1" }
+        else {
+            $on = @(Get-ToolsetsOfClass $cls[0] $toolName)
+            foreach ($w in $wanted) {
+                if ($on -contains $w) { $clauses += New-Clause 'MATCH' "on toolset $w (class $($cls[0]))" }
+                else { $clauses += New-Clause 'CHANGED' "not on toolset '$w'; class $($cls[0]) is on: $($on -join ', ')" }
+            }
+        }
+    }
+    Join-Clauses $clauses
+}
+
+function Test-RefsRow($Row) {
+    $res = Resolve-Symbol $Row.Target 'any'
+    if (-not $res.Matches) { return New-Clause 'MISS' "symbol '$($res.Name)' not found. Server: $($res.Text)" }
+    if ($res.Matches.Count -gt 1) {
+        $ids = ($res.Matches | ForEach-Object { $_.docCommentId }) -join ' | '
+        return New-Clause 'MISS' "ambiguous: $($res.Matches.Count) declarations; retry with the Target set to one doc comment ID: $ids"
+    }
+    $m = $res.Matches[0]
+    $expectText = [string]$Row.Expect
+    $callArgs = @{ reason = 'verify plan anchor refs count'; mode = 'references'; query = $m.symbolName; filePath = $m.filePath; contextSnippet = $m.contextSnippet
+        includeTests = ($expectText -match 'test') }
+    if ($m.containingType) { $callArgs['containerName'] = $m.containingType }
+    $call = Invoke-Tool 'Search' $callArgs
+    $count = $call.Data.successData.summary.totalCount
+    if ($null -eq $count) { return New-Clause 'MISS' "references lookup returned no count. Server: $(Get-NotFoundText $call)" }
+    if ($expectText -notmatch '(\d+)') { return New-Clause 'SKIP' "Expect '$expectText' has no number; actual count is $count" }
+    $want = [int]$Matches[1]
+    if ($count -eq $want) { New-Clause 'MATCH' "$count reference(s)" } else { New-Clause 'CHANGED' "expected $want, actual $count reference(s)" }
+}
+
+function Test-SnippetRow($Row) {
+    $target = [string]$Row.Target
+    $idx = $target.IndexOf(': ')
+    if ($idx -lt 1) { return New-Clause 'MISS' "Target '$target' is not 'path: exact text'" }
+    $path = Remove-Quote $target.Substring(0, $idx)
+    $text = Remove-Quote $target.Substring($idx + 2)
+    $full = Join-Path $repoRoot $path
+    if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { return New-Clause 'MISS' "file '$path' does not exist" }
+    $content = [System.IO.File]::ReadAllText($full)
+    $count = 0
+    $pos = 0
+    while (($pos = $content.IndexOf($text, $pos, [StringComparison]::Ordinal)) -ge 0) { $count++; $pos += [Math]::Max(1, $text.Length) }
+    $want = if ([string]$Row.Expect -match '(\d+)') { [int]$Matches[1] } else { 1 }
+    if ($count -eq $want) { New-Clause 'MATCH' "$count match(es) in $path" }
+    elseif ($count -eq 0) { New-Clause 'MISS' "0 matches in $path (expected $want)" }
+    else { New-Clause 'CHANGED' "expected $want, actual $count match(es) in $path" }
+}
+
+# ---------- main ----------
+
+$stopwatch = [Diagnostics.Stopwatch]::StartNew()
+$rows = @()
+try { $rows = @(Read-AnchorRows $planFull) }
+catch { Write-Host "ERROR: $($_.Exception.Message)"; exit 2 }
+
+$head = (& git -C $repoRoot rev-parse --short HEAD)
+$slug = ([IO.Path]::GetFileNameWithoutExtension($planFull) -replace '[^\w.-]', '_')
+$runDir = Join-Path (Get-RoslynSentinelScratchRoot -RepoRoot $repoRoot) ('plan-anchors\{0}-{1}' -f $slug, (Get-Date -Format 'yyyyMMdd-HHmmss'))
+New-Item -ItemType Directory -Force -Path $runDir | Out-Null
+
+$serverKinds = 'symbol', 'type', 'refs', 'tool'
+$needsServer = @($rows | Where-Object { $_.Kind -in $serverKinds }).Count -gt 0
+$results = [System.Collections.Generic.List[object]]::new()
+$startSeconds = $null
+$exit = 0
+try {
+    $servedTools = @()
+    if ($needsServer) {
+        $script:Server = Start-PlaybookServer $ServerDir $SolutionPath $runDir
+        $null = Invoke-PlaybookTool $script:Server 'load' 'LoadSolution' @{ reason = 'load solution to verify plan anchors'; solutionPath = $SolutionPath; timeoutSeconds = 600 }
+        $servedTools = @(Get-PlaybookTools $script:Server)
+        $startSeconds = [Math]::Round($stopwatch.Elapsed.TotalSeconds, 1)
+    }
+    foreach ($row in $rows) {
+        try {
+            $r = switch ($row.Kind.ToLowerInvariant()) {
+                'symbol' { Test-SymbolRow $row 'any' }
+                'type' { Test-SymbolRow $row 'type' }
+                'path' { Test-PathRow $row }
+                'tool' { Test-ToolRow $row $servedTools }
+                'refs' { Test-RefsRow $row }
+                'snippet' { Test-SnippetRow $row }
+                # TODO: slice: compare the lane's files/projects with its tier row in implementer-tiers.json.
+                'slice' { New-Clause 'SKIP' 'not automated yet' }
+                # TODO: probe: check the probe record exists (re-run with dryRun only when the tool supports it).
+                'probe' { New-Clause 'SKIP' 'not automated yet' }
+                # TODO: number: recompute the value with its producing command and compare.
+                'number' { New-Clause 'SKIP' 'not automated yet' }
+                default { New-Clause 'SKIP' "unknown kind '$($row.Kind)'" }
+            }
+        }
+        catch { $r = New-Clause 'MISS' "checker failed: $($_.Exception.Message)" }
+        $results.Add([pscustomobject]@{ Kind = $row.Kind; Target = $(if ($row.Kind -ieq 'snippet') { $row.Target.Trim() } else { Remove-Quote $row.Target }); Expect = $row.Expect; Result = $r.Result; Detail = $r.Detail })
+    }
+}
+catch {
+    Write-Host "ERROR: $($_.Exception.Message)"
+    $exit = 2
+}
+finally { Stop-PlaybookServer $script:Server }
+
+if ($exit -eq 2 -and -not $results.Count) { exit 2 }
+
+# ---------- output ----------
+
+function Format-Cell([string]$Text, [int]$Max) {
+    $t = ($Text -replace '\s+', ' ').Trim()
+    if ($Max -gt 0 -and $t.Length -gt $Max) { $t = $t.Substring(0, $Max - 3) + '...' }
+    $t
+}
+
+$table = $results | ForEach-Object {
+    [pscustomobject]@{ Kind = $_.Kind; Target = (Format-Cell $_.Target 60); Result = $_.Result; Detail = (Format-Cell $_.Detail 110) }
+}
+$table | Format-Table -AutoSize -Wrap | Out-String -Width 250 | Write-Host
+
+$counts = $results | Group-Object Result | ForEach-Object { "$($_.Count) $($_.Name)" }
+$summary = $counts -join ', '
+$bad = @($results | Where-Object { $_.Result -in 'MISS', 'CHANGED' })
+
+$md = [System.Text.StringBuilder]::new()
+[void]$md.AppendLine('# Plan anchors report')
+[void]$md.AppendLine()
+[void]$md.AppendLine("- HEAD: ``$head``")
+[void]$md.AppendLine("- Plan: ``$planFull``")
+[void]$md.AppendLine("- Checked: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss'); server start and solution load: $(if ($null -ne $startSeconds) { "$startSeconds s" } else { 'not needed' })")
+[void]$md.AppendLine("- Result: $summary")
+[void]$md.AppendLine()
+[void]$md.AppendLine('| Kind | Target | Expect | Result | Detail |')
+[void]$md.AppendLine('| --- | --- | --- | --- | --- |')
+foreach ($r in $results) {
+    $cells = @($r.Kind, $r.Target, $r.Expect, $r.Result, (Format-Cell $r.Detail 0)) | ForEach-Object { ([string]$_).Replace('|', '\|') }
+    [void]$md.AppendLine('| ' + ($cells -join ' | ') + ' |')
+}
+if ($bad) {
+    [void]$md.AppendLine()
+    [void]$md.AppendLine('## MISS and CHANGED (full detail)')
+    foreach ($r in $bad) {
+        [void]$md.AppendLine()
+        [void]$md.AppendLine("### $($r.Result): $($r.Kind) ``$($r.Target)``")
+        [void]$md.AppendLine('```text')
+        [void]$md.AppendLine($r.Detail)
+        [void]$md.AppendLine('```')
+    }
+}
+$reportPath = Join-Path $runDir 'report.md'
+Set-Content -LiteralPath $reportPath -Value $md.ToString() -Encoding utf8
+Write-Host "Result: $summary (HEAD $head)"
+Write-Host "Report: $reportPath"
+
+if ($exit -eq 2) { exit 2 }
+if ($bad) { exit 1 }
+exit 0
