@@ -1,6 +1,6 @@
 # Plan: playbook scripts over a private HTTP server, plus in-session tool schema lookup (McpToolSearch)
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-4 done (c256b67b2, ba845604a, 851d87a9c, 8053d3297). Six steps; the server-control tools move has landed.
+**Status:** IN PROGRESS 2026-12-19. Steps 1-5 done (c256b67b2, ba845604a, 851d87a9c, 8053d3297, a5434c9e0). Six steps; the server-control tools move has landed.
 
 ## Problem
 
@@ -219,6 +219,10 @@ coordination with the authoring sessions is needed.
   only, no live models) passes; goldens and docs regenerated.
 - Defaults: unspecified behaviour is a RESCOPE; a `// TODO:` for unlikely input shapes.
 - Effort: M
+- Run note 2026-12-19: `ActiveToolSurface.IsCallable` answered false for always-on classes (their class is never in
+  `ActiveToolClasses`); it now answers true for `AlwaysAvailable` names that pass `IsToolAllowed`, so hints may also
+  name `McpServerStatus` where they left it out before.
+- Done: a5434c9e0
 
 ### Step 6 - Remove the listing from `McpServerStatus` and repoint everything
 - Files: SC `ServerStatusTools.cs`, `DeclaredToolListing.cs`; `Server.Advanced/CallToolFailureHandler.cs`
