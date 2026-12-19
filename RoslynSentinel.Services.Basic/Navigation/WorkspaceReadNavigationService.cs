@@ -647,12 +647,8 @@ public class WorkspaceReadNavigationService
         CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var projects = solution.Projects.AsEnumerable();
-        if (!string.IsNullOrEmpty(projectName))
-        {
-            projects = projects.Where(p => string.Equals(p.Name, projectName, StringComparison.OrdinalIgnoreCase));
-        }
-        var hideTestProjects = string.IsNullOrEmpty(projectName) && !includeTests;
+        var projects = ProjectLookup.RequireProjects(solution, projectName);
+        var hideTestProjects = string.IsNullOrWhiteSpace(projectName) && !includeTests;
         var hiddenByProject = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
         var solutionRoot = _workspaceManager.GetSolutionRoot();

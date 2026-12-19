@@ -30,4 +30,23 @@ public static class ProjectLookup
     {
         return FindProject(solution, projectName, ignoreCase) ?? throw new NotFoundException(ProjectNotFoundDetail.Build(projectName, solution.Projects.Select(p => p.Name).ToList(), paramName), MissingTargetKinds.Project, projectName);
     }
+
+    /// <summary>
+    /// Every project named projectName (case-insensitive; a multi-target load has one entry per target framework), or every project when projectName is null or whitespace. A name that no project carries throws a NotFoundException built from ProjectNotFoundDetail (ranked candidates and the loaded project names).
+    /// </summary>
+    public static IReadOnlyList<Microsoft.CodeAnalysis.Project> RequireProjects(Microsoft.CodeAnalysis.Solution solution, string? projectName, string paramName = "projectName")
+    {
+        if (string.IsNullOrWhiteSpace(projectName))
+        {
+            return solution.Projects.ToList();
+        }
+
+        var matches = solution.Projects.Where(p => p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (matches.Count == 0)
+        {
+            throw new NotFoundException(ProjectNotFoundDetail.Build(projectName, solution.Projects.Select(p => p.Name).ToList(), paramName), MissingTargetKinds.Project, projectName);
+        }
+
+        return matches;
+    }
 }

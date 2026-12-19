@@ -243,10 +243,8 @@ public class SymbolNavigationEngine
             solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         }
 
-        var searchProjects = projectName != null
-            ? solution.Projects.Where(p => p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase))
-            : solution.Projects;
-        if (!includeTests && projectName == null && scopedFilePath == null)
+        IEnumerable<Microsoft.CodeAnalysis.Project> searchProjects = ProjectLookup.RequireProjects(solution, projectName);
+        if (!includeTests && string.IsNullOrWhiteSpace(projectName) && scopedFilePath == null)
         {
             searchProjects = solution.Projects.Where(p => !TestProjectDetector.IsTestProject(p));
         }
@@ -814,19 +812,9 @@ public class SymbolNavigationEngine
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
 
-        var searchProjects = projectName != null
-            ? solution.Projects.Where(p => p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase))
-            : solution.Projects;
+        var searchProjects = ProjectLookup.RequireProjects(solution, projectName);
 
         var targetTypeNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { targetTypeName };
-
-        if (projectName != null && !searchProjects.Any())
-        {
-            throw new NotFoundException(
-                ProjectNotFoundDetail.Build(projectName, solution.Projects.Select(p => p.Name).ToList()),
-                MissingTargetKinds.Project,
-                projectName);
-        }
 
         // The type may be declared outside the projects whose extension methods are listed, so the lookup spans the solution.
         TypeLookup? lookup = null;
