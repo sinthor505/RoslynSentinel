@@ -1,6 +1,6 @@
 # Plan: create the Analysis and Modernization engine projects and move the first code into them
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-3 done (415ddb612, 900ffe816, aa2e2126b).
+**Status:** IN PROGRESS 2026-12-19. Steps 1-4 done (415ddb612, 900ffe816, aa2e2126b, 669019fc5).
 
 **Part of:** [Engines.Basic regrouping](../proposals/proposal_engines_basic_regrouping.md), decision 3, step 4.
 
@@ -167,6 +167,8 @@ Steps run one at a time (project reloads, shared csproj, DI and composition file
 - Done when: `Build` 0 errors; affected test projects pass.
 - Defaults: a method whose name is not `Find*` keeps its name.
 - Effort: M
+- Done: 669019fc5 (no new csproj reference needed; hosts get the registrations through
+  `AddRoslynSentinelToolServicesBasic`, the two `TestEnginesAdvanced`/`TestToolsAdvanced` containers directly).
 
 ### Step 5 - syntax upgrades
 - Files: `Engines.Basic/Modernization/SyntaxUpgradeEngine.cs`; `Tools.Experimental/CodeTransformTools.cs`; the
