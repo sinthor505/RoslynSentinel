@@ -1,6 +1,6 @@
 # Plan: class-split pilot - replacer PlanAsync helpers, DeclarationModifierEngine split, IntroduceParameterObject move-out
 
-**Status:** APPROVED 2026-12-18. Pilot of three small class splits (replacer phase helpers, DeclarationModifierEngine into per-aspect engines, IntroduceParameterObject into ParameterObjectEngine); 14 in-run steps, 3 lanes, no behaviour change.
+**Status:** IN PROGRESS 2026-12-18. Step 1 (baseline) done; Steps 2-14 remain (Lane A, B, C, close-out). Pilot of three small class splits (replacer phase helpers, DeclarationModifierEngine into per-aspect engines, IntroduceParameterObject into ParameterObjectEngine); 14 in-run steps, 3 lanes, no behaviour change.
 
 ## Problem
 
@@ -295,6 +295,7 @@ share no files; run at most two lanes at a time. Steps 5-9 are sequential (same 
   as pre-existing.
 - Defaults: a test red at HEAD is excluded from the later "no new failures" check by name and is never fixed in this plan.
 - Effort: S
+- Done: baseline recorded in "Risks and open decisions"; commit below
 
 ### Step 2 - Dedupe the verbatim copies in the replacers (Lane A)
 - Files: `RoslynSentinel.Engines.Basic/SemanticReplace/ConstructionReplacer.cs`, `RoslynSentinel.Engines.Basic/SemanticReplace/InvocationReplacer.cs`
@@ -587,7 +588,13 @@ proposal; the two unfixed IPO behaviour items (interface cascade, symbol-based `
 
 ## Risks and open decisions
 
-- **Baseline (Step 1):** not yet recorded; Step 1 writes the hash, each gate's counts and the state of `Test_Literals_AreDeclared` here.
+- **Baseline (Step 1), recorded 2026-12-18 at `b9ec8abf1`** (source identical to `51bf8294f`..`6b16b86ad` of the PWM follow-up run; `Build` 0 errors, 75 warnings; every run `suite: fast`, one at a time):
+  Gate A: `Tests.Tools.Basic` 62/62, `Tests.Engines.Basic` 14/14, `Tests.Services.Basic` 10/10. Gate B: `Tests.Engines.Basic` 258/258, `Tests.Resolution` 5/5,
+  `Tests.Tools.Basic` 288/288, `Tests.Server` McpToolsetControlTests 66/66, `Tests.Engines.Advanced` MassiveRefactoring inside the Gate C run (75/75).
+  Gate C: `Tests.Engines.Advanced` 75/75 (characterization, AdvancedToolsTests, Bug55_78, FinalRegression, MassiveRefactoring), `Tests.Tools.Advanced` 53/53, `Tests.Server` 66/66.
+  Ratchets: `Tests.Ratchets` 125 passed, 1 skipped. **Pre-existing red:** `Test_Literals_AreDeclared` (`Tests.ModelEval`), offender
+  `RoslynSentinel.Tests.Server/ToolEnvelopeReturnRatchetTests.cs:20` (`ROSLYNSENTINEL_UPDATE_TOOL_ENVELOPE_BASELINE` undeclared); INBOX line added; not fixed here.
+  Warnings baseline copy: `RoslynSentinel-ScratchDir/known-build-warnings.Solution.step1.txt`.
 - The real `MoveMember` into a shell class was not dry-runnable (Decision Q5); the probes on existing target classes showed the retarget, nested-class and `fieldMap`
   behaviour. A refusal at Step 6 or Step 10 is a RESCOPE with the dry-run output attached.
 - Item B shifts coupling to `RefactoringStructuralService` (+3 engine types, Decision Q13); the owner re-export will show it.
