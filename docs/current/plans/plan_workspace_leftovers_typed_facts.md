@@ -1,6 +1,6 @@
 # Plan: Workspace and leftover engines and services report typed facts; CandidateCallRenderer moves to Rendering
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1, 2, 3, 4a, 4b, 5, 5b, 6a, 9b done (7a55249c6, bb640ddda, 755655555, 7df6276bf, d1d094572, d2393cd34, 4cd7ee2db, 4efed2f1d, 4efed2f1d).
+**Status:** IN PROGRESS 2026-12-19. Steps 1, 2, 3, 4a, 4b, 5, 5b, 6a, 9b, 7, 9a done (7a55249c6, bb640ddda, 755655555, 7df6276bf, d1d094572, d2393cd34, 4cd7ee2db, 4efed2f1d, 4efed2f1d, 6899795da, 7e14171da).
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 1 (Workspace and leftovers).
 
@@ -303,6 +303,7 @@ Tests for each step: `test-writer`, one test project per slice.
 - Done when: `Build` 0 errors; T10, T11 pass; `LedgerMessages` names no tool.
 - Defaults: no summary sentence field unless a fact has no typed home; the tool description is not changed.
 - Effort: M
+- Done: 6899795da (a `Caveat` field carries the two ledger warnings, which have no typed home; `LedgerMessages` was deleted)
 
 ### Step 8a - Load and solution path
 - Files: `Engines.Core.Workspace/SolutionPathResolver.cs`, `PersistentWorkspaceManager.cs` (resolver callers ~:395, :408, :781),
@@ -341,6 +342,7 @@ Tests for each step: `test-writer`, one test project per slice.
 - Defaults: if the kind refuses a Git code, derive from `SentinelException` and add the type to `DirectChildNames` in
   `ExceptionFamilyShapeTests`.
 - Effort: S
+- Done: 7e14171da
 
 ### Step 9b - Docs
 - Files: `Services.Basic/Docs/DocumentationService.cs`, `DocReadResult.cs`, `DocWriteResult.cs`, `DocListResult.cs`.
