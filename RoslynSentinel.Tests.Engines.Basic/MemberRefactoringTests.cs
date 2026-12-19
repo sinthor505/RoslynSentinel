@@ -31,6 +31,7 @@ public class MemberRefactoringTests
     private SignatureEditEngine _signatureEditEngine;
     private DeclarationModifierEngine _declarationModifierEngine;
     private EnumMemberEditEngine _enumMemberEditEngine;
+    private ModifierEditEngine _modifierEditEngine;
     private MemberEditEngine _memberEditEngine;
     private BasicRefactoringEngine _basicRefactoringEngine;
     private SymbolNavigationEngine _symbolNavigationEngine;
@@ -64,6 +65,7 @@ public class MemberRefactoringTests
         _signatureEditEngine = provider.GetRequiredService<SignatureEditEngine>();
         _declarationModifierEngine = provider.GetRequiredService<DeclarationModifierEngine>();
         _enumMemberEditEngine = provider.GetRequiredService<EnumMemberEditEngine>();
+        _modifierEditEngine = provider.GetRequiredService<ModifierEditEngine>();
         _memberEditEngine = provider.GetRequiredService<MemberEditEngine>();
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Wrappers.cs", GenericSource)]);
@@ -567,7 +569,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
         {
-            await _declarationModifierEngine.AddModifierAsync("RunAmbiguous.cs", "Run", "static", contextSnippet: "public void Run(");
+            await _modifierEditEngine.AddModifierAsync("RunAmbiguous.cs", "Run", "static", contextSnippet: "public void Run(");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
@@ -581,7 +583,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
-            await _declarationModifierEngine.AddModifierAsync("RunNotFound.cs", "Run", "static", contextSnippet: "public void Run(double d)");
+            await _modifierEditEngine.AddModifierAsync("RunNotFound.cs", "Run", "static", contextSnippet: "public void Run(double d)");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -595,7 +597,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
-            await _declarationModifierEngine.RemoveModifierAsync("RunRemoveNotFound.cs", "Run", "static", contextSnippet: "public void Run(double d)");
+            await _modifierEditEngine.RemoveModifierAsync("RunRemoveNotFound.cs", "Run", "static", contextSnippet: "public void Run(double d)");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -759,7 +761,7 @@ public class C
     {
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
-            await _declarationModifierEngine.AddModifierAsync("MissingFileForNotFoundPin.cs", "Holder", "static");
+            await _modifierEditEngine.AddModifierAsync("MissingFileForNotFoundPin.cs", "Holder", "static");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -871,7 +873,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<BatchEditException>(async () =>
         {
-            await _declarationModifierEngine.ApplyModifierBatchAsync(
+            await _modifierEditEngine.ApplyModifierBatchAsync(
                 "RunBatchNotFound.cs",
                 [new(0, "Run", "static", AddRemoveAction.add, "public void Run(double d)", null, null)]);
         });
@@ -888,7 +890,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
-            await _declarationModifierEngine.ApplyModifierBatchAsync(
+            await _modifierEditEngine.ApplyModifierBatchAsync(
                 "NoSuchFile.cs",
                 [new(0, "Run", "static", AddRemoveAction.add, "public void Run(double d)", null, null)]);
         });
@@ -903,7 +905,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<BatchEditException>(async () =>
         {
-            await _declarationModifierEngine.ApplyModifierBatchAsync(
+            await _modifierEditEngine.ApplyModifierBatchAsync(
                 "RunBatchMixed.cs",
                 [
                     new(0, "Run", "static", AddRemoveAction.add, "public void Run(double d)", null, null),
@@ -2529,7 +2531,7 @@ public class Calc
 }
 ", "Calc.cs");
 
-        var result = await _declarationModifierEngine.AddModifierAsync("Calc.cs", "DoThing", "virtual");
+        var result = await _modifierEditEngine.AddModifierAsync("Calc.cs", "DoThing", "virtual");
 
         Assert.That(result.UpdatedText, Does.Contain("/// <summary>"), "Doc comment must survive adding a modifier.");
         Assert.That(result.UpdatedText, Does.Contain("/// Does a thing."));
@@ -2602,7 +2604,7 @@ public class Base
 }
 ", "Base.cs");
 
-        var result = await _declarationModifierEngine.AddModifierAsync("Base.cs", "Execute", "virtual");
+        var result = await _modifierEditEngine.AddModifierAsync("Base.cs", "Execute", "virtual");
 
         Assert.That(result.UpdatedText, Does.Contain("virtual"), "Method should now be virtual.");
     }
@@ -2617,7 +2619,7 @@ public class Base
 }
 ", "Base.cs");
 
-        var result = await _declarationModifierEngine.AddModifierAsync("Base.cs", "Execute", "virtual");
+        var result = await _modifierEditEngine.AddModifierAsync("Base.cs", "Execute", "virtual");
         var count = System.Text.RegularExpressions.Regex.Matches(result.UpdatedText, @"\bvirtual\b").Count;
 
         Assert.That(count, Is.EqualTo(1), "virtual should appear only once.");
@@ -2633,7 +2635,7 @@ public class Helper
 }
 ", "Helper.cs");
 
-        var result = await _declarationModifierEngine.RemoveModifierAsync("Helper.cs", "Go", "static");
+        var result = await _modifierEditEngine.RemoveModifierAsync("Helper.cs", "Go", "static");
 
         Assert.That(result.UpdatedText, Does.Not.Contain("static void Go"));
         Assert.That(result.UpdatedText, Does.Contain("public void Go"));
@@ -2649,7 +2651,7 @@ public class Helper
 }
 ", "Helper.cs");
 
-        var result = await _declarationModifierEngine.RemoveModifierAsync("Helper.cs", "Go", "static");
+        var result = await _modifierEditEngine.RemoveModifierAsync("Helper.cs", "Go", "static");
 
         Assert.That(result.UpdatedText, Does.Contain("public void Go"));
         Assert.That(result.UpdatedText, Does.Not.Contain("static"));

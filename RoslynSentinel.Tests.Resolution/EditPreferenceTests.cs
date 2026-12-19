@@ -48,6 +48,7 @@ public sealed class EditPreferenceTests
 
     private IWorkspaceManager _workspaceManager = null!;
     private DeclarationModifierEngine _modifierEngine = null!;
+    private ModifierEditEngine _modifierEditEngine = null!;
     private SignatureEditEngine _signatureEngine = null!;
 
     [SetUp]
@@ -55,6 +56,7 @@ public sealed class EditPreferenceTests
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _modifierEngine = Support.Basic.TestTools.Create<DeclarationModifierEngine>(_workspaceManager);
+        _modifierEditEngine = Support.Basic.TestTools.Create<ModifierEditEngine>(_workspaceManager);
         _signatureEngine = Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager);
     }
 
@@ -75,7 +77,7 @@ public sealed class EditPreferenceTests
         SetSource(InterfaceAndImplementation);
 
         var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
-            await _modifierEngine.AddModifierAsync("Test.cs", "M", "virtual"));
+            await _modifierEditEngine.AddModifierAsync("Test.cs", "M", "virtual"));
 
         Assert.That(ex!.Candidates, Is.Not.Null);
         Assert.That(ex.Candidates!.Select(c => c.ContainingType), Is.EquivalentTo(new[] { "IFoo", "Foo" }));
