@@ -23,7 +23,7 @@ public class DocHintRendererTests
         var hint = hints[0];
         Assert.That(hint.Kind, Is.EqualTo(ResponseHintKind.NextCall));
         Assert.That(hint.Tool, Is.EqualTo(ProjectDocCallArgs.ToolName));
-        Assert.That(hint.Arguments, Is.EqualTo(new Dictionary<string, string> { ["action"] = "trailers" }));
+        Assert.That(hint.Arguments, Is.EqualTo(new Dictionary<string, string> { ["action"] = "trailers", ["docType"] = "plan" }));
         Assert.That(hint.Text, Is.EqualTo(purpose));
     }
 

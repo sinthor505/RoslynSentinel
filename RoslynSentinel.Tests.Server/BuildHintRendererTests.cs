@@ -16,7 +16,6 @@ public class BuildHintRendererTests
         [BuildHintKey.ScopeResolvedNothing] = ["ListAll|kind=all|to see valid project/file names."],
         [BuildHintKey.SolutionHasNoProjects] =
         [
-            "LoadSolution||with a populated .slnx/.sln.",
             "ListAll|kind=all|to inspect the current workspace.",
         ],
         [BuildHintKey.FixBuildErrors] = ["Build|level=quickBuild|after fixing the errors in this result (root-cause project first)."],
@@ -49,7 +48,7 @@ public class BuildHintRendererTests
         Assert.That(Render(BuildHintKey.ScopeResolvedNothing, NoListing), Is.Empty);
 
         var hints = Render(BuildHintKey.SolutionHasNoProjects, NoListing);
-        Assert.That(hints.Select(hint => hint.Tool), Is.EqualTo(new[] { "LoadSolution" }));
+        Assert.That(hints, Is.Empty);
 
         var none = Render(BuildHintKey.SolutionHasNoProjects, tool => tool is not ("ListAll" or "ListSolutionItems" or "LoadSolution"));
         Assert.That(none, Is.Empty);

@@ -178,6 +178,7 @@ public class RealWorkspaceManagerRatchetTests
             "RoslynSentinel.Tests.Server/WorkspaceBrokenProjectReloadTests.cs",
             "RoslynSentinel.Tests.Server/WorkspaceReloadFailureStatusTests.cs",
             "RoslynSentinel.Tests.Server/SolutionNotLoadedHintWireTests.cs",
+            "RoslynSentinel.Tests.Server/ServiceHintRenderingTests.cs",
             "RoslynSentinel.Tests/LoadSolutionPathSanitizationTests.cs",
             "RoslynSentinel.Tests/TestSolutionFixtureRestoreTests.cs",
             "RoslynSentinel.Tests/WorkspaceRefreshTests.cs",

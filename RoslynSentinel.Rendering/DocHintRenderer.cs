@@ -26,12 +26,14 @@ public sealed class DocHintRenderer : FactRenderer<DocHint>
     /// <param name="context">Per-call render inputs.</param>
     protected override IReadOnlyList<ResponseHint> Render(DocHint fact, RenderContext context)
     {
+        // docType is required by ProjectDoc's schema although action=trailers ignores it.
+        ResponseHint? TrailersCall(string purpose) =>
+            CallBuilder.Call(context, purpose, ProjectDocCallArgs.Action(DocAction.trailers), ProjectDocCallArgs.DocType(nameof(DocType.plan)));
+
         var hint = fact.Key switch
         {
-            DocHintKey.IdNotFound or DocHintKey.InvalidDocId =>
-                CallBuilder.Call(context, TrailersPurpose, ProjectDocCallArgs.Action(DocAction.trailers)),
-            DocHintKey.CloseIdNotFound =>
-                CallBuilder.Call(context, DocsPurpose, ProjectDocCallArgs.Action(DocAction.trailers)),
+            DocHintKey.IdNotFound or DocHintKey.InvalidDocId => TrailersCall(TrailersPurpose),
+            DocHintKey.CloseIdNotFound => TrailersCall(DocsPurpose),
             _ => null,
         };
 

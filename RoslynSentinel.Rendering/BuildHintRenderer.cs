@@ -30,7 +30,6 @@ public sealed class BuildHintRenderer : FactRenderer<BuildHint>
             ],
             BuildHintKey.SolutionHasNoProjects =>
             [
-                CallBuilder.Call<LoadSolutionCallArgs>(context, "with a populated .slnx/.sln."),
                 NextSteps.ListSolution(context, "to inspect the current workspace."),
             ],
             BuildHintKey.FixBuildErrors =>
