@@ -146,7 +146,7 @@ public class GetMethodSourceTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var target = result.ErrorData!.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Single();
+        var target = result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.ReadTargetHint>().Single();
         Assert.That(target.MemberName, Is.EqualTo("Size"));
         Assert.That(target.ContainerName, Is.EqualTo("Props"));
     }
@@ -187,7 +187,7 @@ public class GetMethodSourceTests
         var retries = result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().ToList();
         Assert.That(retries.Select(r => r.Selection.Name), Is.EquivalentTo(new[] { "First", "Second" }));
         Assert.That(retries.Select(r => r.Selection.ContainerName), Is.All.EqualTo("Two"));
-        var read = result.ErrorData!.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Single();
+        var read = result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.ReadTargetHint>().Single();
         Assert.That(read.StartLine, Is.EqualTo(5));
         Assert.That(read.EndLine, Is.EqualTo(5));
     }
@@ -569,7 +569,7 @@ public class GetMethodSourceTests
         Assert.That(candidates, Has.Count.EqualTo(1));
         Assert.That(candidates[0].ContainingType, Is.EqualTo("A"));
         Assert.That(candidates[0].Selections!.Select(s => s.ContainerName), Does.Contain("A"));
-        var target = result.ErrorData!.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Single();
+        var target = result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.ReadTargetHint>().Single();
         Assert.That(target.StartLine, Is.EqualTo(3));
         Assert.That(target.EndLine, Is.EqualTo(5));
     }

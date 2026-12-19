@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.EngineHints;
 
-namespace RoslynSentinel.Engines.Core.NotFound;
+namespace RoslynSentinel.Common.NotFound;
 
 /// <summary>
 /// An engine fact: the caller can read this file, member or line range with a ReadFile call.
