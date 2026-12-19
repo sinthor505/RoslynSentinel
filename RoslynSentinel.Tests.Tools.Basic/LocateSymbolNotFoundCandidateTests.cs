@@ -4,7 +4,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
@@ -53,58 +53,57 @@ public class LocateSymbolNotFoundCandidateTests
     private Task<SentinelCallToolResult<object>> SearchSymbolAsync(string query, bool exactMatch = true) =>
         TestCall.Run(() => _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: query, exactMatch: exactMatch, includeTests: true));
 
-    // A symbol search that matched nothing succeeds with no rows; the not-found guidance is its one Caveat hint.
-    private static string GuidanceOf(SentinelCallToolResult<object> result)
+    // A symbol search that matched nothing succeeds with no rows: the miss is typed Facts on the result, and its diagnosis is an otherData item.
+    private static SymbolSearchResult MissOf(SentinelCallToolResult<object> result)
     {
         Assert.That(result.IsError, Is.False);
-        Assert.That(((SymbolSearchResult)result.SuccessData!).Matches, Is.Empty);
-        Assert.That(result.Hints, Has.Exactly(1).Items);
-        Assert.That(result.Hints![0].Kind, Is.EqualTo(ResponseHintKind.Caveat));
-        return result.Hints[0].Text;
+        var found = (SymbolSearchResult)result.SuccessData!;
+        Assert.That(found.Matches, Is.Empty);
+        Assert.That(found.OtherData?.Any(item => item.Source == OtherDataItem.Sources.Search) ?? false, Is.True, "the zero-match diagnosis is an otherData item");
+        return found;
+    }
+
+    // Text of every otherData item: used only where no typed field carries the diagnosis.
+    private static string DiagnosisOf(SymbolSearchResult found) =>
+        string.Join(" ", (found.OtherData ?? []).Select(item => item.Message));
+
+    [Test]
+    public async Task Search_MisspeltMethod_ReportsRetryTargetForTheSimilarMethod()
+    {
+        var found = MissOf(await SearchSymbolAsync("CalcDsc"));
+
+        var retry = found.Facts.OfType<RetryTargetHint>().Single(hint => hint.Selection.Name == "CalcDisc");
+        Assert.That(retry.Selection.ContainerName, Is.EqualTo("OrderPricingCalculator"));
+        Assert.That(retry.Selection.FilePath, Does.EndWith(OrderPricingFixture.FileName));
+        Assert.That(retry.FailedValue, Is.Null, "a search miss repeats the call by selection, not by a replaced value");
+        Assert.That(found.Facts.OfType<RetryInputsHint>(), Is.Empty, "the wanted name is not a substring of a declared name, so no exactMatch retry");
     }
 
     [Test]
-    public async Task Search_MisspeltMethod_NamesCandidateWithPrefilledSearchCall()
+    [Category("MessageTextSubject")]
+    public async Task Search_NameDeclaredNowhere_ReportsSymbolListFactAndNoRetry()
     {
-        var result = await SearchSymbolAsync("CalcDsc");
+        var found = MissOf(await SearchSymbolAsync("ApplyLoyaltyBonus"));
 
-        var message = GuidanceOf(result);
-        Assert.That(message, Does.Contain("CalcDisc"), "the similar declared method is named");
-        Assert.That(message, Does.Contain(OrderPricingFixture.FileName), "the candidate's declaring file is named");
-        Assert.That(message, Does.Contain("OrderPricingCalculator"), "the candidate's container is named");
-        Assert.That(message, Does.Contain(ToolCallHint.Call("Search", ("mode", "symbol"), ("query", "CalcDisc"), ("containerName", "OrderPricingCalculator"), ("filePath", OrderPricingFixture.FileName))),
-            "the candidate carries a prefilled Search call");
-        Assert.That(message, Does.Not.Contain("Try exactMatch=false"));
-    }
-
-    [Test]
-    public async Task Search_NameDeclaredNowhere_SaysNoSimilarSymbolAndOrientsWithListAll()
-    {
-        var result = await SearchSymbolAsync("ApplyLoyaltyBonus");
-
-        var message = GuidanceOf(result);
-        Assert.That(message, Does.Contain("1 project(s)"), "the scope names the one project searched");
-        Assert.That(message, Does.Contain("No symbol in the solution has a similar name"));
-        Assert.That(message, Does.Contain("ListAll"), "the single orientation call is ListAll");
-        Assert.That(message, Does.Contain("If it is not in that list, the symbol does not exist in this solution."));
-        Assert.That(message, Does.Not.Contain("tell the user"));
-        Assert.That(message, Does.Not.Contain("Try exactMatch=false"));
-        Assert.That(message, Does.Not.Contain("exactMatch=false would match"));
+        var list = (SymbolListHint)found.Facts.Single();
+        Assert.That(list.ProjectName, Is.Null, "the search was not narrowed to a project");
+        Assert.That(found.Facts.OfType<RetryTargetHint>(), Is.Empty);
+        Assert.That(found.Facts.OfType<RetryInputsHint>(), Is.Empty);
+        // TODO SIGNAL-GAP: the scope count (1 project searched) has no typed field on SymbolSearchResult or its otherData item.
+        Assert.That(DiagnosisOf(found), Does.Contain("1 project(s)"), "the scope names the one project searched");
     }
 
     // Arm H (plan_error_policy_pointer Step 11g): the ambient context is an AsyncLocal, cleared in the finally so no other test sees it.
     [Test]
-    public async Task Search_WorkspaceCurrentAndSolutionWideMiss_LeadsWithTheWellFormedFact()
+    public async Task Search_WorkspaceCurrentAndSolutionWideMiss_ReportsNoOrientationFact()
     {
         try
         {
             ToolCallContext.Set(new ToolCallContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
 
-            var result = await SearchSymbolAsync("ApplyLoyaltyBonus");
+            var found = MissOf(await SearchSymbolAsync("ApplyLoyaltyBonus"));
 
-            var message = GuidanceOf(result);
-            Assert.That(message, Does.StartWith("Your tool call was well-formed, but symbol `ApplyLoyaltyBonus` does not exist in the solution. Searched 1 project(s), test projects included"));
-            Assert.That(message, Does.Not.Contain("ListAll"));
+            Assert.That(found.Facts, Is.Empty, "a settled whole-solution miss on a current workspace has no next step");
         }
         finally
         {
@@ -113,7 +112,7 @@ public class LocateSymbolNotFoundCandidateTests
     }
 
     [Test]
-    public async Task Search_WorkspaceCurrentButNarrowedByProjectName_KeepsTheListAllText()
+    public async Task Search_WorkspaceCurrentButNarrowedByProjectName_ReportsSymbolListFactForTheProject()
     {
         try
         {
@@ -121,9 +120,9 @@ public class LocateSymbolNotFoundCandidateTests
 
             var result = await TestCall.Run(() => _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", projectName: ProjectName, includeTests: true));
 
-            var message = GuidanceOf(result);
-            Assert.That(message, Does.Not.Contain("well-formed"));
-            Assert.That(message, Does.Contain("If it is not in that list, the symbol does not exist in this solution."));
+            var found = MissOf(result);
+            var list = (SymbolListHint)found.Facts.Single();
+            Assert.That(list.ProjectName, Is.EqualTo(ProjectName));
         }
         finally
         {
@@ -133,6 +132,7 @@ public class LocateSymbolNotFoundCandidateTests
 
     // Arm I (plan_error_policy_pointer Step 11g): the containingType argument reaches the inventory; the switch is forced per async flow and the context cleared in the finally.
     [Test]
+    [Category("MessageTextSubject")]
     public async Task Search_InventorySwitchOnWithContainingType_AppendsTheTypesMembers()
     {
         try
@@ -142,7 +142,10 @@ public class LocateSymbolNotFoundCandidateTests
 
             var result = await TestCall.Run(() => _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", containerName: "OrderPricingCalculator", includeTests: true));
 
-            Assert.That(GuidanceOf(result), Does.EndWith(" Type `Fixture.OrderPricingCalculator` declares 3 members: CalcDisc, GetTotal, OrderCheckout."));
+            var found = MissOf(result);
+            Assert.That(found.Facts.Single(), Is.InstanceOf<SymbolListHint>());
+            // TODO SIGNAL-GAP: the member inventory of the containing type has no typed field; only the otherData text carries it.
+            Assert.That(DiagnosisOf(found), Does.Contain(" Type `Fixture.OrderPricingCalculator` declares 3 members: CalcDisc, GetTotal, OrderCheckout."));
         }
         finally
         {
@@ -151,6 +154,7 @@ public class LocateSymbolNotFoundCandidateTests
     }
 
     [Test]
+    [Category("MessageTextSubject")]
     public async Task Search_InventorySwitchOffWithContainingType_AppendsNothing()
     {
         try
@@ -160,7 +164,10 @@ public class LocateSymbolNotFoundCandidateTests
 
             var result = await TestCall.Run(() => _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", containerName: "OrderPricingCalculator", includeTests: true));
 
-            Assert.That(GuidanceOf(result), Does.Not.Contain("declares"));
+            var found = MissOf(result);
+            Assert.That(found.Facts.Single(), Is.InstanceOf<SymbolListHint>());
+            // TODO SIGNAL-GAP: the member inventory has no typed field, so its absence is checked on the otherData text.
+            Assert.That(DiagnosisOf(found), Does.Not.Contain("declares"));
         }
         finally
         {
@@ -169,16 +176,17 @@ public class LocateSymbolNotFoundCandidateTests
     }
 
     [Test]
-    public async Task Search_SubstringOfDeclaredName_OffersExactMatchFalseRetry()
+    public async Task Search_SubstringOfDeclaredName_ReportsExactMatchFalseRetryFact()
     {
-        // "CalcDis" is a substring of exactly one declared name (CalcDisc), so the retry hint reports one declaration.
-        var result = await SearchSymbolAsync("CalcDis");
+        // "CalcDis" is a substring of exactly one declared name (CalcDisc): the retry fact names it as the verified first hit.
+        var found = MissOf(await SearchSymbolAsync("CalcDis"));
 
-        var message = GuidanceOf(result);
-        Assert.That(message, Does.Contain("CalcDisc"), "the declared name the substring matches is listed as a candidate");
-        Assert.That(message, Does.Contain("exactMatch=false would match 1 declaration(s)"));
-        Assert.That(message, Does.Contain(ToolCallHint.Call("Search", ("mode", "symbol"), ("query", "CalcDis"), ("exactMatch", "false"))),
-            "the retry is a prefilled Search call with exactMatch false");
+        var retry = found.Facts.OfType<RetryInputsHint>().Single();
+        Assert.That(retry.Set, Is.EqualTo(new Dictionary<string, string> { ["exactMatch"] = "false" }));
+        Assert.That(retry.Remove, Is.Empty);
+        Assert.That(retry.FirstHit, Does.Contain("CalcDisc"));
+        Assert.That(found.Facts.OfType<RetryTargetHint>().Select(hint => hint.Selection.Name), Does.Contain("CalcDisc"),
+            "the declared name the substring matches is listed as a candidate");
     }
 
     // Arm H, commit fb239287: TestProjectDetector reads the csproj from disk, so the test project's file must exist. Returns the temp directory for the caller to delete.
@@ -208,19 +216,19 @@ public class LocateSymbolNotFoundCandidateTests
 
     // Arm H, commit fb239287: includeTests false in a solution with a test project still counts as whole-solution when the include-tests retry also finds nothing.
     [Test]
-    public async Task Search_IncludeTestsFalseTestProjectMiss_LeadsWithTheWellFormedFact()
+    [Category("MessageTextSubject")]
+    public async Task Search_IncludeTestsFalseTestProjectMiss_ReportsNoOrientationFact()
     {
         var dir = SetSolutionWithTestProject();
         try
         {
             ToolCallContext.Set(new ToolCallContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
 
-            var result = await TestCall.Run(() => _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", includeTests: false));
+            var found = MissOf(await TestCall.Run(() => _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", includeTests: false)));
 
-            var message = GuidanceOf(result);
-            Assert.That(message, Does.StartWith("Your tool call was well-formed, but symbol `ApplyLoyaltyBonus` does not exist in the solution."));
-            Assert.That(message, Does.Contain("test project(s) were also searched and hold no match"), "the test-project note follows the lead");
-            Assert.That(message, Does.Not.Contain("ListAll"));
+            Assert.That(found.Facts, Is.Empty, "a settled whole-solution miss on a current workspace has no next step");
+            // TODO SIGNAL-GAP: the count of excluded test projects has no typed field; only the otherData text carries it.
+            Assert.That(DiagnosisOf(found), Does.Contain("test project(s) were also searched and hold no match"));
         }
         finally
         {
@@ -231,18 +239,21 @@ public class LocateSymbolNotFoundCandidateTests
 
     // Arm H, commit fb239287: a name the include-tests retry finds is not a whole-solution miss, so no lead and the hidden-declaration note stays.
     [Test]
-    public async Task Search_IncludeTestsFalseTestOnlyName_KeepsHiddenNoteAndNoLead()
+    [Category("MessageTextSubject")]
+    public async Task Search_IncludeTestsFalseTestOnlyName_ReportsSimilarNameFactAndHiddenNote()
     {
         var dir = SetSolutionWithTestProject();
         try
         {
             ToolCallContext.Set(new ToolCallContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
 
-            var result = await TestCall.Run(() => _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "TestMarkerType", includeTests: false));
+            var found = MissOf(await TestCall.Run(() => _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "TestMarkerType", includeTests: false)));
 
-            var message = GuidanceOf(result);
-            Assert.That(message, Does.Contain("hidden because includeTests is false"));
-            Assert.That(message, Does.Not.Contain("well-formed"));
+            // The searched App project declares the similar name AppMarkerType, so the candidate fact is the orientation; no whole-solution lead.
+            Assert.That(found.Facts.OfType<RetryTargetHint>().Select(hint => hint.Selection.Name), Does.Contain("AppMarkerType"));
+            Assert.That(found.Facts.OfType<SymbolListHint>(), Is.Empty);
+            // TODO SIGNAL-GAP: the hidden-declaration count and its test project have no typed field; only the otherData text carries them.
+            Assert.That(DiagnosisOf(found), Does.Contain("hidden because includeTests is false"));
         }
         finally
         {
@@ -252,9 +263,9 @@ public class LocateSymbolNotFoundCandidateTests
     }
 
     // Both entry points of a symbol search, with an absolute filePath under the solution root: hint text is not path-rewritten on the wire.
-    [TestCase(false, TestName = "SearchSymbol_ZeroHitAfterRename_SucceedsWithRelativeHintAndEditNote")]
-    [TestCase(true, TestName = "LocateSymbol_ZeroHitAfterRename_SucceedsWithRelativeHintAndEditNote")]
-    public async Task ZeroHitAfterRename_SucceedsWithRelativeHintAndEditNote(bool viaLocateSymbol)
+    [TestCase(false, TestName = "SearchSymbol_ZeroHitAfterRename_ReportsEffectInOtherDataWithoutAbsolutePath")]
+    [TestCase(true, TestName = "LocateSymbol_ZeroHitAfterRename_ReportsEffectInOtherDataWithoutAbsolutePath")]
+    public async Task ZeroHitAfterRename_ReportsEffectInOtherDataWithoutAbsolutePath(bool viaLocateSymbol)
     {
         var root = Path.Combine(Path.GetTempPath(), "LocateSymbolZeroHit_" + Guid.NewGuid().ToString("N"));
         var file = Path.Combine(root, ProjectName, OrderPricingFixture.FileName);
@@ -279,12 +290,13 @@ public class LocateSymbolNotFoundCandidateTests
                 ? await TestCall.Run(() => provider.GetRequiredService<SymbolNavigationTools>().LocateSymbolTool(reason: "test message", symbolName: "CalcDsc", filePath: file))
                 : await TestCall.Run(() => provider.GetRequiredService<WorkspaceTools>().SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "CalcDsc", filePath: file, includeTests: true));
 
-            var hint = GuidanceOf(result);
-            Assert.That(hint, Does.Not.Contain(root).IgnoreCase);
-            Assert.That(hint, Does.Not.Contain(root.Replace("\\", "\\\\")).IgnoreCase, "paths inside a rendered tool call have doubled backslashes");
-            // Stated exactly once: the hint holds the effect (identified by its tool call id), so no finding repeats it. OtherData is null when there is no finding.
-            Assert.That(hint.Split("a76e9f1c"), Has.Length.EqualTo(2));
-            Assert.That(((SymbolSearchResult)result.SuccessData!).OtherData?.Where(f => f.Source == EditEffectEvidence.FindingSource), Is.Null.Or.Empty);
+            var found = MissOf(result);
+            var diagnosis = string.Join(" ", (found.OtherData ?? []).Select(item => item.Message));
+            Assert.That(diagnosis, Does.Not.Contain(root).IgnoreCase);
+            Assert.That(diagnosis, Does.Not.Contain(root.Replace("\\", "\\\\")).IgnoreCase, "paths inside a rendered tool call have doubled backslashes");
+            // Stated exactly once: the diagnosis holds the effect (identified by its tool call id), so no finding repeats it. OtherData is null when there is no finding.
+            Assert.That(diagnosis.Split("a76e9f1c"), Has.Length.EqualTo(2));
+            Assert.That(found.OtherData?.Where(f => f.Source == EditEffectEvidence.FindingSource), Is.Null.Or.Empty);
         }
         finally
         {

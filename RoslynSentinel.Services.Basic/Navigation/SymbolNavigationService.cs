@@ -133,7 +133,7 @@ public class SymbolNavigationService
 
             // Zero matches is an answer, not an error: the diagnosis is otherData, the next calls are facts for Rendering.
             var solutionRoot = _workspaceManager.GetSolutionRoot();
-            return new SymbolSearchResult(result, OtherDataItem.Merge([new OtherDataItem(OtherDataItem.Sources.Search, message + hiddenNote)], ZeroHitEvidence.For(SearchMode.symbol, symbolName, solutionRoot)))
+            return new SymbolSearchResult(result, OtherDataItem.Merge([new OtherDataItem(OtherDataItem.Sources.Search, string.IsNullOrEmpty(solutionRoot) ? message + hiddenNote : RoslynSentinel.Common.WirePathRewriter.RelativizeInText(message + hiddenNote, solutionRoot.TrimEnd('\\', '/'), out _))], ZeroHitEvidence.For(SearchMode.symbol, symbolName, solutionRoot)))
             {
                 Facts = facts,
             };

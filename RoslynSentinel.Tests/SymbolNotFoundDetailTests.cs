@@ -361,49 +361,6 @@ public class SymbolNotFoundDetailTests
     }
 
     [Test]
-    public async Task BuildAsync_NoCandidatesNeitherOrientationToolCallable_NamesNoCallAndStatesNoSimilarName()
-    {
-        var projects = Projects(BuildSolution());
-
-        var text = await SymbolNotFoundDetail.BuildAsync(
-            projects, "OrderPricingCalculator.ApplyLoyaltyBonus", "method", ScopeDescription, ProjectName,
-            isCallable: name => name != "GetFileOutline" && name != "ListAll");
-
-        Assert.That(text, Does.Not.Contain("GetFileOutline"));
-        Assert.That(text, Does.Not.Contain("ListAll"));
-        Assert.That(text, Does.Contain("No symbol in the solution has a similar name."));
-        Assert.That(text, Does.Not.Contain("tell the user"));
-        Assert.That(text, Does.Not.Contain("If you have not already seen it"));
-        Assert.That(text, Does.Contain(ScopeDescription));
-    }
-
-    [Test]
-    public async Task BuildAsync_NoCandidatesGetFileOutlineNotCallable_FallsBackToListAll()
-    {
-        var projects = Projects(BuildSolution());
-
-        var text = await SymbolNotFoundDetail.BuildAsync(
-            projects, "OrderPricingCalculator.ApplyLoyaltyBonus", "method", ScopeDescription, null,
-            isCallable: name => name != "GetFileOutline");
-
-        Assert.That(text, Does.Not.Contain("GetFileOutline"));
-        Assert.That(text, Does.Contain(ToolCallHint.Call("ListAll", ("kind", "method"))));
-    }
-
-    [Test]
-    public async Task BuildAsync_CandidatePresentSearchNotCallable_ListsCandidateWithoutCall()
-    {
-        var projects = Projects(BuildSolution());
-
-        var text = await SymbolNotFoundDetail.BuildAsync(
-            projects, "CalcDsc", "method", ScopeDescription, ProjectName, isCallable: name => name != "Search");
-
-        Assert.That(text, Does.Contain("CalcDisc (method) in OrderPricingCalculator, " + OrderPricingFixture.FileName));
-        Assert.That(text, Does.Not.Contain("->"));
-        Assert.That(text, Does.Not.Contain("Search("));
-    }
-
-    [Test]
     public async Task BuildAsync_CallerSuppliedNextCall_ReplacesTheSearchCallAndRunsOnlyWhenCandidatesAreRendered()
     {
         var projects = Projects(BuildSolution());
@@ -532,6 +489,59 @@ public class SymbolNotFoundDetailTests
         Assert.That(text, Does.Not.Contain("ListAll"));
         Assert.That(text, Does.EndWith("If it is not there, the symbol does not exist in this solution."));
         Assert.That(text, Does.Not.Contain("tell the user"));
+    }
+
+    // ── DescribeAsync (typed facts; Step 4 of plan_navigation_typed_facts) ────
+
+    [Test]
+    public async Task Describe_SimilarNames_ReportsRetryTargets()
+    {
+        var projects = Projects(BuildSolution());
+        const string failedId = "M:Fixture.OrderPricingCalculator.CalcDsc";
+
+        var withFailedId = await SymbolNotFoundDetail.DescribeAsync(projects, "CalcDsc", "method", ScopeDescription, ProjectName, failedId: failedId);
+        var retry = withFailedId.Facts.OfType<RetryTargetHint>().ToList();
+
+        Assert.That(withFailedId.Facts.All(f => f is RetryTargetHint), Is.True);
+        Assert.That(retry, Is.Not.Empty);
+        Assert.That(retry, Has.Count.LessThanOrEqualTo(3));
+        Assert.That(retry[0].Selection.Name, Is.EqualTo("CalcDisc"));
+        Assert.That(retry[0].Selection.ContainerName, Is.EqualTo("OrderPricingCalculator"));
+        Assert.That(retry[0].Selection.FilePath, Does.EndWith(OrderPricingFixture.FileName));
+        Assert.That(retry[0].FailedValue, Is.EqualTo(failedId));
+        Assert.That(retry[0].CorrectedValue, Is.EqualTo(CalcDiscId));
+
+        var withoutFailedId = await SymbolNotFoundDetail.DescribeAsync(projects, "CalcDsc", "method", ScopeDescription, ProjectName);
+        var plain = withoutFailedId.Facts.OfType<RetryTargetHint>().First();
+
+        Assert.That(plain.Selection.Name, Is.EqualTo("CalcDisc"));
+        Assert.That(plain.FailedValue, Is.Null);
+        Assert.That(plain.CorrectedValue, Is.Null);
+    }
+
+    [Test]
+    public async Task Describe_NoSimilarName_ReportsFileOrList()
+    {
+        var projects = Projects(BuildSolution());
+
+        var withContainer = await SymbolNotFoundDetail.DescribeAsync(projects, "OrderPricingCalculator.ApplyLoyaltyBonus", "method", ScopeDescription, ProjectName);
+        var withoutContainer = await SymbolNotFoundDetail.DescribeAsync(projects, "ApplyLoyaltyBonus", "method", ScopeDescription, ProjectName);
+
+        Assert.That(withContainer.Facts.Single(), Is.EqualTo(new DeclarationNotFoundHint(DeclarationNotFoundHintKey.NoSimilarName, OrderPricingFixture.FileName)));
+        Assert.That(withoutContainer.Facts.Single(), Is.EqualTo(new SymbolListHint("method", ProjectName)));
+    }
+
+    [Test]
+    public async Task Describe_CurrentWorkspaceWholeSolution_ReportsNoNextStep()
+    {
+        var projects = Projects(BuildSolution());
+        SetWorkspaceCurrent(true);
+
+        var wholeSolution = await SymbolNotFoundDetail.DescribeAsync(projects, "OrderPricingCalculator.ApplyLoyaltyBonus", "method", ScopeDescription, ProjectName, wholeSolution: true);
+        var narrowed = await SymbolNotFoundDetail.DescribeAsync(projects, "OrderPricingCalculator.ApplyLoyaltyBonus", "method", ScopeDescription, ProjectName, wholeSolution: false);
+
+        Assert.That(wholeSolution.Facts, Is.Empty);
+        Assert.That(narrowed.Facts, Is.Not.Empty, "the same miss without the whole-solution claim keeps its orientation fact");
     }
 
     // ── Arm H (plan_error_policy_pointer Step 11g): current workspace + whole-solution search ─────────────
