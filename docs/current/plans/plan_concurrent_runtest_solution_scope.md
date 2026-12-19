@@ -140,6 +140,7 @@ These answer Q3, Q14, Q21/Q25 and Q28.
   timeout flakes (`DocTrailerEngineTests`, `ServerBinaryStalenessGitTests`) are handled with this plan.
 - **Todo review (2026-12-12):** re-ground the anchors (Steps 4 and 5 predate Phase 4.2), then mark the plan APPROVED and run
   it, after plan_build_runtest_result_dtos.
+- 2026-12-18 (todo review): Q: how to finish Step 12 (three unfiltered runs)? Chose: run them on host 112 so this box stays free (Sync-RemoteHost.ps1 plus the ssh MCP server; the numbers are 112's and the allow-full-run approval route there is checked first), otherwise schedule at an idle time such as 07:00 on this box. Check: three runs recorded in Step 12.
 
 ## Design (rewritten 2026-12-07)
 

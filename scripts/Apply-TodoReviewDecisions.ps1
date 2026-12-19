@@ -10,12 +10,13 @@
       decisionsDoc + decisionsText : append a dated bullet to the doc's "## Decisions" section
                                      (the section is created at the end when missing)
       action = rewrite             : replace the TODO.md line starting with prefix by newLine
+      action = add                 : insert newLine at the end of the TODO.md section named in 'section'
       action = close               : scripts/Close-TodoItem.ps1 -Prefix -Title -Evidence
       inboxPrefix                  : delete the INBOX.md line starting with it
     Each file keeps its own line endings and is written as UTF-8 without BOM.
 
 .PARAMETER DecisionsFile
-    JSON file: [{ "id": 12, "action": "close|rewrite|none", "prefix": "- [OPEN] Title start",
+    JSON file: [{ "id": 12, "action": "close|rewrite|add|none", "prefix": "- [OPEN] Title start",
     "title": "CLOSED.md heading", "evidence": "commit, test or reason", "newLine": "- [READY] ...",
     "decisionsDoc": "plans/plan_x.md", "decisionsText": "Q: ... Chose ... because ... Check: ...",
     "inboxPrefix": "- 2026-12-16 11:45 ..." }]
@@ -59,13 +60,20 @@ foreach ($d in $decisions) {
         $hits = Find-Lines $todoPath $prefix
         if ($hits.Count -ne 1) { throw "Item ${id}: prefix matched $($hits.Count) TODO.md lines (need exactly 1): $prefix" }
     }
+    if ($action -eq 'add') {
+        $nl = Get-Prop $d 'newLine'
+        if (-not $nl -or $nl -notmatch '^- \[(OPEN|READY|IN-PROGRESS|BLOCKED|PARKED)\] ') { throw "Item ${id}: add needs newLine starting with a status tag" }
+        Assert-Ascii $nl "Item $id newLine"
+        $sec = Get-Prop $d 'section'
+        if (-not $sec -or [IO.File]::ReadAllText($todoPath) -notmatch "(?m)^## $([regex]::Escape($sec))\s*$") { throw "Item ${id}: add needs section naming a TODO.md '## ' heading (e.g. 'P2 Next')" }
+    }
     if ($action -eq 'close') {
         if (-not (Get-Prop $d 'title') -or -not (Get-Prop $d 'evidence')) { throw "Item ${id}: close needs title and evidence" }
         Assert-Ascii (Get-Prop $d 'title') "Item $id title"; Assert-Ascii (Get-Prop $d 'evidence') "Item $id evidence"
     }
     if ($action -eq 'rewrite') {
         $nl = Get-Prop $d 'newLine'
-        if (-not $nl -or $nl -notmatch '^- \[(OPEN|READY|BLOCKED|PARKED)\] ') { throw "Item ${id}: rewrite needs newLine starting with a status tag" }
+        if (-not $nl -or $nl -notmatch '^- \[(OPEN|READY|IN-PROGRESS|BLOCKED|PARKED)\] ') { throw "Item ${id}: rewrite needs newLine starting with a status tag" }
         Assert-Ascii $nl "Item $id newLine"
     }
     $doc = Get-Prop $d 'decisionsDoc'
@@ -106,6 +114,19 @@ foreach ($d in $decisions) {
             $text = [IO.File]::ReadAllText($todoPath); $nl = Get-Nl $text
             $out = ($text -split "`r?`n") | ForEach-Object { if ($_.StartsWith((Get-Prop $d 'prefix'))) { Get-Prop $d 'newLine' } else { $_ } }
             [IO.File]::WriteAllText($todoPath, ($out -join $nl), $enc)
+        }
+    }
+    elseif ($action -eq 'add') {
+        if ($PSCmdlet.ShouldProcess($todoPath, "Add line (item $id)")) {
+            $text = [IO.File]::ReadAllText($todoPath); $nl = Get-Nl $text
+            $lines = [System.Collections.Generic.List[string]]($text -split "`r?`n")
+            $start = $lines.FindIndex({ param($l) $l -match "^## $([regex]::Escape((Get-Prop $d 'section')))\s*$" })
+            $end = $start + 1
+            while ($end -lt $lines.Count -and $lines[$end] -notmatch '^## ') { $end++ }
+            $last = $end - 1
+            while ($last -gt $start -and [string]::IsNullOrWhiteSpace($lines[$last])) { $last-- }
+            $lines.Insert($last + 1, (Get-Prop $d 'newLine'))
+            [IO.File]::WriteAllText($todoPath, ($lines -join $nl), $enc)
         }
     }
     elseif ($action -eq 'close') {

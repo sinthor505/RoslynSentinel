@@ -82,6 +82,7 @@ reaches the server: `McpServerStatus(settings: all)` worked from a session whose
 - **Short response for the worktree run check:** a `summary` value of `view` (build identity and `solutionPath`),
   not a separate `summaryOnly` flag. Why: the flag would add a parameter this proposal removes. Check:
   `McpServerStatus(view: "summary")` returns build identity and `solutionPath` without tool telemetry.
+- 2026-12-19 (todo review): Q: ready to implement without a plan-design pass? Chose: yes; the view value names and the allTools overflow default are settled on the review card (.claude/handoff/2026-12-18_todo_review_636b4181.cards.T3.md, item 51) and the old parameters stay hidden but bound. Check: McpServerStatus(view: ...) covers status, summary and the tool listing.
 
 ## Cost / risk
 

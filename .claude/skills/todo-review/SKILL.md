@@ -76,9 +76,10 @@ Rules for assessors:
   line does not link it until the owner confirms. A large design stays a stub (problem, constraints, open
   questions) with the `/plan-design <doc path>` command.
 
-The main session appends each returned card to
-`.claude/handoff/<yyyy-MM-dd>_todo_review_<sid8>.cards.md` (`<sid8>` from the journal filename) as soon as
-it arrives, so the pack survives compaction.
+Each assessor appends its cards to
+`.claude/handoff/<yyyy-MM-dd>_todo_review_<sid8>.cards.<batch>.md` (`<sid8>` from the journal filename) so the
+pack survives compaction. Some assessor runs are read-only and refuse to write: then the main session writes
+a compact card file from the returned table. Do not tell assessors to return full card text.
 
 ## 3. Check the pack (autonomous)
 
@@ -92,32 +93,47 @@ becomes `LIVE`. Cards with `UNVERIFIED` claims stay visible as such. Then bin ev
 - **FYI:** `STILL-PARKED`, decide-and-report calls, large designs sent to `/plan-design`, `LIVE-WINDOW`
   items, `UNCHANGED` items.
 
-## 4. Present (owner joins)
+## 4. Present in rounds (owner joins)
 
-Write this in the chat, in three parts. Items keep their numbers for the session.
+Present in **rounds of about 12 rows**, quick wins first: S effort, then M, L, DS. Items keep their numbers
+for the session. A round is two turns, because `AskUserQuestion` hides chat text from its own turn
+(reference_askuserquestion_conventions.md, "The dialog"):
 
-1. **Confirm table:** `# | item | proposed outcome | evidence (one phrase) | effort`, grouped by outcome
-   (close, `[READY]`, rewrite, unpark, INBOX), each row showing the exact new line text or a pointer to
-   the card. The owner answers "confirm all", or "confirm all except 3, 7" with a word of why per
-   exception. "As recommended" settles only what this message shows.
-2. **Open questions:** only the `OWNER` ones, in the question format of
-   `docs/current/references/reference_askuserquestion_conventions.md`, each carrying its item number
-   and title, the card's evidence, options with effort and a recommendation, and a pointer to the draft
-   sketch. Follow that reference for what to ask at all, dialog use, numbering, and when to step back.
-   **One item per question**; a decision in an item the owner is not asked about is never bundled.
-3. **FYI:** the FYI bin, one line each. The owner may overturn any of them.
+1. **Chat turn: the table and the options.** One row per item:
+   `# | item | what it is (2 sentences) | effort | impact (H/M/L) | category | status (now -> proposed)`.
+   Category is `tool`, `feature`, `bugfix`, `refactor`, `eval` or `cleanup`; `cleanup` is for S-effort minor
+   items (leftovers, small fixups and sweeps, plan leftovers), `refactor` for larger splits, moves and
+   restructuring (typically M to DS). A row with one obvious outcome (most closes, rewrites, S-effort `[READY]`
+   retags) is marked `(Confirm)`. A row with a real choice (the `OWNER` questions) is marked with its Q number
+   and below the table gets 2-3 options of 2-3 sentences each, recommended first, in the question format of
+   the reference. Show decide-and-report calls in the table or a short list so the owner can overturn them.
+   End the turn; do not open the dialog in it.
+2. **Dialog turn:** at most 4 questions per call: up to 2-3 item decisions (one item per question, short
+   labels pointing back at the chat options), one question that bulk-confirms the `(Confirm)` rows by number
+   ("Confirm, name exceptions" via Other), and a final "Continue review / Stop review". With more decisions
+   than slots, use a second dialog in the same round.
+
+After each dialog, write that round's outcomes to `<stem>.round<N>.decisions.json` and apply them (section 5)
+before the next round, so stopping at any point leaves TODO.md consistent; "Stop review" applies, then
+commits (section 6). A mid-round answer that is a question ("why...", "could this run on...") is answered
+in the chat (investigate with a subagent if needed) and the item is re-asked in the next dialog.
 
 Per item the owner can also say "explain in more detail" (a fuller restatement of the same card, not a
 new investigation), "design now", "park" or "drop". Follow-up questions an answer raises go in the next
-message; a new assessment only when the answer invalidates the scoping.
+round; a new assessment only when the answer invalidates the scoping. Leave INBOX lines that a running
+plan session appended after the triage began for that session or the next review.
 
 ## 5. Record
 
-Write the confirmed outcomes to `<same stem>.decisions.json` (format in
-`scripts/Apply-TodoReviewDecisions.ps1`: `id, action close|rewrite|none, prefix, title, evidence, newLine,
-decisionsDoc, decisionsText, inboxPrefix`), run the script with `-WhatIf` first, then for real. It
-validates everything before writing anything and handles:
+Write each round's confirmed outcomes to `<same stem>.round<N>.decisions.json` (format in
+`scripts/Apply-TodoReviewDecisions.ps1`: `id, action close|rewrite|add|none, prefix, title, evidence, newLine,
+section (add), decisionsDoc, decisionsText, inboxPrefix`), run the script with `-WhatIf` first, then for real.
+It validates everything before writing anything and handles:
 
+- **New entry** (`add`): a TODO.md line inserted at the end of the named `## ` section. INBOX lines that
+  resolve (fixed, folded, closed) are deleted with `action: none` plus `inboxPrefix` (the full line); keep the
+  originals in a `findings/finding_inbox_triage_<date>.md` doc, written before applying. An INBOX line whose
+  close still needs a code `// TODO:` stays until a code session adds it.
 - **Decided:** a dated bullet in the linked doc's `## Decisions` (question, choice, one line of why, the
   acceptance check); with no linked doc the TODO.md line carries a one-sentence decision, otherwise create
   the doc per templates/README.md. The line becomes `[READY]` with `; effort S|M|L|DS`.

@@ -33,3 +33,7 @@ round-trips, refusals) and whether it is gated by a mode, toolset or assistance 
 - CLAUDE.md Mission and Agent conduct (2026-12-01 revision)
 - proposals/proposal_playbook_runner.md (open question 2: guards inside playbook runs)
 - Memory: project_roslyn_sentinel_purpose
+
+## Decisions
+
+- 2026-12-18 (todo review): Q: make the mandatory `reason` parameter optional? Chose: keep it mandatory, because it lets the owner review Claude tool actions and the errors seen come from calling a tool whose schema is not loaded (after compaction, first turn), not from `reason` itself. Check: the audit lists no `reason` removal.

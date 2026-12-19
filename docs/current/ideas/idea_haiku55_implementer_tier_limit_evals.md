@@ -37,3 +37,7 @@ evidence.
 - `.claude/skills/dispatch-implementer/SKILL.md`, `implementer-tiers.json`
 - `plans/closed/plan_common_family_namespace_sweep.md`
 - Memory: feedback_eval_focus_slip_axis_not_logic, reference_test_assistance_levels
+
+## Decisions
+
+- 2026-12-19 (todo review): Q: run the replay ladder or raise the tier now? Chose: raise the implementer tier one step now, because the ledger (1,078 December runs) shows no pattern of significant errors; the dispatch-implementer skill gains a watch-and-report rule and monitoring continues. Check: caps raised one tier in .claude/implementer-tiers.json and the skill says to report struggles.

@@ -562,7 +562,10 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Progress 2026-12-10: `Tests.Services.Basic` (37 files, 295 test attribute lines) and an empty `Tests.Services.Advanced` created.
   Left: tests that reach a service through a forwarding tool class and need per-line retargeting (no tool retargets
   instance-method calls to another type), `SemanticFindReplaceConstructionTests` (uses the `Tests.Tools.Basic` helper
-  `ContosoOrdersInMemory`), and the `Tests.Git` files.
+  `ContosoOrdersInMemory`), and the `Tests.Git` files. The Advanced service tests that still sit in the `*Tools`
+  test projects also move into `Tests.Services.Advanced` (project exists, empty). Since the 2026-12-17 tool boundary
+  design this is carried by its plan 4 (tests to services, merges 5.2b, [outline](plan_tool_boundary_design.md)); TODO.md
+  tracks it in the "Tool boundary plans 3-5" entry (todo review 2026-12-19, which closed the separate 5.2b entry).
 - Effort: DS
 
 ### Phase 5.3 - Exception taxonomy: scope review, then design (owner, 2026-12-15)

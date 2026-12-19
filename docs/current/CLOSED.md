@@ -8,6 +8,42 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## MoveType file handling - resolved (2026-12-19)
+
+`MoveType` file handling (2026-11-24) - NOT DESIGNED; TOOL-GAP from plan_isolate_git_area_into_own_project Step 8: only `ownFile`/`outerScope` targets (add a `targetFile` destination; `GitErrorDetails` went into `GitHintText.cs` via `Member(addTopLevelType)` plus delete), FormatWholeDocumentAsync reformats unrelated members in `MoveTypeToFileAsync` and `MoveAllTypesToFilesForDocumentAsync` (format only the changed spans; BasicRefactoringEngine.cs); effort M
+
+Evidence: dropped 2026-12-19 (owner review): whole-document format now runs only on the new file (BasicRefactoringEngine.cs:233, :399); a targetFile destination is a rare Advanced-tier case covered by Member(addTopLevelType) plus remove
+
+## Move service tests into new *Service test projects (Phase 5.2b) - resolved (2026-12-19)
+
+Move service tests into new `*Service` test projects, roadmap Phase 5.2b (2026-12-02) - after Phase 5.2; tests that call a `*Service` directly leave the `*Tools` test projects (partial 2026-12-10, see roadmap Phase 5.2b); includes the Advanced service tests into `Tests.Services.Advanced` (plan I5); effort DS - [roadmap](plans/plan_roadmap_layering_and_project_splits.md)
+
+Evidence: folded into the tool boundary design plan 4 (tests to services, merges 5.2b; plan_tool_boundary_design.md:15, :92, :222-224), tracked by the Tool boundary plans 3-5 entry; the Advanced service tests into Tests.Services.Advanced (project exists, empty) are now named in roadmap Phase 5.2b; closed in todo review 2026-12-19
+
+## Peer coordination: shared holds file - resolved (2026-12-18)
+
+Peer coordination: shared holds file (2026-11-09) - NOT DESIGNED; holds exist only in chat text; idea: git-ignored per-session hold files; effort S - [idea](ideas/idea_peer_shared_holds_file.md)
+
+Evidence: dropped by owner 2026-12-18: the StaleRead refusal, ExternalFileDrift and the coordinate-run WAIT/RUN verbs cover the hazard; a holds file helps only with 3 or more uncoordinated sessions
+
+## Split Git into read and write tools - resolved (2026-12-18)
+
+Split Git into read and write tools (2026-11-10) - ~2.3k vs 4.3k chars per tool; claude-lean total grows 300-600 chars unless the write tool is gated off eval surfaces - [idea](ideas/idea_split_git_read_write_tools.md)
+
+Evidence: dropped by owner 2026-12-18: GitRemote already holds the remote operations (on demand in claude-lean) and Git is 4444 chars, under the 5000 budget
+
+## Move the result-envelope family into namespace Common.Envelope - resolved (2026-12-18)
+
+Move the result-envelope family into namespace `RoslynSentinel.Common.Envelope` (2026-12-13) - the Phase 4.0b leftover, own plan (owner, S8-D17); parked 2026-12-15: roadmap Phase 5.4 decides which project the family lives in, so a namespace move now could be done twice; unpark or drop when that design is approved (design approved 2026-12-17: the family's home is `Server.Advanced`, so this namespace move is moot; drop it, Phase 6 moves the family); effort M - [plan](plans/closed/plan_result_envelope_step8.md)
+
+Evidence: dropped: the Phase 5.4 design approved 2026-12-17 puts the family in Server.Advanced (plan_tool_boundary_design.md:3 and :80); Phase 6 moves it
+
+## Model eval: positions vs target names for skipped batch edits - resolved (2026-12-18)
+
+Model eval: how models read skipped batch edits, positions vs target names (2026-12-07) - the attribute batch reports each no-effect edit with both; A/B arms index-only, names-only and both, on a batch remove that only partly matches; measure repeated calls, retries on the wrong item and wrong claims about what landed, then drop what does not help; needs a new scenario; effort M - [plan](plans/closed/plan_result_envelope_status_rules.md) Q18
+
+Evidence: dropped by owner 2026-12-18: the batch result already carries both index and target (RefactoringStructuralService.cs:554-559) and an all-miss batch is already NotFound
+
 ## PWM composition facade P2 follow-up (ledger and resolver accessors) - resolved (2026-12-18)
 
 PWM composition facade P2 follow-up: `IScopedOperationLedger` and `ISymbolResolver` off PWM and `IWorkspaceManager` behind `OperationLedger` and `Symbols` accessors (2026-12-18) - ten steps, designed with the owner, API exception accepted; effort L - [plan](plans/plan_pwm_p2_followup_ledger_and_symbol_resolver.md), [proposal](proposals/proposal_pwm_composition_facade.md)
