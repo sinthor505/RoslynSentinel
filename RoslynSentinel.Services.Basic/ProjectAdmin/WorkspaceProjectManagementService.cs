@@ -775,7 +775,7 @@ public class WorkspaceProjectManagementService
             if (_workspaceManager.SolutionLoadStatus == SolutionLoadStatus.Loading
                 && await _workspaceManager.WaitForLoadAsync(timeout, cancellationToken) == SolutionLoadStatus.Loading)
             {
-                throw new SolutionLoadTimeoutException("LoadSolution timed out: " + SolutionNotLoadedMessage.LoadWaitTimedOutFor(_backgroundReloadSource, timeout));
+                throw new SolutionLoadTimeoutException("LoadSolution timed out: " + SolutionNotLoadedMessage.LoadWaitTimedOutFor(_backgroundReloadSource, timeout)) { Facts = [new SolutionNotLoadedHint(SolutionNotLoadedHintKey.WaitTimedOut)] };
             }
             var wasAlreadyLoaded = IsAlreadyLoadedPath(solutionPath, out var currentPath);
             if (!forceReload && wasAlreadyLoaded)

@@ -471,6 +471,7 @@ public class ReadFileTests
             Assert.That(explanations, Has.Count.EqualTo(1));
             // TODO SIGNAL-GAP: no-solution explanation has no typed kind; the 'No solution is loaded' text is its only marker (WorkspaceFileEditService.ReadFileWithoutSolutionAsync)
             Assert.That(explanations[0].Message, Does.Contain("No solution is loaded"));
+            Assert.That(explanations[0].Fact, Is.EqualTo(new RoslynSentinel.Common.NotFound.SolutionNotLoadedHint(RoslynSentinel.Common.NotFound.SolutionNotLoadedHintKey.NotLoaded)));
         }
         finally
         {

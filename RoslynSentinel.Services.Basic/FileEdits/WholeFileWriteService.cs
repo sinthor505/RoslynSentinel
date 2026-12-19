@@ -24,6 +24,7 @@ using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Services.Basic.FileEdits;
 
@@ -270,7 +271,7 @@ public class WholeFileWriteService
             }
             catch (SolutionNotLoadedException)
             {
-                throw MoveFileError(FailureCode.SolutionNotLoaded, $"MoveFile: no solution is loaded, so the {moves.Count} move pair(s) were not resolved to paths and nothing was moved.");
+                throw MoveFileError(FailureCode.SolutionNotLoaded, $"MoveFile: no solution is loaded, so the {moves.Count} move pair(s) were not resolved to paths and nothing was moved.", SolutionNotLoadedMessage.FactsFor(_workspaceManager.LoadState));
             }
 
             var resolved = new List<FileMovePair>(moves.Count);
@@ -692,7 +693,7 @@ public class WholeFileWriteService
         return (plan with { Changes = merged, Facts = factsWithoutKept }, outsideFiles, findings, summary, null);
     }
 
-    private static ResultErrorException MoveFileError(string errorCode, string message) => new(new ResultError(errorCode, message));
+    private static ResultErrorException MoveFileError(string errorCode, string message, IReadOnlyList<IEngineHint>? facts = null) => new(new ResultError(errorCode, message) { Facts = facts ?? [] });
 
     /// <summary>
     /// Test seam for the MoveFile edge gate (plan Step 26, D13(e)): runs between the gate's compile and its apply on each attempt, so a test can move the workspace
@@ -1277,7 +1278,7 @@ public class WholeFileWriteService
         {
             if (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded)
             {
-                throw new SolutionNotLoadedException(SolutionNotLoadedMessage.ForFilePath("ApplyDiff", _workspaceManager.LoadState));
+                throw new SolutionNotLoadedException(SolutionNotLoadedMessage.ForFilePath("ApplyDiff", _workspaceManager.LoadState)) { Facts = SolutionNotLoadedMessage.FactsFor(_workspaceManager.LoadState) };
             }
 
             if (!filePathResolved.Validated && string.IsNullOrWhiteSpace(filePath) && string.IsNullOrEmpty(unifiedDiff))
@@ -1383,7 +1384,7 @@ public class WholeFileWriteService
         if (!filePathResolved.Validated)
         {
             throw new ResultErrorException(filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded
-                ? new ResultError(FailureCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("ApplyUnifiedDiff", _workspaceManager.LoadState))
+                ? new ResultError(FailureCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("ApplyUnifiedDiff", _workspaceManager.LoadState)) { Facts = SolutionNotLoadedMessage.FactsFor(_workspaceManager.LoadState) }
                 : new ResultError(FailureCode.InvalidArgument, string.IsNullOrWhiteSpace(filePath) ? "ApplyUnifiedDiff: 'filePath' is required (it names the single file the unifiedDiff applies to)." : $"ApplyUnifiedDiff: 'filePath' ('{filePath}') could not be resolved: the loaded solution has no root directory to resolve a relative path against. Pass an absolute path."));
         }
 

@@ -184,7 +184,7 @@ public static class SubAgentModelRun
 
         var status = await workspaceManager.WaitForLoadAsync(SolutionLoadWait.DefaultTimeout, cancellationToken);
         return status == SolutionLoadStatus.Loading
-            ? new ResultError(FailureCode.SolutionLoadTimeout, SolutionNotLoadedMessage.LoadWaitTimedOutFor(reloadSource, SolutionLoadWait.DefaultTimeout))
+            ? new ResultError(FailureCode.SolutionLoadTimeout, SolutionNotLoadedMessage.LoadWaitTimedOutFor(reloadSource, SolutionLoadWait.DefaultTimeout)) { Facts = [new SolutionNotLoadedHint(SolutionNotLoadedHintKey.WaitTimedOut)] }
             : null;
     }
 

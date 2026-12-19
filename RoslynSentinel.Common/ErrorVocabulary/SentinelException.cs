@@ -66,9 +66,11 @@ public sealed class SolutionNotLoadedException : PreconditionNotMetException
 {
     public override string ErrorCode => FailureCode.SolutionNotLoaded;
 
+    /// <summary>Carries the load hint by default; a throw site that knows more replaces <see cref="SentinelException.Facts"/>.</summary>
     public SolutionNotLoadedException(string? message = null)
         : base(message ?? SolutionNotLoadedMessage.Plain)
     {
+        Facts = [new SolutionNotLoadedHint(SolutionNotLoadedHintKey.NotLoaded)];
     }
 }
 

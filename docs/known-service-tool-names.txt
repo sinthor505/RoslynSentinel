@@ -4,7 +4,7 @@
 # Refresh after lowering counts: set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run
 # ServiceToolNameRatchetTests.Uses_DoNotGrow.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
-# Total: 118
+# Total: 117
 AdvancedRefactoringService.cs | 9
 AsyncMigrationDiagnostic.cs | 10
 AsyncifyService.cs | 9
@@ -27,6 +27,6 @@ TestCategoryApplyReport.cs | 1
 TypeDeclarationEditGuard.cs | 4
 WholeFileWriteService.cs | 6
 WorkspaceBuildTestService.cs | 5
-WorkspaceFileEditService.cs | 17
+WorkspaceFileEditService.cs | 16
 WorkspaceHealthMiscService.cs | 2
 WorkspaceProjectManagementService.cs | 10

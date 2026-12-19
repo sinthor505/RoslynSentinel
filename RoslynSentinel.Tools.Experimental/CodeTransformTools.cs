@@ -904,7 +904,7 @@ public class CodeTransformTools
     /// </summary>
     private ResultError BuildFilePathRequiredError(FilePathWrapper filePath, string kind)
     {
-        return filePath.FailureReason == FilePathFailureReason.NoSolutionLoaded ? new ResultError(FailureCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath(kind, _workspaceManager.LoadState)) : new ResultError(FailureCode.InvalidArgument, $"filePath is required for {kind}.");
+        return filePath.FailureReason == FilePathFailureReason.NoSolutionLoaded ? new ResultError(FailureCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath(kind, _workspaceManager.LoadState)) { Facts = SolutionNotLoadedMessage.FactsFor(_workspaceManager.LoadState) } : new ResultError(FailureCode.InvalidArgument, $"filePath is required for {kind}.");
     }
 
     private static SentinelCallToolResult<object> GeneratorFailure(string code, string error)

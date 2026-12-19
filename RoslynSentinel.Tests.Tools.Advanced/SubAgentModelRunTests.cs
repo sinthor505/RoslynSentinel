@@ -45,6 +45,7 @@ public class SubAgentModelRunTests
 
         Assert.That(error, Is.Not.Null);
         Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.SolutionLoadTimeout));
+        Assert.That(error.Facts, Is.EqualTo(new[] { new RoslynSentinel.Common.NotFound.SolutionNotLoadedHint(RoslynSentinel.Common.NotFound.SolutionNotLoadedHintKey.WaitTimedOut) }));
     }
 
     [Test]

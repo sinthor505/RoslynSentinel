@@ -22,7 +22,7 @@ public class SolutionNotLoadedMessageTests
         Assert.That(message, Does.StartWith("No solution is loaded."));
         Assert.That(message, Does.Contain("freshly (re)started at 14:02:00 UTC (3 min ago)"));
         Assert.That(message, Does.Contain("Files on disk are unaffected."));
-        Assert.That(message, Does.Contain("LoadSolution"));
+        Assert.That(SolutionNotLoadedMessage.FactsFor(new SolutionLoadState(Started, null)), Is.EqualTo(new[] { new SolutionNotLoadedHint(SolutionNotLoadedHintKey.NotLoaded) }));
     }
 
     [Test]
@@ -45,7 +45,7 @@ public class SolutionNotLoadedMessageTests
         var message = SolutionNotLoadedMessage.Build(new SolutionLoadState(Started, null, LoadInProgress: true), Started.AddSeconds(5));
 
         Assert.That(message, Does.Contain("still in progress"));
-        Assert.That(message, Does.Not.Contain("Call LoadSolution"));
+        Assert.That(SolutionNotLoadedMessage.FactsFor(new SolutionLoadState(Started, null, LoadInProgress: true)), Is.Empty);
         Assert.That(message, Does.Not.Contain("freshly (re)started"));
     }
 

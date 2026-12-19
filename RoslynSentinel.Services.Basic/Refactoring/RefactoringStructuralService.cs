@@ -27,6 +27,7 @@ using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Common.NotFound;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 
@@ -321,6 +322,11 @@ public class RefactoringStructuralService
             if (!filePathResolved.Validated)
             {
                 perEditErrors.Add($"'{fileGroup.Key}': {(filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded ? "no solution is loaded." : "path could not be resolved.")}");
+                if (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded)
+                {
+                    engineFacts.AddRange(SolutionNotLoadedMessage.FactsFor(_workspaceManager.LoadState).Where(fact => !engineFacts.Contains(fact)));
+                }
+
                 continue;
             }
 
@@ -472,6 +478,11 @@ public class RefactoringStructuralService
             if (!filePathResolved.Validated)
             {
                 perEditErrors.Add($"'{fileGroup.Key}': {(filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded ? "no solution is loaded." : "path could not be resolved.")}");
+                if (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded)
+                {
+                    engineFacts.AddRange(SolutionNotLoadedMessage.FactsFor(_workspaceManager.LoadState).Where(fact => !engineFacts.Contains(fact)));
+                }
+
                 continue;
             }
 
@@ -605,6 +616,11 @@ public class RefactoringStructuralService
             if (!filePathResolved.Validated)
             {
                 perEditErrors.Add($"'{fileGroup.Key}': {(filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded ? "no solution is loaded." : "path could not be resolved.")}");
+                if (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded)
+                {
+                    engineFacts.AddRange(SolutionNotLoadedMessage.FactsFor(_workspaceManager.LoadState).Where(fact => !engineFacts.Contains(fact)));
+                }
+
                 continue;
             }
 

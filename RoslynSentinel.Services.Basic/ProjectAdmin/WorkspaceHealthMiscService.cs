@@ -137,14 +137,20 @@ public class WorkspaceHealthMiscService
         catch (Exception ex)
         {
             var cause = ex is SentinelException ? ex.Message : WorkspaceReloadCause.Sanitize(ex.Message);
-            return new WorkspaceHealthReport(IsOperational: false, HasLoadedSolution: false, LoadedSolutionPath: null, ProjectCount: 0, DocumentCount: 0, LoadErrors: [$"Workspace exception: {cause}"], Summary: $"Workspace is NOT operational: {cause}", IsFreshStartup: loadState.IsFreshStartup, ServerStartedUtc: loadState.ServerStartedUtc);
+            return new WorkspaceHealthReport(IsOperational: false, HasLoadedSolution: false, LoadedSolutionPath: null, ProjectCount: 0, DocumentCount: 0, LoadErrors: [$"Workspace exception: {cause}"], Summary: $"Workspace is NOT operational: {cause}", IsFreshStartup: loadState.IsFreshStartup, ServerStartedUtc: loadState.ServerStartedUtc)
+            {
+                Facts = (ex as SentinelException)?.Facts ?? [],
+            };
         }
 
         var loadErrors = _workspaceManager.GetWorkspaceLoadErrors();
         if (currentSolution == null)
         {
-            var msbuildNote = _workspaceManager.GetHealthComponents().MsBuildFound ? "" : " No MSBuild installation was detected - LoadSolution may fail; install Visual Studio, Build Tools, or the .NET SDK.";
-            return new WorkspaceHealthReport(IsOperational: true, HasLoadedSolution: false, LoadedSolutionPath: null, ProjectCount: 0, DocumentCount: 0, LoadErrors: loadErrors, Summary: "Workspace is operational. " + SolutionNotLoadedMessage.Build(loadState) + msbuildNote, IsFreshStartup: loadState.IsFreshStartup, ServerStartedUtc: loadState.ServerStartedUtc);
+            var msbuildNote = _workspaceManager.GetHealthComponents().MsBuildFound ? "" : " No MSBuild installation was detected - loading a solution may fail; install Visual Studio, Build Tools, or the .NET SDK.";
+            return new WorkspaceHealthReport(IsOperational: true, HasLoadedSolution: false, LoadedSolutionPath: null, ProjectCount: 0, DocumentCount: 0, LoadErrors: loadErrors, Summary: "Workspace is operational. " + SolutionNotLoadedMessage.Build(loadState) + msbuildNote, IsFreshStartup: loadState.IsFreshStartup, ServerStartedUtc: loadState.ServerStartedUtc)
+            {
+                Facts = SolutionNotLoadedMessage.FactsFor(loadState),
+            };
         }
 
         var projectCount = currentSolution.ProjectIds.Count;

@@ -198,7 +198,6 @@ public class CallToolFailureFilterTests
         var errorData = ErrorDataOf(result);
         Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.SolutionNotLoaded));
         Assert.That(errorData["message"]!.GetValue<string>(), Does.Contain(SolutionNotLoadedMessage.Plain));
-        Assert.That(TextOf(result), Does.Contain("Call LoadSolution"));
     }
 
     [Test]

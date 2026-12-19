@@ -105,7 +105,12 @@ public record AddUsingsPreview(
     bool SolutionRequired,
     List<string> UsingsToAdd,
     string? Warning,
-    string UpdatedContent);  // full file content with usings added (preview only)
+    string UpdatedContent) : IHasFacts  // full file content with usings added (preview only)
+{
+    /// <summary>Typed facts a layer above turns into hints; not serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
+}
 
 // ── Engine ────────────────────────────────────────────────────────────────────
 
@@ -1011,7 +1016,10 @@ public class MsToolAugmentEngine
                 UsingsToAdd: [],
                 Warning: SolutionNotLoadedMessage.Build(_workspaceManager.LoadState) + " " +
                          "(The standard add_missing_usings tool requires a solution too.)",
-                UpdatedContent: "");
+                UpdatedContent: "")
+            {
+                Facts = SolutionNotLoadedMessage.FactsFor(_workspaceManager.LoadState),
+            };
         }
 
         var doc = DocumentLookup.RequireDocument(currentSolution, filePath);

@@ -46,6 +46,7 @@ public class RegressionTests
         Assert.That(report.HasLoadedSolution, Is.False,
             "No solution has been loaded in this workspace");
         Assert.That(report.ProjectCount, Is.Zero);
+        Assert.That(report.Facts, Does.Contain(new RoslynSentinel.Common.NotFound.SolutionNotLoadedHint(RoslynSentinel.Common.NotFound.SolutionNotLoadedHintKey.NotLoaded)));
         Assert.That(report.DocumentCount, Is.Zero);
         Assert.That(report.Summary, Is.Not.Null.And.Not.Empty);
     }

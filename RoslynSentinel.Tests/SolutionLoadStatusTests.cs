@@ -107,9 +107,13 @@ public class SolutionLoadStatusTests
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
 
-        await Assert.ThrowsAsync<SolutionLoadTimeoutException>(
+        var thrown = await Assert.ThrowsAsync<SolutionLoadTimeoutException>(
             async () => await workspaceManager.LoadSolutionAsync(fixture.SolutionPath, null, TimeSpan.FromMilliseconds(1), CancellationToken.None));
 
+        var fact = thrown!.Facts.OfType<RoslynSentinel.Common.NotFound.SolutionNotLoadedHint>().Single();
+        Assert.That(fact.Key, Is.EqualTo(RoslynSentinel.Common.NotFound.SolutionNotLoadedHintKey.CancelledAfterTimeout));
+        Assert.That(fact.TimeoutSeconds, Is.EqualTo(2));
+        Assert.That(fact.SolutionPath, Is.Not.Null.And.Not.Empty);
         Assert.That(workspaceManager.SolutionLoadStatus, Is.EqualTo(SolutionLoadStatus.Failed));
         Assert.That(workspaceManager.LoadState.LastLoadFailure, Does.Contain("timeoutSeconds"));
 

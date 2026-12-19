@@ -13,7 +13,6 @@ RoslynSentinel.Common/CallGuards/HaltInfo.cs
 RoslynSentinel.Common/LargeResultHints.cs
 RoslynSentinel.Common/Lifecycle/LaunchBuildMarker.cs
 RoslynSentinel.Common/OperationLedger/LedgerMessages.cs
-RoslynSentinel.Common/NotFound/SolutionNotLoadedMessage.cs
 RoslynSentinel.Common/Resolution/CandidateCallRenderer.cs
 RoslynSentinel.Common/Lookup/SymbolValidator.cs
 RoslynSentinel.Common/ToolGuidanceCollector.cs

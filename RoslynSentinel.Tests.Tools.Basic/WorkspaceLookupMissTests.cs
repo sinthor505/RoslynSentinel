@@ -117,7 +117,7 @@ public sealed class WorkspaceLookupMissTests
         Assert.That(r.ErrorData.Message, Does.Contain("only that exact path was checked"));
         Assert.That(r.ErrorData.Message, Does.Contain("no search by file name or similar name ran"));
         Assert.That(r.ErrorData.Message, Does.Contain("No solution is loaded"));
-        Assert.That(r.ErrorData.Message, Does.Contain("LoadSolution"), "The option to load a solution is named.");
+        Assert.That(r.ErrorData.Facts, Does.Contain(new RoslynSentinel.Common.NotFound.SolutionNotLoadedHint(RoslynSentinel.Common.NotFound.SolutionNotLoadedHintKey.NotLoaded)), "The option to load a solution is carried.");
         AssertFactsAndOptionsOnly(r.ErrorData.Message);
         Assert.That(File.Exists(missing), Is.False, "A refused read must not create the file.");
     }

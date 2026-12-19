@@ -136,7 +136,26 @@ public sealed class DeleteFileMissTests
         Assert.That(message, Does.Not.Contain("Did you mean"));
         Assert.That(message, Does.Contain(SearchOption()));
         AssertFactsAndOptionsOnly(message);
+        Assert.That(result.ErrorData.Facts, Does.Contain(NotLoaded()));
         Assert.That(File.Exists(existing), Is.True, "A refused DeleteFile must delete nothing.");
         Assert.That(manager.WorkspaceVersion, Is.EqualTo(0));
     }
+
+    // The returned (not thrown-exception) refusals of the whole-file writers carry the same load fact.
+    [Test]
+    public async Task ApplyUnifiedDiffAndMoveFile_NoSolutionLoaded_CarryTheNotLoadedFactAsync()
+    {
+        using var manager = FakeWorkspaceManager.ReadWrite();
+
+        var diff = await TestCall.Run(() => BuildTools(manager).ApplyUnifiedDiffTool("test message", ProposedChangeAction.apply, "Foo.cs", "@@ -1 +1 @@\n-a\n+b\n"));
+        var move = await TestCall.Run(() => BuildTools(manager).MoveFileTool("test message", [new RoslynSentinel.Engines.Basic.FileMovePair { SourcePath = "Foo.cs", DestinationPath = "Bar.cs" }], MoveFileNamespaceHandling.keep));
+
+        Assert.That(diff.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
+        Assert.That(diff.ErrorData.Facts, Does.Contain(NotLoaded()));
+        Assert.That(move.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
+        Assert.That(move.ErrorData.Facts, Does.Contain(NotLoaded()));
+    }
+
+    private static RoslynSentinel.Common.NotFound.SolutionNotLoadedHint NotLoaded() =>
+        new(RoslynSentinel.Common.NotFound.SolutionNotLoadedHintKey.NotLoaded);
 }

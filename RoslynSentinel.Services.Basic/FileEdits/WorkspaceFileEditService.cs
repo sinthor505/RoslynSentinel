@@ -721,14 +721,17 @@ public class WorkspaceFileEditService
         var diskContent = await FileIoHelper.ReadAllTextIfExistsAsync(absolutePath, cancellationToken);
         if (diskContent == null)
         {
-            throw new NotFoundException($"'{Path.GetFileName(absolutePath)}' does not exist at '{absolutePath}' (only that exact path was checked: no solution is loaded, so no search by file name or similar name ran). {SolutionNotLoadedMessage.Build(_workspaceManager.LoadState)}", MissingTargetKinds.File, absolutePath);
+            throw new NotFoundException($"'{Path.GetFileName(absolutePath)}' does not exist at '{absolutePath}' (only that exact path was checked: no solution is loaded, so no search by file name or similar name ran). {SolutionNotLoadedMessage.Build(_workspaceManager.LoadState)}", MissingTargetKinds.File, absolutePath) { Facts = SolutionNotLoadedMessage.FactsFor(_workspaceManager.LoadState) };
         }
 
         var sourceText = SourceText.From(diskContent);
         var totalLines = sourceText.Lines.Count;
-        // TODO: names LoadSolution outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)
+        var loadState = _workspaceManager.LoadState;
+        var freshStartup = loadState is { IsFreshStartup: true };
         var explanation = "No solution is loaded; read directly from disk (no outline or offload available). "
-            + (_workspaceManager.LoadState is { IsFreshStartup: true } ? $"This server was freshly (re)started and has not loaded a solution yet; call {ToolCallHint.Call("LoadSolution")} to restore full functionality. " : string.Empty);
+            + (freshStartup ? "This server was freshly (re)started and has not loaded a solution yet. " : string.Empty);
+        // The load hint goes with the fresh-start sentence only: a caller that unloaded nothing reads from disk on purpose.
+        var loadFact = freshStartup ? SolutionNotLoadedMessage.FactsFor(loadState).FirstInOrderOrDefault() : null;
         var statusMessage = showLineEndings == LineEndingDisplay.All
             ? explanation.TrimEnd() + " source is annotated with line-ending markers and is not verbatim."
             : explanation.TrimEnd();
@@ -749,14 +752,14 @@ public class WorkspaceFileEditService
             // instance ResolveFromWire yields an empty path while no solution is loaded
             _workspaceManager.ObservedContent.RecordObserved(FilePathWrapper.ResolveFromWire(absolutePath, null), diskContent);
             var rangeLineEndings = showLineEndings == LineEndingDisplay.None ? null : EolUtilities.DescribeLineEndings(diskContent);
-            List<OtherDataItem> rangeFindings = [new OtherDataItem("ReadFile", statusMessage)];
+            List<OtherDataItem> rangeFindings = [new OtherDataItem("ReadFile", statusMessage) { Fact = loadFact }];
             var range = PageLines(absolutePath, sourceText, from, to, showLineEndings == LineEndingDisplay.All, rangeLineEndings, rangeFindings);
 
             return new FileSourceResult(absolutePath, from, range.EndLine, totalLines, range.NextStartLine, range.Notice, rangeLineEndings, range.Source, rangeFindings);
         }
 
         var wholeLineEndings = showLineEndings == LineEndingDisplay.None ? null : EolUtilities.DescribeLineEndings(diskContent);
-        List<OtherDataItem> wholeFindings = [new OtherDataItem("ReadFile", statusMessage)];
+        List<OtherDataItem> wholeFindings = [new OtherDataItem("ReadFile", statusMessage) { Fact = loadFact }];
         var whole = PageLines(absolutePath, sourceText, 1, totalLines, showLineEndings == LineEndingDisplay.All, wholeLineEndings, wholeFindings);
 
         _workspaceManager.ObservedContent.RecordObserved(FilePathWrapper.ResolveFromWire(absolutePath, null), diskContent);
@@ -1554,7 +1557,7 @@ public class WorkspaceFileEditService
             && (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded || string.IsNullOrWhiteSpace(filePathResolved.Absolute)))
         {
             throw new ResultErrorException(filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded
-                ? new ResultError(FailureCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("ReplaceSnippet", _workspaceManager.LoadState))
+                ? new ResultError(FailureCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("ReplaceSnippet", _workspaceManager.LoadState)) { Facts = SolutionNotLoadedMessage.FactsFor(_workspaceManager.LoadState) }
                 : new ResultError(FailureCode.InvalidArgument, "ReplaceSnippet: 'filePath' could not be resolved."));
         }
 
@@ -1736,7 +1739,7 @@ public class WorkspaceFileEditService
         string newContent,
         CancellationToken cancellationToken = default)
     {
-        static ResultErrorException Refuse(string code, string message) => new(new ResultError(code, message));
+        static ResultErrorException Refuse(string code, string message, IReadOnlyList<IEngineHint>? facts = null) => new(new ResultError(code, message) { Facts = facts ?? [] });
 
         try
         {
@@ -1767,7 +1770,7 @@ public class WorkspaceFileEditService
                 && (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded || string.IsNullOrWhiteSpace(filePathResolved.Absolute)))
             {
                 throw filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded
-                    ? Refuse(FailureCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("ReplaceRange", _workspaceManager.LoadState))
+                    ? Refuse(FailureCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("ReplaceRange", _workspaceManager.LoadState), SolutionNotLoadedMessage.FactsFor(_workspaceManager.LoadState))
                     : Refuse(FailureCode.InvalidArgument, "ReplaceRange: 'filePath' could not be resolved.");
             }
 
@@ -2115,6 +2118,11 @@ public class WorkspaceFileEditService
                 && (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded || string.IsNullOrWhiteSpace(filePathResolved.Absolute)))
             {
                 perEditErrors.Add($"'{fileGroup.Key}': {(filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded ? SolutionNotLoadedMessage.Build(_workspaceManager.LoadState) : "path could not be resolved.")}");
+                if (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded)
+                {
+                    batchFacts.AddRange(SolutionNotLoadedMessage.FactsFor(_workspaceManager.LoadState).Where(fact => !batchFacts.Contains(fact)));
+                }
+
                 continue;
             }
 
@@ -2332,7 +2340,7 @@ public class WorkspaceFileEditService
         if (!filePathResolved.Validated)
         {
             throw new ResultErrorException(filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded
-                ? new ResultError(FailureCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("CreateFile", _workspaceManager.LoadState))
+                ? new ResultError(FailureCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("CreateFile", _workspaceManager.LoadState)) { Facts = SolutionNotLoadedMessage.FactsFor(_workspaceManager.LoadState) }
                 : new ResultError(FailureCode.InvalidArgument, "CreateFile: 'filePath' is required."));
         }
 

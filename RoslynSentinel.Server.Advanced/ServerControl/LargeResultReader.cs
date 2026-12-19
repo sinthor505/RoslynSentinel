@@ -382,7 +382,7 @@ public class LargeResultReader
         {
             if (string.IsNullOrEmpty(solutionRoot))
             {
-                throw new SolutionNotLoadedException(SolutionNotLoadedMessage.Build(_workspaceManager.LoadState) + " Offloaded results are stored under the solution root, so they cannot be located until a solution is loaded; the file itself is still on disk under .roslynsentinel/largeresults.");
+                throw new SolutionNotLoadedException(SolutionNotLoadedMessage.Build(_workspaceManager.LoadState) + " Offloaded results are stored under the solution root, so they cannot be located until a solution is loaded; the file itself is still on disk under .roslynsentinel/largeresults.") { Facts = SolutionNotLoadedMessage.FactsFor(_workspaceManager.LoadState) };
             }
 
             throw new NotFoundException(DescribeLargeResultMiss(solutionRoot, resultId), MissingTargetKinds.StoredResult);

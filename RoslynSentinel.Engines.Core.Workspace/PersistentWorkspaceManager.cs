@@ -951,7 +951,12 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         {
             // Our own timeout fired (not the caller's token): report it as a timeout with an actionable message.
             failure = SolutionNotLoadedMessage.LoadCancelledAfterTimeout(timeout);
-            var timeoutException = new SolutionLoadTimeoutException(failure);
+            // Doubled for the retry, within the 1-3600 range the load accepts.
+            var retrySeconds = (int)Math.Min(Math.Ceiling(timeout.TotalSeconds) * 2, 3600);
+            var timeoutException = new SolutionLoadTimeoutException(failure)
+            {
+                Facts = [new SolutionNotLoadedHint(SolutionNotLoadedHintKey.CancelledAfterTimeout, Math.Max(1, retrySeconds), solutionPath)],
+            };
             RecordReloadFailure(trigger, Path.GetFileName(solutionPath), timeoutException, oldWorkspaceKept: CurrentSolution is { ProjectIds.Count: > 0 });
             throw timeoutException;
         }
@@ -1800,14 +1805,17 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             if (await WaitForLoadAsync(DefaultLoadTimeout, cancellationToken) == SolutionLoadStatus.Loading)
             {
                 // D18: when the load being waited on includes a post-write background reload, the text names it.
-                throw new SolutionLoadTimeoutException(SolutionNotLoadedMessage.LoadWaitTimedOutFor(this, DefaultLoadTimeout));
+                throw new SolutionLoadTimeoutException(SolutionNotLoadedMessage.LoadWaitTimedOutFor(this, DefaultLoadTimeout))
+                {
+                    Facts = [new SolutionNotLoadedHint(SolutionNotLoadedHintKey.WaitTimedOut)],
+                };
             }
         }
 
         await _solutionLock.WaitAsync(cancellationToken);
         try
         {
-            return CurrentSolution ?? throw new SolutionNotLoadedException(SolutionNotLoadedMessage.Build(LoadState));
+            return CurrentSolution ?? throw new SolutionNotLoadedException(SolutionNotLoadedMessage.Build(LoadState)) { Facts = SolutionNotLoadedMessage.FactsFor(LoadState) };
         }
         finally
         {

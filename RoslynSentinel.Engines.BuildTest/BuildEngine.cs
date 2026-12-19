@@ -212,7 +212,7 @@ public class BuildEngine
         var solutionPath = currentSolution?.FilePath ?? _workspaceManager.SolutionPath;
         if (string.IsNullOrEmpty(solutionPath))
         {
-            throw new SolutionNotLoadedException(SolutionNotLoadedMessage.Build(_workspaceManager.LoadState) + " A full build needs a loaded solution.");
+            throw new SolutionNotLoadedException(SolutionNotLoadedMessage.Build(_workspaceManager.LoadState) + " A full build needs a loaded solution.") { Facts = SolutionNotLoadedMessage.FactsFor(_workspaceManager.LoadState) };
         }
 
         var projectNames = currentSolution?.Projects.Select(p => p.Name).ToList() ?? [];
