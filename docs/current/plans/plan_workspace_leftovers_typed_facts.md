@@ -1,6 +1,6 @@
 # Plan: Workspace and leftover engines and services report typed facts; CandidateCallRenderer moves to Rendering
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1, 2, 3, 4a, 4b, 5, 5b, 6a, 9b, 7, 9a, 6b, 8a, 8b done (7a55249c6, bb640ddda, 755655555, 7df6276bf, d1d094572, d2393cd34, 4cd7ee2db, 4efed2f1d, 4efed2f1d, 6899795da, 7e14171da, 70b16037b, 0157d6a0c, 0157d6a0c).
+**Status:** IN PROGRESS 2026-12-19. Steps 1, 2, 3, 4a, 4b, 5, 5b, 6a, 9b, 7, 9a, 6b, 8a, 8b, 9c done (7a55249c6, bb640ddda, 755655555, 7df6276bf, d1d094572, d2393cd34, 4cd7ee2db, 4efed2f1d, 4efed2f1d, 6899795da, 7e14171da, 70b16037b, 0157d6a0c, 0157d6a0c, 543e7dbc2).
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 1 (Workspace and leftovers).
 
@@ -376,6 +376,8 @@ Tests for each step: `test-writer`, one test project per slice.
 - Done when: `Build` 0 errors; T22 passes.
 - Defaults: none.
 - Effort: S
+- Done: 543e7dbc2 (`StashChangedDisk` is a `Pending` row in `hint_gaps.md`, the service's reload fact carries its call;
+  `StashCountMismatch` gets the reload call the same way, as its old one lacked `solutionPath`)
 
 ### Step 10a - Candidate rows render above Common
 - Files: `Common/ToolErrorDetail.cs`, `Common/ToolResultMarshaller.cs`, `Common/SentinelCallToolResult.cs`,
