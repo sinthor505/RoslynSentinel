@@ -1,6 +1,6 @@
 # Plan: Navigation engines and services report typed facts; Rendering writes their next steps
 
-**Status:** IN PROGRESS 2026-12-18. Run started (away, batched); gates closed; no steps done yet. Navigation engines and services report four typed facts and `Rendering` turns them into the caller's own call, corrected.
+**Status:** IN PROGRESS 2026-12-18. Run started (away, batched); gates closed; Steps 1a, 1b, 2a-2e, 3 done (c6bf76e5c, e40c58bf3, d2622fea4, b9f966086, 2693fc3d0, 27db3a216, f985fba84; fixes 2e70b7ed0, 0ef800e65). Navigation engines and services report four typed facts and `Rendering` turns them into the caller's own call, corrected.
 
 **Note 2026-12-18 (class-split pilot Lane A, landed in 5fbb072b7..53b37771b):** `ConstructionReplacer` now holds one shared `UnresolvedAsync` (also used by `InvocationReplacer`), and both `PlanAsync` methods are phase-extracted orchestrators (`ConstructionReplacer.GetSkipReason` became the private `DecideSite`); line numbers in `ConstructionReplacer.cs` and `InvocationReplacer.cs` named by Step 5b have shifted ([plan](plan_class_split_pilot_small_engines.md)).
 
