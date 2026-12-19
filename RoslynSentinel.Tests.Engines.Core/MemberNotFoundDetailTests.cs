@@ -1,11 +1,13 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 
 #pragma warning disable CS8618
 
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 
@@ -53,82 +55,116 @@ public class MemberNotFoundDetailTests
     [TearDown]
     public void TearDown() => _workspaceManager.Dispose();
 
-    private async Task<string> MessageForMissingAsync(string memberName, string? containerName = null)
+    private async Task<NotFoundException> ThrownForMissingAsync(string memberName, string? containerName = null)
     {
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _symbolNavigationEngine.GetMemberSourceAsync("Calc.cs", memberName, containerName, null, null, null));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        return ex.Message;
+        Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Member));
+        return ex;
     }
+
+    private static string FileNameOf(ReadTargetHint hint) => Path.GetFileName(hint.FilePath);
 
     [Test]
     public async Task MissingMemberWithASimilarOne_ListsMembersByKind_SimilarFirst_AndNamesTheNextCallAsync()
     {
-        var message = await MessageForMissingAsync("CalculateDiscountedTotal2");
+        var ex = await ThrownForMissingAsync("CalculateDiscountedTotal2");
 
-        Assert.That(message, Does.StartWith("Member 'CalculateDiscountedTotal2' not found in 'Calc.cs' (searched every method"));
-        Assert.That(message, Does.Contain("Closest names: 'CalcDisc' (method)"));
-        Assert.That(message, Does.Contain("methods: CalcDisc, DescribeOrder, SummarizeShipping"));
-        Assert.That(message, Does.Contain("fields: _unrelatedField"));
-        Assert.That(message, Does.Contain("ReadFile(").And.Contain("without memberName"));
-        Assert.That(message, Does.Contain("GetFileOutline("));
+        // TODO: SIGNAL-GAP: MemberNotFoundDetail.cs (DescribeAsync) - the member listing by kind has no fact or candidate row.
+        Assert.That(ex.Message, Does.Contain("methods: CalcDisc, DescribeOrder, SummarizeShipping"));
+        Assert.That(ex.Message, Does.Contain("fields: _unrelatedField"));
+
+        // Only the similar member is a read target; no whole-file read is added while a close name exists.
+        var reads = ex.Facts.OfType<ReadTargetHint>().ToList();
+        Assert.That(reads.Select(r => r.MemberName), Is.EqualTo(new[] { "CalcDisc" }));
+        Assert.That(FileNameOf(reads[0]), Is.EqualTo("Calc.cs"));
+        Assert.That(reads[0].ContainerName, Is.Null);
     }
 
     [Test]
     public async Task MissingMemberWithASimilarOne_PrefillsAReadCallForTheCandidateAsync()
     {
-        var message = await MessageForMissingAsync("CalcDisk");
+        var ex = await ThrownForMissingAsync("CalcDisk");
 
-        Assert.That(message, Does.Contain("Did you mean 'CalcDisc' (method)? Read it with ReadFile("));
-        Assert.That(message, Does.Contain("memberName: \"CalcDisc\""));
-        Assert.That(message, Does.Not.Contain("containerName:"), "no containerName was given, so the prefilled call omits it");
+        var reads = ex.Facts.OfType<ReadTargetHint>().ToList();
+        Assert.That(reads, Has.Count.EqualTo(1));
+        Assert.That(reads[0].MemberName, Is.EqualTo("CalcDisc"));
+        Assert.That(reads[0].ContainerName, Is.Null, "no containerName was given, so the read target omits it");
 
-        var withContainer = await MessageForMissingAsync("CalcDisk", "OrderPricingCalculator");
+        var withContainer = await ThrownForMissingAsync("CalcDisk", "OrderPricingCalculator");
 
-        Assert.That(withContainer, Does.Contain("memberName: \"CalcDisc\""));
-        Assert.That(withContainer, Does.Contain("containerName: \"OrderPricingCalculator\""));
+        var withReads = withContainer.Facts.OfType<ReadTargetHint>().ToList();
+        Assert.That(withReads, Has.Count.EqualTo(1));
+        Assert.That(withReads[0].MemberName, Is.EqualTo("CalcDisc"));
+        Assert.That(withReads[0].ContainerName, Is.EqualTo("OrderPricingCalculator"));
+    }
+
+    [Test]
+    public async Task ClosestMembers_ReportReadTargets()
+    {
+        var ex = await ThrownForMissingAsync("CalcDisk");
+
+        // The one close member is a member-level read target: no line range, and no whole-file fallback.
+        var reads = ex.Facts.OfType<ReadTargetHint>().ToList();
+        Assert.That(reads.Select(r => (r.MemberName, r.StartLine, r.EndLine)), Is.EqualTo(new[] { ("CalcDisc", (int?)null, (int?)null) }));
+        Assert.That(FileNameOf(reads[0]), Is.EqualTo("Calc.cs"));
     }
 
     [Test]
     public async Task MissingMemberDeclaredInAnotherFile_SaysWhichFileAsync()
     {
         // Other.cs declares Helper.CalculateDiscountedTotal; Calc.cs does not.
-        var message = await MessageForMissingAsync("CalculateDiscountedTotal");
+        var ex = await ThrownForMissingAsync("CalculateDiscountedTotal");
 
-        Assert.That(message, Does.Contain("'CalculateDiscountedTotal' is declared in "));
-        Assert.That(message, Does.Contain("Other.cs"));
-        Assert.That(message, Does.Contain("(method of Helper)"));
-        Assert.That(message, Does.Contain("memberName: \"CalculateDiscountedTotal\""), "the next call reads it from the other file");
+        var reads = ex.Facts.OfType<ReadTargetHint>().Where(r => r.MemberName == "CalculateDiscountedTotal").ToList();
+        Assert.That(reads, Has.Count.EqualTo(1));
+        Assert.That(FileNameOf(reads[0]), Is.EqualTo("Other.cs"));
+        Assert.That(reads[0].ContainerName, Is.Null);
+
+        // TODO: SIGNAL-GAP: MemberNotFoundDetail.cs (DescribeAsync, other-file hint) - the declaring type "Helper" is text only; the ReadTargetHint carries no ContainerName.
+        Assert.That(ex.Message, Does.Contain("(method of Helper)"));
     }
 
     [Test]
     public async Task MissingMemberWithNoSimilarName_SaysNoMemberIsSimilarAndStatesItDoesNotExistAsync()
     {
-        var message = await MessageForMissingAsync("ZzzNothingLikeThisExists");
+        var ex = await ThrownForMissingAsync("ZzzNothingLikeThisExists");
 
-        Assert.That(message, Does.Contain("No member of 'Calc.cs' has a similar name to 'ZzzNothingLikeThisExists'."));
-        Assert.That(message, Does.Contain("'ZzzNothingLikeThisExists' is not among the members listed above, so it does not exist in 'Calc.cs'."));
-        Assert.That(message, Does.Not.Contain("tell the user"));
-        Assert.That(message, Does.Not.Contain("Closest names"));
-        Assert.That(message, Does.Not.Contain("Did you mean"));
+        // No member is close, so the only read target is the whole file, and the declaration miss says no name is similar.
+        var reads = ex.Facts.OfType<ReadTargetHint>().ToList();
+        Assert.That(reads, Has.Count.EqualTo(1));
+        Assert.That(reads[0].MemberName, Is.Null);
+        Assert.That(reads[0].StartLine, Is.Null);
+        Assert.That(FileNameOf(reads[0]), Is.EqualTo("Calc.cs"));
+        Assert.That(ex.Facts, Does.Contain(new DeclarationNotFoundHint(DeclarationNotFoundHintKey.NoSimilarName, reads[0].FilePath)));
+        Assert.That(ex.Facts.OfType<RetryTargetHint>(), Is.Empty);
     }
 
     [Test]
     public async Task RightContainerMissingMember_ListsOnlyThatTypesMembersAsync()
     {
-        var message = await MessageForMissingAsync("NoSuchMember", "OrderPricingCalculator");
+        var ex = await ThrownForMissingAsync("NoSuchMember", "OrderPricingCalculator");
 
-        Assert.That(message, Does.Contain("Members declared in type 'OrderPricingCalculator' of 'Calc.cs'"));
-        Assert.That(message, Does.Not.Contain("is not declared in this file"));
+        // TODO: SIGNAL-GAP: MemberNotFoundDetail.cs (DescribeAsync) - the per-type member listing has no fact or candidate row.
+        Assert.That(ex.Message, Does.Contain("Members declared in type 'OrderPricingCalculator' of 'Calc.cs'"));
+
+        // The container exists, so no container retry and no type-missing fact is offered.
+        Assert.That(ex.Facts.OfType<RetryTargetHint>(), Is.Empty);
+        Assert.That(ex.Facts.OfType<DeclarationNotFoundHint>().Select(h => h.Key).Distinct(), Is.EqualTo(new[] { DeclarationNotFoundHintKey.NoSimilarName }));
     }
 
     [Test]
     public async Task WrongContainerName_KeepsTheContainerMissTextAndAddsTheMemberListAsync()
     {
-        var message = await MessageForMissingAsync("NoSuchMember", "Missing");
+        var ex = await ThrownForMissingAsync("NoSuchMember", "Missing");
 
-        Assert.That(message, Does.Contain("Type 'Missing' is not declared in this file (types declared here: OrderPricingCalculator)"));
-        Assert.That(message, Does.Contain("methods: CalcDisc, DescribeOrder, SummarizeShipping"));
-        Assert.That(message, Does.Contain("GetFileOutline("));
+        // TODO: SIGNAL-GAP: SyntaxTargetMessages.cs (DescribeContainerNotFoundCore) - the list of declared type names has no fact or candidate row.
+        Assert.That(ex.Message, Does.Contain("Type 'Missing' is not declared in this file (types declared here: OrderPricingCalculator)"));
+
+        // 'Missing' is similar to no declared type, so there is no retry; the file is the read target and the outline is the hint.
+        Assert.That(ex.Facts.OfType<RetryTargetHint>(), Is.Empty);
+        Assert.That(ex.Facts.OfType<ReadTargetHint>().Any(r => r.MemberName is null && r.StartLine is null && FileNameOf(r) == "Calc.cs"), Is.True);
+        Assert.That(ex.Facts.OfType<DeclarationNotFoundHint>().Select(h => h.Key), Does.Contain(DeclarationNotFoundHintKey.NoSimilarName));
     }
 }

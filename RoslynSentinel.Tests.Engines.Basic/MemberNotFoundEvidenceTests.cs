@@ -1,20 +1,22 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 
 #pragma warning disable CS8618
 
 using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
-/// Member(replace) and Member(remove) on an unknown name throw ToolNotFoundException whose message
-/// names the file searched, the nearest declared member names and a GetFileOutline/ReadFile next step
-/// (shared text from MemberNotFoundDetail.BuildAsync).
+/// Member(replace) and Member(remove) on an unknown name throw NotFoundException whose facts
+/// name the file searched and the nearest declared members as read targets
+/// (ReadTargetHint facts from MemberNotFoundDetail.DescribeAsync).
 /// </summary>
 [TestFixture]
 [Category("MemberRefactoringEngine")] // sentinel:auto-category
@@ -46,11 +48,12 @@ public class Widget
     [TearDown]
     public void TearDown() => _workspaceManager.Dispose();
 
-    private static void AssertNotFoundEvidence(string message)
+    private static void AssertNearestReadTargets(NotFoundException ex)
     {
-        Assert.That(message, Does.Contain("Widget.cs"), "The message names the file searched.");
-        Assert.That(message, Does.Contain("Render"), "The message lists the nearest declared member names.");
-        Assert.That(message, Does.Contain("GetFileOutline").Or.Contain("ReadFile"), "The message ends with a next call.");
+        Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Member));
+        var reads = ex.Facts.OfType<ReadTargetHint>().ToList();
+        Assert.That(reads.Select(r => r.MemberName), Does.Contain("Render"), "the nearest declared member is a read target");
+        Assert.That(reads.All(r => Path.GetFileName(r.FilePath) == "Widget.cs"), Is.True, "every read target names the file searched");
     }
 
     [Test]
@@ -59,7 +62,7 @@ public class Widget
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _memberEditEngine.ReplaceMemberAsync("Widget.cs", "Rendr", "public void Rendr() { }"));
 
-        AssertNotFoundEvidence(ex!.Message);
+        AssertNearestReadTargets(ex!);
     }
 
     [Test]
@@ -68,6 +71,6 @@ public class Widget
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _memberEditEngine.RemoveMemberAsync("Widget.cs", "Rendr"));
 
-        AssertNotFoundEvidence(ex!.Message);
+        AssertNearestReadTargets(ex!);
     }
 }

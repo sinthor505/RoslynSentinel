@@ -14,6 +14,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.NotFound;
 
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.NotFound;
@@ -81,52 +82,86 @@ public class GenericContainerNameTests
     }
 
     [Test]
-    public async Task BuildContainerNotFoundMessageAsync_TypeDeclaredInAnotherFile_NamesThatFile()
+    public async Task DescribeContainerNotFoundAsync_TypeDeclaredInAnotherFile_NamesThatFile()
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("A.cs", "public class Other {}"), ("B.cs", "public class Target {}")]);
         var root = await solution.Projects.First().Documents.First().GetSyntaxRootAsync();
 
-        var message = await SyntaxTargetMessages.BuildContainerNotFoundMessageAsync(solution, root!, "Target", CancellationToken.None);
-        Assert.That(message, Does.Contain("No type named 'Target' was found in this file"));
-        Assert.That(message, Does.Contain("B.cs"));
+        var text = await SyntaxTargetMessages.DescribeContainerNotFoundAsync(solution, root!, "Target", CancellationToken.None);
+
+        // The local file has no similar name and no retry; the type exists in B.cs.
+        Assert.That(text.Facts.OfType<RetryTargetHint>(), Is.Empty);
+        Assert.That(text.Facts.OfType<DeclarationNotFoundHint>().Select(h => h.Key), Is.EqualTo(new[] { DeclarationNotFoundHintKey.NoSimilarName }));
+        // TODO: SIGNAL-GAP: SyntaxTargetMessages.cs (DescribeContainerNotFoundAsync) - the other-file hit is text only; no fact or candidate row carries B.cs.
+        Assert.That(text.Message, Does.Contain("B.cs"));
     }
 
     [Test]
-    public async Task BuildContainerNotFoundMessageAsync_MisspeltTypeName_ListsTheSimilarTypeFirstWithDidYouMean()
+    public async Task DescribeContainerNotFoundAsync_MisspeltTypeName_ListsTheSimilarTypeFirst()
     {
-        // Candidate case: the requested name is one edit away from a declared type, so that type is listed first and
-        // gets a prefilled retry. The unrelated PlainType keeps its source-order place after it.
+        // Candidate case: the requested name is one edit away from a declared type, so that type gets the first retry fact.
+        // The unrelated PlainType keeps its source-order place after it.
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Source.cs", "public class PlainType {}\npublic class OrderPricingCalculator {}")]);
         var root = await solution.Projects.First().Documents.First().GetSyntaxRootAsync();
 
-        var message = await SyntaxTargetMessages.BuildContainerNotFoundMessageAsync(solution, root!, "OrderPricingCalculater", CancellationToken.None);
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(message, Does.Contain("Types declared here: OrderPricingCalculator, PlainType"));
-            Assert.That(message, Does.Contain("Did you mean 'OrderPricingCalculator'? Retry with containerName: 'OrderPricingCalculator'."));
-            Assert.That(message, Does.Not.Contain("No type declared in this file has a similar name"));
-            Assert.That(message, Does.Not.Contain("You MUST"));
-        }
+        var text = await SyntaxTargetMessages.DescribeContainerNotFoundAsync(solution, root!, "OrderPricingCalculater", CancellationToken.None);
+
+        var retry = text.Facts.OfType<RetryTargetHint>().ToList();
+        Assert.That(retry, Has.Count.GreaterThanOrEqualTo(1));
+        Assert.That(retry[0].Selection.Name, Is.EqualTo("OrderPricingCalculator"));
+        Assert.That(retry[0].FailedValue, Is.EqualTo("OrderPricingCalculater"));
+        Assert.That(retry[0].CorrectedValue, Is.EqualTo("OrderPricingCalculator"));
+        Assert.That(text.Facts.OfType<DeclarationNotFoundHint>(), Is.Empty, "a similar type exists, so the no-similar-name fact is not added");
+        // TODO: SIGNAL-GAP: SyntaxTargetMessages.cs (DescribeContainerNotFoundCore) - the source-order listing of declared types has no fact.
+        Assert.That(text.Message, Does.Contain("Types declared here: OrderPricingCalculator, PlainType"));
     }
 
     [Test]
-    public async Task BuildContainerNotFoundMessageAsync_UnrelatedTypeName_SaysNoSimilarNameAndOffersOutlineAndStatesItDoesNotExist()
+    public async Task DescribeContainerNotFoundAsync_UnrelatedTypeName_SaysNoSimilarNameAndOffersOutline()
     {
-        // No-candidate case: nothing declared here is similar, so the message points at GetFileOutline and states that
-        // a type no file declares does not exist, instead of a Did-you-mean line.
+        // No-candidate case: nothing declared here is similar, so the file gets the outline hint and no retry.
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Source.cs", "public class PlainType {}\npublic class OrderPricingCalculator {}")]);
         var root = await solution.Projects.First().Documents.First().GetSyntaxRootAsync();
 
-        var message = await SyntaxTargetMessages.BuildContainerNotFoundMessageAsync(solution, root!, "ShippingLabelPrinter", CancellationToken.None);
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(message, Does.Contain("No type declared in this file has a similar name."));
-            Assert.That(message, Does.Contain("GetFileOutline"));
-            Assert.That(message, Does.Contain("A type named 'ShippingLabelPrinter' that no file declares does not exist."));
-            Assert.That(message, Does.Not.Contain("tell the user"));
-            Assert.That(message, Does.Not.Contain("Did you mean"));
-            Assert.That(message, Does.Not.Contain("You MUST"));
-        }
+        var text = await SyntaxTargetMessages.DescribeContainerNotFoundAsync(solution, root!, "ShippingLabelPrinter", CancellationToken.None);
+
+        Assert.That(text.Facts.OfType<RetryTargetHint>(), Is.Empty);
+        Assert.That(text.Facts.OfType<DeclarationNotFoundHint>().Select(h => h.Key), Is.EqualTo(new[] { DeclarationNotFoundHintKey.NoSimilarName }));
+        // TODO: SIGNAL-GAP: SyntaxTargetMessages.cs (DescribeContainerNotFoundCore) - the "no file declares it" sentence has no fact of its own.
+        Assert.That(text.Message, Does.Contain("A type named 'ShippingLabelPrinter' that no file declares does not exist."));
+    }
+
+    [Test]
+    public async Task MisspeltContainer_ReportsRetryTarget()
+    {
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Source.cs", "public class OrderPricingCalculator\n{\n    public void Run() { }\n}\n")]);
+        var document = solution.Projects.First().Documents.First();
+        var root = (await document.GetSyntaxRootAsync())!;
+        var sourceText = await document.GetTextAsync();
+
+        var miss = await SyntaxTargetMessages.DescribeContainerMissAsync(solution, root, sourceText, "Run", "OrderPricingCalculater", "Source.cs", methodsOnly: false);
+
+        var retry = miss.Facts.OfType<RetryTargetHint>().Single();
+        Assert.That(retry.FailedValue, Is.EqualTo("OrderPricingCalculater"));
+        Assert.That(retry.CorrectedValue, Is.EqualTo("OrderPricingCalculator"));
+        Assert.That(retry.Selection.Name, Is.EqualTo("OrderPricingCalculator"));
+    }
+
+    [Test]
+    public async Task ContainerMiss_ReportsLinesAndRows()
+    {
+        var source = "public class A\n{\n    public void Run()\n    {\n    }\n    public void Run(int x)\n    {\n    }\n}\n\npublic class B\n{\n    public int X;\n}\n";
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Sample.cs", source)]);
+        var document = solution.Projects.First().Documents.First();
+        var root = (await document.GetSyntaxRootAsync())!;
+        var sourceText = await document.GetTextAsync();
+
+        var miss = await SyntaxTargetMessages.DescribeContainerMissAsync(solution, root, sourceText, "Run", "B", "Sample.cs", methodsOnly: false);
+
+        // The first listed declaration is the read target by its line range; each declaration is one candidate row.
+        Assert.That(miss.Facts.OfType<ReadTargetHint>().Single(), Is.EqualTo(new ReadTargetHint("Sample.cs", StartLine: 3, EndLine: 5)));
+        Assert.That(miss.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 3, 6 }));
+        Assert.That(miss.Candidates!.Select(c => c.ContainingType), Is.EqualTo(new[] { "A", "A" }));
     }
 
     [Test]
@@ -341,27 +376,30 @@ public class SyntaxTargetResolverTests
     }
 
     [Test]
-    public void BuildContainerNotFoundMessage_NoTypesInFile_ReturnsExpectedMessage()
+    public void DescribeContainerNotFound_NoTypesInFile_ReportsNoneDeclared()
     {
         var emptySource = "namespace Empty;";
         var compilation = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Source.cs", emptySource)]);
         var document = compilation.Projects.First().Documents.First();
         var root = document.GetSyntaxRootAsync().Result!;
 
-        var message = SyntaxTargetMessages.BuildContainerNotFoundMessage(root, "Foo");
-        Assert.That(message, Does.Contain("No type named 'Foo' was found"));
-        Assert.That(message, Does.Contain("this file declares no types at all"));
+        var text = SyntaxTargetMessages.DescribeContainerNotFound(root, "Foo");
+        Assert.That(text.Facts, Has.Count.EqualTo(1));
+        Assert.That(text.Facts[0], Is.EqualTo(new DeclarationNotFoundHint(DeclarationNotFoundHintKey.NoneDeclared, root.SyntaxTree.FilePath)));
+        Assert.That(text.Candidates, Is.Null);
     }
 
     [Test]
-    public void BuildContainerNotFoundMessage_TypesInFile_ListsAvailableTypes()
+    public void DescribeContainerNotFound_TypesInFile_ReportsNoSimilarNameAndNoRetry()
     {
-        var message = SyntaxTargetMessages.BuildContainerNotFoundMessage(
-            TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Source.cs", TestSource)]).Projects.First().Documents.First().GetSyntaxRootAsync().Result!,
-            "NonExistent");
-        Assert.That(message, Does.Contain("No type named 'NonExistent' was found in this file"));
-        Assert.That(message, Does.Contain("Types declared here:"));
-        Assert.That(message, Does.Contain("Container"));
+        var root = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Source.cs", TestSource)]).Projects.First().Documents.First().GetSyntaxRootAsync().Result!;
+
+        var text = SyntaxTargetMessages.DescribeContainerNotFound(root, "NonExistent");
+        Assert.That(text.Facts.OfType<RetryTargetHint>(), Is.Empty);
+        Assert.That(text.Facts.OfType<DeclarationNotFoundHint>().Select(h => h.Key), Is.EqualTo(new[] { DeclarationNotFoundHintKey.NoSimilarName }));
+        // TODO: SIGNAL-GAP: SyntaxTargetMessages.cs (DescribeContainerNotFoundCore) - the list of declared type names has no fact or candidate row.
+        Assert.That(text.Message, Does.Contain("Types declared here:"));
+        Assert.That(text.Message, Does.Contain("Container"));
     }
 
     [Test]
@@ -573,13 +611,11 @@ public class SyntaxTargetResolverTests
         var root = document.GetSyntaxRootAsync().Result!;
         var sourceText = document.GetTextAsync().Result;
 
-        var (message, candidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(compilation,
-            root, sourceText, "Run", "Missing", "Sample.cs",
-            "ReadFile(filePath: '{file}', memberName: '{member}', containerName: '{container}')", methodsOnly: false);
+        var miss = await SyntaxTargetMessages.DescribeContainerMissAsync(compilation, root, sourceText, "Run", "Missing", "Sample.cs", methodsOnly: false);
 
-        Assert.That(message, Does.Contain("No type named 'Missing' was found in this file"));
-        Assert.That(message, Does.Contain("'Run' is declared in: 1. A."));
-        Assert.That(candidates, Has.Count.EqualTo(1));
+        Assert.That(miss.Facts.OfType<ReadTargetHint>().Single(), Is.EqualTo(new ReadTargetHint("Sample.cs", StartLine: 3, EndLine: 5)));
+        Assert.That(miss.Facts.OfType<RetryTargetHint>(), Is.Empty);
+        Assert.That(miss.Candidates!.Select(c => c.ContainingType), Is.EqualTo(new[] { "A" }));
     }
 
     [Test]
@@ -591,18 +627,13 @@ public class SyntaxTargetResolverTests
         var root = document.GetSyntaxRootAsync().Result!;
         var sourceText = document.GetTextAsync().Result;
 
-        var (message, candidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(compilation,
-            root, sourceText, "Run", "B", "Sample.cs",
-            "ReadFile(filePath: '{file}', memberName: '{member}', containerName: '{container}')", methodsOnly: false);
+        var miss = await SyntaxTargetMessages.DescribeContainerMissAsync(compilation, root, sourceText, "Run", "B", "Sample.cs", methodsOnly: false);
 
-        Assert.That(message, Does.Contain("Type 'B' declares no member named 'Run'"));
-        Assert.That(message, Does.Contain("'Run' is declared in: 1. A."));
-        Assert.That(message, Does.Contain("Retry ReadFile(filePath: 'Sample.cs', memberName: 'Run', containerName: 'A')."));
-        Assert.That(message, Does.Contain("To read exact lines: ReadFile("));
-        Assert.That(message, Does.Contain("filePath: \"Sample.cs\""));
-        Assert.That(message, Does.Contain("startLine: 3"));
-        Assert.That(message, Does.Contain("endLine: 5"));
-        Assert.That(candidates, Has.Count.EqualTo(1));
+        Assert.That(miss.Facts.OfType<ReadTargetHint>().Single(), Is.EqualTo(new ReadTargetHint("Sample.cs", StartLine: 3, EndLine: 5)));
+        Assert.That(miss.Facts.OfType<RetryTargetHint>(), Is.Empty, "the container exists, so there is no container retry");
+        Assert.That(miss.Candidates!, Has.Count.EqualTo(1));
+        Assert.That(miss.Candidates![0].ContainingType, Is.EqualTo("A"));
+        Assert.That(miss.Candidates![0].Selections!.Select(s => s.ContainerName), Does.Contain("A"));
     }
 
     [Test]
@@ -614,15 +645,11 @@ public class SyntaxTargetResolverTests
         var root = document.GetSyntaxRootAsync().Result!;
         var sourceText = document.GetTextAsync().Result;
 
-        var (message, candidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(compilation,
-            root, sourceText, "Nope", "A", "Sample.cs",
-            "ReadFile(filePath: '{file}', memberName: '{member}', containerName: '{container}')", methodsOnly: false);
+        var miss = await SyntaxTargetMessages.DescribeContainerMissAsync(compilation, root, sourceText, "Nope", "A", "Sample.cs", methodsOnly: false);
 
-        Assert.That(message, Does.Contain("No type in this file declares 'Nope'"));
-        Assert.That(message, Does.Contain("GetFileOutline("));
-        Assert.That(message, Does.Contain("filePath: \"Sample.cs\""));
-        Assert.That(candidates, Is.Empty);
-        Assert.That(message, Does.Not.Contain("To read exact lines"));
+        Assert.That(miss.Facts.OfType<DeclarationNotFoundHint>().Select(h => h.Key), Is.EqualTo(new[] { DeclarationNotFoundHintKey.NoSimilarName }));
+        Assert.That(miss.Facts.OfType<ReadTargetHint>().Where(r => r.StartLine is not null), Is.Empty, "no declaration to read by line");
+        Assert.That(miss.Candidates?.Count ?? 0, Is.EqualTo(0));
     }
 
     [Test]
@@ -634,13 +661,13 @@ public class SyntaxTargetResolverTests
         var root = document.GetSyntaxRootAsync().Result!;
         var sourceText = document.GetTextAsync().Result;
 
-        var (message, candidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(compilation,
-            root, sourceText, "Value", "C", "Sample.cs",
-            "GetMethodSource(filePath: '{file}', methodName: '{member}', containerName: '{container}')", methodsOnly: true);
+        var miss = await SyntaxTargetMessages.DescribeContainerMissAsync(compilation, root, sourceText, "Value", "C", "Sample.cs", methodsOnly: true);
 
-        Assert.That(candidates, Has.Count.EqualTo(1));
-        Assert.That(message, Does.Contain("'Value' is declared in: 1. B."));
-        Assert.That(message, Does.Not.Contain("A.public int Value"));
+        // Only the method in B is a row; the property in A is left out, and the read target is that method's line.
+        Assert.That(miss.Candidates!, Has.Count.EqualTo(1));
+        Assert.That(miss.Candidates![0].ContainingType, Is.EqualTo("B"));
+        Assert.That(miss.Candidates![0].Line, Is.EqualTo(8));
+        Assert.That(miss.Facts.OfType<ReadTargetHint>().Single(), Is.EqualTo(new ReadTargetHint("Sample.cs", StartLine: 8, EndLine: 8)));
     }
 
     [Test]
@@ -652,14 +679,12 @@ public class SyntaxTargetResolverTests
         var root = document.GetSyntaxRootAsync().Result!;
         var sourceText = document.GetTextAsync().Result;
 
-        var (message, candidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(compilation,
-            root, sourceText, "Run", "B", "Sample.cs",
-            "ReadFile(filePath: '{file}', memberName: '{member}', containerName: '{container}')", methodsOnly: false);
+        var miss = await SyntaxTargetMessages.DescribeContainerMissAsync(compilation, root, sourceText, "Run", "B", "Sample.cs", methodsOnly: false);
 
-        Assert.That(candidates, Has.Count.EqualTo(2));
-        Assert.That(message, Does.Contain("lines 3-5"));
-        Assert.That(message, Does.Contain("lines 6-8"));
-        Assert.That(message, Does.Not.Contain("containerName: 'A'"));
+        Assert.That(miss.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 3, 6 }));
+        Assert.That(miss.Facts.OfType<ReadTargetHint>().Single(), Is.EqualTo(new ReadTargetHint("Sample.cs", StartLine: 3, EndLine: 5)));
+        // Both overloads sit in A, but no row selects the container A: the overloads need the signature, not a container.
+        Assert.That(miss.Candidates!.All(c => c.Selections is null || c.Selections.All(s => s.ContainerName is null)), Is.True);
     }
 
     [Test]
@@ -671,43 +696,10 @@ public class SyntaxTargetResolverTests
         var root = document.GetSyntaxRootAsync().Result!;
         var sourceText = document.GetTextAsync().Result;
 
-        var (message, candidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(compilation,
-            root, sourceText, "Run", "B", "Sample.cs",
-            "ReadFile(filePath: '{file}', memberName: '{member}', containerName: '{container}')", methodsOnly: false);
+        var miss = await SyntaxTargetMessages.DescribeContainerMissAsync(compilation, root, sourceText, "Run", "B", "Sample.cs", methodsOnly: false);
 
-        Assert.That(candidates, Has.Count.EqualTo(2));
-        Assert.That(candidates[0].Line, Is.EqualTo(3));
-        Assert.That(candidates[1].Line, Is.EqualTo(6));
-        foreach (var candidate in candidates)
-        {
-            Assert.That(message, Does.Contain($"lines {candidate.Line}-"));
-        }
-
-        Assert.That(message, Does.Contain("lines 3-5"));
-        Assert.That(message, Does.Contain("lines 6-8"));
-        Assert.That(message, Does.Contain("To read exact lines: ReadFile("));
-        Assert.That(message, Does.Contain("filePath: \"Sample.cs\""));
-        Assert.That(message, Does.Contain("startLine: 3"));
-        Assert.That(message, Does.Contain("endLine: 5"));
-    }
-
-    [Test]
-    public async Task BuildContainerMissDetail_RetryTemplate_IsExpandedWithFileMemberAndContainer()
-    {
-        var source = "public class A\n{\n    public void Run()\n    {\n    }\n}\n\npublic class B\n{\n    public int X;\n}\n";
-        var compilation = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Sample.cs", source)]);
-        var document = compilation.Projects.First().Documents.First();
-        var root = document.GetSyntaxRootAsync().Result!;
-        var sourceText = document.GetTextAsync().Result;
-
-        var (message, _) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(compilation,
-            root, sourceText, "Run", "B", "Sample.cs",
-            "GetMethodSource(filePath: \"{file}\", methodName: \"{member}\", containerName: \"{container}\")", methodsOnly: false);
-
-        Assert.That(message, Does.Contain("Retry GetMethodSource(filePath: \"Sample.cs\", methodName: \"Run\", containerName: \"A\")."));
-        Assert.That(message, Does.Not.Contain("{file}"));
-        Assert.That(message, Does.Not.Contain("{member}"));
-        Assert.That(message, Does.Not.Contain("{container}"));
+        Assert.That(miss.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 3, 6 }));
+        Assert.That(miss.Facts.OfType<ReadTargetHint>().Single(), Is.EqualTo(new ReadTargetHint("Sample.cs", StartLine: 3, EndLine: 5)));
     }
 
     [Test]
@@ -719,17 +711,18 @@ public class SyntaxTargetResolverTests
         var root = document.GetSyntaxRootAsync().Result!;
         var sourceText = document.GetTextAsync().Result;
 
-        var (message, candidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(compilation,
-            root, sourceText, "Run", "Missing", "Sample.cs",
-            "ReadFile(filePath: \"{file}\", memberName: \"{member}\", containerName: \"{container}\")", methodsOnly: false, includeTypeKinds: true);
+        var miss = await SyntaxTargetMessages.DescribeContainerMissAsync(compilation, root, sourceText, "Run", "Missing", "Sample.cs", methodsOnly: false, includeTypeKinds: true);
 
-        Assert.That(candidates, Has.Count.EqualTo(1));
-        Assert.That(candidates[0].ContainingType, Is.Null);
-        Assert.That(candidates[0].IsTopLevel, Is.True);
-        Assert.That(candidates[0].ContainingNamespace, Is.EqualTo("Outer.Inner"));
-        Assert.That(message, Does.Contain("the declaration is top level, so omit the container"));
-        Assert.That(message, Does.Contain("Retry ReadFile(filePath: \"Sample.cs\", memberName: \"Run\"); the declaration is top level"));
-        Assert.That(message, Does.Not.Contain("Retry ReadFile(filePath: \"Sample.cs\", memberName: \"Run\", containerName:"));
+        Assert.That(miss.Candidates!, Has.Count.EqualTo(1));
+        Assert.That(miss.Candidates![0].ContainingType, Is.Null);
+        Assert.That(miss.Candidates![0].IsTopLevel, Is.True);
+        Assert.That(miss.Candidates![0].ContainingNamespace, Is.EqualTo("Outer.Inner"));
+        Assert.That(miss.Facts.OfType<ReadTargetHint>().Single(), Is.EqualTo(new ReadTargetHint("Sample.cs", StartLine: 2, EndLine: 4)));
+        // The verified selectors name the namespace chain as a container (DeclarationChain includes namespace segments) and
+        // also one with no container, which is the retry the old "omit the container" sentence described.
+        var containers = miss.Candidates![0].Selections!.Select(s => s.ContainerName).ToList();
+        Assert.That(containers, Has.Member("Outer.Inner"));
+        Assert.That(containers, Has.Member((string?)null));
     }
 
     [Test]
@@ -740,21 +733,17 @@ public class SyntaxTargetResolverTests
         var document = compilation.Projects.First().Documents.First();
         var root = document.GetSyntaxRootAsync().Result!;
         var sourceText = document.GetTextAsync().Result;
-        const string template = "ReadFile(filePath: '{file}', memberName: '{member}', containerName: '{container}')";
 
-        var (withoutTypes, withoutCandidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(compilation,
-            root, sourceText, "Run", "Holder", "Sample.cs", template, methodsOnly: false, includeTypeKinds: false);
+        var withoutTypes = await SyntaxTargetMessages.DescribeContainerMissAsync(compilation, root, sourceText, "Run", "Holder", "Sample.cs", methodsOnly: false, includeTypeKinds: false);
 
-        Assert.That(withoutCandidates, Is.Empty);
-        Assert.That(withoutTypes, Does.Contain("Type 'Holder' declares no member named 'Run'"));
-        Assert.That(withoutTypes, Does.Contain("No type in this file declares 'Run'"));
+        Assert.That(withoutTypes.Candidates?.Count ?? 0, Is.EqualTo(0));
+        Assert.That(withoutTypes.Facts.OfType<DeclarationNotFoundHint>().Select(h => h.Key), Is.EqualTo(new[] { DeclarationNotFoundHintKey.NoSimilarName }));
 
-        var (withTypes, withCandidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(compilation,
-            root, sourceText, "Run", "Holder", "Sample.cs", template, methodsOnly: false, includeTypeKinds: true);
+        var withTypes = await SyntaxTargetMessages.DescribeContainerMissAsync(compilation, root, sourceText, "Run", "Holder", "Sample.cs", methodsOnly: false, includeTypeKinds: true);
 
-        Assert.That(withCandidates, Has.Count.EqualTo(1));
-        Assert.That(withTypes, Does.Contain("Type 'Holder' declares no declaration named 'Run'"));
-        Assert.That(withTypes, Does.Contain("(top level)"));
+        Assert.That(withTypes.Candidates!, Has.Count.EqualTo(1));
+        Assert.That(withTypes.Candidates![0].IsTopLevel, Is.True);
+        Assert.That(withTypes.Facts.OfType<ReadTargetHint>().Single(), Is.EqualTo(new ReadTargetHint("Sample.cs", StartLine: 5, EndLine: 7)));
     }
 
     [Test]
