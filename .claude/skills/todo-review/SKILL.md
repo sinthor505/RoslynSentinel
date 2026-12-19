@@ -1,101 +1,144 @@
 ---
 name: todo-review
-description: Interactive review of docs/current/TODO.md with the owner present - triage open items, investigate the ones that need a decision or design, settle them with recommendations, and record each outcome in the repo ([READY], designed, [PARKED] or closed) so a later todo-punchlist run starts from settled items. Use when the user says "todo review" or asks to settle, solidify or groom TODO.md items. Never implements.
+description: Review of docs/current/TODO.md in two phases - an autonomous prep pass that checks every non-parked item for stale, grounded and scoped (with effort) and sketches designs for the ones that need one, then a short owner session that bulk-confirms the proposed outcomes and settles only the real owner decisions. Records each outcome ([READY], designed, [PARKED] or closed) so a later todo-punchlist run starts from settled items. Use when the user says "todo review" or asks to settle, solidify or groom TODO.md items. Never implements.
 ---
 
 # TODO review
 
 Goal: every reviewed item leaves the session as `[READY]` (decided and scoped), designed (doc
-written), `[PARKED]` (reason and unpark trigger) or closed (stale or dropped). The owner is present
-throughout, so ask freely; the session never edits C# or dispatches implementers. CLAUDE.md applies
-(ASCII only, `Git` scope `listed`, doc genres per `docs/current/templates/README.md`).
+written), `[PARKED]` (reason and unpark trigger) or closed (stale or dropped), with the owner doing
+only two things: confirming proposed outcomes in bulk and answering the questions that are really
+theirs. The session never edits C# or dispatches implementers. CLAUDE.md applies (ASCII only, `Git`
+scope `listed`, doc genres per `docs/current/templates/README.md`).
 
-## 1. Triage list
+Phase A (sections 1-3) runs without the owner; Phase B (sections 4-6) is interactive.
 
-First triage every line of `docs/current/INBOX.md` (rules in its header): move it to TODO.md (with a
-doc if it needs design), fix it, or close it in CLOSED.md with a reason, then delete the line. Ask the
-owner only for lines whose destination is unclear.
+## 1. Gather
 
-Read `docs/current/TODO.md` yourself and add three more sources:
-- the "Needs owner review" section of TODO.md;
-- `PARKED` lines in the memory index;
-- the "Deferred decisions" sections of earlier `.claude/handoff/*_todo_punchlist_*.progress.md` and
-  `*overnight*.progress.md` trackers (skip entries already answered in a later review record).
+1. Triage `docs/current/INBOX.md` (rules in its header). Each line becomes a card like any TODO item
+   (section 2) and is proposed as: move to TODO.md, fix, or close; the owner confirms it in Phase B.
+2. Run `pwsh -NoProfile -File scripts/Get-TodoReviewInput.ps1 -OutFile <scratch>\todo_review_input.json`
+   (scratch root, never the repo; about 25 s). Per TODO.md entry it gives: line, tag, scope, age, effort,
+   link targets (exists, in a `closed/` folder, leading Status word), backticked paths and identifiers
+   (still there?) and `signals` (`DeadLink`, `MissingPath`, `IdentifierNotFound`, `LinksClosedPlan`,
+   `LinkedDocClosedOrDone`, `OlderThan30Days`, `NoEffort`). Signals are hints for the assessor, never verdicts.
+3. Extra sources, each treated as an item: the "Needs owner review" section of TODO.md, `PARKED` lines
+   in the memory index, and the "Deferred decisions" of earlier `.claude/handoff/*_todo_punchlist_*.progress.md`
+   and `*overnight*.progress.md` trackers (skip entries a later review record already answered).
+4. Default scope is every item with `scope: review` (OPEN, READY, BLOCKED) plus INBOX and the extra
+   sources. `PARKED` items get only the mechanical unpark check (section 2, Parked); `IN-PROGRESS` is
+   skipped. The owner may widen or narrow this; say so up front if the user did.
+5. Not `// TODO:` comments in code (`todo-markers` skill).
 
-Not `// TODO:` comments in code (too many; a sweep of their own). Show a numbered list, one sentence
-per item, grouped by what blocks it: **Suspected stale / Needs decision / Needs design /
-Under-specified (no clear "done") / Already actionable**. Give each its TODO.md line or source path.
-Existing `[READY]` items go under Already actionable unless something has changed.
+State the scope and cost before dispatching: item count, assessor count (about 5 items each) and that it
+is high-token work (CLAUDE.md asks to flag that). Reuse older work: when a previous
+`.claude/handoff/*_todo_review_*.cards.md` holds a card for an item whose text is unchanged, whose
+`verified-at` commit has no later commit touching its anchor files, and which has no new signal, keep
+that card and mark it `UNCHANGED since <sha>`.
 
-## 2. Owner picks
+## 2. Assess (autonomous)
 
-The owner chooses which items to review. The numbers are permanent for the session.
+Dispatch `explore-tier2`, one assessor per about 5 items split by area, at most two at once; pass
+`model: sonnet` for assessors holding `NEEDS-DESIGN` candidates. Brief each with the item line numbers,
+the input JSON path, and the card format below. The assessor reads TODO.md and each item's linked doc
+(for a `[READY]` item the doc's `## Decisions` entries are owner rulings: never re-ask them). It does
+not edit anything. Each item comes back as a card (at most about 15 lines):
 
-## 3. Investigate
+```
+#<n> <title> (TODO.md line <l>, tag <tag>)
+Stale:     LIVE | PARTIAL (shrunk text) | STALE (evidence: commit, test or file:line showing it is done)
+Grounded:  each factual claim in the line (symbol, count, path, "after X") -> VERIFIED (evidence) |
+           WRONG (corrected text) | UNVERIFIED (what could not be checked)
+Scoped:    CLEAR | DECISION | NEEDS-DESIGN | LIVE-WINDOW
+           anchors (file:symbol); acceptance check (test or observable result);
+           effort S|M|L|DS (plan-writer skill, section 3a) with a one-line reason (files, projects, call sites)
+Sketch:    for DECISION and NEEDS-DESIGN only: 2-3 options, what concretely changes, effort per option,
+           recommendation; open questions each tagged OWNER | INVESTIGATE | PROBE | IMPLEMENTER-DEFAULT
+Resolved:  the INVESTIGATE and PROBE questions the assessor already answered (with evidence), and the
+           decide-and-report calls it made per reference_askuserquestion_conventions.md
+Proposed:  the exact new TODO.md line (one sentence, tag, "; effort X"), or the CLOSED.md Evidence text,
+           or the Decisions text, or the PARKED reason and unpark trigger
+verified-at: <short HEAD>
+```
 
-Dispatch `explore-tier2` (at most two at once, split by area; `model: sonnet` for a hard design
-question). Per item it returns, in at most about 15 lines:
-- what the item is, in plain words, and what goes wrong if it stays undone;
-- current state with evidence (`file:line`, commit, test name): this catches stale items;
-- each decision point separately, each answerable in one choice;
-- per decision, 2-3 options, each with what concretely changes (files, tools), effort
-  (S/M/L/DS, `plan-writer` skill, section 3a) and risk or trade-off, plus a recommendation;
-- for an implementable item, the acceptance check (test or observable result).
+Rules for assessors:
+- **No evidence, no verdict.** A claim without `file:line`, commit or test is `UNVERIFIED`; a `STALE`
+  verdict without evidence is `LIVE`. Do not confirm the item's own hypothesis.
+- **Run it, do not ask.** An INVESTIGATE question is answered by reading code; a PROBE question by a
+  read-only probe. Only a question left that needs a preference, a priority or an irreversible choice is
+  `OWNER`. Anything the conventions list under "decide it yourself and report" is decided and listed
+  under `Resolved`.
+- **Parked:** check whether the unpark trigger in the line is already met (linked plan or doc closed or
+  implemented, the named phase done, the eval or failure it waits for happened). Report `UNPARK-MET
+  (evidence)` or `STILL-PARKED`; nothing more.
+- **Design sketches** for `NEEDS-DESIGN` items go in a DRAFT doc via `design-doc-scribe` in the folder
+  `templates/README.md` prescribes (status line `DRAFT, not yet confirmed`); the card links it. The TODO.md
+  line does not link it until the owner confirms. A large design stays a stub (problem, constraints, open
+  questions) with the `/plan-design <doc path>` command.
 
-Do not read the code yourself beyond a small verification read.
+The main session appends each returned card to
+`.claude/handoff/<yyyy-MM-dd>_todo_review_<sid8>.cards.md` (`<sid8>` from the journal filename) as soon as
+it arrives, so the pack survives compaction.
 
-## 4. Settle
+## 3. Check the pack (autonomous)
 
-Follow `docs/current/references/reference_askuserquestion_conventions.md`: which questions to ask at all,
-the question format, the dialog rules and how to record the answer. **One item per question**: never bundle
-several items into one question or one multi-select. An item with several independent decisions gets one question per
-decision, each repeating the item context. Up to 4 questions per call, grouped by item rather than
-packed with unrelated ones.
+Before presenting, the main session makes one small verification read per proposed close (`STALE`
+evidence) and per `UNPARK-MET`: a wrong close is the costly error. A close whose evidence does not hold
+becomes `LIVE`. Cards with `UNVERIFIED` claims stay visible as such. Then bin every item:
 
-Each question text stands alone and carries:
-- the item number, title and TODO.md line;
-- the problem in one or two plain sentences;
-- the finding the choice rests on, with evidence;
-- what this choice decides.
+- **Confirm:** `STALE` closes, `CLEAR` items proposed `[READY]`, `PARTIAL` rewrites, `WRONG` corrections,
+  `UNPARK-MET` unparks, INBOX moves.
+- **Questions:** items with at least one `OWNER` question.
+- **FYI:** `STILL-PARKED`, decide-and-report calls, large designs sent to `/plan-design`, `LIVE-WINDOW`
+  items, `UNCHANGED` items.
 
-Each option's description names the concrete outcome (what gets done or recorded, effort, risk);
-its `preview` shows the exact TODO.md line or Decisions entry that choice would write (the code or
-text instead, for code-shape or wording choices). Recommended option first, labelled
-"(Recommended)"; effort tag in the label (`... [M] (Recommended)`). When detail does not fit, put it in the preview rather than shortening the
-question.
+## 4. Present (owner joins)
 
-Per question the owner answers, or says "explain in more detail", "design now", "park" or "drop".
-"Explain in more detail" gets a fuller restatement of the same question, not a new investigation.
-Follow-up questions that an answer raises go in the next call, not a new investigation, unless the
-answer invalidates the scoping.
+Write this in the chat, in three parts. Items keep their numbers for the session.
 
-## 5. Record each outcome (in the repo, not just locally)
+1. **Confirm table:** `# | item | proposed outcome | evidence (one phrase) | effort`, grouped by outcome
+   (close, `[READY]`, rewrite, unpark, INBOX), each row showing the exact new line text or a pointer to
+   the card. The owner answers "confirm all", or "confirm all except 3, 7" with a word of why per
+   exception. "As recommended" settles only what this message shows.
+2. **Open questions:** only the `OWNER` ones, in the question format of
+   `docs/current/references/reference_askuserquestion_conventions.md`, each carrying its item number
+   and title, the card's evidence, options with effort and a recommendation, and a pointer to the draft
+   sketch. Follow that reference for what to ask at all, dialog use, numbering, and when to step back.
+   **One item per question**; a decision in an item the owner is not asked about is never bundled.
+3. **FYI:** the FYI bin, one line each. The owner may overturn any of them.
 
-- **Decided:** add a dated `## Decisions` section (or entry) to the item's linked doc: the question,
-  the choice, one line of why, the acceptance check. With no linked doc, the TODO.md line itself
-  carries the decision if it fits in one sentence; otherwise create the doc per templates/README.md.
-  Rewrite the TODO.md line as one actionable sentence with the tag `[READY]` and a trailing
-  `; effort S|M|L|DS`.
-- **Design now:** small designs are worked out in the session and written up by
-  `design-doc-scribe` in the folder templates/README.md prescribes; the TODO.md line links it and
-  becomes `[READY]` if the design leaves no open question. A large design gets a stub doc (problem,
-  constraints, open questions) and the `/plan-design <doc path>` command for a fresh chat; the line stays
-  `[OPEN]`.
-- **Stale / dropped:** `scripts/Close-TodoItem.ps1 -Prefix -Title -Evidence` (evidence: commit,
-  test, or "dropped by owner <date>: <reason>").
-- **Parked:** tag `[PARKED]`; the line says why and what would unpark it.
-- A source outside TODO.md (memory PARKED line, tracker deferred decision) that is now settled: put
-  the result into TODO.md or close it, and update or close the memory entry.
+Per item the owner can also say "explain in more detail" (a fuller restatement of the same card, not a
+new investigation), "design now", "park" or "drop". Follow-up questions an answer raises go in the next
+message; a new assessment only when the answer invalidates the scoping.
+
+## 5. Record
+
+Write the confirmed outcomes to `<same stem>.decisions.json` (format in
+`scripts/Apply-TodoReviewDecisions.ps1`: `id, action close|rewrite|none, prefix, title, evidence, newLine,
+decisionsDoc, decisionsText, inboxPrefix`), run the script with `-WhatIf` first, then for real. It
+validates everything before writing anything and handles:
+
+- **Decided:** a dated bullet in the linked doc's `## Decisions` (question, choice, one line of why, the
+  acceptance check); with no linked doc the TODO.md line carries a one-sentence decision, otherwise create
+  the doc per templates/README.md. The line becomes `[READY]` with `; effort S|M|L|DS`.
+- **Design now / draft sketch confirmed:** the TODO.md line links the doc and becomes `[READY]` if no
+  open question is left, else it stays `[OPEN]`; remove the DRAFT marker from the doc's status line.
+  Unconfirmed drafts are deleted or left unlinked, say which.
+- **Stale / dropped:** `Close-TodoItem` evidence (commit, test, or "dropped by owner <date>: <reason>").
+- **Parked / unparked:** the tag changes; the line says why and what would unpark it.
+- A source outside TODO.md (memory PARKED line, tracker deferred decision) that is now settled: put the
+  result into TODO.md or close it, and update or close the memory entry by hand.
 
 TODO.md stays one line per entry; design prose goes in the linked doc, never in TODO.md.
 
 ## 6. Review record and commit
 
-- Write `.claude/handoff/<yyyy-MM-dd>_todo_review_<sid8>.md` (`<sid8>` from the journal filename):
-  one table row per item `# | item | outcome | where recorded`, then items left unreviewed and
-  questions still open. The next `todo-punchlist` run reads it.
-- `Git(status)`, then commit TODO.md, CLOSED.md and the docs written this session with scope
-  `listed` and the `Co-Authored-By` trailer. Never push.
-- Final message: counts per outcome, the commit hash, the review record path, and the `[READY]`
-  items grouped by effort as a ready-made punchlist candidate, then the next-step commands and progress
-  tables per `docs/current/references/reference_next_steps_block.md`.
+- Finish `.claude/handoff/<yyyy-MM-dd>_todo_review_<sid8>.md`: one table row per item
+  `# | item | outcome | where recorded | verified-at`, then items left unreviewed and questions still open.
+  The cards file is its detail; the next `todo-review` reuses it and `todo-punchlist` may reuse a
+  `[READY]` item's card instead of re-scoping while its `verified-at` is current.
+- `Git(status)`, then commit TODO.md, CLOSED.md, INBOX.md, the docs written this session and the three
+  handoff files with scope `listed` and the `Co-Authored-By` trailer. Never push.
+- Final message: counts per outcome, the commit hash, the review record path, the `[READY]` items grouped
+  by effort as a ready-made punchlist candidate, then the next-step commands and progress tables per
+  `docs/current/references/reference_next_steps_block.md`.

@@ -24,6 +24,9 @@ The lower-frequency conventions. Consult when touching tests, docs, scripts or t
   `Get-TelemetryRollup.ps1` rolls the per-instance tool telemetry up per tool; see
   [reference_server_telemetry.md](reference_server_telemetry.md). `Get-EditToolFriction.ps1` classifies
   ReplaceSnippet/ReplaceRange calls in eval transcripts by outcome (shape, anchor, compile rejects).
+- **TODO review scripts:** `Get-TodoReviewInput.ps1` emits per-entry staleness and groundedness signals
+  for the `todo-review` skill; `Apply-TodoReviewDecisions.ps1` applies the owner-confirmed outcomes
+  (validates first, supports `-WhatIf`); `Close-TodoItem.ps1` moves one entry to CLOSED.md.
 - **Solution:** `RoslynSentinel.slnx` (there is no root `.sln`).
 
 ## Scratch root and repo hygiene

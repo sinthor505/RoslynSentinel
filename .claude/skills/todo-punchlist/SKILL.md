@@ -42,6 +42,9 @@ overnight candidates. Give a recommendation for each (include / leave).
   Write the anchors into the tracker's Scoping notes (they are unverified until a batch re-checks them).
   For a `[READY]` item, the scoper reads the linked doc's `## Decisions` section and treats those as
   owner rulings: do not ask them again; report `DECISION` only for a question they do not cover.
+  When the latest `.claude/handoff/*_todo_review_*.cards.md` holds a card for the item whose
+  `verified-at` commit has no later commit touching its anchor files, reuse the card's anchors,
+  acceptance check and effort instead of re-scoping.
 - Ask every `DECISION` per `reference_askuserquestion_conventions.md`; first drop the ones it says to decide
   and report. A simple one is settled now. Otherwise the owner says defer: mark it `DEFERRED (owner)`, do not dispatch it.
 - `NEEDS-DESIGN` items are deferred without asking, unless the owner wants to design one now.
