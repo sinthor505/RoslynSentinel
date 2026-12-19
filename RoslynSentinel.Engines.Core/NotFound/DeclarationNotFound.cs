@@ -37,6 +37,7 @@ public static class DeclarationNotFound
         var candidates = NameCandidates.Rank(wanted, names, name => name);
         if (candidates.Count > 0)
         {
+            // TODO: report each similar name as RetryTargetHint(Name = similar, FailedValue = wanted, CorrectedValue = similar) and drop "Retry with" from the text; deferred from plan_navigation_typed_facts Step 10b because Describe is shared by ~50 declaration lookups in Engines.Advanced and Engines.Basic (not only container misses), so it is its own area-plan slice.
             var hints = candidates.Select(candidate => $"Did you mean '{candidate.Item}'? Retry with {paramName}: '{candidate.Item}'.");
             return new DeclarationNotFoundText("The list shows the nearest names of the file, nothing more. " + string.Join(" ", hints), []);
         }

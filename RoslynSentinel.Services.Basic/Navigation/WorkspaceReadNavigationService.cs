@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Lookup;
@@ -88,9 +89,6 @@ public class WorkspaceReadNavigationService
         _activeToolSurface = activeToolSurface;
     }
 
-    /// <summary>The surface's callable check for error text that names other tools, or null when there is no surface.</summary>
-    private Func<string, bool>? CallableCheck => _activeToolSurface is null ? null : _activeToolSurface.IsCallable;
-
     // Tool-naming tail of the ListAll truncation warning; names only tools isCallable reports callable (null = every tool), ListSolutionItems standing in for ListAll.
     // TODO: delete with SurfaceAwareHintsNavigationEngineTests in Step 10t; no production caller remains (plan_navigation_typed_facts Step 10a).
     [Obsolete("No caller: the ListAll truncation text names no tool. Removed with its tests in Step 10t.")]
@@ -124,6 +122,7 @@ public class WorkspaceReadNavigationService
             $"Method or constructor '{methodName}' not found in '{requestedFilePath}'."
         };
 
+        var facts = new List<IEngineHint>();
         var declsByFile = new Dictionary<string, List<BaseMethodDeclarationSyntax>>(StringComparer.Ordinal);
         var name = methodName;
         var lastDot = methodName.LastIndexOf('.');
@@ -142,20 +141,33 @@ public class WorkspaceReadNavigationService
         {
             var cmp = StringComparison.OrdinalIgnoreCase;
             string? otherKind = null;
-            if (root.DescendantNodes().OfType<PropertyDeclarationSyntax>().Any(p => p.Identifier.Text.Equals(name, cmp)))
-                otherKind = "property";
-            else if (root.DescendantNodes().OfType<FieldDeclarationSyntax>().Any(f => f.Declaration.Variables.Any(v => v.Identifier.Text.Equals(name, cmp))))
-                otherKind = "field";
-            else if (root.DescendantNodes().OfType<EventDeclarationSyntax>().Any(e => e.Identifier.Text.Equals(name, cmp)))
-                otherKind = "event";
-            if (otherKind != null)
+            SyntaxNode? otherNode = null;
+            if (root.DescendantNodes().OfType<PropertyDeclarationSyntax>().Where(p => p.Identifier.Text.Equals(name, cmp)).FirstInOrderOrDefault() is { } propertyNode)
             {
-                parts.Add($"'{name}' exists in this file as a {otherKind}, not a method; read it with {ToolCallHint.Call("Member", ("operation", "view"), ("memberName", name))}.");
+                otherKind = "property";
+                otherNode = propertyNode;
+            }
+            else if (root.DescendantNodes().OfType<FieldDeclarationSyntax>().Where(f => f.Declaration.Variables.Any(v => v.Identifier.Text.Equals(name, cmp))).FirstInOrderOrDefault() is { } fieldNode)
+            {
+                otherKind = "field";
+                otherNode = fieldNode;
+            }
+            else if (root.DescendantNodes().OfType<EventDeclarationSyntax>().Where(e => e.Identifier.Text.Equals(name, cmp)).FirstInOrderOrDefault() is { } eventNode)
+            {
+                otherKind = "event";
+                otherNode = eventNode;
+            }
+            if (otherNode != null)
+            {
+                parts.Add($"'{name}' exists in this file as a {otherKind}, not a method.");
+                facts.Add(new ReadTargetHint(requestedFilePath, MemberName: name, ContainerName: GetNearestTypeName(otherNode)));
             }
             else if (localFunctions.Count > 0)
             {
                 // TODO: case-only local function suggestions are text only, not rows
-                parts.Add(BuildLocalFunctionListing(localFunctions, name, requestedFilePath));
+                var listing = BuildLocalFunctionListing(localFunctions, name, requestedFilePath);
+                parts.Add(listing.Text);
+                facts.AddRange(listing.Facts);
             }
         }
 
@@ -213,7 +225,8 @@ public class WorkspaceReadNavigationService
             }
             else if (localFunctions.Count == 0)
             {
-                parts.Add($"No method or constructor named '{name}' is declared in any project of the loaded solution (tests included). If the name may be a substring or differently spelled, call {ToolCallHint.Call("Search", ("mode", "method"), ("query", name), ("exactMatch", "false"))}; a file outside the loaded solution cannot be searched until it is loaded.");
+                parts.Add($"No method or constructor named '{name}' is declared in any project of the loaded solution (tests included); a file outside the loaded solution cannot be searched until it is loaded.");
+                facts.Add(TargetNotFoundHint.From(MissingTargetKinds.Method, name));
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -245,7 +258,7 @@ public class WorkspaceReadNavigationService
             ? "This file declares no methods or constructors."
             : "Methods and constructors in this file: " + string.Join(", ", fileMethodNames.Take(12)) + (fileMethodNames.Count > 12 ? $" (+{fileMethodNames.Count - 12} more)" : ""));
 
-        return new NotFoundException(string.Join(" ", parts), MissingTargetKinds.Method, methodName, candidates: rows.Take(candidateCap).ToList());
+        return new NotFoundException(string.Join(" ", parts), MissingTargetKinds.Method, methodName, candidates: rows.Take(candidateCap).ToList()) { Facts = facts };
     }
 
     /// <summary>Name of the nearest enclosing class, struct, record or interface of <paramref name="member"/>, or null when there is none.</summary>
@@ -278,36 +291,31 @@ public class WorkspaceReadNavigationService
         }).ToList();
     }
 
-    private static string BuildSignatureRetry(string requestedFilePath, string entry, string? containerName) =>
-        string.IsNullOrWhiteSpace(containerName)
-            ? ToolCallHint.Call("GetMethodSource", ("filePath", requestedFilePath), ("methodName", entry))
-            : ToolCallHint.Call("GetMethodSource", ("filePath", requestedFilePath), ("methodName", entry), ("containerName", containerName));
-
     /// <summary>
-    /// Builds the NotFound error for GetMethodSource when a name exists but no declaration has the requested parameter types.
-    /// Lists the same-named declarations as candidates and the declared signatures, and names a retry with the first one.
+    /// Builds the NotFound error for a method read when a name exists but no declaration has the requested parameter types.
+    /// Lists the same-named declarations as candidates and the declared signatures, and reports a retry with the first one as a fact.
     /// </summary>
     internal static NotFoundException BuildSignatureNotFoundError(IReadOnlyList<BaseMethodDeclarationSyntax> named, string bareName, string signatureEntry, string? containerName, string requestedFilePath)
     {
         var declared = named.Select(m => SignatureEntries.SignatureEntryOf(m)).OfType<string>().ToList();
         var narrowed = string.IsNullOrWhiteSpace(containerName) ? "" : $", narrowed to type '{containerName}'";
         var message = $"No overload of '{bareName}' matches '{signatureEntry}' (searched '{requestedFilePath}'{narrowed}).";
+        var facts = new List<IEngineHint>();
         if (declared is [var firstDeclared, ..])
         {
-            message += $" Declared: {string.Join("; ", declared)}. To retry, {BuildSignatureRetry(requestedFilePath, firstDeclared, containerName)}.";
+            message += $" Declared: {string.Join("; ", declared)}.";
+            facts.Add(new RetryTargetHint(new RoslynSentinel.Common.Resolution.CandidateSelection { Name = firstDeclared, ContainerName = string.IsNullOrWhiteSpace(containerName) ? null : containerName }));
         }
 
-        return new NotFoundException(message, MissingTargetKinds.Method, bareName, candidates: BuildCandidateRows(named, requestedFilePath));
+        return new NotFoundException(message, MissingTargetKinds.Method, bareName, candidates: BuildCandidateRows(named, requestedFilePath)) { Facts = facts };
     }
 
     /// <summary>
-    /// Builds the Ambiguous error for GetMethodSource when a name is still declared more than once after the container
-    /// filter and name match. Lists each candidate (containing type, signature, line range, capped at 10)
-    /// and names retries that work: <c>containerName</c> only for types with exactly one candidate (at most 3),
-    /// <c>GetMethodSource</c> with the signature of the first candidate when all candidates share one containing type
-    /// and that signature is unique (overloads), and <c>ReadFile</c> with any candidate's real line range (the first shown as the example).
+    /// Builds the Ambiguous error for a method read when a name is still declared more than once after the container
+    /// filter and name match. Lists each candidate (containing type, signature, line range, capped at 10); the retry
+    /// that picks each one is carried by its candidate row.
     /// </summary>
-    internal static ResultError BuildAmbiguousMethodError(IReadOnlyList<BaseMethodDeclarationSyntax> matches, string methodName, string? containerName, string requestedFilePath)
+    internal static AmbiguousTargetException BuildAmbiguousMethodError(IReadOnlyList<BaseMethodDeclarationSyntax> matches, string methodName, string? containerName, string requestedFilePath)
     {
         var entries = matches.Select(m =>
         {
@@ -321,37 +329,10 @@ public class WorkspaceReadNavigationService
             $"{i + 1}. {(e.Type is null ? "" : e.Type + ".")}{Regex.Replace(e.Signature, @"\s+", " ")} - lines {e.Start}-{e.End}");
         var more = entries.Count > candidateCap ? $" (+{entries.Count - candidateCap} more)" : "";
         var narrowed = string.IsNullOrWhiteSpace(containerName) ? "" : $", narrowed to type '{containerName}'";
-        var parts = new List<string>
-        {
-            $"Method or constructor '{methodName}' is declared {entries.Count} times in '{requestedFilePath}' (searched the whole file{narrowed}). " +
-            $"GetMethodSource never picks one for you. Candidates: {string.Join("; ", listed)}{more}.",
-        };
+        var message = $"Method or constructor '{methodName}' is declared {entries.Count} times in '{requestedFilePath}' (searched the whole file{narrowed}). " +
+            $"No candidate is picked for you. Candidates: {string.Join("; ", listed)}{more}.";
 
-        var singleCandidateTypes = entries.Where(e => e.Type is not null)
-            .GroupBy(e => e.Type!, StringComparer.OrdinalIgnoreCase)
-            .Where(g => g.Count() == 1)
-            .Select(g => g.Key)
-            .Take(3)
-            .ToList();
-        if (singleCandidateTypes.Count > 0)
-        {
-            var retries = singleCandidateTypes.Select(t => ToolCallHint.Call("GetMethodSource", ("filePath", requestedFilePath), ("methodName", methodName), ("containerName", t)));
-            parts.Add($"To choose a type, retry {string.Join(" or ", retries)}.");
-        }
-
-        parts.Add($"To choose between overloads, read the lines of any listed candidate using its 'lines S-E' above, for example {ToolCallHint.Call("ReadFile", ("filePath", requestedFilePath), ("startLine", entries[0].Start.ToString()), ("endLine", entries[0].End.ToString()))}.");
-
-        // Overloads of one type: a signature retry names the first candidate's signature when no other candidate shares it.
-        var firstType = entries[0].Type;
-        var firstEntry = SignatureEntries.SignatureEntryOf(entries[0].Method);
-        if (firstType is not null && firstEntry is not null
-            && entries.All(e => e.Type == firstType)
-            && entries.Count(e => SignatureEntries.SignatureEntryOf(e.Method) == firstEntry) == 1)
-        {
-            parts.Add($"To retry with that signature, {BuildSignatureRetry(requestedFilePath, firstEntry, containerName)}.");
-        }
-
-        return new ResultError(FailureCode.Ambiguous, string.Join(" ", parts), null, ToolErrorDetail.ToStructuredDetail(candidates));
+        return new AmbiguousTargetException(message, candidates);
     }
 
     public async Task<MethodSourceResult> GetMethodSource(
@@ -422,7 +403,7 @@ public class WorkspaceReadNavigationService
                 throw BuildSignatureNotFoundError(named, methodName, signatureEntry!, containerName, filePathResolved);
             }
 
-            throw new ResultErrorException(BuildAmbiguousMethodError(matches, methodName, containerName, filePathResolved));
+            throw BuildAmbiguousMethodError(matches, methodName, containerName, filePathResolved);
         }
 
         if (matches is not [var method])
@@ -1622,29 +1603,31 @@ public class WorkspaceReadNavigationService
     private static List<MethodAttributeInfo> ExtractLocalFunctionAttributes(LocalFunctionStatementSyntax local) => local.AttributeLists.SelectMany(al => al.Attributes).Select(a => new MethodAttributeInfo { Name = a.Name.ToString(), Arguments = a.ArgumentList?.Arguments.ToString() ?? "", }).ToList();
 
     /// <summary>
-    /// Lists the local functions that share a name GetMethodSource could not resolve to one method: each container, the
-    /// first five with a retry (GetMethodSource on a containing method, and ReadFile by line range for the first).
+    /// Lists the local functions that share a name the method read could not resolve to one method: each container, the
+    /// first five. The facts are a retry for each containing method (at most three, the per-miss cap) and the line range of the first.
     /// </summary>
-    private static string BuildLocalFunctionListing(IReadOnlyList<LocalFunctionStatementSyntax> locals, string name, string requestedFilePath)
+    private static (string Text, IReadOnlyList<IEngineHint> Facts) BuildLocalFunctionListing(IReadOnlyList<LocalFunctionStatementSyntax> locals, string name, string requestedFilePath)
     {
         var descriptions = new List<string>();
-        var hints = new List<string>();
+        var facts = new List<IEngineHint>();
+        var retryCount = 0;
         for (var i = 0; i < Math.Min(locals.Count, 5); i++)
         {
             var span = locals[i].GetLocation().GetLineSpan();
             var (owner, retryMethod) = DescribeLocalFunctionContainer(locals[i]);
             descriptions.Add($"inside {owner} (lines {span.StartLinePosition.Line + 1}-{span.EndLinePosition.Line + 1})");
-            if (retryMethod != null)
+            if (retryMethod != null && retryCount < 3)
             {
-                hints.Add($"To read the one inside {owner}: {ToolCallHint.Call("GetMethodSource", ("filePath", requestedFilePath), ("methodName", retryMethod))}.");
+                retryCount++;
+                facts.Add(new RetryTargetHint(new RoslynSentinel.Common.Resolution.CandidateSelection { Name = retryMethod, ContainerName = GetNearestTypeName(locals[i]) }));
             }
             if (i == 0)
             {
-                hints.Add($"To read the first by line range: {ToolCallHint.Call("ReadFile", ("filePath", requestedFilePath), ("startLine", (span.StartLinePosition.Line + 1).ToString()), ("endLine", (span.EndLinePosition.Line + 1).ToString()))}.");
+                facts.Add(new ReadTargetHint(requestedFilePath, StartLine: span.StartLinePosition.Line + 1, EndLine: span.EndLinePosition.Line + 1));
             }
         }
         var more = locals.Count > 5 ? $" (+{locals.Count - 5} more)" : "";
         var head = $"'{name}' exists in this file as {locals.Count} local function{(locals.Count == 1 ? "" : "s")}, not a method: {string.Join("; ", descriptions)}{more}.";
-        return hints.Count == 0 ? head : head + " " + string.Join(" ", hints);
+        return (head, facts);
     }
 }
