@@ -56,4 +56,7 @@
     <Using Include="RoslynSentinel.Tests.Support.Basic" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\RoslynSentinel.Rendering\RoslynSentinel.Rendering.csproj" />
+  </ItemGroup>
 </Project>

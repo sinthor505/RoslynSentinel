@@ -41,7 +41,7 @@ gap is visible in the response:
 
 - Each row holds `[JsonIgnore] Selections`: alternative `CandidateSelection` values (`ContainerName`, `Name`,
   `ContextSnippet`, `PreferredTarget`, `SymbolKind`, `LineNumber`, `FilePath`), each checked to pick exactly that row.
-- `CandidateCallRenderer` (`RoslynSentinel.Common/Resolution`) takes the first alternative whose values the calling tool has
+- `CandidateCallRenderer` (`RoslynSentinel.Rendering`) takes the first alternative whose values the calling tool has
   parameters for and writes the row's `call`, built from the original arguments.
 - When no alternative fits, the row has `selects: false` and `call` is a `ReadFile` of its lines. That is the sign of a
   selector gap: either the tool lacks a parameter or no value tells the declarations apart.

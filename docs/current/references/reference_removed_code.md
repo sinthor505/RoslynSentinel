@@ -32,6 +32,14 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### CandidateCallRenderer.RenderHiddenFamilyNote
+- Removed: 2026-12-19
+- Was: `RoslynSentinel.Common/Resolution/CandidateCallRenderer.cs`
+- Did: built the note for call sites an explicit selection left out because they bind to other family members.
+- Why removed: no caller (plan_workspace_leftovers_typed_facts Step 10b).
+- Bring back if: a tool must report the family call sites a selection hid.
+- Last commit containing it: c17599e21
+
 ### LedgerMessages
 - Removed: 2026-12-19
 - Was: `RoslynSentinel.Common/OperationLedger/LedgerMessages.cs`

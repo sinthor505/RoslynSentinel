@@ -4,6 +4,7 @@
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Rendering;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Fakes;

@@ -1,6 +1,5 @@
 using System.Linq;
 using System.Text.Json;
-using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Core.CallArgs;
 

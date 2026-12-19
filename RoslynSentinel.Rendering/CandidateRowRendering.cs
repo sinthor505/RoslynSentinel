@@ -1,6 +1,5 @@
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Lookup;
-using RoslynSentinel.Common.Resolution;
 
 namespace RoslynSentinel.Rendering;
 
