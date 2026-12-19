@@ -1,6 +1,6 @@
 # Plan: Workspace and leftover engines and services report typed facts; CandidateCallRenderer moves to Rendering
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1, 2, 3, 4a, 4b, 5 done (7a55249c6, bb640ddda, 755655555, 7df6276bf, d1d094572, d2393cd34).
+**Status:** IN PROGRESS 2026-12-19. Steps 1, 2, 3, 4a, 4b, 5, 5b done (7a55249c6, bb640ddda, 755655555, 7df6276bf, d1d094572, d2393cd34, 4cd7ee2db).
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 1 (Workspace and leftovers).
 
@@ -257,6 +257,7 @@ Tests for each step: `test-writer`, one test project per slice.
 - Done when: `Build` 0 errors; T24, T25 pass.
 - Defaults: a directory that cannot be read is skipped; the scan runs only when this fact renders.
 - Effort: M
+- Done: 4cd7ee2db (the source is also registered as a workspace role in `Engines.Basic`)
 
 ### Step 6a - Breakers report state and facts
 - Files: `Common/CallGuards/ICircuitBreaker.cs`, `HaltInfo.cs`, the three breakers in `Engines.Core.Workspace`,
