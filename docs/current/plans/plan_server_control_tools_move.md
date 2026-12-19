@@ -1,6 +1,6 @@
 # Plan: move the server-control tools into Server.Advanced
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-4 done (124b363e3, 35679b78a, 38e6499b9, 023a6ffe5). Five sequential steps move the four server-control tools into `Server.Advanced`.
+**Status:** IN PROGRESS 2026-12-19. Steps 1-5 done (124b363e3, 35679b78a, 38e6499b9, 023a6ffe5, 4769cf554); the step 5 `CLAUDE.md` line is still to apply. Five sequential steps move the four server-control tools into `Server.Advanced`.
 
 **Worktree:** ..\RoslynSentinel-wt-server-control (moves many files; peer sessions share the main tree.
 Rules: references/reference_autonomous_run_conventions.md, "Worktree runs"). Commit this plan before creating it.
@@ -218,6 +218,9 @@ Run mode: Batched - compile-coupled moves over shared files, run in order, no pa
 - Done when: no current reference doc names an old path.
 - Defaults: closed docs are not edited.
 - Effort: S
+- Done: 4769cf554
+  - Not applied: the `CLAUDE.md` Architecture line (Q8), left to the main session: after "its `[McpServerToolType]` class
+    in a `Tools.*` project**" insert " (server-control tools: `Server.Advanced/ServerControl`)".
 
 ### After landing (out of run)
 Restart the server and check `McpServerStatus(toolListing: all)` shows the four tools with their new classes and that
