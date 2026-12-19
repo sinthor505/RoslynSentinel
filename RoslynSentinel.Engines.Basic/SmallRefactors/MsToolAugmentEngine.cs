@@ -836,7 +836,7 @@ public class MsToolAugmentEngine
                 // through EolFileWriter, which applies the resolved EOL (the chokepoint is unavailable without a solution).
                 try
                 {
-                    // TODO: this no-solution-loaded fallback write never reaches the chokepoint, so it does not take the cross-process write lock (plan_stale_read_guard_followups Step 9b); in-process exclusion only.
+                    // NOTE: so this fallback write does not take the cross-process write lock either; in-process exclusion only.
                     var writeRefusal = await EolFileWriter.WriteAllTextResolvedAsync(filePath, formatted, source, cancellationToken);
                     if (writeRefusal != null)
                     {

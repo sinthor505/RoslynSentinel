@@ -48,10 +48,10 @@ public static class InvocationReplacer
         var context = resolution.Context;
         var state = new InvocationScanState();
 
-        // TODO: recursion through a helper outside the target's type is not detected.
         var targetTypeIds = ConstructionReplacer.ContainingTypeIds(context.Target.ContainingType);
+        var reachableFromTarget = await ReachableFromAsync(solution, context.Target, ct);
 
-        await ScanSolutionAsync(solution, context, filter, targetTypeIds, state, ct);
+        await ScanSolutionAsync(solution, context, filter, targetTypeIds, reachableFromTarget, state, ct);
 
         if (context.TypeDifference.Length > 0)
         {
@@ -155,7 +155,7 @@ public static class InvocationReplacer
     private static InvocationResolution Refused(SemanticReplaceOutcome refusal) => new(refusal, null);
 
     /// <summary>Phase 3: walks every project that sees the source declaration and scans its documents.</summary>
-    private static async Task ScanSolutionAsync(Solution solution, InvocationContext context, List<string>? filter, HashSet<string> targetTypeIds, InvocationScanState state, CancellationToken ct)
+    private static async Task ScanSolutionAsync(Solution solution, InvocationContext context, List<string>? filter, HashSet<string> targetTypeIds, HashSet<string> reachableFromTarget, InvocationScanState state, CancellationToken ct)
     {
         foreach (var project in solution.Projects)
         {
@@ -178,12 +178,12 @@ public static class InvocationReplacer
 
             foreach (var document in project.Documents)
             {
-                await ScanDocumentAsync(document, project.Name, context, targetHere, targetTypeIds, state, ct);
+                await ScanDocumentAsync(document, project.Name, context, targetHere, targetTypeIds, reachableFromTarget, state, ct);
             }
         }
     }
 
-    private static async Task ScanDocumentAsync(Document document, string projectName, InvocationContext context, IMethodSymbol? targetHere, HashSet<string> targetTypeIds, InvocationScanState state, CancellationToken ct)
+    private static async Task ScanDocumentAsync(Document document, string projectName, InvocationContext context, IMethodSymbol? targetHere, HashSet<string> targetTypeIds, HashSet<string> reachableFromTarget, InvocationScanState state, CancellationToken ct)
     {
         if (document.FilePath is null)
         {
@@ -223,7 +223,7 @@ public static class InvocationReplacer
                 continue;
             }
 
-            ScanSite(CreateSite(document.FilePath, projectName, name, info, model, text, targetHere), context, targetTypeIds, state, ct);
+            ScanSite(CreateSite(document.FilePath, projectName, name, info, model, text, targetHere), context, targetTypeIds, reachableFromTarget, state, ct);
         }
     }
 
@@ -243,7 +243,7 @@ public static class InvocationReplacer
     }
 
     /// <summary>Phase 4: classifies one matched site, then groups it (type difference) or records it as skipped or rewritten.</summary>
-    private static void ScanSite(InvocationSite site, InvocationContext context, HashSet<string> targetTypeIds, InvocationScanState state, CancellationToken ct)
+    private static void ScanSite(InvocationSite site, InvocationContext context, HashSet<string> targetTypeIds, HashSet<string> reachableFromTarget, InvocationScanState state, CancellationToken ct)
     {
         var classification = ClassifySite(site, context, ct);
 
@@ -259,7 +259,67 @@ public static class InvocationReplacer
             return;
         }
 
+        // Inside the target's own type the site is rewritten and marked for review instead.
+        if (RecursionPathReason(site, context, targetTypeIds, reachableFromTarget, ct) is { } recursionReason)
+        {
+            state.Sites.Add(new SemanticReplaceSite(site.FilePath, site.Line, SemanticReplaceRole.Unsupported, site.Before, site.Before, recursionReason));
+            return;
+        }
+
         RecordSite(site, context, classification, targetTypeIds, state);
+    }
+
+    private static string? RecursionPathReason(InvocationSite site, InvocationContext context, HashSet<string> targetTypeIds, HashSet<string> reachableFromTarget, CancellationToken ct)
+    {
+        var position = site.Invocation!.SpanStart;
+        var enclosing = site.Model.GetEnclosingSymbol(position, ct);
+        while (enclosing is IMethodSymbol { MethodKind: MethodKind.LocalFunction or MethodKind.AnonymousFunction })
+        {
+            enclosing = enclosing.ContainingSymbol;
+        }
+
+        return enclosing is IMethodSymbol method
+            && method.OriginalDefinition.GetDocumentationCommentId() is { } id
+            && reachableFromTarget.Contains(id)
+            && !IsInsideType(site.Model, position, targetTypeIds)
+                ? $"'{context.Target.ToDisplayString()}' calls '{method.ToDisplayString()}' (directly or through other methods), so calling it from there would recurse"
+                : null;
+    }
+
+    // Doc comment ids of the source methods the target's body reaches through calls, the target excluded unless it is reached again.
+    // NOTE: only invocations are followed (not property accessors, delegates or virtual dispatch), which keeps the walk cheap.
+    private static async Task<HashSet<string>> ReachableFromAsync(Solution solution, IMethodSymbol target, CancellationToken ct)
+    {
+        var reached = new HashSet<string>(StringComparer.Ordinal);
+        var queue = new Queue<IMethodSymbol>([target.OriginalDefinition]);
+        while (queue.Count > 0)
+        {
+            foreach (var reference in queue.Dequeue().DeclaringSyntaxReferences)
+            {
+                var declaration = await reference.GetSyntaxAsync(ct);
+                if (solution.GetDocument(declaration.SyntaxTree) is not { } document
+                    || await document.GetSemanticModelAsync(ct) is not { } model)
+                {
+                    continue;
+                }
+
+                foreach (var invocation in declaration.DescendantNodes().OfType<InvocationExpressionSyntax>())
+                {
+                    if (model.GetSymbolInfo(invocation, ct).Symbol is not IMethodSymbol called)
+                    {
+                        continue;
+                    }
+
+                    var definition = (called.ReducedFrom ?? called).OriginalDefinition;
+                    if (definition.DeclaringSyntaxReferences.Length > 0 && definition.GetDocumentationCommentId() is { } id && reached.Add(id))
+                    {
+                        queue.Enqueue(definition);
+                    }
+                }
+            }
+        }
+
+        return reached;
     }
 
     /// <summary>Phase 4a: decides why a site is skipped (or how its callee is rewritten); an analysis failure becomes a skip, never a scan failure.</summary>

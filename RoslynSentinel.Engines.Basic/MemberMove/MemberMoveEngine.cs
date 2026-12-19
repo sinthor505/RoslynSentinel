@@ -1220,7 +1220,7 @@ public class MemberMoveEngine
         }
 
         // A partial base split across files: the part in targetFilePath, else refused (one candidate row per part).
-        // TODO: MoveMember could pick a split base part itself (e.g. the one declaring the members the moved code uses) instead of refusing.
+        // NOTE: deliberately refused: MoveMember does not pick a split base part itself, the caller names the file.
         if (!targetFilePath.HasValue)
         {
             var parts = baseType.OriginalDefinition.DeclaringSyntaxReferences.Select(r => r.GetSyntax(cancellationToken)).ToList();

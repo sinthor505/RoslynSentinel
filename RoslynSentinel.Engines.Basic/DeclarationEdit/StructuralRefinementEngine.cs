@@ -139,7 +139,10 @@ public class StructuralRefinementEngine
         var position = sourceText.Lines[line - 1].Start + (column - 1);
         var node = root?.FindNode(new Microsoft.CodeAnalysis.Text.TextSpan(position, 0));
 
-        var symbol = semanticModel?.GetDeclaredSymbol(node!, cancellationToken) ?? semanticModel?.GetSymbolInfo(node!, cancellationToken).Symbol;
+        // A position that is on no name lands on the enclosing namespace or compilation unit: that is no symbol, not the namespace.
+        var symbol = node is BaseNamespaceDeclarationSyntax or CompilationUnitSyntax
+            ? null
+            : semanticModel?.GetDeclaredSymbol(node!, cancellationToken) ?? semanticModel?.GetSymbolInfo(node!, cancellationToken).Symbol;
         if (symbol == null)
         {
             throw MemberRefactoringNotFound.Unresolved(MissingTargetKinds.Symbol, $"{line}:{column}", $"No symbol was found at line {line}, column {column} of '{filePath}': the node there ({node?.GetType().Name ?? "none"}) has no declared or referenced symbol.", filePath.ToString());

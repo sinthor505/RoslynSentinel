@@ -861,8 +861,7 @@ public class MemberEditEngine
         }
         else
         {
-            // TODO: not a lookup miss: several namespaces and no namespaceName is an ambiguous target but is coded NotFound; code it Ambiguous or InvalidArgument (a tool-level branch on the code may depend on it)
-            throw new NotFoundException($"File has {namespaces.Count} namespaces ({string.Join(", ", namespaces.Select(n => n.Name.ToString()))}); pass namespaceName to disambiguate.", MissingTargetKinds.Namespace);
+            throw new AmbiguousTargetException($"File has {namespaces.Count} namespaces ({string.Join(", ", namespaces.Select(n => n.Name.ToString()))}); pass namespaceName to disambiguate.");
         }
 
         if (targetNamespace != null)

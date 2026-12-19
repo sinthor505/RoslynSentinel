@@ -92,7 +92,7 @@ public sealed class NamedArgumentsEngine
         foreach (var document in documents)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (document.FilePath is null || TestCategoryTaggingEngine.IsGeneratedPath(document.FilePath) || !seen.Add(document.FilePath))
+            if (document.FilePath is null || RoslynSentinel.Engines.Core.Support.GeneratedPaths.IsGeneratedPath(document.FilePath) || !seen.Add(document.FilePath))
             {
                 continue;
             }

@@ -1131,13 +1131,12 @@ public class BatteryTwentyTests
     // --- SafeDelete ---
 
     [Test]
-    public async Task SafeDelete_NonSymbolPosition_ReturnsTargetIneligible()
+    public async Task SafeDelete_NonSymbolPosition_ReturnsNotFound()
     {
         SetSource(SimpleSource, "Test.cs");
-        // TODO: position at a non-symbol resolves to the enclosing namespace; SafeDelete should say "no symbol at position"
         var result = await TestCall.Run(() => _workspaceTools.DeleteUnusedSymbolTool(reason: "test message", "Test.cs", projectName: "", docCommentId: "", line: 1, column: 1));
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     private const string DeadMethodSource = @"

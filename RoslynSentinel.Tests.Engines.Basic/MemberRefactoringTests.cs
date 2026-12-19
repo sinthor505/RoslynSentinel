@@ -1498,7 +1498,7 @@ public class Widget { }
     }
 
     [Test]
-    public async Task AddTopLevelType_MultipleNamespaces_ThrowsNotFound()
+    public async Task AddTopLevelType_MultipleNamespaces_ThrowsAmbiguous()
     {
         SetSource(@"
 namespace MyApp.First
@@ -1512,15 +1512,12 @@ namespace MyApp.Second
 }
 ", "Widget.cs");
 
-        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
         {
             await _memberEditEngine.AddTopLevelTypeAsync("Widget.cs", "public class Gadget { }");
         });
 
-        Assert.That(ex!.Message, Does.Contain("2 namespaces"));
-        Assert.That(ex.Message, Does.Contain("namespaceName"));
-        Assert.That(ex.Message, Does.Contain("MyApp.First"));
-        Assert.That(ex.Message, Does.Contain("MyApp.Second"));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
     }
 
     [Test]

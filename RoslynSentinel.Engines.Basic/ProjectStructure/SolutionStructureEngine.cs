@@ -86,7 +86,7 @@ public class SolutionStructureEngine
         var defaultNamespace = project.DefaultNamespace ?? project.Name;
         if (projectDir == null)
         {
-            // TODO: names ListAll unconditionally: its only caller is the PreviewMoveFileToNamespaceFolder tool, which is not on the lean ModelEval surface (plan_modeleval_lean_tool_surface Step 2c); make it surface-aware if that changes
+            // NOTE: names ListAll unconditionally: the only caller is the PreviewMoveFileToNamespaceFolder tool, which is not on the lean ModelEval surface.
             throw new TargetIneligibleException($"Project directory not found for '{filePath}'. Next: {ToolCallHint.Call("ListAll")} to confirm the owning project.");
         }
 

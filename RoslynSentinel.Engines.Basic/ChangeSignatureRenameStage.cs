@@ -17,6 +17,12 @@ namespace RoslynSentinel.Engines.Basic;
 /// </summary>
 public static class ChangeSignatureRenameStage
 {
+    // Stands in for each doc comment line the stage removes until ComposeAsync, so every line number reported while planning on
+    // the renamed solution is the committed file's line number.
+    private const string RemovedDocLine = "/// <!--removed-doc-line-->";
+
+    private static readonly System.Text.RegularExpressions.Regex RemovedDocLines = new(@"^[ \t]*" + RemovedDocLine + @"[ \t]*\r?\n", System.Text.RegularExpressions.RegexOptions.Multiline);
+
     /// <summary>
     /// Renames the parameters on every declaration of the hierarchy. A rename to the current name is ignored. The result has
     /// no <c>Request</c> when nothing is left to rename, or with an <c>Error</c>. A removed parameter whose name a rename
@@ -111,6 +117,19 @@ public static class ChangeSignatureRenameStage
             }
         }
 
+        var changedIds = composed.GetChanges(committed).GetProjectChanges().SelectMany(change => change.GetChangedDocuments()).ToList();
+        foreach (var documentId in changedIds)
+        {
+            var document = composed.GetDocument(documentId)!;
+            var text = await document.GetTextAsync(cancellationToken);
+            var written = text.ToString();
+            var stripped = RemovedDocLines.Replace(written, string.Empty);
+            if (stripped != written)
+            {
+                composed = LinkedDocuments.WithText(composed, document.FilePath!, SourceText.From(stripped, text.Encoding)).Solution;
+            }
+        }
+
         var changes = await ExtractionSolutionOps.DiffAsync(committed, composed, solutionRoot, cancellationToken);
 
         var mentions = new List<RenameMentions>();
@@ -180,13 +199,29 @@ public static class ChangeSignatureRenameStage
                 replacements.Add(new TextChange(element.Span, $"<c>{declaration.Parameters[index].Name}</c>"));
             }
 
-            var changes = deletions.Select(span => new TextChange(span, string.Empty))
+            var changes = deletions.Select(span => new TextChange(span, RemovedLinesFiller(text, span)))
                 .Concat(replacements.Where(change => !deletions.Any(span => span.Contains(change.Span))))
                 .OrderBy(change => change.Span.Start);
             current = LinkedDocuments.WithText(current, document.FilePath!, text.WithChanges(changes)).Solution;
         }
 
         return current;
+    }
+
+    // One marker line per whole line removed. An element removed from inside a line leaves nothing behind.
+    private static string RemovedLinesFiller(SourceText text, TextSpan removed)
+    {
+        var line = text.Lines.GetLineFromPosition(removed.Start);
+        var content = text.ToString(removed);
+        if (removed.Start != line.Start || !content.EndsWith('\n'))
+        {
+            return string.Empty;
+        }
+
+        var written = line.ToString();
+        var indent = written[..(written.Length - written.TrimStart().Length)];
+        var lineEnd = content.EndsWith("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+        return string.Concat(Enumerable.Repeat(indent + RemovedDocLine + lineEnd, content.Count(c => c == '\n')));
     }
 
     // An element that is the only content of its "///" lines goes with those lines.

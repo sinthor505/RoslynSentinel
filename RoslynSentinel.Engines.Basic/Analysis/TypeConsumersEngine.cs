@@ -265,7 +265,7 @@ public sealed class TypeConsumersEngine
         var gate = new object();
         await Parallel.ForEachAsync(project.Documents, parallelOptions, async (document, token) =>
         {
-            if (document.FilePath is not null && TestCategoryTaggingEngine.IsGeneratedPath(document.FilePath))
+            if (document.FilePath is not null && RoslynSentinel.Engines.Core.Support.GeneratedPaths.IsGeneratedPath(document.FilePath))
             {
                 return;
             }

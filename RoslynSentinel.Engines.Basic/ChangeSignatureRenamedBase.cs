@@ -12,8 +12,6 @@ namespace RoslynSentinel.Engines.Basic;
 /// <summary>What ChangeSignatureAsync needs when it plans on the solution the rename stage produced (<see cref="RenamedSignatureRequest"/>).</summary>
 internal static class ChangeSignatureRenamedBase
 {
-    // TODO: line numbers reported from the renamed solution (skipped and rewritten call sites, refusals) are off from the committed file when the rename stage deleted a <param> line above them.
-
     /// <summary>Starts every placeholder name of the rename stage: this prefix, 8 hex digits, an underscore and the parameter's original index.</summary>
     internal const string PlaceholderPrefix = "__renaming";
 

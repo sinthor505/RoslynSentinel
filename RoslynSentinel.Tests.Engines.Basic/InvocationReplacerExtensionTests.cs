@@ -313,4 +313,40 @@ public sealed class InvocationReplacerExtensionTests
         Assert.That(Rewritten(outcome), Has.Count.EqualTo(5));
         Assert.That(outcome.Changes.Values.Single(), Does.Not.Contain(".First()"));
     }
+
+    [Test]
+    [Description("A call in a helper the factory reaches is skipped: rewriting it would recurse; an unrelated call is rewritten")]
+    public async Task CallInHelperReachedByFactory_IsSkipped()
+    {
+        const string source = """
+        namespace Rec1;
+
+        public static class Old
+        {
+            public static int Twice(int value) => value * 2;
+        }
+
+        public static class Factory
+        {
+            public static int Double(int value) => Helper.Through(value);
+        }
+
+        public static class Helper
+        {
+            public static int Through(int value) => Old.Twice(value);
+        }
+
+        public static class User
+        {
+            public static int Call(int value) => Old.Twice(value);
+        }
+        """;
+
+        var outcome = await PlanAsync(source, "M:Rec1.Old.Twice(System.Int32)", "M:Rec1.Factory.Double(System.Int32)");
+
+        Assert.That(outcome.Error, Is.Null);
+        Assert.That(Rewritten(outcome), Has.Count.EqualTo(1));
+        Assert.That(Skipped(outcome), Has.Count.EqualTo(1));
+        Assert.That(Skipped(outcome)[0].Line, Is.EqualTo(17));
+    }
 }

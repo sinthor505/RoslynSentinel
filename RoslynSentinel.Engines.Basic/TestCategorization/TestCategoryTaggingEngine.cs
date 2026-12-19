@@ -411,7 +411,7 @@ public sealed class TestCategoryTaggingEngine
         foreach (var document in info.Project.Documents.OrderBy(d => d.FilePath, StringComparer.Ordinal))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (document.FilePath is null || IsGeneratedPath(document.FilePath))
+            if (document.FilePath is null || RoslynSentinel.Engines.Core.Support.GeneratedPaths.IsGeneratedPath(document.FilePath))
             {
                 continue;
             }
@@ -819,22 +819,6 @@ public sealed class TestCategoryTaggingEngine
         TestCategoryFramework.MSTest => "Microsoft.VisualStudio.TestTools.UnitTesting.TestCategoryAttribute",
         _ => "NUnit.Framework.CategoryAttribute",
     };
-
-    // TODO: IsGeneratedPath is a generic path utility used outside test categorization (TypeConsumersEngine, NamedArgumentsEngine); move it to Engines.Core Support.
-    internal static bool IsGeneratedPath(string path)
-    {
-        var name = Path.GetFileName(path);
-        if (name.EndsWith(".g.cs", StringComparison.OrdinalIgnoreCase)
-            || name.EndsWith(".g.i.cs", StringComparison.OrdinalIgnoreCase)
-            || name.EndsWith(".generated.cs", StringComparison.OrdinalIgnoreCase)
-            || name.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-
-        var objSegment = Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar;
-        return path.Contains(objSegment, StringComparison.OrdinalIgnoreCase);
-    }
 
     // ---------------------------------------------------------------------------------------------
     // Internal state

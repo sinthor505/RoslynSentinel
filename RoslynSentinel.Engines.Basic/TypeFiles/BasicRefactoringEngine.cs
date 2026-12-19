@@ -890,9 +890,8 @@ public class BasicRefactoringEngine
             // literal text, not a named declaration) -> so there is no candidate set to report here
             // the way there is for the member/type lookups in SyntaxTargetResolver. Name the calls that show real file
             // content as options (facts and options only, no orders), with the request's filePath prefilled.
-            // TODO: this lead names GetFileOutline outside the shared builders; move it to Rendering with the other next steps (plan_shared_text_builders_typed_facts).
-            var outline = ToolCallHint.Call("GetFileOutline", ("filePath", filePath.ToString()));
-            throw new InvalidArgumentException(formatted.Message + $" {outline} shows what the file declares; lineBefore/lineAfter (the single line immediately before/after) narrow a match to one place.") { Facts = formatted.Facts };
+            var outline = new RoslynSentinel.Common.NotFound.DeclarationNotFoundHint(RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, filePath.ToString());
+            throw new InvalidArgumentException(formatted.Message + " lineBefore/lineAfter (the single line immediately before/after) narrow a match to one place.") { Facts = [.. formatted.Facts ?? [], outline] };
         }
 
         var snippetMatch = snippetResult.Matches.ExactlyOne();
@@ -1097,8 +1096,7 @@ public class BasicRefactoringEngine
         method ??= RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
         if (method == null)
         {
-            // TODO: lead names tool calls itself (advice outside the builders); remove with the rest of the tool-naming texts
-            throw DeclarationNotFound.NotFound($"Method '{methodName}' not found in '{filePath}'. Searched: method declarations in the file by name. Next: {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} to list its methods, or {ToolCallHint.Call("Search", ("mode", "method"), ("query", methodName))}.", "method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath, MissingTargetKinds.Method, methodName, includeOutlineCall: false);
+            throw DeclarationNotFound.NotFound($"Method '{methodName}' not found in '{filePath}'. Searched: method declarations in the file by name.", "method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath, MissingTargetKinds.Method, methodName);
         }
 
         if (method.Body == null)
@@ -1139,8 +1137,7 @@ public class BasicRefactoringEngine
         method ??= RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
         if (method == null)
         {
-            // TODO: lead names tool calls itself (advice outside the builders); remove with the rest of the tool-naming texts
-            throw DeclarationNotFound.NotFound($"Method '{methodName}' not found in '{filePath}'. Searched: method declarations in the file by name. Next: {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} to list its methods, or {ToolCallHint.Call("Search", ("mode", "method"), ("query", methodName))}.", "method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath, MissingTargetKinds.Method, methodName, includeOutlineCall: false);
+            throw DeclarationNotFound.NotFound($"Method '{methodName}' not found in '{filePath}'. Searched: method declarations in the file by name.", "method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath, MissingTargetKinds.Method, methodName);
         }
 
         if (method.Body == null)
@@ -1555,8 +1552,7 @@ public class BasicRefactoringEngine
 
         if (target == null)
         {
-            // TODO: lead names tool calls itself (advice outside the builders); remove with the rest of the tool-naming texts
-            throw DeclarationNotFound.NotFound($"Target '{targetName}' not found in '{filePath}'. Searched: symbols named '{targetName}' in the file. Next: {ToolCallHint.Call("Search", ("mode", "symbol"), ("query", targetName))} or {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))}.", "declaration", nameof(targetName), targetName, DeclarationNamesIn(root), filePath, MissingTargetKinds.Symbol, targetName, includeOutlineCall: false);
+            throw DeclarationNotFound.NotFound($"Target '{targetName}' not found in '{filePath}'. Searched: symbols named '{targetName}' in the file.", "declaration", nameof(targetName), targetName, DeclarationNamesIn(root), filePath, MissingTargetKinds.Symbol, targetName);
         }
 
         var docTrivia = target.GetLeadingTrivia().FirstInOrderOrDefault(t => t.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia));

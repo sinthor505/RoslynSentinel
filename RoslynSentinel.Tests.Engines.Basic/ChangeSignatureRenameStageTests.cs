@@ -140,10 +140,10 @@ public class ChangeSignatureRenameStageTests
         static string[] Documented(string declaration) =>
         [
             "    /// <summary>Uses <paramref name=\"first\"/>.</summary>",
-            "    /// <param name=\"first\">Removed.</param>",
-            "    /// <param name=\"second\">Kept.</param>",
-            declaration,
-        ];
+        "    /// <param name=\"first\">Removed.</param>",
+        "    /// <param name=\"second\">Kept.</param>",
+        declaration,
+    ];
         using var workspace = InMemoryWorkspace.Create(
             ("IRun.cs", Lines(["public interface IRun", "{", .. Documented("    void Run(int first, int second);"), "}"])),
             ("Runner.cs", Lines(["public class Runner : IRun", "{", .. Documented("    public void Run(int first, int second) { }"), "}"])));
@@ -154,15 +154,25 @@ public class ChangeSignatureRenameStageTests
 
         Assert.That(result.Error, Is.Null);
         Assert.That(result.Request!.OldNames, Is.EquivalentTo(new Dictionary<int, string> { [0] = "first", [1] = "second" }));
+
+        // While planning, every line keeps the committed file's line number.
         foreach (var document in result.Request.Solution.Projects.Single().Documents.Where(d => d.Name is "IRun.cs" or "Runner.cs"))
         {
-            var text = (await document.GetTextAsync()).ToString();
+            var committed = await target.Solution.GetDocument(document.Id)!.GetTextAsync();
+            Assert.That((await document.GetTextAsync()).Lines.Count, Is.EqualTo(committed.Lines.Count), document.Name);
+        }
+
+        var composed = await ChangeSignatureRenameStage.ComposeAsync(target.Solution, result.Request, null, ["first"], null, CancellationToken.None);
+
+        Assert.That(composed.Changes, Has.Count.EqualTo(2));
+        foreach (var (path, text) in composed.Changes)
+        {
             var docLines = text.Split(Eol).Where(line => line.TrimStart().StartsWith("///", StringComparison.Ordinal)).ToList();
             Assert.That(docLines, Is.EqualTo(new[]
             {
-                "    /// <summary>Uses <c>first</c>.</summary>",
-                "    /// <param name=\"first\">Kept.</param>",
-            }), document.Name);
+            "    /// <summary>Uses <c>first</c>.</summary>",
+            "    /// <param name=\"first\">Kept.</param>",
+        }), path.ToString());
         }
     }
 
