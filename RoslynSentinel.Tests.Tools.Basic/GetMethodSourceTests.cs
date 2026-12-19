@@ -847,6 +847,7 @@ public class GetMethodSourceTests
     [Test]
     public async Task GetMethodSource_OverloadAmbiguity_OffersASignatureRetryCallAsync()
     {
+        // TODO: the Selects assertions on candidate rows in this file are vacuous: a direct tool call returns raw rows (Selects null).
         var solution = TestSolutionBuilder.CreateSolutionWithProject(
             "TestProj",
             Path.Combine(Path.GetDirectoryName(_documentPath)!, "TestProj.csproj"),

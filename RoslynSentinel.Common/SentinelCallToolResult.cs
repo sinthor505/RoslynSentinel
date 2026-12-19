@@ -312,6 +312,12 @@ public interface IErrorItemsEnvelope
 
     /// <summary>A copy of this result, of the same runtime type, with <paramref name="extra"/> appended to its hints.</summary>
     object WithAddedHints(IReadOnlyList<ResponseHint> extra);
+
+    /// <summary>The <c>errorData.structuredDetail</c> of a failure, or null.</summary>
+    IReadOnlyList<object>? StructuredDetail { get; }
+
+    /// <summary>A copy of this result with <c>errorData.structuredDetail</c> replaced; this result when it has no error data.</summary>
+    object WithStructuredDetail(IReadOnlyList<object> detail);
 }
 
 /// <summary>
@@ -493,6 +499,13 @@ public record SentinelCallToolResult<TSuccess> : IOperationResult, IErrorItemsEn
 
     /// <inheritdoc />
     public object WithAddedHints(IReadOnlyList<ResponseHint> extra) => this with { Hints = [.. Hints ?? [], .. extra] };
+
+    // Explicit, so it is not serialized.
+    IReadOnlyList<object>? IErrorItemsEnvelope.StructuredDetail => ErrorData?.StructuredDetail;
+
+    /// <inheritdoc />
+    public object WithStructuredDetail(IReadOnlyList<object> detail) =>
+        ErrorData is { } error ? this with { ErrorData = error with { StructuredDetail = detail } } : this;
 
     /// <summary>The facts of <see cref="SuccessData"/> when it has any, else the facts of <see cref="ErrorData"/>. Not serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

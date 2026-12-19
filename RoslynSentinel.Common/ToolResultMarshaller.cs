@@ -96,7 +96,8 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
         JsonSerializerOptions serializerOptions,
         CancellationToken cancellationToken)
     {
-        result = WithSelection(toolName, WithNotFoundNotes(result));
+        result = WithNotFoundNotes(result);
+        LogResolutionTrace(toolName, result);
         try
         {
             var budgetClass = LargeResultHelper.ClassFor(method, errorOnly: result is IErrorItemsEnvelope { IsError: true, HasSuccessData: false });
@@ -186,39 +187,27 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
         return result;
     }
 
-    // Logs the resolution trace of the result and, on success, adds the note for an automatic pick (ISelectionResult). A note is
-    // never added to an error result. Never throws.
-    private object? WithSelection(string toolName, object? result)
+    // Logs the resolution trace of the result (the error's, or an automatic pick's). The note for a pick is added by the
+    // rendering layer above. Never throws.
+    private void LogResolutionTrace(string toolName, object? result)
     {
         try
         {
             if (result is not IErrorItemsEnvelope envelope)
             {
-                return result;
+                return;
             }
 
             var context = ToolCallContext.Current;
             var name = context?.ToolName ?? toolName;
-            if (envelope.IsError)
-            {
-                envelope.ErrorTrace?.LogTo(_logger, name, context?.ToolCallId);
-                return result;
-            }
-
-            if (envelope.UntypedSuccessData is not Resolution.ISelectionResult { Selection: { } selection })
-            {
-                return result;
-            }
-
-            selection.Trace?.LogTo(_logger, name, context?.ToolCallId);
-            return Resolution.CandidateCallRenderer.RenderSelectionNote(selection, name, context?.Arguments) is { } note
-                ? envelope.WithAddedErrorItems([note], _logger)
-                : result;
+            var trace = envelope.IsError
+                ? envelope.ErrorTrace
+                : (envelope.UntypedSuccessData as Resolution.ISelectionResult)?.Selection?.Trace;
+            trace?.LogTo(_logger, name, context?.ToolCallId);
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Adding the selection note for tool {ToolName} failed; returning the result without it.", toolName);
-            return result;
+            _logger.LogWarning(ex, "Logging the resolution trace for tool {ToolName} failed.", toolName);
         }
     }
 

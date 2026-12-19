@@ -13,17 +13,14 @@ public static class ToolErrorDetail
 {
     /// <summary>
     /// Structured detail for an ambiguous-match failure: the candidates as objects, or null when there are none.
-    /// Shared by every ambiguity mapping so the wire shape is defined in one place. Inside a tool call each row is
-    /// rendered with its retry call for that tool; with no call context the rows are returned unchanged.
+    /// Shared by every ambiguity mapping so the wire shape is defined in one place. The rows are returned raw; the
+    /// rendering layer above fills each row's retry call (failure handler for thrown, result marshaller for returned).
     /// </summary>
     public static IReadOnlyList<object>? ToStructuredDetail(IReadOnlyList<AmbiguousCandidate>? candidates)
     {
         if (candidates is not { Count: > 0 })
             return null;
-        var context = ToolCallContext.Current;
-        if (context?.ToolName is not { Length: > 0 } toolName)
-            return candidates.Cast<object>().ToList();
-        return candidates.Select(row => (object)Resolution.CandidateCallRenderer.RenderRow(row, toolName, context.Arguments)).ToList();
+        return candidates.Cast<object>().ToList();
     }
 
     /// <summary>

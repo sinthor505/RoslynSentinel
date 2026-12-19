@@ -1,7 +1,11 @@
 using System.Reflection;
 using System.Text.Json;
 
+using Microsoft.Extensions.Logging;
+
+using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Tools.Core;
 
@@ -14,14 +18,17 @@ public sealed class RenderingResultMarshaller : IToolResultMarshaller
     private readonly FactRenderDispatcher _dispatcher;
     private readonly ActiveToolSurface? _surface;
     private readonly ISolutionCandidateSource? _solutionCandidates;
+    private readonly ILogger<RenderingResultMarshaller>? _logger;
 
     /// <summary>Creates the marshaller.</summary>
     /// <param name="inner">The marshaller that owns the wire form when no hints apply.</param>
     /// <param name="dispatcher">Routes the engine facts of the call to response hints.</param>
     /// <param name="surface">The active tool surface, or null when none is set.</param>
     /// <param name="solutionCandidates">Finds loadable solution files for the not-loaded hint, or null when there is no search.</param>
-    public RenderingResultMarshaller(IToolResultMarshaller inner, FactRenderDispatcher dispatcher, ActiveToolSurface? surface, ISolutionCandidateSource? solutionCandidates = null)
+    /// <param name="logger">Server-side log for a note or row that could not be added, or null.</param>
+    public RenderingResultMarshaller(IToolResultMarshaller inner, FactRenderDispatcher dispatcher, ActiveToolSurface? surface, ISolutionCandidateSource? solutionCandidates = null, ILogger<RenderingResultMarshaller>? logger = null)
     {
+        _logger = logger;
         _solutionCandidates = solutionCandidates;
         _inner = inner;
         _dispatcher = dispatcher;
@@ -56,7 +63,39 @@ public sealed class RenderingResultMarshaller : IToolResultMarshaller
             }
         }
 
-        return _inner.MarshalAsync(toolName, method, result, returnType, serializerOptions, cancellationToken);
+        return _inner.MarshalAsync(toolName, method, WithRenderedCandidates(toolName, result), returnType, serializerOptions, cancellationToken);
+    }
+
+    // Candidate rows of a returned refusal get their calls; an automatic pick (ISelectionResult) gets its note. Never throws.
+    private object? WithRenderedCandidates(string toolName, object? result)
+    {
+        try
+        {
+            if (result is not IErrorItemsEnvelope envelope)
+            {
+                return result;
+            }
+
+            if (envelope.IsError)
+            {
+                return CandidateRowRendering.Fill(envelope.StructuredDetail, toolName) is { } rows ? envelope.WithStructuredDetail(rows) : result;
+            }
+
+            if (envelope.UntypedSuccessData is not ISelectionResult { Selection: { } selection })
+            {
+                return result;
+            }
+
+            var context = ToolCallContext.Current;
+            return CandidateCallRenderer.RenderSelectionNote(selection, context?.ToolName ?? toolName, context?.Arguments) is { } note
+                ? envelope.WithAddedErrorItems([note], _logger)
+                : result;
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Rendering the candidates for tool {ToolName} failed; returning the result without them.", toolName);
+            return result;
+        }
     }
 
     // The envelope's own facts, then the fact of each OtherData entry on its success payload.

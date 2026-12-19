@@ -8,6 +8,7 @@ using ModelContextProtocol;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Resolution;
+using RoslynSentinel.Rendering;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Server;
@@ -65,7 +66,10 @@ public class SelectionNoteTests
 
     private static async Task<object?> MarshalAsync(CapturingLogger<ToolResultMarshaller> logger, object result)
     {
-        var marshaller = new ToolResultMarshaller(logger, () => null, () => ResultMarshallerMode.Passthrough);
+        var marshaller = new RenderingResultMarshaller(
+            new ToolResultMarshaller(logger, () => null, () => ResultMarshallerMode.Passthrough),
+            new FactRenderDispatcher(Array.Empty<IFactRenderer>()),
+            null);
         return await marshaller.MarshalAsync("GetTypeInfo", AnyMethod, result, typeof(object), McpJsonUtilities.DefaultOptions, TestContext.CurrentContext.CancellationToken);
     }
 

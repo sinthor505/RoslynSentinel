@@ -96,7 +96,8 @@ public static class RoslynSentinelServiceExtensionsBasic
                 sp.GetRequiredService<ToolResultMarshaller>(),
                 sp.GetRequiredService<FactRenderDispatcher>(),
                 sp.GetService<ActiveToolSurface>(),
-                sp.GetService<RoslynSentinel.Common.WorkspaceManagement.ISolutionCandidateSource>()));
+                sp.GetService<RoslynSentinel.Common.WorkspaceManagement.ISolutionCandidateSource>(),
+                sp.GetService<ILogger<RenderingResultMarshaller>>()));
         }
 
         // Per-tool call counters, read by McpServerStatus and updated by the telemetry filter below. Created here (not on

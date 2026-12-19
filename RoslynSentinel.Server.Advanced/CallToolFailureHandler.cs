@@ -75,6 +75,7 @@ public static class CallToolFailureHandler
         ResultError error = ex is McpProtocolException { Message: var message } && message.StartsWith("Unknown tool", StringComparison.Ordinal)
             ? UnknownToolError(toolName, message, services)
             : ToolFailureMapping.Map(ex, name, CreateLogger(services));
+        error = RenderCandidateRows(error, toolName);
         var hints = RenderFacts(error, name, services);
         FactRenderDispatcher.RecordGuidance(hints);
         LogTrace(error, name, services);
@@ -126,6 +127,20 @@ public static class CallToolFailureHandler
         {
             Debug.WriteLine($"Failure logging failed in CallTool filter: {logFailure}");
             return null;
+        }
+    }
+
+    // Fills the retry call into the error's candidate rows, in every marshaller mode. A render failure keeps the raw rows.
+    private static ResultError RenderCandidateRows(ResultError error, string? toolName)
+    {
+        try
+        {
+            return CandidateRowRendering.Fill(error.StructuredDetail, toolName) is { } rows ? error with { StructuredDetail = rows } : error;
+        }
+        catch (Exception renderFailure)
+        {
+            Debug.WriteLine($"Candidate row rendering failed in CallTool filter: {renderFailure}");
+            return error;
         }
     }
 
