@@ -1,6 +1,6 @@
 # Plan: create the Analysis and Modernization engine projects and move the first code into them
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-1 done (415ddb612).
+**Status:** IN PROGRESS 2026-12-19. Steps 1-2 done (415ddb612, 900ffe816).
 
 **Part of:** [Engines.Basic regrouping](../proposals/proposal_engines_basic_regrouping.md), decision 3, step 4.
 
@@ -132,6 +132,8 @@ Steps run one at a time (project reloads, shared csproj, DI and composition file
 - Done when: `Build` 0 errors; `Tests.Engines.Basic` green.
 - Defaults: keep each caller's matching behaviour.
 - Effort: M
+- Done: 900ffe816 (`ImplicitExtensionUses` is in `RoslynSentinel.Engines.Core.Support`; `ProjectNotFound` and
+  `RequireProject` built identical errors, so no text changed).
 
 ### Step 3 - type consumers and inventory
 - Files: `Analysis/TypeConsumersEngine.cs`, `TypeUseWalker.cs`, `TypePlacementPlanner.cs`, `PlacementGraph.cs`,
