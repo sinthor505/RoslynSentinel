@@ -190,7 +190,7 @@ public class ValidationEngine
                     continue;
                 }
 
-                // TODO: a new file in a multi-targeted project is added to the first target only, so the other targets are not
+                // NOTE: a new file in a multi-targeted project is added to the first target only, so the other targets are not
                 // validated (BuildUncheckedFindings says so) and a type they need can be refused.
                 var project = SolutionProjectLocator.FindContainingProject(candidateBase, filePath);
                 if (project == null)

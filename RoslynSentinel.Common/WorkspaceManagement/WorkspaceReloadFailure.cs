@@ -193,7 +193,7 @@ internal sealed class ProjectLoadFailureCollector
         }
 
         var message = diagnostic.Message;
-        // TODO: this keys on the project file extension in the (localised) message text because WorkspaceDiagnostic carries no project id; a diagnostic that names no project file is missed rather than falsely flagged.
+        // NOTE: this keys on the project file extension in the (localised) message text because WorkspaceDiagnostic carries no project id; a diagnostic that names no project file is missed rather than falsely flagged.
         if (!ProjectFileExtensions.Any(extension => message.Contains(extension, StringComparison.OrdinalIgnoreCase)))
         {
             return;

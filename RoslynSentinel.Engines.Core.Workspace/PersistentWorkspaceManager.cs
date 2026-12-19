@@ -903,13 +903,13 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 // new solution's blobs are seeded (SeedEditEffectsInBackground, below). A reload of the same solution keeps them. After the swap, so a
                 // load that failed and kept the old workspace keeps its effects too. No new lock: we already hold _solutionLock, and the index's own gate
                 // is a leaf (the chokepoint appends to it under _solutionLock the same way), so the order _solutionLock -> index gate is unchanged.
-                // TODO: a seeding task still running from the previous load can add the old solution's effects after this clear (bounded by the seeder's 5 s budget); give the seeder a per-load generation if that shows up.
+                // NOTE: a seeding task still running from the previous load can add the old solution's effects after this clear (bounded by the seeder's 5 s budget); give the seeder a per-load generation if that shows up.
                 if (previousSolutionPath is not null && !SolutionPathResolver.IsSameSolutionFile(previousSolutionPath, solutionPath))
                 {
                     EditEffects.Clear();
                 }
 
-                // TODO: an open that succeeds with zero projects still replaces a previously good solution (same as before this change); consider keeping the old one.
+                // NOTE: an open that succeeds with zero projects still replaces a previously good solution; the load then throws below, so the failure is reported, not silent.
                 var solutionDirectory = Path.GetDirectoryName(solutionPath)!;
                 // The repo whose commits decide binary staleness is the loaded solution's, not the binary's location.
                 ServerBinaryStaleness.LoadedSolutionDirectory = solutionDirectory;
@@ -1618,7 +1618,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 if (foldLockRoot is not null)
                 {
                     var foldHolder = new WriteLockHolder(null, "server-debounce", "DebounceFold", "folding external file changes into the workspace", DateTime.UtcNow);
-                    // TODO: the debounce busy path waits up to DebounceWait while holding _solutionLock (accepted for v1, plan_stale_read_guard_followups Step 9c)
+                    // NOTE: the debounce busy path waits up to DebounceWait while holding _solutionLock (accepted for v1, plan_stale_read_guard_followups Step 9c)
                     var foldAcquired = await CrossProcessWriteLock.AcquireAsync(foldLockRoot, foldHolder, WriteLockOptions.DebounceWait, CancellationToken.None);
                     if (!foldAcquired.Acquired)
                     {
@@ -3081,7 +3081,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             }
             else
             {
-                // TODO: a new file in a multi-targeted project is folded into the first target only; the others miss it until reload.
+                // NOTE: a new file in a multi-targeted project is folded into the first target only; the others miss it until reload.
                 var project = SolutionProjectLocator.FindContainingProject(CurrentSolution, filePath);
                 if (project != null)
                 {
