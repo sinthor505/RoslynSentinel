@@ -1,6 +1,6 @@
 # Plan: move the server-control tools into Server.Advanced
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-3 done (124b363e3, 35679b78a, 38e6499b9). Five sequential steps move the four server-control tools into `Server.Advanced`.
+**Status:** IN PROGRESS 2026-12-19. Steps 1-4 done (124b363e3, 35679b78a, 38e6499b9, 023a6ffe5). Five sequential steps move the four server-control tools into `Server.Advanced`.
 
 **Worktree:** ..\RoslynSentinel-wt-server-control (moves many files; peer sessions share the main tree.
 Rules: references/reference_autonomous_run_conventions.md, "Worktree runs"). Commit this plan before creating it.
@@ -202,6 +202,13 @@ Run mode: Batched - compile-coupled moves over shared files, run in order, no pa
 - Done when: `Build` 0 errors; all affected test projects green; surface goldens unchanged except class-selection cases.
 - Defaults: a test covering both tools goes with the server-control half; `ToolsetControlTools` alone may be committed first.
 - Effort: L
+- Done: 023a6ffe5
+  - Also moved beyond the list: two `LaunchBuildMarkerTests` hint tests (`Tests.Server/LaunchBuildMarkerRestartHintTests`);
+    `ServerStatusRoleInjectionTests` joins the real-manager allowlist beside `RoleInjectionTests`.
+  - Test files moved before the classes (moving `ServerStatusTools` first was refused with CS1705). `ServerControlTools` is
+    `AdminTools.cs` renamed and moved, with a new small `AdminTools.cs`.
+  - `ToolClassRegistrationTests` and `RoleInjectionTests` no longer construct the moved classes (not in `Tools.Basic`).
+  - `scripts/Get-ToolMigrationInventory.ps1` scans only `Tools.*`; its `$serverControlClasses` list is stale.
 
 ### Step 5 - Docs
 - Files: `CLAUDE.md` (Architecture, Q8 line), `reference_architecture_map.md`, `reference_tool_response_pipeline.md`,
