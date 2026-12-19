@@ -1,6 +1,6 @@
 # Plan: playbook scripts over a private HTTP server, plus in-session tool schema lookup (McpToolSearch)
 
-**Status:** IN PROGRESS 2026-12-19. All six steps done (c256b67b2, ba845604a, 851d87a9c, 8053d3297, a5434c9e0, 186773a2d). Not closed: the owner's `CLAUDE.md` and `.claude/agents/` edits are pending.
+**Status:** IMPLEMENTED 2026-12-19. c256b67b2, ba845604a, 851d87a9c, 8053d3297, a5434c9e0, 186773a2d.
 
 ## Problem
 
@@ -9,7 +9,7 @@ Repetitive mechanical work is driven today by a model or subagent looping on too
 script for 10 tools and has carried out real refactors. It is hard to discover, limited to a hand-kept tool
 table, and a script author cannot easily get the schema of a gated-off tool.
 
-Source: [proposal_playbook_runner.md](../proposals/proposal_playbook_runner.md).
+Source: [proposal_playbook_runner.md](../../proposals/proposal_playbook_runner.md).
 
 ## Original intent
 
@@ -21,7 +21,7 @@ Source: [proposal_playbook_runner.md](../proposals/proposal_playbook_runner.md).
 - Aims: the process is readily available to any session; tool schemas are easy to get.
 - Non-goals: an in-server `Playbook` tool (parked), loop or condition features in the file format,
   auto-rollback, weak-model use, compile-gate report mode
-  ([idea](../ideas/idea_compile_gate_report_mode.md)).
+  ([idea](../../ideas/idea_compile_gate_report_mode.md)).
 - Parent: none; the proposal is the source.
 
 ## Decision
@@ -60,7 +60,7 @@ Run mode: Batched. Six steps in order, no pairs. One fresh session implements th
 coordination with the authoring sessions is needed.
 
 - Steps 1-3 (scripts and skill) depend on nothing outside this plan.
-- Steps 4-6 (C#) start only when [plan_server_control_tools_move.md](closed/plan_server_control_tools_move.md) is
+- Steps 4-6 (C#) start only when [plan_server_control_tools_move.md](plan_server_control_tools_move.md) is
   IMPLEMENTED and its worktree has landed on master. Queue it first. It is DRAFT on 2026-12-19. They never run
   alongside it (shared files).
 - **SC** below is the folder that plan creates: `RoslynSentinel.Server.Advanced/ServerControl/` (namespace
@@ -69,7 +69,7 @@ coordination with the authoring sessions is needed.
 - Anchor by member name; line numbers in shared files move.
 - Baseline: 0 failing tests. Other sessions may hold uncommitted files; commit only this plan's files.
 - Surface regeneration and the test loop:
-  [reference_changing_claude_lean_tools.md](../references/reference_changing_claude_lean_tools.md), section 4.
+  [reference_changing_claude_lean_tools.md](../../references/reference_changing_claude_lean_tools.md), section 4.
 - Every step is lane `implementer-senior` (each is over the Haiku tier limits), except the test call sites in
   Step 6 (`implementer-sweep`).
 

@@ -69,7 +69,7 @@ if a Bash result looks even slightly off, re-run it in PowerShell.
 ## Gated tools
 
 A tool you expect but cannot see is usually gated, not missing: check
-`McpServerStatus(toolListing: inactive)` before concluding it is missing or building a duplicate
+`McpToolSearch(mode: showList)` before concluding it is missing or building a duplicate
 (`docs/current/references/reference_gated_tools.md`).
 
 ## Subagents

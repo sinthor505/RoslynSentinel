@@ -3,7 +3,7 @@
 **Status:** PROPOSED 2026-11-25. Owner approved writing it up; design to be settled with `plan-design` in a fresh chat.
 
 **Changed 2026-12-19 (owner):** the tool listing moves to a new `McpToolSearch` tool
-([plan_playbook_runner](../plans/plan_playbook_runner.md)), which removes `toolListing` and `toolNameFilter`.
+([plan_playbook_runner](../plans/closed/plan_playbook_runner.md)), which removes `toolListing` and `toolNameFilter`.
 What is left here: `view` = `status | summary | settings | allSettings`, replacing `settings`. The
 `inactiveTools` and `allTools` values, `toolNameFilter` and the listing questions below no longer apply. Run
 after that plan.

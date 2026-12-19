@@ -1,6 +1,6 @@
 # Playbook runner: run a JSON list of tool calls in-process
 
-**Status:** APPROVED 2026-12-19. Plan: [plan_playbook_runner](../plans/plan_playbook_runner.md) (PowerShell
+**Status:** IMPLEMENTED 2026-12-19 (phase 1; in-server runner parked). Plan: [plan_playbook_runner](../plans/closed/plan_playbook_runner.md) (PowerShell
 scripts over a private HTTP server, plus `McpToolSearch`).
 
 The plan reverses the invocation route below (owner 2026-12-19). The in-server `Playbook` tool described here is

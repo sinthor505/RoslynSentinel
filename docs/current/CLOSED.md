@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Playbook runner and McpToolSearch - resolved (2026-12-19)
+
+Playbook runner and McpToolSearch (2026-12-01) - PowerShell playbooks over a private HTTP server, a `run-playbook` skill, and `McpToolSearch` taking over the `McpServerStatus` tool listing; Steps 4-6 wait for plan_server_control_tools_move to land; the in-process runner is parked in the proposal; effort M - [plan](plans/plan_playbook_runner.md)
+
+Evidence: c256b67b2, ba845604a, 851d87a9c, 8053d3297, a5434c9e0, 186773a2d; also closes the 2026-12-19 INBOX line on the stale Get-ToolMigrationInventory.ps1 list (fixed in Step 5/6); plans/closed/plan_playbook_runner.md
+
 ## Server-control tools into Server.Advanced - resolved (2026-12-19)
 
 Server-control tools into `Server.Advanced` (tool boundary plan 3, approved 2026-12-19); `/implement-plan`; effort L - [plan](plans/plan_server_control_tools_move.md)
