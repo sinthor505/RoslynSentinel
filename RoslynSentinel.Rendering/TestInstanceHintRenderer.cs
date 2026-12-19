@@ -30,7 +30,7 @@ public sealed class TestInstanceHintRenderer : FactRenderer<TestInstanceHint>
             CallBuilder.Call(
                 context,
                 "to list the tracked test instances.",
-                McpServerControlCallArgs.Operation(AdminTools.McpServerControlOperation.ListTestInstances));
+                McpServerControlCallArgs.Operation(McpServerControlOperation.ListTestInstances));
 
         ResponseHint? LoadCall() =>
             CallBuilder.Call<LoadSolutionCallArgs>(context, "with the RoslynSentinel solution.");
@@ -42,7 +42,7 @@ public sealed class TestInstanceHintRenderer : FactRenderer<TestInstanceHint>
             CallBuilder.Call(
                 context,
                 "with build: Auto to build first.",
-                McpServerControlCallArgs.Operation(AdminTools.McpServerControlOperation.LaunchTestInstance));
+                McpServerControlCallArgs.Operation(McpServerControlOperation.LaunchTestInstance));
 
         ResponseHint? StopCall()
         {
@@ -54,7 +54,7 @@ public sealed class TestInstanceHintRenderer : FactRenderer<TestInstanceHint>
             return CallBuilder.Call(
                 context,
                 "to stop the instance when done.",
-                McpServerControlCallArgs.Operation(AdminTools.McpServerControlOperation.StopTestInstance),
+                McpServerControlCallArgs.Operation(McpServerControlOperation.StopTestInstance),
                 McpServerControlCallArgs.Pid(pid.ToString()));
         }
 

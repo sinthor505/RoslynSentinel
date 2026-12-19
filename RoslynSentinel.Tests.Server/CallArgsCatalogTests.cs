@@ -25,6 +25,7 @@ public class CallArgsCatalogTests
             .ToList();
         Assert.That(callArgTypes, Does.Contain(typeof(ProjectDocCallArgs)), "the scan did not find ProjectDocCallArgs, so it is looking in the wrong assemblies");
         Assert.That(callArgTypes, Does.Contain(typeof(GetMethodSourceCallArgs)), "the scan did not find GetMethodSourceCallArgs, so it is looking in the wrong assemblies");
+        Assert.That(callArgTypes, Does.Contain(typeof(McpServerControlCallArgs)), "the scan did not find McpServerControlCallArgs, so it is looking in the wrong assemblies");
 
         var mismatches = new List<string>();
         foreach (var type in callArgTypes)

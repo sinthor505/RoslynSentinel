@@ -15,6 +15,7 @@ using RoslynSentinel.Tools.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.CallArgs;
 
 namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 
@@ -321,7 +322,7 @@ public class TestInstanceLauncherTests
         using var _ = workspace;
 
         var json = Parse(await tools.ControlTestInstancesAsync(
-            AdminTools.McpServerControlOperation.LaunchTestInstance, build: null, toolset: null, tools: null, pid: null, CancellationToken.None));
+            McpServerControlOperation.LaunchTestInstance, build: null, toolset: null, tools: null, pid: null, CancellationToken.None));
 
         Assert.That(json.GetProperty("isError").GetBoolean(), Is.True);
         var error = json.GetProperty("errorData");
@@ -337,7 +338,7 @@ public class TestInstanceLauncherTests
         using var _ = workspace;
 
         var result = await tools.ControlTestInstancesResultAsync(
-            AdminTools.McpServerControlOperation.StopTestInstance, build: null, toolset: null, tools: null, pid: 99999991, CancellationToken.None);
+            McpServerControlOperation.StopTestInstance, build: null, toolset: null, tools: null, pid: 99999991, CancellationToken.None);
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -351,7 +352,7 @@ public class TestInstanceLauncherTests
         using var _ = workspace;
 
         var json = Parse(await tools.ControlTestInstancesAsync(
-            AdminTools.McpServerControlOperation.StopTestInstance, build: null, toolset: null, tools: null, pid: null, CancellationToken.None));
+            McpServerControlOperation.StopTestInstance, build: null, toolset: null, tools: null, pid: null, CancellationToken.None));
 
         Assert.That(json.GetProperty("stopped").GetArrayLength(), Is.EqualTo(0));
         Assert.That(json.GetProperty("note").GetString(), Does.Contain("No test instances"));
@@ -364,7 +365,7 @@ public class TestInstanceLauncherTests
         using var _ = workspace;
 
         var json = Parse(await tools.ControlTestInstancesAsync(
-            AdminTools.McpServerControlOperation.ListTestInstances, build: null, toolset: null, tools: null, pid: null, CancellationToken.None));
+            McpServerControlOperation.ListTestInstances, build: null, toolset: null, tools: null, pid: null, CancellationToken.None));
 
         Assert.That(json.GetProperty("instances").GetArrayLength(), Is.EqualTo(0));
         Assert.That(json.GetProperty("note").GetString(), Does.Contain("LaunchTestInstance"));
@@ -373,7 +374,7 @@ public class TestInstanceLauncherTests
     [Test]
     public void McpServerControl_NewOperationsAndParameters_AreInTheToolSignature()
     {
-        Assert.That(Enum.GetNames<AdminTools.McpServerControlOperation>(),
+        Assert.That(Enum.GetNames<McpServerControlOperation>(),
             Is.SupersetOf(new[] { "LaunchTestInstance", "StopTestInstance", "ListTestInstances" }));
 
         var parameters = typeof(AdminTools).GetMethod(nameof(AdminTools.McpServerControlTool))!.GetParameters().Select(p => p.Name).ToList();

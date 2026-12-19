@@ -8,6 +8,7 @@ using RoslynSentinel.Tools.Basic;
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.CallArgs;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -28,7 +29,7 @@ public class TestInstanceStopMissTests
         var tools = new AdminTools(workspace);
 
         var result = await tools.ControlTestInstancesResultAsync(
-            AdminTools.McpServerControlOperation.StopTestInstance, build: null, toolset: null, tools: null, pid: 99999991, CancellationToken.None);
+            McpServerControlOperation.StopTestInstance, build: null, toolset: null, tools: null, pid: 99999991, CancellationToken.None);
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));

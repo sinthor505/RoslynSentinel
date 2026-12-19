@@ -21,6 +21,7 @@ using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.CallArgs;
 
 namespace RoslynSentinel.Tools.Basic;
 
@@ -83,15 +84,6 @@ public class AdminTools
 
     private static SentinelCallToolResult<string> Refused(string errorCode, string message) =>
         new() { IsError = true, ErrorData = new ResultError(errorCode, message) };
-
-    public enum McpServerControlOperation
-    {
-        GetServerStatus,
-        StopServer,
-        LaunchTestInstance,
-        StopTestInstance,
-        ListTestInstances
-    }
 
     /// <summary>
     /// Single-member enum used as a schema-visible confirmation token: the emitted JSON schema lists

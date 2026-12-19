@@ -18,6 +18,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Tools.Core.CallArgs;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -106,7 +107,7 @@ public class AdminToolsTests
     [Test]
     public async Task McpServerControl_GetServerStatus_ReportsRunning()
     {
-        var result = await _tools.McpServerControlTool(reason: "test message", operation: AdminTools.McpServerControlOperation.GetServerStatus);
+        var result = await _tools.McpServerControlTool(reason: "test message", operation: McpServerControlOperation.GetServerStatus);
         Assert.That(result.IsError, Is.False);
         Assert.That(result.SuccessData as string, Does.StartWith("Running."));
     }
@@ -114,7 +115,7 @@ public class AdminToolsTests
     [Test]
     public async Task McpServerControl_ListTestInstances_ReturnsPayloadNestedUnderSuccessData()
     {
-        var result = await _tools.McpServerControlTool(reason: "test message", operation: AdminTools.McpServerControlOperation.ListTestInstances);
+        var result = await _tools.McpServerControlTool(reason: "test message", operation: McpServerControlOperation.ListTestInstances);
 
         Assert.That(result.IsError, Is.False);
         Assert.That(result.SuccessData, Is.TypeOf<System.Text.Json.JsonElement>());
@@ -126,7 +127,7 @@ public class AdminToolsTests
     public async Task McpServerControl_StopTestInstanceUnknownPid_MapsIsErrorJsonToErrorEnvelope()
     {
         var result = await _tools.McpServerControlTool(
-            reason: "test message", operation: AdminTools.McpServerControlOperation.StopTestInstance, pid: 99999991);
+            reason: "test message", operation: McpServerControlOperation.StopTestInstance, pid: 99999991);
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -213,7 +214,7 @@ public class AdminToolsTests
         var launches = CaptureLaunches(_tools);
 
         var result = await _tools.McpServerControlTool(
-            reason: "test message", operation: AdminTools.McpServerControlOperation.LaunchTestInstance, toolset: "claude-lea");
+            reason: "test message", operation: McpServerControlOperation.LaunchTestInstance, toolset: "claude-lea");
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -229,7 +230,7 @@ public class AdminToolsTests
         var launches = CaptureLaunches(_tools);
 
         var result = await _tools.McpServerControlTool(
-            reason: "test message", operation: AdminTools.McpServerControlOperation.LaunchTestInstance,
+            reason: "test message", operation: McpServerControlOperation.LaunchTestInstance,
             toolset: ToolSurfaceNames.ClaudeLean, tools: "ReadFile");
 
         Assert.That(result.IsError, Is.True);
@@ -247,7 +248,7 @@ public class AdminToolsTests
         var launches = CaptureLaunches(tools);
 
         var result = await tools.McpServerControlTool(
-            reason: "test message", operation: AdminTools.McpServerControlOperation.LaunchTestInstance);
+            reason: "test message", operation: McpServerControlOperation.LaunchTestInstance);
 
         Assert.That(result.IsError, Is.False);
         Assert.That(launches, Is.EqualTo(new[] { new TestInstanceSurface(TestInstanceSurfaceKind.Toolset, ToolSurfaceNames.PlanStepRunner) }));
@@ -262,7 +263,7 @@ public class AdminToolsTests
         var exitScheduled = false;
 
         var result = ControlServer(
-            AdminTools.McpServerControlOperation.StopServer, confirmServerStop: null, () => exitScheduled = true);
+            McpServerControlOperation.StopServer, confirmServerStop: null, () => exitScheduled = true);
 
         Assert.That(exitScheduled, Is.False, "an unconfirmed stop must not schedule a process exit");
         Assert.That(result, Does.StartWith("Refused"));
@@ -276,7 +277,7 @@ public class AdminToolsTests
         var exitScheduled = false;
 
         var result = ControlServer(
-            AdminTools.McpServerControlOperation.StopServer,
+            McpServerControlOperation.StopServer,
             AdminTools.McpServerStopConfirmation.ConfirmServerStop,
             () => exitScheduled = true);
 
@@ -288,7 +289,7 @@ public class AdminToolsTests
     public void ControlServer_StopWithLoadedSolution_TellsCallerToRespawnAndReloadThatPath()
     {
         var result = ControlServer(
-            AdminTools.McpServerControlOperation.StopServer,
+            McpServerControlOperation.StopServer,
             AdminTools.McpServerStopConfirmation.ConfirmServerStop,
             () => { },
             loadedSolutionPath: @"C:\repo\My.slnx");
@@ -303,7 +304,7 @@ public class AdminToolsTests
     public void ControlServer_StopWithNoSolutionLoaded_StillTellsCallerToLoadSolution()
     {
         var result = ControlServer(
-            AdminTools.McpServerControlOperation.StopServer,
+            McpServerControlOperation.StopServer,
             AdminTools.McpServerStopConfirmation.ConfirmServerStop,
             () => { });
 
@@ -317,7 +318,7 @@ public class AdminToolsTests
         var exitScheduled = false;
 
         ControlServer(
-            AdminTools.McpServerControlOperation.GetServerStatus,
+            McpServerControlOperation.GetServerStatus,
             AdminTools.McpServerStopConfirmation.ConfirmServerStop,
             () => exitScheduled = true);
 
@@ -332,7 +333,7 @@ public class AdminToolsTests
         var tools = new AdminTools(_workspaceManager, new SentinelHostOptions { Respawn = RespawnPolicy.None });
 
         var result = await tools.McpServerControlTool(
-            reason: "test message", operation: AdminTools.McpServerControlOperation.StopServer);
+            reason: "test message", operation: McpServerControlOperation.StopServer);
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ConfirmationRequired));
@@ -343,7 +344,7 @@ public class AdminToolsTests
     public void ControlServer_StopWithRespawnAuto_KeepsTheVsCodeRespawnText()
     {
         var result = ControlServer(
-            AdminTools.McpServerControlOperation.StopServer,
+            McpServerControlOperation.StopServer,
             AdminTools.McpServerStopConfirmation.ConfirmServerStop,
             () => { },
             loadedSolutionPath: @"C:\repo\My.slnx",
@@ -363,7 +364,7 @@ public class AdminToolsTests
         var exitScheduled = false;
 
         var result = ControlServer(
-            AdminTools.McpServerControlOperation.StopServer,
+            McpServerControlOperation.StopServer,
             AdminTools.McpServerStopConfirmation.ConfirmServerStop,
             () => exitScheduled = true,
             loadedSolutionPath: @"C:\repo\My.slnx",
@@ -506,7 +507,7 @@ public class AdminToolsTests
 
         var result = await tools.McpServerControlTool(
             reason: "test message",
-            operation: AdminTools.McpServerControlOperation.StopServer,
+            operation: McpServerControlOperation.StopServer,
             confirmServerStop: AdminTools.McpServerStopConfirmation.ConfirmServerStop,
             additionalTools: "FileTools,notASet");
 
@@ -529,7 +530,7 @@ public class AdminToolsTests
 
             var result = await tools.McpServerControlTool(
                 reason: "test message",
-                operation: AdminTools.McpServerControlOperation.StopServer,
+                operation: McpServerControlOperation.StopServer,
                 confirmServerStop: null,
                 additionalTools: "FileTools");
 
@@ -557,7 +558,7 @@ public class AdminToolsTests
     private static string TextOf(SentinelCallToolResult<string> result) => result.IsError ? result.ErrorData!.Message : result.SuccessData!;
 
     private static string ControlServer(
-        AdminTools.McpServerControlOperation operation,
+        McpServerControlOperation operation,
         AdminTools.McpServerStopConfirmation? confirmServerStop,
         Action scheduleExit,
         string? loadedSolutionPath = null,
