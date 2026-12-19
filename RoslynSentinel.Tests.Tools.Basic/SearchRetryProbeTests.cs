@@ -1,5 +1,3 @@
-using System.Text.RegularExpressions;
-
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Engines.Basic;
@@ -39,8 +37,6 @@ public class SearchRetryProbeTests
         "    public void Invoke(ISearchModeProbe probe) { probe.Target(); }" + "\n" +
         "}" + "\n";
 
-    private const string VerifiedRetriesMarker = "Verified retries";
-
     private sealed record Harness(ContosoOrdersInMemory Solution, WorkspaceTools Tools) : IDisposable
     {
         public void Dispose() => Solution.Dispose();
@@ -55,30 +51,6 @@ public class SearchRetryProbeTests
         return Task.FromResult(new Harness(solution, TestTools.WorkspaceTools(solution.Manager)));
     }
 
-    // One retry call as the probe printed it, parsed back into Search arguments.
-    private sealed record ParsedRetry(SearchMode Mode, string Query, string? FileGlob);
-
-    // Reads each "Search(...) -> file:line" entry after the marker. The call text is what a caller would copy, so the
-    // parse takes mode, query and fileGlob the way a caller would.
-    private static List<ParsedRetry> ParseRetries(string message)
-    {
-        var start = message.IndexOf(VerifiedRetriesMarker, StringComparison.Ordinal);
-        Assert.That(start, Is.GreaterThanOrEqualTo(0), "the message must list verified retries");
-        var retries = new List<ParsedRetry>();
-        foreach (Match call in Regex.Matches(message[start..], @"Search\((?<args>.*?)\) -> "))
-        {
-            var args = call.Groups["args"].Value;
-            var mode = Regex.Match(args, @"mode: (?<mode>[^,)]+)").Groups["mode"].Value.Trim('"');
-            var query = Regex.Match(args, @"query: ""(?<query>(?:[^""\\]|\\.)*)""").Groups["query"].Value.Replace("\\\"", "\"").Replace("\\\\", "\\");
-            var glob = Regex.Match(args, @"fileGlob: ""(?<glob>(?:[^""\\]|\\.)*)""");
-            retries.Add(new ParsedRetry(
-                Enum.Parse<SearchMode>(mode == "enum member" ? "enumMember" : mode),
-                query,
-                glob.Success ? glob.Groups["glob"].Value : null));
-        }
-
-        return retries;
-    }
 
     private static int ResultCount(object? data) => data switch
     {
@@ -89,7 +61,6 @@ public class SearchRetryProbeTests
     };
 
     [Test]
-    [Category("MessageTextSubject")] // the retry call text is the only carrier of the echoed query
     public async Task Search_ClassMode_WithMisplacedContextLines_ErrorEchoesTheCallersQuery()
     {
         using var h = await CreateHarnessAsync();
@@ -102,14 +73,14 @@ public class SearchRetryProbeTests
 
         Assert.That(result.IsError, Is.True);
         ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
-        Assert.That(result.ErrorData!.Message, Does.Match(@"Search\([^)]*""SearchModeProbeImpl"""),
-            "the example call must carry the caller's own query");
-        Assert.That(result.ErrorData.Message, Does.Not.Contain("MyType"),
-            "the canned example must not be used when the caller supplied a query");
+        var retries = result.ErrorData!.Facts.OfType<RetryInputsHint>().ToList();
+        Assert.That(retries, Is.Not.Empty, "the refusal carries the verified retries as facts");
+        Assert.That(retries, Has.All.Matches<RetryInputsHint>(
+            retry => retry.Set.TryGetValue("query", out var query) && query == "SearchModeProbeImpl"),
+            "every verified retry repeats the caller's own query");
     }
 
     [Test]
-    [Category("MessageTextSubject")] // retries are only carried as call text in the message (no typed field yet; TODO in WorkspaceReadNavigationTools.DispatchSearch)
     public async Task Search_ClassMode_WithMisplacedContextLines_EveryListedRetryReturnsAMatch()
     {
         using var h = await CreateHarnessAsync();
@@ -121,30 +92,31 @@ public class SearchRetryProbeTests
             contextLines: 3));
 
         ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
-        var message = result.ErrorData!.Message;
-        Assert.That(message, Does.Contain(VerifiedRetriesMarker));
-
-        var retries = ParseRetries(message);
-        Assert.That(retries, Is.Not.Empty, "at least one retry call must be listed");
-        Assert.That(retries.Select(r => r.Mode), Does.Contain(SearchMode.symbol).Or.Contain(SearchMode.text),
+        var retries = result.ErrorData!.Facts.OfType<RetryInputsHint>().ToList();
+        Assert.That(retries, Is.Not.Empty, "at least one retry must be carried as a fact");
+        Assert.That(retries, Has.All.Matches<RetryInputsHint>(retry => retry.FirstHit is not null),
+            "a verified retry names the first hit it returned");
+        Assert.That(retries.Select(retry => retry.Set["mode"]), Does.Contain("symbol").Or.Contain("text"),
             "the symbol or text retry is the one that finds the class");
 
         foreach (var retry in retries)
         {
+            var mode = Enum.Parse<SearchMode>(retry.Set["mode"], ignoreCase: true);
+            var query = retry.Set["query"];
+            var fileGlob = retry.Set.TryGetValue("fileGlob", out var glob) ? glob : null;
             var rerun = await TestCall.Run(() => h.Tools.SearchSolutionTool(
                 reason: "search re-run of a listed verified retry",
-                retry.Mode,
-                query: retry.Query,
-                fileGlob: retry.FileGlob));
+                mode,
+                query: query,
+                fileGlob: fileGlob));
 
-            Assert.That(rerun.IsError, Is.Not.True, $"{retry.Mode} '{retry.Query}': {rerun.ErrorData?.Message}");
+            Assert.That(rerun.IsError, Is.Not.True, $"{mode} '{query}': {rerun.ErrorData?.Message}");
             Assert.That(ResultCount(rerun.SuccessData), Is.GreaterThanOrEqualTo(1),
-                $"the listed retry {retry.Mode} '{retry.Query}' must return a match");
+                $"the carried retry {mode} '{query}' must return a match");
         }
     }
 
     [Test]
-    [Category("MessageTextSubject")] // the interface retry is only carried as note text
     public async Task Search_ClassMode_ZeroMatchForAnInterface_NotesAnInterfaceRetry()
     {
         using var h = await CreateHarnessAsync();
@@ -157,12 +129,12 @@ public class SearchRetryProbeTests
         Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
         var list = (SymbolListResult)result.SuccessData!;
         Assert.That(list.Symbols, Is.Empty, "the name is an interface, so mode class matches nothing");
-        Assert.That(list.OtherData ?? [], Has.Some.Matches<OtherDataItem>(
-            i => i.Source == OtherDataItem.Sources.Search && i.Message.Contains("mode: interface")));
+        var interfaceRetry = list.Facts.OfType<RetryInputsHint>()
+            .Single(retry => retry.Set.TryGetValue("mode", out var mode) && mode == "interface");
+        Assert.That(interfaceRetry.FirstHit, Is.Not.Null, "the interface retry was run and returned a match");
     }
 
     [Test]
-    [Category("MessageTextSubject")] // asserts the absence of the retry list in the refusal text
     public async Task Search_ReferencesMode_WithMisplacedContextLines_IsNotProbed()
     {
         using var h = await CreateHarnessAsync();
@@ -175,7 +147,11 @@ public class SearchRetryProbeTests
 
         Assert.That(result.IsError, Is.True);
         ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
-        Assert.That(result.ErrorData!.Message, Does.Not.Contain(VerifiedRetriesMarker));
+        var hints = result.ErrorData!.Facts.OfType<RetryInputsHint>().ToList();
+        Assert.That(hints, Has.Count.EqualTo(1));
+        Assert.That(hints, Has.All.Matches<RetryInputsHint>(h => h.FirstHit is null));
+        Assert.That(hints[0].Set, Is.Empty);
+        Assert.That(hints[0].Remove, Does.Contain("contextLines"));
     }
 
     [Test]
@@ -261,7 +237,6 @@ public class SearchRetryProbeTests
     }
 
     [Test]
-    [Category("MessageTextSubject")] // retries are only carried as call text in the message
     public async Task Search_ClassMode_WithMisplacedContextLines_ListsTheSameCallWithoutThemAsAVerifiedRetry()
     {
         using var h = await CreateHarnessAsync();
@@ -273,10 +248,10 @@ public class SearchRetryProbeTests
             contextLines: 3));
 
         ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
-        var message = result.ErrorData!.Message;
-        var start = message.IndexOf(VerifiedRetriesMarker, StringComparison.Ordinal);
-        Assert.That(start, Is.GreaterThanOrEqualTo(0), "the message must list verified retries");
-        Assert.That(message[start..], Does.Match(@"Search\([^)]*mode: class[^)]*\) -> \S+:\d+"),
-            "the same call without contextLines must be listed with its file:line");
+        var sameCall = result.ErrorData!.Facts.OfType<RetryInputsHint>()
+            .Single(retry => retry.Set.TryGetValue("mode", out var mode) && mode == "class");
+        Assert.That(sameCall.Remove, Does.Contain("contextLines"),
+            "the same call without the misplaced input is the retry");
+        Assert.That(sameCall.FirstHit, Is.Not.Null, "the same call was run and returned a first hit");
     }
 }

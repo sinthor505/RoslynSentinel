@@ -181,10 +181,13 @@ public class LocateSymbolNotFoundCandidateTests
         // "CalcDis" is a substring of exactly one declared name (CalcDisc): the retry fact names it as the verified first hit.
         var found = MissOf(await SearchSymbolAsync("CalcDis"));
 
-        var retry = found.Facts.OfType<RetryInputsHint>().Single();
+        // A zero-hit result may also carry a verified probe retry; select the exactMatch fact and rule out a repeat of it.
+        var retry = found.Facts.OfType<RetryInputsHint>().Single(hint => hint.Set.ContainsKey("exactMatch"));
         Assert.That(retry.Set, Is.EqualTo(new Dictionary<string, string> { ["exactMatch"] = "false" }));
         Assert.That(retry.Remove, Is.Empty);
         Assert.That(retry.FirstHit, Does.Contain("CalcDisc"));
+        Assert.That(found.Facts.OfType<RetryInputsHint>().Count(hint => hint.Set.ContainsKey("exactMatch")), Is.EqualTo(1),
+            "one exactMatch retry: a second one would repeat the same call");
         Assert.That(found.Facts.OfType<RetryTargetHint>().Select(hint => hint.Selection.Name), Does.Contain("CalcDisc"),
             "the declared name the substring matches is listed as a candidate");
     }

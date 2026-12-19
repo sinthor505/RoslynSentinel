@@ -52,4 +52,23 @@ public class SearchServiceTests
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
+
+    // With no solution loaded no retry can be verified, so the refusal reports the misplaced input for removal only.
+    [Test]
+    public async Task Search_MisplacedFilePath_ReportsRemovalWhenNoRetryIsVerified()
+    {
+        using var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadWrite);
+        var service = Build(workspaceManager);
+
+        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(() => service.Search(
+            "refusal", SearchMode.text, "TODO", fileGlob: null, maxResults: 200, symbolKind: SymbolKindFilter.any, containerName: null, containingNamespace: null,
+            projectName: null, exactMatch: true, filePath: "Foo.cs", contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false,
+            hasAttribute: null, contextLines: 0, ct: default));
+
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        var removal = ex.Facts.OfType<RetryInputsHint>().Single();
+        Assert.That(removal.Remove, Does.Contain("filePath"));
+        Assert.That(removal.Set, Is.Empty);
+        Assert.That(removal.FirstHit, Is.Null);
+    }
 }

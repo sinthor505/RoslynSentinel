@@ -102,9 +102,7 @@ public class SearchModeTests
 
         Assert.That(result.IsError, Is.True, "A blank query must be rejected for mode callers.");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData?.Message, Does.Contain("query is required for mode"));
-        Assert.That(result.ErrorData?.Message, Does.Contain("for example"));
-        Assert.That(result.ErrorData?.Message, Does.Contain("Search("));
+        Assert.That(result.ErrorData!.Facts, Is.Empty, "a missing query names the missing value and offers no example call");
     }
 
     [Test]
@@ -513,12 +511,13 @@ public class SearchModeTests
 
         Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
         Assert.That(((SymbolSearchResult)result.SuccessData!).Matches, Is.Empty);
-        // The retry is a typed fact on the result; the caller's own call (with fileGlob) is rendered from it by the server pipeline.
         var retries = ((SymbolSearchResult)result.SuccessData!).Facts.OfType<RetryInputsHint>().ToList();
-        Assert.That(retries, Has.Count.EqualTo(1));
-        Assert.That(retries[0].Set, Is.EqualTo(new Dictionary<string, string> { ["exactMatch"] = "false" }));
-        Assert.That(retries[0].Remove, Is.Empty);
-        Assert.That(retries[0].FirstHit, Is.Not.Null, "the substring retry was verified, so its first hit is named");
+        var exactRetry = retries.Single(retry => retry.Set.ContainsKey("exactMatch"));
+        Assert.That(exactRetry.Set, Is.EqualTo(new Dictionary<string, string> { ["exactMatch"] = "false" }));
+        Assert.That(exactRetry.Remove, Is.Empty);
+        Assert.That(exactRetry.FirstHit, Is.Not.Null, "the substring retry was verified, so its first hit is named");
+        Assert.That(retries.Count(retry => retry.Set.ContainsKey("exactMatch")), Is.EqualTo(1),
+            "one exactMatch retry: a second one would repeat the same call");
     }
 
     [Test]

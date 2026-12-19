@@ -340,8 +340,12 @@ public class BatteryTwentyTests
         Assert.That(payload.Summary.TotalCount, Is.EqualTo(0));
         Assert.That(payload.Matches, Is.Empty);
         Assert.That(OtherItemsOf(result).Where(i => i.Source == OtherDataItem.Sources.Search && i.Severity == FindingSeverity.Info), Is.Not.Empty, "the zero-match explanation is a Search note at Info");
-        Assert.That(SearchNotesText(result), Does.Contain("No matches were found"));
-        Assert.That(SearchNotesText(result), Does.Contain("ProjectDoc"));
+        // The pattern is an identifier: the miss names the target and offers the whole-solution symbol list (T13).
+        var missing = payload.Facts.OfType<RoslynSentinel.Common.NotFound.TargetNotFoundHint>().Single();
+        Assert.That(missing.MissingTargetName, Is.EqualTo("ThisPatternDoesNotAppearAnywhere"));
+        var list = payload.Facts.OfType<RoslynSentinel.Common.NotFound.SymbolListHint>().Single();
+        Assert.That(list.Kind, Is.EqualTo("all"));
+        Assert.That(list.ProjectName, Is.Null);
     }
 
     [Test]
@@ -478,8 +482,6 @@ public class BatteryTwentyTests
         var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.@class, query: ""));
 
         Assert.That(!result.IsError, Is.True);
-        Assert.That(SearchNotesText(result), Does.Contain("mode: symbol"));
-        Assert.That(SearchNotesText(result), Does.Contain((WorkspaceReadNavigationTools.KindListingMaxItems + 5).ToString()));
 
         // Returned row count: the tool returns the capped list itself (offloading is the result marshaller's job).
         var list = result.SuccessData as SymbolListResult;
@@ -498,10 +500,6 @@ public class BatteryTwentyTests
         Assert.That(summary.ByProject, Has.Count.EqualTo(1));
         Assert.That(summary.ByProject![0].ProjectName, Is.EqualTo("TestProj"));
         Assert.That(summary.ByProject[0].Count, Is.EqualTo(WorkspaceReadNavigationTools.KindListingMaxItems + 5));
-        Assert.That(SearchNotesText(result), Does.Contain("Search(reason:"));
-        Assert.That(SearchNotesText(result), Does.Contain("mode: references"));
-        Assert.That(SearchNotesText(result), Does.Contain("GetFileOutline"));
-        Assert.That(SearchNotesText(result), Does.Contain("mode: symbol"));
     }
 
 
