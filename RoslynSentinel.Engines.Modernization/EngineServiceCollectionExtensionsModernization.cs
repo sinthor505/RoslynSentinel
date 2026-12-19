@@ -10,6 +10,7 @@ public static class EngineServiceCollectionExtensionsModernization
     public static IServiceCollection AddRoslynSentinelEnginesModernization(this IServiceCollection services)
     {
         services.AddSingleton<SyntaxUpgradeEngine>();
+        services.AddSingleton<BackgroundServiceModernizationEngine>();
         return services;
     }
 }

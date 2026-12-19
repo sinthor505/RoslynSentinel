@@ -48,6 +48,7 @@ public class CodeTransformTools
     private readonly MsToolAugmentEngine _msToolAugmentEngine;
     private readonly DocumentationEngine _documentationEngine;
     private readonly SolutionStructureEngine _solutionStructureEngine;
+    private readonly BackgroundServiceModernizationEngine _backgroundServiceModernizationEngine;
     // ── apply_method_codetransform engines ──────────────────────────────────────────
     private readonly ThreadSafetyEngine _threadSafetyEngine;
     private readonly OutParamRefactoringEngine _outParamRefactoringEngine;
@@ -65,7 +66,7 @@ public class CodeTransformTools
     private readonly ActiveToolSurface? _activeToolSurface;
     private readonly RoslynFeatureRunner? _roslynFeatureRunner;
 
-    public CodeTransformTools(BasicRefactoringEngine refactoringEngine, StaticConversionEngine staticConversionEngine, MemberEditEngine memberEditEngine, LogicSimplificationEngine logicOptimizationEngine, AsyncOptimizationEngine asyncOptimizationEngine, SyntaxUpgradeEngine syntaxUpgradeEngine, CodeStyleEngine codeStyleEngine, LogicSimplificationEngine advancedLogicEngine, SyntaxModernizationEngine modernizationEngine, CodeGenerationEngine codeGenerationEngine, IDEStyleEngine ideStyleEngine, CodeHealingEngine codeHealingEngine, AdvancedRefactoringEngine advancedRefactoringEngine, MsToolAugmentEngine augmentEngine, DocumentationEngine documentationEngine, SolutionStructureEngine solutionStructureEngine, ThreadSafetyEngine threadSafetyEngine, OutParamRefactoringEngine outParamRefactoringEngine, LogicSimplificationEngine codeFlowEngine, StructuralRefactoringEngine advancedStructuralEngine, TestingEngine testingEngine, PathDrivenTestEngine pathDrivenTestEngine, IWorkspaceManager workspaceManager, ILogger<CodeTransformTools> logger, ApiGenerationEngine apiGenerationEngine, AntiPatternEngine antiPatternEngine, ValidationEngine validationEngine, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null, RoslynFeatureRunner? roslynFeatureRunner = null)
+    public CodeTransformTools(BasicRefactoringEngine refactoringEngine, StaticConversionEngine staticConversionEngine, MemberEditEngine memberEditEngine, LogicSimplificationEngine logicOptimizationEngine, AsyncOptimizationEngine asyncOptimizationEngine, SyntaxUpgradeEngine syntaxUpgradeEngine, CodeStyleEngine codeStyleEngine, LogicSimplificationEngine advancedLogicEngine, SyntaxModernizationEngine modernizationEngine, CodeGenerationEngine codeGenerationEngine, IDEStyleEngine ideStyleEngine, CodeHealingEngine codeHealingEngine, AdvancedRefactoringEngine advancedRefactoringEngine, MsToolAugmentEngine augmentEngine, DocumentationEngine documentationEngine, SolutionStructureEngine solutionStructureEngine, BackgroundServiceModernizationEngine backgroundServiceModernizationEngine, ThreadSafetyEngine threadSafetyEngine, OutParamRefactoringEngine outParamRefactoringEngine, LogicSimplificationEngine codeFlowEngine, StructuralRefactoringEngine advancedStructuralEngine, TestingEngine testingEngine, PathDrivenTestEngine pathDrivenTestEngine, IWorkspaceManager workspaceManager, ILogger<CodeTransformTools> logger, ApiGenerationEngine apiGenerationEngine, AntiPatternEngine antiPatternEngine, ValidationEngine validationEngine, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null, RoslynFeatureRunner? roslynFeatureRunner = null)
     {
         _roslynFeatureRunner = roslynFeatureRunner;
         _refactoringEngine = refactoringEngine;
@@ -84,6 +85,7 @@ public class CodeTransformTools
         _msToolAugmentEngine = augmentEngine;
         _documentationEngine = documentationEngine;
         _solutionStructureEngine = solutionStructureEngine;
+        _backgroundServiceModernizationEngine = backgroundServiceModernizationEngine;
         _threadSafetyEngine = threadSafetyEngine;
         _outParamRefactoringEngine = outParamRefactoringEngine;
         _codeFlowEngine = codeFlowEngine;
@@ -1039,7 +1041,7 @@ public class CodeTransformTools
 
                 case "convert_to_background_service":
                     {
-                        var r = await _solutionStructureEngine.ConvertToBackgroundServiceAsync(resolvedFilePath, className, cancellationToken);
+                        var r = await _backgroundServiceModernizationEngine.ModernizeToBackgroundServiceAsync(resolvedFilePath, className, cancellationToken);
                         if (EngineResultGuards.GuardEngineResult(r, "convert_to_background_service", $"class '{className}' in '{resolvedFilePath}'", ClassLookupHint, NoOpHandling.Success($"Class '{className}' in '{resolvedFilePath}' is already in the target state; nothing to change.")) is { } outcomeGuard)
                         {
                             return outcomeGuard;

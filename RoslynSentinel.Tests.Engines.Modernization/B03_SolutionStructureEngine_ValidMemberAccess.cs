@@ -19,26 +19,24 @@
 //   B04 -> AntiPatternEngine.DetectMissingCancellationToken: zero-param async methods skipped
 //   B16 -> SecurityAndSafetyEngine.DetectMissingNullChecksAsync: expression-bodied methods skipped
 #pragma warning disable CS8618
-using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.WorkspaceManagement;
 
-using RoslynSentinel.Engines.Basic.ProjectStructure;
+using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Tests.Fakes;
-using Microsoft.Extensions.DependencyInjection;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Modernization;
 
 [TestFixture]
 [Category("SolutionStructureEngine")] // sentinel:auto-category
 public class B03_SolutionStructureEngine_ValidMemberAccess
 {
     private IWorkspaceManager _workspaceManager = null!;
-    private SolutionStructureEngine _engine = null!;
+    private BackgroundServiceModernizationEngine _engine = null!;
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager);
+        _engine = Support.Basic.TestTools.Create<BackgroundServiceModernizationEngine>(_workspaceManager);
     }
 
     [TearDown]
@@ -63,7 +61,7 @@ public class B03_SolutionStructureEngine_ValidMemberAccess
             """;
         var solution = TestSolutionBuilder.CreateSolutionWithProject("P", [("MyWorker.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).ConvertToBackgroundServiceAsync("MyWorker.cs", "MyWorker");
+        var result = await _engine.ModernizeToBackgroundServiceAsync("MyWorker.cs", "MyWorker");
         // The result must contain "stoppingToken.IsCancellationRequested" as proper member access
         Assert.That(result.UpdatedText, Does.Contain("stoppingToken.IsCancellationRequested"), "Output must reference stoppingToken.IsCancellationRequested via member access.");
         // Crucially, the dotted form must NOT appear inside an IdentifierName literal string

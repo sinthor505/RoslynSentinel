@@ -10,7 +10,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 // sourceProjectName; also asserts that no target project was created, which the reorder of that method guarantees).
 // Covered in Tests.Tools.Advanced (ProjectStructureMissAdvancedTests) because their hosts are Advanced tools: GetPublicApiSurfaceAsync,
 // DetectLayerViolationsAsync, FindUnusedReferencesAsync. Covered in Tests.Server (CodeTransformMissFileClassTests): the file and class lookups of
-// FixMismatchedNamespacesAsync and ConvertToBackgroundServiceAsync, whose host (CodeTransformTools) lives in Tools.Experimental.
+// FixMismatchedNamespacesAsync and ModernizeToBackgroundServiceAsync, whose host (CodeTransformTools) lives in Tools.Experimental.
 [TestFixture]
 [Parallelizable(ParallelScope.All)]
 public sealed class ProjectStructureMissTests

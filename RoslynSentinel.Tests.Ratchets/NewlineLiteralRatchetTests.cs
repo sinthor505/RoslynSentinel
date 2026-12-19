@@ -55,7 +55,7 @@ public class NewlineLiteralRatchetTests
         ["RoslynSentinel.Engines.Basic/SmallRefactors/MsToolAugmentEngine.cs::ExtractMethodSafeAsync"] = 4,
         ["RoslynSentinel.Engines.Basic/SmallRefactors/MsToolAugmentEngine.cs::KeepTrailingComment"] = 1,
         ["RoslynSentinel.Engines.Basic/SmallRefactors/MsToolAugmentEngine.cs::PreviewAddMissingUsingsAsync"] = 1,
-        ["RoslynSentinel.Engines.Basic/ProjectStructure/SolutionStructureEngine.cs::ConvertToBackgroundServiceAsync"] = 3,
+        ["RoslynSentinel.Engines.Modernization/BackgroundServiceModernizationEngine.cs::ModernizeToBackgroundServiceAsync"] = 3,
     };
 
     private static string RepoRoot() => RepoRootLocator.Find(AppContext.BaseDirectory);

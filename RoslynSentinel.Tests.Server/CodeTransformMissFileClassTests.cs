@@ -1,4 +1,4 @@
-// Not-found text of the SolutionStructureEngine producers FixMismatchedNamespacesAsync (file lookup) and ConvertToBackgroundServiceAsync (file
+// Not-found text of the producers SolutionStructureEngine.FixMismatchedNamespacesAsync (file lookup) and ModernizeToBackgroundServiceAsync (file
 // and class lookup), which moved onto DocumentLookup.RequireDocument and MemberRefactoringNotFound (plan_not_found_error_orientation, Step 5e
 // slice 1). CodeTransformTools is the only tool class that reaches them, and it lives in Tools.Experimental, so these tests are here rather than
 // in Tests.Tools.Basic. Runs the real tool class against the real engines resolved from the production registration, over an in-memory test
@@ -129,7 +129,7 @@ public class CodeTransformMissFileClassTests
         AssertFileNoCandidate(result.ErrorData?.Message ?? string.Empty);
     }
 
-    // ---- convert_to_background_service: ConvertToBackgroundServiceAsync file lookup, then class lookup ----
+    // ---- convert_to_background_service: ModernizeToBackgroundServiceAsync file lookup, then class lookup ----
 
     [Test]
     public async Task ConvertToBackgroundService_MisspeltFile_OffersTheNearFileAndReturnsNoSource()
