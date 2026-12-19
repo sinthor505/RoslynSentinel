@@ -1,6 +1,6 @@
 # Plan: Workspace and leftover engines and services report typed facts; CandidateCallRenderer moves to Rendering
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1, 2, 3 done (7a55249c6, bb640ddda, 755655555).
+**Status:** IN PROGRESS 2026-12-19. Steps 1, 2, 3, 4a done (7a55249c6, bb640ddda, 755655555, 7df6276bf).
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 1 (Workspace and leftovers).
 
@@ -199,6 +199,7 @@ Tests for each step: `test-writer`, one test project per slice.
 - Done when: `Build` 0 errors; T4, T5 pass.
 - Defaults: both stale-read texts convert.
 - Effort: M
+- Done: 7df6276bf
 
 ### Step 4b - Stale workspace and ledger block
 - Files: `PersistentWorkspaceManager.cs` (stale workspace ~:2103, ledger block ~:2124),
