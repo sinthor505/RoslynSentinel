@@ -25,13 +25,17 @@ CLAUDE.md applies throughout.
   `plans/plan_<slug>.md` from `templates/plan.md`, linking the proposal, and to follow
   `.claude/skills/plan-writer/SKILL.md`. Show the owner the step list before reviewing.
 - **Plan with a `Readiness (plan-design)` Decision entry:** it is already settled. The review below
-  shrinks to staleness: commits since the recorded hash that touch the plan's files, anchors and
-  counts still valid, overlapping work (the plan's recorded owning session, held files and baseline
+  shrinks to staleness: commits since the recorded hash that touch the plan's files, the plan's Anchors
+  rows still valid (the script run below), overlapping work (the plan's recorded owning session, held files and baseline
   pin, and any plan or session that started in the same area since). Nothing stale: skip phase 2
   except the presence and mode question.
+- Run `scripts/Verify-PlanAnchors.ps1 -Plan <plan path>` first: it is the drift check on the plan's
+  Anchors rows and counts (`plan-writer` skill, section 1a). Fix or RESCOPE every MISS/CHANGED row
+  before the review below; SKIP rows go to the review.
 - Dispatch `explore-tier2` (`model: sonnet` for a plan over ~6 steps or crossing projects) to review
-  the plan against the current source. Per step, at most 6 lines:
-  - status: done already (`Git` log for `Plan: <id>` trailers, and the code), stale anchors, or not started;
+  the plan against the current source. The script covers existence, usability and counts; the review
+  keeps status, well-formedness, rules, size and open questions. Per step, at most 6 lines:
+  - status: done already (`Git` log for `Plan: <id>` trailers, and the code), or not started;
   - well-formed: concrete "Done when", definitions before call sites, one-way layering;
   - rules it touches: DTO conventions (`dto-conventions` skill), the two things a new MCP tool needs (its class in a `Tools.*` project and the class's `ToolClassRegistry.ModeToToolClasses` entry),
     a new `[McpServerToolType]` (live check only via `LaunchTestInstance` this session), live-window steps;

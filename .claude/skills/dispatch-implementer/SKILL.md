@@ -81,6 +81,7 @@ Before spawning a subagent, enable in your own session the toolsets its slice ne
 `error` field as a failed measurement even if `isError` is false - on a stale server binary it
 otherwise reads as "zero blast radius". A `RenameSymbol` sweep lists the declaration file plus the call-site files it
 will touch (the hook counts only the paths under `Files:` and cannot know the real fan-out; the agent preflight measures it).
+`Call sites:` is measured at dispatch time; the plan's `refs` Anchors row is a cross-check only (a mismatch means re-slice, not trust the plan).
 
 ## Slicing rules
 

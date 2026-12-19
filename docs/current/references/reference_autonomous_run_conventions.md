@@ -165,7 +165,7 @@ commits) and report it. A dirty worktree stays unless the owner says to discard 
 - **Batched (the default):** one `orchestrator` per batch; **one batch at a time**. Batches group work by code area
   so no two touch the same files. The brief points at tracker rows rather than restating them and says:
   - run every child in the foreground (`run_in_background: false`); load `dispatch-implementer`;
-    re-verify scoping anchors before briefing; append each dispatch to
+    re-verify the scoping anchors (the plan's Anchors rows: `scripts/Verify-PlanAnchors.ps1 -Plan <plan path>`) before briefing; append each dispatch to
     `.claude/journal/implementer-ledger.md`
   - no `SendMessage` resumes for new work (a resumed child runs in the background and reports to the
     main session); one `implementer-senior` per multi-step unit in one file, one commit per unit

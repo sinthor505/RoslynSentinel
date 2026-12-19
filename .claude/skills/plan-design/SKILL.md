@@ -89,6 +89,9 @@ owner confirms or corrects each), the gaps, reuse
 candidates, and any touched class over 1500 lines or in `Common`. Do not read code yourself beyond a
 small verification read. Repeat the related-docs search when the scope grows.
 
+Record each verified fact in the draft plan as a row of its `## Anchors` table (definition and row kinds:
+`plan-writer` skill, section 1a), without line numbers.
+
 ## 3. Question inventory
 
 List every open question: the doc's own, the gaps from grounding, one question per hypothesis the
@@ -238,29 +241,37 @@ the decisions); dispatch `explore-tier1` to verify names, signatures and counts 
 
 ## 8. Readiness gate
 
-Dispatch a fresh `explore-tier2` with `model: sonnet`, giving it the plan path and the checklist
-path only (not this chat or the decisions' reasoning). Brief:
-- for each step: could you write an implementer brief from this step alone? List every question you
-  would have to ask, and every name, count or anchor that does not match the source;
-- check the plan against every checklist item, citing the step that fails;
-- direction: compare the Decision log and the steps with "Original intent" and the parent's target state, and
-  list every difference the owner has not accepted in the Decision log;
-- run the `plan-writer` skill, sections 1, 3 and 5, as a check: for every named type, member, tool and
-  path, existence **and** usability (accessible, visible to the test project, on the active toolset,
-  the tool has the parameter under test, not git-ignored); tests asserting a changed contract; each
-  step's files, edits and projects against `implementer-tiers.json`; a probe record for every tool route
-  a step relies on; every number with a source; the schema-budget delta;
-- for every eval scenario, prompt or grader the plan touches: does the prompt ask for what the grader
-  asserts, and do the golden snapshots match?
-- run the checklist in `.claude/skills/implement-plan/SKILL.md`, phase 1 (status, well-formed, rules,
-  size, parallel-ready, contract skeleton, open questions).
+Order:
 
-Each question or failure it returns goes back into phase 3 as a new numbered question. Several rounds are
-fine: settle each finding yourself, and ask the owner only when a fix is an owner decision. A finding that needs
-no owner input is not a question; it is cheaper than the same issue surfacing in implementation. Repeat the
-gate after fixes until it returns none (or only items the owner explicitly accepts). A repeat round
-after a list of fixes may resume the same reviewer (`SendMessage`), asking for each finding to be
-marked fixed or not plus any new ones; after a structural rewrite, use a fresh reviewer.
+a. **Run `scripts/Verify-PlanAnchors.ps1 -Plan <plan path>`** and fix every MISS and CHANGED row
+   (names, paths, parameters, toolsets, counts, slice sizing, anchors; `plan-writer` skill, section 1a).
+   Rerun until it exits 0.
+b. **Dispatch a fresh `explore-tier2` with `model: sonnet`** as the judgement reviewer, giving it the plan
+   path and the checklist path only (not this chat or the decisions' reasoning). The script covers
+   existence and usability checks, so the brief drops them. Brief:
+   - for each step: could you write an implementer brief from this step alone? List every question you
+     would have to ask;
+   - check the plan against every checklist item, citing the step that fails;
+   - direction: compare the Decision log and the steps with "Original intent" and the parent's target state, and
+     list every difference the owner has not accepted in the Decision log;
+   - the probes and numbers the script cannot run: a probe record for every tool route a step relies on,
+     every number with a source, the schema-budget delta;
+   - for every eval scenario, prompt or grader the plan touches: does the prompt ask for what the grader
+     asserts, and do the golden snapshots match?
+   - run the checklist in `.claude/skills/implement-plan/SKILL.md`, phase 1 (status, well-formed, rules,
+     size, parallel-ready, contract skeleton, open questions).
+c. The reviewer tags every finding **MECH** (a name, path, count or anchor: add or fix the Anchors row),
+   **JUDGE**, or **SELF** (caused by the previous round's fix).
+d. **At most 3 judgement rounds.** Rounds 2 and 3 resume the same reviewer with `SendMessage` as a delta
+   review: the plan diff since the last reviewed commit, the open findings each marked fixed / not fixed,
+   and new findings in changed steps only. A fresh reviewer only after a structural rewrite.
+e. After round 3 with findings still open, settle them yourself or bring them to the owner; no 4th round.
+f. A plan with 8 or more steps splits the judgement across one reviewer per batch of slices plus one
+   seams reviewer that reads only the plan.
+
+Each question or failure it returns goes back into phase 3 as a new numbered question. Settle each finding
+yourself, and ask the owner only when a fix is an owner decision. A finding that needs
+no owner input is not a question; it is cheaper than the same issue surfacing in implementation.
 
 ## 9. Finalize
 

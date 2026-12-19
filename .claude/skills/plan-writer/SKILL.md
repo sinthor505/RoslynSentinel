@@ -26,12 +26,39 @@ template and checklists in `docs/current/references/reference_splitting_function
     `Tests.Harness`; a fixture lives where the unit-test projects can reach it);
   - the tool a step names is active in the stated mode or toolset, and has the parameter under test
     (`Member` has no `validateOnApply`; `ApplyDiff` needs a mode not on the default eval surface);
-  - each new path is not git-ignored (`git check-ignore`, e.g. `*.json`);
+  - each new path is not git-ignored (`git check-ignore`, e.g. `*.json`); record it as a `path` row;
   - for a changed contract, count or output shape: the tests that assert the old behaviour are in the
     step's Files (`Search(mode: references)` over the test projects).
 - For a change to an existing member, measure its blast radius (`InspectSymbol(aspect: blastRadius)` or
-  `Search(mode: references)`) and put the count in the step; a large count makes it a sweep or a
-  migration-first sequence (new member beside the old, `[Obsolete("Use X")]`, callers in slices).
+  `Search(mode: references)`), put the count in the step and record it as a `refs` row; a large count makes
+  it a sweep or a migration-first sequence (new member beside the old, `[Obsolete("Use X")]`, callers in
+  slices).
+- Plans carry no line numbers: name a symbol, a path or an exact snippet instead.
+
+## 1a. Anchors table
+
+The plan's `## Anchors` section (skeleton in `docs/current/templates/plan.md`) records every fact from
+section 1 that a step relies on, one row each. This is the single definition of the table; other skills
+and docs point here. `scripts/Verify-PlanAnchors.ps1 -Plan <plan path>` verifies every row at HEAD through a
+private server, writes a report under the scratch root, prints MATCH / MISS / CHANGED per row (with the
+server's candidates on a miss) and exits 0 when no row is MISS or CHANGED, 1 otherwise. A kind it does not
+automate yet is reported SKIP; the judgement reviewer checks SKIP rows.
+
+Columns: `| Kind | Target | Expect |`. No line numbers in any row.
+
+| Kind | Target | Expect |
+| --- | --- | --- |
+| `symbol` | doc comment ID | exists; public (or the stated accessibility) |
+| `type` | type name | exists; visible to test project X |
+| `path` | repo path | exists, or absent (new file); not git-ignored |
+| `tool` | `Tool.param` | the tool has the parameter; on toolset X |
+| `refs` | symbol | reference count (distinct call sites) |
+| `snippet` | file + exact text | N matches; a snippet meant as an edit anchor expects 1 match (it pastes into `ReplaceSnippet`) |
+| `slice` | step, files, edits, projects | within the lane's actual row in `.claude/implementer-tiers.json`; tiers are not monotonic (sweep S3 `maxToolCalls` 30 < S2 60), so compare with that row, never assume |
+| `probe` | tool route | points at the plan's probe record; the script re-runs it with `dryRun` only when the tool supports `dryRun` |
+| `number` | value + producing command | the value the command produces at HEAD |
+
+Probe records (`plan-design` phase 4, "Tool probes") stay where they are and remain the authority.
 
 ## 2. Contract skeleton first (new code)
 
@@ -56,6 +83,7 @@ order and in parallel lanes, with no co-dependent edit ordering.
 
 - Read `.claude/implementer-tiers.json` and size each slice to the current depth (`D`) or sweep (`S`)
   tier: files, edits, call sites, projects. Over the limit: split it, or mark it `implementer-senior`.
+  Record each slice's sizing as a `slice` row (section 1a).
 - Per slice, state the lane (`implementer`, `implementer-sweep`, `implementer-senior`, `test-writer`)
   and, for a sweep, the exact call-site-updating tool call (`RenameSymbol`, `ChangeSignature`,
   `MethodSignature`) or the repeated `ReplaceSnippet` batch pattern.
@@ -97,9 +125,10 @@ implementers never run tests.
 
 - Every step has Files, Depends on (the real prerequisite), Effect, Change, Done when, Defaults, lane,
   and an effort tag (section 3a).
-- Every tool route a step relies on has a probe record (`plan-design` phase 4, "Tool probes"), and every
-  cap, threshold or budget cites its source and, for a schema or description change, its character delta
-  against the budget test headroom.
+- Every tool route a step relies on has a probe record (`plan-design` phase 4, "Tool probes") and a
+  `probe` row; every cap, threshold or budget cites its source (a `number` row) and, for a schema or
+  description change, its character delta against the budget test headroom.
+- `scripts/Verify-PlanAnchors.ps1 -Plan <plan path>` exits 0 (section 1a).
 - The plan carries a "Run mode" line (recommended mode and why; template) and, where another session or
   plan overlaps, the owning session, held files and baseline pin.
 - Open questions are in "Risks and open decisions" with options and a recommendation, not routed around.

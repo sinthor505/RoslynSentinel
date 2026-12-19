@@ -79,8 +79,8 @@ compile-green slice**:
 - **Files within the tier's limit** (read it from the tier file), each named with its full path
   including the project (a bare `IGitOperations.cs` cost a past run a wasted turn - there are several
   projects). For a sweep, `Files:` lists every file touched, call-site files included.
-- **Exact symbols and line anchors**, plus the call-site list: run `Search(mode: references)`
-  yourself first and put the results in the brief instead of asking it to discover them.
+- **Exact symbols**, plus the call-site list: measure it at dispatch with `Search(mode: references)`
+  yourself and put the results in the brief instead of asking it to discover them.
 - **One acceptance check**: a clean `Build` (or one named diagnostic). Implementers never run tests:
   after committing a green slice you start its filtered test run detached and move on (see
   `dispatch-implementer`, "Tests and test runs").
