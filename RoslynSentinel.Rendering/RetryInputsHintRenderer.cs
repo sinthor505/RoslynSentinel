@@ -17,11 +17,10 @@ public sealed class RetryInputsHintRenderer : FactRenderer<RetryInputsHint>
     /// <summary>Pending reason for changed inputs whose original call or tool name is unknown.</summary>
     public const string NoCallPendingReason = "inputs were changed but the original call or tool name is unknown, so no repeat call can be built";
 
-    /// <summary>Two sample facts: a value set with nothing removed, and a removal with a verified first hit.</summary>
+    /// <summary>One sample: a value set, an input removed and a verified first hit (a key-less fact takes exactly one sample).</summary>
     protected override IReadOnlyList<RetryInputsHint> SampleFacts =>
     [
-        new(new Dictionary<string, string> { ["exactMatch"] = "false" }, []),
-        new(new Dictionary<string, string>(), ["fileGlob"], "Sample.cs"),
+        new(new Dictionary<string, string> { ["exactMatch"] = "false" }, ["fileGlob"], "Sample.cs"),
     ];
 
     /// <inheritdoc />

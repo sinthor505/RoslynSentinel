@@ -21,13 +21,13 @@ public static class FactKeys
 
     /// <summary>Returns every key a fact type can carry, taken from the enum type of its Key property.</summary>
     /// <param name="factType">The fact type to inspect.</param>
-    /// <returns>The key names in declaration order, without "None"; empty for a fact type without a Key property.</returns>
+    /// <returns>The key names in declaration order, without "None"; the single key <c>factType.Name</c> for a fact type without a Key property.</returns>
     public static IReadOnlyList<string> SampleKeys(Type factType)
     {
         var property = KeyPropertyOf(factType);
         if (property is null)
         {
-            return Array.Empty<string>();
+            return new[] { factType.Name };
         }
 
         return Enum.GetNames(property.PropertyType).Where(name => name != "None").ToArray();

@@ -12,12 +12,10 @@ public sealed class ReadTargetHintRenderer : FactRenderer<ReadTargetHint>
     /// <summary>Purpose text for the ReadFile call that reads the target.</summary>
     public const string Purpose = "to read the file, member or lines that were asked for.";
 
-    /// <summary>One sample per target shape: a file, a member with its container, and a line range.</summary>
+    /// <summary>One sample: a member with its container (a key-less fact takes exactly one sample).</summary>
     protected override IReadOnlyList<ReadTargetHint> SampleFacts =>
     [
-        new ReadTargetHint("Sample.cs"),
         new ReadTargetHint("Sample.cs", "Run", "Worker"),
-        new ReadTargetHint("Sample.cs", StartLine: 1, EndLine: 10),
     ];
 
     /// <summary>Renders the ReadFile call for the target; empty when the ReadFile tool is not callable.</summary>

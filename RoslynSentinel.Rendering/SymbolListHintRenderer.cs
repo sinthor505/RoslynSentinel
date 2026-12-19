@@ -17,11 +17,10 @@ public sealed class SymbolListHintRenderer : FactRenderer<SymbolListHint>
     /// <summary>Purpose text for the hint that searches the declarations of a kind when the listing tool is not callable.</summary>
     public const string SearchPurpose = "to search the declarations of this kind.";
 
-    /// <summary>One sample fact with a project filter and one without.</summary>
+    /// <summary>One sample fact with a project filter (a key-less fact takes exactly one sample).</summary>
     protected override IReadOnlyList<SymbolListHint> SampleFacts =>
     [
         new("class", "Sample"),
-        new("all"),
     ];
 
     /// <inheritdoc />
