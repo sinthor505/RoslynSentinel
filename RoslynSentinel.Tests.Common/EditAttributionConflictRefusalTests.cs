@@ -74,6 +74,7 @@ public class EditAttributionConflictRefusalTests
             Assert.That(result.IsError, Is.True, result.Summary);
             Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
             Assert.That(result.Summary, Does.Contain("MULTI-AGENT:"));
+            Assert.That(result.Facts, Is.EqualTo(new RoslynSentinel.Common.EngineHints.IEngineHint[] { new RoslynSentinel.Common.NotFound.ReadTargetHint(file) }));
             Assert.That(result.Summary, Does.Contain("agent 'B'"));
             Assert.That(result.Summary, Does.Contain("via Member"));
             Assert.That(result.FailedFiles.ContainsKey(file), Is.True);

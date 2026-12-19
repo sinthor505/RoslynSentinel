@@ -346,9 +346,12 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
                     IsError: true,
                     SucceededFiles: [],
                     FailedFiles: staleFiles,
-                    Summary: $"StaleRead: {staleFiles.Count} target file(s) changed after you last read them; nothing was written. Next: re-read them with ReadFile, then repeat the edit against the fresh content.",
+                    Summary: $"StaleRead: {staleFiles.Count} target file(s) changed after you last read them; nothing was written. Next: re-read the changed file(s), then repeat the edit against the fresh content.",
                     WorkspaceInSync: true,
-                    RefusalCode: FailureCode.StaleRead);
+                    RefusalCode: FailureCode.StaleRead)
+                {
+                    Facts = [.. staleFiles.Keys.Take(3).Select(file => new RoslynSentinel.Common.NotFound.ReadTargetHint((string)file))]
+                };
             }
         }
 

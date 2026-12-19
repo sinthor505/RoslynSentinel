@@ -1,6 +1,8 @@
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Tools.Core;
@@ -46,9 +48,22 @@ public class WriteRefusalTests
         Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.StaleRead));
         Assert.That(error.Message, Does.Contain(file));
         Assert.That(error.Message, Does.Contain(ToolName));
-        Assert.That(error.Message, Does.Contain("ReadFile"));
         Assert.That(error.Message, Does.Contain("wait a moment"));
         Assert.That(error.StructuredDetail, Is.Null);
+    }
+
+    [TestCase(FailureCode.StaleRead)]
+    [TestCase(FailureCode.ConcurrentEditRefused)]
+    public void RefusalWithReadTargetFact_CarriesItOnTheError(string code)
+    {
+        var file = FileNamed(1);
+        var result = Refused(code, true, file) with { Facts = [new ReadTargetHint(file)] };
+
+        var mapped = WriteRefusal.TryMap(ToolName, result, out var error);
+
+        Assert.That(mapped, Is.True);
+        Assert.That(error.ErrorCode, Is.EqualTo(code));
+        Assert.That(error.Facts, Is.EqualTo(new IEngineHint[] { new ReadTargetHint(file) }));
     }
 
     [Test]
@@ -92,7 +107,7 @@ public class WriteRefusalTests
 
         Assert.That(mapped, Is.True);
         Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.StaleRead));
-        Assert.That(error.Message, Does.Contain("ReadFile"));
+        Assert.That(error.Facts, Is.Empty, "no file was named, so there is no ready read call");
         Assert.That(error.StructuredDetail, Is.Null);
     }
 
@@ -110,7 +125,6 @@ public class WriteRefusalTests
         Assert.That(error.Message, Does.Contain("last changed by agent 'agent-a'"));
         Assert.That(error.Message, Does.Contain("via ReplaceSnippet"));
         Assert.That(error.Message, Does.Contain("rename the widget factory"));
-        Assert.That(error.Message, Does.Contain("ReadFile"));
     }
 
     [Test]

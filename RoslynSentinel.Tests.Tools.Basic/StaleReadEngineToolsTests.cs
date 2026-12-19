@@ -103,8 +103,9 @@ public class StaleReadEngineToolsTests
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.StaleRead), result.ErrorData.Message);
         Assert.That(result.ErrorData.ErrorCode, Is.Not.EqualTo(FailureCode.Exception), "StaleRead must not be flattened to Exception");
         Assert.That(result.ErrorData.Message, Does.Contain(fileName));
-        Assert.That(result.ErrorData.Message, Does.Contain("ReadFile"));
         Assert.That(result.ErrorData.Message, Does.Contain("wait a moment"));
+        Assert.That(result.ErrorData.Facts.OfType<RoslynSentinel.Common.NotFound.ReadTargetHint>().Select(f => Path.GetFileName(f.FilePath)),
+            Does.Contain(fileName));
     }
 
     private static RefactoringStructuralTools BuildStructuralTools(IWorkspaceManager manager) =>

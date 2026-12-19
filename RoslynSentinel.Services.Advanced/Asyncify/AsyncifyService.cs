@@ -1689,6 +1689,7 @@ public class AsyncifyService
 
         if (applyResult.RefusalCode != null || applyResult.ValidationResult == null)
         {
+            // TODO: applyResult.Facts (the re-read targets of a stale or concurrent refusal) are dropped from this reason.
             return $"Write refused: {applyResult.Summary}";
         }
 

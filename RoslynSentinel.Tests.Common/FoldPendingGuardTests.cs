@@ -6,6 +6,8 @@ using NUnit.Framework;
 
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
@@ -285,6 +287,79 @@ public class FoldPendingGuardTests
     }
 
     [Test]
+    public async Task StaleReadOfFourFiles_CarriesAReadTargetForThreeOfThem()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            var files = Enumerable.Range(1, 4).Select(i => Path.Combine(dir, $"F{i}.cs")).ToArray();
+            foreach (var file in files)
+            {
+                File.WriteAllText(file, Variant(3));
+            }
+
+            using var manager = NewManager();
+            AsAgent("agentA");
+            var changes = new Dictionary<FilePathWrapper, string>();
+            foreach (var file in files)
+            {
+                manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
+                changes[file] = Variant(2);
+            }
+
+            var result = await manager.ApplyProposedChangesAsync(
+                new DocumentChangeSet(changes), retryCount: 0, validateChanges: false,
+                staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+
+            Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.StaleRead), result.Summary);
+            var targets = result.Facts.Cast<ReadTargetHint>().Select(f => f.FilePath).ToList();
+            Assert.That(targets, Has.Count.EqualTo(3));
+            Assert.That(targets, Is.Unique);
+            Assert.That(targets, Is.SubsetOf(files));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Test]
+    public async Task SecondMismatchSinceTheLastFold_FindingCarriesTheReloadFact()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            var file = Path.Combine(dir, "A.cs");
+            var solutionPath = Path.Combine(dir, "T.sln");
+            File.WriteAllText(file, Variant(3));
+            var workspace = new AdhocWorkspace();
+            workspace.AddSolution(SolutionInfo.Create(SolutionId.CreateNewId(), VersionStamp.Create(), filePath: solutionPath));
+            var project = workspace.AddProject("FoldPending", LanguageNames.CSharp);
+            var solution = project.AddDocument("A.cs", SourceText.From(Original), filePath: file).Project.Solution;
+            using var manager = NewManager();
+            manager.SetTestSolution(solution);
+            AsAgent("agentA");
+            // The state a refusal leaves when the refold did not converge (not reachable without a racing writer):
+            // the path is marked as refused and memory still differs from disk.
+            var marked = (System.Collections.Concurrent.ConcurrentDictionary<string, byte>)typeof(PersistentWorkspaceManager)
+                .GetField("_foldRefusedFiles", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                .GetValue(manager)!;
+            marked[file] = 0;
+
+            var result = await manager.ApplyProposedChangesAsync(
+                new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
+
+            Assert.That(result.IsError, Is.False, result.Summary);
+            var finding = result.OtherData!.Single(f => f.Severity == FindingSeverity.Warning);
+            Assert.That(finding.Fact, Is.EqualTo(new WorkspaceReloadHint(solutionPath)));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Test]
     public async Task StaleLedgerEntryAndDivergence_RefusesWithStaleReadNotFoldPending()
     {
         var dir = NewTempDir();
@@ -304,6 +379,7 @@ public class FoldPendingGuardTests
             Assert.That(result.IsError, Is.True, result.Summary);
             Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.StaleRead),
                 "StaleRead wins over FoldPending for the same target.");
+            Assert.That(result.Facts, Is.EqualTo(new IEngineHint[] { new ReadTargetHint(file) }));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(3)));
         }
         finally
@@ -454,7 +530,7 @@ public class FoldPendingGuardTests
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
             Assert.That(result.OtherData, Is.Not.Null);
             Assert.That(result.OtherData!.Any(f => f.Source == "WriteChokepoint"
-                && f.Severity == FindingSeverity.Warning && f.Message.Contains(ToolCallHint.Call("LoadSolution", ("forceReload", "true")))), Is.True,
+                && f.Severity == FindingSeverity.Warning && f.Fact is WorkspaceReloadHint), Is.True,
                 "A mismatch that persists after a fold must carry a Warning finding naming the force reload.");
         }
         finally

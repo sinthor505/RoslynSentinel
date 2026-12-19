@@ -70,9 +70,13 @@ public record UsingsCleanupResult(
     bool WrittenToDisk = false,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? Error = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ErrorCode = null,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult, IHasFacts
 {
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+
+    /// <summary>Typed facts a layer above turns into hints; not serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
 }
 
 // ── New result types for MS bug-fix augmented tools (Tools 6–10) ─────────────
@@ -677,7 +681,7 @@ public class MsToolAugmentEngine
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet, cancellationToken: cancellationToken);
             if (apply.IsError)
             {
-                return writeTarget.WithFinding(new UsingsCleanupResult(originalCount, removedDuplicates, updatedContent, WrittenToDisk: false, Error: apply.Summary, ErrorCode: apply.Code!));
+                return writeTarget.WithFinding(new UsingsCleanupResult(originalCount, removedDuplicates, updatedContent, WrittenToDisk: false, Error: apply.Summary, ErrorCode: apply.Code!) { Facts = apply.Facts });
             }
         }
 
@@ -827,7 +831,7 @@ public class MsToolAugmentEngine
                     staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet, cancellationToken: cancellationToken);
                 if (result.IsError)
                 {
-                    return MsAugmentResult.Fail($"Could not write file '{filePath}': {result.Summary}", result.Code!);
+                    return MsAugmentResult.Fail($"Could not write file '{filePath}': {result.Summary}", result.Code!) with { Facts = result.Facts };
                 }
             }
             else

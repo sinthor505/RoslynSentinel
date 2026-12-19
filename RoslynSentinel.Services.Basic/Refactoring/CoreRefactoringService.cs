@@ -23,6 +23,7 @@ using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Common.Utilities;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 
@@ -771,9 +772,10 @@ public class CoreRefactoringService
         catch (Exception ex) when (ex is ResultErrorException or TargetIneligibleException)
         {
             var refusal = (SentinelException)ex;
+            // OtherDataItem holds one fact: the refusal's first re-read target goes with the warning.
             var refusalMessage = refusal.Message.Length > 600 ? refusal.Message[..600] + "..." : refusal.Message;
             var applied = moveSummary.ChangeId is null ? string.Empty : $" (change {moveSummary.ChangeId})";
-            var warning = new OtherDataItem(OtherDataItem.Sources.MoveMemberRetarget, $"Retarget phase refused ({refusal.ErrorCode}): {refusalMessage} The move stays applied{applied} and the forwarders remain [Obsolete], so callers still compile. The retarget can be retried alone with the RetargetForwarderCallers tool (className '{sourceClassName}', removeForwarders true; the tool is enabled on demand through McpToolsetControl) once the cause is fixed.", FindingSeverity.Warning);
+            var warning = new OtherDataItem(OtherDataItem.Sources.MoveMemberRetarget, $"Retarget phase refused ({refusal.ErrorCode}): {refusalMessage} The move stays applied{applied} and the forwarders remain [Obsolete], so callers still compile. The retarget can be retried alone with the RetargetForwarderCallers tool (className '{sourceClassName}', removeForwarders true; the tool is enabled on demand through McpToolsetControl) once the cause is fixed.", FindingSeverity.Warning) { Fact = refusal.Facts.FirstInOrderOrDefault() };
             return moveSummary with { OtherData = OtherDataItem.Merge(moveSummary.OtherData, [warning]) };
         }
 

@@ -488,7 +488,8 @@ public class ReplaceRangeTests
 
             Assert.That(result.IsError, Is.True, "a stale target must be refused");
             Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.StaleRead), result.ErrorData.Message);
-            Assert.That(result.ErrorData.Message, Does.Contain(Path.GetFileName(file)).And.Contain("ReadFile"));
+            Assert.That(result.ErrorData.Message, Does.Contain(Path.GetFileName(file)));
+            Assert.That(result.ErrorData.Facts, Does.Contain(new RoslynSentinel.Common.NotFound.ReadTargetHint(file)));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(external), "the externally written disk text must be left untouched");
         }
         finally

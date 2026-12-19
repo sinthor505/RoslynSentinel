@@ -233,7 +233,7 @@ public class CodeTransformTools
                     var result2 = await _msToolAugmentEngine.FormatDocumentSafeAsync(resolvedFilePath, preview, cancellationToken);
                     if (result2.IsError)
                     {
-                        return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(result2.ErrorCode ?? FailureCode.Exception, result2.Error ?? "format_document_safe failed") };
+                        return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(result2.ErrorCode ?? FailureCode.Exception, result2.Error ?? "format_document_safe failed") { Facts = result2.Facts } };
                     }
                     return new SentinelCallToolResult<object>()
                     {
@@ -369,7 +369,7 @@ public class CodeTransformTools
 
                         if (result17.ErrorCode != null)
                         {
-                            return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(result17.ErrorCode, result17.Error ?? "sort_and_deduplicate_usings failed to write") };
+                            return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(result17.ErrorCode, result17.Error ?? "sort_and_deduplicate_usings failed to write") { Facts = result17.Facts } };
                         }
 
                         return new SentinelCallToolResult<object>()

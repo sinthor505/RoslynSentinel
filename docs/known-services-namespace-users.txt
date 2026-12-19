@@ -19,7 +19,6 @@ RoslynSentinel.Common/Lookup/SymbolValidator.cs
 RoslynSentinel.Common/ToolGuidanceCollector.cs
 RoslynSentinel.Common/EditApplication/ValidateAndApplyService.cs
 RoslynSentinel.Common/WorkspaceManagement/WorkspaceReloadFailure.cs
-RoslynSentinel.Common/EditApplication/WriteRefusal.cs
 RoslynSentinel.Common/EditApplication/WriteToolAdviceHelper.cs
 RoslynSentinel.Engines.Advanced/AdvancedRefactoringEngine.cs
 RoslynSentinel.Engines.Advanced/AntiPatternEngine.cs

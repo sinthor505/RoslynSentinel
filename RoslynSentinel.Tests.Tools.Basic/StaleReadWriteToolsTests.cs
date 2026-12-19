@@ -79,8 +79,9 @@ public class StaleReadWriteToolsTests
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.StaleRead), result.ErrorData.Message);
         Assert.That(result.ErrorData.ErrorCode, Is.Not.EqualTo(FailureCode.Exception), "StaleRead must not be flattened to Exception");
         Assert.That(result.ErrorData.Message, Does.Contain(fileName));
-        Assert.That(result.ErrorData.Message, Does.Contain("ReadFile"));
         Assert.That(result.ErrorData.Message, Does.Contain("wait a moment"));
+        var reread = result.ErrorData.Facts.OfType<RoslynSentinel.Common.NotFound.ReadTargetHint>().Single();
+        Assert.That(Path.GetFileName(reread.FilePath), Is.EqualTo(fileName));
     }
 
     [Test]
@@ -267,10 +268,9 @@ public class StaleReadWriteToolsTests
 
             Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
-            // TODO: SIGNAL-GAP: OtherDataItem has no path field, so the file name is only in the message (PersistentWorkspaceManager.cs:2891 BuildUnobservedTargetFinding); a path or Source of its own would replace the text check.
-            var finding = PayloadOtherData(result.SuccessData).Single(f => f.Message.Contains("read them first"));
+            var finding = PayloadOtherData(result.SuccessData).Single(f => f.Fact is RoslynSentinel.Common.NotFound.ReadTargetHint);
             Assert.That(finding.Source, Is.EqualTo("WriteChokepoint"));
-            Assert.That(finding.Message, Does.Contain(Path.GetFileName(file)));
+            Assert.That(finding.Fact, Is.EqualTo(new RoslynSentinel.Common.NotFound.ReadTargetHint(file)));
         }
         finally
         {
@@ -322,9 +322,9 @@ public class StaleReadWriteToolsTests
 
             Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
             Assert.That(File.Exists(file), Is.False);
-            var finding = PayloadOtherData(result.SuccessData).Single(f => f.Message.Contains("read them first"));
+            var finding = PayloadOtherData(result.SuccessData).Single(f => f.Fact is RoslynSentinel.Common.NotFound.ReadTargetHint);
             Assert.That(finding.Source, Is.EqualTo("WriteChokepoint"));
-            Assert.That(finding.Message, Does.Contain(Path.GetFileName(file)));
+            Assert.That(finding.Fact, Is.EqualTo(new RoslynSentinel.Common.NotFound.ReadTargetHint(file)));
         }
         finally
         {
@@ -351,9 +351,9 @@ public class StaleReadWriteToolsTests
 
             Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
-            var finding = PayloadOtherData(result.SuccessData).Single(f => f.Message.Contains("read them first"));
+            var finding = PayloadOtherData(result.SuccessData).Single(f => f.Fact is RoslynSentinel.Common.NotFound.ReadTargetHint);
             Assert.That(finding.Source, Is.EqualTo("WriteChokepoint"));
-            Assert.That(finding.Message, Does.Contain(Path.GetFileName(file)));
+            Assert.That(finding.Fact, Is.EqualTo(new RoslynSentinel.Common.NotFound.ReadTargetHint(file)));
         }
         finally
         {

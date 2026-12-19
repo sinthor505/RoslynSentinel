@@ -32,6 +32,7 @@ using RoslynSentinel.Common.RepoQuery;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Engines.Core.Workspace;
 
@@ -1918,7 +1919,8 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         bool workspaceInSync = false,
         int workspaceVersion = 0,
         IReadOnlyDictionary<string, string?>? preImages = null,
-        DiagnosticReport? validationResult = null)
+        DiagnosticReport? validationResult = null,
+        IReadOnlyList<IEngineHint>? facts = null)
         => new(
             true,
             [],
@@ -1928,7 +1930,16 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             WorkspaceVersion: workspaceVersion,
             PreImages: preImages,
             ValidationResult: validationResult,
-            RefusalCode: code);
+            RefusalCode: code)
+        {
+            Facts = facts ?? []
+        };
+
+    // At most this many files of one refusal get a re-read fact.
+    private const int MaxRereadFacts = 3;
+
+    private static IReadOnlyList<IEngineHint> RereadFacts(IEnumerable<FilePathWrapper> files)
+        => [.. files.Take(MaxRereadFacts).Select(file => new ReadTargetHint((string)file))];
 
     /// <summary>Wait budgets for the write lock; tests shorten ChokepointWait.</summary>
     internal CrossProcessWriteLockOptions WriteLockOptions { get; set; } = new();
@@ -2262,15 +2273,15 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
                 if (staleFiles.Count > 0)
                 {
-                    var firstStale = staleFiles.Keys.FirstInOrder();
                     return Refuse(
                         FailureCode.StaleRead,
-                        $"{FailureCode.StaleRead}: {staleFiles.Count} target file(s) changed after you last read them; nothing was written. Next: re-read with {ToolCallHint.Call("ReadFile", ("filePath", (string)firstStale))}, then repeat the edit against the fresh content. If refused again, wait a moment (the server may still be syncing an external change).",
+                        $"{FailureCode.StaleRead}: {staleFiles.Count} target file(s) changed after you last read them; nothing was written. Next: re-read the changed file(s), then repeat the edit against the fresh content. If refused again, wait a moment (the server may still be syncing an external change).",
                         staleFiles,
                         workspaceInSync: true,
                         workspaceVersion: _workspaceVersion,
                         preImages: preImages,
-                        validationResult: validationReport);
+                        validationResult: validationReport,
+                        facts: RereadFacts(staleFiles.Keys));
                 }
             }
 
@@ -2717,11 +2728,12 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             return Refuse(
                 FailureCode.ConcurrentEditRefused,
                 $"Refused - {conflicts.Count} target file(s) were changed by another agent after this call started; nothing was written. " +
-                $"{writers}. Next: re-read the file with {ToolCallHint.Call("ReadFile", ("filePath", firstPath))}, check that your change still applies, then retry. " +
+                $"{writers}. Next: re-read the changed file(s), check that your change still applies, then retry. " +
                 "If your change conflicts with the other agent's slice, stop and report to your dispatcher with a line starting MULTI-AGENT: and the writer named above.",
                 conflicts,
                 workspaceInSync: true,
-                workspaceVersion: _workspaceVersion);
+                workspaceVersion: _workspaceVersion,
+                facts: RereadFacts(conflicts.Keys));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -2779,7 +2791,8 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 changes.Keys.ToDictionary(path => path, _ => why),
                 workspaceInSync: true,
                 workspaceVersion: _workspaceVersion,
-                validationResult: report);
+                validationResult: report,
+                facts: RereadFacts(changes.Keys));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -2884,8 +2897,8 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// </summary>
     private static OtherDataItem BuildUnobservedTargetFinding(IReadOnlyList<FilePathWrapper> targets)
     {
-        var message = $"{targets.Count} target file(s) were changed without this agent having read them first, so staleness could not be checked: {string.Join(", ", targets.Select(t => Path.GetFileName((string)t)))}. Next: read a file with {ToolCallHint.Call("ReadFile", ("filePath", (string)targets[0]))} before editing it so a concurrent change is detected.";
-        return new OtherDataItem("WriteChokepoint", message, FindingSeverity.Info);
+        var message = $"{targets.Count} target file(s) were changed without this agent having read them first, so staleness could not be checked: {string.Join(", ", targets.Select(t => Path.GetFileName((string)t)))}. A concurrent change is detected for a file that was read before it is edited.";
+        return new OtherDataItem("WriteChokepoint", message, FindingSeverity.Info) { Fact = new ReadTargetHint((string)targets[0]) };
     }
 
     // Fold-pending guard (non-latching). Runs only under the held _solutionLock. A target whose in-memory text differs from its
@@ -2919,7 +2932,10 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     }
                     else if (_foldRefusedFiles.ContainsKey((string)target))
                     {
-                        foldFindings.Add(new OtherDataItem("WriteChokepoint", $"{fileName} still differs from disk after a fold; the write proceeded against the in-memory text. {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))} rebuilds the in-memory text from disk.", FindingSeverity.Warning));
+                        foldFindings.Add(new OtherDataItem("WriteChokepoint", $"{fileName} still differs from disk after a fold; the write proceeded against the in-memory text. Reloading the solution rebuilds the in-memory text from disk.", FindingSeverity.Warning)
+                        {
+                            Fact = new WorkspaceReloadHint(CurrentSolution?.FilePath ?? SolutionPath)
+                        });
                     }
                     else
                     {

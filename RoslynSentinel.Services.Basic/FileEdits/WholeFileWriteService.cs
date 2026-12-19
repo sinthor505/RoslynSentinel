@@ -1054,6 +1054,7 @@ public class WholeFileWriteService
         {
             result = strippedResult,
             diff = returnDiff ? ValidateAndApplyHelper.BuildDiffFromPreImages(diffChanges, preImages) : null,
+            // TODO: this anonymous payload is not IOtherDataResult, so a finding's Fact inside result.OtherData renders no hint.
             diffHunkFindings = diffReport.HasFindings ? diffReport.Describe() : null
         };
     }

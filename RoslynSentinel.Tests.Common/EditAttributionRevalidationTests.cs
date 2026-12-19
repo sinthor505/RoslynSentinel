@@ -99,6 +99,7 @@ public class EditAttributionRevalidationTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
         Assert.That(result.Summary, Does.Contain("agent-a").And.Contain("MULTI-AGENT:"));
+        Assert.That(result.Facts, Is.EqualTo(new RoslynSentinel.Common.EngineHints.IEngineHint[] { new RoslynSentinel.Common.NotFound.ReadTargetHint(_bPath) }));
         Assert.That(File.ReadAllText(_bPath), Is.EqualTo(BOriginal));
     }
 
