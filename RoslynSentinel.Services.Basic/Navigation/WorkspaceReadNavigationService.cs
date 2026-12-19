@@ -79,14 +79,11 @@ public class WorkspaceReadNavigationService
 {
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ILogger<WorkspaceReadNavigationService> _logger;
-    // Which tools this server can serve; null (unit tests, hosts without a surface) = treat every tool as callable.
-    private readonly ActiveToolSurface? _activeToolSurface;
 
-    public WorkspaceReadNavigationService(IWorkspaceManager workspaceManager, ILogger<WorkspaceReadNavigationService> logger, ActiveToolSurface? activeToolSurface = null)
+    public WorkspaceReadNavigationService(IWorkspaceManager workspaceManager, ILogger<WorkspaceReadNavigationService> logger)
     {
         _workspaceManager = workspaceManager;
         _logger = logger;
-        _activeToolSurface = activeToolSurface;
     }
 
     // The message offers ranked file candidates (same or similar file name) with a prefilled ReadFile

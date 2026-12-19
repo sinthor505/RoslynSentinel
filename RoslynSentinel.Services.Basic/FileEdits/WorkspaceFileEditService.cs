@@ -807,7 +807,7 @@ public class WorkspaceFileEditService
             await _workspaceManager.FlushPendingFoldsAsync(cancellationToken);
             await _workspaceManager.SyncFileFromDiskIfStaleAsync(filePathResolved, cancellationToken);
             // GetMemberSourceAsync throws on failure and returns Modified with a non-null source.
-            var (_, message, _, source) = await _symbolNavigationEngine.GetMemberSourceAsync(filePathResolved, memberName, containerName, null, null, null, MemberReadDefaultOptions.Apply(preferredTarget), callingTool: "ReadFile", cancellationToken: cancellationToken);
+            var (_, message, _, source) = await _symbolNavigationEngine.GetMemberSourceAsync(filePathResolved, memberName, containerName, null, null, null, MemberReadDefaultOptions.Apply(preferredTarget), cancellationToken: cancellationToken);
             // Extra whole-file fetch the member read costs (the member slice alone cannot be recorded).
             await RecordWholeFileObservedAsync(filePathResolved, cancellationToken);
             return MemberSourcePaging.ToViewResult(source!, message, (string)filePathResolved);

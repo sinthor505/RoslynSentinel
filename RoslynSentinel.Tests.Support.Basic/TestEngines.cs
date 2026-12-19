@@ -84,12 +84,11 @@ public static class TestEngines
     public static DiffEngine DiffEngine() =>
         ActivatorUtilities.CreateInstance<DiffEngine>(CreateProvider());
 
-    // Direct construction, deliberately not ActivatorUtilities: the callable predicate is a required constructor argument (null = every tool callable) that no container service provides.
     public static SymbolNavigationEngine SymbolNavigationEngine(IWorkspaceManager workspaceManager) =>
-        new SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance, isCallable: null);
+        new SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
 
     public static SymbolNavigationEngine SymbolNavigationEngine(IWorkspaceManager workspaceManager, ILogger<SymbolNavigationEngine> logger) =>
-        new SymbolNavigationEngine(workspaceManager, logger, isCallable: null);
+        new SymbolNavigationEngine(workspaceManager, logger);
 
     public static ValidationEngine ValidationEngine(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<ValidationEngine>(CreateProvider(workspaceManager), workspaceManager);

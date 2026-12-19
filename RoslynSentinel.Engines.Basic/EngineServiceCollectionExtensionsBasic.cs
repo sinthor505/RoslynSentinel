@@ -87,11 +87,10 @@ public static class EngineServiceCollectionExtensionsBasic
         services.AddSingleton<MemberExtractionEngine>();
         services.AddSingleton<ForwarderRetargetEngine>();
         services.AddSingleton<StructuralRefinementEngine>();
-        // Explicit factory: the callable predicate comes from ActiveToolSurface when the host registered one (null in test hosts = every tool callable).
+        // Explicit factory: the logger falls back to NullLogger when the host registered none.
         services.AddSingleton<SymbolNavigationEngine>(sp => new SymbolNavigationEngine(
             sp.GetRequiredService<IWorkspaceManager>(),
-            sp.GetService<ILogger<SymbolNavigationEngine>>() ?? NullLogger<SymbolNavigationEngine>.Instance,
-            sp.GetService<ActiveToolSurface>() is { } surface ? surface.IsCallable : null));
+            sp.GetService<ILogger<SymbolNavigationEngine>>() ?? NullLogger<SymbolNavigationEngine>.Instance));
         services.AddSingleton<SyntaxUpgradeEngine>();
         services.AddSingleton<ThreadSafetyEngine>();
         services.AddSingleton<ValidationEngine>();

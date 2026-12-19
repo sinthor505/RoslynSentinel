@@ -23,17 +23,12 @@ public class SymbolNavigationService
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ILogger _logger;
 
-    // Which tools this server can serve, for the not-found hints; null (unit tests, hosts without a surface) = every tool callable.
-    private readonly ActiveToolSurface? _activeToolSurface;
-
     public SymbolNavigationService(
         SymbolNavigationEngine symbolNavigationEngine,
         ImpactAnalyzer impactAnalyzer,
         IWorkspaceManager workspaceManager,
-        ILogger logger,
-        ActiveToolSurface? activeToolSurface = null)
+        ILogger logger)
     {
-        _activeToolSurface = activeToolSurface;
         _symbolNavigationEngine = symbolNavigationEngine;
         _impactAnalyzer = impactAnalyzer;
         _workspaceManager = workspaceManager;

@@ -94,7 +94,7 @@ public class WorkspaceTools
         // Search's mode:symbol/references dispatch targets. Built internally (not taken as ctor
         // params) so the many existing `new WorkspaceTools(...)` call sites across the test suite
         // don't all need updating for a dependency only Search uses.
-        _symbolNavigation = new SymbolNavigationService(symbolNavigationEngine, new ImpactAnalyzer(workspaceManager), workspaceManager, logger, activeToolSurface);
+        _symbolNavigation = new SymbolNavigationService(symbolNavigationEngine, new ImpactAnalyzer(workspaceManager), workspaceManager, logger);
         _symbolRelationship = new SymbolRelationshipService(new DiscoveryEngine(workspaceManager), symbolNavigationEngine, workspaceManager);
         // The fallback is for direct construction only; the container supplies both the reader and the logger.
         _readNavTools = new WorkspaceReadNavigationTools(readNav, new SearchService(readNav, _symbolNavigation, _symbolRelationship, new SearchRetryProbe(readNav, _symbolNavigation, workspaceManager)),

@@ -103,26 +103,6 @@ public static class SymbolWireResolver
         return await SymbolNotFoundDetail.DescribeAsync(searched, query, kind, $"all {searched.Count} project(s) of the loaded solution", null, failedId: docCommentId, wholeSolution: true, cancellationToken: cancellationToken);
     }
 
-    /// <summary>
-    /// Obsolete: the text this returns names tool calls through <paramref name="retryCall"/>. <see cref="DescribeUnresolvedAsync"/> reports the same
-    /// miss as facts; new code calls that one.
-    /// </summary>
-    /// <param name="retryCall">The calling tool's call with only the id corrected, or null; passed straight through to the text.</param>
-    [Obsolete("Use DescribeUnresolvedAsync")]
-    public static async Task<string> DescribeUnresolvedIdAsync(Solution solution, string docCommentId, Func<string, string?>? retryCall, CancellationToken cancellationToken)
-    {
-        if (!Regex.IsMatch(docCommentId ?? "", @"^[NTFPEM]:\S"))
-        {
-            return NotADocCommentIdText(docCommentId);
-        }
-
-        var searched = solution.Projects.ToList();
-        var (query, kind) = ParseId(docCommentId!);
-
-        // TODO: isCallable: no ActiveToolSurface is in scope here either, so hints name tools unconditionally
-        return await SymbolNotFoundDetail.BuildAsync(searched, query, kind, $"all {searched.Count} project(s) of the loaded solution", null, isCallable: null, nextCall: null, cancellationToken, retryCall, wholeSolution: true);
-    }
-
     // Runs the shared candidate builder over the named project (every project with that name, so a multi-target load is
     // covered); a project name that matches nothing falls back to every non-test project and says so in the scope text.
     private static async Task<NotFoundText> BuildNotFoundTextAsync(Solution solution, string projectName, string docCommentId, CancellationToken cancellationToken)

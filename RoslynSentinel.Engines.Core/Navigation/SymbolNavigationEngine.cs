@@ -176,15 +176,11 @@ public class SymbolNavigationEngine
     /// <summary>The loaded solution's root directory, or null when no solution with an on-disk path is loaded (in-memory test solutions).</summary>
     public string? SolutionRoot => _workspaceManager.GetSolutionRoot();
 
-    /// <summary>
-    /// isCallable is no longer used: misses carry typed facts and the caller's own tool is chosen where they are rendered.
-    /// </summary>
-    // TODO: remove the unused isCallable parameter (plan_navigation_typed_facts Step 13).
-    public SymbolNavigationEngine(IWorkspaceManager workspaceManager, ILogger<SymbolNavigationEngine> logger, Func<string, bool>? isCallable)
+    public SymbolNavigationEngine(IWorkspaceManager workspaceManager, ILogger<SymbolNavigationEngine> logger)
     {
         _workspaceManager = workspaceManager;
         _logger = logger;
-        _resolver = new UsageTargetResolver(workspaceManager, logger, isCallable);
+        _resolver = new UsageTargetResolver(workspaceManager, logger);
     }
 
     /// <summary>
@@ -2511,9 +2507,8 @@ public class SymbolNavigationEngine
     /// since a read that returns the wrong overload is worse than an error. Output is capped at
     /// 200 lines; past the cap Source is the first 200 lines, IsComplete is false, and MemberEndLine is
     /// still the member's real last line so a follow-up file-read call is one precise call.
-    /// callingTool names the tool whose ambiguity text is built: "Member" (default) or "ReadFile" (its memberName read).
     /// </summary>
-    public async Task<(EditOutcome Outcome, string? Message, string? ErrorCode, MemberSourceInfo? Source)> GetMemberSourceAsync(FilePathWrapper filePath, string memberName, string? containerName = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, PreferredTarget? preferredTarget = null, string callingTool = "Member", CancellationToken cancellationToken = default)
+    public async Task<(EditOutcome Outcome, string? Message, string? ErrorCode, MemberSourceInfo? Source)> GetMemberSourceAsync(FilePathWrapper filePath, string memberName, string? containerName = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, PreferredTarget? preferredTarget = null, CancellationToken cancellationToken = default)
     {
         const int MaxSourceLines = 200;
 
@@ -2580,7 +2575,7 @@ public class SymbolNavigationEngine
         Func<List<SyntaxNodeCandidate>, List<int>, string, string> buildHint =
             (candidates, matches, failureMode) =>
             {
-                // callingTool no longer changes the text: each candidate's call is rendered for the calling tool at the boundary.
+                // Each candidate's call is rendered for the calling tool at the boundary.
                 var hint = SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode);
 
                 if (failureMode == "ambiguous" && candidates.All(c => c.Kind == CandidateKind.Constructor) && allNameCandidates.Any(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum))

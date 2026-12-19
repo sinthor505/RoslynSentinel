@@ -74,8 +74,7 @@ internal class UsageTargetResolver
 {
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ILogger<SymbolNavigationEngine> _logger;
-    // TODO: remove the unused isCallable parameter with the other constructor parameters (plan_navigation_typed_facts Step 13).
-    public UsageTargetResolver(IWorkspaceManager workspaceManager, ILogger<SymbolNavigationEngine> logger, Func<string, bool>? isCallable)
+    public UsageTargetResolver(IWorkspaceManager workspaceManager, ILogger<SymbolNavigationEngine> logger)
     {
         _workspaceManager = workspaceManager;
         _logger = logger;

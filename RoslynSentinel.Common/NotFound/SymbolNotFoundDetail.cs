@@ -252,7 +252,7 @@ public static class SymbolNotFoundDetail
     /// is current and no candidate was found: the no-candidates text then ends with that container's member inventory (<see cref="NotFoundMemberInventory"/>; a
     /// qualified query supplies the container itself when neither argument is given). Without a container nothing is appended.
     /// </summary>
-    // TODO: delete BuildAsync, RenderCandidates, RenderNoCandidates and DefaultSearchCall once SymbolWireResolver, SymbolNavigationEngine and ImpactAnalyzer use DescribeAsync (plan_navigation_typed_facts Steps 5 to 8).
+    // TODO: remove when SymbolNotFoundDetailTests and NotFoundInventoryTests are converted to DescribeAsync; then delete BuildAsync, RenderCandidates, RenderNoCandidates and DefaultSearchCall (no production caller is left).
     [Obsolete("Use DescribeAsync")]
     public static Task<string> BuildAsync(
         IReadOnlyCollection<Project> searchedProjects, string query, string symbolKind, string scopeDescription, string? projectName,
