@@ -15,7 +15,7 @@
 
 	<ItemGroup>
 		<PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" />
-		<PackageReference Include="ModelContextProtocol" Version="2.4.1" />
+		<PackageReference Include="ModelContextProtocol" Version="2.5.0" />
 		<PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
 	</ItemGroup>	
 
