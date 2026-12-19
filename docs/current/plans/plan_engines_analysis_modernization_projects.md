@@ -1,6 +1,6 @@
 # Plan: create the Analysis and Modernization engine projects and move the first code into them
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-6 done (415ddb612, 900ffe816, aa2e2126b, 669019fc5, a11f62f04, 111113083).
+**Status:** IMPLEMENTED 2026-12-19, not yet moved to closed. Steps 1-7 done (415ddb612, 900ffe816, aa2e2126b, 669019fc5, a11f62f04, 111113083, 7f20e24bb).
 
 **Part of:** [Engines.Basic regrouping](../proposals/proposal_engines_basic_regrouping.md), decision 3, step 4.
 
@@ -220,6 +220,9 @@ Steps run one at a time (project reloads, shared csproj, DI and composition file
 - Done when: `Build` 0 errors; affected test projects pass.
 - Defaults: the tool method and its description keep their names.
 - Effort: M
+- Done: 7f20e24bb (B03 test moved, same name; the newline ratchet entry moved to the new path, count unchanged; no
+  csproj change). Name comparison with the start-commit run (9053 tests): only the expected factory rename and the new
+  ratchet test differ. Build warnings 102, same as at the start commit.
 
 ## Tests
 
