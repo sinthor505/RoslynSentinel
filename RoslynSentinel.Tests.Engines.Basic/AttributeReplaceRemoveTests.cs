@@ -27,7 +27,7 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 public class AttributeReplaceRemoveTests
 {
     private IWorkspaceManager _workspaceManager = null!;
-    private DeclarationModifierEngine _declarationModifierEngine = null!;
+    private AttributeEditEngine _attributeEditEngine = null!;
 
     private const string OldRunSource = """
         using System;
@@ -92,7 +92,7 @@ public class AttributeReplaceRemoveTests
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
-        _declarationModifierEngine = provider.GetRequiredService<DeclarationModifierEngine>();
+        _attributeEditEngine = provider.GetRequiredService<AttributeEditEngine>();
     }
 
     [TearDown]
@@ -125,18 +125,18 @@ public class AttributeReplaceRemoveTests
 
 
     private async Task<DocumentEditResult> ReplaceSingleAsync(string existing, string newAttribute) =>
-        await _declarationModifierEngine.ReplaceAttributeAsync("Api.cs", "Run", existing, newAttribute);
+        await _attributeEditEngine.ReplaceAttributeAsync("Api.cs", "Run", existing, newAttribute);
 
     private async Task<DocumentEditResult> ReplaceBatchAsync(string existing, string newAttribute) =>
-        (await _declarationModifierEngine.ApplyAttributeBatchAsync(
+        (await _attributeEditEngine.ApplyAttributeBatchAsync(
             "Api.cs",
             [new(0, "Run", existing, AttributeModifyAction.replace, newAttribute, null, null, null)])).Edit;
 
     private async Task<AttributeRemovalResult> RemovalSingleAsync(string attribute) =>
-        await _declarationModifierEngine.RemoveAttributeAsync("Api.cs", "Run", attribute);
+        await _attributeEditEngine.RemoveAttributeAsync("Api.cs", "Run", attribute);
 
     private async Task<AttributeRemovalResult> RemovalBatchAsync(string attribute) =>
-        await _declarationModifierEngine.ApplyAttributeBatchAsync(
+        await _attributeEditEngine.ApplyAttributeBatchAsync(
             "Api.cs",
             [new(0, "Run", attribute, AttributeModifyAction.remove, null, null, null, null)]);
 
@@ -437,7 +437,7 @@ public class AttributeReplaceRemoveTests
     {
         SetSource(TwoTargetSource);
 
-        var result = await _declarationModifierEngine.ApplyAttributeBatchAsync(
+        var result = await _attributeEditEngine.ApplyAttributeBatchAsync(
             "Api.cs",
             [
                 new(0, "Run", "Obsolete", AttributeModifyAction.remove, null, null, null, null),

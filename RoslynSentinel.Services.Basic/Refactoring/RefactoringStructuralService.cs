@@ -40,7 +40,7 @@ public class RefactoringStructuralService
 {
     private readonly BasicRefactoringEngine _refactoringEngine;
     private readonly MemberEditEngine _memberEditEngine;
-    private readonly DeclarationModifierEngine _declarationModifierEngine;
+    private readonly AttributeEditEngine _attributeEditEngine;
     private readonly EnumMemberEditEngine _enumMemberEditEngine;
     private readonly ModifierEditEngine _modifierEditEngine;
     private readonly BaseTypeEditEngine _baseTypeEditEngine;
@@ -63,7 +63,7 @@ public class RefactoringStructuralService
     public RefactoringStructuralService(
         BasicRefactoringEngine refactoringEngine,
         MemberEditEngine memberEditEngine,
-        DeclarationModifierEngine declarationModifierEngine,
+        AttributeEditEngine attributeEditEngine,
         EnumMemberEditEngine enumMemberEditEngine,
         ModifierEditEngine modifierEditEngine,
         BaseTypeEditEngine baseTypeEditEngine,
@@ -79,7 +79,7 @@ public class RefactoringStructuralService
         _activeToolSurface = activeToolSurface;
         _refactoringEngine = refactoringEngine;
         _memberEditEngine = memberEditEngine;
-        _declarationModifierEngine = declarationModifierEngine;
+        _attributeEditEngine = attributeEditEngine;
         _enumMemberEditEngine = enumMemberEditEngine;
         _modifierEditEngine = modifierEditEngine;
         _baseTypeEditEngine = baseTypeEditEngine;
@@ -488,7 +488,7 @@ public class RefactoringStructuralService
             AttributeRemovalResult removal;
             try
             {
-                removal = await _declarationModifierEngine.ApplyAttributeBatchAsync(filePathResolved, engineEdits, cancellationToken);
+                removal = await _attributeEditEngine.ApplyAttributeBatchAsync(filePathResolved, engineEdits, cancellationToken);
             }
             catch (SentinelException ex)
             {
@@ -1328,15 +1328,15 @@ public class RefactoringStructuralService
         IReadOnlyList<RemovedAttribute> removed = [];
         if (action == AttributeModifyAction.add)
         {
-            updated = await _declarationModifierEngine.AddAttributeAsync(filePathResolved, targetName, existingAttribute, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
+            updated = await _attributeEditEngine.AddAttributeAsync(filePathResolved, targetName, existingAttribute, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
         }
         else if (action == AttributeModifyAction.replace)
         {
-            updated = await _declarationModifierEngine.ReplaceAttributeAsync(filePathResolved, targetName, existingAttribute, newAttribute!, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
+            updated = await _attributeEditEngine.ReplaceAttributeAsync(filePathResolved, targetName, existingAttribute, newAttribute!, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
         }
         else if (action == AttributeModifyAction.remove)
         {
-            var removal = await _declarationModifierEngine.RemoveAttributeAsync(filePathResolved, targetName, existingAttribute, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
+            var removal = await _attributeEditEngine.RemoveAttributeAsync(filePathResolved, targetName, existingAttribute, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
             updated = removal.Edit;
             removed = removal.Removed;
         }

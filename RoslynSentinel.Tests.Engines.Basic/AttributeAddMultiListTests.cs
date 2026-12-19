@@ -17,7 +17,7 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 public class AttributeAddMultiListTests
 {
     private IWorkspaceManager _workspaceManager = null!;
-    private DeclarationModifierEngine _declarationModifierEngine = null!;
+    private AttributeEditEngine _attributeEditEngine = null!;
 
     private const string BareRunSource = """
         using System;
@@ -56,7 +56,7 @@ public class AttributeAddMultiListTests
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
-        _declarationModifierEngine = provider.GetRequiredService<DeclarationModifierEngine>();
+        _attributeEditEngine = provider.GetRequiredService<AttributeEditEngine>();
     }
 
     [TearDown]
@@ -86,7 +86,7 @@ public class AttributeAddMultiListTests
     {
         SetSource(BareRunSource);
 
-        var result = await _declarationModifierEngine.AddAttributeAsync("Api.cs", "Run", "[Obsolete][Conditional(\"X\")]");
+        var result = await _attributeEditEngine.AddAttributeAsync("Api.cs", "Run", "[Obsolete][Conditional(\"X\")]");
 
         Assert.That(RunAttributeNames(result.UpdatedText), Is.EqualTo(new[] { "Obsolete", "Conditional" }));
         Assert.That(RunAttributeLists(result.UpdatedText).Select(l => l.ToString()),
@@ -103,7 +103,7 @@ public class AttributeAddMultiListTests
     {
         SetSource(ObsoleteRunSource);
 
-        var result = await _declarationModifierEngine.AddAttributeAsync("Api.cs", "Run", attributeSource);
+        var result = await _attributeEditEngine.AddAttributeAsync("Api.cs", "Run", attributeSource);
 
         Assert.That(RunAttributeNames(result.UpdatedText), Is.EqualTo(new[] { "Obsolete" }));
     }
@@ -113,7 +113,7 @@ public class AttributeAddMultiListTests
     {
         SetSource(ConditionalRunSource);
 
-        var result = await _declarationModifierEngine.AddAttributeAsync("Api.cs", "Run", "Conditional( \"X\" )");
+        var result = await _attributeEditEngine.AddAttributeAsync("Api.cs", "Run", "Conditional( \"X\" )");
 
         Assert.That(RunAttributeNames(result.UpdatedText), Is.EqualTo(new[] { "Conditional" }));
         Assert.That(RunAttributeLists(result.UpdatedText).Select(l => l.ToString()), Is.EqualTo(new[] { "[Conditional(\"X\")]" }));
@@ -124,7 +124,7 @@ public class AttributeAddMultiListTests
     {
         SetSource(BareRunSource);
 
-        var result = await _declarationModifierEngine.AddAttributeAsync("Api.cs", "Run", "[Obsolete][Obsolete]");
+        var result = await _attributeEditEngine.AddAttributeAsync("Api.cs", "Run", "[Obsolete][Obsolete]");
 
         Assert.That(RunAttributeNames(result.UpdatedText), Is.EqualTo(new[] { "Obsolete" }));
     }
@@ -134,7 +134,7 @@ public class AttributeAddMultiListTests
     {
         SetSource(ObsoleteRunSource);
 
-        var result = await _declarationModifierEngine.AddAttributeAsync("Api.cs", "Run", "[Obsolete][Conditional(\"X\")]");
+        var result = await _attributeEditEngine.AddAttributeAsync("Api.cs", "Run", "[Obsolete][Conditional(\"X\")]");
 
         Assert.That(RunAttributeNames(result.UpdatedText), Is.EqualTo(new[] { "Obsolete", "Conditional" }));
     }
@@ -144,7 +144,7 @@ public class AttributeAddMultiListTests
     {
         SetSource(BareRunSource);
 
-        var result = (await _declarationModifierEngine.ApplyAttributeBatchAsync(
+        var result = (await _attributeEditEngine.ApplyAttributeBatchAsync(
             "Api.cs",
             [new(0, "Run", "[Obsolete][Conditional(\"X\")]", AttributeModifyAction.add, null, null, null, null)])).Edit;
 
@@ -160,7 +160,7 @@ public class AttributeAddMultiListTests
     {
         SetSource(ObsoleteRunSource);
 
-        var result = (await _declarationModifierEngine.ApplyAttributeBatchAsync(
+        var result = (await _attributeEditEngine.ApplyAttributeBatchAsync(
             "Api.cs",
             [new(0, "Run", "Obsolete", AttributeModifyAction.add, null, null, null, null)])).Edit;
 

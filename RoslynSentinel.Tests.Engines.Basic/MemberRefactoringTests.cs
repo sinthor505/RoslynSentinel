@@ -29,7 +29,7 @@ public class MemberRefactoringTests
 {
     private IWorkspaceManager _workspaceManager;
     private SignatureEditEngine _signatureEditEngine;
-    private DeclarationModifierEngine _declarationModifierEngine;
+    private AttributeEditEngine _attributeEditEngine;
     private EnumMemberEditEngine _enumMemberEditEngine;
     private ModifierEditEngine _modifierEditEngine;
     private BaseTypeEditEngine _baseTypeEditEngine;
@@ -64,7 +64,7 @@ public class MemberRefactoringTests
         _symbolNavigationEngine = provider.GetRequiredService<SymbolNavigationEngine>();
         _basicRefactoringEngine = provider.GetRequiredService<BasicRefactoringEngine>();
         _signatureEditEngine = provider.GetRequiredService<SignatureEditEngine>();
-        _declarationModifierEngine = provider.GetRequiredService<DeclarationModifierEngine>();
+        _attributeEditEngine = provider.GetRequiredService<AttributeEditEngine>();
         _enumMemberEditEngine = provider.GetRequiredService<EnumMemberEditEngine>();
         _modifierEditEngine = provider.GetRequiredService<ModifierEditEngine>();
         _baseTypeEditEngine = provider.GetRequiredService<BaseTypeEditEngine>();
@@ -613,7 +613,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
-            await _declarationModifierEngine.AddAttributeAsync("RunAddAttrNotFound.cs", "Run", "Obsolete", contextSnippet: "public void Run(double d)");
+            await _attributeEditEngine.AddAttributeAsync("RunAddAttrNotFound.cs", "Run", "Obsolete", contextSnippet: "public void Run(double d)");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -627,7 +627,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
-            await _declarationModifierEngine.ReplaceAttributeAsync("RunReplaceAttrNotFound.cs", "Run", "Obsolete", "[Obsolete(\"x\")]", contextSnippet: "public void Run(double d)");
+            await _attributeEditEngine.ReplaceAttributeAsync("RunReplaceAttrNotFound.cs", "Run", "Obsolete", "[Obsolete(\"x\")]", contextSnippet: "public void Run(double d)");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -641,7 +641,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
-            await _declarationModifierEngine.RemoveAttributeAsync("RunRemoveAttrNotFound.cs", "Run", "Obsolete", contextSnippet: "public void Run(double d)");
+            await _attributeEditEngine.RemoveAttributeAsync("RunRemoveAttrNotFound.cs", "Run", "Obsolete", contextSnippet: "public void Run(double d)");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -774,7 +774,7 @@ public class C
     {
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
-            await _declarationModifierEngine.RemoveAttributeAsync("MissingFileForNotFoundPin.cs", "Holder", "Obsolete");
+            await _attributeEditEngine.RemoveAttributeAsync("MissingFileForNotFoundPin.cs", "Holder", "Obsolete");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -926,7 +926,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<BatchEditException>(async () =>
         {
-            await _declarationModifierEngine.ApplyAttributeBatchAsync(
+            await _attributeEditEngine.ApplyAttributeBatchAsync(
                 "AttrBatchNotFound.cs",
                 [new(0, "NoSuchMember", "Obsolete", AttributeModifyAction.add, null, null, null, null)]);
         });
@@ -943,7 +943,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
-            await _declarationModifierEngine.ApplyAttributeBatchAsync(
+            await _attributeEditEngine.ApplyAttributeBatchAsync(
                 "NoSuchFile.cs",
                 [new(0, "Run", "Obsolete", AttributeModifyAction.add, null, "public void Run(double d)", null, null)]);
         });
@@ -958,7 +958,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<BatchEditException>(async () =>
         {
-            await _declarationModifierEngine.ApplyAttributeBatchAsync(
+            await _attributeEditEngine.ApplyAttributeBatchAsync(
                 "AttrBatchMixed.cs",
                 [
                     new(0, "Run", "Obsolete", AttributeModifyAction.add, null, "public void Run(double d)", null, null),
@@ -1865,7 +1865,7 @@ public class MyController
 }
 ", "MyController.cs");
 
-        var result = await _declarationModifierEngine.AddAttributeAsync("MyController.cs", "MyController", "[Serializable]");
+        var result = await _attributeEditEngine.AddAttributeAsync("MyController.cs", "MyController", "[Serializable]");
 
         Assert.That(result.UpdatedText, Does.Contain("Serializable"), "Attribute should be added to class.");
         Assert.That(result.UpdatedText, Does.Contain("MyController"), "Class should still be present.");
@@ -1884,7 +1884,7 @@ public class Widget
         SetSource(source, "Widget.cs");
 
         var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
-            await _declarationModifierEngine.AddAttributeAsync("Widget.cs", "Widget", "Serializable"));
+            await _attributeEditEngine.AddAttributeAsync("Widget.cs", "Widget", "Serializable"));
 
         Assert.That(ex!.Candidates, Is.Not.Null);
         Assert.That(ex.Candidates!.Select(c => c.Kind).Distinct().Count(), Is.EqualTo(2), "Both the class and its constructor are listed.");
@@ -1902,7 +1902,7 @@ public class Widget
 }
 ", "Widget.cs");
 
-        var result = await _declarationModifierEngine.AddAttributeAsync("Widget.cs", "Widget", "Obsolete", contextSnippet: "public Widget()");
+        var result = await _attributeEditEngine.AddAttributeAsync("Widget.cs", "Widget", "Obsolete", contextSnippet: "public Widget()");
 
         var attrIdx = result.UpdatedText.IndexOf("[Obsolete]", StringComparison.Ordinal);
         Assert.That(attrIdx, Is.GreaterThanOrEqualTo(0), "Attribute should be added.");
@@ -1920,7 +1920,7 @@ public class Api
 }
 ", "Api.cs");
 
-        var result = await _declarationModifierEngine.AddAttributeAsync("Api.cs", "GetItems", "Obsolete");
+        var result = await _attributeEditEngine.AddAttributeAsync("Api.cs", "GetItems", "Obsolete");
 
         Assert.That(result.UpdatedText, Does.Contain("Obsolete"), "Attribute should be added to method.");
     }
@@ -1935,7 +1935,7 @@ public class Handler
 }
 ", "Handler.cs");
 
-        var result = await _declarationModifierEngine.AddAttributeAsync("Handler.cs", "Handler", "[Description(\"My handler\")]");
+        var result = await _attributeEditEngine.AddAttributeAsync("Handler.cs", "Handler", "[Description(\"My handler\")]");
 
         Assert.That(result.UpdatedText, Does.Contain("Description"), "Attribute with argument should be added.");
     }
@@ -2008,7 +2008,7 @@ public class Foo
 }
 ", "Foo.cs");
 
-        var result = (await _declarationModifierEngine.RemoveAttributeAsync("Foo.cs", "DoIt", "Obsolete")).Edit;
+        var result = (await _attributeEditEngine.RemoveAttributeAsync("Foo.cs", "DoIt", "Obsolete")).Edit;
 
         Assert.That(result.UpdatedText, Does.Not.Contain("[Obsolete("), "Attribute should be removed from method.");
         Assert.That(result.UpdatedText, Does.Contain("[Obsolete]"), "Class attribute should remain.");
@@ -2029,7 +2029,7 @@ public class Widget
         SetSource(source, "Widget.cs");
 
         var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
-            await _declarationModifierEngine.RemoveAttributeAsync("Widget.cs", "Widget", "Obsolete"));
+            await _attributeEditEngine.RemoveAttributeAsync("Widget.cs", "Widget", "Obsolete"));
 
         Assert.That(ex!.Candidates, Is.Not.Null);
         Assert.That(ex.Candidates!.Select(c => c.Kind).Distinct().Count(), Is.EqualTo(2), "Both the class and its constructor are listed.");
@@ -2048,7 +2048,7 @@ public class Bar
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
-            await _declarationModifierEngine.RemoveAttributeAsync("Bar.cs", "Run", "Obsolete");
+            await _attributeEditEngine.RemoveAttributeAsync("Bar.cs", "Run", "Obsolete");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -2070,7 +2070,7 @@ public class Baz
 }
 ", "Baz.cs");
 
-        var result = (await _declarationModifierEngine.RemoveAttributeAsync("Baz.cs", "Run", "Obsolete")).Edit;
+        var result = (await _attributeEditEngine.RemoveAttributeAsync("Baz.cs", "Run", "Obsolete")).Edit;
 
         Assert.That(result.UpdatedText, Does.Not.Contain("[ObsoleteAttribute]"));
         Assert.That(result.UpdatedText, Does.Contain("public void Run()"));

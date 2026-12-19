@@ -100,11 +100,6 @@ public sealed class MemberRefactoringMissClassEnumTests
         return Support.Basic.TestTools.Create<MemberMoveEngine>(workspace.Manager);
     }
 
-    private static DeclarationModifierEngine CreateModifierEngine(InMemoryWorkspace workspace)
-    {
-        return Support.Basic.TestTools.Create<DeclarationModifierEngine>(workspace.Manager);
-    }
-
     private static EnumMemberEditEngine CreateEnumMemberEditEngine(InMemoryWorkspace workspace)
     {
         return Support.Basic.TestTools.Create<EnumMemberEditEngine>(workspace.Manager);

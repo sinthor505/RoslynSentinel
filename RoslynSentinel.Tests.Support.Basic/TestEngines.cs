@@ -126,8 +126,8 @@ public static class TestEngines
     public static StaticConversionEngine StaticConversionEngine(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<StaticConversionEngine>(CreateProvider(workspaceManager), workspaceManager);
 
-    public static DeclarationModifierEngine DeclarationModifierEngine(IWorkspaceManager workspaceManager, SymbolNavigationEngine symbolNavigationEngine) =>
-        ActivatorUtilities.CreateInstance<DeclarationModifierEngine>(CreateProvider(workspaceManager), workspaceManager, symbolNavigationEngine);
+    public static AttributeEditEngine AttributeEditEngine(IWorkspaceManager workspaceManager) =>
+        ActivatorUtilities.CreateInstance<AttributeEditEngine>(CreateProvider(workspaceManager), workspaceManager);
 
     public static SignatureEditEngine SignatureEditEngine(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<SignatureEditEngine>(CreateProvider(workspaceManager), workspaceManager);

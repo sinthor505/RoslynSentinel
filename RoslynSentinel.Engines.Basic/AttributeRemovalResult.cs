@@ -7,7 +7,7 @@ namespace RoslynSentinel.Engines.Basic;
 public sealed record RemovedAttribute(string TargetName, string AttributeName, string Source);
 
 /// <summary>
-/// Outcome of <c>DeclarationModifierEngine.RemoveAttributeAsync</c> and <c>ApplyAttributeBatchAsync</c>: the file edit
+/// Outcome of <c>AttributeEditEngine.RemoveAttributeAsync</c> and <c>ApplyAttributeBatchAsync</c>: the file edit
 /// plus one <see cref="RemovedAttribute"/> row per removed attribute, in edit order. <see cref="Removed"/> is empty when
 /// nothing was removed. The service layer words the report.
 /// </summary>

@@ -320,13 +320,11 @@ public class TestFactoryResolveTests
     }
 
     [Test]
-    public void DeclarationModifierEngine_ManagerAndNavigation()
+    public void AttributeEditEngine_Manager()
     {
-        var navigation = TestEngines.SymbolNavigationEngine(_wm);
-        var engine = TestEngines.DeclarationModifierEngine(_wm, navigation);
-        Assert.That(engine, Is.TypeOf<DeclarationModifierEngine>());
+        var engine = TestEngines.AttributeEditEngine(_wm);
+        Assert.That(engine, Is.TypeOf<AttributeEditEngine>());
         Assert.That(Holds(engine, _wm), Is.True);
-        Assert.That(Holds(engine, navigation), Is.True, "the explicit navigation engine must be the one the engine holds");
     }
 
     [Test]
@@ -418,18 +416,18 @@ public class TestFactoryResolveTests
         var navigation = TestEngines.SymbolNavigationEngine(_wm, NullLogger<SymbolNavigationEngine>.Instance);
         var refactoring = TestEngines.BasicRefactoringEngine(_wm, NullLogger<BasicRefactoringEngine>.Instance, config);
         var memberEdit = TestEngines.MemberEditEngine(_wm, config);
-        var declarationModifier = TestEngines.DeclarationModifierEngine(_wm, navigation);
+        var attributeEdit = TestEngines.AttributeEditEngine(_wm);
         var staticConversion = TestEngines.StaticConversionEngine(_wm);
         var structural = TestEngines.StructuralRefinementEngine(_wm, config);
         var logger = NullLogger.Instance;
 
-        var impl = TestTools.RefactoringStructuralService(refactoring, memberEdit, declarationModifier, staticConversion, structural, navigation, _wm, validation, logger);
+        var impl = TestTools.RefactoringStructuralService(refactoring, memberEdit, attributeEdit, staticConversion, structural, navigation, _wm, validation, logger);
 
         Assert.That(impl, Is.TypeOf<RefactoringStructuralService>());
         Assert.That(Holds(impl, _wm), Is.True);
         Assert.That(Holds(impl, refactoring), Is.True, "explicit engines must be the ones the impl holds");
         Assert.That(Holds(impl, memberEdit), Is.True);
-        Assert.That(Holds(impl, declarationModifier), Is.True);
+        Assert.That(Holds(impl, attributeEdit), Is.True);
         Assert.That(Holds(impl, staticConversion), Is.True);
         Assert.That(Holds(impl, structural), Is.True);
         Assert.That(Holds(impl, navigation), Is.True);
@@ -446,7 +444,7 @@ public class TestFactoryResolveTests
         var impl = TestTools.RefactoringStructuralService(
             TestEngines.BasicRefactoringEngine(_wm, NullLogger<BasicRefactoringEngine>.Instance, config),
             TestEngines.MemberEditEngine(_wm, config),
-            TestEngines.DeclarationModifierEngine(_wm, navigation),
+            TestEngines.AttributeEditEngine(_wm),
             TestEngines.StaticConversionEngine(_wm),
             TestEngines.StructuralRefinementEngine(_wm, config), navigation, _wm, validation, NullLogger.Instance);
 

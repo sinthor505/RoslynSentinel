@@ -57,7 +57,7 @@ public class MassiveRefactoringTests
         _refactoringStructuralTools =Support.Basic.TestTools.RefactoringStructuralTools(Support.Basic.TestTools.RefactoringStructuralService(
             _basicRefactoringEngine,
             Support.Basic.TestEngines.MemberEditEngine(_workspaceManager, config),
-            Support.Basic.TestEngines.DeclarationModifierEngine(_workspaceManager, nav),
+            Support.Basic.TestEngines.AttributeEditEngine(_workspaceManager),
             Support.Basic.TestEngines.StaticConversionEngine(_workspaceManager),
             sr,
             Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),

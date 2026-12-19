@@ -20,15 +20,13 @@ using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Engines.Basic.DeclarationEdit;
 
-public class DeclarationModifierEngine
+public class AttributeEditEngine
 {
     private readonly IWorkspaceManager _workspaceManager;
-    private readonly SymbolNavigationEngine _symbolNavigationEngine;
 
-    public DeclarationModifierEngine(IWorkspaceManager workspaceManager, SymbolNavigationEngine symbolNavigationEngine)
+    public AttributeEditEngine(IWorkspaceManager workspaceManager)
     {
         _workspaceManager = workspaceManager;
-        _symbolNavigationEngine = symbolNavigationEngine;
     }
 
     /// <summary>

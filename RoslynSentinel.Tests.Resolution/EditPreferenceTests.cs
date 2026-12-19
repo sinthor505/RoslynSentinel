@@ -47,7 +47,7 @@ public sealed class EditPreferenceTests
         """;
 
     private IWorkspaceManager _workspaceManager = null!;
-    private DeclarationModifierEngine _modifierEngine = null!;
+    private AttributeEditEngine _attributeEditEngine = null!;
     private ModifierEditEngine _modifierEditEngine = null!;
     private SignatureEditEngine _signatureEngine = null!;
 
@@ -55,7 +55,7 @@ public sealed class EditPreferenceTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _modifierEngine = Support.Basic.TestTools.Create<DeclarationModifierEngine>(_workspaceManager);
+        _attributeEditEngine = Support.Basic.TestTools.Create<AttributeEditEngine>(_workspaceManager);
         _modifierEditEngine = Support.Basic.TestTools.Create<ModifierEditEngine>(_workspaceManager);
         _signatureEngine = Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager);
     }
@@ -104,7 +104,7 @@ public sealed class EditPreferenceTests
         SetSource(TypeAndConstructor);
 
         var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
-            await _modifierEngine.AddAttributeAsync("Test.cs", "Foo", "Serializable"));
+            await _attributeEditEngine.AddAttributeAsync("Test.cs", "Foo", "Serializable"));
 
         Assert.That(ex!.Candidates, Is.Not.Null);
         Assert.That(ex.Candidates, Has.Count.EqualTo(2));
@@ -118,7 +118,7 @@ public sealed class EditPreferenceTests
     {
         SetSource(TypeAndConstructor);
 
-        var result = await _modifierEngine.ReplaceAttributeAsync("Test.cs", "Foo", "Obsolete", "Obsolete(\"new\")", contextSnippet: "public Foo(int x)");
+        var result = await _attributeEditEngine.ReplaceAttributeAsync("Test.cs", "Foo", "Obsolete", "Obsolete(\"new\")", contextSnippet: "public Foo(int x)");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         var root = Root(result.UpdatedText);
@@ -134,7 +134,7 @@ public sealed class EditPreferenceTests
         SetSource(TypeAndConstructor);
 
         var ex = await Assert.ThrowsAsync<BatchEditException>(async () =>
-            await _modifierEngine.ApplyAttributeBatchAsync(
+            await _attributeEditEngine.ApplyAttributeBatchAsync(
                 "Test.cs",
                 [new(0, "Foo", "Serializable", AttributeModifyAction.add)]));
 

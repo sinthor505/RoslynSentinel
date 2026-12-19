@@ -102,12 +102,12 @@ public static class TestTools
     /// </summary>
     public static RefactoringStructuralService RefactoringStructuralService(
         BasicRefactoringEngine refactoringEngine, MemberEditEngine memberEditEngine,
-        DeclarationModifierEngine declarationModifierEngine, StaticConversionEngine staticConversionEngine,
+        AttributeEditEngine attributeEditEngine, StaticConversionEngine staticConversionEngine,
         StructuralRefinementEngine structuralRefinementEngine, SymbolNavigationEngine symbolNavigationEngine,
         IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger logger) =>
         ActivatorUtilities.CreateInstance<RefactoringStructuralService>(
             TestEngines.CreateProvider(workspaceManager),
-            refactoringEngine, memberEditEngine, declarationModifierEngine, staticConversionEngine,
+            refactoringEngine, memberEditEngine, attributeEditEngine, staticConversionEngine,
             structuralRefinementEngine, symbolNavigationEngine,
             workspaceManager, validationEngine, logger);
 
