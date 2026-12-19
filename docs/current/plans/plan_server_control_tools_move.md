@@ -1,6 +1,6 @@
 # Plan: move the server-control tools into Server.Advanced
 
-**Status:** APPROVED 2026-12-19. Five sequential steps move the four server-control tools into `Server.Advanced`.
+**Status:** IN PROGRESS 2026-12-19. Steps 1-1 done (124b363e3). Five sequential steps move the four server-control tools into `Server.Advanced`.
 
 **Worktree:** ..\RoslynSentinel-wt-server-control (moves many files; peer sessions share the main tree.
 Rules: references/reference_autonomous_run_conventions.md, "Worktree runs"). Commit this plan before creating it.
@@ -114,6 +114,9 @@ Run mode: Batched - compile-coupled moves over shared files, run in order, no pa
 - Defaults: an unlisted scanner gets the same treatment; a test project without the server that only needs `Tools.*` keeps
   its anchor on a staying type and gets no new reference.
 - Effort: M
+- Done: 124b363e3. Also re-anchored beyond the list: the source ratchets `BroadCatchFamilyFilterTests`,
+  `TransportFieldSetterRatchetTests`, `WhitespaceRatchetTests`, `ErrorPolicyKindRatchetTests` now scan
+  `Server.Advanced/ServerControl`. `McpServerStatusToolListingTests` still scans only `Tools.*` until it moves in Step 4.
 
 ### Step 2 - Move the operation enum and call args to Tools.Core
 - Files: `AdminTools.cs`, `McpServerControlCallArgs.cs`, `TestInstanceHintRenderer.cs`, `AdminToolsTests.cs`,
