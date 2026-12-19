@@ -15,7 +15,6 @@ public class IdleRestartPolicyTests
         LastActivityUtc: T0.AddMinutes(-30),
         IdleThreshold: TimeSpan.FromMinutes(15),
         InFlightCount: 0,
-        SessionHalted: false,
         OpenLedgerOperation: null,
         BuildGateBusy: false,
         Latest: new LatestBuildRecord(HeadSha, "bbbbbbbb", "built", false, null),
@@ -66,14 +65,6 @@ public class IdleRestartPolicyTests
         var request = AllClear() with { LastActivityUtc = T0.AddMinutes(-15).AddSeconds(1) };
 
         Assert.That(IdleRestartPolicy.FirstUnmetGuard(request), Is.EqualTo(IdleRestartPolicy.GuardRecentActivity));
-    }
-
-    [Test]
-    public void SessionHalted_ReturnsGuardSessionHalted()
-    {
-        var request = AllClear() with { SessionHalted = true };
-
-        Assert.That(IdleRestartPolicy.FirstUnmetGuard(request), Is.EqualTo(IdleRestartPolicy.GuardSessionHalted));
     }
 
     [Test]
@@ -149,9 +140,9 @@ public class IdleRestartPolicyTests
     }
 
     [Test]
-    public void InFlightAndSessionHalted_ReturnsInFlight_BecauseItIsCheckedFirst()
+    public void InFlightAndOpenLedger_ReturnsInFlight_BecauseItIsCheckedFirst()
     {
-        var request = AllClear() with { InFlightCount = 1, SessionHalted = true };
+        var request = AllClear() with { InFlightCount = 1, OpenLedgerOperation = "MoveMember" };
 
         Assert.That(IdleRestartPolicy.FirstUnmetGuard(request), Is.EqualTo(IdleRestartPolicy.GuardInFlight));
     }

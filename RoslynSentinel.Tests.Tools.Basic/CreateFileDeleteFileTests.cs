@@ -398,8 +398,7 @@ public class CreateFileDeleteFileTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(File.Exists(targetFile), Is.False);
-        Assert.That(workspaceManager.IsSessionHalted(), Is.False, "Drift is non-latching; only the unrecoverable breaker halts the session.");
-    }
+            }
 
     [Test]
     public async Task DeleteFile_DriftedReadFile_RefusedWithStaleReadAsync()
@@ -424,8 +423,7 @@ public class CreateFileDeleteFileTests
             Assert.That(result.IsError, Is.True, "Deleting a file the agent read and that then changed must be refused.");
             Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.StaleRead));
             Assert.That(File.Exists(targetFile), Is.True);
-            Assert.That(workspaceManager.IsSessionHalted(), Is.False, "A stale read is non-latching.");
-        }
+                    }
         finally
         {
             ToolCallContext.Set(null);

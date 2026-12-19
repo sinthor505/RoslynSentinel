@@ -167,8 +167,7 @@ public class FoldPendingGuardTests
             Assert.That(refused.FailedFiles.ContainsKey(new FilePathWrapper(file)), Is.True);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(3)),
                 "A fold refusal must not write anything.");
-            Assert.That(manager.IsSessionHalted(), Is.False, "A fold refusal is non-latching.");
-            Assert.That(await InMemoryText(manager, file), Is.EqualTo(Variant(3)),
+                        Assert.That(await InMemoryText(manager, file), Is.EqualTo(Variant(3)),
                 "The refused file must be folded from disk inline.");
 
             var retried = await manager.ApplyProposedChangesAsync(

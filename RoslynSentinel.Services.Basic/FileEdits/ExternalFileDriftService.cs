@@ -55,8 +55,7 @@ public class ExternalFileDriftService
         if (operation == ExternalFileDriftOperation.Status)
         {
             var summary = current.Count > 0 ? $" ({DriftMessages.SummarizeFiles(current)})" : string.Empty;
-            // TODO: ExternalFileDrift Status prints SessionHalted=IsSessionHalted(), which is always False now (dead-latch cleanup), while the tool description says it is true only after an unrecoverable breaker trip; drop the field or fix the description.
-            return $"SessionHalted={_workspaceManager.IsSessionHalted()}; tracked external changes: {current.Count}{summary}.";
+            return $"Tracked external changes: {current.Count}{summary}.";
         }
 
         if (operation == ExternalFileDriftOperation.List)
@@ -87,7 +86,6 @@ public class ExternalFileDriftService
 
             var all = new List<string>(health.GetExternalFileChanges());
             health.ClearExternalFileChanges();
-            health.ClearSessionHalt();
 
             var cleared = $"Cleared {all.Count} tracked external file change(s)";
             if (all.Count > 0)
@@ -133,7 +131,6 @@ public class ExternalFileDriftService
         }
 
         health.ClearExternalFileChanges(matched);
-        health.ClearSessionHalt();
         var remaining = health.GetExternalFileChanges();
 
         var message = $"Cleared {matched.Count}: {DriftMessages.SummarizeFiles(matched)} from the drift list.";

@@ -64,8 +64,7 @@ public class DebounceFoldWriteLockTests
         Assert.That(ReadInMemoryText(manager, sourceFile), Does.Not.Contain("// debounce lock held elsewhere"),
             "the debounce fold ran while another process held the write lock");
         Assert.That(manager.CurrentSolution, Is.SameAs(solutionBefore), "the debounce handler must neither fold nor reload while the write lock is busy");
-        Assert.That(manager.IsSessionHalted, Is.False, "a busy write lock must not halt the session");
-        Assert.That(manager.ReloadFailure, Is.Null, "a busy write lock must not record a reload failure");
+                Assert.That(manager.ReloadFailure, Is.Null, "a busy write lock must not record a reload failure");
 
         await held.Lease!.DisposeAsync();
 

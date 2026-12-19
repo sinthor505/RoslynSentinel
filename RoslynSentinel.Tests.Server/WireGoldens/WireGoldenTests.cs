@@ -100,7 +100,6 @@ public sealed class WireGoldenTests
         "ErrorPolicy.ReadFile.miss",
         "Both.ReadFile",
         "Mutation.ReadFile",
-        "ExternalDrift.ReadFile",
         "Fresh.ReadFile",
         "Offload.Search.offloaded",
         "Omit.GoldenOversize",
@@ -404,12 +403,6 @@ public sealed class WireGoldenTests
         {
             await ReadCalculatorHeadAsync(mutation, "ReadFile");
             goldens.AddRange(CollectGoldens(mutation));
-        }
-
-        await using (var drift = await WireGoldenRig.StartAsync("ExternalDrift", SmallFiles, fake => fake.SessionHalted = true, wireShape: wireShape))
-        {
-            await ReadCalculatorHeadAsync(drift, "ReadFile");
-            goldens.AddRange(CollectGoldens(drift));
         }
 
         await using (var fresh = await WireGoldenRig.StartAsync("Fresh", SmallFiles, echoOn: true, wireShape: wireShape))

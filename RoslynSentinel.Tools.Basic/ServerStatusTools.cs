@@ -89,7 +89,7 @@ public class ServerStatusTools
     [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)] // read-only diagnostic an operator or agent needs while halted (breaker filter refuses every tool not on the allow-list)
     [InlineBudget(InlineBudgetClass.Whole)] // listing/settings calls (22-34K chars) are needed whole; see plan_inline_budget_classes
     [Produces(DataTag.ResultOnly)]
-    [Description("Diagnostic snapshot: server build identity (serverVersion, serverBuildTimeUtc, serverBinaryPath, serverPid, buildSha, binaryStaleness = commits since buildSha touching server source, else loaded assemblies with a newer build on disk), session-halt state, circuit breaker, loaded workspace (isFreshStartup = this server process has not loaded a solution yet, e.g. just restarted), active tool-mode resolution. " +
+    [Description("Diagnostic snapshot: server build identity (serverVersion, serverBuildTimeUtc, serverBinaryPath, serverPid, buildSha, binaryStaleness = commits since buildSha touching server source, else loaded assemblies with a newer build on disk), circuit breakers, loaded workspace (isFreshStartup = this server process has not loaded a solution yet, e.g. just restarted), active tool-mode resolution. " +
         "Tools are gated per mode: before concluding a tool does not exist, call with toolListing=inactive." +
         " solutionLoadStatus = NotLoaded | Loading | Loaded | Failed; tool calls wait up to 30 s for a Loading solution." +
         " workspaceStale = a workspace reload failed and the loaded solution may not match disk (see reloadFailure; recover with LoadSolution forceReload: true); lastLoadFailure = text of the last failed load." +
@@ -175,7 +175,6 @@ public class ServerStatusTools
                 ServerBuildTimeUtc: ServerBuildInfo.BuildTimeUtc,
                 ServerBinaryPath: ServerBuildInfo.BinaryPath,
                 BinaryStaleness: ServerBinaryStaleness.CheckNow().Capped(MaxListedStaleEntries),
-                SessionHalted: _workspaceManager.IsSessionHalted(),
                 IsFreshStartup: _workspaceManager.LoadState.IsFreshStartup,
                 SolutionLoadStatus: _workspaceManager.SolutionLoadStatus,
                 ServerStartedUtc: _workspaceManager.LoadState.ServerStartedUtc,
@@ -437,7 +436,6 @@ public sealed record McpServerStatusResult(
     DateTime ServerBuildTimeUtc,
     string ServerBinaryPath,
     ServerBinaryStalenessReport BinaryStaleness,
-    bool SessionHalted,
     bool IsFreshStartup,
     SolutionLoadStatus SolutionLoadStatus,
     DateTime ServerStartedUtc,

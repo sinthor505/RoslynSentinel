@@ -87,7 +87,6 @@ public class StaleReadGuardTests
             Assert.That(result.FailedFiles.ContainsKey(new FilePathWrapper(file)), Is.True);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(3)),
                 "The externally written disk text must be left untouched.");
-            Assert.That(manager.IsSessionHalted(), Is.False, "A stale read is non-latching.");
         }
         finally
         {
@@ -259,7 +258,6 @@ public class StaleReadGuardTests
             Assert.That(result.FailedFiles.ContainsKey(new FilePathWrapper(file)), Is.True);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(3)),
                 "The externally written disk text must be left untouched.");
-            Assert.That(manager.IsSessionHalted(), Is.False, "Drift is non-latching; only the unrecoverable breaker halts the session.");
         }
         finally
         {
@@ -288,7 +286,6 @@ public class StaleReadGuardTests
 
             Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
-            Assert.That(manager.IsSessionHalted(), Is.False, "An unobserved drift-flagged target must not halt the session.");
         }
         finally
         {
@@ -333,7 +330,6 @@ public class StaleReadGuardTests
 
             Assert.That(retried.IsError, Is.False, retried.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
-            Assert.That(manager.IsSessionHalted(), Is.False);
         }
         finally
         {
@@ -379,7 +375,6 @@ public class StaleReadGuardTests
 
             Assert.That(secondWrite.IsError, Is.False, secondWrite.Summary);
             Assert.That(await File.ReadAllTextAsync(other), Is.EqualTo(Variant(4)));
-            Assert.That(manager.IsSessionHalted(), Is.False);
         }
         finally
         {
@@ -630,7 +625,6 @@ public class StaleReadGuardTests
             Assert.That(result.FailedFiles.ContainsKey(new FilePathWrapper(file)), Is.True);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(3)),
                 "The externally written disk text must be left untouched.");
-            Assert.That(manager.IsSessionHalted(), Is.False, "A stale read is non-latching under the Quiet policy too.");
         }
         finally
         {

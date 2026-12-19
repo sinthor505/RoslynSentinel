@@ -189,8 +189,7 @@ public class CrossProcessWriteLockChokepointTests
             Assert.That(refused.FailedFiles.ContainsKey(new FilePathWrapper(file)), Is.True);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Original),
                 "A busy-lock refusal must not write anything.");
-            Assert.That(manager.IsSessionHalted(), Is.False, "A busy-lock refusal is non-latching.");
-        }
+                    }
         finally
         {
             await held.Lease!.DisposeAsync();

@@ -70,8 +70,8 @@ namespace RoslynSentinel.Server.Advanced
         {
             var nowUtc = DateTime.UtcNow;
             var activity = ServerActivityTracker.Shared;
-            // Fail safe: if the workspace manager cannot be resolved, never restart.
-            var workspace = _services.GetService<IWorkspaceManager>();
+            // Fail safe: if the workspace manager cannot be resolved this throws and the tick is skipped, so never restart.
+            var workspace = _services.GetRequiredService<IWorkspaceManager>();
             var latest = LatestBuildFile.Read(IdleRestartOptions.BuildsRoot);
             var devHeadSha = ServerBinaryStaleness.CurrentHeadSha();
 
@@ -81,8 +81,7 @@ namespace RoslynSentinel.Server.Advanced
                 LastActivityUtc: activity.LastActivityUtc,
                 IdleThreshold: TimeSpan.FromMinutes(IdleRestartOptions.Minutes),
                 InFlightCount: activity.InFlightCount,
-                SessionHalted: workspace is null || workspace.IsSessionHalted(),
-                OpenLedgerOperation: workspace?.OperationLedger.OpenOperationName,
+                OpenLedgerOperation: workspace.OperationLedger.OpenOperationName,
                 BuildGateBusy: BuildGate.Shared.IsBusy,
                 Latest: latest,
                 DevHeadSha: devHeadSha,

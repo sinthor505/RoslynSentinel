@@ -24,8 +24,8 @@ using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tools.Basic;
 
-// Operator-adjacent tools: ExternalFileDriftTool (status/list/acknowledge external-change state and
-// the session-halt latch) and McpServerControlTool (process lifecycle). Always visible in claude-lean
+// Operator-adjacent tools: ExternalFileDriftTool (status/list/acknowledge external-change state)
+// and McpServerControlTool (process lifecycle). Always visible in claude-lean
 // (ToolClassRegistry.ClaudeLeanToolNames).
 [McpServerToolType]
 public class AdminTools
@@ -70,7 +70,7 @@ public class AdminTools
     [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]
     [McpServerTool(Name = "ExternalFileDrift")]
     [Produces(DataTag.ResultOnly)]
-    [Description("Inspect and clear external file drift: a tracked file changed on disk outside this server. Drift is listed for visibility and does not halt writes; a file you read or edited that drifted is refused with StaleRead until you re-read it with ReadFile. operation Status = whether the session is halted (true only after an unrecoverable breaker trip) plus the tracked count. List = tracked file paths. Acknowledge = remove files from the visibility list: pass files (from List) with acknowledgeScope ConfirmWithListedFiles (default), or acknowledgeScope ConfirmAll with no files; it does not change whether a write is allowed. Files you did not name stay listed. LedgerList/LedgerFix/LedgerRelease resolve an open MoveMember ledger that refuses unrelated writes.")]
+    [Description("Inspect and clear external file drift: a tracked file changed on disk outside this server. Drift is listed for visibility and does not halt writes; a file you read or edited that drifted is refused with StaleRead until you re-read it with ReadFile. operation Status = the tracked file count and names. List = tracked file paths. Acknowledge = remove files from the visibility list: pass files (from List) with acknowledgeScope ConfirmWithListedFiles (default), or acknowledgeScope ConfirmAll with no files; it does not change whether a write is allowed. Files you did not name stay listed. LedgerList/LedgerFix/LedgerRelease resolve an open MoveMember ledger that refuses unrelated writes.")]
     public string ExternalFileDriftTool(
     [Description(ToolParams.Reason)] ToolCallReason reason,
     [Description("Status, List, Acknowledge, LedgerList, LedgerFix or LedgerRelease. List shows the files drift detection has listed.")] ExternalFileDriftOperation operation,

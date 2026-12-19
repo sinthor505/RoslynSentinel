@@ -9,25 +9,6 @@ namespace RoslynSentinel.Tests;
 [Category("HaltInfo")]
 public class HaltInfoTests
 {
-    private sealed class StubHealth : IWorkspaceHealthReporter
-    {
-        public bool Halted { get; set; }
-
-        public bool IsSessionHalted() => Halted;
-
-        public void ClearExternalFileChanges() => throw new NotImplementedException();
-        public void ClearExternalFileChanges(IReadOnlyCollection<string> paths) => throw new NotImplementedException();
-        public void RegisterOwnWrites(IReadOnlyCollection<string> paths) => throw new NotImplementedException();
-        public Task<List<string>> GetContentExternalFileChangesAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
-        public IEnumerable<string> GetDiagnostics() => throw new NotImplementedException();
-        public List<string> GetExternalFileChanges() => throw new NotImplementedException();
-        public HealthComponents GetHealthComponents() => throw new NotImplementedException();
-        public List<string> GetWorkspaceLoadErrors() => throw new NotImplementedException();
-        public WorkspaceStatus GetWorkspaceStatus() => throw new NotImplementedException();
-        public void ClearSessionHalt() => throw new NotImplementedException();
-    }
-
-    private StubHealth _health = null!;
     private UnrecoverableCircuitBreaker _unrecoverable = null!;
     private OrientationCircuitBreaker _orientation = null!;
     private MutationCircuitBreaker _mutation = null!;
@@ -35,15 +16,12 @@ public class HaltInfoTests
     [SetUp]
     public void Setup()
     {
-        _health = new StubHealth();
         _unrecoverable = new UnrecoverableCircuitBreaker(NullLogger.Instance);
         _orientation = new OrientationCircuitBreaker(NullLogger.Instance, tripThreshold: 2);
         _mutation = new MutationCircuitBreaker(NullLogger.Instance);
     }
 
     private void TripUnrecoverable() => _unrecoverable.Trip("T", "id", "diag");
-
-    private void TripDrift() => _health.Halted = true;
 
     private void TripOrientation()
     {
@@ -60,7 +38,7 @@ public class HaltInfoTests
     }
 
     private HaltInfo? Resolve(bool resetMutationBreakerActive = false) =>
-        HaltInfo.From(_health, _unrecoverable, _orientation, _mutation, resetMutationBreakerActive);
+        HaltInfo.From(_unrecoverable, _orientation, _mutation, resetMutationBreakerActive);
 
     [Test]
     public void From_NothingTripped_ReturnsNull()
@@ -79,17 +57,6 @@ public class HaltInfoTests
         Assert.That(info.Recovery, Does.Contain("No reset exists"));
         Assert.That(info.Recovery, Does.Contain("server restart"));
         Assert.That(info.Recovery, Does.Contain("Read-only"));
-    }
-
-    [Test]
-    public void From_DriftAlone_YieldsExternalDrift()
-    {
-        TripDrift();
-        var info = Resolve();
-        Assert.That(info, Is.Not.Null);
-        Assert.That(info!.Kind, Is.EqualTo("externalDrift"));
-        Assert.That(info.Reason, Is.EqualTo(DriftMessages.DriftHaltReason));
-        Assert.That(info.Recovery, Is.EqualTo(DriftMessages.DriftHaltRecovery));
     }
 
     [Test]
@@ -113,19 +80,15 @@ public class HaltInfoTests
     }
 
     [Test]
-    public void From_AllTripped_PrecedenceChainUnrecoverableDriftOrientationMutation()
+    public void From_AllTripped_PrecedenceChainUnrecoverableOrientationMutation()
     {
         TripUnrecoverable();
-        TripDrift();
         TripOrientation();
         TripMutation();
         Assert.That(Resolve()!.Kind, Is.EqualTo("unrecoverable"));
 
         // Unrecoverable has no reset; simulate it being absent by using fresh instances for the rest of the chain.
         _unrecoverable = new UnrecoverableCircuitBreaker(NullLogger.Instance);
-        Assert.That(Resolve()!.Kind, Is.EqualTo("externalDrift"));
-
-        _health.Halted = false;
         Assert.That(Resolve()!.Kind, Is.EqualTo("orientation"));
 
         _orientation.Reset();
@@ -161,19 +124,4 @@ public class HaltInfoTests
         Assert.That(info.Recovery, Is.Not.Empty);
     }
 
-    // The rendered ExternalFileDrift call parameters are asserted in ConvertedToolHintTests, where the tool schemas are visible.
-    [Test]
-    public void DriftHaltMessage_NamesRecoveryCallsAndReadOnlyTools()
-    {
-        Assert.That(DriftMessages.DriftHaltMessage, Does.Contain("ExternalFileDrift"));
-        Assert.That(DriftMessages.DriftHaltMessage, Does.Contain("ReadFile"));
-        Assert.That(DriftMessages.DriftHaltMessage, Does.Contain("StaleRead"));
-        Assert.That(DriftMessages.DriftHaltMessage, Does.Contain("does not halt writes"));
-        Assert.That(DriftMessages.DriftHaltMessage, Does.Contain("Read-only"));
-        Assert.That(DriftMessages.DriftHaltMessage, Does.Contain("GetFileOutline"));
-        Assert.That(DriftMessages.DriftHaltMessage, Does.Contain("Search"));
-        Assert.That(DriftMessages.DriftHaltMessage, Does.Contain("GetMethodSource"));
-        Assert.That(DriftMessages.DriftHaltMessage,
-            Is.EqualTo(DriftMessages.DriftHaltReason + " " + DriftMessages.DriftHaltRecovery));
-    }
 }

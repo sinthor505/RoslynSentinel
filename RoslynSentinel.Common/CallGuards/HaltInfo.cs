@@ -1,4 +1,3 @@
-using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Common.CallGuards;
@@ -7,15 +6,13 @@ namespace RoslynSentinel.Common.CallGuards;
 /// Describes why the session (or part of its tool surface) is currently halted, in one place, so a
 /// response stamp can tell the caller the exact recovery call without a discovery round trip.
 /// </summary>
-/// <param name="Kind">One of "unrecoverable", "externalDrift", "orientation", "mutation".</param>
+/// <param name="Kind">One of "unrecoverable", "orientation", "mutation".</param>
 /// <param name="Reason">What tripped.</param>
 /// <param name="Recovery">The facts and options for getting past the halt.</param>
 public sealed record HaltInfo(string Kind, string Reason, string Recovery)
 {
     /// <summary>Kind value for a server-integrity fault that no agent action can clear.</summary>
     public const string KindUnrecoverable = "unrecoverable";
-    /// <summary>Kind value for the external-file-drift session halt latch.</summary>
-    public const string KindExternalDrift = "externalDrift";
     /// <summary>Kind value for the orientation (zero-match search) breaker.</summary>
     public const string KindOrientation = "orientation";
     /// <summary>Kind value for the batch-mutation breaker.</summary>
@@ -40,15 +37,13 @@ public sealed record HaltInfo(string Kind, string Reason, string Recovery)
 
     /// <summary>
     /// Returns the highest-precedence active halt, or null when nothing is tripped.
-    /// Precedence: unrecoverable, externalDrift, orientation, mutation.
+    /// Precedence: unrecoverable, orientation, mutation.
     /// </summary>
-    /// <param name="health">Source of the external-drift session halt latch.</param>
     /// <param name="unrecoverable">Server-integrity breaker.</param>
     /// <param name="orientation">Zero-match search breaker.</param>
     /// <param name="mutation">Batch-mutation breaker.</param>
     /// <param name="resetMutationBreakerActive">True when the ResetMutationBreaker tool is exposed in the live tool set.</param>
     public static HaltInfo? From(
-        IWorkspaceHealthReporter health,
         IUnrecoverableBreaker unrecoverable,
         IAutomaticCircuitBreaker orientation,
         IManualCircuitBreaker mutation,
@@ -60,11 +55,6 @@ public sealed record HaltInfo(string Kind, string Reason, string Recovery)
                 KindUnrecoverable,
                 unrecoverable.StateMessage() ?? "The server recorded an unrecoverable integrity failure.",
                 UnrecoverableRecovery);
-        }
-
-        if (health.IsSessionHalted())
-        {
-            return new HaltInfo(KindExternalDrift, DriftMessages.DriftHaltReason, DriftMessages.DriftHaltRecovery);
         }
 
         if (orientation.IsTripped())

@@ -7,7 +7,7 @@
     content and lone CRs are left untouched, so a file that is already uniform CRLF is not rewritten
     at all. Refuses paths outside the repo and anything under */Worktree/ (harness clones).
 
-    A shell write to a tracked .cs trips the server's external-drift detection (SessionHalted).
+    A shell write to a tracked .cs is listed by the server's external-drift detection (StaleRead until re-read).
     Run it with no other session mid-edit, then `ExternalFileDrift List` + `Acknowledge`.
 
 .PARAMETER Path

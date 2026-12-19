@@ -1,17 +1,17 @@
 namespace RoslynSentinel.Common.Lifecycle;
 
 /// <summary>
-/// Inputs to <see cref="IdleRestartPolicy.FirstUnmetGuard"/>: a snapshot of the server's activity, halt, ledger and build
+/// Inputs to <see cref="IdleRestartPolicy.FirstUnmetGuard"/>: a snapshot of the server's activity, ledger and build
 /// state plus the shared <c>latest.json</c> selection and this server's own build SHA.
 /// </summary>
-public sealed record IdleRestartCheckRequest(bool Enabled, DateTime NowUtc, DateTime LastActivityUtc, TimeSpan IdleThreshold, int InFlightCount, bool SessionHalted, string? OpenLedgerOperation, bool BuildGateBusy, LatestBuildRecord? Latest, string? DevHeadSha, string? OwnBuildSha);
+public sealed record IdleRestartCheckRequest(bool Enabled, DateTime NowUtc, DateTime LastActivityUtc, TimeSpan IdleThreshold, int InFlightCount, string? OpenLedgerOperation, bool BuildGateBusy, LatestBuildRecord? Latest, string? DevHeadSha, string? OwnBuildSha);
 
 /// <summary>
 /// Pure decision for whether a stdio server may exit on its own so VS Code respawns it on a newer prebuilt binary.
 /// A restart loses in-memory state (undo history, enabled toolsets), so it only happens when the server is idle and a
 /// newer complete build is ready. Each guard exists for one reason:
 /// disabled - the monitor is off unless configured; inFlight - a tool call is still running;
-/// recentActivity - the server was used within the idle threshold; sessionHalted - the workspace is latched halted;
+/// recentActivity - the server was used within the idle threshold;
 /// ledgerOpen - a multi-step edit is mid-flight; buildGateBusy - a build is holding the gate;
 /// noLatestBuild - no usable shared build selection exists; latestBuildFailed - the newest build did not compile
 /// (keep the server up on the older build); unknownHead - the dev repo HEAD or own build SHA is unknown;
@@ -28,9 +28,6 @@ public static class IdleRestartPolicy
 
     /// <summary>Guard name: the server was used more recently than the idle threshold.</summary>
     public const string GuardRecentActivity = "recentActivity";
-
-    /// <summary>Guard name: the workspace session is halted.</summary>
-    public const string GuardSessionHalted = "sessionHalted";
 
     /// <summary>Guard name: a scoped operation ledger has an open operation.</summary>
     public const string GuardLedgerOpen = "ledgerOpen";
@@ -72,11 +69,6 @@ public static class IdleRestartPolicy
         if (r.NowUtc - r.LastActivityUtc < r.IdleThreshold)
         {
             return GuardRecentActivity;
-        }
-
-        if (r.SessionHalted)
-        {
-            return GuardSessionHalted;
         }
 
         if (!string.IsNullOrEmpty(r.OpenLedgerOperation))

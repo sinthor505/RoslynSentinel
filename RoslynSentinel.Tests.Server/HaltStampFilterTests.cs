@@ -24,8 +24,7 @@ namespace RoslynSentinel.Tests.Server;
 /// docs/current/plans/closed/plan_external_file_drift_tool_and_halt_stamping.md (Decision 3, step 7). Runs against
 /// a real in-process <see cref="McpClient"/>/<see cref="McpServer"/> pair (same pattern as
 /// <see cref="ToolCallEchoFilterTests"/>) so the stamp is exercised in position, with the real breaker
-/// filters inside it. The <c>externalDrift</c> kind is covered by <c>HaltInfoTests</c>: real drift
-/// cannot be seeded cheaply here.
+/// filters inside it.
 /// </summary>
 [TestFixture]
 public class HaltStampFilterTests
@@ -230,7 +229,7 @@ public class HaltStampFilterTests
     }
 
     [Test]
-    public async Task UnrecoverableTripped_ExternalFileDriftCall_IsStamped_BecauseSkipAppliesOnlyToDriftKind()
+    public async Task UnrecoverableTripped_ExternalFileDriftCall_IsStamped()
     {
         var manager = ManagerOf(_host);
         manager.Breakers.Unrecoverable.Trip("T", "id", "diag");
@@ -240,7 +239,7 @@ public class HaltStampFilterTests
 
         var body = ParseBody(text);
         AssertStampedAs(body, "unrecoverable");
-        Assert.That(body["successData"]?.GetValue<string>(), Does.Contain("SessionHalted="));
+        Assert.That(body["successData"]?.GetValue<string>(), Does.Contain("Tracked external changes:"));
     }
 
     [Test]

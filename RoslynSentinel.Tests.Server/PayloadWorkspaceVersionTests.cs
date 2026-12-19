@@ -35,7 +35,6 @@ public class PayloadWorkspaceVersionTests
                 ServerBuildTimeUtc: DateTime.UnixEpoch,
                 ServerBinaryPath: "p",
                 BinaryStaleness: null!,
-                SessionHalted: false,
                 IsFreshStartup: false,
                 SolutionLoadStatus: default,
                 ServerStartedUtc: DateTime.UnixEpoch,

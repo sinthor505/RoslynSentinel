@@ -41,12 +41,11 @@ public class AdminToolsTests
     public void TearDown() => _workspaceManager?.Dispose();
 
     [Test]
-    public void ExternalFileDrift_Status_ReportsNotHaltedOnFreshManager()
+    public void ExternalFileDrift_Status_ReportsZeroTrackedChangesOnFreshManager()
     {
         var result = TestCall.Run(() => _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Status));
         Assert.That(result.IsError, Is.False);
-        Assert.That(result.SuccessData, Does.StartWith("SessionHalted=False"));
-        Assert.That(result.SuccessData, Does.Contain("tracked external changes: 0"));
+        Assert.That(result.SuccessData, Is.EqualTo("Tracked external changes: 0."));
     }
 
     [Test]
@@ -98,7 +97,7 @@ public class AdminToolsTests
         Assert.That(description, Does.Contain("Acknowledge = remove files from the visibility list"));
         Assert.That(description, Does.Contain("does not change whether a write is allowed"));
         Assert.That(description, Does.Not.Contain("halts the session"));
-        Assert.That(description, Does.Not.Contain("clear the halt"));
+        Assert.That(description, Does.Not.Contain("session is halted"));
     }
 
     // McpServerControlTool: the stop path is exercised through AdminTools.ControlServerResult with an injected

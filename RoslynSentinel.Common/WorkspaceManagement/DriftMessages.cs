@@ -5,20 +5,6 @@ namespace RoslynSentinel.Common.WorkspaceManagement;
 /// <summary>Helper methods for generating human-readable messages about external file drift.</summary>
 public static class DriftMessages
 {
-    /// <summary>Why the session is halted by external file drift, and what still works (first part of <see cref="DriftHaltMessage"/>).</summary>
-    public const string DriftHaltReason =
-        "A file changed on disk outside this server (external file drift). Drift is listed for visibility and does not halt writes; " +
-        "a file you read or edited that drifted is refused with StaleRead until you re-read it. " +
-        "Read-only tools (ReadFile, GetFileOutline, Search, GetMethodSource, Git status/log/diff) keep working.";
-
-    /// <summary>How to clear the external-drift halt (second part of <see cref="DriftHaltMessage"/>).</summary>
-    public static string DriftHaltRecovery =>
-        $"To continue: re-read the changed file with {ToolCallHint.Call("ReadFile", ("filePath", "<the file>"))}, then repeat your edit against the fresh content. " +
-        $"{ToolCallHint.Call("ExternalFileDrift", ("operation", "List"))} shows the files drift detection has listed; Acknowledge only removes files from that list and never resumes writes.";
-
-    /// <summary>The full external-drift halt message: <see cref="DriftHaltReason"/> then <see cref="DriftHaltRecovery"/>.</summary>
-    public static string DriftHaltMessage => DriftHaltReason + " " + DriftHaltRecovery;
-
     /// <summary>
     /// Summarizes file paths as a comma-separated list of distinct file names, with an overflow suffix.
     /// </summary>

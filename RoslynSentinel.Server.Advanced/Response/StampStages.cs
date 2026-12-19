@@ -41,7 +41,7 @@ public static class StampStages
 
     internal static McpRequestFilter<CallToolRequestParams, CallToolResult> CreateHaltStampFilter()
     {
-        // Halt stamping: while any breaker is tripped or the external-drift latch is set, stamp
+        // Halt stamping: while any breaker is tripped, stamp
         // isSessionHalted / sessionHaltKind / sessionHaltReason / sessionHaltRecovery onto the first
         // text block of every response, so recovery needs no discovery call. Listed outside LoopLatch
         // and argument validation, so it sees latch, validation and breaker refusals; still inner to the echo filter, which
@@ -58,11 +58,10 @@ public static class StampStages
                 try
                 {
                     var services = context.Server.Services;
-                    var healthReporter = services?.GetService<IWorkspaceHealthReporter>();
                     var unrecoverable = services?.GetService<IUnrecoverableBreaker>();
                     var orientation = services?.GetService<IAutomaticCircuitBreaker>();
                     var mutation = services?.GetService<IManualCircuitBreaker>();
-                    if (healthReporter is null || unrecoverable is null || orientation is null || mutation is null)
+                    if (unrecoverable is null || orientation is null || mutation is null)
                     {
                         return result;
                     }
@@ -84,19 +83,12 @@ public static class StampStages
                     }
 
                     var info = HaltInfo.From(
-                        healthReporter,
                         unrecoverable,
                         orientation,
                         mutation,
                         resetActive);
 
                     if (info is null)
-                    {
-                        return result;
-                    }
-
-                    // The drift tool's own reply already carries the drift state.
-                    if (context.Params?.Name == "ExternalFileDrift" && info.Kind == HaltInfo.KindExternalDrift)
                     {
                         return result;
                     }

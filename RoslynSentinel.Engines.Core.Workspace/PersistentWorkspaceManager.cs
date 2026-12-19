@@ -60,12 +60,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     private volatile bool _watcherOverflowed;
     // Set by OnWatcherError so a watcher fault is reported as WatcherError, not WatcherOverflow.
     private volatile bool _watcherErrored;
-    // Session-wide fatal latch: set once by ApplyProposedChangesAsync on a confirmed hash-backed
-    // drift hit (see docs/current/ideas/closed/idea_external_drift_hard_blocker.md proposal item 2). While
-    // true, every mutating call fails immediately via SessionHaltedException, regardless of which
-    // file it targets. Cleared only out-of-band via ClearSessionHalt (AdminTools), never
-    // by the exception's own throw path.
-    private volatile bool _sessionHalted;
     private volatile bool _disposed = false;
     private readonly ConcurrentDictionary<FilePathWrapper, string> _failedChangesCache = new();
     // _internalChanges/_externalChanges are the older path-key + ~5s-freshness-window
@@ -522,22 +516,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         }
 
         ClearExternalFileChanges(paths);
-    }
-
-    /// <summary>
-    /// True once a confirmed drift hit has tripped the session-wide halt latch. See
-    /// <see cref="SessionHaltedException"/> and docs/current/ideas/closed/idea_external_drift_hard_blocker.md.
-    /// </summary>
-    public bool IsSessionHalted() => _sessionHalted;
-
-    /// <summary>
-    /// Out-of-band recovery: clears the session-wide halt latch after a human/operator has
-    /// reviewed the drift that tripped it. Deliberately not reachable from the model's normal
-    /// tool surface -> only via the Admin-gated AdminTools.
-    /// </summary>
-    public void ClearSessionHalt()
-    {
-        _sessionHalted = false;
     }
 
     internal bool TryGetObservedHash(FilePathWrapper path, out string hash) => _observedLedger.TryGetObservedHash(path, out hash);
@@ -2063,18 +2041,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         ServerActivityTracker.Shared.Touch();
         deletePaths ??= [];
 
-        // Session-wide fatal latch (see docs/current/ideas/closed/idea_external_drift_hard_blocker.md
-        // proposal item 2): once tripped by a confirmed drift hit below, every subsequent
-        // mutating call fails immediately and unconditionally, regardless of which file it
-        // targets -> checked first, ahead of every other validation in this method.
-        // Drift is recoverable via ExternalFileDrift(operation: Acknowledge); unrecoverable halts
-        // (see below) have no reset.
-        if (_sessionHalted)
-        {
-            throw new SessionHaltedException(DriftMessages.DriftHaltMessage);
-        }
-
-        // Unrecoverable blob-integrity halt (see IUnrecoverableBreaker). Enforced here, at the
+        // Unrecoverable blob-integrity halt (see IUnrecoverableBreaker), checked first. It has no reset. Enforced here, at the
         // write chokepoint every .cs mutation routes through, rather than from a list of mutating
         // tool names in the request filter: a name list would silently omit any tool added later,
         // which is the same forget-a-call-site mode this whole change exists to close. Read-only
@@ -2143,7 +2110,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         // External drift no longer halts the session (replaced by per-file protection): drift on a file the agent
         // read or edited is caught per agent by StaleRead (observed-content ledger), and an in-memory document that
         // differs from disk is caught by FoldPending. _externalChanges is kept for ExternalFileDrift visibility only.
-        // TODO: _sessionHalted can no longer be set; remove the dead latch and its readers (HaltInfo, IdleRestartPolicy, HaltStamp) in a cleanup slice
 
         // Pre-lock validation: compiles an in-memory fork without holding the write lock,
         // consistent with the existing external validate-then-apply pattern.

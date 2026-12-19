@@ -273,8 +273,7 @@ public class StaleReadEngineToolsTests
                 memberName: "X", newMemberSource: "public int X() => 2;"));
 
             AssertStaleRead(refused, Path.GetFileName(file));
-            Assert.That(manager.IsSessionHalted(), Is.False, "a StaleRead refusal must not latch the session");
-
+            
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), External);
             SyncWorkspaceText(manager, file, External);
             var retry = await TestCall.Run(() => tools.MemberTool(

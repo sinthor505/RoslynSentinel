@@ -62,7 +62,6 @@ public class ExternalFileDriftServiceTests
 
         var result = ExternalFileDriftService.AcknowledgeDrift(health, "A.cs", ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles);
 
-        Assert.That(health.ClearSessionHaltCalls, Is.EqualTo(1));
         Assert.That(health.Tracked, Is.EqualTo(new[] { "B.cs", "C.cs" }));
         Assert.That(result, Does.Contain("B.cs"));
         Assert.That(result, Does.Contain("C.cs"));
@@ -78,7 +77,6 @@ public class ExternalFileDriftServiceTests
             ExternalFileDriftService.AcknowledgeDrift(health, files: null, ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles))!;
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(health.ClearSessionHaltCalls, Is.EqualTo(0));
         Assert.That(health.Tracked, Has.Count.EqualTo(3));
     }
 
@@ -89,7 +87,6 @@ public class ExternalFileDriftServiceTests
 
         var result = ExternalFileDriftService.AcknowledgeDrift(health, files: null, ExternalFileDriftAcknowledgeScope.ConfirmAll);
 
-        Assert.That(health.ClearSessionHaltCalls, Is.EqualTo(1));
         Assert.That(health.Tracked, Is.Empty);
         Assert.That(result, Is.EqualTo("Cleared 3 tracked external file change(s): A.cs, B.cs, C.cs from the drift list."));
     }
@@ -103,7 +100,6 @@ public class ExternalFileDriftServiceTests
             ExternalFileDriftService.AcknowledgeDrift(health, "A.cs", ExternalFileDriftAcknowledgeScope.ConfirmAll))!;
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(health.ClearSessionHaltCalls, Is.EqualTo(0));
         Assert.That(health.Tracked, Has.Count.EqualTo(3));
     }
 
@@ -114,7 +110,6 @@ public class ExternalFileDriftServiceTests
 
         var result = ExternalFileDriftService.AcknowledgeDrift(health, "A.cs,nope.cs", ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles);
 
-        Assert.That(health.ClearSessionHaltCalls, Is.EqualTo(1));
         Assert.That(health.Tracked, Is.EqualTo(new[] { "B.cs" }));
         Assert.That(result, Does.StartWith("Cleared 1: A.cs from the drift list."));
         Assert.That(result, Does.Contain("nope.cs"));
@@ -130,7 +125,6 @@ public class ExternalFileDriftServiceTests
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Does.Contain("nope.cs"));
-        Assert.That(health.ClearSessionHaltCalls, Is.EqualTo(0));
         Assert.That(health.Tracked, Has.Count.EqualTo(2));
     }
 
@@ -312,7 +306,7 @@ public class ExternalFileDriftServiceTests
         var status = _service.ExternalFileDrift(ExternalFileDriftOperation.Status, null, ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles, null);
         var list = _service.ExternalFileDrift(ExternalFileDriftOperation.List, null, ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles, null);
 
-        Assert.That(status, Does.Contain("tracked external changes: 0"));
+        Assert.That(status, Is.EqualTo("Tracked external changes: 0."));
         Assert.That(list, Is.EqualTo("No tracked external file changes."));
     }
 
@@ -329,11 +323,6 @@ public class ExternalFileDriftServiceTests
             get;
         }
 
-        public int ClearSessionHaltCalls
-        {
-            get; private set;
-        }
-
         public List<string> GetExternalFileChanges() => new(Tracked);
 
         public void ClearExternalFileChanges() => Tracked.Clear();
@@ -341,10 +330,6 @@ public class ExternalFileDriftServiceTests
         public void ClearExternalFileChanges(IReadOnlyCollection<string> paths) => Tracked.RemoveAll(t => paths.Contains(t));
 
         public void RegisterOwnWrites(IReadOnlyCollection<string> paths) => throw new NotImplementedException();
-
-        public void ClearSessionHalt() => ClearSessionHaltCalls++;
-
-        public bool IsSessionHalted() => ClearSessionHaltCalls == 0;
 
         public Task<List<string>> GetContentExternalFileChangesAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
 
