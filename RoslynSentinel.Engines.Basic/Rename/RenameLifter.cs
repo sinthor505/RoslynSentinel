@@ -283,7 +283,7 @@ public static class RenameLifter
             var mergedLines = LineStarts(mergedText);
             if (candidateLines.Count != mergedLines.Count)
             {
-                // TODO: a lifted merge that changes the line count of an edited file (a rename never does) leaves that file unattributed; map by content if it ever happens
+                // NOTE: a lifted merge that changes the line count of an edited file (a rename never does) leaves that file unattributed, so it is treated as edited as a whole
                 continue;
             }
 

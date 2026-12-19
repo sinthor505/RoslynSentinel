@@ -315,7 +315,7 @@ public class SemanticRefactoringEngine
             throw new NotFoundException(SnippetNodeKindError.Describe(sourceText, root, snippetMatch, "statement", "directly contains the statement(s) to wrap") + $" Searched: statements containing the snippet match and statements on the snippet's line. Choose a range that covers complete statements inside a method body (not a constructor header, field or attribute list); use {ToolCallHint.Call("GetFileOutline")} to find the lines.", MissingTargetKinds.Statements);
         }
 
-        // TODO: this snippet form selects only the statement(s) containing the snippet, so it cannot cover a multi-statement range (the using block would be empty); WrapRange using is meant for startLine/endLine
+        // NOTE: this snippet form selects only the statement(s) containing the snippet, so it cannot cover a multi-statement range (the using block is empty, and a later use of the variable fails the compile check); a range takes startLine/endLine
         return await WrapStatementsInUsingAsync(filePath, document, root, nodes, disposalName, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken);
     }
 

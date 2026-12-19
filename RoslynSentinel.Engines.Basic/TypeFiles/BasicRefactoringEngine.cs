@@ -1924,7 +1924,7 @@ public class BasicRefactoringEngine
             };
         }
 
-        // TODO: adding params to a /** */ doc comment is not implemented
+        // NOTE: adding params to a /** */ doc comment is not implemented, so it is refused
         if (toAdd.Count > 0 && xmlTrivia.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia))
         {
             throw new TargetIneligibleException($"'{methodName}' has a /** */ doc comment; adding param tags is only supported for /// doc comments.");

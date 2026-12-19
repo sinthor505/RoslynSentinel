@@ -130,7 +130,7 @@ internal static class TypeReplaceMemberDiff
         var type = parameter.Type == null ? string.Empty : TypeText(parameter.Type);
 
         // "string?" and "object?" are annotations, not different parameter types.
-        // TODO: a nullable annotation on any other reference type reads as a changed parameter type here (needs a semantic model).
+        // NOTE: a nullable annotation on any other reference type reads as a changed parameter type here (needs a semantic model), so the old signature is also reported as dropped; the written source is unaffected.
         if (type is "string?" or "object?")
         {
             type = type.TrimEnd('?');

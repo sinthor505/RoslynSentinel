@@ -108,6 +108,19 @@ public class ChangeNamespaceEngineTests
     }
 
     [Test]
+    public async Task Change_CallerAlreadyInTheNewNamespace_GetsNoSelfUsing()
+    {
+        var caller = ("Consumers/User.cs", Lf("using Demo.Models;", "", "namespace Demo.Other;", "", "public class User { public Foo F = new Foo(); }"));
+        var solution = CreateSolution((FooRelative, FooSource), caller);
+
+        var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.Other"));
+
+        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
+        Assert.That(NewTextOf(result, "Consumers/User.cs"), Does.Not.Contain("using Demo.Other;").And.Not.Contain("using Demo.Models;"));
+        Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
+    }
+
+    [Test]
     public async Task Change_FullyQualifiedForm_IsRewritten()
     {
         var caller = ("Consumers/User.cs", Lf("namespace Demo.Consumers;", "", "public class User { public Demo.Models.Foo F = new Demo.Models.Foo(); }"));

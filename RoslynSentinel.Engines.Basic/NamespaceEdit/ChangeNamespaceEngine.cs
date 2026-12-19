@@ -32,7 +32,7 @@ public static class ChangeNamespaceEngine
     /// a type that has the name of a segment of the new namespace and either sits in the namespace the segment is declared in, or is used by its simple name in a
     /// moved file (where the namespace segment would now be found first). The shadowing facts never refuse; the compile check of the caller is the backstop.
     /// </summary>
-    // TODO: compile rounds (CopyAndObsoleteMigration.MaxCompileRounds = 3): RunCoreAsync is tied to the copyAndObsolete source/destination pair and cannot be reused, so this plans a single pass; the tool's compile gate refuses a candidate that does not compile instead of retrying callers with forced Qualify mode.
+    // NOTE: compile rounds (CopyAndObsoleteMigration.MaxCompileRounds = 3): RunCoreAsync is tied to the copyAndObsolete source/destination pair and cannot be reused, so this plans a single pass; the tool's compile gate refuses a candidate that does not compile instead of retrying callers with forced Qualify mode.
     public static Task<CallerRewriteResult> PlanAsync(ChangeNamespaceRequest request, Solution committed, CancellationToken cancellationToken)
         => PlanMovesAsync(request.Moves, committed, [], cancellationToken);
 
@@ -167,7 +167,6 @@ public static class ChangeNamespaceEngine
             return CallerRewriteResult.Refused(partialRefusal);
         }
 
-        // TODO: the caller rewrite adds "using <new namespace>;" to files already declared in that namespace (redundant self-using).
         var result = await CopyAndObsoleteCallerRewrite.RewriteAsync(committed, moves, cancellationToken: cancellationToken);
         if (result.IsRefusal)
         {
@@ -197,7 +196,7 @@ public static class ChangeNamespaceEngine
     // the new name and minus anything that is still the full name of a type. Per vacated old namespace: the full namespace only.
     private static async Task<IReadOnlyList<QualifiedNameChange>> StaleNamesAsync(IReadOnlyList<(NamespaceMove Move, Document Document)> active, Solution changed, CancellationToken cancellationToken)
     {
-        // TODO: types moved out of the global namespace are not reported: their old name is the bare type name, which would match every unrelated use of the word.
+        // NOTE: types moved out of the global namespace are not reported: their old name is the bare type name, which would match every unrelated use of the word.
         var named = active.Where(entry => entry.Move.OldNamespace.Length > 0).ToList();
         if (named.Count == 0)
         {

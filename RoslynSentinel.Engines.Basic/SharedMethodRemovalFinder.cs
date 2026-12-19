@@ -171,7 +171,7 @@ public static class SharedMethodRemovalFinder
         catch (SentinelException)
         {
             // An id several projects declare cannot be planned without a project filter: no offer.
-            // TODO: no using static removal offer when the method id is declared in several projects.
+            // NOTE: no using static removal offer when the method id is declared in several projects.
             return false;
         }
     }

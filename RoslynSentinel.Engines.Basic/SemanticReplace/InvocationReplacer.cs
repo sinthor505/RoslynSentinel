@@ -860,7 +860,7 @@ public static class InvocationReplacer
 
     private static bool SatisfiesConstraintType(ITypeSymbol argument, ITypeSymbol constraint, CSharpCompilation compilation)
     {
-        // TODO: a constraint that names a type parameter (IComparable<T>) is not substituted, so those calls count as incompatible.
+        // NOTE: a constraint that names a type parameter (IComparable<T>) is not substituted, so those calls count as incompatible.
         if (MentionsTypeParameter(constraint))
         {
             return false;
@@ -922,7 +922,7 @@ public static class InvocationReplacer
             return (conversion.IsImplicit && !conversion.IsUserDefined, $"result used as '{needed.ToDisplayString()}'");
         }
 
-        // TODO: only declared-type uses are proven compatible; arguments, 'var', member access, lambdas, await and operators count as incompatible.
+        // NOTE: only declared-type uses are proven compatible; arguments, 'var', member access, lambdas, await and operators count as incompatible.
         var use = value.Parent switch
         {
             ArgumentSyntax => "result passed as an argument",

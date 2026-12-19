@@ -856,7 +856,9 @@ public static class CopyAndObsoleteCallerRewrite
     {
         var container = oldUsings.Select(directive => directive.Parent).FirstInOrderOrDefault() ?? root;
         var usings = UsingsOf(container);
-        var alreadyThere = usings.Concat(root.Usings).Any(directive => IsPlain(directive) && string.Equals(UsingName(directive), newNamespace, StringComparison.Ordinal));
+        // A file whose code all sits in the new namespace needs no using of it; the old using is still removed below.
+        var alreadyThere = DeclaresOnlyWithin(root, newNamespace)
+            || usings.Concat(root.Usings).Any(directive => IsPlain(directive) && string.Equals(UsingName(directive), newNamespace, StringComparison.Ordinal));
         var line = $"using {newNamespace};";
 
         if (!alreadyThere)
@@ -1055,6 +1057,14 @@ public static class CopyAndObsoleteCallerRewrite
     // The written identifier is the type's name, or its name without the Attribute suffix ([Foo] for FooAttribute).
     private static bool NameMatches(string written, string typeName)
         => string.Equals(written, typeName, StringComparison.Ordinal) || string.Equals(written + "Attribute", typeName, StringComparison.Ordinal);
+
+    // True when every member of the file is a namespace that is ns or nested in it (assembly attributes and top-level code sit outside).
+    private static bool DeclaresOnlyWithin(CompilationUnitSyntax root, string ns)
+        => ns.Length > 0
+            && root.AttributeLists.Count == 0
+            && root.Members.Count > 0
+            && root.Members.All(member => member is BaseNamespaceDeclarationSyntax declared
+                && (string.Equals(declared.Name.ToString(), ns, StringComparison.Ordinal) || declared.Name.ToString().StartsWith(ns + ".", StringComparison.Ordinal)));
 
     // True when the file declares a namespace that is the old namespace or nested in it.
     private static bool DeclaresWithin(CompilationUnitSyntax root, string ns)
