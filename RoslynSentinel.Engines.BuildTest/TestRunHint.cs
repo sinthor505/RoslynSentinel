@@ -20,6 +20,9 @@ public enum TestRunHintKey
 
     /// <summary>The test adapter rejected the filter expression.</summary>
     RejectedFilter,
+
+    /// <summary>Tests failed; the first failing one can be run alone.</summary>
+    RerunFirstFailure,
 }
 
 /// <summary>An engine fact about a RunTest outcome; the Rendering layer renders it into next-call hints.</summary>

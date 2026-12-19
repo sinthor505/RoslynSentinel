@@ -54,6 +54,7 @@ public enum GitHintKey
     NothingToAbort,
     RevertStaged,
     ConfigValueReadable,
+    ListWorktrees,
 }
 
 /// <summary>A Git situation with a suggested next call; the renderer chooses the wording and the calls.</summary>

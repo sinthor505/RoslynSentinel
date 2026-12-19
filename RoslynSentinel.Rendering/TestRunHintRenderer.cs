@@ -20,6 +20,7 @@ public sealed class TestRunHintRenderer : FactRenderer<TestRunHint>
         new(TestRunHintKey.AllSkipped, "Sample"),
         new(TestRunHintKey.IncompleteRun, "Sample"),
         new(TestRunHintKey.RejectedFilter, "Sample"),
+        new(TestRunHintKey.RerunFirstFailure, "Sample"),
     ];
 
     /// <summary>Renders the calls for the fact's key, in order, omitting calls to tools that are not callable.</summary>
@@ -72,6 +73,10 @@ public sealed class TestRunHintRenderer : FactRenderer<TestRunHint>
             TestRunHintKey.RejectedFilter =>
             [
                 CallBuilder.Call(context, "with a corrected filter expression, for example FullyQualifiedName~ClassName.", RunTestCallArgs.Filter("FullyQualifiedName~ClassName")),
+            ],
+            TestRunHintKey.RerunFirstFailure =>
+            [
+                CallBuilder.Call(context, "to re-run only the first failing test.", RunTestCallArgs.Filter(fact.Filter)),
             ],
             _ => throw new ArgumentOutOfRangeException(nameof(fact), fact.Key, "No rendering for this test run hint key."),
         };

@@ -34,6 +34,7 @@ public class TestRunHintRendererTests
         ],
         [TestRunHintKey.IncompleteRun] = [QuickBuildCall],
         [TestRunHintKey.RejectedFilter] = [CorrectedFilterCall],
+        [TestRunHintKey.RerunFirstFailure] = [new ExpectedCall("RunTest", "filter=" + Filter, "to re-run only the first failing test")],
     };
 
     private static IEnumerable<TestRunHintKey> CaseKeys() => Cases.Keys;

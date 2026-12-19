@@ -120,6 +120,7 @@ public sealed class GitHintRenderer : FactRenderer<GitHint>
         Sample(GitHintKey.NothingToAbort),
         Sample(GitHintKey.RevertStaged),
         Sample(GitHintKey.ConfigValueReadable),
+        Sample(GitHintKey.ListWorktrees),
     ];
 
     /// <summary>Builds a sample fact for a key, with placeholder Name, Hash, Path and Operation values.</summary>
@@ -284,6 +285,10 @@ public sealed class GitHintRenderer : FactRenderer<GitHint>
             GitHintKey.ConfigValueReadable =>
             [
                 Remote(ReadConfigValuePurpose, GitRemoteOperation.config, GitRemoteCallArgs.Action(GitAction.get), GitRemoteCallArgs.ConfigKey(fact.Name!)),
+            ],
+            GitHintKey.ListWorktrees =>
+            [
+                Remote(InspectWorktreesPurpose, GitRemoteOperation.worktree, GitRemoteCallArgs.Action(GitAction.list)),
             ],
             _ => throw new ArgumentOutOfRangeException(nameof(fact), fact.Key, "No rendering for this Git hint key."),
         };

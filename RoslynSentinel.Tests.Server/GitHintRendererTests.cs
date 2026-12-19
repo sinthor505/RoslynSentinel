@@ -118,6 +118,7 @@ public class GitHintRendererTests
         [GitHintKey.NothingToAbort] = ["Git|operation=status|to see the current state"],
         [GitHintKey.RevertStaged] = ["Git|operation=commit|to finalise the revert"],
         [GitHintKey.ConfigValueReadable] = ["GitRemote|operation=config;action=get;configKey=v2|to read the key's current value"],
+        [GitHintKey.ListWorktrees] = ["GitRemote|operation=worktree;action=list|to inspect the existing worktrees"],
     };
 
     private static IEnumerable<GitHintKey> CaseKeys() => Cases.Keys;

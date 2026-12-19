@@ -11,4 +11,7 @@ public sealed class ProjectDocCallArgs : IToolCallArgs
 
     /// <summary>The <c>action</c> argument, spelled as the enum's lowercase wire name.</summary>
     public static CallArg<ProjectDocCallArgs> Action(DocAction value) => new("action", value.ToString());
+
+    /// <summary>The <c>docType</c> argument, spelled as the enum's wire name.</summary>
+    public static CallArg<ProjectDocCallArgs> DocType(string value) => new("docType", value);
 }

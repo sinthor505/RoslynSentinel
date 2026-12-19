@@ -14,4 +14,7 @@ public sealed class LoadSolutionCallArgs : IToolCallArgs
 
     /// <summary>The <c>forceReload</c> flag, set to true.</summary>
     public static CallArg<LoadSolutionCallArgs> ForceReload() => new("forceReload", "true");
+
+    /// <summary>The <c>timeoutSeconds</c> argument, passed as its string form.</summary>
+    public static CallArg<LoadSolutionCallArgs> TimeoutSeconds(string value) => new("timeoutSeconds", value);
 }

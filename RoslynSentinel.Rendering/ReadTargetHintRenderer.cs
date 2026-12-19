@@ -10,7 +10,7 @@ namespace RoslynSentinel.Rendering;
 public sealed class ReadTargetHintRenderer : FactRenderer<ReadTargetHint>
 {
     /// <summary>Purpose text for the ReadFile call that reads the target.</summary>
-    public const string Purpose = "to read the file, member or lines that were asked for.";
+    public const string Purpose = "to read the current content of this file, member or lines.";
 
     /// <summary>One sample: a member with its container (a key-less fact takes exactly one sample).</summary>
     protected override IReadOnlyList<ReadTargetHint> SampleFacts =>
