@@ -1,4 +1,8 @@
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Basic.Data;
+using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
@@ -70,5 +74,47 @@ public sealed class ProjectNameMissTests
         Assert.That(text, Does.Contain("Lib10"));
         Assert.That(text, Does.Not.Contain("Lib11"));
         Assert.That(text, Does.Contain("(+2 more)."));
+    }
+
+    [Test]
+    public async Task LocateSymbol_UnknownProject_ThrowsNotFound()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Types.cs", Source));
+        var symbols = Support.Basic.TestTools.Create<SymbolNavigationService>(workspace.Manager);
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await symbols.LocateSymbol(reason: "test message", symbolName: "Alpha", projectName: "Zzz.Missing"));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Project));
+        Assert.That(ex.MissingTargetName, Is.EqualTo("Zzz.Missing"));
+    }
+
+    [Test]
+    public async Task LocateSymbol_BlankProject_SearchesEveryProjectAndDoesNotThrow()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Types.cs", Source));
+        var symbols = Support.Basic.TestTools.Create<SymbolNavigationService>(workspace.Manager);
+        object? found = null;
+        await Assert.DoesNotThrowAsync(async () => found = await symbols.LocateSymbol(reason: "test message", symbolName: "Alpha", projectName: "  "));
+        Assert.That(((SymbolSearchResult)found!).Matches, Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public async Task ListAll_UnknownProject_ThrowsNotFound()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Types.cs", Source));
+        var navigation = Support.Basic.TestTools.Create<WorkspaceReadNavigationService>(workspace.Manager);
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await navigation.ListAll(reason: "test message", projectName: "Zzz.Missing"));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Project));
+        Assert.That(ex.MissingTargetName, Is.EqualTo("Zzz.Missing"));
+    }
+
+    [Test]
+    public async Task ListAll_BlankProject_ListsEveryProjectAndDoesNotThrow()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Types.cs", Source));
+        var navigation = Support.Basic.TestTools.Create<WorkspaceReadNavigationService>(workspace.Manager);
+        object? listed = null;
+        await Assert.DoesNotThrowAsync(async () => listed = await navigation.ListAll(reason: "test message", projectName: "  "));
+        Assert.That(((SymbolListResult)listed!).Symbols.Select(s => s.Name), Does.Contain("Alpha"));
     }
 }
