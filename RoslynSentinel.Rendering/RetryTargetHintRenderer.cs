@@ -63,12 +63,12 @@ public sealed class RetryTargetHintRenderer : FactRenderer<RetryTargetHint>
 
         var kept = Keep(context.CallArguments);
         var matches = kept.Where(pair => pair.Value == fact.FailedValue).Select(pair => pair.Key).ToList();
-        if (matches.Count != 1)
+        if (matches is not [var target])
         {
             return null;
         }
 
-        kept[matches[0]] = fact.CorrectedValue;
+        kept[target] = fact.CorrectedValue;
         return kept;
     }
 
