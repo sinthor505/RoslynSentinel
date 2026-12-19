@@ -33,8 +33,8 @@ public class ListAllIncludeTestsTests
 
     private const string TestsSource = "public class UnitTest1 { public void TestMethod_InTestProject() { } } public class SharedName { }";
     private const string AppSource = "public class App { public void Run_InAppProject() { } } public class SharedName { }";
+    // TODO: SIGNAL-GAP: the hidden-declaration count and project are only in the Search note; no typed field on SymbolListResult carries them.
     private const string ExclusionPhrase = "hidden because includeTests is false";
-    private const string IncludeTestsHint = "includeTests: true";
 
     private string _dir = string.Empty;
     private IWorkspaceManager _workspaceManager = null!;
@@ -82,6 +82,10 @@ public class ListAllIncludeTestsTests
         string.Join(" ", ((SymbolListResult)result.SuccessData!).OtherData?
             .Where(i => i.Source == OtherDataItem.Sources.Search).Select(i => i.Message) ?? Enumerable.Empty<string>());
 
+    // The retry with includeTests: true is a typed fact on the result (RetryInputsHint), not status text.
+    private static RetryInputsHint? HiddenTestRetry(SentinelCallToolResult<object> result) =>
+        ((SymbolListResult)result.SuccessData!).Facts.OfType<RetryInputsHint>().SingleOrDefault();
+
     [Test]
     public async Task IncludeTestsFalse_SkipsTestProjectDeclarations()
     {
@@ -95,7 +99,10 @@ public class ListAllIncludeTestsTests
             i => i.Source == OtherDataItem.Sources.Search && i.Severity == FindingSeverity.Info),
             "the hidden-test note is a Search item at Info");
         Assert.That(StatusOf(result), Does.Contain(ExclusionPhrase));
-        Assert.That(StatusOf(result), Does.Contain(IncludeTestsHint));
+        var retry = HiddenTestRetry(result);
+        Assert.That(retry, Is.Not.Null, "the hidden test declarations name the includeTests retry as a fact");
+        Assert.That(retry!.Set["includeTests"], Is.EqualTo("true"));
+        Assert.That(retry.Remove, Is.Empty);
     }
 
     [Test]
@@ -144,7 +151,10 @@ public class ListAllIncludeTestsTests
             i => i.Source == OtherDataItem.Sources.Search && i.Severity == FindingSeverity.Caution),
             "the truncation warning is a Search item at Caution");
         Assert.That(StatusOf(result), Does.Contain(ExclusionPhrase));
-        Assert.That(StatusOf(result), Does.Contain(IncludeTestsHint));
+        var retry = HiddenTestRetry(result);
+        Assert.That(retry, Is.Not.Null, "the truncated path keeps the includeTests retry fact");
+        Assert.That(retry!.Set["includeTests"], Is.EqualTo("true"));
+        Assert.That(retry.Remove, Is.Empty);
     }
 
     [Test]
@@ -156,7 +166,10 @@ public class ListAllIncludeTestsTests
         Assert.That(result.IsError, Is.False);
         Assert.That(EntriesOf(result), Is.Empty);
         Assert.That(StatusOf(result), Does.Contain(ExclusionPhrase));
-        Assert.That(StatusOf(result), Does.Contain(IncludeTestsHint));
+        var retry = HiddenTestRetry(result);
+        Assert.That(retry, Is.Not.Null, "the hidden declaration is the retry fact");
+        Assert.That(retry!.Set["includeTests"], Is.EqualTo("true"));
+        Assert.That(retry.Remove, Is.Empty);
     }
 
     [Test]
@@ -168,12 +181,15 @@ public class ListAllIncludeTestsTests
         Assert.That(EntriesOf(hidden).Count, Is.EqualTo(1), "only the non-test project's SharedName may be listed");
         Assert.That(StatusOf(hidden), Does.Contain("TestsProj"), "the status message must name the hidden test project");
         Assert.That(StatusOf(hidden), Does.Contain(ExclusionPhrase));
-        Assert.That(StatusOf(hidden), Does.Contain(IncludeTestsHint));
+        var retry = HiddenTestRetry(hidden);
+        Assert.That(retry, Is.Not.Null, "the hidden test project's declaration is the retry fact");
+        Assert.That(retry!.Set["includeTests"], Is.EqualTo("true"));
 
         var shown = await TestCall.Run(() => _impl.ListAll(reason: "test message", kind: ListAllKind.@class, nameFilter: "SharedName", includeTests: true));
 
         Assert.That(shown.IsError, Is.False);
         Assert.That(EntriesOf(shown).Count, Is.EqualTo(2), "includeTests: true must also list the test project's SharedName");
         Assert.That(StatusOf(shown), Does.Not.Contain(ExclusionPhrase));
+        Assert.That(HiddenTestRetry(shown), Is.Null, "nothing is hidden, so there is no retry fact");
     }
 }

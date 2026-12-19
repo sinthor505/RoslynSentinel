@@ -89,16 +89,6 @@ public class WorkspaceReadNavigationService
         _activeToolSurface = activeToolSurface;
     }
 
-    // Tool-naming tail of the ListAll truncation warning; names only tools isCallable reports callable (null = every tool), ListSolutionItems standing in for ListAll.
-    // TODO: delete with SurfaceAwareHintsNavigationEngineTests in Step 10t; no production caller remains (plan_navigation_typed_facts Step 10a).
-    [Obsolete("No caller: the ListAll truncation text names no tool. Removed with its tests in Step 10t.")]
-    internal static string TruncationRecoveryAdvice(Func<string, bool>? isCallable) => "";
-
-    // Tool-naming sentence of the SearchSolutionText zero-match warning; names only tools isCallable reports callable (null = every tool), ListSolutionItems standing in for ListAll.
-    // TODO: delete with SurfaceAwareHintsNavigationEngineTests in Step 10t; no production caller remains (plan_navigation_typed_facts Step 10a).
-    [Obsolete("No caller: a no-match search reports SymbolListHint and TargetNotFoundHint facts. Removed with its tests in Step 10t.")]
-    internal static string NoMatchBrowseAdvice(Func<string, bool>? isCallable) => "";
-
     // The message offers ranked file candidates (same or similar file name) with a prefilled ReadFile
     // call, says plainly when no loaded file has a similar name, and offers to report the file as
     // non-existent. Searching by file name turns most wrong-path retries into a one-shot redirect.

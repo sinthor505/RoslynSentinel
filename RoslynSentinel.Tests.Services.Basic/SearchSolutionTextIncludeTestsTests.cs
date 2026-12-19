@@ -22,6 +22,7 @@ namespace RoslynSentinel.Tests.Services.Basic;
 [TestFixture]
 [Category("WorkspaceTools")]
 // Every pin is on a success OtherData note (the exclusion note is the signal under test); there is no error for ErrorAssert.
+// TODO: SIGNAL-GAP: BuildHiddenTestMatchHint (WorkspaceReadNavigationService.cs) has no typed hidden count or per-project list; the "+N ... (Project M)" pins are note text only.
 [Category("MessageTextSubject")]
 public class SearchSolutionTextIncludeTestsTests
 {
@@ -88,6 +89,9 @@ public class SearchSolutionTextIncludeTestsTests
 
     private static string NotesText(SentinelCallToolResult<object> result) => string.Join(" ", NoteItems(result).Select(i => i.Message));
 
+    // The retry with includeTests: true is a typed fact on the result (RetryInputsHint), not note text.
+    private static RetryInputsHint? RetryFact(SentinelCallToolResult<object> result) => ((TextSearchResult)result.SuccessData!).Facts.OfType<RetryInputsHint>().SingleOrDefault();
+
     [Test]
     public async Task IncludeTestsFalse_SkipsDocumentsOfTestProjects()
     {
@@ -134,7 +138,10 @@ public class SearchSolutionTextIncludeTestsTests
         Assert.That(NoteItems(result).Where(i => i.Source == OtherDataItem.Sources.Search).Select(i => i.Severity),
             Does.Contain(FindingSeverity.Info), "the hidden-test-project note is a Search item at Info");
         Assert.That(NotesText(result), Does.Contain("+1 more in test projects (TestsProj 1)"));
-        Assert.That(NotesText(result), Does.Contain("includeTests: true"));
+        var retry = RetryFact(result);
+        Assert.That(retry, Is.Not.Null, "the hidden hits name the includeTests retry as a fact");
+        Assert.That(retry!.Set["includeTests"], Is.EqualTo("true"));
+        Assert.That(retry.Remove, Is.Empty);
     }
 
     [Test]
@@ -147,7 +154,10 @@ public class SearchSolutionTextIncludeTestsTests
         Assert.That(NoteItems(result), Is.Not.Empty, "the zero-hit explanation is an OtherData note");
         Assert.That(NotesText(result), Does.Contain("hidden because includeTests is false"));
         Assert.That(NotesText(result), Does.Contain("TestsProj 1"));
-        Assert.That(NotesText(result), Does.Contain("includeTests: true"));
+        var retry = RetryFact(result);
+        Assert.That(retry, Is.Not.Null, "the hidden test hit is the retry fact");
+        Assert.That(retry!.Set["includeTests"], Is.EqualTo("true"));
+        Assert.That(retry.Remove, Is.Empty);
     }
 
     [Test]
@@ -158,9 +168,12 @@ public class SearchSolutionTextIncludeTestsTests
 
         Assert.That(result.IsError, Is.False, "the glob matched a (hidden) test document, so it is not a glob problem");
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
-        Assert.That(NotesText(result), Does.Contain("includeTests: true"));
         Assert.That(NotesText(result), Does.Contain("TestsProj 1"));
         Assert.That(NotesText(result), Does.Not.Contain("glob problem"));
+        var retry = RetryFact(result);
+        Assert.That(retry, Is.Not.Null, "the hidden test hit is the retry fact");
+        Assert.That(retry!.Set["includeTests"], Is.EqualTo("true"));
+        Assert.That(retry.Remove, Is.Empty);
     }
 
     [Test]
@@ -263,7 +276,7 @@ public class SearchSolutionTextIncludeTestsTests
     }
 
     [Test]
-    public async Task IncludeTestsFalse_ZeroMatchesAnywhere_StatesTestProjectsWereExcludedAndNamesTheRerun()
+    public async Task IncludeTestsFalse_ZeroMatchesAnywhere_StatesTestProjectsWereExcludedWithoutRetry()
     {
         var result = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: "NoSuchTextAnywhere_7f3a",
             includeTests: false));
@@ -273,8 +286,8 @@ public class SearchSolutionTextIncludeTestsTests
         Assert.That(NoteItems(result).Select(i => i.Severity), Has.Some.EqualTo(FindingSeverity.Info),
             "the zero-hit explanation is a Search item");
         Assert.That(NotesText(result), Does.Contain("Test projects were excluded"));
-        Assert.That(NotesText(result), Does.Contain("includeTests"));
-        Assert.That(NotesText(result), Does.Contain("true"));
+        // The test projects hold no match either, so rerunning with includeTests: true would find nothing: no retry fact.
+        Assert.That(RetryFact(result), Is.Null);
     }
 
     [Test]

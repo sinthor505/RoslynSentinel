@@ -55,7 +55,12 @@ public class UsageSearchNoteTests
         var engine = TestTools.Create<SymbolNavigationEngine>(h.Workspace);
         var hits = await engine.FindCallersWithTargetAsync(null, "Run", containingType: "Impl");
         Assert.That(hits.HiddenCount, Is.EqualTo(1));
-        Assert.That(SearchNotes(data.OtherData), Does.Contain(CandidateCallRenderer.RenderHiddenFamilyNote(hits.HiddenCount, hits.HiddenMembers, "Search")));
+        // The note keeps the count and the member names; the narrowing input is the RetryInputsHint fact.
+        Assert.That(string.Join(" ", SearchNotes(data.OtherData)), Does.Contain($"{hits.HiddenCount} more call sites"));
+        Assert.That(string.Join(" ", SearchNotes(data.OtherData)), Does.Contain(string.Join(", ", hits.HiddenMembers)));
+        var retry = data.Facts.OfType<RetryInputsHint>().Single();
+        Assert.That(retry.Remove, Is.EqualTo(new[] { SelectorParameters.ContainerName }));
+        Assert.That(retry.Set, Is.Empty);
     }
 
     [Test]
