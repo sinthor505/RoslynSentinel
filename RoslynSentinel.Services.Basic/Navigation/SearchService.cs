@@ -85,7 +85,12 @@ public class SearchService
     }
 
     // A refusal is a thrown InvalidArgumentException; the tool's ToolCall.RunAsync turns it into the same error envelope as before.
-    private static InvalidArgumentException RefuseSearch(string message) => new(message);
+    // Facts (the verified or removal retry) ride on the exception; the boundary renders them as the caller's own call.
+    private static InvalidArgumentException RefuseSearch(string message, IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint>? facts = null)
+        => new(message) { Facts = facts ?? [] };
+
+    // At most three verified retries are reported, in probe order.
+    private const int MaxVerifiedRetries = 3;
 
     public async Task<object> Search(
         ToolCallReason reason, SearchMode mode, string? query, string? fileGlob, int maxResults,
@@ -103,26 +108,20 @@ public class SearchService
                 SearchMode.attribute => "attribute name (with or without the Attribute suffix, e.g. TestFixture)",
                 _ => "symbol name"
             };
-            var example = mode switch
-            {
-                SearchMode.text => "TODO",
-                SearchMode.attribute => "TestFixture",
-                _ => "MyType"
-            };
-            // TODO: Phase 5 converts hint text to facts
-            throw RefuseSearch($"query is required for mode: {mode}. Pass the {what} in query, for example {RoslynSentinel.Services.Core.Hints.ToolCallHint.Call("Search", ("mode", mode.ToString()), ("query", example))}.");
+            // No hint: an example call with a made-up name is not a ready call.
+            throw RefuseSearch($"query is required for mode: {mode}. Pass the {what} in query.");
         }
 
-        var misplaced = FindMisplacedSearchParameters(mode, fileGlob, maxResults, symbolKind, containingType, containingNamespace, projectName, exactMatch, filePath, contextSnippet, lineBefore, lineAfter, hasAttribute, contextLines, query);
+        var misplaced = FindMisplacedSearchParameters(mode, fileGlob, maxResults, symbolKind, containingType, containingNamespace, projectName, exactMatch, filePath, contextSnippet, lineBefore, lineAfter, hasAttribute, contextLines);
         if (misplaced is { } refusal)
         {
             var retries = await ProbeAsync(new SearchProbeRequest(mode, query, fileGlob, projectName, containingType, filePath, refusal.Names), ct);
-            var retryText = retries is null
-                ? string.Empty
-                : retries.Count == 0
-                    ? " No alternative call returned a match."
-                    : " Verified retries (each returned >= 1 match): " + string.Join("; ", retries.Select(retry => $"{retry.Call} -> {retry.FirstHit}")) + ".";
-            throw RefuseSearch(refusal.Message + retryText);
+            var diagnosis = retries is { Count: 0 } ? " No alternative call returned a match." : string.Empty;
+            // Verified retries when the probe found some; else the same call without the misplaced inputs (not verified).
+            IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> facts = retries is { Count: > 0 }
+                ? retries.Take(MaxVerifiedRetries).Select(retry => (RoslynSentinel.Common.EngineHints.IEngineHint)SearchRetryProbe.ToHint(retry)).ToList()
+                : [new RetryInputsHint(new Dictionary<string, string>(), refusal.Names.Select(name => name.Split(' ', 2)[0]).ToList())];
+            throw RefuseSearch(refusal.Message + diagnosis, facts);
         }
 
         var payload = await DispatchSearchCore(reason, mode, query, fileGlob, maxResults, symbolKind, containingType, containingNamespace, projectName, exactMatch, filePath, contextSnippet, lineBefore, lineAfter, includeTests, hasAttribute, contextLines, ct);
@@ -183,53 +182,51 @@ public class SearchService
             return payload;
         }
 
-        return data.WithOtherData(retries.Select(retry => new OtherDataItem(OtherDataItem.Sources.Search, $"{retry.Call} returns >= 1 match (e.g. {retry.FirstHit})")).ToList());
+        var verified = retries.Take(MaxVerifiedRetries).ToList();
+        var notes = verified.Select(retry => new OtherDataItem(OtherDataItem.Sources.Search, $"A retry in mode {SearchRetryProbe.ModeWireName(retry.Request.Mode)} returns >= 1 match (e.g. {retry.FirstHit})")).ToList();
+        var facts = verified.Select(retry => (RoslynSentinel.Common.EngineHints.IEngineHint)SearchRetryProbe.ToHint(retry)).ToList();
+        return data.WithOtherData(notes) switch
+        {
+            SymbolListResult list => list with { Facts = [.. list.Facts, .. facts] },
+            RoslynSentinel.Engines.Basic.SymbolSearchResult symbols => symbols with { Facts = [.. symbols.Facts, .. facts] },
+            var other => other,
+        };
     }
 
     /// <summary>
     /// Returns a one-line InvalidArgument message when a parameter that the chosen mode ignores was explicitly supplied
     /// with a non-default value, or null when nothing is misplaced. Null, blank and default values (maxResults 200,
     /// contextLines 0, symbolKind any, exactMatch true) count as "not supplied" because clients send defaults.
-    /// The example is the caller's own call: mode, query and every supplied parameter the mode uses; misplaced ones are left out.
+    /// The message states the diagnosis only; the retry is a fact the caller (Search) attaches.
     /// </summary>
-    private static (string Message, IReadOnlyList<string> Names)? FindMisplacedSearchParameters(SearchMode mode, string? fileGlob, int maxResults, SymbolKindFilter symbolKind, string? containingType, string? containingNamespace, string? projectName, bool exactMatch, string? filePath, string? contextSnippet, string? lineBefore, string? lineAfter, string? hasAttribute, int contextLines, string? query = null)
+    private static (string Message, IReadOnlyList<string> Names)? FindMisplacedSearchParameters(SearchMode mode, string? fileGlob, int maxResults, SymbolKindFilter symbolKind, string? containingType, string? containingNamespace, string? projectName, bool exactMatch, string? filePath, string? contextSnippet, string? lineBefore, string? lineAfter, string? hasAttribute, int contextLines)
     {
         var isUsageMode = mode is SearchMode.references or SearchMode.callers or SearchMode.implementations;
         var isDeclarationKind = mode is not (SearchMode.text or SearchMode.symbol or SearchMode.attribute) && !isUsageMode;
         var misplaced = new List<string>();
-        var applicable = new List<(string Name, string Value)>();
 
-        void Check(string name, string? value, bool supplied, bool applies, string appliesTo)
+        void Check(string name, bool supplied, bool applies, string appliesTo)
         {
-            if (!supplied)
-            {
-                return;
-            }
-
-            if (applies)
-            {
-                applicable.Add((name, value ?? string.Empty));
-            }
-            else
+            if (supplied && !applies)
             {
                 misplaced.Add($"{name} ({appliesTo})");
             }
         }
 
         // TODO: fileGlob for references/callers/implementations/attribute modes (post-filter would also need the ListSummary byFile counts recomputed)
-        Check("fileGlob", fileGlob, !string.IsNullOrWhiteSpace(fileGlob), mode is SearchMode.text or SearchMode.symbol || isDeclarationKind, "modes text, symbol and declaration-kind only");
+        Check("fileGlob", !string.IsNullOrWhiteSpace(fileGlob), mode is SearchMode.text or SearchMode.symbol || isDeclarationKind, "modes text, symbol and declaration-kind only");
         // maxResults is a cap, so ignoring it outside text mode is harmless; an error only costs a weak model a turn.
-        Check("contextLines", contextLines.ToString(), contextLines != 0, mode == SearchMode.text, "mode text only");
-        Check("symbolKind", symbolKind.ToString(), symbolKind != SymbolKindFilter.any, mode == SearchMode.symbol || isUsageMode, "modes symbol, references, callers, implementations only");
-        Check("containerName", containingType, !string.IsNullOrWhiteSpace(containingType), mode == SearchMode.symbol || isUsageMode || isDeclarationKind, "modes symbol, references, callers, implementations and declaration-kind modes only");
-        Check("containingNamespace", containingNamespace, !string.IsNullOrWhiteSpace(containingNamespace), mode == SearchMode.symbol, "mode symbol only");
-        Check("hasAttribute", hasAttribute, !string.IsNullOrWhiteSpace(hasAttribute), mode == SearchMode.attribute, "mode attribute only");
-        Check("contextSnippet", contextSnippet, !string.IsNullOrWhiteSpace(contextSnippet), isUsageMode, "modes references, callers, implementations only");
-        Check("lineBefore", lineBefore, !string.IsNullOrWhiteSpace(lineBefore), isUsageMode, "modes references, callers, implementations only");
-        Check("lineAfter", lineAfter, !string.IsNullOrWhiteSpace(lineAfter), isUsageMode, "modes references, callers, implementations only");
-        Check("exactMatch", "false", !exactMatch, mode == SearchMode.symbol || isDeclarationKind, "mode symbol and declaration-kind modes only");
-        Check("filePath", filePath, !string.IsNullOrWhiteSpace(filePath), mode is SearchMode.symbol or SearchMode.attribute || isUsageMode, "modes symbol, references, callers, implementations, attribute only");
-        Check("projectName", projectName, !string.IsNullOrWhiteSpace(projectName), mode is SearchMode.symbol or SearchMode.attribute || isDeclarationKind, "modes symbol, attribute and declaration-kind only");
+        Check("contextLines", contextLines != 0, mode == SearchMode.text, "mode text only");
+        Check("symbolKind", symbolKind != SymbolKindFilter.any, mode == SearchMode.symbol || isUsageMode, "modes symbol, references, callers, implementations only");
+        Check("containerName", !string.IsNullOrWhiteSpace(containingType), mode == SearchMode.symbol || isUsageMode || isDeclarationKind, "modes symbol, references, callers, implementations and declaration-kind modes only");
+        Check("containingNamespace", !string.IsNullOrWhiteSpace(containingNamespace), mode == SearchMode.symbol, "mode symbol only");
+        Check("hasAttribute", !string.IsNullOrWhiteSpace(hasAttribute), mode == SearchMode.attribute, "mode attribute only");
+        Check("contextSnippet", !string.IsNullOrWhiteSpace(contextSnippet), isUsageMode, "modes references, callers, implementations only");
+        Check("lineBefore", !string.IsNullOrWhiteSpace(lineBefore), isUsageMode, "modes references, callers, implementations only");
+        Check("lineAfter", !string.IsNullOrWhiteSpace(lineAfter), isUsageMode, "modes references, callers, implementations only");
+        Check("exactMatch", !exactMatch, mode == SearchMode.symbol || isDeclarationKind, "mode symbol and declaration-kind modes only");
+        Check("filePath", !string.IsNullOrWhiteSpace(filePath), mode is SearchMode.symbol or SearchMode.attribute || isUsageMode, "modes symbol, references, callers, implementations, attribute only");
+        Check("projectName", !string.IsNullOrWhiteSpace(projectName), mode is SearchMode.symbol or SearchMode.attribute || isDeclarationKind, "modes symbol, attribute and declaration-kind only");
 
         if (misplaced.Count == 0)
         {
@@ -246,24 +243,7 @@ public class SearchService
             fix = " To restrict text mode by path use fileGlob.";
         }
 
-        // TODO: Phase 5 converts hint text to facts
-        string example;
-        if (string.IsNullOrWhiteSpace(query))
-        {
-            example = mode == SearchMode.text
-                ? RoslynSentinel.Services.Core.Hints.ToolCallHint.Call("Search", ("mode", "text"), ("query", "TODO"), ("fileGlob", "MyProj/**/*.cs"))
-                : RoslynSentinel.Services.Core.Hints.ToolCallHint.Call("Search", ("mode", mode.ToString()), ("query", "MyType"));
-        }
-        else
-        {
-            // The schema wire name for SearchMode.enumMember is "enum member"; ToString gives "enumMember".
-            var modeWireName = mode == SearchMode.enumMember ? "enum member" : mode.ToString();
-            var known = new List<(string Name, string Value)> { ("mode", modeWireName), ("query", query) };
-            known.AddRange(applicable);
-            example = RoslynSentinel.Services.Core.Hints.ToolCallHint.Call("Search", known.ToArray());
-        }
-
         // Names keep the "fileGlob (mode text only)" form: SearchRetryProbe reads the parameter name before the first space.
-        return ($"Search mode {mode} ignores: {string.Join(", ", misplaced)}. Remove it or change mode.{fix} For example {example}.", misplaced);
+        return ($"Search mode {mode} ignores: {string.Join(", ", misplaced)}. Remove it or change mode.{fix}", misplaced);
     }
 }

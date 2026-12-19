@@ -10,8 +10,8 @@ using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Services.Basic.Navigation;
 
-// One verified Search call (the retry the probe ran) plus its first hit, carried from the probe to the Search tool.
-public sealed record VerifiedRetry(string Call, string FirstHit);
+// One verified Search call (the request the probe ran) plus its first hit, carried from the probe to the Search service.
+public sealed record VerifiedRetry(SearchProbeRequest Request, string FirstHit);
 
 // Probe input: the Search call that failed and the parameters the caller put in the wrong place.
 public sealed record SearchProbeRequest(SearchMode Mode, string? Query, string? FileGlob, string? ProjectName, string? ContainerName, string? FilePath, IReadOnlyList<string> MisplacedParameters);
@@ -90,7 +90,7 @@ public sealed class SearchRetryProbe
         {
             if (tasks[i].IsCompletedSuccessfully && tasks[i].Result is { } firstHit)
             {
-                verified.Add(new VerifiedRetry(Render(candidates[i]), firstHit));
+                verified.Add(new VerifiedRetry(candidates[i], firstHit));
             }
         }
 
@@ -200,39 +200,37 @@ public sealed class SearchRetryProbe
         _ => candidate with { FilePath = null },
     };
 
-    private static string Render(SearchProbeRequest candidate)
+    // Every Search input a caller can write, except reason. A verified retry removes each one its probe did not use,
+    // so the caller's repeated call equals the call the probe ran.
+    private static readonly string[] SearchInputs =
+    [
+        "mode", "query", "fileGlob", "maxResults", "symbolKind", "containerName", "containingNamespace", "projectName",
+        "exactMatch", "filePath", "contextSnippet", "lineBefore", "lineAfter", "includeTests", "hasAttribute", "contextLines",
+    ];
+
+    /// <summary>The fact for one verified retry: the caller's own Search call with the probe's inputs set and every other input removed; names the first hit.</summary>
+    public static RetryInputsHint ToHint(VerifiedRetry retry)
     {
-        var pairs = new List<(string Name, string Value)> { ("mode", ModeWireName(candidate.Mode)) };
-        if (!string.IsNullOrEmpty(candidate.Query))
+        var request = retry.Request;
+        var set = new Dictionary<string, string> { ["mode"] = ModeWireName(request.Mode) };
+        void SetIfPresent(string name, string? value)
         {
-            pairs.Add(("query", candidate.Query));
+            if (!string.IsNullOrEmpty(value))
+            {
+                set[name] = value;
+            }
         }
 
-        if (!string.IsNullOrEmpty(candidate.FileGlob))
-        {
-            pairs.Add(("fileGlob", candidate.FileGlob));
-        }
-
-        if (!string.IsNullOrEmpty(candidate.ProjectName))
-        {
-            pairs.Add(("projectName", candidate.ProjectName));
-        }
-
-        if (!string.IsNullOrEmpty(candidate.ContainerName))
-        {
-            pairs.Add(("containerName", candidate.ContainerName));
-        }
-
-        if (!string.IsNullOrEmpty(candidate.FilePath))
-        {
-            pairs.Add(("filePath", candidate.FilePath));
-        }
-
-        return ToolCallHint.Call("Search", pairs.ToArray());
+        SetIfPresent("query", request.Query);
+        SetIfPresent("fileGlob", request.FileGlob);
+        SetIfPresent("projectName", request.ProjectName);
+        SetIfPresent("containerName", request.ContainerName);
+        SetIfPresent("filePath", request.FilePath);
+        return new RetryInputsHint(set, SearchInputs.Where(name => !set.ContainsKey(name)).ToList(), retry.FirstHit);
     }
 
     // SearchMode.enumMember is "enum member" on the wire; every other member name is its wire name.
-    private static string ModeWireName(SearchMode mode) => mode == SearchMode.enumMember ? "enum member" : mode.ToString();
+    public static string ModeWireName(SearchMode mode) => mode == SearchMode.enumMember ? "enum member" : mode.ToString();
 
     private static ListAllKind ToListAllKind(SearchMode mode) => mode switch
     {
