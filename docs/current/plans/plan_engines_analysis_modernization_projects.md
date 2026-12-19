@@ -1,6 +1,6 @@
 # Plan: create the Analysis and Modernization engine projects and move the first code into them
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-5 done (415ddb612, 900ffe816, aa2e2126b, 669019fc5, a11f62f04).
+**Status:** IN PROGRESS 2026-12-19. Steps 1-6 done (415ddb612, 900ffe816, aa2e2126b, 669019fc5, a11f62f04, 111113083).
 
 **Part of:** [Engines.Basic regrouping](../proposals/proposal_engines_basic_regrouping.md), decision 3, step 4.
 
@@ -204,6 +204,8 @@ Steps run one at a time (project reloads, shared csproj, DI and composition file
   is renamed for the factory that now takes the navigation engine (the one expected name change).
 - Defaults: a mixed test file stays where it is and is only re-pointed.
 - Effort: M
+- Done: 111113083 (7 tests moved, same names; `TestFactoryResolveTests.DiscoveryEngine_ManagerAndNavigation` is now
+  `UsageQueryEngine_ManagerAndNavigation`; no csproj change).
 
 ### Step 7 - background service split, then close
 - Files: `Engines.Basic/ProjectStructure/SolutionStructureEngine.cs`; (new)
