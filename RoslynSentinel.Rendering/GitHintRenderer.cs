@@ -35,7 +35,7 @@ public sealed class GitHintRenderer : FactRenderer<GitHint>
     private const string SeeTreePurpose = "to see the tree before editing";
     private const string SeeStashEntriesPurpose = "to see the stash entries";
     private const string SeeWhatChangedPurpose = "to see what changed";
-    private const string ReloadPurpose = "to reload before editing C#";
+    private const string StashReloadPendingReason = "the reload call needs the solution path, so it is rendered from the WorkspaceReloadHint reported with this fact";
     private const string CheckStashEntriesPurpose = "to check the stash entries";
     private const string ListBranchesPurpose = "to list the existing branches";
     private const string CheckWorktreeStatePurpose = "to check the worktree's state";
@@ -210,10 +210,10 @@ public sealed class GitHintRenderer : FactRenderer<GitHint>
             ],
             GitHintKey.StashRestoreUnverified => [Git(SeeTreePurpose, GitOperation.status)],
             GitHintKey.NothingToStash => [Git(SeeWhatChangedPurpose, GitOperation.status)],
-            GitHintKey.StashChangedDisk => [Load(ReloadPurpose, LoadSolutionCallArgs.ForceReload())],
+            // The reload call needs the solution path, so the service reports it as a WorkspaceReloadHint of its own.
+            GitHintKey.StashChangedDisk => [NextSteps.Pending(context, StashReloadPendingReason)],
             GitHintKey.StashCountMismatch =>
             [
-                Load(ReloadPurpose, LoadSolutionCallArgs.ForceReload()),
                 Remote(CheckStashEntriesPurpose, GitRemoteOperation.stash, GitRemoteCallArgs.Action(GitAction.list)),
             ],
             GitHintKey.WorktreeBranchMissing => [Remote(ListBranchesPurpose, GitRemoteOperation.branch)],

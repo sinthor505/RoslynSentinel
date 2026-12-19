@@ -5,6 +5,7 @@ using System.Linq;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Basic.BuildTest;
 
 namespace RoslynSentinel.Tests.Services.Basic;
@@ -20,6 +21,8 @@ public class BuildUnrestoredProjectFindingTests
     private const string PackageProjectXml =
         "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup>"
         + "<ItemGroup><PackageReference Include=\"xunit\" Version=\"2.9.0\" /></ItemGroup></Project>";
+
+    private const string SolutionPath = "C:\\x\\Sample.slnx";
 
     private static DiagnosticInfo Error(string id, string project = "Sample")
         => new(id, "Error", "The type or namespace name 'Xunit' could not be found", "C:\\x\\Sample\\A.cs", 1, 1, 1, 5, Project: project);
@@ -58,10 +61,10 @@ public class BuildUnrestoredProjectFindingTests
     }
 
     private static IReadOnlyList<OtherDataItem> Run(IEnumerable<DiagnosticInfo> errors, string csproj, IReadOnlyList<OtherDataItem>? existing = null)
-        => WorkspaceBuildTestService.WithUnrestoredProjectFindings(existing ?? [], errors, e => e.Project == "Sample" ? csproj : null);
+        => WorkspaceBuildTestService.WithUnrestoredProjectFindings(existing ?? [], errors, e => e.Project == "Sample" ? csproj : null, SolutionPath);
 
     [Test]
-    public void Cs0246InProjectWithNoAssets_AddsOneFindingNamingProjectAndRestoreOptions()
+    public void Cs0246InProjectWithNoAssets_AddsOneFindingNamingProjectWithReloadFact()
     {
         WithTempRoot(root =>
         {
@@ -75,10 +78,7 @@ public class BuildUnrestoredProjectFindingTests
             Assert.That(findings[0].Severity, Is.EqualTo(FindingSeverity.Info));
             Assert.That(findings[0].Message, Does.StartWith("Sample:"));
             Assert.That(findings[0].Message, Does.Contain("is missing"));
-            Assert.That(findings[0].Message, Does.Contain("LoadSolution"));
-            Assert.That(findings[0].Message, Does.Contain("forceReload"));
-            Assert.That(findings[0].Message, Does.Not.Contain("Build("), "LoadSolution restores by itself; no separate Build call is named");
-            Assert.That(findings[0].Message, Does.Not.Contain("fullBuild"));
+            Assert.That(findings[0].Fact, Is.EqualTo(new WorkspaceReloadHint(SolutionPath)));
         });
     }
 

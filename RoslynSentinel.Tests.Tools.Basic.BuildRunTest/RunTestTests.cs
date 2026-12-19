@@ -126,7 +126,7 @@ public class RunTestTests
         Assert.That(failure.ErrorMessage, Is.Not.Null.And.Not.Empty);
         // Tails are diagnostic material for a run that went wrong -> kept when the run is not clean.
         Assert.That(data.StdoutTail, Is.Not.Null.And.Not.Empty);
-        Assert.That((data.OtherData ?? []).Any(item => item.Source == OtherDataItem.Sources.RunTest), Is.True, "the re-run hint of the first failing test is a RunTest item in payload OtherData");
+        Assert.That(data.Facts.OfType<TestRunHint>().Select(hint => hint.Key), Is.EqualTo(new[] { TestRunHintKey.RerunFirstFailure }), "the re-run of the first failing test is a fact on the result");
     }
 
     // A clean run drops the raw stdout/stderr tails at the tool boundary (the engine still returns
@@ -523,8 +523,8 @@ public class RunTestTests
 
         var hint = WorkspaceBuildTestService.FirstFailureRerunHint(failed);
 
-        Assert.That(hint, Does.Contain(expectedFilter));
-        Assert.That(hint, Does.Not.Contain("Method("));
+        Assert.That(hint!.Key, Is.EqualTo(TestRunHintKey.RerunFirstFailure));
+        Assert.That(hint.Filter, Is.EqualTo(expectedFilter));
     }
 
     [Test]

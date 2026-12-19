@@ -2328,7 +2328,11 @@ public class GitToolsSmokeTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(((GitStashResult)result.SuccessData!).Note, Does.StartWith("Tracked files changed on disk."));
-        Assert.That(result.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.StashChangedDisk) }));
+        Assert.That(result.Facts, Is.EqualTo(new RoslynSentinel.Common.EngineHints.IEngineHint[]
+        {
+            new RoslynSentinel.Common.WorkspaceManagement.WorkspaceReloadHint(Path.Combine(_repoDir, "Fake.sln")),
+            new GitHint(GitHintKey.StashChangedDisk),
+        }));
     }
 
     [Test]

@@ -24,5 +24,4 @@ SubAgentModelRun.cs | 2
 TestCategoryApplyReport.cs | 1
 TypeDeclarationEditGuard.cs | 4
 WholeFileWriteService.cs | 6
-WorkspaceBuildTestService.cs | 5
 WorkspaceFileEditService.cs | 16

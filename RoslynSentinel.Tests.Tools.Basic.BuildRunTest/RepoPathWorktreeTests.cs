@@ -205,6 +205,7 @@ public class RepoPathWorktreeTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("not an absolute path"));
+        Assert.That(result.ErrorData.Facts, Is.EqualTo(new[] { new RoslynSentinel.Git.GitHint(RoslynSentinel.Git.GitHintKey.ListWorktrees) }));
     }
 
     [Test]

@@ -27,24 +27,18 @@ public class WorkspaceBuildTestService
     private readonly TestRunEngine _testRunEngine;
     private readonly ILogger _logger;
 
-    // Which tools this server can serve, for the build zero-project hints; null (unit tests, hosts without a surface) = every tool callable.
-    private readonly ActiveToolSurface? _activeToolSurface;
     private readonly IEditAttributionLedgerProvider? _editAttributionLedgerProvider;
 
     public WorkspaceBuildTestService(IWorkspaceManager workspaceManager, DiagnosticEngine diagnosticEngine,
-        BuildEngine buildEngine, TestRunEngine testRunEngine, ILogger logger, ActiveToolSurface? activeToolSurface = null,
-        IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
+        BuildEngine buildEngine, TestRunEngine testRunEngine, ILogger logger, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
     {
         _workspaceManager = workspaceManager;
         _diagnosticEngine = diagnosticEngine;
         _buildEngine = buildEngine;
         _testRunEngine = testRunEngine;
         _logger = logger;
-        _activeToolSurface = activeToolSurface;
         _editAttributionLedgerProvider = editAttributionLedgerProvider;
     }
-
-    private Func<string, bool>? CallableCheck => _activeToolSurface is null ? null : _activeToolSurface.IsCallable;
 
     public async Task<object> GetDiagnostics(ToolCallReason reason, ToolScope scope = ToolScope.solution,
         string? scopeName = null, bool summarize = false, int maxDetails = 50, int topN = 20,
@@ -139,7 +133,7 @@ public class WorkspaceBuildTestService
 
     // A run with failed tests (completed or not) names one concrete re-run of its first failing test, so the caller does
     // not have to open the run files to pick one. Only the filter is passed.
-    public static string? FirstFailureRerunHint(TestRunResult run)
+    public static TestRunHint? FirstFailureRerunHint(TestRunResult run)
     {
         var firstFailed = run.Results.FirstInOrderOrDefault(r => r.Outcome == TestOutcome.Failed);
         if (run.FailedCount == 0 || firstFailed is null)
@@ -149,7 +143,7 @@ public class WorkspaceBuildTestService
 
         // Test arguments make an invalid filter, so a row with no class name is cut at the first '('.
         var term = TestRerun.Term(firstFailed) ?? $"FullyQualifiedName~{firstFailed.TestName.Split('(')[0]}";
-        return ToolCallHint.Next("RunTest", "to re-run only the first failing test.", ("filter", term));
+        return new TestRunHint(TestRunHintKey.RerunFirstFailure, term);
     }
 
     // Transitive project-dependency names per project, so the projector can tell root-cause projects from
@@ -214,8 +208,10 @@ public class WorkspaceBuildTestService
     // learns the missing namespaces follow from the restore state. resolveCsproj maps an error to its project's .csproj
     // path (null = unknown project, skipped). Returns existing unchanged (same reference) when nothing is flagged, and
     // never throws: a project whose files cannot be read is skipped (AnalyzeRestoreState) and any other failure yields existing.
+    // The first finding carries the reload fact (one call covers every project).
     internal static IReadOnlyList<OtherDataItem> WithUnrestoredProjectFindings(
-        IReadOnlyList<OtherDataItem> existing, IEnumerable<DiagnosticInfo> errors, Func<DiagnosticInfo, string?> resolveCsproj)
+        IReadOnlyList<OtherDataItem> existing, IEnumerable<DiagnosticInfo> errors, Func<DiagnosticInfo, string?> resolveCsproj,
+        string? solutionPath = null)
     {
         try
         {
@@ -250,8 +246,11 @@ public class WorkspaceBuildTestService
                 findings.Add(new OtherDataItem(
                     "RestoreState",
                     $"{name}: {cause}, so its package and project references are not resolved; its CS0246/CS0234 errors can follow from that. "
-                    + $"Options: {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))} restores and reloads.",
-                    FindingSeverity.Info));
+                    + "A forced reload of the solution restores and reloads it.",
+                    FindingSeverity.Info)
+                {
+                    Fact = findings.Count == 0 ? new WorkspaceReloadHint(solutionPath) : null,
+                });
             }
 
             return findings.Count == 0 ? existing : existing.Concat(findings).ToList();
@@ -314,7 +313,7 @@ public class WorkspaceBuildTestService
 
                 var documentId = solution.GetDocumentIdsWithFilePath(error.FilePath.ToString()).FirstOrDefault();
                 return documentId is null ? null : solution.GetProject(documentId.ProjectId)?.FilePath;
-            });
+            }, solution.FilePath ?? _workspaceManager.SolutionPath);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -339,11 +338,7 @@ public class WorkspaceBuildTestService
             return root;
         }
 
-        // The worktree listing lives in GitRemote, which a lean surface may not serve; name it only when callable.
-        var listing = CallableCheck is null || CallableCheck("GitRemote")
-            ? " Worktrees of this repository: " + ToolCallHint.Call("GitRemote", ("operation", "worktree"), ("action", "list")) + "."
-            : string.Empty;
-        throw new InvalidArgumentException(error + listing);
+        throw new InvalidArgumentException(error) { Facts = [new GitHint(GitHintKey.ListWorktrees)] };
     }
 
     public async Task<object> Build(ToolCallReason reason, BuildVerifyLevel level = BuildVerifyLevel.fullBuildThrowaway,
@@ -440,13 +435,12 @@ public class WorkspaceBuildTestService
 
             // The run reports itself through the payload alone: its outcome makes the envelope isError:true. That includes a
             // RunError from a non-zero exit with a TRX and 0 failed tests (fixture teardown/setup error, host crash).
-            var otherItems = new List<OtherDataItem>();
+            var runFacts = new List<RoslynSentinel.Common.EngineHints.IEngineHint>(projected.Facts);
             if (FirstFailureRerunHint(testRunResult) is { } rerunHint)
             {
-                otherItems.Add(new OtherDataItem(OtherDataItem.Sources.RunTest, rerunHint));
+                runFacts.Add(rerunHint);
             }
 
-            var runFacts = new List<RoslynSentinel.Common.EngineHints.IEngineHint>(projected.Facts);
             if (testRunResult.Outcome == TestRunOutcome.BuildFailed)
             {
                 // No test ran because the build failed: the next step is the same as after a failed Build.
@@ -475,8 +469,6 @@ public class WorkspaceBuildTestService
             {
                 projected = projected with { Facts = runFacts };
             }
-
-            projected = projected with { OtherData = OtherDataItem.Merge(projected.OtherData, otherItems) };
 
             // includeOutput=true asks for the tails even from a clean run, so only strip them otherwise.
             var payload = includeOutput ? projected : WithoutTailsWhenClean(projected);

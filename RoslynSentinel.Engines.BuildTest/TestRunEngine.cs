@@ -197,7 +197,7 @@ public class TestRunEngine
 
         if (scope == ToolScope.file)
         {
-            throw new InvalidArgumentException("scope=file is not supported by RunTest - there is no per-file test-execution unit in `dotnet test`. Use scope=project or scope=solution, optionally narrowed with filter.");
+            throw new InvalidArgumentException("scope=file is not supported for a test run - there is no per-file test-execution unit in `dotnet test`. Use scope=project or scope=solution, optionally narrowed with filter.");
         }
 
         List<(string Name, string Path)> targets;

@@ -54,9 +54,9 @@ public sealed class BuildGate
     {
         var what = inFlightOperation switch
         {
-            BuildGateOperation.FullBuild => "Build (fullBuild)",
-            BuildGateOperation.FullBuildThrowaway => "Build (fullBuildThrowaway)",
-            BuildGateOperation.RunTest => "RunTest",
+            BuildGateOperation.FullBuild => "full build",
+            BuildGateOperation.FullBuildThrowaway => "full build (throwaway output)",
+            BuildGateOperation.RunTest => "test run",
             _ => "build or test run",
         };
         var since = inFlightStartedUtc is { } started ? $" started {started:yyyy-MM-dd HH:mm:ss} UTC" : string.Empty;

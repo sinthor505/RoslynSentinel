@@ -232,7 +232,7 @@ public sealed class TestInstanceLauncher
                 if (problem is not null)
                 {
                     throw new TestInstanceException(FailureCode.InvalidArgument,
-                        $"The test server started but rejected the tool selection and serves only McpServerStatus; it was stopped. {problem} {DescribeLogs(handle, logPaths)}");
+                        $"The test server started but rejected the tool selection; it was stopped. {problem} {DescribeLogs(handle, logPaths)}");
                 }
             }
 
@@ -781,6 +781,7 @@ public sealed class TestInstanceLauncher
         var list = "$body = @{ jsonrpc = '2.0'; id = 2; method = 'tools/list'; params = @{ _meta = @{ 'io.modelcontextprotocol/protocolVersion' = '2026-07-28'; 'io.modelcontextprotocol/clientCapabilities' = @{} } } } | ConvertTo-Json -Depth 6 -Compress; "
             + send.Replace("<url>", url).Replace("<method>", "tools/list").Replace("<name>", string.Empty)
             + "$reply.result.tools.name";
+        // TODO: this JSON-RPC example names McpServerStatus in an engine (data for an HTTP client); pass the tool name in from above.
         var call = "$body = @{ jsonrpc = '2.0'; id = 3; method = 'tools/call'; params = @{ name = 'McpServerStatus'; arguments = @{ reason = 'checking the test instance' }; _meta = @{ 'io.modelcontextprotocol/protocolVersion' = '2026-07-28'; 'io.modelcontextprotocol/clientCapabilities' = @{} } } } | ConvertTo-Json -Depth 6 -Compress; "
             + send.Replace("<url>", url).Replace("<method>", "tools/call").Replace("<name>", "; 'Mcp-Name' = 'McpServerStatus'")
             + "$reply.result.content[0].text";

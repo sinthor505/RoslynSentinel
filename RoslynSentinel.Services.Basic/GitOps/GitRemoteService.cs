@@ -18,10 +18,12 @@ namespace RoslynSentinel.Services.Basic.GitOps;
 public class GitRemoteService
 {
     private readonly IGitOperations _gitOperations;
+    private readonly IWorkspaceManager _workspaceManager;
 
     public GitRemoteService(IWorkspaceManager workspaceManager,
         ILogger logger)
     {
+        _workspaceManager = workspaceManager;
         _gitOperations = new GitEngine(workspaceManager, new NullLogger<GitEngine>());
     }
 
@@ -115,6 +117,12 @@ public class GitRemoteService
 
         if (!((GitResult)result).IsError)
         {
+            // A stash that rewrote tracked files leaves the loaded solution behind the disk.
+            if (result.Facts.Any(fact => fact is GitHint { Key: GitHintKey.StashChangedDisk or GitHintKey.StashCountMismatch }))
+            {
+                result.Facts = [new WorkspaceReloadHint(_workspaceManager.SolutionPath), .. result.Facts];
+            }
+
             var truncationWarning = GitTruncationWarnings.TruncationWarning(result);
             return truncationWarning is null ? result : ((IOtherDataResult)result).WithOtherData([new OtherDataItem(OtherDataItem.Sources.Git, truncationWarning, FindingSeverity.Caution)]);
         }

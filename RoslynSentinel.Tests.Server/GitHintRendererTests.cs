@@ -57,10 +57,10 @@ public class GitHintRendererTests
         ],
         [GitHintKey.StashRestoreUnverified] = ["Git|operation=status|to see the tree before editing"],
         [GitHintKey.NothingToStash] = ["Git|operation=status|to see what changed"],
-        [GitHintKey.StashChangedDisk] = ["LoadSolution|forceReload=true|to reload before editing C#"],
+        // The reload call comes from the service's WorkspaceReloadHint, not from this fact.
+        [GitHintKey.StashChangedDisk] = [],
         [GitHintKey.StashCountMismatch] =
         [
-            "LoadSolution|forceReload=true|to reload before editing C#",
             "GitRemote|operation=stash;action=list|to check the stash entries",
         ],
         [GitHintKey.WorktreeBranchMissing] = ["GitRemote|operation=branch|to list the existing branches"],
@@ -146,7 +146,6 @@ public class GitHintRendererTests
 
     [TestCase("Git", GitHintKey.WorkingTreeDirty)]
     [TestCase("GitRemote", GitHintKey.WorkingTreeDirty)]
-    [TestCase("LoadSolution", GitHintKey.StashCountMismatch)]
     public void Render_ToolNotCallable_OmitsThatCall(string blockedTool, GitHintKey key)
     {
         var hints = Render(key, tool => tool != blockedTool);

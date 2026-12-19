@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Git;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
@@ -36,6 +38,13 @@ public class GitHintNoteGoldenTests
         _gitTools = new GitTools(workspaceManager, NullLogger<GitTools>.Instance);
         _gitRemote = new GitRemoteTools(workspaceManager, NullLogger<GitRemoteTools>.Instance);
     }
+
+    // A stash that rewrote tracked files reports the reload of the loaded solution beside the Git fact.
+    private IEngineHint[] StashDiskFacts() =>
+    [
+        new WorkspaceReloadHint(Path.Combine(_repoDir, "Fake.sln")),
+        new GitHint(GitHintKey.StashChangedDisk),
+    ];
 
     [TearDown]
     public void TearDown()
@@ -130,7 +139,7 @@ public class GitHintNoteGoldenTests
         Assert.That(data.Created, Is.True);
         Assert.That(data.Note, Is.EqualTo(
             "Tracked files changed on disk. Staged changes come back unstaged on pop/apply (--index is not used)."));
-        Assert.That(data.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.StashChangedDisk) }));
+        Assert.That(data.Facts, Is.EqualTo(StashDiskFacts()));
     }
 
     [Test]
@@ -155,7 +164,7 @@ public class GitHintNoteGoldenTests
         Assert.That(data.Note, Is.EqualTo(
             "Tracked files changed on disk. Staged state is not restored (--index is not used)."
             + " stash@{0} was applied and kept; 1 stash entry total."));
-        Assert.That(data.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.StashChangedDisk) }));
+        Assert.That(data.Facts, Is.EqualTo(StashDiskFacts()));
     }
 
     [Test]
@@ -180,7 +189,7 @@ public class GitHintNoteGoldenTests
         Assert.That(data.Note, Is.EqualTo(
             "Tracked files changed on disk. Staged state is not restored (--index is not used)."
             + " stash@{0} was applied and dropped; 0 stash entries left."));
-        Assert.That(data.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.StashChangedDisk) }));
+        Assert.That(data.Facts, Is.EqualTo(StashDiskFacts()));
     }
 
     [Test]

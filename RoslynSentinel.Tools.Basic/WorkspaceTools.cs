@@ -53,6 +53,7 @@ public class WorkspaceTools
     private readonly WriteToolAdviceHelper _writeAdvice;
 
     // Which tools this server can serve, for the edit-impact next step; null (unit tests, hosts without a surface) = every tool callable.
+    // TODO: _activeToolSurface is assigned but never read; remove the field and the constructor parameter.
     private readonly ActiveToolSurface? _activeToolSurface;
 
     private readonly WorkspaceProjectManagementService _projectManagement;
@@ -86,8 +87,7 @@ public class WorkspaceTools
             // Built internally (not a WorkspaceTools ctor param) so the many `new WorkspaceTools(...)` test call sites need no update.
             new SolutionStructureEngine(workspaceManager, config),
             backgroundReloadSource: backgroundReloadSource, editAttributionLedgerProvider: editAttributionLedgerProvider);
-        _buildTest = new WorkspaceBuildTestService(workspaceManager, diagnosticEngine, buildEngine, testRunEngine, logger, activeToolSurface,
-            editAttributionLedgerProvider: editAttributionLedgerProvider);
+        _buildTest = new WorkspaceBuildTestService(workspaceManager, diagnosticEngine, buildEngine, testRunEngine, logger, editAttributionLedgerProvider: editAttributionLedgerProvider);
         _fileEdit = new WorkspaceFileEditService(workspaceManager, readNav, logger, validationEngine, symbolNavigationEngine, writeAdvice, activeToolSurface,
             editEffectIndexProvider: editEffectIndexProvider, editAttributionLedgerProvider: editAttributionLedgerProvider);
         _healthMisc = new WorkspaceHealthMiscService(workspaceManager, config, buildEngine, logger);
