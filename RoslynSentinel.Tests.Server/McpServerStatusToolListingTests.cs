@@ -17,7 +17,7 @@ using RoslynSentinel.Tools.Core;
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
-[Category("McpServerStatusDeclaredTool")] // sentinel:auto-category
+[Category("McpDeclaredTool")] // sentinel:auto-category
 [Category("McpServerStatusResult")] // sentinel:auto-category
 [Category("McpServerStatusToolListing")] // sentinel:auto-category
 public class McpServerStatusToolListingTests
@@ -147,8 +147,8 @@ public class McpServerStatusToolListingTests
         var status = Call(["WorkspaceTools"], McpServerStatusToolListing.inactive, classModes: modes);
 
         Assert.That(status.AllDeclaredTools, Is.Not.Empty);
-        Assert.That(status.AllDeclaredTools, Has.None.Matches<McpServerStatusDeclaredTool>(t => t.ActiveForThisMode));
-        Assert.That(status.AllDeclaredTools, Has.All.Matches<McpServerStatusDeclaredTool>(t => !string.IsNullOrEmpty(t.EnabledBy)));
+        Assert.That(status.AllDeclaredTools, Has.None.Matches<McpDeclaredTool>(t => t.ActiveForThisMode));
+        Assert.That(status.AllDeclaredTools, Has.All.Matches<McpDeclaredTool>(t => !string.IsNullOrEmpty(t.EnabledBy)));
         var git = status.AllDeclaredTools.Single(t => t.Name == "Git");
         Assert.That(git.EnabledBy, Is.EqualTo("--mode Workspace or Claude, or --include-tools GitTools"));
     }
@@ -223,7 +223,7 @@ public class McpServerStatusToolListingTests
             reloadFailureProvider: _manager);
 
         var status = ((SentinelCallToolResult<McpServerStatusResult>)tools.McpServerStatusTool("test reason", McpServerStatusToolListing.all, null)).SuccessData!;
-        McpServerStatusDeclaredTool Tool(string name) => status.AllDeclaredTools.Single(t => t.Name == name);
+        McpDeclaredTool Tool(string name) => status.AllDeclaredTools.Single(t => t.Name == name);
 
         Assert.That(Tool("Build").ActiveForThisMode, Is.True);
         Assert.That(Tool("Git").ActiveForThisMode, Is.True);
@@ -315,7 +315,7 @@ public class McpServerStatusToolListingTests
     }
 
     // Names-overload wiring: the status row of TagTestCategories after the given SetEnabled(names, true) calls, in order.
-    private McpServerStatusDeclaredTool RowAfterEnabling(params string[] namesInOrder)
+    private McpDeclaredTool RowAfterEnabling(params string[] namesInOrder)
     {
         var options = Options.Create(new McpServerOptions { ToolCollection = CreateCollection("McpServerStatus") });
         var registry = new ToolRegistry(

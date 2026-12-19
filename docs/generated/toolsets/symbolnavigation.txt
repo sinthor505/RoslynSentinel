@@ -2,3 +2,4 @@
 InspectSymbol
 LocateSymbol
 McpServerStatus
+McpToolSearch

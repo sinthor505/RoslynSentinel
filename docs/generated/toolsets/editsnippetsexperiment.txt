@@ -1,2 +1,3 @@
 ﻿EditSnippets
 McpServerStatus
+McpToolSearch

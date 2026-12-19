@@ -50,6 +50,7 @@ public class EvalToolsetParityTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(names, Does.Not.Contain("McpServerStatus"));
+            Assert.That(names, Does.Not.Contain("McpToolSearch"));
             Assert.That(names, Does.Not.Contain("McpToolsetControl"));
         }
     }

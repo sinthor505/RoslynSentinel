@@ -1,6 +1,6 @@
 // ToolClassRegistry.SelectStartupToolTypes pins: which tool classes a launch selects, from DeclaredToolCatalog's lists.
 //
-// A class is selected when its class is always on (ServerStatusTools), or when it is in the active class set and is either
+// A class is selected when its class is always on (ServerStatusTools, McpToolSearchTools), or when it is in the active class set and is either
 // not a claude-lean-only class (ToolsetControlTools, DeclarationTools, ParameterEditTools) or the launch is claude-lean.
 // Only those four classes plus WorkspaceTools are probed here: they are the ones the rule treats differently, and the
 // rest of the table behaves like WorkspaceTools.
@@ -14,30 +14,30 @@ public class ToolClassSelectionTests
 {
     private static readonly string[] Probed =
     [
-        "ServerStatusTools", "ToolsetControlTools", "DeclarationTools", "ParameterEditTools", "WorkspaceTools",
+        "ServerStatusTools", "McpToolSearchTools", "ToolsetControlTools", "DeclarationTools", "ParameterEditTools", "WorkspaceTools",
     ];
 
     private static IEnumerable<TestCaseData> ActiveSetCases()
     {
         string[] everything = ["ToolsetControlTools", "DeclarationTools", "ParameterEditTools", "WorkspaceTools"];
 
-        yield return new TestCaseData(Array.Empty<string>(), false, new[] { "ServerStatusTools" })
+        yield return new TestCaseData(Array.Empty<string>(), false, new[] { "ServerStatusTools", "McpToolSearchTools" })
             .SetName("NothingActive_NotClaudeLean_SelectsOnlyTheAlwaysOnClass");
-        yield return new TestCaseData(Array.Empty<string>(), true, new[] { "ServerStatusTools" })
+        yield return new TestCaseData(Array.Empty<string>(), true, new[] { "ServerStatusTools", "McpToolSearchTools" })
             .SetName("NothingActive_ClaudeLean_SelectsOnlyTheAlwaysOnClass");
-        yield return new TestCaseData(new[] { "WorkspaceTools" }, false, new[] { "ServerStatusTools", "WorkspaceTools" })
+        yield return new TestCaseData(new[] { "WorkspaceTools" }, false, new[] { "ServerStatusTools", "McpToolSearchTools", "WorkspaceTools" })
             .SetName("OrdinaryClassActive_NotClaudeLean_IsSelected");
-        yield return new TestCaseData(new[] { "WorkspaceTools" }, true, new[] { "ServerStatusTools", "WorkspaceTools" })
+        yield return new TestCaseData(new[] { "WorkspaceTools" }, true, new[] { "ServerStatusTools", "McpToolSearchTools", "WorkspaceTools" })
             .SetName("OrdinaryClassActive_ClaudeLean_IsSelected");
-        yield return new TestCaseData(everything, false, new[] { "ServerStatusTools", "WorkspaceTools" })
+        yield return new TestCaseData(everything, false, new[] { "ServerStatusTools", "McpToolSearchTools", "WorkspaceTools" })
             .SetName("ClaudeLeanOnlyClassesActive_NotClaudeLean_AreDropped");
         yield return new TestCaseData(everything, true,
-                new[] { "ServerStatusTools", "ToolsetControlTools", "DeclarationTools", "ParameterEditTools", "WorkspaceTools" })
+                new[] { "ServerStatusTools", "McpToolSearchTools", "ToolsetControlTools", "DeclarationTools", "ParameterEditTools", "WorkspaceTools" })
             .SetName("ClaudeLeanOnlyClassesActive_ClaudeLean_AreSelected");
         yield return new TestCaseData(new[] { "ToolsetControlTools", "ParameterEditTools", "WorkspaceTools" }, true,
-                new[] { "ServerStatusTools", "ToolsetControlTools", "ParameterEditTools", "WorkspaceTools" })
+                new[] { "ServerStatusTools", "McpToolSearchTools", "ToolsetControlTools", "ParameterEditTools", "WorkspaceTools" })
             .SetName("ClaudeLean_ClassMissingFromTheActiveSet_IsNotSelected");
-        yield return new TestCaseData(new[] { "DeclarationTools" }, true, new[] { "ServerStatusTools", "DeclarationTools" })
+        yield return new TestCaseData(new[] { "DeclarationTools" }, true, new[] { "ServerStatusTools", "McpToolSearchTools", "DeclarationTools" })
             .SetName("ClaudeLeanOnlyClassAlone_ClaudeLean_IsSelected");
     }
 
@@ -54,22 +54,22 @@ public class ToolClassSelectionTests
     private static IEnumerable<TestCaseData> LaunchArgumentCases()
     {
         yield return new TestCaseData(new[] { "--mode=claude-lean" },
-                new[] { "ServerStatusTools", "ToolsetControlTools", "DeclarationTools", "ParameterEditTools", "WorkspaceTools" })
+                new[] { "ServerStatusTools", "McpToolSearchTools", "ToolsetControlTools", "DeclarationTools", "ParameterEditTools", "WorkspaceTools" })
             .SetName("ClaudeLean_SelectsTheClaudeLeanOnlyClasses");
         yield return new TestCaseData(new[] { "--mode=claude-lean", "--exclude-tools=DeclarationTools" },
-                new[] { "ServerStatusTools", "ToolsetControlTools", "ParameterEditTools", "WorkspaceTools" })
+                new[] { "ServerStatusTools", "McpToolSearchTools", "ToolsetControlTools", "ParameterEditTools", "WorkspaceTools" })
             .SetName("ClaudeLean_ExcludeDeclarationTools_DropsOnlyThatClass");
         yield return new TestCaseData(new[] { "--mode=claude-lean", "--exclude-tools=ServerStatusTools" },
-                new[] { "ServerStatusTools", "ToolsetControlTools", "DeclarationTools", "ParameterEditTools", "WorkspaceTools" })
+                new[] { "ServerStatusTools", "McpToolSearchTools", "ToolsetControlTools", "DeclarationTools", "ParameterEditTools", "WorkspaceTools" })
             .SetName("ClaudeLean_ExcludeAlwaysOnClass_StillSelectsIt");
         yield return new TestCaseData(new[] { "--mode=Workspace", "--include-tools=ParameterEditTools" },
-                new[] { "ServerStatusTools", "WorkspaceTools" })
+                new[] { "ServerStatusTools", "McpToolSearchTools", "WorkspaceTools" })
             .SetName("OutsideClaudeLean_IncludeParameterEditTools_IsDropped");
         yield return new TestCaseData(new[] { "--mode=Workspace", "--include-tools=DeclarationTools,ToolsetControlTools" },
-                new[] { "ServerStatusTools", "WorkspaceTools" })
+                new[] { "ServerStatusTools", "McpToolSearchTools", "WorkspaceTools" })
             .SetName("OutsideClaudeLean_IncludeClaudeLeanOnlyClasses_AreDropped");
         yield return new TestCaseData(new[] { "--mode=Workspace" },
-                new[] { "ServerStatusTools", "WorkspaceTools" })
+                new[] { "ServerStatusTools", "McpToolSearchTools", "WorkspaceTools" })
             .SetName("WorkspaceMode_SelectsTheOrdinaryClassOnly");
     }
 

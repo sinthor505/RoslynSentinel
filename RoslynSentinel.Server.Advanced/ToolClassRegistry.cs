@@ -100,7 +100,7 @@ public static class ToolClassRegistry
     /// <summary>
     /// Tool classes selected in every launch; not registry classes, so never counted or excludable.
     /// </summary>
-    public static readonly IReadOnlySet<string> AlwaysOnToolClasses = new HashSet<string>(["ServerStatusTools"], StringComparer.Ordinal);
+    public static readonly IReadOnlySet<string> AlwaysOnToolClasses = new HashSet<string>(["ServerStatusTools", "McpToolSearchTools"], StringComparer.Ordinal);
 
     /// <summary>
     /// Returns the types of <paramref name="table"/>, in table order, whose name is in <see cref="AlwaysOnToolClasses"/>, or is in

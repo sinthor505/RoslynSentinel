@@ -131,6 +131,7 @@ public class DeclaredToolCatalogTests
         var expected = new Dictionary<string, string>
         {
             ["McpServerStatus"] = "ServerStatusTools",
+            ["McpToolSearch"] = "McpToolSearchTools",
             ["McpToolsetControl"] = "ToolsetControlTools",
             ["McpServerControl"] = "ServerControlTools",
             ["GetLargeResult"] = "LargeResultTools",

@@ -4,3 +4,4 @@ DescribeAdvancedToolOptions
 GetMethodComplexity
 GetTestCoverageMap
 McpServerStatus
+McpToolSearch

@@ -1,3 +1,4 @@
 ﻿ExternalFileDrift
 McpServerControl
 McpServerStatus
+McpToolSearch

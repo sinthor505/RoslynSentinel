@@ -5,6 +5,7 @@
 | Class | Tool name | Modes | Breaker | Summary |
 |-------|-----------|-------|---------|---------|
 | LargeResultTools | GetLargeResult | Claude, claude-lean, Workspace, WorkspaceReadNav | Allowed | Pages a stored large result (the largeResult pointer). offset counts units of its sequence (list records interleaved,... |
+| McpToolSearchTools | McpToolSearch | always on | Allowed | Lists this server's tools and returns their input schemas, including tools not active in this mode. |
 | ServerControlTools | McpServerControl | Admin, Claude, claude-lean | - | Operator control. |
 | ServerStatusTools | McpServerStatus | always on | Allowed | Diagnostic snapshot: server build identity (serverVersion, serverBuildTimeUtc, serverBinaryPath, serverPid, buildSha,... |
 | ToolsetControlTools | McpToolsetControl | claude-lean | - | Enables or disables tools on this server's surface by tool, class or toolset name; McpServerStatus(toolListing:... |

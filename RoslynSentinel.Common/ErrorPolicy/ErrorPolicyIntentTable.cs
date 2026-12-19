@@ -110,6 +110,7 @@ public static class ErrorPolicyIntentTable
         ["LocateSymbol"] = Fixed(L),
         ["McpServerControl"] = Dispatch("operation", E, lookup: "GetServerStatus,ListTestInstances", edit: "StopServer,LaunchTestInstance,StopTestInstance"),
         ["McpServerStatus"] = Fixed(L),
+        [ToolSurface.ToolSurfaceNames.SearchTool] = Dispatch("mode", L, lookup: "showList,showSchemas", edit: ""),
         ["McpToolsetControl"] = Fixed(E),
         ["Member"] = Dispatch("operation", E, lookup: "view", edit: "addMember,addTopLevelType,remove,replace"),
         ["MethodSignature"] = Dispatch("operation", E, lookup: "view", edit: "add,remove,addParams,removeParams"),

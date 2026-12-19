@@ -13,6 +13,7 @@ Introduce
 IntroduceParameterObject
 InvertAssignments
 McpServerStatus
+McpToolSearch
 Member
 MethodSignature
 ModifyAttribute

@@ -9,6 +9,7 @@ GetAsyncMigrationProgress
 GetAsyncMigrationState
 GetMutationBreakerStatus
 McpServerStatus
+McpToolSearch
 PropagateCancellationToken
 ResetAsyncMigrationState
 ResetMutationBreaker

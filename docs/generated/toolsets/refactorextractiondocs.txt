@@ -1,5 +1,6 @@
 ﻿ExtractLocalVariable
 ExtractMethod
 McpServerStatus
+McpToolSearch
 SummaryComment
 UsingDirective

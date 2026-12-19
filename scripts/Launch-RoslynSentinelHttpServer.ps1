@@ -25,7 +25,7 @@
 
 .PARAMETER Tools
     Maps to --tools=<value>: comma-separated tool names (Git, ReadFile) or tool class names (GitTools).
-    Exactly the named tools are served (plus McpServerStatus), not the default toolset. Mutually exclusive
+    Exactly the named tools are served (plus McpServerStatus and McpToolSearch), not the default toolset. Mutually exclusive
     with -ToolSet.
 
 .PARAMETER Port
@@ -46,7 +46,7 @@
 
 .EXAMPLE
     .\Launch-RoslynSentinelHttpServer.ps1 -Port 5199 -Tools 'GitTools'
-    Build and start a server on port 5199 that serves only the GitTools tool class (plus McpServerStatus).
+    Build and start a server on port 5199 that serves only the GitTools tool class (plus McpServerStatus and McpToolSearch).
 
 .EXAMPLE
     .\Launch-RoslynSentinelHttpServer.ps1 -ToolSet claude-lean -Port 5199 -DryRun

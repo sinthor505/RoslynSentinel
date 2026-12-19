@@ -40,7 +40,7 @@ public class ClaudeLeanModeTests
         "Search",
         "Build", "RunTest", "Git", "ReplaceSnippet", "ReplaceRange", "Member",
         "RenameSymbol", "ChangeSignature", "CreateFile", "DeleteFile", "MoveFile", "WriteFile",
-        "UndoChange", "McpServerControl", "McpServerStatus", "ExternalFileDrift", "SemanticFindReplace", "InspectSymbol", "MoveMember", "UsingDirective", "GetDiagnostics",
+        "UndoChange", "McpServerControl", "McpServerStatus", "McpToolSearch", "ExternalFileDrift", "SemanticFindReplace", "InspectSymbol", "MoveMember", "UsingDirective", "GetDiagnostics",
         "McpToolsetControl",
     ];
 
@@ -56,7 +56,7 @@ public class ClaudeLeanModeTests
         "Inline", "InlineClass", "InspectSymbol", "Introduce", "IntroduceParameterObject",
         "InvertAssignments", "ListAll", "ListProjectFrameworkTargets",
         "ListSolutionItems", "ListWorkspaceSolutions", "LoadSolution", "LocateSymbol", "McpServerControl",
-        "McpServerStatus", "Member", "MethodSignature", "ModifyAttribute", "ModifyBaseType",
+        "McpServerStatus", "McpToolSearch", "Member", "MethodSignature", "ModifyAttribute", "ModifyBaseType",
         "ModifyEnum", "ModifyModifier", "MoveAllTypesToFiles", "MoveFile", "MoveMember", "MoveType",
         "PreviewRenameImpact", "ProjectDoc", "QuerySymbolRelationships", "ReadFile", "RenameSymbol",
         "ReplaceRange", "ReplaceSnippet", "RetargetForwarderCallers", "RetryFailedChanges", "RunTest", "DeleteUnusedSymbol", "Search",

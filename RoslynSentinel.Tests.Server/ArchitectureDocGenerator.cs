@@ -180,10 +180,10 @@ public static class ArchitectureDocGenerator
                     var fullDesc = descAttr?.Description ?? "";
                     var summary = TruncateSummary(fullDesc, 120);
                     
-                    // ServerStatusTools is not in ToolClassRegistry (always on, registered explicitly), so it has no class-to-modes entry.
+                    // Always-on classes are not in ToolClassRegistry.ModeToToolClasses, so they have no class-to-modes entry.
                     var modes = classToModes.TryGetValue(toolType.Name, out var m) 
                         ? ResolvePerToolModes(toolName, m) 
-                        : toolType == typeof(ServerStatusTools) ? new List<string> { "always on" } : new List<string>();
+                        : ToolClassRegistry.AlwaysOnToolClasses.Contains(toolType.Name) ? new List<string> { "always on" } : new List<string>();
                     
                     var breakerAttr = method.GetCustomAttribute<UnrecoverableBreakerAttribute>();
                     var isBreakerAllowed = breakerAttr?.Access == UnrecoverableBreakerAccess.Allowed;
@@ -275,8 +275,8 @@ public static class ArchitectureDocGenerator
             
             foreach (var toolType in toolTypes)
             {
-                // ServerStatusTools is the always-on class: registered explicitly in ServiceRegistrationExtensionsBasic and deliberately not in ToolClassRegistry.
-                if (toolType == typeof(ServerStatusTools))
+                // Always-on classes are deliberately not in ToolClassRegistry.ModeToToolClasses.
+                if (ToolClassRegistry.AlwaysOnToolClasses.Contains(toolType.Name))
                 {
                     continue;
                 }

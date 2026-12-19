@@ -7,6 +7,7 @@ GetDiRegistrations
 GetPublicApiSurface
 GetSolutionMetrics
 McpServerStatus
+McpToolSearch
 PreviewMoveFileToNamespaceFolder
 RunScanDetector
 ScanBreakingChanges

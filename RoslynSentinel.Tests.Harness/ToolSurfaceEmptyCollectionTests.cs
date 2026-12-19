@@ -30,8 +30,8 @@ public class ToolSurfaceEmptyCollectionTests
     private static readonly HashSet<string> AllModes =
         new(ToolClassRegistry.ModeToToolClasses.Keys, StringComparer.OrdinalIgnoreCase);
 
-    // DeclarationTools registers nothing outside claude-lean; hiding McpServerStatus removes the always-on tool.
-    private const string ZeroToolArgv = "--include-tools=DeclarationTools --hide-tools=McpServerStatus";
+    // DeclarationTools registers nothing outside claude-lean; hiding McpServerStatus and McpToolSearch removes the always-on tools.
+    private const string ZeroToolArgv = "--include-tools=DeclarationTools --hide-tools=McpServerStatus,McpToolSearch";
 
     // Environment variables that feed the process statics reset below; saved in SetUp and restored in TearDown.
     private readonly Dictionary<string, string?> _savedEnvironment = new(StringComparer.Ordinal);

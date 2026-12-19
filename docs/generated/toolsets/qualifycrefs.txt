@@ -1,2 +1,3 @@
 ﻿McpServerStatus
+McpToolSearch
 QualifyCrefs

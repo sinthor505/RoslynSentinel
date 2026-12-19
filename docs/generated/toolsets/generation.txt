@@ -4,3 +4,4 @@ GenerateDefaultConfigJson
 GenerateHttpClient
 InterpolateString
 McpServerStatus
+McpToolSearch

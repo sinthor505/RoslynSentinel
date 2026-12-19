@@ -4,4 +4,5 @@ GetMethodSource
 GetOperationDetail
 ListAll
 McpServerStatus
+McpToolSearch
 Search

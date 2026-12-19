@@ -10,13 +10,14 @@ namespace RoslynSentinel.Tests.Server;
 public class ToolsetResolverTests
 {
     private const string StatusTool = "McpServerStatus";
+    private const string SearchTool = "McpToolSearch";
 
     [Test]
     public void ClassShorthand_ExpandsToItsTools()
     {
         var result = ResolveRoot(Def("root", tools: ["AlphaTools"]), Loader());
 
-        Assert.That(result.EnabledToolNames, Is.EquivalentTo(new[] { "Alpha1", "Alpha2", StatusTool }));
+        Assert.That(result.EnabledToolNames, Is.EquivalentTo(new[] { "Alpha1", "Alpha2", StatusTool, SearchTool }));
     }
 
     [Test]
@@ -24,7 +25,7 @@ public class ToolsetResolverTests
     {
         var result = ResolveRoot(Def("root", tools: ["alphatools"]), Loader());
 
-        Assert.That(result.EnabledToolNames, Is.EquivalentTo(new[] { "Alpha1", "Alpha2", StatusTool }));
+        Assert.That(result.EnabledToolNames, Is.EquivalentTo(new[] { "Alpha1", "Alpha2", StatusTool, SearchTool }));
     }
 
     [Test]
@@ -32,7 +33,7 @@ public class ToolsetResolverTests
     {
         var result = ResolveRoot(Def("root", tools: ["*"]), Loader());
 
-        Assert.That(result.EnabledToolNames, Is.EquivalentTo(new[] { "Alpha1", "Alpha2", StatusTool }));
+        Assert.That(result.EnabledToolNames, Is.EquivalentTo(new[] { "Alpha1", "Alpha2", StatusTool, SearchTool }));
     }
 
     [Test]
@@ -51,7 +52,7 @@ public class ToolsetResolverTests
 
         var result = ResolveRoot(Def("root", extends: ["mid"]), Loader(baseSet, mid));
 
-        Assert.That(result.EnabledToolNames, Is.EquivalentTo(new[] { "Alpha1", "Alpha2", StatusTool }));
+        Assert.That(result.EnabledToolNames, Is.EquivalentTo(new[] { "Alpha1", "Alpha2", StatusTool, SearchTool }));
         Assert.That(result.LockedToolNames, Is.EquivalentTo(new[] { "Beta1" }));
     }
 
@@ -121,7 +122,7 @@ public class ToolsetResolverTests
         var result = ResolveRoot(Def("root", tools: ["AlphaTools"], exclude: ["Alpha2"]), Loader());
 
         Assert.That(result.LockedToolNames, Is.EquivalentTo(new[] { "Alpha2" }));
-        Assert.That(result.EnabledToolNames, Is.EquivalentTo(new[] { "Alpha1", StatusTool }));
+        Assert.That(result.EnabledToolNames, Is.EquivalentTo(new[] { "Alpha1", StatusTool, SearchTool }));
     }
 
     [Test]

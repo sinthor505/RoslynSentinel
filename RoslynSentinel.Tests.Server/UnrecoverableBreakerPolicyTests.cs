@@ -24,7 +24,7 @@ public class UnrecoverableBreakerPolicyTests
     [Test]
     public void AllowedToolNames_EqualsExpectedSet()
     {
-        // Golden test: the allow-list must be exactly these 10 tools, ordinal comparison, sorted.
+        // Golden test: the allow-list must be exactly these 11 tools, ordinal comparison, sorted.
         var expected = new SortedSet<string>(StringComparer.Ordinal)
         {
             "ReadFile",
@@ -36,6 +36,7 @@ public class UnrecoverableBreakerPolicyTests
             "ExternalFileDrift",
             "Git",
             "McpServerStatus",
+            "McpToolSearch",
             "GetLargeResult"
         };
 
@@ -43,7 +44,7 @@ public class UnrecoverableBreakerPolicyTests
 
         Assert.That(actual, Is.EqualTo(expected),
             $"The allow-list is defined by [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)] " +
-            $"attributes on tool methods. Expected 10 distinct tool names; got {actual.Count}. " +
+            $"attributes on tool methods. Expected 11 distinct tool names; got {actual.Count}. " +
             $"Missing: {string.Join(", ", expected.Except(actual))}. " +
             $"Extra: {string.Join(", ", actual.Except(expected))}.");
     }

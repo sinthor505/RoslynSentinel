@@ -136,6 +136,7 @@ public class ChainEvalToolSurfaceTests
             Assert.That(names, Does.Not.Contain("SplitProjectByFolder"), "SplitProjectByFolder must be hidden");
             Assert.That(names, Does.Not.Contain("AnalyzerRules"), "AnalyzerRules must be hidden");
             Assert.That(names, Does.Not.Contain("McpServerStatus"), "McpServerStatus must be hidden");
+            Assert.That(names, Does.Not.Contain("McpToolSearch"), "McpToolSearch must be hidden");
         }
     }
 }

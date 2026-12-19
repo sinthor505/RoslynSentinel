@@ -119,51 +119,12 @@ public class ServerStatusTools
         IAutomaticCircuitBreaker automatic = _workspaceManager.Breakers.Orientation;
         IUnrecoverableBreaker unrecoverable = _workspaceManager.Breakers.Unrecoverable;
 
-        var declaredToolAssemblies = AppDomain.CurrentDomain.GetAssemblies()
-            .Where(a => a.GetName().Name?.StartsWith("RoslynSentinel", StringComparison.Ordinal) == true)
-            .ToArray();
-        // An always-available tool's class is registered outside ActiveToolClasses, so it must be
-        // special-cased or McpServerStatusTool would report itself as inactive.
-        // A tool is active when its class is active and, under a per-tool allow-list (claude-lean),
-        // its name is on it too.
-        // A tool McpToolsetControlTool switched on is active too, whatever its class or the allow-list say.
-        var dynamicToolNames = _toolsets?.DynamicToolNames.ToHashSet(StringComparer.Ordinal) ?? [];
-        // With a live snapshot, active means exposed in it (startup registration plus runtime toolsets).
-        // Without one, the class and allow-list check applies as before.
-        bool IsActive(string className, string toolName) =>
-            useSnapshot
-                ? surfaceSnapshot!.IsExposed(toolName)
-                : (dynamicToolNames.Contains(toolName)
-                    || ((ToolSurfaceNames.AlwaysAvailable.Contains(toolName) || _activeToolSurface.ActiveToolClasses.Contains(className))
-                        && _activeToolSurface.IsToolAllowed(toolName)));
-
-        // Each tool name is declared by exactly one class (guarded by McpServerStatusToolListingTests.EveryToolName_IsDeclaredByExactlyOneClass).
-        var declaredTools = McpToolSchemaPatcher.DiscoverAllDeclaredTools(declaredToolAssemblies)
-            .Select(t =>
-            {
-                var row = useSnapshot ? surfaceSnapshot!.Find(t.ToolName) : null;
-                return new McpServerStatusDeclaredTool(
-                    Name: t.ToolName,
-                    ClassName: t.ClassName,
-                    ActiveForThisMode: IsActive(t.ClassName, t.ToolName),
-                    EnabledBy: IsActive(t.ClassName, t.ToolName) ? null : DescribeHowToEnable(t.ClassName, t.ToolName, useSnapshot),
-                    ExposedBy: row?.Origin switch
-                    {
-                        ToolSurfaceOrigin.Startup => "startup",
-                        // No set: the tool or its class was named, so no toolset exposed it.
-                        ToolSurfaceOrigin.RuntimeToolset => row!.ToolSet is { } toolSet ? "toolset:" + toolSet : "runtime",
-                        _ => null,
-                    },
-                    HiddenParameters: row is { HiddenParameters.Count: > 0 } ? row.HiddenParameters : null);
-            })
-            .OrderBy(t => t.Name, StringComparer.Ordinal)
-            .ToArray();
+        var declaredTools = DeclaredToolListing.Build(
+            _activeToolSurface, _toolsets, _registry, _surface?.Filter, useSnapshot ? surfaceSnapshot : null);
         var allDeclaredTools = declaredTools
             .Where(t => toolListing == McpServerStatusToolListing.all
                 || (toolListing == McpServerStatusToolListing.inactive && !t.ActiveForThisMode))
-            .Where(t => string.IsNullOrWhiteSpace(toolNameFilter)
-                || t.Name.Contains(toolNameFilter, StringComparison.OrdinalIgnoreCase)
-                || t.ClassName.Contains(toolNameFilter, StringComparison.OrdinalIgnoreCase))
+            .Where(t => DeclaredToolListing.MatchesNameFilter(t, toolNameFilter))
             .ToArray();
 
         var reloadFailure = _reloadFailureProvider?.ReloadFailure;
@@ -300,53 +261,6 @@ public class ServerStatusTools
             UndeclaredEnvHint: !listed && report.UndeclaredEnv.Count > 0 ? StartupSettings.UndeclaredEnvHint : null,
             SettingGroups: groups);
     }
-
-    private string DescribeHowToEnable(string className, string toolName, bool useSnapshot)
-    {
-        // Snapshot does not expose the tool although its class is active and the allow-list passes: registration is missing.
-        if (useSnapshot
-            && (ToolSurfaceNames.AlwaysAvailable.Contains(toolName) || _activeToolSurface.ActiveToolClasses.Contains(className))
-            && _activeToolSurface.IsToolAllowed(toolName))
-        {
-            return "declared and in an active class, but not registered with the server (ToolClassRegistry entry or DI block missing)";
-        }
-
-        if (_activeToolSurface.ExcludeTools.Contains(className))
-        {
-            return $"excluded by --exclude-tools {className}; remove it from --exclude-tools";
-        }
-
-        // A registered tool that the enabled-name filter has off: switched on at runtime by name when the control tool is served.
-        if (_registry is not null && _surface?.Filter is { } filter && _registry.IsRegistered(toolName) && !filter.IsEnabled(toolName))
-        {
-            // The control tool refuses a locked name, so no enable call is offered for one.
-            if (filter.LockedToolNames.Contains(toolName))
-            {
-                return "registered but not enabled; the toolset excludes this name, so it cannot be enabled at runtime";
-            }
-
-            return filter.IsEnabled(ToolSurfaceNames.ControlTool)
-                ? "registered but not enabled; " + ToolCallHint.Call(ToolSurfaceNames.ControlTool, ("names", $"[\"{toolName}\"]"), ("enabled", "true")) + " enables it for this server"
-                : "registered but not enabled; this server does not serve " + ToolSurfaceNames.ControlTool + ", so the enabled set is fixed at startup (see " + ToolCallHint.Call(ToolSurfaceNames.StatusTool, ("toolListing", "inactive"), ("toolNameFilter", toolName)) + ")";
-        }
-
-        // A per-tool allow-list (claude-lean) filters the tool out whether or not its class is active.
-        // Point at the wider modes that carry the class, never at --include-tools, which cannot widen
-        // an allow-list.
-        if (!_activeToolSurface.IsToolAllowed(toolName))
-        {
-            var widerModes = _activeToolSurface.ClassModes.TryGetValue(className, out var carrying)
-                ? carrying.Where(m => !_activeToolSurface.ActiveModes.Contains(m, StringComparer.OrdinalIgnoreCase)).ToArray()
-                : [];
-            return widerModes.Length > 0
-                ? $"not in the claude-lean core toolset; restart with --mode {string.Join(" or ", widerModes)} instead of claude-lean"
-                : "not in the claude-lean core toolset; restart without --mode claude-lean";
-        }
-
-        return _activeToolSurface.ClassModes.TryGetValue(className, out var modes) && modes.Count > 0
-            ? $"--mode {string.Join(" or ", modes)}, or --include-tools {className}"
-            : $"--include-tools {className}";
-    }
 }
 /// <summary>Which declared tools McpServerStatusTool lists in <c>AllDeclaredTools</c>.</summary>
 public enum McpServerStatusToolListing
@@ -447,7 +361,7 @@ public sealed record McpServerStatusResult(
     McpServerStatusStoppedByScript StoppedByScript,
     int DeclaredToolCount,
     int InactiveToolCount,
-    IReadOnlyCollection<McpServerStatusDeclaredTool> AllDeclaredTools,
+    IReadOnlyCollection<McpDeclaredTool> AllDeclaredTools,
     bool WorkspaceStale,
     WorkspaceReloadFailure? ReloadFailure,
     string? LastLoadFailure,
@@ -484,4 +398,4 @@ public sealed record McpServerStatusResult(
 /// process" independent of whether its class is currently active for this session's mode.
 /// </summary>
 // ExposedBy (startup | toolset:<requested toolset name> | runtime) and HiddenParameters come from the live snapshot row; null when not exposed or no snapshot.
-public sealed record McpServerStatusDeclaredTool(string Name, string ClassName, bool ActiveForThisMode, string? EnabledBy = null, string? ExposedBy = null, IReadOnlyList<string>? HiddenParameters = null);
+public sealed record McpDeclaredTool(string Name, string ClassName, bool ActiveForThisMode, string? EnabledBy = null, string? ExposedBy = null, IReadOnlyList<string>? HiddenParameters = null);

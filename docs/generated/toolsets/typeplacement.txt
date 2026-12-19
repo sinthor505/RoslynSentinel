@@ -1,3 +1,4 @@
 ﻿McpServerStatus
+McpToolSearch
 SuggestTypePlacement
 TypeConsumers

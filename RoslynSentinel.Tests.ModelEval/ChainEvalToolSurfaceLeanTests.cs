@@ -26,7 +26,7 @@ public class ChainEvalToolSurfaceLeanTests
 {
     private static readonly string[] FullSurfaceExcludedNames =
     [
-        "AnalyzerRules", "McpServerStatus", "WriteFile", "ApplyDiff", "ApplyUnifiedDiff", "Git", "GitRemote",
+        "AnalyzerRules", "McpServerStatus", "McpToolSearch", "WriteFile", "ApplyDiff", "ApplyUnifiedDiff", "Git", "GitRemote",
         "ListWorkspaceSolutions", "LoadSolution", "CreateProject", "SplitProjectByFolder",
     ];
 

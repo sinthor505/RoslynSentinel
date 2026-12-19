@@ -28,6 +28,7 @@ namespace RoslynSentinel.Tests.Server;
 public class ToolSurfaceArgsTests
 {
     private const string Status = ToolSurfaceNames.StatusTool;
+    private const string ToolSearch = ToolSurfaceNames.SearchTool;
 
     [TearDown]
     public void TearDown()
@@ -44,7 +45,7 @@ public class ToolSurfaceArgsTests
         Assert.That(report.Halted, Is.False);
         Assert.That(ToolSurfaceSettings.Resolved, Is.Not.Null);
         var served = await ServedNamesAsync(ResolvedOrHalted());
-        Assert.That(served, Is.EquivalentTo(new[] { "ReadFile", "GetFileOutline", Status }));
+        Assert.That(served, Is.EquivalentTo(new[] { "ReadFile", "GetFileOutline", Status, ToolSearch }));
     }
 
     [Test]
@@ -56,7 +57,7 @@ public class ToolSurfaceArgsTests
         Assert.That(report.Problems.Select(p => p.Kind), Has.Some.EqualTo(ConfigurationProblemKind.PostConfigure));
         Assert.That(ToolSurfaceSettings.Resolved, Is.Null);
         var served = await ServedNamesAsync(ResolvedOrHalted());
-        Assert.That(served, Is.EquivalentTo(new[] { Status }));
+        Assert.That(served, Is.EquivalentTo(new[] { Status, ToolSearch }));
     }
 
     [Test]

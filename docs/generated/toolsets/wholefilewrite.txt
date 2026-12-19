@@ -2,5 +2,6 @@
 ApplyUnifiedDiff
 DeleteFile
 McpServerStatus
+McpToolSearch
 MoveFile
 WriteFile

@@ -1,4 +1,5 @@
 ﻿McpServerStatus
+McpToolSearch
 Member
 ModifyAttribute
 ModifyBaseType

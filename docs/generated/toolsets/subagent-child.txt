@@ -12,6 +12,7 @@ InspectSymbol
 LoadSolution
 McpServerControl
 McpServerStatus
+McpToolSearch
 McpToolsetControl
 Member
 MoveFile

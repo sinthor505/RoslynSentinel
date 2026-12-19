@@ -135,20 +135,21 @@ function Get-StatementEnd {
 }
 
 $modifierRx = '\b(public|private|protected|internal|static|async|virtual|override|sealed|new|unsafe|partial|extern|abstract|readonly)\b'
-$serverControlNames = @('McpServerStatus', 'McpToolsetControl', 'McpServerControl', 'GetLargeResult')
+$serverControlNames = @('McpServerStatus', 'McpToolSearch', 'McpToolsetControl', 'McpServerControl', 'GetLargeResult')
 $neverConvertedClasses = @('CodeTransformTools', 'EditSnippetsTools', 'MigrationMetaTools')
-$serverControlClasses = @('ServerStatusTools', 'ToolsetControlTools')   # McpServerStatus / McpToolsetControl live here; plan 3 moves them
+$serverControlClasses = @('ServerStatusTools', 'McpToolSearchTools', 'ToolsetControlTools', 'ServerControlTools', 'LargeResultTools')   # RoslynSentinel.Server.Advanced/ServerControl
 
 # ---- production scan ----------------------------------------------------------------------------------------
 $toolProjDirs = Get-ChildItem $repoRoot -Directory -Filter 'RoslynSentinel.Tools.*' |
     Where-Object { $_.Name -notmatch '^RoslynSentinel\.Tools\.(PlanStepRunner)$' -and $_.Name -notmatch '^RoslynSentinel\.Tests' }
+$toolProjDirs = @($toolProjDirs) + @(Get-Item (Join-Path $repoRoot 'RoslynSentinel.Server.Advanced/ServerControl'))   # server-control tool classes
 $toolMethods = New-Object System.Collections.Generic.List[object]
 $nonToolMethods = New-Object System.Collections.Generic.List[object]   # candidates for delegators
 $toolClassFiles = @{}   # class -> set of files
 $toolClassProject = @{}
 
 foreach ($pd in $toolProjDirs) {
-    $proj = $pd.Name -replace '^RoslynSentinel\.', ''
+    $proj = ($pd.FullName.Substring($repoRoot.Length + 1) -split '[\\/]')[0] -replace '^RoslynSentinel\.', ''
     $files = Get-ChildItem $pd.FullName -Recurse -Filter *.cs -File | Where-Object { $_.FullName -notmatch '\\(bin|obj)\\' }
     foreach ($f in $files) {
         $orig = [System.IO.File]::ReadAllText($f.FullName)

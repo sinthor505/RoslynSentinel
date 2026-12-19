@@ -67,13 +67,12 @@ public record ActiveToolSurface
         _liveFilter is { } filter ? filter.IsEnabled(toolName) : _allowedToolNames is null || _allowedToolNames.Contains(toolName);
 
     /// <summary>True when a call to <paramref name="toolName"/> can be served by this server. Two rules, either suffices:
-    /// the startup rule (a class declaring the tool is in <see cref="ActiveToolClasses"/> AND <see cref="IsToolAllowed"/>
-    /// accepts the name), or, once the live snapshot is built, a snapshot row for the tool whose origin is a runtime
-    /// toolset (switched on through McpToolsetControl or restored at startup by --toolsets). Before the first snapshot
-    /// (or on a surface not bound with <see cref="WithLiveSnapshot"/>) only the startup rule applies. McpServerStatus
-    /// uses the same snapshot for ActiveForThisMode; the one deliberate difference left is that this does not
-    /// special-case the always-on ServerStatusTools class, so it answers false for that tool and a hint built from it
-    /// errs by leaving the name out. Error and hint text uses it to avoid telling a model to call a tool it cannot see.</summary>
+    /// the startup rule (<see cref="IsToolAllowed"/> accepts the name AND either the tool is in
+    /// <see cref="ToolSurfaceNames.AlwaysAvailable"/> or a class declaring it is in <see cref="ActiveToolClasses"/>), or,
+    /// once the live snapshot is built, a snapshot row for the tool whose origin is a runtime toolset (switched on
+    /// through McpToolsetControl or restored at startup by --toolsets). Before the first snapshot (or on a surface not
+    /// bound with <see cref="WithLiveSnapshot"/>) only the startup rule applies. Error and hint text uses it to avoid
+    /// telling a model to call a tool it cannot see.</summary>
     public bool IsCallable(string toolName)
     {
         return IsCallableByStartupConfiguration(toolName)
@@ -85,6 +84,12 @@ public record ActiveToolSurface
         if (!IsToolAllowed(toolName))
         {
             return false;
+        }
+
+        // An always-available tool's class is served outside ActiveToolClasses.
+        if (ToolSurfaceNames.AlwaysAvailable.Contains(toolName))
+        {
+            return true;
         }
 
         // Each tool name is declared by exactly one class, as in McpServerStatus.
