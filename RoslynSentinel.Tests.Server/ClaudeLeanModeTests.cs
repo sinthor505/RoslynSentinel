@@ -173,7 +173,7 @@ public class ClaudeLeanModeTests
     {
         // Guards against a typo in the allow-list silently dropping a tool from the surface.
         var declared = McpToolSchemaPatcher
-            .DiscoverAllDeclaredTools(typeof(ServerStatusTools).Assembly, typeof(SubAgentTools).Assembly)
+            .DiscoverAllDeclaredTools(typeof(WorkspaceReadNavigationTools).Assembly, typeof(SubAgentTools).Assembly, typeof(RoslynSentinel.Server.Advanced.DeclaredToolCatalog).Assembly)
             .Select(t => t.ToolName)
             .ToHashSet(StringComparer.Ordinal);
 

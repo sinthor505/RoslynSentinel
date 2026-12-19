@@ -13,6 +13,11 @@
   </PropertyGroup>
 
 	<ItemGroup>
+		<Using Include="ModelContextProtocol.Protocol" />
+		<Using Include="ModelContextProtocol.Server" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<!-- MSBuild packages: same pattern as RoslynSentinel.Server - exclude runtime DLLs
          so MSBuildLocator can find the SDK-provided MSBuild at runtime instead. -->
 		<!-- HTTP transport for MCP -->

@@ -13,8 +13,8 @@ public class UnrecoverableBreakerPolicyTests
     {
         // Force-load all Tools.* assemblies by touching a type from each so the policy's
         // reflection discovery finds all annotated methods regardless of test execution order.
-        _ = typeof(AdminTools).Assembly;
         _ = typeof(GitTools).Assembly;
+        _ = typeof(RoslynSentinel.Server.Advanced.DeclaredToolCatalog).Assembly;
         _ = typeof(WorkspaceReadNavigationTools).Assembly;
         _ = typeof(WorkspaceTools).Assembly;
         _ = typeof(ScanTools).Assembly;   // Tools.Advanced

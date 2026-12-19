@@ -17,7 +17,7 @@ namespace RoslynSentinel.Tests.Server;
 public class StartupToolsetRestoreTests
 {
     private static readonly System.Reflection.Assembly[] ToolAssemblies =
-        [typeof(ServerStatusTools).Assembly, typeof(AdvancedRefactoringTools).Assembly];
+        [typeof(WorkspaceReadNavigationTools).Assembly, typeof(AdvancedRefactoringTools).Assembly, typeof(RoslynSentinel.Server.Advanced.DeclaredToolCatalog).Assembly];
 
     private string _dir = string.Empty;
 

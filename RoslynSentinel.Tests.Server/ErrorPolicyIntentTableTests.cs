@@ -25,7 +25,8 @@ public class ErrorPolicyIntentTableTests
     {
         var assemblies = new[]
         {
-            typeof(ServerStatusTools).Assembly,
+            typeof(WorkspaceReadNavigationTools).Assembly,
+            typeof(RoslynSentinel.Server.Advanced.DeclaredToolCatalog).Assembly,
             typeof(SubAgentTools).Assembly,
             typeof(CodeTransformTools).Assembly,
         };

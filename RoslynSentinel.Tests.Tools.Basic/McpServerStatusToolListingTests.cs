@@ -113,6 +113,7 @@ public class McpServerStatusToolListingTests
     public void EveryToolName_IsDeclaredByExactlyOneClass()
     {
         _ = typeof(WorkspaceTools).Assembly; // make sure Tools.Basic is loaded before scanning
+        // TODO: once server-control tools live in Server.Advanced, scan that assembly here too (this project has no server reference).
         var assemblies = AppDomain.CurrentDomain.GetAssemblies()
             .Where(a => a.GetName().Name?.StartsWith("RoslynSentinel.Tools.", StringComparison.Ordinal) == true)
             .ToArray();

@@ -11,7 +11,7 @@ namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
 /// Pins the startup tool population that the options system applies to every McpServerOptions
-/// (stateless HTTP builds one per request): registry order (class, then tool name), filter-driven enablement,
+/// (stateless HTTP builds one per request): registry order (tool name), filter-driven enablement,
 /// schema parity with CreateSentinelTool, shared tool instances across options, an existing
 /// collection kept with its entries first, an empty collection created when there are no tools,
 /// and building without a ToolSurfaceController registered.
@@ -35,7 +35,7 @@ public class ToolSurfaceStartupPopulationTests
     }
 
     // Reflection mirror of the registry order: every [McpServerTool] method of every request type, named by the
-    // attribute Name or the method name, ordered ordinal by declaring type name, then tool name.
+    // attribute Name or the method name, ordered ordinal by tool name.
     private static List<(MethodInfo Method, Type ToolType, string Name)> ExpectedMethods(IEnumerable<ToolSurfaceStartupRequest> requests)
     {
         var expected = new List<(MethodInfo Method, Type ToolType, string Name)>();
@@ -56,11 +56,11 @@ public class ToolSurfaceStartupPopulationTests
             }
         }
 
-        return expected.OrderBy(e => e.ToolType.Name, StringComparer.Ordinal).ThenBy(e => e.Name, StringComparer.Ordinal).ToList();
+        return expected.OrderBy(e => e.Name, StringComparer.Ordinal).ToList();
     }
 
     [Test]
-    public void Tools_OrderedByClassThenToolNameOrdinal()
+    public void Tools_OrderedByToolNameOrdinal()
     {
         var requests = StartupRequests();
         var expected = ExpectedMethods(requests);

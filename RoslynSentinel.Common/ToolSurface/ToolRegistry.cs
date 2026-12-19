@@ -5,11 +5,11 @@ using System.Threading;
 using ModelContextProtocol.Server;
 using RoslynSentinel.Common;
 
-// ToolRegistry.cs - every registered tool, each built once on first use, ordered ordinal by declaring class name, then tool name (Q27).
+// ToolRegistry.cs - every registered tool, each built once on first use, ordered ordinal by tool name.
 namespace RoslynSentinel.Common.ToolSurface;
 
 /// <summary>
-/// Every registered tool, ordered ordinal by declaring class name then tool name. The names come from reflection; a tool
+/// Every registered tool, ordered ordinal by tool name. The names come from reflection; a tool
 /// itself is built once, on first use, because building its JSON schema is the slow part and a server serves only a
 /// fraction of the registered tools.
 /// </summary>
@@ -42,21 +42,19 @@ public sealed class ToolRegistry
 
     private (IReadOnlyList<(string ToolName, Lazy<McpServerTool> Tool)> Ordered, IReadOnlyDictionary<string, Lazy<McpServerTool>> ByName) Discover()
     {
-        var entries = new List<(string TypeName, string ToolName, Lazy<McpServerTool> Tool)>();
+        var entries = new List<(string ToolName, Lazy<McpServerTool> Tool)>();
         foreach (var type in _requests.SelectMany(r => r.ToolTypes).Distinct())
         {
             foreach (var (method, toolName) in McpToolSchemaPatcher.ToolMethodsOf(type))
             {
                 // Thread-safe: concurrent first uses share one instance.
-                entries.Add((type.Name, toolName, new Lazy<McpServerTool>(
+                entries.Add((toolName, new Lazy<McpServerTool>(
                     () => McpToolSchemaPatcher.CreateSentinelTool(method, type, _services), LazyThreadSafetyMode.ExecutionAndPublication)));
             }
         }
 
         var ordered = entries
-            .OrderBy(e => e.TypeName, StringComparer.Ordinal)
-            .ThenBy(e => e.ToolName, StringComparer.Ordinal)
-            .Select(e => (e.ToolName, e.Tool))
+            .OrderBy(e => e.ToolName, StringComparer.Ordinal)
             .ToList();
         var byName = new Dictionary<string, Lazy<McpServerTool>>(StringComparer.Ordinal);
         foreach (var (toolName, tool) in ordered)

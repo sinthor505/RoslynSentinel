@@ -21,7 +21,7 @@ public class ToolEnvelopeReturnRatchetTests
 
     private static readonly string[] ToolAssemblyNames =
     {
-        "RoslynSentinel.Tools.Basic", "RoslynSentinel.Tools.Advanced", "RoslynSentinel.Tools.Experimental",
+        "RoslynSentinel.Tools.Basic", "RoslynSentinel.Tools.Advanced", "RoslynSentinel.Tools.Experimental", "RoslynSentinel.Server.Advanced",
     };
 
     [Test]

@@ -21,7 +21,7 @@ public class ToolReturnShapeRatchetTests
 
     private static readonly string[] ToolAssemblyNames =
     {
-        "RoslynSentinel.Tools.Basic", "RoslynSentinel.Tools.Advanced", "RoslynSentinel.Tools.Experimental",
+        "RoslynSentinel.Tools.Basic", "RoslynSentinel.Tools.Advanced", "RoslynSentinel.Tools.Experimental", "RoslynSentinel.Server.Advanced",
     };
 
     private readonly record struct Offender(string DeclaringType, string Method, string Category)

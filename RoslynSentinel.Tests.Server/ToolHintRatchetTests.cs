@@ -37,6 +37,7 @@ public class ToolHintRatchetTests
         _ = Assembly.Load("RoslynSentinel.Tools.Basic");
         _ = Assembly.Load("RoslynSentinel.Tools.Advanced");
         _ = Assembly.Load("RoslynSentinel.Tools.Experimental");
+        _ = Assembly.Load("RoslynSentinel.Server.Advanced");
         var toolNames = ToolSignatureCatalogReflection.FromLoadedAssemblies().ToolNames.ToList();
         Assert.That(toolNames, Does.Contain("LoadSolution").And.Contain("Search").And.Contain("GetFileOutline"),
             "tool catalog is incomplete: a tool assembly was not loaded");
@@ -471,6 +472,7 @@ public class ToolHintRatchetTests
         _ = Assembly.Load("RoslynSentinel.Tools.Basic");
         _ = Assembly.Load("RoslynSentinel.Tools.Advanced");
         _ = Assembly.Load("RoslynSentinel.Tools.Experimental");
+        _ = Assembly.Load("RoslynSentinel.Server.Advanced");
         var catalog = ToolSignatureCatalogReflection.FromLoadedAssemblies();
         var repoRoot = FindRepoRoot();
 

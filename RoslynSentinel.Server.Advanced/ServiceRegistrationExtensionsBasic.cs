@@ -479,10 +479,10 @@ public static class RoslynSentinelServiceExtensionsBasic
     /// the startup tools/list entries.
     /// </summary>
     /// <param name="services">The service collection being configured.</param>
-    /// <param name="selected">The classes selected for this launch, in tools/list order.</param>
+    /// <param name="selected">The classes selected for this launch.</param>
     internal static void AddStartupToolClasses(IServiceCollection services, IReadOnlyList<Type> selected)
     {
-        // Request and table order do not set tools/list order: ToolRegistry sorts every requested class by name, then by tool name.
+        // Request and table order do not set tools/list order: ToolRegistry sorts every requested tool by tool name.
         // The population runs after the SDK's own options setup, so these tools follow any the host registered itself.
         foreach (var type in selected)
         {

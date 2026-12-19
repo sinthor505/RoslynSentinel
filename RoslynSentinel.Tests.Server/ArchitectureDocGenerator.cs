@@ -122,7 +122,8 @@ public static class ArchitectureDocGenerator
         
         // Scan all assemblies
         var assemblies = new[] {
-            typeof(AdminTools).Assembly, // Tools.Basic
+            typeof(WorkspaceReadNavigationTools).Assembly, // Tools.Basic
+            typeof(DeclaredToolCatalog).Assembly, // Server.Advanced
         };
         
         // Try to load Advanced tools assembly if available
@@ -246,7 +247,8 @@ public static class ArchitectureDocGenerator
         // Find all tool classes with [McpServerToolType] attribute
         var unregistered = new HashSet<string>(StringComparer.Ordinal);
         var assemblies = new[] {
-            typeof(AdminTools).Assembly, // Tools.Basic
+            typeof(WorkspaceReadNavigationTools).Assembly, // Tools.Basic
+            typeof(DeclaredToolCatalog).Assembly, // Server.Advanced
         };
         
         try

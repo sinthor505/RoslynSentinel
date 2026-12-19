@@ -76,9 +76,8 @@ public class DependencyInjectionTests
     [Test]
     public void DynamicDiscovery_AllClassesWithToolAttribute_ShouldBeResolvable()
     {
-        var assembly = typeof(WorkspaceTools).Assembly;
-        var toolTypes = assembly.GetTypes()
-            .Where(t => t.GetCustomAttribute<McpServerToolTypeAttribute>() != null);
+        var toolTypes = DeclaredToolCatalog.Instance.BasicTypes;
+        Assert.That(toolTypes, Does.Contain(typeof(WorkspaceTools)));
 
         foreach (var type in toolTypes)
         {

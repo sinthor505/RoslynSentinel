@@ -59,7 +59,9 @@ public class DeclaredToolCatalogTests
             Is.SupersetOf(new[] { "RoslynSentinel.Tools.Basic", "RoslynSentinel.Tools.Advanced", "RoslynSentinel.Tools.Experimental" }),
             "The output folder must hold every Tools assembly Server.Advanced references.");
 
+        // The server assembly declares the server-control tool classes, so it is checked too.
         var dllToolClasses = toolsAssemblies
+            .Append(typeof(DeclaredToolCatalog).Assembly)
             .SelectMany(assembly => assembly.GetTypes())
             .Where(type => type.GetCustomAttribute<McpServerToolTypeAttribute>() is not null)
             .Select(type => type.FullName!)

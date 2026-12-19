@@ -11,12 +11,15 @@ using RoslynSentinel.Tools.Experimental;
 namespace RoslynSentinel.Server.Advanced;
 
 /// <summary>
-/// Describes the tools this server build declares: the RoslynSentinel.Tools.* assemblies that declare tool classes (see LoadToolAssemblies),
-/// so test assemblies never appear. Used for toolset wildcard expansion and tool name validation.
+/// Describes the tools this server build declares: the RoslynSentinel.Tools.* assemblies that declare tool classes and this server
+/// assembly (see LoadToolAssemblies), so test assemblies never appear. Used for toolset wildcard expansion and tool name validation.
 /// DTO-EXEMPT: catalog service class, not a data type
 /// </summary>
 public sealed class DeclaredToolCatalog : IDeclaredToolCatalog
 {
+    /// <summary>Namespace of the tool classes this server assembly declares (server control); they count as Basic.</summary>
+    public const string ServerControlNamespace = "RoslynSentinel.Server.Advanced.ServerControl";
+
     private static readonly Lazy<DeclaredToolCatalog> LazyInstance = new(() => new DeclaredToolCatalog());
 
     private readonly IReadOnlyList<Type> _toolClassTypes;
@@ -46,25 +49,32 @@ public sealed class DeclaredToolCatalog : IDeclaredToolCatalog
     /// <summary>Every [McpServerToolType] class in the tools assemblies, sorted ordinal by type name.</summary>
     public IReadOnlyList<Type> ToolClassTypes => _toolClassTypes;
 
-    /// <summary>The tool classes in the Basic tools assembly (RoslynSentinel.Tools.Basic).</summary>
-    public IReadOnlyList<Type> BasicTypes => TypesIn(typeof(ServerStatusTools).Assembly);
+    /// <summary>
+    /// The Basic tool classes: those in the Basic tools assembly (RoslynSentinel.Tools.Basic) and the server-control
+    /// classes this server assembly declares in <see cref="ServerControlNamespace"/>.
+    /// </summary>
+    public IReadOnlyList<Type> BasicTypes => _toolClassTypes.Where(IsBasic).ToList();
 
-    /// <summary>The tool classes in every tools assembly other than the Basic one (Advanced and Experimental).</summary>
-    public IReadOnlyList<Type> AdvancedTypes =>
-        _toolClassTypes.Where(type => type.Assembly != typeof(ServerStatusTools).Assembly).ToList();
+    /// <summary>Every tool class that is not in <see cref="BasicTypes"/> (the Advanced and Experimental assemblies).</summary>
+    public IReadOnlyList<Type> AdvancedTypes => _toolClassTypes.Where(type => !IsBasic(type)).ToList();
 
     /// <summary>The subset of <see cref="ToolClassTypes"/> declared in <paramref name="assemblies"/>.</summary>
     public IReadOnlyList<Type> TypesIn(params Assembly[] assemblies) =>
         _toolClassTypes.Where(type => assemblies.Contains(type.Assembly)).ToList();
 
-    // Explicit type anchors, one per tools assembly. The compiler drops an assembly reference that has no
-    // type use, so scanning GetReferencedAssemblies() can miss one. RoslynSentinel.Tools.Core declares no
-    // tool class, so it is not listed.
+    // Explicit type anchors, one per tools assembly, plus this server assembly (server-control tool classes). The
+    // compiler drops an assembly reference that has no type use, so scanning GetReferencedAssemblies() can miss one.
+    // RoslynSentinel.Tools.Core declares no tool class, so it is not listed.
     private static Assembly[] LoadToolAssemblies() =>
         new[]
         {
-            typeof(ServerStatusTools).Assembly,
+            typeof(WorkspaceReadNavigationTools).Assembly,
             typeof(IntelligenceTools).Assembly,
             typeof(CodeTransformTools).Assembly,
+            typeof(DeclaredToolCatalog).Assembly,
         };
+
+    private static bool IsBasic(Type type) =>
+        type.Assembly == typeof(WorkspaceReadNavigationTools).Assembly
+        || (type.Assembly == typeof(DeclaredToolCatalog).Assembly && type.Namespace == ServerControlNamespace);
 }

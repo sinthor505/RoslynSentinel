@@ -39,7 +39,7 @@ public class ErrorPolicyKindRatchetTests
 
     private static bool IsScannedProject(string directoryName) => ScannedProjects.Contains(directoryName, StringComparer.Ordinal);
 
-    private static List<(string RelativePath, SyntaxNode Root)> ParseScannedSources() => ParseSources(IsScannedProject);
+    private static List<(string RelativePath, SyntaxNode Root)> ParseScannedSources() => RepoSourceScan.ParseSources(RepoRoot(), IsScannedProject, includeServerControl: true);
 
     // Every production project: a RoslynSentinel.* directory holding a .csproj whose name does not start with RoslynSentinel.Tests (the test and test-support projects).
     private static bool IsProductionProject(string directoryName)

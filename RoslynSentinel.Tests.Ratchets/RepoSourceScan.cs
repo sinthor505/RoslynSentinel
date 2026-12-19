@@ -8,16 +8,18 @@ internal static class RepoSourceScan
 {
     // Parses every .cs file of the repo's top-level project directories the predicate accepts (by directory name), skipping
     // bin, obj and Worktree folders. Returned in relative-path order for stable messages.
-    public static List<(string RelativePath, SyntaxNode Root)> ParseSources(string repoRoot, Func<string, bool> includeProject)
+    public static List<(string RelativePath, SyntaxNode Root)> ParseSources(string repoRoot, Func<string, bool> includeProject, bool includeServerControl = false)
     {
         var result = new List<(string RelativePath, SyntaxNode Root)>();
-        foreach (var projectDir in Directory.GetDirectories(repoRoot))
+        var directories = Directory.GetDirectories(repoRoot).Where(directory => includeProject(Path.GetFileName(directory))).ToList();
+        var serverControl = Path.Combine(repoRoot, ServerControlFolder);
+        if (includeServerControl && Directory.Exists(serverControl))
         {
-            if (!includeProject(Path.GetFileName(projectDir)))
-            {
-                continue;
-            }
+            directories.Add(serverControl);
+        }
 
+        foreach (var projectDir in directories)
+        {
             foreach (var file in Directory.EnumerateFiles(projectDir, "*.cs", SearchOption.AllDirectories))
             {
                 var relativePath = Path.GetRelativePath(repoRoot, file).Replace('\\', '/');
@@ -34,4 +36,7 @@ internal static class RepoSourceScan
         result.Sort((left, right) => string.CompareOrdinal(left.RelativePath, right.RelativePath));
         return result;
     }
+
+    // Server-control tool classes live in the server project but are tool code, so the tool-layer ratchets also scan this folder.
+    public const string ServerControlFolder = "RoslynSentinel.Server.Advanced/ServerControl";
 }

@@ -54,7 +54,7 @@ public static class ConsoleMode
     /// population adds the table-driven ones) minus the controller's runtime-toolset tools, so the output stays the
     /// startup surface. Falls back to the DI <see cref="McpServerTool"/> instances when no collection exists.
     /// Neither branch sorts: the collection enumerates in insertion order, which is the order tools/list serves
-    /// (the table-driven tools arrive in <c>ToolRegistry</c> order: declaring class name, then tool name).
+    /// (the table-driven tools arrive in <c>ToolRegistry</c> order: tool name).
     /// Shared by <see cref="BuildToolManifestFor"/> and <see cref="WriteStartupDump"/> so the two
     /// can never independently drift.
     /// </summary>

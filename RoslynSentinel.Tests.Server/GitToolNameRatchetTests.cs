@@ -61,6 +61,7 @@ public class GitToolNameRatchetTests
         _ = Assembly.Load("RoslynSentinel.Tools.Basic");
         _ = Assembly.Load("RoslynSentinel.Tools.Advanced");
         _ = Assembly.Load("RoslynSentinel.Tools.Experimental");
+        _ = Assembly.Load("RoslynSentinel.Server.Advanced");
         var names = ToolSignatureCatalogReflection.FromLoadedAssemblies().ToolNames.ToList();
         Assert.That(names, Does.Contain("LoadSolution").And.Contain("ReadFile").And.Contain("GetFileOutline"),
             "tool catalog is incomplete: a tool assembly was not loaded");

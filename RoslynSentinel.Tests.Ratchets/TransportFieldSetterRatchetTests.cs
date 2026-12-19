@@ -85,7 +85,7 @@ public class TransportFieldSetterRatchetTests
     private static SortedDictionary<string, int> ScanRepo(string repo)
     {
         var counts = new SortedDictionary<string, int>(StringComparer.Ordinal);
-        foreach (var (relativePath, root) in RepoSourceScan.ParseSources(repo, IncludeProject))
+        foreach (var (relativePath, root) in RepoSourceScan.ParseSources(repo, IncludeProject, includeServerControl: true))
         {
             SourceCountBaseline.Tally(counts, Path.GetFileName(relativePath), CountIn(root));
         }

@@ -141,36 +141,13 @@ public class WhitespaceRatchetTests
 
     private static string RepoRoot() => RepoRootLocator.Find(AppContext.BaseDirectory);
 
-    // Parses every non-test production .cs file under RoslynSentinel.Common, Engines.*, Services.* and Tools.*,
-    // skipping bin, obj and Worktree folders. Returned in relative-path order for stable messages.
-    private static List<(string RelativePath, SyntaxNode Root)> ParseProductionSources()
-    {
-        var repo = RepoRoot();
-        var result = new List<(string RelativePath, SyntaxNode Root)>();
-        foreach (var projectDir in Directory.GetDirectories(repo))
-        {
-            var name = Path.GetFileName(projectDir);
-            if (name.Contains("Tests", StringComparison.Ordinal) || !IsProductionProject(name))
-            {
-                continue;
-            }
-
-            foreach (var file in Directory.EnumerateFiles(projectDir, "*.cs", SearchOption.AllDirectories))
-            {
-                var relativePath = Path.GetRelativePath(repo, file).Replace('\\', '/');
-                if (relativePath.Split('/').Any(segment => segment is "bin" or "obj" or "Worktree"))
-                {
-                    continue;
-                }
-
-                var root = CSharpSyntaxTree.ParseText(File.ReadAllText(file), path: file).GetRoot();
-                result.Add((relativePath, root));
-            }
-        }
-
-        result.Sort((left, right) => string.CompareOrdinal(left.RelativePath, right.RelativePath));
-        return result;
-    }
+    // Parses every non-test production .cs file under RoslynSentinel.Common, Engines.*, Services.*, Tools.* and the
+    // server-control folder, skipping bin, obj and Worktree folders. Returned in relative-path order for stable messages.
+    private static List<(string RelativePath, SyntaxNode Root)> ParseProductionSources() =>
+    RepoSourceScan.ParseSources(
+        RepoRoot(),
+        name => !name.Contains("Tests", StringComparison.Ordinal) && IsProductionProject(name),
+        includeServerControl: true);
 
     private static bool IsProductionProject(string projectName) =>
         projectName == "RoslynSentinel.Common"

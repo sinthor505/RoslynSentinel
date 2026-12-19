@@ -33,7 +33,7 @@ public class McpToolsetControlTests
     private const string Reason = "toolset control test call";
 
     private static readonly System.Reflection.Assembly[] ToolAssemblies =
-        [typeof(ServerStatusTools).Assembly, typeof(AdvancedRefactoringTools).Assembly];
+        [typeof(WorkspaceReadNavigationTools).Assembly, typeof(AdvancedRefactoringTools).Assembly, typeof(RoslynSentinel.Server.Advanced.DeclaredToolCatalog).Assembly];
 
     // ---- helpers: bare service ----
 

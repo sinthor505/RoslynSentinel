@@ -23,7 +23,7 @@ public class BroadCatchFamilyFilterTests
         var projectTypeNames = CollectProjectTypeNames(repo);
         var broadCatchCount = 0;
         var flagged = new List<string>();
-        foreach (var (relativePath, root) in RepoSourceScan.ParseSources(repo, IncludeScannedProject))
+        foreach (var (relativePath, root) in RepoSourceScan.ParseSources(repo, IncludeScannedProject, includeServerControl: true))
         {
             foreach (var catchClause in root.DescendantNodes().OfType<CatchClauseSyntax>().Where(IsBroadCatch))
             {
