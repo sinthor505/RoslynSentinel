@@ -92,47 +92,14 @@ public class WorkspaceReadNavigationService
     private Func<string, bool>? CallableCheck => _activeToolSurface is null ? null : _activeToolSurface.IsCallable;
 
     // Tool-naming tail of the ListAll truncation warning; names only tools isCallable reports callable (null = every tool), ListSolutionItems standing in for ListAll.
-    internal static string TruncationRecoveryAdvice(Func<string, bool>? isCallable)
-    {
-        bool Callable(string tool) => isCallable is null || isCallable(tool);
-
-        var callers = new List<string>();
-        if (Callable("Search")) callers.Add(ToolCallHint.Call("Search", ("mode", "references")));
-        if (Callable("QuerySymbolRelationships")) callers.Add(ToolCallHint.Call("QuerySymbolRelationships"));
-
-        var orientation = new List<string>();
-        if (Callable("ListAll")) orientation.Add(ToolCallHint.Call("ListAll"));
-        else if (Callable("ListSolutionItems")) orientation.Add(ToolCallHint.Call("ListSolutionItems"));
-        if (Callable("GetFileOutline")) orientation.Add(ToolCallHint.Call("GetFileOutline"));
-
-        var callerClause = callers.Count == 0 ? null : "For all callers/implementations of a symbol use " + string.Join(" or ", callers);
-        var orientationClause = orientation.Count == 0 ? null : "for orientation use " + string.Join(" or ", orientation);
-
-        if (callerClause is null && orientationClause is null) return "";
-        if (orientationClause is null) return callerClause + ".";
-        if (callerClause is null) return char.ToUpperInvariant(orientationClause[0]) + orientationClause[1..] + ".";
-        return callerClause + "; " + orientationClause + ".";
-    }
+    // TODO: delete with SurfaceAwareHintsNavigationEngineTests in Step 10t; no production caller remains (plan_navigation_typed_facts Step 10a).
+    [Obsolete("No caller: the ListAll truncation text names no tool. Removed with its tests in Step 10t.")]
+    internal static string TruncationRecoveryAdvice(Func<string, bool>? isCallable) => "";
 
     // Tool-naming sentence of the SearchSolutionText zero-match warning; names only tools isCallable reports callable (null = every tool), ListSolutionItems standing in for ListAll.
-    internal static string NoMatchBrowseAdvice(Func<string, bool>? isCallable)
-    {
-        bool Callable(string tool) => isCallable is null || isCallable(tool);
-
-        var items = new List<string>();
-        if (Callable("ListAll")) items.Add(ToolCallHint.Call("ListAll") + " to browse the solution's structure");
-        else if (Callable("ListSolutionItems")) items.Add(ToolCallHint.Call("ListSolutionItems") + " to browse the solution's structure");
-        if (Callable("ProjectDoc")) items.Add("ProjectDoc to read plan/handoff/documentation files directly");
-        if (Callable("GetFileOutline")) items.Add("GetFileOutline to get the constructors, members, enums, fields, properties, etc of a file");
-
-        return items.Count switch
-        {
-            0 => "",
-            1 => "Use " + items[0] + ".",
-            2 => "Use " + items[0] + ", or " + items[1] + ".",
-            _ => "Use " + string.Join(", ", items.GetRange(0, items.Count - 1)) + ", or " + items[^1] + ".",
-        };
-    }
+    // TODO: delete with SurfaceAwareHintsNavigationEngineTests in Step 10t; no production caller remains (plan_navigation_typed_facts Step 10a).
+    [Obsolete("No caller: a no-match search reports SymbolListHint and TargetNotFoundHint facts. Removed with its tests in Step 10t.")]
+    internal static string NoMatchBrowseAdvice(Func<string, bool>? isCallable) => "";
 
     // The message offers ranked file candidates (same or similar file name) with a prefilled ReadFile
     // call, says plainly when no loaded file has a similar name, and offers to report the file as
@@ -745,6 +712,9 @@ public class WorkspaceReadNavigationService
             ? null
             : BuildHiddenTestMatchHint(hiddenByProject, hasVisibleHits: totalMatches > 0);
 
+        // The hidden-test note's next step: the caller's own call with includeTests: true (a fact; Rendering builds the call).
+        IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> hiddenTestFacts = hiddenTestHint is null ? [] : [HiddenTestRetry()];
+
         if (totalMatches > entries.Count)
         {
             var summary = SummarizeListResult.BuildWithProjects(allMatches!, m => m.FilePath, m => m.ProjectName, maxFilesShown: 10);
@@ -753,8 +723,8 @@ public class WorkspaceReadNavigationService
             {
                 truncationItems.Add(new OtherDataItem(OtherDataItem.Sources.Search, hiddenTestHint, FindingSeverity.Info));
             }
-            truncationItems.Add(new OtherDataItem(OtherDataItem.Sources.Search, $"Truncated: showing the first {entries.Count} of {totalMatches} matching declarations (cap {maxItems}), spread over {summary.FileCount} files and {summary.ByProject!.Count} projects - summary.byProject and summary.byFile (top {summary.ByFile.Count} files, {summary.TruncatedFileCount} more files not shown) count ALL matches, use them to pick where to look. Narrow with query (name filter) or projectName, or use mode: symbol.{(TruncationRecoveryAdvice(CallableCheck) is { Length: > 0 } advice ? " " + advice : "")}", FindingSeverity.Caution));
-            return new SymbolListResult(entries, summary, OtherDataItem.Merge(null, truncationItems));
+            truncationItems.Add(new OtherDataItem(OtherDataItem.Sources.Search, $"Truncated: showing the first {entries.Count} of {totalMatches} matching declarations (cap {maxItems}), spread over {summary.FileCount} files and {summary.ByProject!.Count} projects - summary.byProject and summary.byFile (top {summary.ByFile.Count} files, {summary.TruncatedFileCount} more files not shown) count ALL matches, use them to pick where to look. Narrow with query (name filter) or projectName, or use mode: symbol.", FindingSeverity.Caution));
+            return new SymbolListResult(entries, summary, OtherDataItem.Merge(null, truncationItems)) { Facts = hiddenTestFacts };
         }
 
         if (totalMatches == 0 && !string.IsNullOrEmpty(containingType))
@@ -764,7 +734,7 @@ public class WorkspaceReadNavigationService
 
         if (totalMatches == 0 && !string.IsNullOrEmpty(nameFilter))
         {
-            return new SymbolListResult(entries, Summary: null, OtherData: OtherDataItem.Merge(null, new[] { new OtherDataItem(OtherDataItem.Sources.Search, $"No {(kindFilter ?? "declaration")} named '{nameFilter}' found ({(exactMatch ? "exact" : "substring")} match){(string.IsNullOrEmpty(fileGlob) ? string.Empty : $" under fileGlob '{fileGlob}'")}. Use mode: symbol to search every kind at once" + (exactMatch ? ", or pass exactMatch: false for a substring match." : ".") + (hiddenTestHint is null ? string.Empty : " " + hiddenTestHint), FindingSeverity.Info) }));
+            return new SymbolListResult(entries, Summary: null, OtherData: OtherDataItem.Merge(null, new[] { new OtherDataItem(OtherDataItem.Sources.Search, $"No {(kindFilter ?? "declaration")} named '{nameFilter}' found ({(exactMatch ? "exact" : "substring")} match){(string.IsNullOrEmpty(fileGlob) ? string.Empty : $" under fileGlob '{fileGlob}'")}. Use mode: symbol to search every kind at once" + (exactMatch ? ", or pass exactMatch: false for a substring match." : ".") + (hiddenTestHint is null ? string.Empty : " " + hiddenTestHint), FindingSeverity.Info) })) { Facts = hiddenTestFacts };
         }
 
         if (hiddenTestHint is null)
@@ -772,7 +742,7 @@ public class WorkspaceReadNavigationService
             return new SymbolListResult(entries, Summary: null);
         }
 
-        return new SymbolListResult(entries, Summary: null, OtherData: OtherDataItem.Merge(null, new[] { new OtherDataItem(OtherDataItem.Sources.Search, hiddenTestHint, FindingSeverity.Info) }));
+        return new SymbolListResult(entries, Summary: null, OtherData: OtherDataItem.Merge(null, new[] { new OtherDataItem(OtherDataItem.Sources.Search, hiddenTestHint, FindingSeverity.Info) })) { Facts = hiddenTestFacts };
     }
 
     // A '/'-containing fileGlob whose first path segment matches a test project's name (for example
@@ -919,9 +889,37 @@ public class WorkspaceReadNavigationService
         var perProject = string.Join(", ", hiddenCounts
             .OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
             .Select(kv => $"{kv.Key} {kv.Value}{(kv.Value >= HiddenTestMatchCapPerProject ? "+" : string.Empty)}"));
+        // The retry (includeTests: true) is the HiddenTestRetry fact, not text.
         return hasVisibleHits
-            ? $"+{totalText} more in test projects ({perProject}), hidden because includeTests is false - rerun with includeTests: true to include them."
-            : $"{totalText} match(es) in test projects ({perProject}) are hidden because includeTests is false - rerun with includeTests: true to see them.";
+            ? $"+{totalText} more in test projects ({perProject}), hidden because includeTests is false."
+            : $"{totalText} match(es) in test projects ({perProject}) are hidden because includeTests is false.";
+    }
+
+    // Fact for the hidden-test note: the caller's own call with includeTests: true. Not verified (the hidden hits were counted, not listed), so no first hit.
+    private static RetryInputsHint HiddenTestRetry() => new(new Dictionary<string, string> { ["includeTests"] = "true" }, []);
+
+    // Spelled as the caller of Search(mode: text) writes it; this method's own parameter is called pattern.
+    private const string SearchQueryInput = "query";
+
+    private static readonly Regex IdentifierPattern = new(@"^[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.Compiled);
+
+    // Facts of a text search with no visible match: the first retry-inputs fact (if any), then a symbol search when the pattern is an
+    // identifier, then a listing; never more than two, in that order.
+    private static IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> BuildNoMatchFacts(RetryInputsHint? retry, string pattern)
+    {
+        var facts = new List<RoslynSentinel.Common.EngineHints.IEngineHint>();
+        if (retry is not null)
+        {
+            facts.Add(retry);
+        }
+
+        if (IdentifierPattern.IsMatch(pattern))
+        {
+            facts.Add(TargetNotFoundHint.From(MissingTargetKinds.Symbol, pattern));
+        }
+
+        facts.Add(new SymbolListHint("all"));
+        return facts.Take(2).ToList();
     }
 
     // Recovery pass (empty visible result only): at most this many relaxed candidates are counted,
@@ -987,8 +985,7 @@ public class WorkspaceReadNavigationService
     // case-insensitive substring hits (no regex) for the relaxed candidates, split into visible and
     // hidden test-project hits and per project. The result is advice text only - relaxed matches are
     // never returned as hits. Returns null when there is nothing to relax or no candidate hit anything.
-    private static async Task<string?> BuildRecoveryHintAsync(
-        Solution solution,
+    private static async Task<(string Text, RetryInputsHint Retry)?> BuildRecoveryHintAsync(
         IReadOnlyList<(Document Document, string ProjectName, bool IsTest)> documents,
         string pattern, string? fileGlob, bool includeTests, bool effectiveIncludeTests,
         int globMatchedDocCount, string? solutionRoot, CancellationToken cancellationToken)
@@ -1067,13 +1064,13 @@ public class WorkspaceReadNavigationService
                 var entry = $"{FormatRecoveryCount(visible[i])} for {label} ({Top(visible[i])})";
                 if (testCount > 0)
                 {
-                    entry += $", plus {FormatRecoveryCount(inTests[i])} in test projects ({Top(inTests[i])}; needs includeTests: true)";
+                    entry += $", plus {FormatRecoveryCount(inTests[i])} in test projects ({Top(inTests[i])}; hidden because includeTests is false)";
                 }
                 entries.Add(entry);
             }
             else
             {
-                entries.Add($"{FormatRecoveryCount(inTests[i])} in test projects for {label} ({Top(inTests[i])}; rerun with includeTests: true)");
+                entries.Add($"{FormatRecoveryCount(inTests[i])} in test projects for {label} ({Top(inTests[i])}; hidden because includeTests is false)");
             }
         }
 
@@ -1102,49 +1099,26 @@ public class WorkspaceReadNavigationService
             fromTestsOnly = true;
         }
 
-        string suggestion;
+        // The relaxed counts above ran against the documents, so the repeated call is verified to hit: it is reported as a fact for Rendering.
+        // A project-directory glob alternative is not offered: only one ready call is reported.
         var chosen = candidates[pick!.Value];
+        var set = new Dictionary<string, string>();
+        var remove = new List<string>();
         if (chosen.DropGlob)
         {
-            var topProject = TopRecoveryProjects(fromTestsOnly ? inTests[pick.Value] : visible[pick.Value])[0].Key;
-            // Advisory text on a read path: when 2+ projects share the name, a project-directory glob would point at
-            // an arbitrary one of them, so the hint drops it instead of picking the first.
-            string? projectFile;
-            var topProjectIsAmbiguous = false;
-            try
-            {
-                projectFile = ProjectLookup.FindProject(solution, topProject, ignoreCase: true)?.FilePath;
-            }
-            catch (AmbiguousTargetException)
-            {
-                projectFile = null;
-                topProjectIsAmbiguous = true;
-            }
-
-            if (topProjectIsAmbiguous)
-            {
-                suggestion = fromTestsOnly
-                    ? "Rerun without fileGlob, with includeTests: true."
-                    : "Rerun without fileGlob.";
-            }
-            else
-            {
-                var relativeProjectFile = projectFile == null ? string.Empty : new FilePathWrapper(projectFile, solutionRoot).Relative.Replace('\\', '/');
-                var slash = relativeProjectFile.LastIndexOf('/');
-                var projectDir = slash > 0 ? relativeProjectFile[..slash] : topProject;
-                suggestion = fromTestsOnly
-                    ? $"Rerun with fileGlob: '{projectDir}/**/*.cs', includeTests: true (or without fileGlob)."
-                    : $"Rerun without fileGlob or with fileGlob: '{projectDir}/**/*.cs'.";
-            }
+            remove.Add("fileGlob");
         }
         else
         {
-            suggestion = fromTestsOnly
-                ? $"Rerun with query: '{chosen.Text}', includeTests: true."
-                : $"Rerun with query: '{chosen.Text}'.";
+            set[SearchQueryInput] = chosen.Text;
         }
 
-        return $"0 matches for '{pattern}'; {string.Join("; ", entries)}. {suggestion}";
+        if (fromTestsOnly)
+        {
+            set["includeTests"] = "true";
+        }
+
+        return ($"0 matches for '{pattern}'; {string.Join("; ", entries)}.", new RetryInputsHint(set, remove));
     }
 
     public async Task<object> SearchSolutionText(
@@ -1350,7 +1324,10 @@ public class WorkspaceReadNavigationService
         if (totalMatchCount == 0)
         {
             // The recovery pass runs only here (empty visible result), never during the main scan.
-            var recoveryHint = await BuildRecoveryHintAsync(solution, documentsToScan, pattern, fileGlob, includeTests, effectiveIncludeTests, globMatchedDocCount, solutionRoot, cancellationToken);
+            var recovery = await BuildRecoveryHintAsync(documentsToScan, pattern, fileGlob, includeTests, effectiveIncludeTests, globMatchedDocCount, solutionRoot, cancellationToken);
+            var recoveryHint = recovery?.Text;
+            // At most one retry-inputs fact: hidden test hits of the pattern itself first, else the verified relaxation.
+            RetryInputsHint? retryFact = hiddenHint.Length > 0 ? HiddenTestRetry() : recovery?.Retry;
             if (!string.IsNullOrEmpty(fileGlob) && globMatchedDocCount == 0)
             {
                 // A glob that matches no document in any project is an empty answer, not a failure.
@@ -1372,13 +1349,14 @@ public class WorkspaceReadNavigationService
                     .Distinct()
                     .ToList();
                 var sampleRelativePaths = allRelativePaths.Take(3).ToList();
-                var globExampleFolder = PickGlobExampleFolder(allRelativePaths, fileGlob) ?? "MyProject";
                 var sampleText = sampleRelativePaths.Count > 0
                     ? $"Example paths in this solution: {string.Join(", ", sampleRelativePaths)}."
                     : "This solution has no documents to match against.";
                 warnings.Add(
                     $"fileGlob '{fileGlob}' matched 0 documents in any project (matched against {matchedAgainstDescription}), so the search for " +
-                    $"'{pattern}' did not run against any document. {sampleText} Rerun without fileGlob: {ToolCallHint.Call("Search", ("mode", "text"), ("query", pattern))}, or root the glob at a project folder, e.g. '{globExampleFolder}/**/*.cs'.");
+                    $"'{pattern}' did not run against any document. {sampleText}");
+                // The glob matched no document at all, so the same call without it is the retry.
+                retryFact = new RetryInputsHint(new Dictionary<string, string>(), ["fileGlob"]);
             }
             else
             {
@@ -1389,9 +1367,7 @@ public class WorkspaceReadNavigationService
                 else
                 {
                     warnings.Add(
-                        $"No matches were found for '{pattern}' as either a literal substring or a regex pattern. Try adjusting the search pattern. Matching is case-insensitive and per line, over C# source files only; a|b alternation is supported. The text may have been reworded, so search for a shorter distinctive fragment, or search each alternative separately. " +
-                        $"If you were searching for a known symbol by name, use {ToolCallHint.Call("Search", ("mode", "symbol"))} instead (semantic lookup, not text matching)." +
-                        (NoMatchBrowseAdvice(CallableCheck) is { Length: > 0 } advice ? " " + advice : ""));
+                        $"No matches were found for '{pattern}' as either a literal substring or a regex pattern. Try adjusting the search pattern. Matching is case-insensitive and per line, over C# source files only; a|b alternation is supported. The text may have been reworded, so search for a shorter distinctive fragment, or search each alternative separately.");
                 }
                 if (hiddenHint.Length > 0)
                 {
@@ -1400,7 +1376,7 @@ public class WorkspaceReadNavigationService
                 else if (!effectiveIncludeTests && documentsToScan.Any(d => d.IsTest))
                 {
                     // Test projects are scanned but their hits hidden; none matched either, yet say so, so a zero is never read as "tests were searched".
-                    warnings.Add($"Test projects were excluded from this result (includeTests: false) and hold no match either. To include them: {ToolCallHint.Call("Search", ("mode", "text"), ("query", pattern), ("includeTests", "true"))}.");
+                    warnings.Add($"Test projects were excluded from this result (includeTests: false) and hold no match either.");
                 }
             }
             if (recoveryHint != null)
@@ -1418,7 +1394,7 @@ public class WorkspaceReadNavigationService
                 zeroHitItems.Add(new OtherDataItem(OtherDataItem.Sources.Search, string.Join(" ", warnings)));
             }
             zeroHitItems.AddRange(NotFoundEvidence.ForZeroHitSearch(solutionRoot, pattern, isRegex: regexPatternValid, searchedScope: string.IsNullOrEmpty(fileGlob) ? null : fileGlob, isInScope: string.IsNullOrEmpty(fileGlob) ? null : path => GlobMatchesFileName(new FilePathWrapper(path, solutionRoot), fileGlob!)));
-            return new TextSearchResult(matchSummary, matches, reportedRegexValidity, OtherDataItem.Merge(null, zeroHitItems));
+            return new TextSearchResult(matchSummary, matches, reportedRegexValidity, OtherDataItem.Merge(null, zeroHitItems)) { Facts = BuildNoMatchFacts(retryFact, pattern) };
         }
         else if (totalMatchCount > returnedMatchCount)
         {
@@ -1440,40 +1416,11 @@ public class WorkspaceReadNavigationService
         {
             payloadItems.Add(new OtherDataItem(OtherDataItem.Sources.Search, warning, FindingSeverity.Caution));
         }
-        return new TextSearchResult(matchSummary, matches, reportedRegexValidity, OtherDataItem.Merge(null, payloadItems));
-    }
-
-    // Picks the folder shown in the zero-match glob hint: the first path segment of the candidate whose folder shares the
-    // longest case-insensitive prefix with the glob's first segment; the first candidate's folder when none shares a character.
-    private static string? PickGlobExampleFolder(IEnumerable<string> relativePaths, string fileGlob)
-    {
-        var globFolder = fileGlob.Replace('\\', '/').Split('/')[0];
-        string? best = null;
-        var bestPrefix = 0;
-        foreach (var path in relativePaths)
+        return new TextSearchResult(matchSummary, matches, reportedRegexValidity, OtherDataItem.Merge(null, payloadItems))
         {
-            var folder = path.Split('/')[0];
-            if (string.IsNullOrEmpty(folder))
-            {
-                continue;
-            }
-
-            best ??= folder;
-            var prefix = 0;
-            while (prefix < folder.Length && prefix < globFolder.Length
-                && char.ToUpperInvariant(folder[prefix]) == char.ToUpperInvariant(globFolder[prefix]))
-            {
-                prefix++;
-            }
-
-            if (prefix > bestPrefix)
-            {
-                best = folder;
-                bestPrefix = prefix;
-            }
-        }
-
-        return best;
+            // Hidden test hits beside visible ones: the same call with includeTests: true shows them.
+            Facts = hiddenHint.Length > 0 ? [HiddenTestRetry()] : [],
+        };
     }
 
     // Adds the zero-hit EditAttribution note to a non-text search payload that matched nothing. Text mode adds its own notes inside SearchSolutionText.
