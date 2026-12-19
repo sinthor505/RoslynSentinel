@@ -1,6 +1,6 @@
 # Plan: Workspace and leftover engines and services report typed facts; CandidateCallRenderer moves to Rendering
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1, 2, 3, 4a, 4b, 5, 5b, 6a, 9b, 7, 9a, 6b, 8a, 8b, 9c done (7a55249c6, bb640ddda, 755655555, 7df6276bf, d1d094572, d2393cd34, 4cd7ee2db, 4efed2f1d, 4efed2f1d, 6899795da, 7e14171da, 70b16037b, 0157d6a0c, 0157d6a0c, 543e7dbc2).
+**Status:** IN PROGRESS 2026-12-19. Steps 1, 2, 3, 4a, 4b, 5, 5b, 6a, 9b, 7, 9a, 6b, 8a, 8b, 9c, 10a done (7a55249c6, bb640ddda, 755655555, 7df6276bf, d1d094572, d2393cd34, 4cd7ee2db, 4efed2f1d, 4efed2f1d, 6899795da, 7e14171da, 70b16037b, 0157d6a0c, 0157d6a0c, 543e7dbc2, 2ca0808ad).
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 1 (Workspace and leftovers).
 
@@ -390,6 +390,8 @@ Tests for each step: `test-writer`, one test project per slice.
 - Done when: `Build` 0 errors; T15, T16, T17 pass.
 - Defaults: `Tools.Experimental` paths that bypass both keep raw rows with a `// TODO:`.
 - Effort: M
+- Done: 2ca0808ad (`IErrorItemsEnvelope` also got an unserialized `StructuredDetail` getter; new `Rendering/CandidateRowRendering.cs`;
+  no path bypasses both renderers, so no Experimental `// TODO:`)
 
 ### Step 10b - Move the renderer
 - Files: `Common/Resolution/CandidateCallRenderer.cs` -> `Rendering/CandidateCallRenderer.cs`, `Rendering/CallBuilder.cs`,
