@@ -15,6 +15,7 @@ using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Common.NotFound;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

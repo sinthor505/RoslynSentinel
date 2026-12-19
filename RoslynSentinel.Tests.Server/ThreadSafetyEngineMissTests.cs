@@ -6,6 +6,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Common.NotFound;
 
 namespace RoslynSentinel.Tests.Server;
 

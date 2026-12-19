@@ -14,6 +14,7 @@ using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Common.NotFound;
 
 namespace RoslynSentinel.Tests.Server;
 

@@ -3,6 +3,7 @@ using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
+using RoslynSentinel.Common.NotFound;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 

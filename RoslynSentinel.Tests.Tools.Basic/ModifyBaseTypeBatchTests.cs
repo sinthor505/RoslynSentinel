@@ -844,6 +844,6 @@ public class ModifyBaseTypeBatchTests
             dryRun: false, returnDiff: false, cancellationToken: default));
 
         Assert.That(result.IsError, Is.True);
-        DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHintKey.NoSimilarName, path);
+        DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, path);
     }
 }

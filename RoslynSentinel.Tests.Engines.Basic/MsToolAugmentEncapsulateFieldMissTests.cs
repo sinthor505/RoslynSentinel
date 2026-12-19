@@ -6,6 +6,7 @@ using RoslynSentinel.Engines.Core.NotFound;
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Common.NotFound;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

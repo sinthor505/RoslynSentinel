@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Core.NotFound;
+using RoslynSentinel.Common.NotFound;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 

@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.OperationLedger;
@@ -113,8 +114,10 @@ public class SymbolNavigationService
             // Test exclusion does not narrow it when the solution has no test projects or the include-tests retry above also found nothing (plan_error_policy_pointer Step 11g).
             var testsCovered = !testsFiltered || excluded == 0 || testRetryFoundNothing;
             var wholeSolution = projectName == null && !pinnedToFile && testsCovered && string.IsNullOrEmpty(containingType) && string.IsNullOrEmpty(containingNamespace) && string.IsNullOrEmpty(fileGlob);
-            var message = await SymbolNotFoundDetail.BuildAsync(searchedProjects, symbolName, symbolKind.ToString(), scope, projectName, isCallable: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, nextCall: null, cancellationToken, wholeSolution: wholeSolution,
-                containingType: containingType, containerFilePath: pinnedToFile ? filePathResolved.Absolute : null); // arm I container arguments; ignored while the inventory switch is off
+            var described = await SymbolNotFoundDetail.DescribeAsync(searchedProjects, symbolName, symbolKind.ToString(), scope, projectName, wholeSolution: wholeSolution,
+                containingType: containingType, containerFilePath: pinnedToFile ? filePathResolved.Absolute : null, cancellationToken: cancellationToken); // arm I container arguments; ignored while the inventory switch is off
+            var message = described.Message;
+            List<IEngineHint> facts = [.. described.Facts];
 
             // Only for exactMatch=true: a wanted name that is a substring of a declared name gets the retry hint.
             if (exactMatch)
@@ -122,35 +125,23 @@ public class SymbolNavigationService
                 var substringMatches = (await _symbolNavigationEngine.LocateSymbolAsync(symbolName, symbolKind.ToString(), containingType, containingNamespace, projectName, filePathResolved, exactMatch: false, includeTests, cancellationToken)).Where(InGlob).ToList();
                 if (substringMatches.Count > 0)
                 {
-                    message += $" exactMatch=false would match {substringMatches.Count} declaration(s): {(globRoot is null ? ToolCallHint.Call("Search", ("mode", "symbol"), ("query", symbolName), ("exactMatch", "false")) : ToolCallHint.Call("Search", ("mode", "symbol"), ("query", symbolName), ("exactMatch", "false"), ("fileGlob", fileGlob!)))}.";
+                    message += $" exactMatch=false would match {substringMatches.Count} declaration(s).";
+                    // The substring search just ran, so the repeated call is verified: name its first hit.
+                    facts.Add(new RetryInputsHint(new Dictionary<string, string> { ["exactMatch"] = "false" }, [], substringMatches[0].FullyQualifiedName));
                 }
             }
 
-            // Zero matches is an answer, not an error: the guidance is a hint, whose text the wire path filter leaves as is.
+            // Zero matches is an answer, not an error: the diagnosis is otherData, the next calls are facts for Rendering.
             var solutionRoot = _workspaceManager.GetSolutionRoot();
-            return new SymbolSearchResult(result, OtherDataItem.Merge(null, ZeroHitEvidence.For(SearchMode.symbol, symbolName, solutionRoot)))
+            return new SymbolSearchResult(result, OtherDataItem.Merge([new OtherDataItem(OtherDataItem.Sources.Search, message + hiddenNote)], ZeroHitEvidence.For(SearchMode.symbol, symbolName, solutionRoot)))
             {
-                ResponseHints = [new ResponseHint(ResponseHintKind.Caveat, RelativizeHintText(message + hiddenNote, solutionRoot))],
+                Facts = facts,
             };
         }
 
         return new SymbolSearchResult(result, excluded > 0
             ? [new OtherDataItem(OtherDataItem.Sources.Search, $"{excluded} test project(s) were excluded because includeTests is false; pass includeTests: true to include them.")]
             : null);
-    }
-
-    // The not-found text also carries candidate and orientation paths, some inside a rendered tool call where backslashes
-    // are doubled (ToolCallHint), so both spellings of the solution root are removed.
-    private static string RelativizeHintText(string text, string? solutionRoot)
-    {
-        var root = solutionRoot?.TrimEnd('\\', '/');
-        if (string.IsNullOrEmpty(root))
-        {
-            return text;
-        }
-
-        var escapedRootPrefix = (root + "\\").Replace("\\", "\\\\");
-        return WirePathRewriter.RelativizeInText(text.Replace(escapedRootPrefix, string.Empty, StringComparison.OrdinalIgnoreCase), root, out _);
     }
 
     public async Task<object> InspectSymbol(

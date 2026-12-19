@@ -2,6 +2,8 @@ using System.Text;
 
 using Microsoft.CodeAnalysis;
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Services.Core.Hints;
 
@@ -25,7 +27,7 @@ public static class SymbolNotFoundDetail
 {
     private const string DoesNotExistSentence = "the symbol does not exist in this solution.";
 
-    // Only the first candidates get a next call: each call builds a ToolCallHint, which records it as issued, and a long list of them is noise.
+    // Only the first candidates get a next call (DescribeAsync: a RetryTargetHint each; the obsolete BuildAsync: a recorded call each); a long list of them is noise.
     private const int CandidatesWithCall = 3;
 
     /// <summary>
@@ -250,6 +252,8 @@ public static class SymbolNotFoundDetail
     /// is current and no candidate was found: the no-candidates text then ends with that container's member inventory (<see cref="NotFoundMemberInventory"/>; a
     /// qualified query supplies the container itself when neither argument is given). Without a container nothing is appended.
     /// </summary>
+    // TODO: delete BuildAsync, RenderCandidates, RenderNoCandidates and DefaultSearchCall once SymbolWireResolver, SymbolNavigationEngine and ImpactAnalyzer use DescribeAsync (plan_navigation_typed_facts Steps 5 to 8).
+    [Obsolete("Use DescribeAsync")]
     public static Task<string> BuildAsync(
         IReadOnlyCollection<Project> searchedProjects, string query, string symbolKind, string scopeDescription, string? projectName,
         Func<string, bool>? isCallable = null, Func<SymbolCandidate, string>? nextCall = null, CancellationToken cancellationToken = default,
@@ -287,6 +291,138 @@ public static class SymbolNotFoundDetail
         var text = RenderNoCandidates(name, symbolKind, scopeDescription, containerFile, projectName, isCallable, wholeSolution);
         var inventory = await NotFoundMemberInventory.BuildAsync(searchedProjects, container, containingType, containerFilePath, cancellationToken).ConfigureAwait(false);
         return inventory is null ? text : text + " " + inventory;
+    }
+
+    /// <summary>
+    /// The one entry point for a symbol-not-found error, with typed facts instead of tool calls in the text. Splits <paramref name="query"/> like
+    /// <see cref="BuildAsync"/>. With candidates the message lists them (name, kind, container, file; with <paramref name="failedId"/> set also each
+    /// docCommentId) and the first <see cref="CandidatesWithCall"/> give a <see cref="RetryTargetHint"/> (with <paramref name="failedId"/> as
+    /// <see cref="RetryTargetHint.FailedValue"/> and the candidate's id as the corrected value). Without candidates a container file gives a
+    /// <see cref="DeclarationNotFoundHint"/> (<see cref="DeclarationNotFoundHintKey.NoSimilarName"/>), else a <see cref="SymbolListHint"/>; a
+    /// whole-solution miss on a current workspace reports no fact. No tool is named here: Rendering turns the facts into calls.
+    /// </summary>
+    public static async Task<NotFoundText> DescribeAsync(
+        IReadOnlyCollection<Project> searchedProjects, string query, string symbolKind, string scopeDescription, string? projectName,
+        string? failedId = null, bool wholeSolution = false, string? containingType = null, string? containerFilePath = null,
+        CancellationToken cancellationToken = default)
+    {
+        var (container, name) = SplitQuery(query);
+        var candidates = await FindCandidatesAsync(searchedProjects, name, symbolKind, cap: int.MaxValue, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (candidates.Count > 0)
+        {
+            // Container proximity and the exact-first selection are the same as BuildAsync.
+            var knownContainer = containingType ?? container;
+            var preferredFile = knownContainer is null
+                ? null
+                : await FindContainerFileAsync(searchedProjects, knownContainer, cancellationToken).ConfigureAwait(false);
+            var ordered = preferredFile is null
+                ? candidates
+                : candidates.OrderBy(c => string.Equals(c.FilePath, preferredFile, StringComparison.Ordinal) ? 0 : 1).ToList();
+            var exact = ordered.Where(c => c.Distance == 0).Take(10).ToList();
+            var shown = exact.Count >= 3 ? exact : exact.Concat(ordered.Where(c => c.Distance > 0).Take(3 - exact.Count)).ToList();
+            var message = DescribeCandidates(name, symbolKind, scopeDescription, shown, failedId, wholeSolution, knownContainer, candidates.Count - shown.Count);
+            var retryFacts = shown
+                .Take(CandidatesWithCall)
+                .Select(c => (IEngineHint)new RetryTargetHint(
+                    new CandidateSelection
+                    {
+                        Name = c.Name,
+                        ContainerName = !string.IsNullOrEmpty(c.Container) && c.Kind != "type" ? c.Container : null,
+                        FilePath = string.IsNullOrEmpty(c.FilePath) ? null : c.FilePath,
+                    },
+                    failedId is not null && !string.IsNullOrEmpty(c.DocCommentId) ? failedId : null,
+                    failedId is not null && !string.IsNullOrEmpty(c.DocCommentId) ? c.DocCommentId : null))
+                .ToList();
+            return new NotFoundText(message, retryFacts);
+        }
+
+        var containerFile = container is null
+            ? null
+            : await FindContainerFileAsync(searchedProjects, container, cancellationToken).ConfigureAwait(false);
+        var currentWholeSolution = wholeSolution && ToolCallContext.Current?.WorkspaceCurrent == true;
+        string text;
+        List<IEngineHint> facts = [];
+        if (currentWholeSolution)
+        {
+            // Nothing narrowed the search and the workspace is current: the miss is settled, so no orientation fact.
+            text = $"Symbol `{name}` does not exist in the solution. Searched {scopeDescription} (symbol kind: {symbolKind}); no symbol in the solution has a similar name.";
+            var workspaceEffect = SpeculativeAdvice.Resolve(string.Empty);
+            if (workspaceEffect.Length > 0)
+            {
+                text += " " + workspaceEffect;
+            }
+        }
+        else
+        {
+            text = $"Symbol '{name}' ({symbolKind}) was not found in {scopeDescription}. No symbol in the solution has a similar name.";
+            facts.Add(containerFile is not null
+                ? new DeclarationNotFoundHint(DeclarationNotFoundHintKey.NoSimilarName, containerFile)
+                : new SymbolListHint(ListAllKindFor(symbolKind), projectName));
+            var effectFact = SpeculativeAdvice.Resolve(string.Empty);
+            if (effectFact.Length > 0)
+            {
+                text += " " + effectFact;
+            }
+        }
+
+        var inventory = await NotFoundMemberInventory.BuildAsync(searchedProjects, container, containingType, containerFilePath, cancellationToken).ConfigureAwait(false);
+        return new NotFoundText(inventory is null ? text : text + " " + inventory, facts);
+    }
+
+    // The candidate text of DescribeAsync: one line per candidate, no calls (the facts carry them).
+    private static string DescribeCandidates(
+        string wantedName, string symbolKind, string scopeDescription, IReadOnlyList<SymbolCandidate> candidates,
+        string? failedId, bool wholeSolution, string? containingType, int omittedCount)
+    {
+        var text = new StringBuilder();
+        var exact = candidates.Any(c => c.Distance == 0);
+        text.Append($"Symbol '{wantedName}' ({symbolKind})");
+        if (containingType is not null)
+        {
+            text.Append($" in type '{containingType}'");
+        }
+
+        text.Append($" was not found in {scopeDescription}.");
+        text.Append(exact ? $" '{wantedName}' is declared in:" : " Did you mean one of these?");
+        foreach (var candidate in candidates)
+        {
+            text.Append($"\n  - {candidate.Name} ({candidate.Kind})");
+            if (!string.IsNullOrEmpty(candidate.Container))
+            {
+                text.Append($" in {candidate.Container}");
+            }
+
+            if (!string.IsNullOrEmpty(candidate.FilePath))
+            {
+                text.Append($", {candidate.FilePath}");
+            }
+
+            if (failedId is not null && !string.IsNullOrEmpty(candidate.DocCommentId))
+            {
+                text.Append($", docCommentId '{candidate.DocCommentId}'");
+            }
+        }
+
+        if (omittedCount > 0)
+        {
+            text.Append($"\n  (+{omittedCount} more not listed)");
+        }
+
+        if (wholeSolution && omittedCount == 0 && !exact)
+        {
+            text.Append(' ');
+            text.Append(SpeculativeAdvice.Resolve("If none of these is the symbol you meant, it does not exist in this solution."));
+        }
+        else
+        {
+            var effectFact = SpeculativeAdvice.Resolve(string.Empty);
+            if (effectFact.Length > 0)
+            {
+                text.Append(' ').Append(effectFact);
+            }
+        }
+
+        return text.ToString();
     }
 
     private static bool Callable(Func<string, bool>? isCallable, string toolName) => isCallable is null || isCallable(toolName);

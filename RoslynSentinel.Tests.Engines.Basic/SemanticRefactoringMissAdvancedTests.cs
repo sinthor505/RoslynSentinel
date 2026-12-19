@@ -6,6 +6,7 @@ using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tools.Core;
 
 using static RoslynSentinel.Tests.Support.NotFoundTextAssert;
+using RoslynSentinel.Common.NotFound;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
