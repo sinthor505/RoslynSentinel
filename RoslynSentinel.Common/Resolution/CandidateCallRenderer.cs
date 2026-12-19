@@ -23,6 +23,7 @@ public static class TargetNameParameters
         ["TraceVariableLifetime"] = "variableName",
         ["SyncInterface"] = "interfaceName",
         ["Generate"] = "className",
+        ["LocateSymbol"] = "symbolName",
     };
 
     /// <summary>The name parameter of <paramref name="toolName"/>, or null when it has none.</summary>
@@ -85,7 +86,8 @@ public static class CandidateCallRenderer
         return $"{count} more call sites bind to other members of this family ({string.Join(", ", members)}); omit {parameter} to include them.";
     }
 
-    private static bool HasParameter(string toolName, string parameterName)
+    /// <summary>Whether <paramref name="toolName"/> takes <paramref name="parameterName"/>, or the catalog hides it.</summary>
+    public static bool HasParameter(string toolName, string parameterName)
     {
         var catalog = ToolCallHint.Current;
         return catalog.TryGetParameters(toolName, out var parameters)
@@ -96,6 +98,18 @@ public static class CandidateCallRenderer
     private static string? SelectingCall(AmbiguousCandidate row, string toolName, IReadOnlyDictionary<string, JsonElement>? originalArguments)
     {
         if (row.Selections is not { Count: > 0 } selections)
+        {
+            return null;
+        }
+
+        var arguments = SelectingArguments(selections, toolName, originalArguments);
+        return arguments is null ? null : ToolCallHint.Call(toolName, arguments.Select(a => (a.Key, a.Value)).ToArray());
+    }
+
+    /// <summary>The arguments that pick the first selection this tool can express, echoing the original arguments; null when none can be expressed.</summary>
+    public static IReadOnlyDictionary<string, string>? SelectingArguments(IReadOnlyList<CandidateSelection> selections, string toolName, IReadOnlyDictionary<string, JsonElement>? originalArguments)
+    {
+        if (selections.Count == 0)
         {
             return null;
         }
@@ -112,6 +126,7 @@ public static class CandidateCallRenderer
             (s.Name is null || (nameParameter is not null && !containerIsTarget && (!s.Name.Contains('(') || SignatureNameTools.Contains(toolName))))
             && (s.ContainerName is null || (containerParameter is not null && !containerIsTarget))
             && (s.ContextSnippet is null || HasParameter(toolName, SelectorParameters.ContextSnippet))
+            && (s.LineBefore is null || HasParameter(toolName, SelectorParameters.LineBefore))
             && (s.PreferredTarget is null || HasParameter(toolName, SelectorParameters.PreferredTarget))
             && (s.SymbolKind is null || HasParameter(toolName, SelectorParameters.SymbolKind))
             && (s.LineNumber is null || HasParameter(toolName, "lineNumber"))
@@ -146,12 +161,13 @@ public static class CandidateCallRenderer
         Set(nameParameter, selection.Name);
         Set(containerParameter, selection.ContainerName);
         Set(SelectorParameters.ContextSnippet, selection.ContextSnippet);
+        Set(SelectorParameters.LineBefore, selection.LineBefore);
         Set(SelectorParameters.PreferredTarget, selection.PreferredTarget);
         Set(SelectorParameters.SymbolKind, selection.SymbolKind);
         Set("lineNumber", selection.LineNumber?.ToString(System.Globalization.CultureInfo.InvariantCulture));
         Set(fileParameter, selection.FilePath);
 
-        return ToolCallHint.Call(toolName, arguments.Select(a => (a.Key, a.Value)).ToArray());
+        return arguments;
     }
 
     // No selector can pick the row: a read of its lines, so the caller can see which declaration it is.

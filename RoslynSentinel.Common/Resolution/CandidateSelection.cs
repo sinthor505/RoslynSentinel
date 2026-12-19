@@ -12,6 +12,9 @@ public sealed record CandidateSelection
     /// <summary>Source line that picks the candidate; null when the retry does not need it.</summary>
     public string? ContextSnippet { get; init; }
 
+    /// <summary>Source line before the one that picks the candidate; null when the retry does not need it.</summary>
+    public string? LineBefore { get; init; }
+
     /// <summary>Value for <c>preferredTarget</c>; null when the retry does not need it.</summary>
     public string? PreferredTarget { get; init; }
 
