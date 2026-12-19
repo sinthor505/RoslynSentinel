@@ -1,6 +1,6 @@
 # Plan: move the server-control tools into Server.Advanced
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-2 done (124b363e3, 35679b78a). Five sequential steps move the four server-control tools into `Server.Advanced`.
+**Status:** IN PROGRESS 2026-12-19. Steps 1-3 done (124b363e3, 35679b78a, 38e6499b9). Five sequential steps move the four server-control tools into `Server.Advanced`.
 
 **Worktree:** ..\RoslynSentinel-wt-server-control (moves many files; peer sessions share the main tree.
 Rules: references/reference_autonomous_run_conventions.md, "Worktree runs"). Commit this plan before creating it.
@@ -160,6 +160,14 @@ Run mode: Batched - compile-coupled moves over shared files, run in order, no pa
 - Done when: `Build` 0 errors; affected test projects green; surface goldens unchanged except class-selection cases.
 - Defaults: a helper only moved fixtures use moves with them; one that staying tests also use is copied.
 - Effort: M
+- Done: 38e6499b9
+  - Also moved beyond the list: hint tests in `Tests.Common` (`AppliedChangeSummaryTests`) and one more in
+    `ResidualMentionSummarizerTests`; `CallableToolHintTests` uses `GetFileOutline`, which stays.
+    `ErrorPolicyIntentTableTests` now expects four tool assemblies. So `Tests.Common` and `Tests.Services.Basic` are
+    affected test projects too.
+  - For Step 4: check the same projects for moved-tool hint asserts. `ToolCallHint` caches its fallback catalog per
+    process, so a `Tests.Server` test that builds it before a server type is loaded would break these fixtures by test
+    order (not observed); an assembly-level `[SetUpFixture]` that loads the server assembly would close that.
 
 ### Step 4 - McpServerControl, McpServerStatus and McpToolsetControl
 - Files: `AdminTools.cs`, `ServerControlTools.cs` (new), `ServerStatusTools.cs`, `ToolsetControlTools.cs`,
