@@ -1,6 +1,6 @@
 # Plan: class-split pilot - replacer PlanAsync helpers, DeclarationModifierEngine split, IntroduceParameterObject move-out
 
-**Status:** IN PROGRESS 2026-12-18. Steps 1-4 done (Lane A: b91cd70a9, 5fbb072b7, f38024ec8, 53b37771b); Steps 5-14 remain (Lane B, C, close-out). Pilot of three small class splits (replacer phase helpers, DeclarationModifierEngine into per-aspect engines, IntroduceParameterObject into ParameterObjectEngine); 14 in-run steps, 3 lanes, no behaviour change.
+**Status:** IN PROGRESS 2026-12-18. Steps 1-9 done (Lanes A and B); Steps 10-14 remain (Lane C, close-out). Pilot of three small class splits (replacer phase helpers, DeclarationModifierEngine into per-aspect engines, IntroduceParameterObject into ParameterObjectEngine); 14 in-run steps, 3 lanes, no behaviour change.
 
 ## Problem
 
@@ -376,6 +376,7 @@ share no files; run at most two lanes at a time. Steps 5-9 are sequential (same 
 - Defaults: if an existing test factory passes arguments positionally and the new parameters need explicit values, add them
   to the factory signature and its three callers in this step; class docs name the aspect only.
 - Effort: M
+- Done: 695a9531a
 
 ### Step 6 - Move the enum cluster (Lane B)
 - Files: `.../DeclarationEdit/DeclarationModifierEngine.cs`, `RefactoringStructuralService.cs`, `.../DeclarationEdit/EnumMemberEditEngine.cs`,
@@ -396,6 +397,7 @@ share no files; run at most two lanes at a time. Steps 5-9 are sequential (same 
 - Defaults: members keep their XML docs, order and text; the constructor of the shell is not changed; a dry run that reports more
   than 10 unresolved sites outside the test files named here is a RESCOPE.
 - Effort: M
+- Done: 4f9ac0292 (plan route failed: callSiteFixups swapping a helper receiver is refused by the binding guard, forwardUnresolved forwarder not retargeted; done via a temporary forwarder field, RetargetForwarderCallers and 4 hand sites; INBOX TOOL-GAP line)
 
 ### Step 7 - Move the modifier cluster (Lane B)
 - Files: `.../DeclarationEdit/DeclarationModifierEngine.cs`, `RefactoringStructuralService.cs`, `.../DeclarationEdit/ModifierEditEngine.cs`,
@@ -410,6 +412,7 @@ share no files; run at most two lanes at a time. Steps 5-9 are sequential (same 
 - Done when: as Step 6 with the three modifier members moved.
 - Defaults: as Step 6.
 - Effort: M
+- Done: b522c9415 (reused the Step 6 route; 5 hand edits)
 
 ### Step 8 - Move the base-type cluster (Lane B)
 - Files: `.../DeclarationEdit/DeclarationModifierEngine.cs`, `RefactoringStructuralService.cs`, `.../DeclarationEdit/BaseTypeEditEngine.cs`, `MemberRefactoringTests.cs`
@@ -420,6 +423,7 @@ share no files; run at most two lanes at a time. Steps 5-9 are sequential (same 
 - Done when: as Step 6; `DeclarationModifierEngine` declares only the attribute cluster.
 - Defaults: as Step 6.
 - Effort: S
+- Done: 16d373e26 (plain MoveMember, 0 hand sites)
 
 ### Step 9 - Prune the constructor and rename the remainder to AttributeEditEngine (Lane B)
 - Files: `.../DeclarationEdit/DeclarationModifierEngine.cs` (renamed to `AttributeEditEngine.cs`), `RefactoringStructuralService.cs`,
@@ -446,6 +450,7 @@ share no files; run at most two lanes at a time. Steps 5-9 are sequential (same 
 - Defaults: if `RenameSymbol` leaves strings or comments behind, fix them with `ReplaceSnippet`; the only test edits in Lane B beyond
   receivers and call sites are names and the one assertion above.
 - Effort: M
+- Done: 9dcdc4efd (RenameSymbol also renamed the file; also renamed `_modifierEngine` in EditPreferenceTests and deleted two dead `CreateModifierEngine` helpers; post-split lines: AttributeEditEngine 445, EnumMemberEditEngine 278, ModifierEditEngine 260, BaseTypeEditEngine 249, RefactoringStructuralService 1580)
 
 ### Step 10 - Move IntroduceParameterObject into ParameterObjectEngine (Lane C)
 - Files: `RoslynSentinel.Engines.Advanced/ParameterObjectEngine.cs` (new), `RoslynSentinel.Engines.Advanced/AdvancedStructuralEngine.cs`,
