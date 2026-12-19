@@ -29,6 +29,7 @@ public class ToolGapsTests
     private ThreadSafetyEngine _threadSafetyEngine;
     private SymbolNavigationEngine _symbolNavigationEngine;
     private DiscoveryEngine _discoveryEngine;
+    private UsageQueryEngine _usageQueryEngine;
     private AntiPatternEngine _antiPatternEngine;
     private CodeStyleEngine _codeStyleEngine;
     private SyntaxUpgradeEngine _syntaxUpgradeEngine;
@@ -44,6 +45,7 @@ public class ToolGapsTests
         _threadSafetyEngine = provider.GetRequiredService<ThreadSafetyEngine>();
         _symbolNavigationEngine = provider.GetRequiredService<SymbolNavigationEngine>();
         _discoveryEngine = provider.GetRequiredService<DiscoveryEngine>();
+        _usageQueryEngine = provider.GetRequiredService<UsageQueryEngine>();
         _antiPatternEngine = provider.GetRequiredService<AntiPatternEngine>();
         _codeStyleEngine = provider.GetRequiredService<CodeStyleEngine>();
         _syntaxUpgradeEngine = provider.GetRequiredService<SyntaxUpgradeEngine>();
@@ -388,7 +390,7 @@ public class C {
         SetSource(
             "public class C { // TODO: fix this\n public void M() {} }",
             "C.cs");
-        var findings = await _discoveryEngine.FindTodoFixmeCommentsAsync("C.cs");
+        var findings = await _usageQueryEngine.ScanTodoCommentsAsync("C.cs");
         Assert.That(findings, Is.Not.Empty);
         Assert.That(findings.Select(f => f.Kind), Is.EqualTo(new[] { "TODO" }));
     }
@@ -401,7 +403,7 @@ public class C {
         SetSource(
             "public class C { // FIXME: broken\n public void M() {} }",
             "C.cs");
-        var findings = await _discoveryEngine.FindTodoFixmeCommentsAsync("C.cs");
+        var findings = await _usageQueryEngine.ScanTodoCommentsAsync("C.cs");
         Assert.That(findings, Is.Not.Empty);
         Assert.That(findings.Select(f => f.Kind), Is.EqualTo(new[] { "FIXME" }));
     }
@@ -413,7 +415,7 @@ public class C {
         SetSource(
             "public class C { // regular comment\n public void M() {} }",
             "C.cs");
-        var findings = await _discoveryEngine.FindTodoFixmeCommentsAsync("C.cs");
+        var findings = await _usageQueryEngine.ScanTodoCommentsAsync("C.cs");
         Assert.That(findings, Is.Empty);
     }
 

@@ -6,6 +6,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.Data;
 using RoslynSentinel.Engines.Basic.Queries;
@@ -22,6 +23,7 @@ namespace RoslynSentinel.Services.Basic.Navigation;
 public class SymbolRelationshipService
 {
     private readonly DiscoveryEngine _discoveryEngine;
+    private readonly UsageQueryEngine _usageQueryEngine;
     private readonly SymbolNavigationEngine _symbolNavigationEngine;
     private readonly IWorkspaceManager _workspaceManager;
     /// <summary>
@@ -37,9 +39,10 @@ public class SymbolRelationshipService
         "Field",
         "Event"
     };
-    public SymbolRelationshipService(DiscoveryEngine discoveryEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager)
+    public SymbolRelationshipService(DiscoveryEngine discoveryEngine, UsageQueryEngine usageQueryEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager)
     {
         _discoveryEngine = discoveryEngine;
+        _usageQueryEngine = usageQueryEngine;
         _symbolNavigationEngine = symbolNavigationEngine;
         _workspaceManager = workspaceManager;
     }
@@ -63,11 +66,11 @@ public class SymbolRelationshipService
         object result = searchKind switch
         {
             FindUsagesSearchKind.implementorsOf => Take(await _symbolNavigationEngine.FindAllImplementationsAsync(name, projectName, containerName, cancellationToken)),
-            FindUsagesSearchKind.attributeUsages => await _discoveryEngine.FindAttributeUsagesAsync(name, projectName, filePathResolved, includeTests: includeTests || hideTestHits, hasAttribute: hasAttribute, cancellationToken: cancellationToken),
-            FindUsagesSearchKind.objectCreations => await _discoveryEngine.FindObjectCreationSitesAsync(name, filePathResolved, projectName, sortByFrequency, cancellationToken),
+            FindUsagesSearchKind.attributeUsages => await _usageQueryEngine.FindAttributeUsagesAsync(name, projectName, filePathResolved, includeTests: includeTests || hideTestHits, hasAttribute: hasAttribute, cancellationToken: cancellationToken),
+            FindUsagesSearchKind.objectCreations => await _usageQueryEngine.FindObjectCreationSitesAsync(name, filePathResolved, projectName, sortByFrequency, cancellationToken),
             FindUsagesSearchKind.extensionsFor => Take(await _symbolNavigationEngine.FindExtensionMethodsAsync(name, projectName, containerName, cancellationToken)),
-            FindUsagesSearchKind.typesWithAttribute => await _discoveryEngine.FindTypesByAttributeAsync(name, includeTests || hideTestHits, projectName, cancellationToken),
-            FindUsagesSearchKind.methodsByReturnType => await _discoveryEngine.FindMethodsByReturnTypeAsync(name, cancellationToken),
+            FindUsagesSearchKind.typesWithAttribute => await _usageQueryEngine.FindTypesByAttributeAsync(name, includeTests || hideTestHits, projectName, cancellationToken),
+            FindUsagesSearchKind.methodsByReturnType => await _usageQueryEngine.FindMethodsByReturnTypeAsync(name, cancellationToken),
             _ => throw new ArgumentOutOfRangeException(nameof(searchKind), searchKind, "Unhandled searchKind.")
         };
         if (hideTestHits)

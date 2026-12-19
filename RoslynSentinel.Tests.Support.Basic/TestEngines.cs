@@ -152,6 +152,12 @@ public static class TestEngines
     public static DiscoveryEngine DiscoveryEngine(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<DiscoveryEngine>(CreateProvider(workspaceManager), workspaceManager);
 
+    public static UsageQueryEngine UsageQueryEngine(IWorkspaceManager workspaceManager) =>
+        ActivatorUtilities.CreateInstance<UsageQueryEngine>(CreateProvider(workspaceManager), workspaceManager);
+
+    public static UsageQueryEngine UsageQueryEngine(IWorkspaceManager workspaceManager, SymbolNavigationEngine symbolNavigationEngine) =>
+        ActivatorUtilities.CreateInstance<UsageQueryEngine>(CreateProvider(workspaceManager), workspaceManager, symbolNavigationEngine);
+
     public static TestCategoryTaggingEngine TestCategoryTaggingEngine(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<TestCategoryTaggingEngine>(CreateProvider(workspaceManager), workspaceManager);
 
@@ -159,9 +165,6 @@ public static class TestEngines
         ActivatorUtilities.CreateInstance<TestCategoryApplyEngine>(CreateProvider(workspaceManager), workspaceManager, validationEngine);
 
     // Basic-engine types the Advanced test projects construct heavily (Step 5 survey).
-    public static DiscoveryEngine DiscoveryEngine(IWorkspaceManager workspaceManager, SymbolNavigationEngine symbolNavigationEngine) =>
-        ActivatorUtilities.CreateInstance<DiscoveryEngine>(CreateProvider(workspaceManager), workspaceManager, symbolNavigationEngine);
-
     public static SolutionStructureEngine SolutionStructureEngine(IWorkspaceManager workspaceManager, SentinelConfiguration config) =>
         ActivatorUtilities.CreateInstance<SolutionStructureEngine>(CreateProvider(workspaceManager), workspaceManager, config);
 

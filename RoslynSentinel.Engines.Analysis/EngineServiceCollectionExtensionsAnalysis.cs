@@ -13,6 +13,7 @@ public static class EngineServiceCollectionExtensionsAnalysis
         services.AddSingleton<TypeConsumersEngine>();
         services.AddSingleton<ControlFlowEngine>();
         services.AddSingleton<MetricsEngine>();
+        services.AddSingleton<UsageQueryEngine>();
         return services;
     }
 }

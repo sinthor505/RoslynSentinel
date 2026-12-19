@@ -433,12 +433,12 @@ public class SearchModeTests
     public async Task FindTypesByAttribute_AttributeOnlyInTestProject_IncludeTestsFalseFindsNothing()
     {
         using var h = await CreateHarnessAsync();
-        var engine = TestEngines.DiscoveryEngine(h.Workspace);
+        var usages = TestEngines.UsageQueryEngine(h.Workspace);
 
-        var withoutTests = await engine.FindTypesByAttributeAsync("TestOnlyMarker", includeTests: false);
+        var withoutTests = await usages.FindTypesByAttributeAsync("TestOnlyMarker", includeTests: false);
         Assert.That(withoutTests, Is.Empty, "includeTests=false must skip the test project when resolving typesWithAttribute.");
 
-        var withTests = await engine.FindTypesByAttributeAsync("TestOnlyMarker", includeTests: true);
+        var withTests = await usages.FindTypesByAttributeAsync("TestOnlyMarker", includeTests: true);
         Assert.That(withTests.Select(r => r.MemberName), Does.Contain("TestOnlyUsage"),
             "includeTests=true must report the type decorated in the test project.");
     }

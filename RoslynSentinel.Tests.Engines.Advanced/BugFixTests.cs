@@ -40,7 +40,7 @@ public class BugFixTests
     private ChangeSignatureEngine _changeSignatureEngine;
     private CodeGenerationEngine _codeGenerationEngine;
     private MappingEngine _mappingEngine;
-    private DiscoveryEngine _discoveryEngine;
+    private UsageQueryEngine _usageQueryEngine;
     private ControlFlowEngine _controlFlowEngine;
     private AntiPatternEngine _antiPatternEngine;
     private CodeStyleEngine _codeStyleEngine;
@@ -58,7 +58,7 @@ public class BugFixTests
         _codeGenerationEngine = provider.GetRequiredService<CodeGenerationEngine>();
         _mappingEngine = provider.GetRequiredService<MappingEngine>();
         _symbolNavigationEngine = provider.GetRequiredService<SymbolNavigationEngine>();
-        _discoveryEngine = provider.GetRequiredService<DiscoveryEngine>();
+        _usageQueryEngine = provider.GetRequiredService<UsageQueryEngine>();
         _controlFlowEngine = provider.GetRequiredService<ControlFlowEngine>();
         _antiPatternEngine = provider.GetRequiredService<AntiPatternEngine>();
         _codeStyleEngine = provider.GetRequiredService<CodeStyleEngine>();
@@ -384,7 +384,7 @@ public class Validator
     public void Test() { }
 }";
         SetSource(code, "Validator.cs");
-        var results = await _discoveryEngine.FindTodoFixmeCommentsAsync("Validator.cs");
+        var results = await _usageQueryEngine.ScanTodoCommentsAsync("Validator.cs");
         Assert.That(results, Is.Not.Null, "Should return results");
         var bugComments = results.Where(f => f.Text.Contains("BUG")).ToList();
         // Should find 1 BUG (not 2 from DEBUGGING)

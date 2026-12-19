@@ -32,6 +32,7 @@ public class ScanService
     private readonly MetricsEngine _metricsEngine;
     private readonly CloneDetectionEngine _cloneDetectionEngine;
     private readonly DiscoveryEngine _discoveryEngine;
+    private readonly UsageQueryEngine _usageQueryEngine;
     private readonly StackOverflowEngine _stackOverflowEngine;
     private readonly CodeStyleEngine _codeStyleEngine;
     private readonly CodeStyleAnalysisEngine _codeStyleAnalysisEngine;
@@ -42,7 +43,7 @@ public class ScanService
     // The shared singleton the engines read, so a rule update through AnalyzerRules is seen here too. The fallback only
     // applies to a hand-built ScanTools: a private default instance would ignore runtime updates, as in the engines' own ctors.
     private readonly SentinelConfiguration _config;
-    public ScanService(SecurityEngine securityEngine, AntiPatternEngine antiPatternEngine, AsyncAnalysisEngine asyncSafetyEngine, ThreadSafetyEngine threadSafetyEngine, ControlFlowEngine controlFlowEngine, PerformanceEngine performanceEngine, DeadCodeEngine deadCodeEngine, SolutionStructureEngine solutionStructureEngine, DependencyInjectionEngine dependencyInjectionEngine, MetricsEngine metricsEngine, CloneDetectionEngine cloneDetectionEngine, DiscoveryEngine discoveryEngine, StackOverflowEngine stackOverflowEngine, CodeStyleEngine codeStyleEngine, CodeStyleAnalysisEngine codeStyleAnalysisEngine, BasicRefactoringEngine refactoringEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ResourceSafetyEngine resourceSafetyEngine, ILogger logger, SentinelConfiguration? config = null)
+    public ScanService(SecurityEngine securityEngine, AntiPatternEngine antiPatternEngine, AsyncAnalysisEngine asyncSafetyEngine, ThreadSafetyEngine threadSafetyEngine, ControlFlowEngine controlFlowEngine, PerformanceEngine performanceEngine, DeadCodeEngine deadCodeEngine, SolutionStructureEngine solutionStructureEngine, DependencyInjectionEngine dependencyInjectionEngine, MetricsEngine metricsEngine, CloneDetectionEngine cloneDetectionEngine, DiscoveryEngine discoveryEngine, UsageQueryEngine usageQueryEngine, StackOverflowEngine stackOverflowEngine, CodeStyleEngine codeStyleEngine, CodeStyleAnalysisEngine codeStyleAnalysisEngine, BasicRefactoringEngine refactoringEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ResourceSafetyEngine resourceSafetyEngine, ILogger logger, SentinelConfiguration? config = null)
     {
         _securityEngine = securityEngine;
         _antiPatternEngine = antiPatternEngine;
@@ -56,6 +57,7 @@ public class ScanService
         _metricsEngine = metricsEngine;
         _cloneDetectionEngine = cloneDetectionEngine;
         _discoveryEngine = discoveryEngine;
+        _usageQueryEngine = usageQueryEngine;
         _stackOverflowEngine = stackOverflowEngine;
         _codeStyleEngine = codeStyleEngine;
         _codeStyleAnalysisEngine = codeStyleAnalysisEngine;
@@ -221,11 +223,11 @@ public class ScanService
                     var result36 = await _antiPatternEngine.FindStringMagicValuesAsync(resolvedFilePath, projectName, 3, cancellationToken: cancellationToken);
                     return result36;
                 case DetectorId.todo_fixme_comments:
-                    var result37 = await _discoveryEngine.FindTodoFixmeCommentsAsync(resolvedFilePath, projectName, cancellationToken: cancellationToken);
+                    var result37 = await _usageQueryEngine.ScanTodoCommentsAsync(resolvedFilePath, projectName, cancellationToken: cancellationToken);
                     return result37;
                 // ── correctness ────────────────────────────────────────────────────
                 case DetectorId.all_throw_sites:
-                    var result38 = await _discoveryEngine.FindAllThrowSitesAsync(null, resolvedFilePath, projectName, false, cancellationToken: cancellationToken);
+                    var result38 = await _usageQueryEngine.ScanThrowSitesAsync(null, resolvedFilePath, projectName, false, cancellationToken: cancellationToken);
                     return result38;
                 case DetectorId.empty_catch_blocks:
                     var result39 = await _antiPatternEngine.CheckForEmptyCatchBlocksAsync(resolvedFilePath, projectName, cancellationToken: cancellationToken);

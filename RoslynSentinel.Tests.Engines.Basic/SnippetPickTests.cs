@@ -1,5 +1,6 @@
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.Queries;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
@@ -76,9 +77,9 @@ public sealed class SnippetPickTests
             }
             """;
         using var workspace = InMemoryWorkspace.Create((FileName, source));
-        var engine = Support.Basic.TestTools.Create<DiscoveryEngine>(workspace.Manager);
+        var usages = Support.Basic.TestTools.Create<UsageQueryEngine>(workspace.Manager);
 
-        var rows = await engine.FindAttributeUsagesAsync("Obsolete");
+        var rows = await usages.FindAttributeUsagesAsync("Obsolete");
 
         Assert.That(rows.Select(r => r.SymbolId), Is.EqualTo(new[] { "M:Calc.Run", "M:Calc.Run(System.Int32)" }));
     }
@@ -93,9 +94,9 @@ public sealed class SnippetPickTests
             }
             """;
         using var workspace = InMemoryWorkspace.Create((FileName, source));
-        var engine = Support.Basic.TestTools.Create<DiscoveryEngine>(workspace.Manager);
+        var usages = Support.Basic.TestTools.Create<UsageQueryEngine>(workspace.Manager);
 
-        var row = (await engine.FindAttributeUsagesAsync("Obsolete")).Single();
+        var row = (await usages.FindAttributeUsagesAsync("Obsolete")).Single();
 
         Assert.That(row.SymbolId, Is.Null);
         Assert.That(row.ContainingNamespace, Is.Null);
@@ -118,9 +119,9 @@ public sealed class SnippetPickTests
             }
             """;
         using var workspace = InMemoryWorkspace.Create((FileName, source));
-        var engine = Support.Basic.TestTools.Create<DiscoveryEngine>(workspace.Manager);
+        var usages = Support.Basic.TestTools.Create<UsageQueryEngine>(workspace.Manager);
 
-        var rows = await engine.FindAttributeUsagesAsync("Obsolete");
+        var rows = await usages.FindAttributeUsagesAsync("Obsolete");
 
         Assert.That(rows.Select(r => r.SymbolId), Is.EqualTo(new[] { "F:Ns.Calc.a", "M:Ns.Calc.#ctor(System.Int32)", null }));
         Assert.That(rows.Select(r => r.ContainingNamespace), Is.All.EqualTo("Ns"));

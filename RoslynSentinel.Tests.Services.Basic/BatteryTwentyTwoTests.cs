@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Basic.Queries;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Basic.Navigation;
@@ -26,7 +27,7 @@ public class BatteryTwentyTwoTests
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _discoveryEngine = Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager, _symbolNavigationEngine);
+        _discoveryEngine = Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager);
     }
 
     [TearDown]

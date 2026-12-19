@@ -28,7 +28,7 @@ public class BatteryTwentyTwoTests
     private SolutionStructureEngine _solutionStructureEngine;
     private SymbolNavigationEngine _symbolNavigationEngine;
     private DependencyInjectionEngine _dependencyInjectionEngine;
-    private DiscoveryEngine _discoveryEngine;
+    private UsageQueryEngine _usageQueryEngine;
     private static readonly string RichSource = Sources.RichOrderService;
 
     [SetUp]
@@ -43,7 +43,7 @@ public class BatteryTwentyTwoTests
         _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, _config);
         _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         _dependencyInjectionEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.DependencyInjectionEngine(_workspaceManager);
-        _discoveryEngine = Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager, _symbolNavigationEngine);
+        _usageQueryEngine = Support.Basic.TestEngines.UsageQueryEngine(_workspaceManager, _symbolNavigationEngine);
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Wrappers.cs", RichSource)]);
         _workspaceManager.SetTestSolution(solution);
@@ -403,7 +403,7 @@ public class Model {
     public async Task FindAllThrowSites_ValidSolution_ReturnsList()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await _discoveryEngine.FindAllThrowSitesAsync();
+        var result = await _usageQueryEngine.ScanThrowSitesAsync();
         Assert.That(result, Is.Not.Null);
         //Assert.That(result.Count > 0);
     }
@@ -425,7 +425,7 @@ public class Model {
     public async Task FindTodoFixmeComments_ValidSolution_ReturnsList()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await _discoveryEngine.FindTodoFixmeCommentsAsync();
+        var result = await _usageQueryEngine.ScanTodoCommentsAsync();
         Assert.That(result, Is.Not.Null);
         //Assert.That(result.Count > 0);
     }

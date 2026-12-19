@@ -6,6 +6,7 @@ using RoslynSentinel.Engines.Advanced;
 
 #pragma warning disable CS8618
 
+using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Basic.Queries;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Tests.Fakes;
@@ -20,6 +21,7 @@ public class DiscoveryEngineTests
     private IWorkspaceManager _workspaceManager;
     private SymbolNavigationEngine _symbolNavigationEngine;
     private DiscoveryEngine _discoveryEngine;
+    private UsageQueryEngine _usageQueryEngine;
     private DependencyInjectionEngine _dependencyInjectionEngine;
 
     [SetUp]
@@ -29,6 +31,7 @@ public class DiscoveryEngineTests
         var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
         _symbolNavigationEngine = provider.GetRequiredService<SymbolNavigationEngine>();
         _discoveryEngine = provider.GetRequiredService<DiscoveryEngine>();
+        _usageQueryEngine = provider.GetRequiredService<UsageQueryEngine>();
         _dependencyInjectionEngine = provider.GetRequiredService<DependencyInjectionEngine>();
     }
 
@@ -48,7 +51,7 @@ public class DiscoveryEngineTests
     }
 
     // ══════════════════════════════════════════════════════════════
-    // FindAllThrowSitesAsync
+    // ScanThrowSitesAsync
     // ══════════════════════════════════════════════════════════════
 
     [Test]
@@ -64,7 +67,7 @@ public class MyService
     }
 }", "MyService.cs");
 
-        var results = await _discoveryEngine.FindAllThrowSitesAsync();
+        var results = await _usageQueryEngine.ScanThrowSitesAsync();
 
         Assert.That(results, Is.Not.Null);
         Assert.That(results.Count, Is.GreaterThanOrEqualTo(1));
@@ -85,7 +88,7 @@ public class MyService
     public void B() { throw new InvalidOperationException(""bad state""); }
 }");
 
-        var results = await _discoveryEngine.FindAllThrowSitesAsync(exceptionType: "ArgumentNull");
+        var results = await _usageQueryEngine.ScanThrowSitesAsync(exceptionType: "ArgumentNull");
 
         Assert.That(results.Count, Is.EqualTo(1));
         Assert.That(results[0].ExceptionType, Does.Contain("ArgumentNull"));
@@ -104,7 +107,7 @@ public class MyService
     }
 }");
 
-        var results = await _discoveryEngine.FindAllThrowSitesAsync();
+        var results = await _usageQueryEngine.ScanThrowSitesAsync();
 
         Assert.That(results.Count, Is.EqualTo(1));
         Assert.That(results[0].MessageLiteral, Is.EqualTo("Value cannot be empty"));
@@ -127,7 +130,7 @@ public class MyService
     }
 }");
 
-        var results = await _discoveryEngine.FindAllThrowSitesAsync();
+        var results = await _usageQueryEngine.ScanThrowSitesAsync();
 
         Assert.That(results.Count, Is.GreaterThanOrEqualTo(1));
         Assert.That(results.Any(r => r.IsInCatch), Is.True);
@@ -149,7 +152,7 @@ public class MyService
     }
 }");
 
-        var results = await _discoveryEngine.FindAllThrowSitesAsync();
+        var results = await _usageQueryEngine.ScanThrowSitesAsync();
 
         // Bare rethrows should not be included
         Assert.That(results.Count, Is.Zero);
@@ -164,7 +167,7 @@ public class MyService
     public int Add(int a, int b) => a + b;
 }");
 
-        var results = await _discoveryEngine.FindAllThrowSitesAsync();
+        var results = await _usageQueryEngine.ScanThrowSitesAsync();
 
         Assert.That(results, Is.Empty);
     }
@@ -187,7 +190,7 @@ public class Service
     }
 }");
 
-        var results = await _discoveryEngine.FindObjectCreationSitesAsync("MyRepo");
+        var results = await _usageQueryEngine.FindObjectCreationSitesAsync("MyRepo");
 
         Assert.That(results.Count, Is.EqualTo(1));
         Assert.That(results[0].TypeName, Does.Contain("MyRepo"));
@@ -206,7 +209,7 @@ public class Service
     }
 }");
 
-        var results = await _discoveryEngine.FindObjectCreationSitesAsync("MyRepo");
+        var results = await _usageQueryEngine.FindObjectCreationSitesAsync("MyRepo");
 
         Assert.That(results, Is.Empty);
     }
@@ -222,7 +225,7 @@ public class Service
     void Create() { var d = new Dto(1, ""x""); }
 }");
 
-        var results = await _discoveryEngine.FindObjectCreationSitesAsync("Dto");
+        var results = await _usageQueryEngine.FindObjectCreationSitesAsync("Dto");
 
         Assert.That(results.Count, Is.EqualTo(1));
         Assert.That(results[0].ArgumentCount, Is.EqualTo(2));
@@ -238,7 +241,7 @@ public class Service
     void Create() { var d = new MyDto(); }
 }");
 
-        var results = await _discoveryEngine.FindObjectCreationSitesAsync("mydto");
+        var results = await _usageQueryEngine.FindObjectCreationSitesAsync("mydto");
 
         Assert.That(results.Count, Is.EqualTo(1));
     }

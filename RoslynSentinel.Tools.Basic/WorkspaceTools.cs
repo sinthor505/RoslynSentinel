@@ -13,6 +13,7 @@ using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.ToolVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.DeclarationEdit;
 using RoslynSentinel.Engines.Basic.ProjectStructure;
@@ -95,7 +96,7 @@ public class WorkspaceTools
         // params) so the many existing `new WorkspaceTools(...)` call sites across the test suite
         // don't all need updating for a dependency only Search uses.
         _symbolNavigation = new SymbolNavigationService(symbolNavigationEngine, new ImpactAnalyzer(workspaceManager), workspaceManager, logger);
-        _symbolRelationship = new SymbolRelationshipService(new DiscoveryEngine(workspaceManager), symbolNavigationEngine, workspaceManager);
+        _symbolRelationship = new SymbolRelationshipService(new DiscoveryEngine(workspaceManager), new UsageQueryEngine(workspaceManager), symbolNavigationEngine, workspaceManager);
         _readNavTools = new WorkspaceReadNavigationTools(readNav, new SearchService(readNav, _symbolNavigation, _symbolRelationship, new SearchRetryProbe(readNav, _symbolNavigation, workspaceManager)),
             readNavLogger);
     }

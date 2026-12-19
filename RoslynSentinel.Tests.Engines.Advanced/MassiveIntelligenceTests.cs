@@ -16,7 +16,7 @@ public class MassiveIntelligenceTests
 {
     private IWorkspaceManager _workspaceManager;
     private MetricsEngine _metricsEngine;
-    private DiscoveryEngine _searchEngine;
+    private UsageQueryEngine _usageQueryEngine;
     private InventoryEngine _inventoryEngine;
     private DeadCodeEngine _deadCodeEngine;
     [SetUp]
@@ -24,7 +24,7 @@ public class MassiveIntelligenceTests
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _metricsEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.MetricsEngine(_workspaceManager);
-        _searchEngine = Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager);
+        _usageQueryEngine = Support.Basic.TestEngines.UsageQueryEngine(_workspaceManager);
         _inventoryEngine = Support.Basic.TestEngines.InventoryEngine(_workspaceManager);
         _deadCodeEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.DeadCodeEngine(_workspaceManager);
         _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.Create<AntiPatternEngine>(_workspaceManager);
@@ -49,7 +49,7 @@ public class MassiveIntelligenceTests
     public async Task Search_ShouldFindMethodsByReturnType(int id)
     {
         SetSource($"public class C{id} {{ public int M{id}() => {id}; }}", $"C{id}.cs");
-        var results = await Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager).FindMethodsByReturnTypeAsync("int");
+        var results = await _usageQueryEngine.FindMethodsByReturnTypeAsync("int");
         Assert.That(results.Any(r => r.MemberName == $"M{id}"), Is.True);
     }
 
@@ -67,7 +67,7 @@ public class MassiveIntelligenceTests
         // model (compilation.GetTypeByMetadataName), so the attribute class must actually
         // be declared/resolvable in source -> not just referenced by name.
         SetSource($"public class MyAttrAttribute : System.Attribute {{ }} [MyAttr] public class C{id} {{ }}", $"C{id}.cs");
-        var results = await Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager).FindTypesByAttributeAsync("MyAttr");
+        var results = await _usageQueryEngine.FindTypesByAttributeAsync("MyAttr");
         Assert.That(results.Any(r => r.MemberName == $"C{id}"), Is.True);
     }
 

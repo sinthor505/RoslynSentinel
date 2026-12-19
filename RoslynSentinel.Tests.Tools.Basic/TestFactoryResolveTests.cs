@@ -564,11 +564,11 @@ public class TestFactoryResolveTests
     }
 
     [Test]
-    public void DiscoveryEngine_ManagerAndNavigation()
+    public void UsageQueryEngine_ManagerAndNavigation()
     {
         var navigation = TestEngines.SymbolNavigationEngine(_wm);
-        var engine = TestEngines.DiscoveryEngine(_wm, navigation);
-        Assert.That(engine, Is.TypeOf<DiscoveryEngine>());
+        var engine = TestEngines.UsageQueryEngine(_wm, navigation);
+        Assert.That(engine, Is.TypeOf<UsageQueryEngine>());
         Assert.That(Holds(engine, _wm), Is.True);
         Assert.That(Holds(engine, navigation), Is.True, "the explicit navigation engine must be the one the engine holds");
     }
