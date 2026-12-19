@@ -726,7 +726,7 @@ public enum AgentStopReason
     UnknownToolRequested,
 
     /// <summary>
-    /// The same tool failed the same way N consecutive times and the loop was cut short. Distinct
+    /// The same tool failed the same way N times with no success in between and the loop was cut short. Distinct
     /// from <see cref="TurnCapExceeded"/> on purpose: "looped on one error" and "ran out of turns
     /// making progress" call for completely different follow-up, and run 20260910-013550-398 was
     /// reported as the latter when it was really the former for its last 23 turns.
@@ -799,9 +799,9 @@ public enum AgentStopReason
 /// persist it without re-deriving it from the transcript.
 /// </summary>
 /// <param name="ToolName">The tool that kept failing.</param>
-/// <param name="Signature">The tool+errorCode+target identity the consecutive failures shared.</param>
-/// <param name="FailureCount">How many consecutive failures were seen (equals the configured limit).</param>
-/// <param name="FirstTurn">Turn the streak started on.</param>
+/// <param name="Signature">The tool+errorCode+target identity the failures shared.</param>
+/// <param name="FailureCount">How many such failures were seen since the last success (equals the configured limit).</param>
+/// <param name="FirstTurn">Turn of the first of them.</param>
 /// <param name="LastTurn">Turn the breaker tripped on.</param>
 /// <param name="ArgumentsJson">Arguments of the final failing call.</param>
 /// <param name="ResultJson">Result body of the final failing call.</param>

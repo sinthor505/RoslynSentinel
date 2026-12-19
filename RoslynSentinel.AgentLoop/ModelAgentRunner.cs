@@ -143,7 +143,7 @@ public sealed class ModelAgentRunner
     }
 
     /// <param name="repeatedFailureLimit">
-    /// How many <em>consecutive</em> identically-failing tool calls end the run with
+    /// How many identically-failing tool calls with no successful call in between end the run with
     /// <see cref="AgentStopReason.RepeatedToolFailure"/>. Required, with no default, so every call
     /// site states its own tolerance rather than silently inheriting one -> the eval fixtures want a
     /// high, non-interfering value while an unattended runner wants to bail early.
@@ -341,12 +341,10 @@ public sealed class ModelAgentRunner
             await WriteTranscriptAsync(transcript, transcriptDirectory, cancellationToken);
         }
 
-        // Consecutive-failure tracking for the repeated-failure breaker. Consecutive rather than
-        // cumulative: three different tools failing once each is a model exploring, while the same
-        // call failing three times running is a model stuck, and only the latter should end the run.
-        string? lastFailureSignature = null;
-        var consecutiveFailures = 0;
-        var firstFailureTurn = 0;
+        // Repeated-failure breaker: counts each failure signature since the last successful call. Per signature, so
+        // three different tools failing once each is a model exploring, while the same call failing three times with no
+        // success in between is a model stuck, also when other failing calls alternate with it (A,B,A,B).
+        var failuresSinceSuccess = new Dictionary<string, (int Count, int FirstTurn)>(StringComparer.Ordinal);
         RepeatedFailureDetail? repeatedFailure = null;
 
         // Server loop-latch refusals per tool since the last successful call (the server releases the latch on any success, so
@@ -733,8 +731,7 @@ public sealed class ModelAgentRunner
 
                 if (!isError)
                 {
-                    lastFailureSignature = null;
-                    consecutiveFailures = 0;
+                    failuresSinceSuccess.Clear();
                     latchRefusals.Clear();
 
                     var successKey = toolCall.Name + "\u0001" + LoopAssistTracker.CanonicalArguments(toolCall.ArgumentsJson);
@@ -794,30 +791,23 @@ public sealed class ModelAgentRunner
                 }
 
                 var signature = BuildFailureSignature(toolCall.Name, toolCall.ArgumentsJson, resultJson);
-                // TODO: two identical failing calls alternated per turn (A,B,A,B: 10-chain run 301, 2026-11-10, T8-T19) never trip this consecutive-only breaker; Breaker_DoesNotTrip_WhenFailuresAreNotConsecutive pins that as "exploring" - decide whether repeats of the same signature since the last success should count.
-                if (signature == lastFailureSignature)
-                {
-                    consecutiveFailures++;
-                }
-                else
-                {
-                    lastFailureSignature = signature;
-                    consecutiveFailures = 1;
-                    firstFailureTurn = turnNumber;
-                }
+                var streak = failuresSinceSuccess.TryGetValue(signature, out var seen)
+                    ? (Count: seen.Count + 1, seen.FirstTurn)
+                    : (Count: 1, FirstTurn: turnNumber);
+                failuresSinceSuccess[signature] = streak;
 
-                if (consecutiveFailures >= _repeatedFailureLimit)
+                if (streak.Count >= _repeatedFailureLimit)
                 {
                     stopReason = AgentStopReason.RepeatedToolFailure;
                     repeatedFailure = new RepeatedFailureDetail(
-                        toolCall.Name, signature, consecutiveFailures,
-                        firstFailureTurn, turnNumber, toolCall.ArgumentsJson, resultJson);
+                        toolCall.Name, signature, streak.Count,
+                        streak.FirstTurn, turnNumber, toolCall.ArgumentsJson, resultJson);
                     _logger.LogWarning(
-                        "Turn {Turn}: {Tool} failed {Count} consecutive time(s) with the same signature " +
+                        "Turn {Turn}: {Tool} failed {Count} time(s) since the last success with the same signature " +
                         "[{Signature}] across turns {FirstTurn}-{LastTurn} - tripping the repeated-failure " +
                         "breaker (limit {Limit}) instead of burning the remaining turn budget.",
-                        turnNumber, toolCall.Name, consecutiveFailures, signature,
-                        firstFailureTurn, turnNumber, _repeatedFailureLimit);
+                        turnNumber, toolCall.Name, streak.Count, signature,
+                        streak.FirstTurn, turnNumber, _repeatedFailureLimit);
                     break;
                 }
             }
@@ -889,7 +879,7 @@ public sealed class ModelAgentRunner
     /// tracker recomputes them, so a source transcript recorded with a different assist setting is seeded consistently
     /// with this run's setting. Returns the last seeded turn number.
     /// </summary>
-    // NOTE: seeded failures do not feed the consecutive-failure breaker (lastFailureSignature/consecutiveFailures live in RunAsync); harmless while the limit is high, as in the eval fixtures.
+    // NOTE: seeded failures do not feed the repeated-failure breaker (failuresSinceSuccess lives in the run loop); harmless while the limit is high, as in the eval fixtures.
     private int SeedConversation(
         IReadOnlyList<AgentTranscriptTurn> seedTurns,
         List<AgentChatMessage> messages,

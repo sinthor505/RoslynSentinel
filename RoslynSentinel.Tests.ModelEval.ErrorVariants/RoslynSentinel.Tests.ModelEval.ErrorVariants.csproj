@@ -45,6 +45,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Linked, not referenced: this project stays free of Tests.Harness and the server projects it pulls in. -->
+    <Compile Include="..\RoslynSentinel.Tests.Harness\StopAbsenceDetector.cs" Link="StopAbsenceDetector.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="NUnit.Framework" />
   </ItemGroup>
 

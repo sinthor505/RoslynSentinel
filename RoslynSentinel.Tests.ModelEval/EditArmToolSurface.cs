@@ -123,19 +123,22 @@ public static class EditArmToolSurface
 
     /// <summary>
     /// The text rewrites that take a hidden edit tool's name out of the other tools' model-visible text. Only the
-    /// ReplaceRange arm has any (todo-punchlist #52: ReplaceRange's description and ReadFile's showLineEndings
-    /// description named ReplaceSnippet, a tool that arm cannot call); every other arm returns an empty list, so its
-    /// surface is unchanged. Each phrase is the exact source text in WorkspaceTools.cs; the arm test asserts the name is gone.
+    /// ReplaceRange and EditSnippets arms have any (todo-punchlist #52: ReplaceRange's description and ReadFile's
+    /// showLineEndings description named ReplaceSnippet, a tool those arms cannot call); every other arm returns an
+    /// empty list, so its surface is unchanged. Each phrase is the exact source text in WorkspaceTools.cs; the arm test
+    /// asserts the name is gone.
     /// </summary>
-    // TODO: audit the other error texts a ReplaceRange call can return for a ReplaceSnippet mention (only the CS0103 missing-callee hint is made arm-conditional), and give the EditSnippets arm the same description strip
     public static IReadOnlyList<(string Phrase, string Replacement)> ArmTextRewrites(EditArm arm) =>
-        arm == EditArm.ReplaceRange
-            ?
+        arm switch
+        {
+            EditArm.ReplaceRange =>
             [
                 ("; use ReplaceSnippet for small exact text.", "."),
                 ("never paste it into ReplaceSnippet", "never paste it into ReplaceRange"),
-            ]
-            : [];
+            ],
+            EditArm.EditSnippets => [("never paste it into ReplaceSnippet", "never paste it into EditSnippets")],
+            _ => [],
+        };
 
     /// <summary>Registers the arm's <see cref="ArmTextRewrites"/> as a schema patch; registers nothing for an arm with no rewrites.</summary>
     public static void AddArmTextPatch(IServiceCollection services, EditArm arm)

@@ -52,20 +52,18 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'roslynsentinel-scratch.ps1')
-. (Join-Path $PSScriptRoot 'roslynsentinel-wireshape.ps1')
+. (Join-Path $PSScriptRoot 'eval-review\EvalRunReader.ps1')
+$vocabulary = Read-EvalVocabulary
 
 if (-not $Path) { $Path = @(Get-RoslynSentinelResultsRoot) }
 
-# TODO migrate transcript parsing to scripts/eval-review/EvalRunReader.ps1
 function Get-ErrorText {
     param([string]$ResultJson)
     if (-not $ResultJson) { return '' }
-    try {
-        $r = ConvertFrom-WireShape ($ResultJson | ConvertFrom-Json)
-        if ($r.errorData -and $r.errorData.message) { return [string]$r.errorData.message }
-        return $ResultJson
-    }
-    catch { return $ResultJson }   # some errors (e.g. invalid enum value) arrive as plain text
+    # The errorData message when there is one, else the raw text (some errors, e.g. an invalid enum value, are plain text).
+    $message = Get-EvalErrorMessage $ResultJson
+    if ($message) { return $message }
+    return $ResultJson
 }
 
 function Get-CallClass {
@@ -107,7 +105,7 @@ $transcripts = foreach ($p in $Path) {
 
 $seen = @{}
 $rows = foreach ($f in $transcripts) {
-    try { $t = Get-Content -LiteralPath $f.FullName -Raw | ConvertFrom-Json }
+    try { $t = (Read-EvalTranscript -Path $f.FullName -Vocabulary $vocabulary).Transcript }
     catch { Write-Warning "unreadable transcript: $($f.FullName)"; continue }
 
     $runDir = $f.Directory.FullName

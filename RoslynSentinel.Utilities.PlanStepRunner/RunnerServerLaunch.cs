@@ -15,7 +15,7 @@ public static class RunnerServerLaunch
 {
     private static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(250);
 
-    // TODO: pre-P1 worktree refs do not know --toolset (Q14); a step built from such a ref cannot start its child.
+    // NOTE: pre-P1 worktree refs do not know --toolset (Q14); a step built from such a ref cannot start its child (accepted).
     /// <summary>
     /// The child server's command line: the step's worktree and solution, one tool-surface flag
     /// (--tools when <see cref="RunnerOptions.Tools"/> is set, else --toolset), and the step's log identity.

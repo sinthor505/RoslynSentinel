@@ -80,6 +80,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'roslynsentinel-transcriptmetrics.ps1')
 . (Join-Path $PSScriptRoot 'eval-review\EvalRunReader.ps1')
+$vocabulary = Read-EvalVocabulary
 . (Join-Path $PSScriptRoot 'roslynsentinel-wireshape.ps1')
 
 # Per-run site columns (see the header): the nine Get-EvalSiteTally fields and the two rates, all $null without a sidecar.
@@ -180,19 +181,15 @@ function Get-RunSlipRow($tr, [double]$Threshold) {
     }
 
     $outcome = ''; $stop = ''; $promptVariant = ''
-    # TODO migrate transcript parsing to scripts/eval-review/EvalRunReader.ps1
     $outFile = Get-ChildItem -LiteralPath $dir -Filter 'step-*.outcome.txt' -File -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($outFile) {
-        $text = [string](Get-Content -LiteralPath $outFile.FullName -Raw -ErrorAction SilentlyContinue)
-        $o = Get-OutcomeToken $text '\boutcome=(\w+)'
-        $s = Get-OutcomeToken $text '\bstopReason=(\w+)'
-        $p = Get-OutcomeToken $text '\bpromptVariant=(\S+)'
-        if ($o) { $outcome = $o }
-        if ($s) { $stop = $s }
-        if ($p) { $promptVariant = $p }
+        $step = Read-EvalStepOutcome -Path $outFile.FullName
+        $outcome = [string]$step.Outcome
+        $stop = [string]$step.StopReason
+        $promptVariant = [string]$step.PromptVariant
     }
 
-    try { $t = Get-Content -LiteralPath $tr.TranscriptPath -Raw | ConvertFrom-Json }
+    try { $t = (Read-EvalTranscript -Path $tr.TranscriptPath -Vocabulary $vocabulary).Transcript }
     catch { Write-Warning "Skipped unreadable transcript $($tr.TranscriptPath) ($($_.Exception.GetType().Name))."; return $null }
 
     $tracker = New-EscapeCopyTracker

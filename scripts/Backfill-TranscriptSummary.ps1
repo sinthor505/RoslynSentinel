@@ -128,7 +128,8 @@ function Get-TimeSpan($node) {
 }
 
 # Mirrors RunTotals.FromTranscript. Property order is the declaration order of RunTotals.
-# TODO migrate transcript parsing to scripts/eval-review/EvalRunReader.ps1
+# NOTE: deliberately not read with eval-review\EvalRunReader.ps1: this script rewrites the file, so it walks System.Text.Json
+# nodes (see .DESCRIPTION), while the reader returns ConvertFrom-Json objects that would not round-trip.
 function New-Summary($turns) {
     $toolErrorCodes = [ordered]@{}
     $compilerErrorCodes = [ordered]@{}

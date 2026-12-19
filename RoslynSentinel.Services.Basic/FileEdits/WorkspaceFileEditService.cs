@@ -87,6 +87,13 @@ public class WorkspaceFileEditService
     // LoopAssistTracker.RepeatNote (AgentLoop, which cannot see this class) matches this text; keep the two in step.
     private const string RepeatedRejectionNote = "You already sent this exact edit and it was rejected the same way.";
     private const string RepeatedRejectionFollowNextStep = " The next step below lists the options.";
+
+    // The one-call route a compile rejection names. A surface with no batch snippet tool (the ReplaceRange eval arm)
+    // gets null, so the generic wording of DescribeUntouchedFileErrors is used instead.
+    private string? BatchRouteHint() =>
+        _activeToolSurface is null || _activeToolSurface.IsCallable("ReplaceSnippet") || _activeToolSurface.IsCallable("EditSnippets")
+            ? "one ReplaceSnippet call with batchEdits, one item per file, each with its own filePath"
+            : null;
     private const string RepeatedRejectionChangeApproach = " The errors below are the same as last time. Options: a changed edit that fixes them, or another route.";
 
     private const string RejectedOriginNote = "This oldContent comes from your rejected edit's newContent. That edit was not applied, so the file still has the old text: read it again before editing.";
@@ -1320,7 +1327,7 @@ public class WorkspaceFileEditService
         var impactNote = impact?.Text;
         // The edit-impact report, when it can attribute the errors to unedited files, replaces the generic untouched-file sentence (it already covers it).
         var untouchedNote = impactNote
-            ?? ValidateAndApplyHelper.DescribeUntouchedFileErrors(changedPaths, validation.Diagnostics.Select(d => d.FilePath.ToString()), "one ReplaceSnippet call with batchEdits, one item per file, each with its own filePath");
+            ?? ValidateAndApplyHelper.DescribeUntouchedFileErrors(changedPaths, validation.Diagnostics.Select(d => d.FilePath.ToString()), BatchRouteHint());
         // A batch only: which batchEdits item each new error falls in, so a model can drop just the item that caused it (INBOX 2026-11-23 08:20).
         var batchNote = batchItemSpans is null ? null : DescribeBatchItemErrors(validation.Diagnostics, batchItemSpans);
         var repeatNote = isRepeat ? RepeatedRejectionNote + (impactNote is null ? RepeatedRejectionChangeApproach : RepeatedRejectionFollowNextStep) + " " : "";

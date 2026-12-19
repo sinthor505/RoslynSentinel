@@ -173,13 +173,13 @@ public class EditArmToolSurfaceTests
     }
 
     [Test]
-    public void ArmTextRewrites_OnlyTheReplaceRangeArmHasAny()
+    public void ArmTextRewrites_OnlyTheArmsThatHideReplaceSnippetHaveAny()
     {
         using (Assert.EnterMultipleScope())
         {
             Assert.That(EditArmToolSurface.ArmTextRewrites(EditArm.Default), Is.Empty);
             Assert.That(EditArmToolSurface.ArmTextRewrites(EditArm.ReplaceSnippet), Is.Empty);
-            Assert.That(EditArmToolSurface.ArmTextRewrites(EditArm.EditSnippets), Is.Empty);
+            Assert.That(EditArmToolSurface.ArmTextRewrites(EditArm.EditSnippets), Is.Not.Empty);
             Assert.That(EditArmToolSurface.ArmTextRewrites(EditArm.ReplaceRange), Is.Not.Empty);
         }
     }

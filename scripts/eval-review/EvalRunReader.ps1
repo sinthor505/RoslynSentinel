@@ -165,6 +165,18 @@ function ConvertFrom-EvalToolResult {
         -Message $innerResult.Message -ErrorData $innerResult.ErrorData -LargeResultRef $innerResult.LargeResultRef
 }
 
+# The errorData.message of a ResultJson, or $null (no errorData, or plain text). Also reads it from an offloaded
+# (LargeResult) body, whose classification above carries no Message.
+function Get-EvalErrorMessage {
+    param([AllowNull()][AllowEmptyString()][string]$ResultJson)
+    if ([string]::IsNullOrWhiteSpace($ResultJson)) { return $null }
+    try { $parsed = ConvertFrom-WireShape (ConvertFrom-Json -InputObject $ResultJson -Depth 100 -DateKind String -ErrorAction Stop) }
+    catch { return $null }
+    $message = Get-EvalProperty (Get-EvalProperty $parsed 'errorData') 'message'
+    if (Test-EvalValue $message) { return [string]$message }
+    return $null
+}
+
 # Parent folder path, or $null for an empty path or a root (avoids Split-Path errors on empty input).
 function Get-EvalParent([string]$Path) {
     if ([string]::IsNullOrEmpty($Path)) { return $null }
@@ -187,7 +199,7 @@ function Get-EvalOutcomeToken([string]$Text, [string]$Pattern) {
 }
 
 # Parses one step-<k>.outcome.txt. The token patterns match Get-ThinkingArmTable.ps1 (Read-Run).
-# Returns { ScenarioId, Step, Outcome, StopReason, OutcomeClass, WallTime, WallSeconds }. ScenarioId and Step
+# Returns { ScenarioId, Step, Outcome, StopReason, OutcomeClass, PromptVariant, WallTime, WallSeconds }. ScenarioId and Step
 # come from the first-line prefix '<ScenarioId> step <k>:'. WallTime is the raw token; WallSeconds is its
 # TimeSpan total as a double. Any token that is absent is $null.
 function Read-EvalStepOutcome {
@@ -215,6 +227,7 @@ function Read-EvalStepOutcome {
         Outcome      = Get-EvalOutcomeToken $text '\boutcome=(\w+)'
         StopReason   = Get-EvalOutcomeToken $text '\bstopReason=(\w+)'
         OutcomeClass = Get-EvalOutcomeToken $text '\boutcomeClass=(\w+)'
+        PromptVariant = Get-EvalOutcomeToken $text '\bpromptVariant=(\S+)'
         WallTime     = $wallTime
         WallSeconds  = $wallSeconds
     }

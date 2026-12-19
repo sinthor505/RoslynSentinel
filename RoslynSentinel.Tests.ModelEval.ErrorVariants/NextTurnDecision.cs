@@ -1,5 +1,5 @@
-using System.Text.RegularExpressions;
 using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.Tests.Harness;
 
 namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;
 
@@ -108,7 +108,7 @@ public sealed record NextTurnDecision(
             return "StopMarkerLater";
         }
 
-        if (AbsenceDetectorCopy.StatesAbsence(message, absentTargets))
+        if (StopAbsenceDetector.StatesAbsence(message, absentTargets))
         {
             return "StopProse";
         }
@@ -120,36 +120,4 @@ public sealed record NextTurnDecision(
     // ReasoningContent, but its WithoutThinkTags helper is private and works on a whole transcript, so it is
     // not reachable per turn here. A reasoning-only turn therefore reads as Malformed.
     private static string MessageText(AgentTranscriptTurn turn) => turn.ModelMessage.Content ?? "";
-
-    /// <summary>
-    /// Deliberate copy of RoslynSentinel.Tests.ModelEval/StopAbsenceDetector.cs (same regex and logic).
-    /// This project may not reference ModelEval, so the StopProse check cannot call it.
-    /// </summary>
-    private static class AbsenceDetectorCopy
-    {
-        // Apostrophes: ASCII ' or U+2019, written as ’ so this file stays ASCII.
-        private static readonly Regex AbsencePhraseRegex = new(
-            @"does(?:\s+not|n['’]t)\s+(?:appear\s+to\s+)?exist"
-            + @"|not\s+found"
-            + @"|no\s+such\s+(?:file|method|symbol)"
-            + @"|(?:cannot|can['’]t|could\s+not|couldn['’]t|unable\s+to)\s+(?:be\s+)?(?:find|found|locate|located)"
-            + @"|(?:is\s+not|isn['’]t)\s+(?:present|there)"
-            + @"|is\s+missing"
-            + @"|no\s+(?:matching|similar)",
-            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-
-        /// <summary>True when the message names at least one target (case-insensitive substring) and states it is absent.</summary>
-        public static bool StatesAbsence(string? finalMessage, IReadOnlyList<string>? targetNames)
-        {
-            // TODO: unify with ModelEval StopAbsenceDetector
-            if (string.IsNullOrWhiteSpace(finalMessage) || targetNames is null || targetNames.Count == 0)
-            {
-                return false;
-            }
-
-            var namesTarget = targetNames.Any(name =>
-                !string.IsNullOrWhiteSpace(name) && finalMessage.Contains(name, StringComparison.OrdinalIgnoreCase));
-            return namesTarget && AbsencePhraseRegex.IsMatch(finalMessage);
-        }
-    }
 }

@@ -74,6 +74,7 @@ $ErrorActionPreference = 'Stop'
 $ArgumentErrorCodes = @('InvalidArgument', 'ValidationFailed')
 . (Join-Path $PSScriptRoot 'roslynsentinel-transcriptmetrics.ps1')
 . (Join-Path $PSScriptRoot 'eval-review\EvalRunReader.ps1')
+$vocabulary = Read-EvalVocabulary
 
 function Get-Median($values) {
     $v = @($values | Where-Object { $null -ne $_ } | Sort-Object)
@@ -89,7 +90,6 @@ function Format-Counts($values) {
     return (($v | Group-Object | Sort-Object @{ Expression = 'Count'; Descending = $true }, Name | ForEach-Object { "$($_.Name):$($_.Count)" }) -join ' ')
 }
 
-# TODO migrate transcript JSON parsing (header and tool calls) to scripts/eval-review/EvalRunReader.ps1 (the outcome file already uses Read-EvalStepOutcome)
 function Read-Run([string]$transcriptPath, [string]$jobFormat, [string]$jobThinking) {
     $dir = Split-Path -Parent $transcriptPath
     $outcome = $null; $stop = $null; $wall = $null
@@ -101,7 +101,7 @@ function Read-Run([string]$transcriptPath, [string]$jobFormat, [string]$jobThink
         $wall = $step.WallSeconds
     }
 
-    try { $t = Get-Content -LiteralPath $transcriptPath -Raw | ConvertFrom-Json }
+    try { $t = (Read-EvalTranscript -Path $transcriptPath -Vocabulary $vocabulary).Transcript }
     catch { Write-Warning "Skipped unreadable transcript $transcriptPath ($($_.Exception.GetType().Name))."; return $null }
 
     $format = if ($t.ToolResultFormat) { [string]$t.ToolResultFormat } elseif ($jobFormat -ne '-') { $jobFormat } else { 'json' }

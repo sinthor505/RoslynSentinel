@@ -17,26 +17,36 @@ public static class RunDirectoryArchive
     /// </summary>
     public static string? CopyToResults(string runDirectory, string resultsRoot, string hostSuffix)
     {
+        var destination = DestinationFor(runDirectory, resultsRoot, hostSuffix);
+        return Directory.Exists(destination) ? null : MergeToResults(runDirectory, resultsRoot, hostSuffix);
+    }
+
+    /// <summary>
+    /// As <see cref="CopyToResults"/>, but copies into an existing destination too, overwriting files of the same name,
+    /// so a run can be archived after each sample. Returns null only when the source does not exist.
+    /// </summary>
+    public static string? MergeToResults(string runDirectory, string resultsRoot, string hostSuffix)
+    {
         if (!Directory.Exists(runDirectory))
         {
             return null;
         }
 
+        var destination = DestinationFor(runDirectory, resultsRoot, hostSuffix);
+        Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+        CopyDirectoryRecursive(runDirectory, destination);
+        return destination;
+    }
+
+    private static string DestinationFor(string runDirectory, string resultsRoot, string hostSuffix)
+    {
         var marker = Path.Combine("model-eval") + Path.DirectorySeparatorChar;
         var markerIndex = runDirectory.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
         var relative = markerIndex >= 0
             ? runDirectory[(markerIndex + marker.Length)..]
             : Path.GetFileName(runDirectory);
 
-        var destination = Path.Combine(resultsRoot, hostSuffix, relative);
-        if (Directory.Exists(destination))
-        {
-            return null;
-        }
-
-        Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-        CopyDirectoryRecursive(runDirectory, destination);
-        return destination;
+        return Path.Combine(resultsRoot, hostSuffix, relative);
     }
 
     /// <summary>

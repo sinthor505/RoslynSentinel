@@ -112,7 +112,6 @@ public class ShippingKindReplayTests
             "model-eval",
             TestContext.CurrentContext.Test.Name,
             DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff"));
-        // TODO: the run folder is archived only in the finally below, so a run killed at the evalqueue -TimeLimitMinutes archives nothing; submit with a limit above the expected run time, or archive per sample (RunDirectoryArchive.CopyToResults copies nothing when the destination exists, so that needs a merging copy)
         Directory.CreateDirectory(runDirectory);
         var csvPath = Path.Combine(runDirectory, "results.csv");
         File.WriteAllText(csvPath, CsvHeader + "\r\n");
@@ -193,12 +192,13 @@ public class ShippingKindReplayTests
 
                 File.AppendAllText(csvPath, row.ToCsvLine() + "\r\n");
                 TestContext.Out.WriteLine($"Sample {sampleIndex}: {row.ToCsvLine()}");
+                ModelTestingResultsArchiver.ArchivePartialRunDirectory(runDirectory);
             }
         }
         finally
         {
             TestContext.Out.WriteLine($"{withTypo} of {measured} measured sample(s) wrote a ShippingKinds member that does not exist (literal case {literalCase}).");
-            ModelTestingResultsArchiver.ArchiveRunDirectory(runDirectory);
+            ModelTestingResultsArchiver.ArchiveRunDirectory(runDirectory, merge: true);
         }
     }
 

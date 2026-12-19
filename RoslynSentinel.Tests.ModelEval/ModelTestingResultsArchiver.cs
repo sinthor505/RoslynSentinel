@@ -21,8 +21,10 @@ internal static class ModelTestingResultsArchiver
     /// into). No-ops quietly (logging via <see cref="TestContext"/> rather than throwing) if the
     /// directory doesn't exist -> e.g. SetUp's Assert.Ignore fired before any run happened -> since
     /// a failed archive copy should never mask or replace the test's own pass/fail outcome.
+    /// Pass <paramref name="merge"/> = true when the same run directory was already archived in part
+    /// (after each sample), so the final copy still lands.
     /// </summary>
-    public static void ArchiveRunDirectory(string runDirectory)
+    public static void ArchiveRunDirectory(string runDirectory, bool merge = false)
     {
         try
         {
@@ -43,12 +45,39 @@ internal static class ModelTestingResultsArchiver
                 : result.Outcome.ToString();
             RunDirectoryArchive.WriteTestResult(runDirectory, outcome, TestContext.CurrentContext.Test.FullName, result.Message, result.StackTrace);
 
-            var destination = RunDirectoryArchive.CopyToResults(runDirectory, ScratchRoot.ResultsRoot(), EvalHostTable.DeriveSuffix(RoslynSentinel.Common.Llm.LlmOptions.BaseUrl));
+            var resultsRoot = ScratchRoot.ResultsRoot();
+            var hostSuffix = EvalHostTable.DeriveSuffix(RoslynSentinel.Common.Llm.LlmOptions.BaseUrl);
+            var destination = merge
+                ? RunDirectoryArchive.MergeToResults(runDirectory, resultsRoot, hostSuffix)
+                : RunDirectoryArchive.CopyToResults(runDirectory, resultsRoot, hostSuffix);
             if (outcome is null)
             {
                 // Body-called: test-result.txt says Unfinished now; RewriteBodyArchivedOutcomeAttribute rewrites it (run directory and archived copy) when the test ends.
                 PendingArchivedOutcomes.Register(TestContext.CurrentContext.Test.ID, runDirectory, destination);
             }
+        }
+        catch (Exception ex)
+        {
+            TestContext.Out.WriteLine($"ModelTestingResultsArchiver: failed to archive '{runDirectory}': {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Archives what a run has so far, so a run killed before its end (the evalqueue time limit) keeps its finished
+    /// samples. test-result.txt reads Unfinished until <see cref="ArchiveRunDirectory"/> runs with merge = true.
+    /// </summary>
+    public static void ArchivePartialRunDirectory(string runDirectory)
+    {
+        try
+        {
+            if (!Directory.Exists(runDirectory))
+            {
+                return;
+            }
+
+            RunDirectoryArchive.WriteTestResult(runDirectory, null, TestContext.CurrentContext.Test.FullName, null, null);
+            RunDirectoryArchive.MergeToResults(
+                runDirectory, ScratchRoot.ResultsRoot(), EvalHostTable.DeriveSuffix(RoslynSentinel.Common.Llm.LlmOptions.BaseUrl));
         }
         catch (Exception ex)
         {

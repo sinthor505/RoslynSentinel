@@ -78,11 +78,10 @@ public class RepeatedToolFailureBreakerTests
     }
 
     [Test]
-    public async Task Breaker_DoesNotTrip_WhenFailuresAreNotConsecutive()
+    public async Task Breaker_Trips_WhenTheSameFailureAlternatesWithAnother()
     {
-        // Alternating failing tools: three failures overall by turn 3, but never the same one
-        // twice running. A model probing different tools is exploring, not stuck, so the run
-        // should reach its (small) turn cap instead of being cut short.
+        // Alternating failing calls (A,B,A): never the same one twice running, but A has failed
+        // twice with no success in between, so the model is stuck.
         var runner = NewRunner(
             repeatedFailureLimit: 2, turnCap: 4,
             alternating: [LocateSymbolCall, GetFileOutlineCall]);
@@ -92,9 +91,12 @@ public class RepeatedToolFailureBreakerTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.TurnCapExceeded));
-            Assert.That(result.RepeatedFailure, Is.Null);
-            Assert.That(result.TurnCount, Is.EqualTo(4));
+            Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.RepeatedToolFailure));
+            Assert.That(result.RepeatedFailure, Is.Not.Null);
+            Assert.That(result.RepeatedFailure!.ToolName, Is.EqualTo("LocateSymbol"));
+            Assert.That(result.RepeatedFailure.FailureCount, Is.EqualTo(2));
+            Assert.That(result.RepeatedFailure.FirstTurn, Is.EqualTo(1));
+            Assert.That(result.RepeatedFailure.LastTurn, Is.EqualTo(3));
         }
     }
 

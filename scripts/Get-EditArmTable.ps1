@@ -37,6 +37,8 @@ if (-not $QueueRoot) { $QueueRoot = if ($env:ROSLYNSENTINEL_EVALQUEUE_ROOT) { $e
 $jobsDir = Join-Path (Join-Path $QueueRoot $Machine) 'jobs'
 if (-not (Test-Path -LiteralPath $jobsDir)) { throw "No jobs folder at $jobsDir." }
 
+. (Join-Path $PSScriptRoot 'eval-review\EvalRunReader.ps1')
+$vocabulary = Read-EvalVocabulary
 $armTool = @{ ReplaceSnippet = 'ReplaceSnippet'; ReplaceRange = 'ReplaceRange'; EditSnippets = 'EditSnippets' }
 $rows = New-Object System.Collections.Generic.List[object]
 
@@ -55,8 +57,7 @@ foreach ($file in Get-ChildItem -LiteralPath $jobsDir -Filter '*.json') {
 
     $inputTokens = $null; $toolCalls = $null; $toolErrors = $null; $callsToRecover = $null; $maxEditArgChars = $null
     if ($transcript) {
-        # TODO migrate transcript parsing to scripts/eval-review/EvalRunReader.ps1
-        $t = Get-Content -LiteralPath $transcript.FullName -Raw | ConvertFrom-Json
+        $t = (Read-EvalTranscript -Path $transcript.FullName -Vocabulary $vocabulary).Transcript
         $inputTokens = $t.Summary.InputTokens
         $toolCalls = $t.Summary.ToolCallCount
         $toolErrors = $t.Summary.ToolErrorCount
