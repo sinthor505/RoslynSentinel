@@ -170,22 +170,19 @@ public class SymbolNavigationEngine
 {
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ILogger<SymbolNavigationEngine> _logger;
-    private readonly Func<string, bool>? _isCallable;
     private readonly UsageTargetResolver _resolver;
 
     /// <summary>The loaded solution's root directory, or null when no solution with an on-disk path is loaded (in-memory test solutions).</summary>
     public string? SolutionRoot => _workspaceManager.GetSolutionRoot();
 
     /// <summary>
-    /// isCallable is required; pass null when every tool is callable (test hosts without an ActiveToolSurface).
-    /// null isCallable means every tool is callable, so hint text names FindReferences; when FindReferences is
-    /// not callable the hints name a prefilled Search(mode: references) instead.
+    /// isCallable is no longer used: misses carry typed facts and the caller's own tool is chosen where they are rendered.
     /// </summary>
+    // TODO: remove the unused isCallable parameter (plan_navigation_typed_facts Step 13).
     public SymbolNavigationEngine(IWorkspaceManager workspaceManager, ILogger<SymbolNavigationEngine> logger, Func<string, bool>? isCallable)
     {
         _workspaceManager = workspaceManager;
         _logger = logger;
-        _isCallable = isCallable;
         _resolver = new UsageTargetResolver(workspaceManager, logger, isCallable);
     }
 
@@ -1229,7 +1226,10 @@ public class SymbolNavigationEngine
         var methodSymbol = model.GetDeclaredSymbol(methodDecl, cancellationToken) as IMethodSymbol;
         if (methodSymbol == null)
         {
-            throw new NotFoundException($"Method '{methodName}' in '{filePath}' has no resolvable symbol. Next: {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} to confirm the method declaration.", MissingTargetKinds.Method, methodName);
+            throw new NotFoundException($"Method '{methodName}' in '{filePath}' has no resolvable symbol.", MissingTargetKinds.Method, methodName)
+            {
+                Facts = [new DeclarationNotFoundHint(DeclarationNotFoundHintKey.NoSimilarName, filePath.ToString())],
+            };
         }
 
         var visited = new HashSet<string>();
@@ -1362,7 +1362,10 @@ public class SymbolNavigationEngine
         var methodSymbol = model.GetDeclaredSymbol(methodDecl, cancellationToken) as IMethodSymbol;
         if (methodSymbol == null)
         {
-            throw new NotFoundException($"Method '{methodName}' in '{filePath}' has no resolvable symbol. Next: {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} to confirm the method declaration.", MissingTargetKinds.Method, methodName);
+            throw new NotFoundException($"Method '{methodName}' in '{filePath}' has no resolvable symbol.", MissingTargetKinds.Method, methodName)
+            {
+                Facts = [new DeclarationNotFoundHint(DeclarationNotFoundHintKey.NoSimilarName, filePath.ToString())],
+            };
         }
 
         var visited = new HashSet<string>();
@@ -1529,11 +1532,12 @@ public class SymbolNavigationEngine
 
         if (symbol == null)
         {
-            var missDetail = await DescribeSymbolMissInSolutionAsync(solution, query.SymbolName, "callers", cancellationToken, _isCallable);
+            var miss = await DescribeSymbolMissInSolutionAsync(solution, query.SymbolName, cancellationToken);
             throw new NotFoundException(
                 $"symbolName '{query.SymbolName}' could not be resolved anywhere in the solution" +
                 (query.ContextSnippet != null ? " with the supplied contextSnippet" : "") + ". " +
-                "The lookup never ran, so this is not a zero-references result. " + missDetail, MissingTargetKinds.Symbol, missingTargetName: query.SymbolName);
+                "The lookup never ran, so this is not a zero-references result. " + miss.Message, MissingTargetKinds.Symbol, missingTargetName: query.SymbolName,
+                candidates: miss.Candidates) { Facts = [.. target.Facts, .. miss.Facts] };
         }
 
         IEnumerable<ReferencedSymbol> references = await SymbolFinder.FindReferencesAsync(symbol, solution, cancellationToken);
@@ -1743,14 +1747,15 @@ public class SymbolNavigationEngine
 
         if (symbol == null)
         {
-            var missDetail = target.FailureNamesCandidates
-                ? string.Empty
-                : await DescribeSymbolMissInSolutionAsync(solution, symbolName, "implementations", cancellationToken, _isCallable, wholeSolutionMiss: scopedResolutionFailure == null);
+            var miss = target.FailureNamesCandidates
+                ? null
+                : await DescribeSymbolMissInSolutionAsync(solution, symbolName, cancellationToken, wholeSolutionMiss: scopedResolutionFailure == null);
             throw new NotFoundException(
-                "FindImplementations: " + (scopedResolutionFailure ??
+                (scopedResolutionFailure ??
                     ($"symbolName '{symbolName}' could not be resolved anywhere in the solution" +
                     (contextSnippet != null ? " with the supplied contextSnippet" : "") + ".")) +
-                " The lookup never ran, so this is not a zero-implementations result. " + missDetail, MissingTargetKinds.Symbol, missingTargetName: symbolName) { Facts = target.Facts };
+                " The lookup never ran, so this is not a zero-implementations result. " + miss?.Message, MissingTargetKinds.Symbol, missingTargetName: symbolName,
+                candidates: miss?.Candidates) { Facts = [.. target.Facts, .. miss?.Facts ?? []] };
         }
 
         // The resolved symbol may still be structurally incapable of having implementations - e.g.
@@ -1772,23 +1777,29 @@ public class SymbolNavigationEngine
         if (!isImplementable && symbol is INamedTypeSymbol ineligibleType)
         {
             throw new TargetIneligibleException(
-                $"FindImplementations: symbolName '{symbolName}' resolved to {DescribeKind(ineligibleType)} " +
+                $"symbolName '{symbolName}' resolved to {DescribeKind(ineligibleType)} " +
                 $"'{ineligibleType.ToDisplayString()}', which is sealed, static or not a class/interface - nothing can " +
                 "derive from or implement it, so this is NOT a confirmed zero-implementations result for any " +
-                "other symbol of that name. For usages of the type itself use references with kind callers.");
+                "other symbol of that name. For usages of the type itself, look up its references.")
+            {
+                Facts = [TargetNotFoundHint.From(MissingTargetKinds.Symbol, symbolName)],
+            };
         }
 
         if (!skipStructuralCheck && !isImplementable)
         {
             throw new TargetIneligibleException(
-                $"FindImplementations: symbolName '{symbolName}' resolved to {symbol.Kind} " +
+                $"symbolName '{symbolName}' resolved to {symbol.Kind} " +
                 $"'{symbol.ToDisplayString()}' on {symbol.ContainingType?.TypeKind.ToString().ToLowerInvariant() ?? "an unknown container"} " +
                 $"'{symbol.ContainingType?.Name ?? "?"}', which is concrete, non-virtual, and not an interface " +
                 "member - it is structurally incapable of having implementations, so this is NOT a confirmed " +
                 "zero-implementations result. If you meant the interface/virtual declaration this member " +
                 "implements or overrides, disambiguate with contextSnippet or filepath pointing at that " +
-                $"declaration specifically, or call {ToolCallHint.Call("Search", ("mode", "symbol"), ("exactMatch", "true"))} first to see every " +
-                $"same-named candidate ('{symbolName}') with its containing type and kind.");
+                $"declaration specifically, or search the exact name first to see every " +
+                $"same-named candidate ('{symbolName}') with its containing type and kind.")
+            {
+                Facts = [TargetNotFoundHint.From(MissingTargetKinds.Symbol, symbolName)],
+            };
         }
 
         var results = await CollectImplementationsAsync(symbol, solution, cancellationToken);
@@ -2261,21 +2272,17 @@ public class SymbolNavigationEngine
     }
 
     /// <summary>
-    /// The detail that follows a by-name symbol miss (FindCallers, FindImplementations): <see cref="SymbolNotFoundDetail.BuildAsync"/>
-    /// over every project of <paramref name="solution"/>, so the ranked "did you mean" candidates (each with a prefilled
-    /// FindReferences call for <paramref name="kind"/> pinned to the candidate's file) or, when none is similar, the no-similar-name
-    /// fact and one orientation call.
+    /// The detail that follows a by-name symbol miss of a callers or implementations lookup: <see cref="SymbolNotFoundDetail.DescribeAsync"/>
+    /// over every project of <paramref name="solution"/>, so the ranked "did you mean" candidates (each a <see cref="RetryTargetHint"/>)
+    /// or, when none is similar, the no-similar-name fact.
     /// </summary>
-    private static async Task<string> DescribeSymbolMissInSolutionAsync(Solution solution, string symbolName, string kind, CancellationToken cancellationToken, Func<string, bool>? isCallable, bool wholeSolutionMiss = true)
+    private static async Task<NotFoundText> DescribeSymbolMissInSolutionAsync(Solution solution, string symbolName, CancellationToken cancellationToken, bool wholeSolutionMiss = true)
     {
-        // wholeSolutionMiss: false when the resolution that missed was scoped to a file (FindImplementations with a filePath/contextSnippet); the candidates here are still solution-wide.
+        // wholeSolutionMiss: false when the resolution that missed was scoped to a file (an implementations lookup with a filePath/contextSnippet); the candidates here are still solution-wide.
         var projects = solution.Projects.ToList();
-
-        // isCallable decides whether the prefilled next call is FindReferences or, on a surface without it, Search(mode: references).
-        return await SymbolNotFoundDetail.BuildAsync(
-            projects, symbolName, "any", $"{projects.Count} project(s)", null, isCallable: isCallable,
-            nextCall: candidate => FindReferencesCall(candidate.Name, kind, candidate.FilePath, isCallable),
-            cancellationToken: cancellationToken, wholeSolution: wholeSolutionMiss);
+        return await SymbolNotFoundDetail.DescribeAsync(
+            projects, symbolName, "any", $"{projects.Count} project(s)", null,
+            wholeSolution: wholeSolutionMiss, cancellationToken: cancellationToken);
     }
 
     private static readonly string[] TestAttributeNames =
@@ -2299,77 +2306,39 @@ public class SymbolNavigationEngine
     }
 
     /// <summary>
-    /// Returns "" or a string that starts with one space: " Next: FindReferences(...)" built for the best-ranked candidate
-    /// (RankCandidate, stable). A type is pinned by filePath only (types resolve by name); a member also gets its
-    /// verbatim declaration-line contextSnippet (plus lineBefore when that line is not unique in its file).
+    /// The retry fact for the best-ranked candidate (RankCandidate, stable); null when it has no known file. A type is pinned by
+    /// filePath only (types resolve by name); a member also gets its verbatim declaration-line contextSnippet (plus lineBefore when
+    /// that line is not unique in its file). Rendering repeats the caller's own call with that target.
     /// </summary>
-    public static string BuildFindReferencesNextCall(string symbolName, string kind, IReadOnlyList<SemanticSymbolCandidate> candidates, Func<string, bool>? isCallable = null)
+    public static RetryTargetHint? BuildFindReferencesNextCall(string symbolName, IReadOnlyList<SemanticSymbolCandidate> candidates)
     {
         var best = candidates.FirstInOrderByOrDefault(c => RankCandidate(c.Symbol));
         if (best == null)
         {
-            return string.Empty;
+            return null;
         }
 
         var site = UsageTargetResolver.ResolveDeclarationSite(best);
         var isType = best.Symbol is INamedTypeSymbol;
-        return FormatFindReferencesNextCall(symbolName, kind, site.File, isType ? null : site.Snippet, site.IsUnique ? null : site.LineBefore, isCallable);
+        return RetryForDeclaration(symbolName, site.File, isType ? null : site.Snippet, site.IsUnique ? null : site.LineBefore);
     }
 
-    internal static string FormatFindReferencesNextCall(string symbolName, string kind, string filePath, string? contextSnippet, string? lineBefore, Func<string, bool>? isCallable)
+    /// <summary>The retry fact for one declaration site: the name, its file and, for a member, the declaration line and the line before it; null when the file is unknown.</summary>
+    internal static RetryTargetHint? RetryForDeclaration(string symbolName, string filePath, string? contextSnippet, string? lineBefore)
     {
         if (string.IsNullOrWhiteSpace(filePath) || filePath == "?")
         {
-            return string.Empty;
+            return null;
         }
 
-        var findReferencesCallable = isCallable is null || isCallable("FindReferences");
-        // FindReferences takes symbolName and kind; the Search fallback takes query and mode (kind callers/implementations are Search modes too, anything else is references).
-        var known = findReferencesCallable
-            ? new List<(string Name, string Value)> { ("symbolName", symbolName), ("kind", kind), ("filePath", filePath) }
-            : new List<(string Name, string Value)> { ("mode", SearchModeForKind(kind)), ("query", symbolName), ("filePath", filePath) };
-        if (!string.IsNullOrWhiteSpace(contextSnippet))
+        var hasSnippet = !string.IsNullOrWhiteSpace(contextSnippet);
+        return new RetryTargetHint(new CandidateSelection
         {
-            known.Add(("contextSnippet", contextSnippet));
-            if (!string.IsNullOrWhiteSpace(lineBefore))
-            {
-                known.Add(("lineBefore", lineBefore));
-            }
-        }
-
-        if (findReferencesCallable)
-        {
-            return " " + ToolCallHint.Next("FindReferences", string.Empty, known.ToArray());
-        }
-
-        return isCallable!("Search") ? " " + ToolCallHint.Next("Search", string.Empty, known.ToArray()) : string.Empty;
-    }
-
-    /// <summary>The Search mode equivalent to a FindReferences kind: callers and implementations map to themselves, anything else to references.</summary>
-    private static string SearchModeForKind(string kind) => kind is "callers" or "implementations" ? kind : "references";
-
-    /// <summary>
-    /// The call (no "Next:" prefix) that finds the references of a candidate: FindReferences, or, when FindReferences is
-    /// not callable per <paramref name="isCallable"/> (null = every tool is), a prefilled Search for the same symbol and file;
-    /// empty when neither is callable.
-    /// </summary>
-    private static string FindReferencesCall(string name, string kind, string? filePath, Func<string, bool>? isCallable)
-    {
-        if (isCallable is null || isCallable("FindReferences"))
-        {
-            return string.IsNullOrEmpty(filePath)
-                ? ToolCallHint.Call("FindReferences", ("symbolName", name), ("kind", kind))
-                : ToolCallHint.Call("FindReferences", ("symbolName", name), ("kind", kind), ("filePath", filePath));
-        }
-
-        if (!isCallable("Search"))
-        {
-            return string.Empty;
-        }
-
-        return string.IsNullOrEmpty(filePath)
-            ? ToolCallHint.Call("Search", ("mode", SearchModeForKind(kind)), ("query", name))
-            : ToolCallHint.Call("Search", ("mode", SearchModeForKind(kind)), ("query", name), ("filePath", filePath));
+            Name = symbolName,
+            FilePath = filePath,
+            ContextSnippet = hasSnippet ? contextSnippet : null,
+            LineBefore = hasSnippet && !string.IsNullOrWhiteSpace(lineBefore) ? lineBefore : null,
+        });
     }
 
     /// <summary>
@@ -2517,12 +2486,11 @@ public class SymbolNavigationEngine
 
         if (containerNode == null || containerNode is not TypeDeclarationSyntax typeDecl)
         {
-            // TODO: the Search call in this lead belongs in a rendered hint (plan_shared_text_builders_typed_facts, advice outside the builders)
             var detail = MemberRefactoringNotFound.DeclarationDetail("container", containerName, nameof(containerName), MemberRefactoringNotFound.TypeNames(root), filePath.ToString());
             throw new NotFoundException(
                 detail.Message +
-                " Searched: class, interface, struct, record and enum declarations matching this name and the contextSnippet/lineBefore/lineAfter filter. " +
-                $"{ToolCallHint.Call("Search", ("mode", "text"), ("query", containerName))} finds the name as text.", MissingTargetKinds.Container, containerName) { Facts = detail.Facts };
+                " Searched: class, interface, struct, record and enum declarations matching this name and the contextSnippet/lineBefore/lineAfter filter.",
+                MissingTargetKinds.Container, containerName) { Facts = detail.Facts };
         }
 
         var lines = sourceText.Lines;
@@ -2798,18 +2766,10 @@ public class SymbolNavigationEngine
             var searched = searchProjects.ToList();
             var scope = projectName != null ? $"project '{projectName}'" : $"{searched.Count} project(s)";
 
-            // When GetTypeInfo is not callable on this surface, a type candidate gets a prefilled Search(mode: symbol) instead.
-            var detail = await SymbolNotFoundDetail.BuildAsync(
-                searched, typeName, "type", scope, projectName, isCallable: _isCallable,
-                nextCall: candidate => candidate.Kind != "type"
-                    ? string.Empty
-                    : _isCallable is null || _isCallable("GetTypeInfo")
-                        ? ToolCallHint.Call("GetTypeInfo", ("typeName", candidate.Name))
-                        : _isCallable("Search")
-                            ? ToolCallHint.Call("Search", ("mode", "symbol"), ("query", candidate.Name), ("symbolKind", "type"))
-                            : string.Empty,
-                cancellationToken: cancellationToken, wholeSolution: projectName == null);
-            throw new NotFoundException(detail, MissingTargetKinds.Type, typeName) { Trace = ex.Trace };
+            var detail = await SymbolNotFoundDetail.DescribeAsync(
+                searched, typeName, "type", scope, projectName,
+                wholeSolution: projectName == null, cancellationToken: cancellationToken);
+            throw new NotFoundException(detail.Message, MissingTargetKinds.Type, typeName, candidates: detail.Candidates) { Trace = ex.Trace, Facts = detail.Facts };
         }
 
         var typeSymbol = lookup.Type;

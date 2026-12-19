@@ -112,6 +112,15 @@ public class NotFoundException : SentinelException
         Candidates = candidates;
     }
 
+    /// <summary>A copy of this error with <paramref name="extra"/> appended to its <see cref="SentinelException.Facts"/>; the message, kind, name, snippet, candidates and trace are kept.</summary>
+    /// <param name="extra">The facts to append after the ones this error already carries.</param>
+    public NotFoundException WithFacts(IEnumerable<IEngineHint> extra)
+        => new(Message, MissingTargetKind, MissingTargetName, Snippet, Candidates, InnerException)
+        {
+            Trace = Trace,
+            Facts = [.. Facts, .. extra],
+        };
+
     /// <summary>What kind of target was not found ("document", "class", "interface", "member", ...); null when the throw site did not say.</summary>
     public string? MissingTargetKind
     {

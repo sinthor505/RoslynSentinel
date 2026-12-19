@@ -74,13 +74,11 @@ internal class UsageTargetResolver
 {
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ILogger<SymbolNavigationEngine> _logger;
-    private readonly Func<string, bool>? _isCallable;
-
+    // TODO: remove the unused isCallable parameter with the other constructor parameters (plan_navigation_typed_facts Step 13).
     public UsageTargetResolver(IWorkspaceManager workspaceManager, ILogger<SymbolNavigationEngine> logger, Func<string, bool>? isCallable)
     {
         _workspaceManager = workspaceManager;
         _logger = logger;
-        _isCallable = isCallable;
     }
 
     /// <summary>
@@ -210,8 +208,8 @@ internal class UsageTargetResolver
                 catch (NotFoundException ex) when (ex.Snippet is not null)
                 {
                     // The snippet locator throws (rather than returning null) when the snippet matches nothing;
-                    // keep its detail and append the ready-to-run next call for the declaring file.
-                    throw new NotFoundException(ex.Message + BuildFindReferencesNextCallForFile(symbolName, "callers", document.FilePath ?? filePath, decls, _isCallable), ex.MissingTargetKind, ex.MissingTargetName, ex.Snippet, ex.Candidates) { Facts = ex.Facts };
+                    // keep its detail and add the retry fact for the declaring file.
+                    throw ex.WithFacts(RetryFacts(BuildFindReferencesNextCallForFile(symbolName, document.FilePath ?? filePath, decls)));
                 }
 
                 if (symbol == null)
@@ -222,9 +220,12 @@ internal class UsageTargetResolver
                         (string.IsNullOrWhiteSpace(containingType) ? ". " : $" declared by '{containingType}'. ") +
                         $"This is NOT a confirmed zero-references result for '{symbolName}' - the lookup " +
                         "never ran. " + DescribeNameOnlyCandidates(decls.Cast<SyntaxNode>().Concat(positionalParameters).ToList(), symbolName) +
-                        "Re-check the snippet against GetMethodSource/GetFileOutline output, " +
+                        "Re-check the snippet against the current source, " +
                         "or omit contextSnippet if the symbolName is unambiguous in this file." +
-                        DescribePositionalParameters(positionalParameters, symbolName) + BuildFindReferencesNextCallForFile(symbolName, "callers", document.FilePath ?? filePath, decls, _isCallable), MissingTargetKinds.Symbol, missingTargetName: symbolName); // hint-ok: names tools in prose
+                        DescribePositionalParameters(positionalParameters, symbolName), MissingTargetKinds.Symbol, missingTargetName: symbolName)
+                    {
+                        Facts = [.. RetryFacts(BuildFindReferencesNextCallForFile(symbolName, document.FilePath ?? filePath, decls)), new DeclarationNotFoundHint(DeclarationNotFoundHintKey.NoSimilarName, document.FilePath ?? filePath)],
+                    };
                 }
 
                 ApplySelectors(query, [CandidateOf(symbol)], () => RetryRows(query, SyntaxTargetResolver.BuildDeclarationCandidates(declCandidates, declsSourceText, document.FilePath ?? filePath)), atSnippet: true);
@@ -257,7 +258,7 @@ internal class UsageTargetResolver
             var allMatches = WithOwnConstructors(byNameCandidate.SemanticMatches ?? []);
             if (!string.IsNullOrWhiteSpace(containingType))
             {
-                allMatches = FilterByContainer(allMatches, symbolName, containingType, string.Empty, "references");
+                allMatches = FilterByContainer(allMatches, symbolName, containingType, "references");
             }
 
             var named = allMatches;
@@ -289,8 +290,11 @@ internal class UsageTargetResolver
                         $"'{symbolName}' in any of the {memberMatches.Count} candidate location(s) found " +
                         "across the solution. This is NOT a confirmed zero-references result - the lookup " +
                         "never ran. " + DescribeCandidateLocations(memberMatches) + DescribeTypeMatchHint(allMatches, symbolName) +
-                        "Re-check the snippet against GetMethodSource/GetFileOutline output for the " +
-                        "specific candidate you meant, or supply filePath to pin resolution to one file." + BuildFindReferencesNextCall(symbolName, "callers", allMatches, _isCallable), MissingTargetKinds.Symbol, missingTargetName: symbolName); // hint-ok: names tools in prose
+                        "Re-check the snippet against the current source for the " +
+                        "specific candidate you meant, or supply filePath to pin resolution to one file.", MissingTargetKinds.Symbol, missingTargetName: symbolName)
+                    {
+                        Facts = [.. RetryFacts(BuildFindReferencesNextCall(symbolName, allMatches))],
+                    };
                 }
             }
         }
@@ -350,13 +354,13 @@ internal class UsageTargetResolver
                     catch (NotFoundException ex) when (ex.Snippet is not null)
                     {
                         // The snippet locator throws (rather than returning null) when the snippet matches nothing;
-                        // keep its detail and append the ready-to-run next call for the declaring file.
+                        // keep its detail and add the retry fact for the declaring file.
                         var snippetText = await document.GetTextAsync(cancellationToken);
                         var snippetDecls = SyntaxTargetResolver.ResolveCandidates(root, snippetText, symbolName, cancellationToken)
                             .Select(c => c.Node)
                             .OfType<MemberDeclarationSyntax>()
                             .ToList();
-                        throw new NotFoundException(ex.Message + BuildFindReferencesNextCallForFile(symbolName, "implementations", document.FilePath ?? filePath, snippetDecls, _isCallable), ex.MissingTargetKind, ex.MissingTargetName, ex.Snippet, ex.Candidates) { Facts = ex.Facts };
+                        throw ex.WithFacts(RetryFacts(BuildFindReferencesNextCallForFile(symbolName, document.FilePath ?? filePath, snippetDecls)));
                     }
                     if (symbol == null)
                     {
@@ -401,7 +405,7 @@ internal class UsageTargetResolver
                         {
                             var declaringTypes = string.Join(", ", unfilteredDeclCandidates.Select(c => c.ContainingTypeName).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct());
                             throw new NotFoundException(
-                                $"FindImplementations: '{symbolName}' is declared in {declaringTypes} in '{filePath}', not in '{containingType}'. " +
+                                $"'{symbolName}' is declared in {declaringTypes} in '{filePath}', not in '{containingType}'. " +
                                 "The lookup never ran, so this is not a zero-implementations result.", MissingTargetKinds.Symbol, missingTargetName: symbolName,
                                 candidates: SyntaxTargetResolver.BuildDeclarationCandidates(unfilteredDeclCandidates, declsText, document.FilePath ?? filePath));
                         }
@@ -440,7 +444,7 @@ internal class UsageTargetResolver
             var allMatches = WithOwnConstructors(byNameCandidate.SemanticMatches ?? []);
             if (!string.IsNullOrWhiteSpace(containingType))
             {
-                allMatches = FilterByContainer(allMatches, symbolName, containingType, "FindImplementations: ", "implementations");
+                allMatches = FilterByContainer(allMatches, symbolName, containingType, "implementations");
             }
 
             var named = allMatches;
@@ -468,12 +472,15 @@ internal class UsageTargetResolver
                     // The snippet was supplied specifically to disambiguate -> a miss must not
                     // silently fall through to "pick one anyway".
                     throw new NotFoundException(
-                        $"FindImplementations: contextSnippet did not resolve to a symbol for symbolName " +
+                        $"contextSnippet did not resolve to a symbol for symbolName " +
                         $"'{symbolName}' in any of the {memberMatches.Count} candidate location(s) found " +
                         "across the solution. This is NOT a confirmed zero-implementations result - the " +
                         "lookup never ran. " + DescribeCandidateLocations(memberMatches) + DescribeTypeMatchHint(allMatches, symbolName) +
-                        "Re-check the snippet against GetMethodSource/GetFileOutline output for the " +
-                        "specific candidate you meant, or supply filePath to pin resolution to one file." + BuildFindReferencesNextCall(symbolName, "implementations", allMatches, _isCallable), MissingTargetKinds.Symbol, missingTargetName: symbolName); // hint-ok: names tools in prose
+                        "Re-check the snippet against the current source for the " +
+                        "specific candidate you meant, or supply filePath to pin resolution to one file.", MissingTargetKinds.Symbol, missingTargetName: symbolName)
+                    {
+                        Facts = [.. RetryFacts(BuildFindReferencesNextCall(symbolName, allMatches))],
+                    };
                 }
             }
         }
@@ -487,12 +494,12 @@ internal class UsageTargetResolver
     }
 
     /// <summary>Same as the candidates overload for a file-pinned miss: the first declaration of symbolName in that file.</summary>
-    private static string BuildFindReferencesNextCallForFile(string symbolName, string kind, string filePath, IReadOnlyList<MemberDeclarationSyntax> declarations, Func<string, bool>? isCallable)
+    private static RetryTargetHint? BuildFindReferencesNextCallForFile(string symbolName, string filePath, IReadOnlyList<MemberDeclarationSyntax> declarations)
     {
         var decl = declarations.FirstInOrderOrDefault();
         if (decl?.SyntaxTree == null)
         {
-            return string.Empty;
+            return null;
         }
 
         var token = decl.DescendantTokens().FirstInOrderOrDefault(t => t.IsKind(SyntaxKind.IdentifierToken) && t.ValueText == symbolName);
@@ -511,8 +518,11 @@ internal class UsageTargetResolver
             lineBefore = lines[index - 1].ToString().Trim();
         }
 
-        return SymbolNavigationEngine.FormatFindReferencesNextCall(symbolName, kind, filePath, isType ? null : snippet, lineBefore, isCallable);
+        return SymbolNavigationEngine.RetryForDeclaration(symbolName, filePath, isType ? null : snippet, lineBefore);
     }
+
+    // The retry fact as a fact list: empty when the declaration site was not found.
+    private static IEnumerable<IEngineHint> RetryFacts(RetryTargetHint? retry) => retry is null ? [] : [retry];
 
     /// <summary>
     /// Solution-wide semantic companion to ResolveCandidates' syntax-only list. Opt-in only: callers
@@ -1027,7 +1037,6 @@ internal class UsageTargetResolver
             ? " A primary constructor cannot be selected by signature or symbolKind; the name alone resolves to the type."
             : string.Empty;
         throw new NotFoundException(
-            (implementationsSearch ? "FindImplementations: " : string.Empty) +
             $"no declaration of '{query.SymbolName}' found {scope} has {string.Join(" and ", criteria)}." + primaryConstructorFact +
             $" The lookup never ran, so this is not a zero-{(implementationsSearch ? "implementations" : "references")} result. Each candidate's call selects it.",
             MissingTargetKinds.Symbol, missingTargetName: query.SymbolName, candidates: rows());
@@ -1053,7 +1062,7 @@ internal class UsageTargetResolver
 
     // Keeps the matches whose containing chain matches containingType; none left of several is a NotFound naming where they are.
     private static List<SemanticSymbolCandidate> FilterByContainer(
-        List<SemanticSymbolCandidate> matches, string symbolName, string containingType, string messagePrefix, string resultNoun)
+        List<SemanticSymbolCandidate> matches, string symbolName, string containingType, string resultNoun)
     {
         var filtered = matches.Where(c => SyntaxTargetResolver.ContainerMatches(c.Symbol, containingType)).ToList();
         if (filtered.Count > 0 || matches.Count == 0)
@@ -1065,7 +1074,7 @@ internal class UsageTargetResolver
             .Select(c => c.Symbol.ContainingType?.Name ?? (c.Symbol.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : "the global namespace"))
             .Distinct());
         throw new NotFoundException(
-            $"{messagePrefix}symbolName '{symbolName}' is declared in {declaringTypes} (by-name lookup, no filePath), not in '{containingType}'. " +
+            $"symbolName '{symbolName}' is declared in {declaringTypes} (by-name lookup, no filePath), not in '{containingType}'. " +
             $"The lookup never ran, so this is not a zero-{resultNoun} result.", MissingTargetKinds.Symbol, missingTargetName: symbolName,
             candidates: BuildAmbiguousCandidates(matches));
     }
