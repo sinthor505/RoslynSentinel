@@ -24,7 +24,6 @@ RoslynSentinel.Common/WorkspaceManagement/WorkspaceReloadFailure.cs
 RoslynSentinel.Common/EditApplication/WriteRefusal.cs
 RoslynSentinel.Common/EditApplication/WriteToolAdviceHelper.cs
 RoslynSentinel.Engines.Advanced/AdvancedRefactoringEngine.cs
-RoslynSentinel.Engines.Advanced/AdvancedStructuralEngine.cs
 RoslynSentinel.Engines.Advanced/AntiPatternEngine.cs
 RoslynSentinel.Engines.Advanced/ApiGenerationEngine.cs
 RoslynSentinel.Engines.Advanced/AsyncOptimizationEngine.cs
@@ -34,6 +33,7 @@ RoslynSentinel.Engines.Advanced/LogicOptimizationEngine.cs
 RoslynSentinel.Engines.Advanced/MappingEngine.cs
 RoslynSentinel.Engines.Advanced/ModernizationEngine.cs
 RoslynSentinel.Engines.Advanced/ParameterObjectEngine.cs
+RoslynSentinel.Engines.Advanced/StructuralRefactoringEngine.cs
 RoslynSentinel.Engines.Advanced/TestingEngine.cs
 RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs
 RoslynSentinel.Engines.Basic/EditValidation/CallBindingCheck.cs

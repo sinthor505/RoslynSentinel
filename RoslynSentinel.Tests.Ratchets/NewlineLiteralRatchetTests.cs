@@ -30,9 +30,9 @@ public class NewlineLiteralRatchetTests
     private static readonly Dictionary<string, int> Baseline = new(StringComparer.Ordinal)
     {
         ["RoslynSentinel.Common/EditApplication/ContextHelper.cs::WithAddedByComment"] = 1,
-        ["RoslynSentinel.Engines.Advanced/AdvancedStructuralEngine.cs::ApplyExtractConstant"] = 1,
-        ["RoslynSentinel.Engines.Advanced/AdvancedStructuralEngine.cs::ReplaceConstructorWithFactoryAsync"] = 2,
-        ["RoslynSentinel.Engines.Advanced/AdvancedStructuralEngine.cs::WithBlankLineSeparator"] = 1,
+        ["RoslynSentinel.Engines.Advanced/StructuralRefactoringEngine.cs::ApplyExtractConstant"] = 1,
+        ["RoslynSentinel.Engines.Advanced/StructuralRefactoringEngine.cs::ReplaceConstructorWithFactoryAsync"] = 2,
+        ["RoslynSentinel.Engines.Advanced/StructuralRefactoringEngine.cs::WithBlankLineSeparator"] = 1,
         ["RoslynSentinel.Engines.Advanced/AnnotatedInsertionHelper.cs::<FieldDeclaration>"] = 1,
         ["RoslynSentinel.Engines.Advanced/AsyncOptimizationEngine.cs::ConvertToAsyncBridgeAsync"] = 1,
         ["RoslynSentinel.Engines.Advanced/AsyncOptimizationEngine.cs::GenerateAsyncOverloadAsync"] = 4,
