@@ -1,6 +1,6 @@
 # Plan: Workspace and leftover engines and services report typed facts; CandidateCallRenderer moves to Rendering
 
-**Status:** APPROVED 2026-12-19. Area 1 engines and services report typed facts, `Rendering` writes the next steps and takes over `CandidateCallRenderer`.
+**Status:** IN PROGRESS 2026-12-19. Steps 1 done (7a55249c6).
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 1 (Workspace and leftovers).
 
@@ -139,6 +139,7 @@ Tests for each step: `test-writer`, one test project per slice.
 - Done when: `Build` 0 errors.
 - Defaults: no other edits.
 - Effort: S
+- Done: 7a55249c6
 
 ### Step 2 - Carriers for facts
 - Files: `Common/ToolErrorDetail.cs`, `Common/EditApplication/ApplyChangesResult.cs`, `Common/OtherDataItem.cs`,
