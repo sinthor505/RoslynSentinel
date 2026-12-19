@@ -107,9 +107,9 @@ public static class EngineServiceCollectionExtensionsBasic
     }
 
     /// <summary>
-    /// Workspace role interfaces that <see cref="PersistentWorkspaceManager"/> serves through the container.
-    /// IScopedOperationLedger is deliberately absent: PWM's constructor takes it, so forwarding it to PWM
-    /// would be circular, and the bare ledger engine would bypass PWM's opener logic.
+    /// Workspace role interfaces that <see cref="PersistentWorkspaceManager"/> serves through the container by a type test
+    /// on the manager (IsInstanceOfType). The accessor roles, including IScopedOperationLedger and ISymbolResolver,
+    /// are listed in AccessorRoleTypes instead.
     /// </summary>
     private static readonly System.Type[] WorkspaceRoleTypes = new System.Type[]
     {
@@ -118,7 +118,6 @@ public static class EngineServiceCollectionExtensionsBasic
         typeof(IWorkspaceReader),
         typeof(IWorkspaceMutator),
         typeof(IWorkspaceHealthReporter),
-        typeof(ISymbolResolver),
         typeof(IWorkspaceReloadFailureProvider),
         typeof(IEditAttributionLedgerProvider),
         typeof(IEditEffectIndexProvider),
@@ -138,13 +137,16 @@ public static class EngineServiceCollectionExtensionsBasic
         (typeof(IUnrecoverableBreaker), m => m.Breakers.Unrecoverable),
         (typeof(IRateLimiter), m => m.RateLimiter),
         (typeof(IObservedContentLedger), m => m.ObservedContent),
+        (typeof(IScopedOperationLedger), m => m.OperationLedger),
+        (typeof(ISymbolResolver), m => m.Symbols),
     };
 
     /// <summary>
     /// Registers every workspace role interface as a forward to <paramref name="source"/>. A role resolves to
     /// the source instance when that instance implements the role, otherwise to null.
-    /// The five accessor roles (IManualCircuitBreaker, IAutomaticCircuitBreaker, IUnrecoverableBreaker, IRateLimiter,
-    /// IObservedContentLedger) resolve from the manager's Breakers, RateLimiter and ObservedContent accessors instead.
+    /// The seven accessor roles (IManualCircuitBreaker, IAutomaticCircuitBreaker, IUnrecoverableBreaker, IRateLimiter,
+    /// IObservedContentLedger, IScopedOperationLedger, ISymbolResolver) resolve from the manager's Breakers, RateLimiter,
+    /// ObservedContent, OperationLedger and Symbols accessors instead.
     /// </summary>
     public static IServiceCollection AddWorkspaceRoles(this IServiceCollection services, System.Func<System.IServiceProvider, IWorkspaceManager> source)
     {
@@ -165,8 +167,9 @@ public static class EngineServiceCollectionExtensionsBasic
     /// <summary>
     /// Registers every workspace role interface against a fixed <paramref name="instance"/>. A role the instance
     /// does not implement is registered as null.
-    /// The five accessor roles (IManualCircuitBreaker, IAutomaticCircuitBreaker, IUnrecoverableBreaker, IRateLimiter,
-    /// IObservedContentLedger) are registered from the instance's Breakers, RateLimiter and ObservedContent accessors.
+    /// The seven accessor roles (IManualCircuitBreaker, IAutomaticCircuitBreaker, IUnrecoverableBreaker, IRateLimiter,
+    /// IObservedContentLedger, IScopedOperationLedger, ISymbolResolver) are registered from the instance's Breakers,
+    /// RateLimiter, ObservedContent, OperationLedger and Symbols accessors.
     /// </summary>
     public static IServiceCollection AddWorkspaceRoles(this IServiceCollection services, IWorkspaceManager instance)
     {

@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.LineEndings;
+using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Workspace;
@@ -16,7 +17,8 @@ public class PersistentWorkspaceRegistrationTests
     private static readonly HashSet<Type> ExcludedFromRoleForwarding = new()
     {
         typeof(IDisposable),            // lifetime, not a role
-        typeof(IScopedOperationLedger), // deliberately unregistered: PWM's ctor takes it, a forward would be circular (D7)
+        typeof(IScopedOperationLedger), // forwarded through the OperationLedger accessor (T1), not to the manager itself; PWM still implements it until a later step
+        typeof(ISymbolResolver),        // forwarded through the Symbols accessor (T2), not to the manager itself; PWM still implements it until a later step
         typeof(IEolResolver),           // inherited through IWorkspaceMutator/IWorkspaceReader, not a role
     };
 
@@ -47,11 +49,35 @@ public class PersistentWorkspaceRegistrationTests
     }
 
     [Test]
-    public void ScopedOperationLedger_IsNotRegistered()
+    public void ScopedOperationLedger_ResolvesToTheManagersAccessorObject()
     {
         var provider = TestServiceProviderBuilder.BuildWithRealWorkspace();
+        var manager = provider.GetRequiredService<PersistentWorkspaceManager>();
 
-        Assert.That(provider.GetService<IScopedOperationLedger>(), Is.Null);
+        Assert.That(provider.GetService<IScopedOperationLedger>(), Is.Not.Null);
+        Assert.That(provider.GetService<IScopedOperationLedger>(), Is.SameAs(manager.OperationLedger));
+
+        var fake = FakeWorkspaceManager.ReadOnly();
+        var fakeProvider = new ServiceCollection().AddWorkspaceRoles(fake).BuildServiceProvider();
+
+        Assert.That(fakeProvider.GetService<IScopedOperationLedger>(), Is.Not.Null);
+        Assert.That(fakeProvider.GetService<IScopedOperationLedger>(), Is.SameAs(fake.OperationLedger));
+    }
+
+    [Test]
+    public void SymbolResolver_ResolvesToTheManagersAccessorObject()
+    {
+        var provider = TestServiceProviderBuilder.BuildWithRealWorkspace();
+        var manager = provider.GetRequiredService<PersistentWorkspaceManager>();
+
+        Assert.That(provider.GetService<ISymbolResolver>(), Is.Not.Null);
+        Assert.That(provider.GetService<ISymbolResolver>(), Is.SameAs(manager.Symbols));
+
+        var fake = FakeWorkspaceManager.ReadOnly();
+        var fakeProvider = new ServiceCollection().AddWorkspaceRoles(fake).BuildServiceProvider();
+
+        Assert.That(fakeProvider.GetService<ISymbolResolver>(), Is.Not.Null);
+        Assert.That(fakeProvider.GetService<ISymbolResolver>(), Is.SameAs(fake.Symbols));
     }
 
     [Test]

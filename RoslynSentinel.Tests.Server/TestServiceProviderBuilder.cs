@@ -33,7 +33,6 @@ public static class TestServiceProviderBuilder
         var fake = FakeWorkspaceManager.ReadOnly();
         services.AddSingleton(fake);
         services.AddWorkspaceRoles(fake);
-        services.AddSingleton<IScopedOperationLedger>(fake);
 
         configure?.Invoke(services);
 
