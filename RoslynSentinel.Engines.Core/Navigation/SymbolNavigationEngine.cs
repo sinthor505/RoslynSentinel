@@ -2605,14 +2605,18 @@ public class SymbolNavigationEngine
             {
                 var nameIsMember = allNameCandidates.Any(c => c.Kind is not (CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum));
                 var includeTypeKinds = allNameCandidates.Any(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum);
-                var (message, candidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(solution, root, sourceText, memberName, containerName, document.FilePath ?? string.Empty, ToolCallHint.Call("ReadFile", ("filePath", "{file}"), ("memberName", "{member}"), ("containerName", "{container}")), methodsOnly: false, includeTypeKinds: includeTypeKinds, cancellationToken: cancellationToken);
+                var miss = await SyntaxTargetMessages.DescribeContainerMissAsync(solution, root, sourceText, memberName, containerName, document.FilePath ?? string.Empty, methodsOnly: false, includeTypeKinds: includeTypeKinds, cancellationToken: cancellationToken);
+                var message = miss.Message;
+                var facts = miss.Facts;
                 if (!nameIsMember)
                 {
                     // The member is in no type of the file: add what the file does declare, similar names and the next call.
-                    message += " " + await MemberNotFoundDetail.BuildAsync(document, root, memberName, containerName, includeHead: false, cancellationToken);
+                    var detail = await MemberNotFoundDetail.DescribeAsync(document, root, memberName, containerName, includeHead: false, cancellationToken);
+                    message += " " + detail.Message;
+                    facts = facts.Concat(detail.Facts).Distinct().ToList();
                 }
 
-                throw new NotFoundException(message, MissingTargetKinds.Member, memberName, candidates: candidates);
+                throw new NotFoundException(message, MissingTargetKinds.Member, memberName, candidates: miss.Candidates) { Facts = facts };
             }
 
             allNameCandidates = narrowed;
@@ -2624,8 +2628,8 @@ public class SymbolNavigationEngine
         var namedCandidates = SyntaxTargetResolver.PreferMembersOverLocalFunctions(allNameCandidates);
         if (namedCandidates.Count == 0)
         {
-            throw new NotFoundException(
-                await MemberNotFoundDetail.BuildAsync(document, root, memberName, containerName, includeHead: true, cancellationToken), MissingTargetKinds.Member, memberName);
+            var text = await MemberNotFoundDetail.DescribeAsync(document, root, memberName, containerName, includeHead: true, cancellationToken);
+            throw new NotFoundException(text.Message, MissingTargetKinds.Member, memberName) { Facts = text.Facts };
         }
 
         var (readCandidates, passedOver, selectionRule) = SyntaxTargetResolver.SelectForRead(namedCandidates, preferredTarget, !string.IsNullOrWhiteSpace(contextSnippet));
@@ -2657,7 +2661,8 @@ public class SymbolNavigationEngine
 
         if (resolved == null)
         {
-            throw new NotFoundException(await MemberNotFoundDetail.BuildAsync(document, root, memberName, containerName, includeHead: true, cancellationToken), MissingTargetKinds.Member, missingTargetName: memberName);
+            var text = await MemberNotFoundDetail.DescribeAsync(document, root, memberName, containerName, includeHead: true, cancellationToken);
+            throw new NotFoundException(text.Message, MissingTargetKinds.Member, missingTargetName: memberName) { Facts = text.Facts };
         }
 
         var member = resolved.Node;
