@@ -405,6 +405,14 @@ Tests for each step: `test-writer`, one test project per slice.
 - Effort: S
 - Done: 7502e7d7e
 
+### Fix-up - Lost retry calls and render-route tests (added 2026-12-19, after 10b)
+- Restored the `ApplyDiff` diff-format `ReadFile` hint and the Advanced batch re-read call; `ConvertSwitch` reports a fact;
+  removed the unused `WorkspaceTools._activeToolSurface` field (its constructor parameter is still used).
+- Render-route tests: `RefusalRetryCallRenderingTests`, `FileToolHintRenderingTests`, `ServiceHintRenderingTests`. They found
+  and fixed: `ReplaceSnippet`/`ReplaceRange` success findings rendered nothing, the `ProjectDoc` trailers hint lacked
+  `docType`, the zero-project `Build` refusal rendered `LoadSolution` without `solutionPath`.
+- Done: 0a15a21af, bf0a7db52, 71349fc45
+
 ### Step 11 - Close-out
 - Files: `Common/Lookup/SymbolValidator.cs` (delete with `DeleteFile`), the ratchet baselines,
   `reference_removed_code.md`, `reference_architecture_map.md`, the carrier finding, the roadmap area table (area 5 loses the two
