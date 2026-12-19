@@ -33,7 +33,7 @@ internal static class SolutionPathResolver
     /// candidate directories. Lists every candidate tried so the caller can diagnose a missing
     /// or misconfigured base repo directory.
     /// </exception>
-    internal static string ResolveSolutionPath(string solutionPath, string? baseRepoDirOverride, string? baseRepoDirectory, Func<string, bool>? isCallable = null)
+    internal static string ResolveSolutionPath(string solutionPath, string? baseRepoDirOverride, string? baseRepoDirectory)
     {
         solutionPath = SanitizePathArgument(solutionPath) ?? solutionPath;
         baseRepoDirOverride = SanitizePathArgument(baseRepoDirOverride);
@@ -46,10 +46,11 @@ internal static class SolutionPathResolver
         if (!string.IsNullOrWhiteSpace(baseRepoDirOverride) && !Directory.Exists(baseRepoDirOverride))
         {
             throw new InvalidArgumentException(
-                $"baseRepoDir '{baseRepoDirOverride}' does not exist on this host. If you don't know " +
-                "the exact repo root, omit baseRepoDir entirely - LoadSolution resolves a relative " +
-                "solutionPath against the server's configured base directory automatically. Do not " +
-                "guess or fabricate a path.");
+                $"baseRepoDir '{baseRepoDirOverride}' does not exist on this host. Omit baseRepoDir: a relative " +
+                "solutionPath then resolves against the server's configured base directory.")
+            {
+                Facts = [new SolutionSearchHint(SearchDirectory(null, baseRepoDirectory))]
+            };
         }
 
         var candidates = new List<string> { Path.GetFullPath(solutionPath) };
@@ -75,12 +76,25 @@ internal static class SolutionPathResolver
         }
 
         // The path-sanitization tests split on "Tried: ", so keep quote characters out of everything that follows it.
-        var listOption = isCallable is null || isCallable("ListWorkspaceSolutions")
-            ? " ListWorkspaceSolutions lists the solutions under the base directory."
-            : string.Empty;
         throw new NotFoundException(
             $"Could not resolve relative solution path '{solutionPath}'. Tried: {string.Join(", ", candidates.Distinct())}. " +
-            $"LoadSolution accepts an absolute path, or a baseRepoDir to resolve the relative path against; --base-repo-dir at server startup sets a default.{listOption}", missingTargetKind: MissingTargetKinds.File, missingTargetName: solutionPath);
+            "solutionPath may be absolute, or relative to baseRepoDir; --base-repo-dir at server startup sets a default.", missingTargetKind: MissingTargetKinds.File, missingTargetName: solutionPath)
+        {
+            Facts = [new SolutionSearchHint(SearchDirectory(baseRepoDirOverride, baseRepoDirectory))]
+        };
+    }
+
+    // The directory a solution search starts from: the first existing base directory, else the current one; null for a drive
+    // root, which a solution listing refuses.
+    private static string? SearchDirectory(string? baseRepoDirOverride, string? baseRepoDirectory)
+    {
+        var directory = !string.IsNullOrWhiteSpace(baseRepoDirOverride)
+            ? baseRepoDirOverride
+            : !string.IsNullOrWhiteSpace(baseRepoDirectory) && Directory.Exists(baseRepoDirectory)
+                ? baseRepoDirectory
+                : Directory.GetCurrentDirectory();
+        var full = Path.GetFullPath(directory);
+        return Path.GetDirectoryName(full) is null ? null : full;
     }
 
     // True when both paths name the same solution file: full paths (separators and relative segments normalised) compared with the repo's

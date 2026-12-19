@@ -13,7 +13,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Services.Basic.BuildTest;
 using RoslynSentinel.Services.Core;
-using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Services.Basic.Navigation;
 
 namespace RoslynSentinel.Services.Basic.ProjectAdmin;
 
@@ -75,8 +75,8 @@ public class WorkspaceHealthMiscService
         return _config.GetRuleStatuses(updates.Select(update => update.Key).Distinct(StringComparer.Ordinal).ToList());
     }
 
-    /// <summary>Returns an InvalidArgument error naming the unknown rule names, or null when every name is a known rule.</summary>
-    private static ResultError? UnknownRuleNamesError(IEnumerable<string> names)
+    /// <summary>Returns an InvalidArgumentException naming the unknown rule names, or null when every name is a known rule.</summary>
+    private static InvalidArgumentException? UnknownRuleNamesError(IEnumerable<string> names)
     {
         var unknown = names.Where(name => !AnalyzerRuleCatalog.IsKnown(name)).Select(name => $"'{name}'").Distinct().ToList();
         if (unknown.Count == 0)
@@ -85,8 +85,11 @@ public class WorkspaceHealthMiscService
         }
 
         var valid = string.Join(", ", AnalyzerRuleCatalog.All.Select(rule => rule.Name));
-        return new ResultError(FailureCode.InvalidArgument,
-            $"AnalyzerRules: unknown rule name(s) {string.Join(", ", unknown)}. Valid rule names: {valid}. Rule names are also returned by {ToolCallHint.Call("AnalyzerRules", ("action", "list"))}.");
+        return new InvalidArgumentException(
+            $"AnalyzerRules: unknown rule name(s) {string.Join(", ", unknown)}. Valid rule names: {valid}.")
+        {
+            Facts = [new RetryInputsHint(new Dictionary<string, string> { ["action"] = "list" }, ["names", "enabled"])],
+        };
     }
 
     public async Task<object> AnalyzerRules(ToolCallReason reason, AnalyzerRulesAction action,
@@ -100,18 +103,21 @@ public class WorkspaceHealthMiscService
 
         if (action == AnalyzerRulesAction.get && (names is null || names.TrueForAll(string.IsNullOrWhiteSpace)))
         {
-            throw new InvalidArgumentException("AnalyzerRules: 'names' is required for action=get (the rule names to look up). Use action=list to return every rule.");
+            throw new InvalidArgumentException("AnalyzerRules: 'names' is required for action=get (the rule names to look up). Use action=list to return every rule.")
+            {
+                Facts = [new RetryInputsHint(new Dictionary<string, string> { ["action"] = "list" }, ["names"])],
+            };
         }
 
         // Validate before touching the config so an unknown name applies nothing.
         if (action == AnalyzerRulesAction.get && UnknownRuleNamesError(names!) is { } unknownGet)
         {
-            throw new ResultErrorException(unknownGet);
+            throw unknownGet;
         }
 
         if (action == AnalyzerRulesAction.update && UnknownRuleNamesError((enabled ?? []).Select(update => update.Key)) is { } unknownUpdate)
         {
-            throw new ResultErrorException(unknownUpdate);
+            throw unknownUpdate;
         }
 
         return action switch
@@ -157,7 +163,10 @@ public class WorkspaceHealthMiscService
         var documentCount = currentSolution.Projects.SelectMany(p => p.Documents).Count();
         var solutionPath = currentSolution.FilePath ?? _workspaceManager.SolutionPath;
         var status = _workspaceManager.GetWorkspaceStatus();
-        return new WorkspaceHealthReport(IsOperational: true, HasLoadedSolution: true, LoadedSolutionPath: solutionPath, ProjectCount: projectCount, DocumentCount: documentCount, LoadErrors: loadErrors, Summary: $"Workspace operational. {projectCount} project(s) loaded, " + $"{documentCount} document(s). " + (loadErrors.Count > 0 ? $"{loadErrors.Count} load warning(s) recorded (non-fatal)." : "No load errors.") + (status.RequiresReload ? $" {status.StaleDocumentCount} file(s) changed on disk since the last load - call {ToolCallHint.Call("LoadSolution")} to refresh." : ""), StaleDocumentCount: status.StaleDocumentCount, RequiresReload: status.RequiresReload, SampleStaleFiles: status.SampleStaleFiles, IsFreshStartup: loadState.IsFreshStartup, ServerStartedUtc: loadState.ServerStartedUtc);
+        return new WorkspaceHealthReport(IsOperational: true, HasLoadedSolution: true, LoadedSolutionPath: solutionPath, ProjectCount: projectCount, DocumentCount: documentCount, LoadErrors: loadErrors, Summary: $"Workspace operational. {projectCount} project(s) loaded, " + $"{documentCount} document(s). " + (loadErrors.Count > 0 ? $"{loadErrors.Count} load warning(s) recorded (non-fatal)." : "No load errors.") + (status.RequiresReload ? $" {status.StaleDocumentCount} file(s) changed on disk since the last load." : ""), StaleDocumentCount: status.StaleDocumentCount, RequiresReload: status.RequiresReload, SampleStaleFiles: status.SampleStaleFiles, IsFreshStartup: loadState.IsFreshStartup, ServerStartedUtc: loadState.ServerStartedUtc)
+        {
+            Facts = status.RequiresReload ? [new WorkspaceReloadHint(solutionPath)] : [],
+        };
     }
 
     public async Task<WorkspaceHealthReport> GetWorkspaceHealth(ToolCallReason reason, BuildVerifyLevel verify = BuildVerifyLevel.noBuild,

@@ -59,15 +59,22 @@ public class SolutionPathResolverTests
         }
     }
 
-    [TestCase(true)]
-    [TestCase(false)]
-    [Category("MessageTextSubject")]
-    public void Resolve_MissingFile_NamesListWorkspaceSolutionsOnlyWhenCallable(bool callable)
+    [Test]
+    public void Resolve_MissingFile_CarriesSearchHintForTheBaseDirectory()
     {
-        var ex = Assert.Throws<NotFoundException>(
-            () => SolutionPathResolver.ResolveSolutionPath("DoesNotExist.slnx", null, null, _ => callable));
+        var baseDirectory = Path.Combine(ScratchRoot.Resolve(), "SolutionPathResolverTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(baseDirectory);
+        try
+        {
+            var ex = Assert.Throws<NotFoundException>(
+                () => SolutionPathResolver.ResolveSolutionPath("DoesNotExist.slnx", null, baseDirectory));
 
-        Assert.That(ex!.Message.Contains("ListWorkspaceSolutions"), Is.EqualTo(callable));
+            Assert.That(ex!.Facts, Is.EqualTo(new[] { new SolutionSearchHint(Path.GetFullPath(baseDirectory)) }));
+        }
+        finally
+        {
+            Directory.Delete(baseDirectory, recursive: true);
+        }
     }
 
     [Test]
@@ -137,13 +144,14 @@ public class SolutionPathResolverTests
     {
         var nonexistentBaseRepoDir = Path.Combine(Path.GetTempPath(), "RoslynSentinelTests_DoesNotExist_" + Guid.NewGuid());
 
+        var baseDirectory = Path.GetFullPath(Path.GetTempPath());
+
         var ex = Assert.Throws<InvalidArgumentException>(
-            () => SolutionPathResolver.ResolveSolutionPath("Samples/Foo/Foo.sln", nonexistentBaseRepoDir, null));
+            () => SolutionPathResolver.ResolveSolutionPath("Samples/Foo/Foo.sln", nonexistentBaseRepoDir, baseDirectory));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(ex.Message, Does.Contain(nonexistentBaseRepoDir),
             "ErrorData must name the specific nonexistent baseRepoDir that was rejected.");
-        Assert.That(ex.Message, Does.Contain("omit baseRepoDir").IgnoreCase.Or.Contain("do not guess").IgnoreCase,
-            "ErrorData must steer the caller toward omitting baseRepoDir rather than guessing another value.");
+        Assert.That(ex.Facts, Is.EqualTo(new[] { new SolutionSearchHint(baseDirectory) }));
     }
 }

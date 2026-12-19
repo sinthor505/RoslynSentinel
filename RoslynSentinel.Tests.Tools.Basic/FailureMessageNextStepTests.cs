@@ -1,9 +1,12 @@
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.Navigation;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -25,7 +28,7 @@ public class FailureMessageNextStepTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("Valid values:").And.Contain("projects"));
-        Assert.That(result.ErrorData.Message, Does.Contain("Next: ListSolutionItems("));
+        Assert.That(result.ErrorData.Facts, Has.Some.TypeOf<SolutionItemsHint>());
     }
 
     [Test]
@@ -38,7 +41,9 @@ public class FailureMessageNextStepTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Does.Contain("Next: LoadSolution("));
+        var retry = result.ErrorData.Facts.OfType<RetryInputsHint>().Single();
+        Assert.That(retry.Set["timeoutSeconds"], Is.EqualTo("30"));
+        Assert.That(retry.Remove, Is.Empty);
     }
 
     [Test]
@@ -53,6 +58,6 @@ public class FailureMessageNextStepTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData.Message);
         Assert.That(result.ErrorData.Message, Does.Contain("failed to load"));
-        Assert.That(result.ErrorData.Message, Does.Contain("Next: ListWorkspaceSolutions("));
+        Assert.That(result.ErrorData.Facts, Has.Some.TypeOf<SolutionSearchHint>());
     }
 }

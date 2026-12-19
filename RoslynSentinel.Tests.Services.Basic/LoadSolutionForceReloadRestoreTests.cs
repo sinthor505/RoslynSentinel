@@ -160,6 +160,7 @@ public class LoadSolutionForceReloadRestoreTests
         Assert.That(text, Does.Contain("ended with exit code 1").And.Contain("the existing restore state was kept"));
         Assert.That(text, Does.Contain("Unrestored project(s)").And.Contain("forceReload"));
         Assert.That(text, Does.Not.Contain("Build(").And.Not.Contain("dotnet restore"));
+        Assert.That(((LoadSolutionResult)result.SuccessData!).Facts, Has.Some.EqualTo(new WorkspaceReloadHint(fixture.SolutionPath)));
     }
 
     [Test]
@@ -218,6 +219,7 @@ public class LoadSolutionForceReloadRestoreTests
         Assert.That(restoreCalls, Is.EqualTo(1), "an already advised unrestored state is not restored again");
         var finding = ((LoadSolutionResult)second.SuccessData!).OtherData?.SingleOrDefault(f => f.Source == "RestoreState");
         Assert.That(finding, Is.Not.Null);
+        Assert.That(finding!.Fact, Is.EqualTo(new WorkspaceReloadHint(fixture.SolutionPath)));
         Assert.That(finding!.Message, Does.StartWith($"{projectCount} "));
     }
 

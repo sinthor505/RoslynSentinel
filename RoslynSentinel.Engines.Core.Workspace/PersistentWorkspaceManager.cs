@@ -31,7 +31,6 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.RepoQuery;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Engines.Core.Workspace;
@@ -51,7 +50,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     private string? _lastRequestedSolutionPath;
 
     private readonly ILogger<IWorkspaceManager> _logger;
-    private readonly ActiveToolSurface? _activeToolSurface;
+    
     private MSBuildWorkspace? _workspace;
     private readonly SemaphoreSlim _solutionLock = new(1, 1);
     private FileSystemWatcher? _watcher;
@@ -394,12 +393,11 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
     private readonly SentinelConfiguration? _analyzerRuleConfig;
 
-    public PersistentWorkspaceManager(ILogger<IWorkspaceManager> logger, ActiveToolSurface? activeToolSurface = null, IRepoProbe? repoProbe = null, SentinelConfiguration? analyzerRuleConfig = null, IWorkspaceWarmup? warmup = null)
+    public PersistentWorkspaceManager(ILogger<IWorkspaceManager> logger, IRepoProbe? repoProbe = null, SentinelConfiguration? analyzerRuleConfig = null, IWorkspaceWarmup? warmup = null)
     {
         _logger = logger;
         _eolPrePass = new EolPrePass(logger);
         _ledger = new OpenerTrackingLedger(new ScopedOperationLedgerEngine(), logger);
-        _activeToolSurface = activeToolSurface;
         _repoProbe = repoProbe;
         _warmup = warmup;
         _analyzerRuleConfig = analyzerRuleConfig;
@@ -763,8 +761,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// </param>
     public async Task LoadSolutionAsync(string solutionPath, string? baseRepoDir, TimeSpan timeout, WorkspaceReloadTriggerKind trigger, Task? startAfter, CancellationToken cancellationToken)
     {
-        solutionPath = SolutionPathResolver.ResolveSolutionPath(solutionPath, baseRepoDir, BaseRepoDirectory,
-                    _activeToolSurface is null ? null : _activeToolSurface.IsCallable);
+        solutionPath = SolutionPathResolver.ResolveSolutionPath(solutionPath, baseRepoDir, BaseRepoDirectory);
         Volatile.Write(ref _lastRequestedSolutionPath, solutionPath);
 
         // Created before BeginLoadTracking so a bad timeout value (CancelAfter throws) cannot leave a pending

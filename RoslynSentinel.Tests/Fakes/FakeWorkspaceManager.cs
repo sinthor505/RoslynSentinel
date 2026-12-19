@@ -452,7 +452,15 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
         SolutionLoaded: CurrentSolution != null,
         SolutionPath: SolutionPath,
         ProjectCount: ProjectCount,
-        DocumentCount: CurrentSolution?.Projects.SelectMany(p => p.Documents).Count() ?? 0);
+        DocumentCount: CurrentSolution?.Projects.SelectMany(p => p.Documents).Count() ?? 0,
+        StaleDocumentCount: StaleDocumentCount,
+        RequiresReload: StaleDocumentCount > 0);
+
+    /// <summary>Stale document count reported by GetWorkspaceStatus; above zero means a reload is required.</summary>
+    public int StaleDocumentCount
+    {
+        get; set;
+    }
 
     public Task LoadSolutionAsync(string solutionPath, CancellationToken cancellationToken = default) => LoadSolutionAsync(solutionPath, null, Timeout.InfiniteTimeSpan, cancellationToken);
     public Task LoadSolutionAsync(string solutionPath, string? baseRepoDir, CancellationToken cancellationToken = default) => LoadSolutionAsync(solutionPath, baseRepoDir, Timeout.InfiniteTimeSpan, cancellationToken);

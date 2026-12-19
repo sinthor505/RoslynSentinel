@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.NotFound;
+
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
@@ -26,7 +28,7 @@ public class SolutionPathMissTests
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain("Could not resolve relative solution path 'NoSuchFolder/Missing.sln'."));
         Assert.That(message, Does.Contain("Tried: ").And.Contain("Missing.sln"));
-        Assert.That(message, Does.Contain("LoadSolution accepts an absolute path, or a baseRepoDir"));
+        Assert.That(result.ErrorData.Facts.OfType<SolutionSearchHint>().Single().WorkspacePath, Is.Not.Null.And.Not.Empty);
         Assert.That(message, Does.Not.Contain("Pass an absolute path"));
         Assert.That(message, Does.Not.Contain("You MUST"));
         Assert.That(message, Does.Not.Contain("tell the user"));

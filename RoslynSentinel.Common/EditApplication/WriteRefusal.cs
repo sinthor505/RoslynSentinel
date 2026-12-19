@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 
@@ -36,6 +37,13 @@ public static class WriteRefusal
         error = mapped with { Facts = result.Facts };
         return true;
     }
+
+    /// <summary>
+    /// The exception form of a mapped refusal, for a method that throws: same code, message, StructuredDetail and facts.
+    /// </summary>
+    /// <param name="error">The error <see cref="TryMap"/> returned; it has no <see cref="ResultError.Detail"/>.</param>
+    public static EditRefusedException ToException(ResultError error) =>
+        new(error.ErrorCode, error.Message) { StructuredDetail = error.StructuredDetail, Facts = error.Facts };
 
     /// <summary>Lists at most this many failed files in the message; the rest go to StructuredDetail.</summary>
     private const int MaxListedFiles = 10;

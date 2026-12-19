@@ -25,6 +25,10 @@ public sealed record ProjectEditResult : IOperationResult
         get; init;
     }
 
+    /// <summary>Typed facts a layer above turns into hints; not serialized.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> Facts { get; init; } = [];
+
     /// <summary><see cref="IOperationResult.Status"/>: the canonical status of <see cref="Outcome"/>. Not serialized.</summary>
     [JsonIgnore]
     public ResultStatus Status => Outcome.ToResultStatus();

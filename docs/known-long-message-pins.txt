@@ -139,7 +139,7 @@ ExternalFileDriftMissTests.cs | 16
 ExtractLocalVariableSnippetMissTests.cs | 7
 ExtractLocalVariableTests.cs | 1
 ExtractMembersOverloadRefusalTests.cs | 5
-FailureMessageNextStepTests.cs | 6
+FailureMessageNextStepTests.cs | 3
 FakeWorkspaceManagerAccessTests.cs | 2
 FileBareNameAutoResolveTests.cs | 4
 FileNotFoundConsumerPathTests.cs | 11
@@ -347,7 +347,7 @@ SnippetResolverTests.cs | 2
 SolutionLoadTimeoutExceptionTests.cs | 1
 SolutionManagementEngineTests.cs | 2
 SolutionNotLoadedMessageTests.cs | 25
-SolutionPathMissTests.cs | 7
+SolutionPathMissTests.cs | 6
 SolutionPathResolverTests.cs | 5
 SolutionStructureEngineTests.cs | 4
 SolutionWideFunctionalTests.cs | 1

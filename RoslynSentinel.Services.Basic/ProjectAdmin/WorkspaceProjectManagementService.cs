@@ -11,6 +11,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
@@ -25,6 +26,8 @@ using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Basic.Data;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Services.Basic.Docs;
+using RoslynSentinel.Services.Basic.Navigation;
 
 namespace RoslynSentinel.Services.Basic.ProjectAdmin;
 
@@ -99,25 +102,17 @@ public class WorkspaceProjectManagementService
                 return fileGroups;
             }
 
-            try
+            var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+            var project = ProjectLookup.FindProject(solution, projectName, ignoreCase: true);
+            if (project == null)
             {
-                var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-                var project = ProjectLookup.FindProject(solution, projectName, ignoreCase: true);
-                if (project == null)
-                {
-                    // hint-ok: the prefix names the call that failed, it does not suggest a call
-                    throw new NotFoundException("ListSolutionItems(kind: files): " + ProjectNotFoundDetail.Build(projectName, solution.Projects.Select(p => p.Name).ToList()), MissingTargetKinds.Project);
-                }
+                // hint-ok: the prefix names the call that failed, it does not suggest a call
+                throw new NotFoundException("ListSolutionItems(kind: files): " + ProjectNotFoundDetail.Build(projectName, solution.Projects.Select(p => p.Name).ToList()), MissingTargetKinds.Project);
+            }
 
-                var sep = Path.DirectorySeparatorChar;
-                var files = project.Documents.Select(d => d.FilePath ?? d.Name).Where(p => !p.Contains($"{sep}obj{sep}", StringComparison.OrdinalIgnoreCase) && !p.Contains($"{sep}bin{sep}", StringComparison.OrdinalIgnoreCase)).ToList();
-                return files;
-            }
-            catch (Exception ex) when (ex is not SentinelException)
-            {
-                _logger.LogError(ex, "List files unexpected exception for project '{ProjectName}'", projectName);
-                throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"List files for project '{projectName}'"));
-            }
+            var sep = Path.DirectorySeparatorChar;
+            var files = project.Documents.Select(d => d.FilePath ?? d.Name).Where(p => !p.Contains($"{sep}obj{sep}", StringComparison.OrdinalIgnoreCase) && !p.Contains($"{sep}bin{sep}", StringComparison.OrdinalIgnoreCase)).ToList();
+            return files;
         }
 
         if (kind == SolutionItemsKind.dependencies)
@@ -179,7 +174,10 @@ public class WorkspaceProjectManagementService
             return combined;
         }
 
-        throw new InvalidArgumentException($"Unknown kind '{kind}'. Valid values: {string.Join(", ", Enum.GetNames<SolutionItemsKind>())}." + " " + ToolCallHint.Next("ListSolutionItems", "with one of the valid kinds.", ("kind", "projects")));
+        throw new InvalidArgumentException($"Unknown kind '{kind}'. Valid values: {string.Join(", ", Enum.GetNames<SolutionItemsKind>())}.")
+        {
+            Facts = [new SolutionItemsHint()]
+        };
     }
 
     // A project's documents without the obj/bin build output, each path once.
@@ -246,13 +244,16 @@ public class WorkspaceProjectManagementService
 
     private static readonly (string Dir, string DocType)[] ProjectDocSubdirs = [("plans", "plan"), ("handoffs", "handoff"), ("completed", "completed_work"), ("documentation", "documentation"),];
 
-    private string BuildPostLoadHint(string solutionRoot, IReadOnlyList<string> projectFilePaths)
+    // The text of the post-load facts and the facts a layer above renders into calls.
+    private (string Text, List<IEngineHint> Facts) BuildPostLoadHint(string solutionRoot, string solutionPath, IReadOnlyList<string> projectFilePaths)
     {
         var parts = new List<string>();
+        var facts = new List<IEngineHint>();
         var solutionItems = _workspaceManager.GetSolutionFolderItems();
         if (solutionItems.Count > 0)
         {
-            parts.Add($"{solutionItems.Count} file(s) attached via Solution Folders in the .sln (not visible to SearchSolutionText - list them with {ToolCallHint.Call("ListSolutionItems", ("kind", "solutionItems"))}).");
+            parts.Add($"{solutionItems.Count} file(s) attached via Solution Folders in the .sln belong to no project, so a code search does not see them.");
+            facts.Add(new SolutionItemsHint());
         }
 
         var docsRoot = Path.Combine(solutionRoot, "docs");
@@ -267,7 +268,8 @@ public class WorkspaceProjectManagementService
             var count = Directory.GetFiles(fullDir).Length;
             if (count > 0)
             {
-                parts.Add($"docs/{dir}/ has {count} file(s) - read with {ToolCallHint.Call("ProjectDoc", ("action", "read"), ("docType", docType))}.");
+                parts.Add($"docs/{dir}/ has {count} file(s).");
+                facts.Add(new ProjectDocListHint(docType));
             }
         }
 
@@ -275,9 +277,10 @@ public class WorkspaceProjectManagementService
         if (unrestored.Length > 0)
         {
             parts.Add(unrestored);
+            facts.Add(new WorkspaceReloadHint(solutionPath));
         }
 
-        return parts.Count > 0 ? " " + string.Join(" ", parts) : "";
+        return (parts.Count > 0 ? " " + string.Join(" ", parts) : "", facts);
     }
 
     // Flags projects whose obj/project.assets.json is missing or older than the .csproj or the nearest
@@ -295,7 +298,7 @@ public class WorkspaceProjectManagementService
 
         var shown = string.Join(", ", names.Take(3));
         var more = names.Count > 3 ? $" (+{names.Count - 3} more)" : "";
-        return $"Unrestored project(s) (no current obj/project.assets.json): {shown}{more}. {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))} retries the restore and reloads.";
+        return $"Unrestored project(s) (no current obj/project.assets.json): {shown}{more}. A forced reload (forceReload: true) retries the restore.";
     }
 
     // "1.2" -> "1.2.0", "1.2.3.0" -> "1.2.3", prerelease lower-cased; null for floating/range/property versions,
@@ -657,14 +660,14 @@ public class WorkspaceProjectManagementService
     // by AnalyzeRestoreState and not already advised about in that identical state (a restore that already ran and left
     // the project flagged would only repeat itself). Never throws except for caller cancellation: any restore problem is
     // reported and the load goes ahead.
-    private async Task<(bool Skipped, string Note)> RestoreBeforeLoadAsync(string solutionPath, string? baseRepoDir, bool forceReload, CancellationToken cancellationToken)
+    private async Task<(bool Skipped, string Note, bool TimedOut)> RestoreBeforeLoadAsync(string solutionPath, string? baseRepoDir, bool forceReload, CancellationToken cancellationToken)
     {
         var resolved = ResolveSolutionPathForRestore(solutionPath, baseRepoDir);
         if (resolved is null)
         {
             return (true, forceReload
                 ? " Restore before loading was skipped: the solution path did not resolve to an existing file before the load, so the load used the existing restore state."
-                : "");
+                : "", false);
         }
 
         int? unrestoredCount = null;
@@ -675,19 +678,20 @@ public class WorkspaceProjectManagementService
                 .ToList();
             if (unrestored.Count == 0)
             {
-                return (true, "");
+                return (true, "", false);
             }
 
             unrestoredCount = unrestored.Count;
         }
 
-        return (false, await RunRestoreAsync(resolved, "the solution", unrestoredCount, cancellationToken));
+        var (note, timedOut) = await RunRestoreAsync(resolved, "the solution", unrestoredCount, cancellationToken);
+        return (false, note, timedOut);
     }
 
     // Runs the resolved restore delegate (explicit seam, else the ambient test default, else the real restore) on one
     // solution or project file and returns the DescribeRestoreResult sentence. Logs the duration at Information so the
     // synchronous cost can be measured. Never throws except for caller cancellation.
-    private async Task<string> RunRestoreAsync(string path, string target, int? unrestoredCount, CancellationToken cancellationToken)
+    private async Task<(string Note, bool TimedOut)> RunRestoreAsync(string path, string target, int? unrestoredCount, CancellationToken cancellationToken)
     {
         try
         {
@@ -695,12 +699,12 @@ public class WorkspaceProjectManagementService
             var result = await restore(path, RestoreBeforeLoadTimeout, cancellationToken);
             _logger.LogInformation("Restore of {Target} '{Path}' finished: started {Started}, succeeded {Succeeded}, timed out {TimedOut}, {DurationSeconds:0.0} s",
                 target, path, result.Started, result.Succeeded, result.TimedOut, result.Duration.TotalSeconds);
-            return DescribeRestoreResult(result, RestoreBeforeLoadTimeout, unrestoredCount, target);
+            return (DescribeRestoreResult(result, RestoreBeforeLoadTimeout, unrestoredCount, target), result.Started && result.TimedOut);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogWarning(ex, "Restore of {Target} '{Path}' failed unexpectedly", target, path);
-            return $" Restore of {target} could not run (unexpected error, details in the server log); the existing restore state was kept.";
+            return ($" Restore of {target} could not run (unexpected error, details in the server log); the existing restore state was kept.", false);
         }
     }
 
@@ -738,7 +742,7 @@ public class WorkspaceProjectManagementService
 
         if (result.TimedOut)
         {
-            return $" Restore of {target} did not finish within {timeout.TotalSeconds:0} s and was terminated; the existing restore state was kept. Option: {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))} retries the restore.";
+            return $" Restore of {target} did not finish within {timeout.TotalSeconds:0} s and was terminated; the existing restore state was kept. A forced reload (forceReload: true) retries the restore.";
         }
 
         if (!result.Succeeded)
@@ -754,12 +758,21 @@ public class WorkspaceProjectManagementService
     // States how many projects remain unrestored, for a load whose pre-load restore was skipped or that leaves a project
     // flagged which was already advised about. The post-load hint drops those, so without this the load would say nothing
     // about them. Null when none are.
-    private static IReadOnlyList<OtherDataItem>? BuildStillUnrestoredFindings(IReadOnlyList<string> projectFilePaths)
+    private static IReadOnlyList<OtherDataItem>? BuildStillUnrestoredFindings(IReadOnlyList<string> projectFilePaths, string solutionPath)
     {
         var count = AnalyzeRestoreState(projectFilePaths.Distinct(StringComparer.OrdinalIgnoreCase)).Count;
         return count == 0
             ? null
-            : [new OtherDataItem("RestoreState", $"{count} project(s) still unrestored; {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))} retries the restore.")];
+            : [new OtherDataItem("RestoreState", $"{count} project(s) still unrestored; a forced reload (forceReload: true) retries the restore.") { Fact = new WorkspaceReloadHint(solutionPath) }];
+    }
+
+    // Where a solution search starts after a failed load: the path's own directory when it exists, else the current one;
+    // null for a drive root, which a solution listing refuses.
+    private static string? SearchDirectoryFor(string solutionPath)
+    {
+        var parent = Path.IsPathRooted(solutionPath) ? Path.GetDirectoryName(Path.GetFullPath(solutionPath)) : null;
+        var directory = parent is not null && Directory.Exists(parent) ? parent : Directory.GetCurrentDirectory();
+        return Path.GetDirectoryName(directory) is null ? null : directory;
     }
 
     public async Task<object> LoadSolution(ToolCallReason reason, string solutionPath, string? baseRepoDir = null,
@@ -769,7 +782,11 @@ public class WorkspaceProjectManagementService
         {
             if (timeoutSeconds < 1 || timeoutSeconds > 3600)
             {
-                throw new InvalidArgumentException($"LoadSolution: timeoutSeconds must be between 1 and 3600 (default 30); got {timeoutSeconds}." + " " + ToolCallHint.Next("LoadSolution", "with timeoutSeconds between 1 and 3600.", ("solutionPath", solutionPath)));
+                // The retry is the caller's own call with only timeoutSeconds changed, so it forces nothing they did not ask for.
+                throw new InvalidArgumentException($"LoadSolution: timeoutSeconds must be between 1 and 3600 (default 30); got {timeoutSeconds}.")
+                {
+                    Facts = [new RetryInputsHint(new Dictionary<string, string> { ["timeoutSeconds"] = "30" }, [])]
+                };
             }
             var timeout = TimeSpan.FromSeconds(timeoutSeconds);
             if (_workspaceManager.SolutionLoadStatus == SolutionLoadStatus.Loading
@@ -780,13 +797,16 @@ public class WorkspaceProjectManagementService
             var wasAlreadyLoaded = IsAlreadyLoadedPath(solutionPath, out var currentPath);
             if (!forceReload && wasAlreadyLoaded)
             {
-                return new LoadSolutionResult($"Solution '{currentPath}' is already loaded - no changes made. Pass forceReload:true to discard in-memory state and re-open it from disk.");
+                return new LoadSolutionResult($"Solution '{currentPath}' is already loaded - no changes made. Pass forceReload:true to discard in-memory state and re-open it from disk.")
+                {
+                    Facts = [new WorkspaceReloadHint(currentPath)]
+                };
             }
 
             // A project added since the last load (or a fresh checkout) has no obj/project.assets.json; Build restores into a
             // throwaway path, so only an explicit restore here lets the load see it. Restore time is not part of the load
             // timeout (the restore has its own). A restore problem never blocks the load.
-            var (restoreSkipped, restoreNote) = await RestoreBeforeLoadAsync(solutionPath, baseRepoDir, forceReload, cancellationToken);
+            var (restoreSkipped, restoreNote, restoreTimedOut) = await RestoreBeforeLoadAsync(solutionPath, baseRepoDir, forceReload, cancellationToken);
             await _workspaceManager.LoadSolutionAsync(solutionPath, baseRepoDir, timeout, cancellationToken);
             var solutionRoot = _workspaceManager.GetSolutionRoot();
             if (solutionRoot != null)
@@ -801,7 +821,17 @@ public class WorkspaceProjectManagementService
                 // Read before BuildPostLoadHint, which records the flagged states as advised.
                 var reportCount = restoreSkipped || AnalyzeRestoreState(projectFilePaths)
                     .Any(f => AdvisedRestoreStates.TryGetValue(f.Path, out var advised) && advised == f.State);
-                return new LoadSolutionResult($"Solution {verb}: {solutionPath}.{reloadNote}{restoreNote}{BuildPostLoadHint(solutionRoot, projectFilePaths)}", (reportCount ? BuildStillUnrestoredFindings(projectFilePaths) : null)?.ToList());
+                var loadedPath = _workspaceManager.SolutionPath ?? solutionPath;
+                var (postLoadText, facts) = BuildPostLoadHint(solutionRoot, loadedPath, projectFilePaths);
+                if (restoreTimedOut)
+                {
+                    facts.Add(new WorkspaceReloadHint(loadedPath));
+                }
+
+                return new LoadSolutionResult($"Solution {verb}: {solutionPath}.{reloadNote}{restoreNote}{postLoadText}", (reportCount ? BuildStillUnrestoredFindings(projectFilePaths, loadedPath) : null)?.ToList())
+                {
+                    Facts = facts.Distinct().ToList()
+                };
             }
             else
             {
@@ -810,13 +840,19 @@ public class WorkspaceProjectManagementService
         }
         catch (NotFoundException ex)
         {
-            throw new NotFoundException($"LoadSolution '{solutionPath}' {ex.Message} " + ToolCallHint.Next("ListWorkspaceSolutions", "to find the solution file path."), ex.MissingTargetKind, ex.MissingTargetName, ex.Snippet, ex.Candidates, innerException: ex) { Facts = ex.Facts };
+            // A resolver miss already says where to search; a load failure of the manager does not.
+            var facts = ex.Facts.OfType<SolutionSearchHint>().Any()
+                ? ex.Facts
+                : [.. ex.Facts, new SolutionSearchHint(SearchDirectoryFor(solutionPath))];
+            throw new NotFoundException($"LoadSolution '{solutionPath}' {ex.Message}", ex.MissingTargetKind, ex.MissingTargetName, ex.Snippet, ex.Candidates, innerException: ex) { Facts = facts };
         }
-        // TODO: Phase 5 of plan_exception_taxonomy turns the ListWorkspaceSolutions advice above into facts
         catch (Exception ex) when (ex is not SentinelException)
         {
             _logger.LogError(ex, "LoadSolution failed for '{SolutionPath}'", solutionPath);
-            throw new ResultErrorException(new ResultError(FailureCode.Exception, $"LoadSolution '{solutionPath}' failed unexpectedly ({ex.GetType().Name}): {WorkspaceReloadCause.Sanitize(ex.Message)}" + " Check the server log for MSBuild errors first. " + ToolCallHint.Next("LoadSolution", "with forceReload: true if a solution is already loaded.", ("solutionPath", solutionPath))));
+            throw new OperationBlockedException(FailureCode.Exception, $"LoadSolution '{solutionPath}' failed unexpectedly ({ex.GetType().Name}): {WorkspaceReloadCause.Sanitize(ex.Message)} The server log holds the MSBuild errors.", ex)
+            {
+                Facts = [new WorkspaceReloadHint(ResolveSolutionPathForRestore(solutionPath, baseRepoDir) ?? solutionPath)]
+            };
         }
     }
 
@@ -831,8 +867,12 @@ public class WorkspaceProjectManagementService
         var csprojPath = solutionDir is null ? null : Path.Combine(solutionDir, projectName, projectName + ".csproj");
         if (csprojPath is not null && File.Exists(csprojPath))
         {
-            var restoreNote = await RunRestoreAsync(csprojPath, $"project '{projectName}'", null, cancellationToken);
+            var (restoreNote, restoreTimedOut) = await RunRestoreAsync(csprojPath, $"project '{projectName}'", null, cancellationToken);
             result = result with { Message = result.Message + restoreNote };
+            if (restoreTimedOut)
+            {
+                result = result with { Facts = [.. result.Facts, new WorkspaceReloadHint(_workspaceManager.SolutionPath!)] };
+            }
         }
 
         return result;
@@ -876,7 +916,7 @@ public class WorkspaceProjectManagementService
         }
 
         if (!string.IsNullOrEmpty(projectName) && string.IsNullOrEmpty(docCommentId))
-            problems.Add("docCommentId is required with projectName (a project name alone does not identify a symbol). Get the docCommentId from " + ToolCallHint.Call("Search", ("mode", "symbol"), ("query", "<name>")) + ", or pass symbolName, or line and column.");
+            problems.Add("docCommentId is required with projectName (a project name alone does not identify a symbol). A symbol search returns the docCommentId; symbolName, or line and column, also identify the symbol.");
 
         if (line > 0 && column <= 0)
             problems.Add($"column is required with line (got line {line}, column {column}). Pass the 1-based column of the declaration, or use symbolName instead.");
@@ -904,7 +944,7 @@ public class WorkspaceProjectManagementService
             if (apply.IsError)
             {
                 if (WriteRefusal.TryMap("DeleteUnusedSymbol", apply, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-                    throw new ResultErrorException(refusal);
+                    throw WriteRefusal.ToException(refusal);
                 throw new EditRefusedException(FailureCode.ValidationFailed, $"DeleteUnusedSymbol introduces new compiler errors - change not applied. Fix diagnostics and retry: {apply.ValidationResult!.Diagnostics.ToJson()}");
             }
 

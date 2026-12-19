@@ -25,7 +25,7 @@ public class WorkspaceUnrestoredProjectHintTests
 
             var hint = WorkspaceProjectManagementService.BuildUnrestoredHint(flagged);
             Assert.That(hint, Does.Contain("Sample"));
-            Assert.That(hint, Does.Contain("LoadSolution").And.Contain("forceReload"));
+            Assert.That(hint, Does.Contain("forceReload"));
             Assert.That(hint, Does.Not.Contain("Build").And.Not.Contain("dotnet"), "the retry is the LoadSolution restore, never a Build or shell command");
         }
         finally

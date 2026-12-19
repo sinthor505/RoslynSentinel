@@ -152,7 +152,7 @@ public class BatteryTwentyTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("'NoSuchRule'"));
-        Assert.That(result.ErrorData.Message, Does.Contain(ToolCallHint.Call("AnalyzerRules", ("action", "list"))));
+        Assert.That(result.ErrorData.Facts.OfType<RetryInputsHint>().Single().Set["action"], Is.EqualTo("list"));
         Assert.That(result.ErrorData.Message, Does.Not.Contain("must"));
         Assert.That(result.ErrorData.Message, Does.Not.Contain("do not"));
     }
@@ -165,7 +165,7 @@ public class BatteryTwentyTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("'NoSuchRule'"));
-        Assert.That(result.ErrorData.Message, Does.Contain(ToolCallHint.Call("AnalyzerRules", ("action", "list"))));
+        Assert.That(result.ErrorData.Facts.OfType<RetryInputsHint>().Single().Set["action"], Is.EqualTo("list"));
 
         var after = await TestCall.Run(() => _workspaceTools.AnalyzerRulesTool(reason: "test message", AnalyzerRulesAction.get, names: new List<string> { "LargeTypes" }));
         var rows = (List<AnalyzerRuleStatus>)after.SuccessData!;
