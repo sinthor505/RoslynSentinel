@@ -19,6 +19,7 @@ public class FactRendererCoverageTests
             "RoslynSentinel.Engines.Advanced",
             "RoslynSentinel.Engines.Core",
             "RoslynSentinel.Engines.BuildTest",
+            "RoslynSentinel.Engines.Analysis",
             "RoslynSentinel.Engines.Core.Workspace",
             "RoslynSentinel.Services.Core",
             "RoslynSentinel.Services.Basic",

@@ -61,7 +61,6 @@ public static class EngineServiceCollectionExtensionsBasic
         services.AddSingleton<DiffEngine>();
         services.AddSingleton<DiscoveryEngine>();
         services.AddSingleton<ImpactAnalyzer>();
-        services.AddSingleton<InventoryEngine>();
         services.AddPersistentWorkspace();
         services.AddSingleton<MsToolAugmentEngine>();
         services.AddSingleton<IRepoProbe>(_ => GitBackendWarmup.Shared);
@@ -73,7 +72,6 @@ public static class EngineServiceCollectionExtensionsBasic
         services.AddSingleton<SemanticReplaceEngine>();
         services.AddSingleton<NamedArgumentsEngine>();
         services.AddSingleton<TestCategoryTaggingEngine>();
-        services.AddSingleton<TypeConsumersEngine>();
         services.AddSingleton<TestCategoryApplyEngine>();
         services.AddSingleton<StaticConversionEngine>();
         services.AddSingleton<AttributeEditEngine>();

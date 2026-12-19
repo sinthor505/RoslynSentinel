@@ -2,11 +2,11 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Analysis;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Analysis;
 
 /// <summary>
 /// Battery #8 -> Tests for five engines at 5-6 mention coverage:

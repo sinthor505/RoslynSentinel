@@ -469,7 +469,7 @@ public class BasicRefactoringEngine
     public async Task<DocumentChangeSet> MoveAllTypesToFilesInProjectAsync(string projectName, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var project = ProjectLookup.FindProject(solution, projectName, ignoreCase: true) ?? throw new NotFoundException(ProjectNotFoundDetail.Build(projectName, solution.Projects.Select(p => p.Name).ToList()), MissingTargetKinds.Project, missingTargetName: projectName);
+        var project = ProjectLookup.FindProject(solution, projectName, ignoreCase: true) ?? throw ProjectLookup.NotFound(projectName, solution);
         var allChanges = new DocumentChangeSet();
         foreach (var document in project.Documents.Where(d => d.FilePath?.EndsWith(".cs") == true))
         {

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Analysis;
 
 /// <summary>Turns declared-type usage facts and the project graph into placement verdicts and group summaries.</summary>
 public static class TypePlacementPlanner

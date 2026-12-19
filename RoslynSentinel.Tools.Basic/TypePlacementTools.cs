@@ -3,7 +3,7 @@ using System.ComponentModel;
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Core;
 

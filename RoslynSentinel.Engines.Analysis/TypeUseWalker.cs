@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using RoslynSentinel.Engines.Core.Support;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Analysis;
 
 /// <summary>Walks a syntax tree and collects the type uses that matter for type placement.</summary>
 public static class TypeUseWalker

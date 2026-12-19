@@ -27,4 +27,7 @@
     <Using Include="RoslynSentinel.Common.Utilities" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\RoslynSentinel.Engines.Analysis\RoslynSentinel.Engines.Analysis.csproj" />
+  </ItemGroup>
 </Project>

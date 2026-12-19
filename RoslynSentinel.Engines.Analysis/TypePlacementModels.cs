@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Text.Json.Serialization;
 using RoslynSentinel.Common;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Analysis;
 
 /// <summary>Where a declared type belongs, or why the tool leaves it alone.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter))]

@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis;
 
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;

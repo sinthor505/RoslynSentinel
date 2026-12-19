@@ -1,6 +1,6 @@
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Analysis;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Analysis;
 
 /// <summary>
 /// PlacementGraph over a hand-built project-name dictionary (no workspace). Edges are copied from the

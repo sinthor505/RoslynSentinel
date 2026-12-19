@@ -24,4 +24,7 @@
     <InternalsVisibleTo Include="RoslynSentinel.Tests.Services.Basic" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\RoslynSentinel.Engines.Analysis\RoslynSentinel.Engines.Analysis.csproj" />
+  </ItemGroup>
 </Project>

@@ -28,4 +28,7 @@
     <Using Include="ModelContextProtocol.Server" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\RoslynSentinel.Engines.Analysis\RoslynSentinel.Engines.Analysis.csproj" />
+  </ItemGroup>
 </Project>

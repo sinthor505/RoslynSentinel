@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Analysis;
 
 #pragma warning disable CS8618
 using RoslynSentinel.Engines.Basic.Queries;

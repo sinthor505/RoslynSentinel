@@ -9,10 +9,9 @@ using NUnit.Framework;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Engines.Analysis;
-using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Analysis;
 
 /// <summary>
 /// TypeConsumersEngine (plan_type_consumers_tool Step 10) over in-memory multi-project solutions built by

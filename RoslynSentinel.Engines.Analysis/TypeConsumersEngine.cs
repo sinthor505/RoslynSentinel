@@ -10,8 +10,6 @@ using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Engines.Basic.TestCategorization;
 using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Engines.Analysis;

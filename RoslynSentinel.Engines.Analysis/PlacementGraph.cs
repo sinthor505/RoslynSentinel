@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Microsoft.CodeAnalysis;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Analysis;
 
 /// <summary>Project-level dependency view used to find the narrowest project that sees all consumers of a type.</summary>
 public sealed class PlacementGraph
