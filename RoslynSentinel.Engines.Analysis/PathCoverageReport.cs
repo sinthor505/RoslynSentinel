@@ -1,3 +1,3 @@
-namespace RoslynSentinel.Engines.Advanced.Data;
+namespace RoslynSentinel.Engines.Analysis;
 
 public record PathCoverageReport(string MethodName, List<string> BranchesToTest);

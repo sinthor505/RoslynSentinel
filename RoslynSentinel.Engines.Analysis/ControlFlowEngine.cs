@@ -4,9 +4,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Advanced.Data;
 
-namespace RoslynSentinel.Engines.Advanced;
+namespace RoslynSentinel.Engines.Analysis;
 
 public record ControlFlowAnalysisResult(
     string MethodName,
@@ -327,7 +326,7 @@ public class ControlFlowEngine
 
     // ── Enum Switch Exhaustiveness ─────────────────────────────────────────
 
-    public async Task<List<EnumSwitchGap>> FindNonExhaustiveEnumSwitchesAsync(
+    public async Task<List<EnumSwitchGap>> ScanNonExhaustiveEnumSwitchesAsync(
         string? filePath = null,
         string? projectName = null,
         CancellationToken cancellationToken = default)

@@ -11,6 +11,8 @@ public static class EngineServiceCollectionExtensionsAnalysis
     {
         services.AddSingleton<InventoryEngine>();
         services.AddSingleton<TypeConsumersEngine>();
+        services.AddSingleton<ControlFlowEngine>();
+        services.AddSingleton<MetricsEngine>();
         return services;
     }
 }

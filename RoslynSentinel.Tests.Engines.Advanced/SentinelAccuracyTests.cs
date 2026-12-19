@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
@@ -2070,7 +2071,7 @@ public class C {
         }
     }
 }");
-        var gaps = await _engine.FindNonExhaustiveEnumSwitchesAsync("Test.cs");
+        var gaps = await _engine.ScanNonExhaustiveEnumSwitchesAsync("Test.cs");
         Assert.That(gaps, Is.Not.Empty, "switch missing Pending member should be flagged");
         Assert.That(gaps[0].MissingMembers, Contains.Item("Pending"));
     }
@@ -2088,7 +2089,7 @@ public class C {
         }
     }
 }");
-        var gaps = await _engine.FindNonExhaustiveEnumSwitchesAsync("Test.cs");
+        var gaps = await _engine.ScanNonExhaustiveEnumSwitchesAsync("Test.cs");
         Assert.That(gaps, Is.Empty, "switch with default case should not be flagged - explicitly handles unknowns");
     }
 
@@ -2105,7 +2106,7 @@ public class C {
         }
     }
 }");
-        var gaps = await _engine.FindNonExhaustiveEnumSwitchesAsync("Test.cs");
+        var gaps = await _engine.ScanNonExhaustiveEnumSwitchesAsync("Test.cs");
         Assert.That(gaps, Is.Empty, "switch covering all members must not be flagged");
     }
 
@@ -2121,7 +2122,7 @@ public class C {
         }
     }
 }");
-        var gaps = await _engine.FindNonExhaustiveEnumSwitchesAsync("Test.cs");
+        var gaps = await _engine.ScanNonExhaustiveEnumSwitchesAsync("Test.cs");
         Assert.That(gaps, Is.Empty, "switch on non-enum type must not be flagged");
     }
 }

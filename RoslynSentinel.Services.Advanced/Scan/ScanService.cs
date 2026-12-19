@@ -246,7 +246,7 @@ public class ScanService
                     var result44 = await _antiPatternEngine.FindMultipleOutParameterMethodsAsync(resolvedFilePath, projectName, cancellationToken: cancellationToken);
                     return result44;
                 case DetectorId.non_exhaustive_enum_switches:
-                    var result45 = await _controlFlowEngine.FindNonExhaustiveEnumSwitchesAsync(resolvedFilePath, projectName, cancellationToken: cancellationToken);
+                    var result45 = await _controlFlowEngine.ScanNonExhaustiveEnumSwitchesAsync(resolvedFilePath, projectName, cancellationToken: cancellationToken);
                     return result45;
                 case DetectorId.possible_infinite_loops:
                     var result46 = await _antiPatternEngine.FindPossibleInfiniteLoopsAsync(RequireFile(scope, scopeName), cancellationToken: cancellationToken);

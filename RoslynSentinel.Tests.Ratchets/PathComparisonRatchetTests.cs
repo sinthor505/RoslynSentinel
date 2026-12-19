@@ -209,7 +209,7 @@ public class PathComparisonRatchetTests
 
         // Kind c: hand-rolled .Documents scans on .FilePath outside DocumentLookup (pre-existing; phase 5b removes these).
         ["RoslynSentinel.Engines.Advanced/AsyncOptimizationEngine.cs::c"] = 4,
-        ["RoslynSentinel.Engines.Advanced/ControlFlowEngine.cs::c"] = 1,
+        ["RoslynSentinel.Engines.Analysis/ControlFlowEngine.cs::c"] = 1,
         ["RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs::c"] = 2,
         ["RoslynSentinel.Engines.Basic/DiagnosticEngine.cs::c"] = 1,
         ["RoslynSentinel.Engines.Basic/NamedArguments/NamedArgumentsEngine.cs::c"] = 1,

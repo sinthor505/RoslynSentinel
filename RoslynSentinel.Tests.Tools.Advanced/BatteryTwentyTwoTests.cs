@@ -4,7 +4,6 @@ using Microsoft.CodeAnalysis;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Advanced.Data;
 using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Basic.Data;

@@ -5,7 +5,7 @@ using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 
-namespace RoslynSentinel.Engines.Advanced;
+namespace RoslynSentinel.Engines.Analysis;
 
 public record SolutionMetrics(
     int ProjectCount,

@@ -40,7 +40,6 @@ public static class EngineServiceCollectionExtensionsAdvanced
         services.AddSingleton<CodeStyleAnalysisEngine>();
         services.AddSingleton<CodeStyleEngine>();
         services.AddSingleton<CommentingEngine>();
-        services.AddSingleton<ControlFlowEngine>();
         services.AddSingleton<DeadCodeEngine>();
         services.AddSingleton<DependencyInjectionEngine>();
         services.AddSingleton<DocumentationEngine>();
@@ -49,7 +48,6 @@ public static class EngineServiceCollectionExtensionsAdvanced
         services.AddSingleton<InstrumentationEngine>();
         services.AddSingleton<LogicSimplificationEngine>();
         services.AddSingleton<MappingEngine>();
-        services.AddSingleton<MetricsEngine>();
         services.AddSingleton<MigrationLedger>();
         services.AddSingleton<SyntaxModernizationEngine>();
         services.AddSingleton<OutParamRefactoringEngine>();
