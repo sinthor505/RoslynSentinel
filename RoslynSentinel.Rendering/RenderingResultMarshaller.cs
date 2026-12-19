@@ -39,10 +39,10 @@ public sealed class RenderingResultMarshaller : IToolResultMarshaller
         JsonSerializerOptions serializerOptions,
         CancellationToken cancellationToken)
     {
-        if (result is IErrorItemsEnvelope envelope && result is IHasFacts { Facts.Count: > 0 } hasFacts)
+        if (result is IErrorItemsEnvelope envelope && FactsOf(envelope) is { Count: > 0 } facts)
         {
             var context = new RenderContext(toolName, _surface is null ? _ => true : _surface.IsCallable, null, RoslynSentinel.Common.CallContext.ToolCallContext.Current?.Arguments);
-            var hints = _dispatcher.Render(hasFacts.Facts, context);
+            var hints = _dispatcher.Render(facts, context);
             if (hints.Count > 0)
             {
                 // Hints always go to `hints`; the error message is left as the error text.
@@ -52,5 +52,17 @@ public sealed class RenderingResultMarshaller : IToolResultMarshaller
         }
 
         return _inner.MarshalAsync(toolName, method, result, returnType, serializerOptions, cancellationToken);
+    }
+
+    // The envelope's own facts, then the fact of each OtherData entry on its success payload.
+    private static IReadOnlyList<IEngineHint> FactsOf(IErrorItemsEnvelope envelope)
+    {
+        var own = (envelope as IHasFacts)?.Facts ?? [];
+        if ((envelope.UntypedSuccessData as IOtherDataResult)?.OtherData is not { Count: > 0 } items)
+        {
+            return own;
+        }
+
+        return [.. own, .. items.Select(item => item.Fact).OfType<IEngineHint>()];
     }
 }

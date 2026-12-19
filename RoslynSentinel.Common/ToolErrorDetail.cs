@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.WorkspaceManagement;
@@ -49,9 +50,10 @@ public static class ToolErrorDetail
             detail = [.. (detail ?? Array.Empty<object>()), .. attached.AttachedDetail];
         // Detail stays unset: a SentinelException's text is already in Message, and for any other exception
         // Detail would put the unsanitised text back on the wire.
+        var facts = (ex as IHasFacts)?.Facts ?? [];
         if (detail is { Count: > 0 })
-            return new ResultError(code, message, StructuredDetail: detail);
-        return new ResultError(code, message);
+            return new ResultError(code, message, StructuredDetail: detail) { Facts = facts };
+        return new ResultError(code, message) { Facts = facts };
     }
 
     /// <summary>

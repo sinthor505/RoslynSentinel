@@ -1,7 +1,13 @@
+using RoslynSentinel.Common.EngineHints;
+
 namespace RoslynSentinel.Common;
 
 public sealed record OtherDataItem(string Source, string Message, FindingSeverity Severity = FindingSeverity.Info)
 {
+    /// <summary>The typed next-step fact of this finding, rendered as a response hint; null when it has none. Not serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IEngineHint? Fact { get; init; }
+
     /// <summary><paramref name="existing"/> followed by <paramref name="added"/> in a new list; <paramref name="existing"/> itself (null stays null) when there is nothing to add.</summary>
     public static List<OtherDataItem>? Merge(List<OtherDataItem>? existing, IReadOnlyList<OtherDataItem>? added)
     {
@@ -51,6 +57,9 @@ public sealed record OtherDataItem(string Source, string Message, FindingSeverit
 /// <summary>A result payload that can carry <see cref="OtherDataItem"/> entries.</summary>
 public interface IOtherDataResult
 {
+    /// <summary>The entries the result carries, or null when it has none.</summary>
+    List<OtherDataItem>? OtherData { get; }
+
     /// <summary>A copy of this result with <paramref name="items"/> appended to its list.</summary>
     object WithOtherData(IReadOnlyList<OtherDataItem> items);
 }
