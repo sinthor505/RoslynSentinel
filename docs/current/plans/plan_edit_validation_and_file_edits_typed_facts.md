@@ -126,14 +126,99 @@ and `Func<string,bool>` parameters. Approximate starting baseline about 135 `Too
 `ToolCallHint`, most outside this plan; `Common` 16, 4 of them `AppliedChangeSummary`). `ToolLoopLatch.ReadTools` (:40) is a string
 list the ratchet cannot see.
 
+## Investigation notes (service side, 2026-12-19, explore-tier2 report)
+
+WFES = `WorkspaceFileEditService`, WFWS = `WholeFileWriteService`, MFCO = `MoveFileCopyAndObsolete`, TDEG = `TypeDeclarationEditGuard`,
+MSP = `MemberSourcePaging`. Line numbers are anchors at b3894f6a7; member names are authoritative.
+
+Q6 exception shapes (45 explicit sites = WFWS 21, WFES 21, MFCO 3; plus 21 target-typed: `MoveFileError` WFWS:696 x10, `Refuse`
+WFES:1742 x11):
+1. `WriteRefusal.TryMap` rethrow, 10 sites (WFWS:100, 164, 1217, 1326, 1423; WFES:370, 488, 1392, 1419, 2394) -> `throw
+   WriteRefusal.ToException(refusal)` (`EditRefusedException` keeping code, `StructuredDetail`, `Facts`).
+2. Compile rejection from `EditImpactGate.RejectionAsync`, 6 sites (WFWS:113, 1228, 1337, 1434; WFES:492, 2397) and 3 locally composed
+   (`ComposeCompileRejectionAsync` WFES:1328-1357; sites :1438, 1696, 2306) -> `throw WriteRefusal.ToException(...)` or
+   `EditRefusedException(ValidationFailed, msg) { StructuredDetail, Facts }`. Lossless: the gate sets only code, message and
+   `StructuredDetail` (the `EditImpactDetail` verdicts); `ToolErrorDetail.ToResultError` copies them back.
+3. `ToolErrorMapper` catch rewrap, 9 sites (WFWS:126, 174, 471, 1278, 1349, 1446; WFES:1712, 1917, 2326) -> delete the catch (Q4 below).
+4. `DocumentLookupResult.ToResultError`, 4 sites (WFWS:1313, 1410; WFES:1608, 1780) -> `NotFoundException(msg, MissingTargetKinds.File,
+   path) { Facts }` or `AmbiguousTargetException`. Use kind `File`, not `Document` (the `GetDocumentOrThrow` kind).
+5. Path-resolution ternary, 3 sites (WFWS:1391; WFES:1559, 2342) -> `SolutionNotLoadedException { Facts = SolutionNotLoadedMessage.FactsFor
+   (LoadState) }` or `InvalidArgumentException` (ApplyDiff WFWS ~:1262 is the precedent).
+6. `InvertedRangeError`, 2 sites (WFES:745, 879) -> `InvalidArgumentException`. `ResolveEditTargetAsync` WFES:1045 ->
+   `TargetIneligibleException` (excluded) or `EditRefusedException(WorkspaceStale) { Facts = [WorkspaceReloadHint] }`.
+7. Batch aggregate WFES:2285 -> `new EditRefusedException(errorCode, BatchFailureMessage.Compose(...)) { StructuredDetail =
+   snippetMisses (when any), Facts = batchFacts }`; wire unchanged (there is no per-edit result row; one aggregate throw).
+8. Pass-ons of a finished `ResultError` that carries `Detail` and `OtherData`: `apply.Error` (MoveFile/copyAndObsolete; WFWS:402 or
+   :466, MFCO:99), 2 sites. `WriteRefusal.ToException` would lose both. Default: add `Detail`/`OtherData` inits to
+   `EditRefusedException` and copy them in `ToolErrorDetail.ToResultError`; cheapest fallback: keep those 2 sites with a `// TODO:`.
+9. `MoveSetRefusedException` catch (WFWS :466 or :402): already an `EditRefusedException` -> `throw;`. `ComposeNamespaceUpdateAsync`
+   error (WFWS:362) and MFCO engine refusals (:60, :66) need a small code-to-family helper (3 sites).
+10. Target-typed: `MoveFileError` calls -> 9 `InvalidArgumentException`, WFWS:274 `SolutionNotLoadedException { Facts }`; `Refuse` ->
+    8 `InvalidArgumentException`, :1773 `SolutionNotLoadedException { Facts }`, :1881 `TargetIneligibleException`, :1832
+    `AmbiguousTargetException` or `NotFoundException(msg, MissingTargetKinds.Snippet)` by `anchorProblems[0].Code`.
+- Not pinned: which of WFWS:402 and :466 is which.
+
+Q4 `ToolErrorMapper`: the 9 catches (`catch (Exception ex) when (ex is not SentinelException)`) can be deleted; `ToolFailureMapping.Map`
+in `Server.Advanced` (the `DelegatingAIFunction`) maps the same way with the tool name as label and logs. Accepted wire change: the
+label loses the `for '<path>'` suffix and the service-side log line goes. `plan_tool_boundary_design` (APPROVED 2026-12-17, Q5 option A)
+deletes `ToolErrorMapper` once the 37 passed-on sites convert in Phase 5, so converting these 9 is part of that plan, not a conflict;
+the mapper stays for other users (`RefactoringStructuralService` 4, `QualifyCrefsService`, `RefactoringSignatureService`,
+`Services.Advanced` about 19, `Tools.Experimental` 11). `EditSnippetsTools` (experiment arm) is unaffected.
+
+Q6 hint inventory (service side; new facts in bold intent, existing reused):
+- WFES:94-96 `BatchRouteHint()` (via `ValidateAndApplyHelper.DescribeUntouchedFileErrors`, Common) -> new `BatchEditHint` (no args; the
+  `batchEdits` JSON is not buildable) or drop.
+- WFES:103-118 `ExistingFileEditToolHints()` (use :2351) -> new `ExistingFileEditHint(FilePath)`.
+- WFES:1595, :2093 `_writeAdvice.AdviseForOversizedEdit` -> `OversizedEditHint(Shape)` (see Q5 note).
+- WFES:413 -> new `OperationDetailHint(ChangeId)`; WFES:615, 687, 689 -> `ReadTargetHint` + `OperationDetailHint` (helpers return message
+  plus facts); WFES:818 guard "use GetFileOutline/Search" (no args) -> drop.
+- WFES:984-997 `DescribeEmptyFile` (:1626, :1787) -> new `EmptyFileHint(FilePath)`; drop the UndoChange sentence.
+- WFES:1469 success "Call UndoChange to revert" -> new `UndoChangeHint(ChangeId)` on `OtherDataItem.Fact`.
+- WFES:2363 `Member(addMember)` for `.cs` without typeKind -> plain wording; WFES:1223, :1159-1181 `WithLiftFinding` /
+  `suggestedTool=` text -> belongs to the gate step (verdict `SuggestedTool`).
+- WFWS:236 "Did you mean ... DeleteFile(filePath: X)" -> `RetryInputsHint(Set = {filePath: candidate})`, cap 3; WFWS:240-242 Search hint
+  -> drop (the mapper adds `TargetNotFoundHint`); WFWS:461-463 Search hint -> drop or `FileNotFoundHint`; WFWS:642 "then
+  ChangeNamespace()" -> plain sentence; `MoveFact.Detail` (WFWS:727-760, 925-930) has no tool names.
+- TDEG:25-59 `DescribeNoTypeLeft` (callers WFWS:1078; WFES:1665, 1878, 2251) -> new `NoTypeLeftHint(FilePath, TypeNames)`; the method
+  returns message plus facts and loses its `ActiveToolSurface` parameter. `DescribeMovedToGlobalNamespace` has no hints.
+- MSP:57 `GetLargeResult` -> drop (no `resultId`); MSP:70 `LongLineItem` `ReadFile` continuation -> `ReadTargetHint(FilePath, next
+  start, end)` on `OtherDataItem.Fact` (callers WFES:792, `WorkspaceReadNavigationService:425, 482`, MSP:49).
+- MFCO:48, 88-89: plumbing removal only.
+- Calls the service cannot build (placeholder, prose or drop): `Member`, `ChangeNamespace`, `UndoChange` with no changeId,
+  `GetLargeResult`, `Search`, the `batchEdits` JSON.
+
+Constructors and DI: WFES ctor (WFES:120) takes `WriteToolAdviceHelper` (mandatory) and `ActiveToolSurface?`; production `new` only at
+`Tools.Basic/WorkspaceTools.cs:86`. `WriteToolAdviceHelper` DI: `Server.Advanced/ServiceRegistrationExtensionsBasic.cs:399`, default
+`ToolServiceCollectionExtensionsBasic.cs:41`, service `TryAddSingleton` :52. WFWS ctor (WFWS:44) takes `ActiveToolSurface?`; production
+`new` only at `WholeFileWriteTools.cs:31`. Tests: 9 direct `new WorkspaceFileEditService(` (`UndoChangeConcurrentEditTests` 6,
+`EditEffectSliceFourTests`, `ReplaceRangeTests`, `SemanticFindReplaceConstructionTests`), about 13 `WithAllToolsExposed()` sites, rest
+through `TestTools` helpers (`Tests.Support.Basic/TestTools.cs:68, 75, 87, 141`; about 207 call-site matches in 74 files), so a
+helper-side ctor change is cheap.
+
+Tests (files and calls only; code-vs-text split unverified): direct callers `Tests` 10 files / 84 calls, `Tests.Tools.Basic` 34 / 267,
+`Tests.Services.Basic` 6 / 29, `Tests.Server` 3 / 8. Static helpers pinned: `BuildFileNotFoundError` (`FileNotFoundDeclaringTypeTests`,
+`CallableToolHintTests:96`), `MoveFileCopyAndObsolete.WithDiskBomsAsync` (`ChangeNamespaceCoreTests:25`), `MemberSourcePagingTests`. Text
+pins in `docs/known-long-message-pins.txt` (top: `ReplaceSnippetBatchTests` 40, `ReplaceRangeTests` 39, `EditImpactSpanAttributionTests` 34,
+`ReplaceSnippetRenameLiftTests` 33); specific: `UndoChangeConcurrentEditTests:145`, `DeleteFileMissTests` ("Did you mean '",
+"to find the right path"), `ReplaceSnippetNoTypeLeftGuardTests` ("no type declaration", "To delete the file"). New-fact render tests
+live in `Tests.Server` (`FileToolHintRenderingTests`, `RefusalRetryCallRenderingTests`, `SnippetHintReachesResponseTests`). Ratchets
+that apply: `ResultErrorExceptionRatchetTests`, `ServiceToolNameRatchetTests`, `MessageTextRatchetTests`, `FactRendererCoverageTests`,
+`FullSurfaceHintTests`, `SharedFactSurfaceTests`. Not inspected: wire goldens under `Tests.Server/Resources/Golden/wire`.
+
+Low-likelihood edges (cheapest safe): `apply.Error` Detail/OtherData loss (see shape 8); re-raise copies near WFES ~1650-1656 drop
+`Trace` and `AttachedDetail` (leave); `CoreRefactoringService.cs:776` catches `ResultErrorException or TargetIneligibleException`
+(untraced; leave); Advanced/Experimental gate callers keep the `ActiveToolSurface?` field with a `// TODO:`; cancel/timeout labels lose
+the path suffix (accept).
+
 ## Risks and open decisions
 
 Classes: I investigation, P probe, D owner decision, M implementer default.
 
-Resume point (2026-12-19, wrapup): engine-side investigation recorded above; the service-side investigation (exception-site mapping,
-`ToolErrorMapper` vs `plan_tool_boundary_design`, service hint inventory, test pins) was still running and its result may be lost:
-re-dispatch it (brief: Q4, Q6 service half, sections A to E of the draft brief in the Status history) if no result is recorded here.
-Next: settle Q3 (owner: message-line route), Q5 (owner: name-only clauses), then probes (Q8), design review (phase 5), tests (phase 6).
+Resume point (2026-12-19, wrapup): both investigations are recorded above (Q4, Q6 and the Q5 and Q7 inputs are done). Still open:
+Q3 (owner: how the `Next step:` message line is produced; recommended: fact on `ResultError.Facts` rendered into `errorData.message`),
+Q5 (owner: do the name-only clauses of `WriteToolAdviceHelper` stay as prose in Rendering or drop), Q7 (implementer default: sibling
+ratchet), Q8 (probes). Then design review (phase 5), tests (phase 6), plan (phase 7), readiness gate (phase 8). Not yet examined: wire
+goldens, and the `ImpactVerdict.SuggestedTool` text in `WorkspaceFileEditService.WithLiftFinding` (:1223).
 
 - Q3 (I, then D): `ImpactVerdict.SuggestedTool`, `.NextStep`, `EditImpactResult.NextStepLine` and the `Next step:` line read by
   `ToolLoopLatch` (`NextStepText.Extract`): how each becomes a typed fact with Rendering writing the wire value.
