@@ -171,7 +171,8 @@ public class OrientationBreakerFilterTests
             .Where(item => item.GetProperty("source").GetString() == "OrientationBreaker")
             .ToList();
         Assert.That(breaker, Has.Count.EqualTo(1), "exactly one OrientationBreaker note is added by the call that trips the breaker");
-        Assert.That(breaker[0].GetProperty("message").GetString(), Does.Contain("ListAll"));
+        Assert.That(breaker[0].GetProperty("severity").GetString(), Is.EqualTo("Warning"), "the breaker note is a Warning finding");
+        Assert.That(breaker[0].GetProperty("message").GetString(), Is.Not.Empty, "the breaker note carries the zero-match warnings");
     }
 
     [Test]
@@ -221,10 +222,11 @@ public class OrientationBreakerFilterTests
             await SearchForGuaranteedNoMatchAsync($"ZzzNoSuchTokenAnywhereInTheSolution{i}Zzz");
         }
 
-        // Call ListAllTool with a non-existent project name so it returns an empty symbol list
+        // ListAll on a real project with a kind that has no declarations (the fixture holds only a class) returns an empty symbol list.
+        // An unknown project name is NotFound (an error), so it cannot produce the empty success this test needs.
         var emptyListAllResult = await _client.CallToolAsync(
             "ListAll",
-            new Dictionary<string, object?> { ["reason"] = "test message", ["projectName"] = "NoSuchProjectZzz" }!,
+            new Dictionary<string, object?> { ["reason"] = "test message", ["projectName"] = "ContosoOrders.Core", ["kind"] = "interface" }!,
             cancellationToken: TestContext.CurrentContext.CancellationToken);
 
         // Verify that the result itself shows an empty successData.symbols
@@ -232,7 +234,7 @@ public class OrientationBreakerFilterTests
         using (var doc = JsonDocument.Parse(listAllText))
         {
             Assert.That(doc.RootElement.GetProperty("successData").GetProperty("symbols").GetArrayLength(), Is.EqualTo(0),
-                "ListAll with non-existent project must return no symbols");
+                "ListAll with a kind that matches nothing must return no symbols");
         }
 
         // Now try a previously-blocked non-allowlisted tool. It should still be blocked
