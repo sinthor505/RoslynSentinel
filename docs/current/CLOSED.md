@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Server-control tools into Server.Advanced - resolved (2026-12-19)
+
+Server-control tools into `Server.Advanced` (tool boundary plan 3, approved 2026-12-19); `/implement-plan`; effort L - [plan](plans/plan_server_control_tools_move.md)
+
+Evidence: 124b363e3, 35679b78a, 38e6499b9, 023a6ffe5, 4769cf554, 946a82eba; plans/closed/plan_server_control_tools_move.md. Open: live restart check
+
 ## Roadmap Phase 5, area plan 0: navigation typed facts - resolved (2026-12-19)
 
 Roadmap Phase 5, area plan 0: navigation engines and services report typed facts, `Rendering` writes their next steps (2026-12-18) - run started 2026-12-18 (away, batched); effort L - [plan](plans/plan_navigation_typed_facts.md)

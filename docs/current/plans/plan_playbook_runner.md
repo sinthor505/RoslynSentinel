@@ -60,7 +60,7 @@ Run mode: Batched. Six steps in order, no pairs. One fresh session implements th
 coordination with the authoring sessions is needed.
 
 - Steps 1-3 (scripts and skill) depend on nothing outside this plan.
-- Steps 4-6 (C#) start only when [plan_server_control_tools_move.md](plan_server_control_tools_move.md) is
+- Steps 4-6 (C#) start only when [plan_server_control_tools_move.md](closed/plan_server_control_tools_move.md) is
   IMPLEMENTED and its worktree has landed on master. Queue it first. It is DRAFT on 2026-12-19. They never run
   alongside it (shared files).
 - **SC** below is the folder that plan creates: `RoslynSentinel.Server.Advanced/ServerControl/` (namespace

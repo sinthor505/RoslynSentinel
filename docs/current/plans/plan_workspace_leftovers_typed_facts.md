@@ -59,7 +59,7 @@ Designer (investigations, probes and defaults, 2026-12-19):
   (delete body uses first).
 - `LoadSolution(forceReload: true)` hints carry `solutionPath`; it is a required parameter, so today's texts are not valid calls.
 - Call args for server-control tools (`McpServerStatus`, `ResetMutationBreaker`) go in `Tools.Core`, as `Rendering` does not
-  reference `Tools.Advanced` and the [server-control tools plan](plan_server_control_tools_move.md) uses the same home.
+  reference `Tools.Advanced` and the [server-control tools plan](closed/plan_server_control_tools_move.md) uses the same home.
 - A recovery or halt text is never null: it is the block reason plus any rendered calls.
 - The orientation breaker refuses `Search`, so its fact never falls back to it.
 - `GitFailedException : OperationBlockedException` keeps code and detail. `SymbolValidator` (no references) is deleted;
@@ -100,7 +100,7 @@ Run mode: Batched (orchestrator per batch); 17 slices across 12 product projects
 - Every new `Facts` property is `[JsonIgnore]`: no new wire key.
 - Call-args parameters are strings or enums (`CallArgsCatalogTests`).
 - Line numbers are anchors at 8131a6f72; the member names are authoritative (the TODO-marker wave moved lines).
-- Overlap: the [server-control tools plan](plan_server_control_tools_move.md) ran first (2026-12-19): `ServerStatusTools` and
+- Overlap: the [server-control tools plan](closed/plan_server_control_tools_move.md) ran first (2026-12-19): `ServerStatusTools` and
   `LargeResultReader` are now in `Server.Advanced/ServerControl/`; re-anchor steps 3, 5 and 6b.
 
 | Step | Lane | Files (approx.) | Edits (approx.) | Effort | Pairs with |

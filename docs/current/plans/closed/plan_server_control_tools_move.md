@@ -1,13 +1,13 @@
 # Plan: move the server-control tools into Server.Advanced
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-5 done (124b363e3, 35679b78a, 38e6499b9, 023a6ffe5, 4769cf554); the step 5 `CLAUDE.md` line is still to apply. Five sequential steps move the four server-control tools into `Server.Advanced`.
+**Status:** IMPLEMENTED 2026-12-19. 124b363e3, 35679b78a, 38e6499b9, 023a6ffe5, 4769cf554, 946a82eba. Open: the live restart check under "After landing".
 
 **Worktree:** ..\RoslynSentinel-wt-server-control (moves many files; peer sessions share the main tree.
 Rules: references/reference_autonomous_run_conventions.md, "Worktree runs"). Commit this plan before creating it.
 
-**Part of:** [plan_tool_boundary_design.md](plan_tool_boundary_design.md), plan 3 (server-control tools into `Server.Advanced`).
+**Part of:** [plan_tool_boundary_design.md](../plan_tool_boundary_design.md), plan 3 (server-control tools into `Server.Advanced`).
 
-**Followed by:** [plan_playbook_runner.md](plan_playbook_runner.md) runs after this plan: its `McpToolSearch` is created in
+**Followed by:** [plan_playbook_runner.md](../plan_playbook_runner.md) runs after this plan: its `McpToolSearch` is created in
 `Server.Advanced` beside `McpServerStatus` (peer session coordination, 2026-12-19).
 
 ## Problem
@@ -25,7 +25,7 @@ Proposed at intake 2026-12-19; the owner answered "continue" without corrections
 - **Hard requirements:** every shipped mode and toolset serves the same tools with the same names, schemas and responses
   (reworded by the owner 2026-12-19); layering stays one-way; nothing at or below `Services.*` knows MCP.
 - **Why:** these tools act on the server, not on a C# solution.
-- **Parent target state:** [roadmap "Target state"](plan_roadmap_layering_and_project_splits.md), Server row.
+- **Parent target state:** [roadmap "Target state"](../plan_roadmap_layering_and_project_splits.md), Server row.
 
 ## Decision
 

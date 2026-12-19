@@ -11,7 +11,7 @@
 | Phase 5.4 design (this plan) | done 2026-12-17 | DS |
 | Plan 1: [response route](closed/plan_tool_response_route.md) | done 2026-12-17 (a12831608..be20ff99e) | M |
 | Plan 2: [tool migration](closed/plan_tool_migration.md) | done 2026-12-18 (edb13daf3..a2153f5cd) | L |
-| Plan 3: [server-control tools](plan_server_control_tools_move.md) into `Server.Advanced` | done 2026-12-19 (124b363e3..023a6ffe5) | L |
+| Plan 3: [server-control tools](closed/plan_server_control_tools_move.md) into `Server.Advanced` | done 2026-12-19 (124b363e3..023a6ffe5) | L |
 | Plan 4: tests to services (merges Phase 5.2b) | open, after plan 2: tool migration | L |
 | Plan 5: layout flip and deletion of `default` | open, after plan 2: tool migration | L |
 
