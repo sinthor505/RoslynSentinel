@@ -77,6 +77,9 @@ public static class EngineServiceCollectionExtensionsBasic
         services.AddSingleton<TestCategoryApplyEngine>();
         services.AddSingleton<StaticConversionEngine>();
         services.AddSingleton<DeclarationModifierEngine>();
+        services.AddSingleton<EnumMemberEditEngine>();
+        services.AddSingleton<ModifierEditEngine>();
+        services.AddSingleton<BaseTypeEditEngine>();
         services.AddSingleton<SignatureEditEngine>();
         services.AddSingleton<ChangeSignatureEngine>();
         services.AddSingleton<MemberEditEngine>();

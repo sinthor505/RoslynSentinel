@@ -41,6 +41,9 @@ public class RefactoringStructuralService
     private readonly BasicRefactoringEngine _refactoringEngine;
     private readonly MemberEditEngine _memberEditEngine;
     private readonly DeclarationModifierEngine _declarationModifierEngine;
+    private readonly EnumMemberEditEngine _enumMemberEditEngine;
+    private readonly ModifierEditEngine _modifierEditEngine;
+    private readonly BaseTypeEditEngine _baseTypeEditEngine;
     private readonly StaticConversionEngine _staticConversionEngine;
     private readonly StructuralRefinementEngine _structuralRefinementEngine;
     private readonly SymbolNavigationEngine _symbolNavigationEngine;
@@ -61,6 +64,9 @@ public class RefactoringStructuralService
         BasicRefactoringEngine refactoringEngine,
         MemberEditEngine memberEditEngine,
         DeclarationModifierEngine declarationModifierEngine,
+        EnumMemberEditEngine enumMemberEditEngine,
+        ModifierEditEngine modifierEditEngine,
+        BaseTypeEditEngine baseTypeEditEngine,
         StaticConversionEngine staticConversionEngine,
         StructuralRefinementEngine structuralRefinementEngine,
         SymbolNavigationEngine symbolNavigationEngine,
@@ -74,6 +80,9 @@ public class RefactoringStructuralService
         _refactoringEngine = refactoringEngine;
         _memberEditEngine = memberEditEngine;
         _declarationModifierEngine = declarationModifierEngine;
+        _enumMemberEditEngine = enumMemberEditEngine;
+        _modifierEditEngine = modifierEditEngine;
+        _baseTypeEditEngine = baseTypeEditEngine;
         _staticConversionEngine = staticConversionEngine;
         _structuralRefinementEngine = structuralRefinementEngine;
         _symbolNavigationEngine = symbolNavigationEngine;
