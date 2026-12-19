@@ -1,6 +1,6 @@
 # Plan: Workspace and leftover engines and services report typed facts; CandidateCallRenderer moves to Rendering
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1, 2, 3, 4a, 4b done (7a55249c6, bb640ddda, 755655555, 7df6276bf, d1d094572).
+**Status:** IN PROGRESS 2026-12-19. Steps 1, 2, 3, 4a, 4b, 5 done (7a55249c6, bb640ddda, 755655555, 7df6276bf, d1d094572, d2393cd34).
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 1 (Workspace and leftovers).
 
@@ -234,6 +234,7 @@ Tests for each step: `test-writer`, one test project per slice.
 - Defaults: a use that only quotes the message needs no edit; an Advanced or Experimental site without a carrier keeps the
   call-free sentence.
 - Effort: M
+- Done: d2393cd34
 
 ### Step 5b - Solution candidates for the not-loaded hint
 - Files: `Common/WorkspaceManagement/ISolutionCandidateSource.cs` (new), `Engines.Core.Workspace/SolutionCandidateFinder.cs`
