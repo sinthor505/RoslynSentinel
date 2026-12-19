@@ -32,6 +32,14 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### LedgerMessages
+- Removed: 2026-12-19
+- Was: `RoslynSentinel.Common/OperationLedger/LedgerMessages.cs`
+- Did: built the ready ExternalFileDrift ledger call text (`ListCall`, `FixCall`, `ReleaseCall`).
+- Why removed: the drift service reports `LedgerHint` facts and Rendering writes the calls (plan_workspace_leftovers_typed_facts Step 7).
+- Bring back if: a layer without Rendering must emit the ledger call as text.
+- Last commit containing it: 383e8143e
+
 ### EngineError and EngineErrorCode
 - Removed: 2026-12-16
 - Was: `RoslynSentinel.Common/ErrorVocabulary/EngineError.cs` (class `EngineError`, enum `EngineErrorCode`); `SymbolResolution.Error` / `Resolved`; `SymbolWireResolver.ToToolErrorCode` / `ToResultError`

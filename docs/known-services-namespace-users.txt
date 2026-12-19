@@ -8,10 +8,8 @@
 # Edit by hand. There is no update env var and no WriteBaseline.
 RoslynSentinel.Common/EditApplication/AppliedChangeSummary.cs
 RoslynSentinel.Common/Lookup/DocumentLookup.cs
-RoslynSentinel.Common/WorkspaceManagement/DriftMessages.cs
 RoslynSentinel.Common/LargeResultHints.cs
 RoslynSentinel.Common/Lifecycle/LaunchBuildMarker.cs
-RoslynSentinel.Common/OperationLedger/LedgerMessages.cs
 RoslynSentinel.Common/Resolution/CandidateCallRenderer.cs
 RoslynSentinel.Common/Lookup/SymbolValidator.cs
 RoslynSentinel.Common/ToolGuidanceCollector.cs

@@ -3,7 +3,6 @@
 # is listed here. This file may only shrink; migrate a tool to a typed DTO and remove its line.
 # Refresh after a migration: set ROSLYNSENTINEL_UPDATE_TOOL_RETURN_BASELINE=1 and run
 # ToolReturnShapeRatchetTests.Scan_MatchesBaseline. Line format: <DeclaringType>.<Method> | <category>
-AdminTools.ExternalFileDriftTool | string
 AdvancedRefactoringTools.ConvertAnonymousToNamedTool | object
 AdvancedRefactoringTools.InlineClassTool | object
 AdvancedRefactoringTools.InlineSymbolTool | object

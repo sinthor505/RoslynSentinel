@@ -232,7 +232,6 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/OperationLedger/IObservedContentLedger.cs | 17 | IObservedContentLedger | ~.OperationLedger | OperationLedger | HUB-deferred |  |
 | RoslynSentinel.Common/OperationLedger/IScopedOperationLedger.cs | 21 | IScopedOperationLedger | ~.OperationLedger | OperationLedger | HUB-deferred |  |
 | RoslynSentinel.Common/OperationLedger/LedgerEntryBase.cs | 63 | LedgerEntryBase, CallSiteStatus, CallSiteLedgerEntry | ~.OperationLedger | OperationLedger | HUB-deferred | scoped-operation call-site ledger base (read) |
-| RoslynSentinel.Common/OperationLedger/LedgerMessages.cs | 23 | LedgerMessages | ~.OperationLedger | OperationLedger | HUB-deferred |  |
 | RoslynSentinel.Common/OperationLedger/ObservedContentExtensions.cs | 32 | ObservedContentExtensions  [EXT: ObservedContentExtensions] | ~.OperationLedger | OperationLedger | HUB-deferred | EXT |
 | RoslynSentinel.Common/OperationLedger/OperationBlobHelper.cs | 57 | OperationBlobHelper | ~.OperationLedger | OperationLedger | HUB-deferred |  |
 | RoslynSentinel.Common/OperationLedger/OperationBlobWriter.cs | 367 | BlobWriteResult, OperationBlobWriter | ~.OperationLedger | OperationLedger | HUB-deferred |  |

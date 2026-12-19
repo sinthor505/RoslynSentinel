@@ -30,7 +30,8 @@ public class AdminToolsTests
     {
         var result = TestCall.Run(() => _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Status));
         Assert.That(result.IsError, Is.False);
-        Assert.That(result.SuccessData, Is.EqualTo("Tracked external changes: 0."));
+        Assert.That(result.SuccessData!.Operation, Is.EqualTo(ExternalFileDriftOperation.Status));
+        Assert.That(result.SuccessData.TrackedFiles, Is.Empty);
     }
 
     [Test]
@@ -38,7 +39,8 @@ public class AdminToolsTests
     {
         var result = TestCall.Run(() => _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.List));
         Assert.That(result.IsError, Is.False);
-        Assert.That(result.SuccessData, Is.EqualTo("No tracked external file changes."));
+        Assert.That(result.SuccessData!.Operation, Is.EqualTo(ExternalFileDriftOperation.List));
+        Assert.That(result.SuccessData.TrackedFiles, Is.Empty);
     }
 
     [Test]

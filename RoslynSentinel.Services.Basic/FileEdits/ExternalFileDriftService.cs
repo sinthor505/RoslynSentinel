@@ -1,17 +1,18 @@
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Services.Basic.Navigation;
 
 namespace RoslynSentinel.Services.Basic.FileEdits;
 
 /// <summary>
 /// Inspects and clears external file drift (Status, List, Acknowledge) and resolves an open scoped-operation ledger
-/// (LedgerList, LedgerFix, LedgerRelease). Returns the result text; a refusal throws <see cref="InvalidArgumentException"/>
+/// (LedgerList, LedgerFix, LedgerRelease). Returns a typed result; a refusal throws <see cref="InvalidArgumentException"/>
 /// or <see cref="NotFoundException"/>.
 /// </summary>
 public class ExternalFileDriftService
@@ -26,8 +27,8 @@ public class ExternalFileDriftService
         _workspaceManager = workspaceManager;
     }
 
-    /// <summary>Runs one operation and returns its result text.</summary>
-    public string ExternalFileDrift(ExternalFileDriftOperation operation, string? files, ExternalFileDriftAcknowledgeScope acknowledgeScope, string? entryIds)
+    /// <summary>Runs one operation and returns its result.</summary>
+    public ExternalFileDriftResult ExternalFileDrift(ExternalFileDriftOperation operation, string? files, ExternalFileDriftAcknowledgeScope acknowledgeScope, string? entryIds)
     {
         if (operation != ExternalFileDriftOperation.LedgerFix && !string.IsNullOrWhiteSpace(entryIds))
         {
@@ -50,19 +51,9 @@ public class ExternalFileDriftService
             return Ledger(_workspaceManager.OperationLedger, operation, entryIds);
         }
 
-        var current = _workspaceManager.GetExternalFileChanges();
-
-        if (operation == ExternalFileDriftOperation.Status)
+        if (operation is ExternalFileDriftOperation.Status or ExternalFileDriftOperation.List)
         {
-            var summary = current.Count > 0 ? $" ({DriftMessages.SummarizeFiles(current)})" : string.Empty;
-            return $"Tracked external changes: {current.Count}{summary}.";
-        }
-
-        if (operation == ExternalFileDriftOperation.List)
-        {
-            return current.Count == 0
-                ? "No tracked external file changes."
-                : string.Join(Environment.NewLine, current);
+            return new ExternalFileDriftResult { Operation = operation, TrackedFiles = [.. _workspaceManager.GetExternalFileChanges()] };
         }
 
         throw new InvalidArgumentException($"Unknown operation '{operation}'. Valid operations: Status, List, Acknowledge, LedgerList, LedgerFix, LedgerRelease.");
@@ -70,10 +61,10 @@ public class ExternalFileDriftService
 
     /// <summary>
     /// Core of operation Acknowledge, taking the health reporter as a parameter so tests can seed drift with a stub
-    /// instead of a real file-watcher round trip. Returns the cleared-summary text; every refusal throws
+    /// instead of a real file-watcher round trip. Every refusal throws
     /// (<see cref="InvalidArgumentException"/>, or <see cref="NotFoundException"/> when a named file matches no tracked change).
     /// </summary>
-    public static string AcknowledgeDrift(IWorkspaceHealthReporter health, string? files, ExternalFileDriftAcknowledgeScope scope)
+    public static ExternalFileDriftResult AcknowledgeDrift(IWorkspaceHealthReporter health, string? files, ExternalFileDriftAcknowledgeScope scope)
     {
         var hasFiles = !string.IsNullOrWhiteSpace(files);
 
@@ -87,21 +78,22 @@ public class ExternalFileDriftService
             var all = new List<string>(health.GetExternalFileChanges());
             health.ClearExternalFileChanges();
 
-            var cleared = $"Cleared {all.Count} tracked external file change(s)";
-            if (all.Count > 0)
+            return new ExternalFileDriftResult
             {
-                cleared += $": {DriftMessages.SummarizeFiles(all)}";
-            }
-            cleared += " from the drift list.";
-            return cleared;
+                Operation = ExternalFileDriftOperation.Acknowledge,
+                ClearedFiles = all,
+                TrackedFiles = [.. health.GetExternalFileChanges()]
+            };
         }
 
         if (!hasFiles)
         {
             var tracked = health.GetExternalFileChanges();
-            // TODO: tool-name hint in a service (Phase 5 moves ToolCallHint lines to the tool layer).
-            throw new InvalidArgumentException($"Nothing cleared: operation Acknowledge needs one of two things. (1) files = the files you reviewed with {ToolCallHint.Call("ExternalFileDrift", ("operation", "List"))}, keeping acknowledgeScope at its default ConfirmWithListedFiles, to clear only those files; or (2) acknowledgeScope = ConfirmAll with no files, to clear every tracked change. "
-                + $"Tracked changes: {DriftMessages.SummarizeFiles(tracked)}.");
+            throw new InvalidArgumentException("Nothing cleared: operation Acknowledge needs one of two things. (1) files = the files you reviewed with operation List, keeping acknowledgeScope at its default ConfirmWithListedFiles, to clear only those files; or (2) acknowledgeScope = ConfirmAll with no files, to clear every tracked change. "
+                + $"Tracked changes: {DriftMessages.SummarizeFiles(tracked)}.")
+            {
+                Facts = [new DriftHint(DriftHintKey.ListFiles), new DriftHint(DriftHintKey.AcknowledgeAll)]
+            };
         }
 
         var requested = DelimitedListParser.ParseStringOrJsonArrayToList(files, out var parseError);
@@ -121,44 +113,43 @@ public class ExternalFileDriftService
         if (matched.Count == 0 && unmatched.Count > 0)
         {
             // Kind Operation is unmapped: error policy and wire output stay as before; the old Refused(NotFound) rows carried no kind.
-            throw new NotFoundException(UnmatchedDriftNamesText(unmatched, current, partial: false), MissingTargetKinds.Operation);
+            throw new NotFoundException(UnmatchedDriftNamesText(unmatched, current), MissingTargetKinds.Operation)
+            {
+                Facts = UnmatchedDriftNamesFacts(unmatched, current)
+            };
         }
 
         if (matched.Count == 0)
         {
-            // TODO: tool-name hint in a service (Phase 5 moves ToolCallHint lines to the tool layer).
-            throw new NotFoundException($"Nothing cleared: files named no entries (the list held only blank names). Tracked changes: {DriftMessages.SummarizeFiles(current)}. {ToolCallHint.Call("ExternalFileDrift", ("operation", "List"))} lists the full paths.", MissingTargetKinds.Operation);
+            throw new NotFoundException($"Nothing cleared: files named no entries (the list held only blank names). Tracked changes: {DriftMessages.SummarizeFiles(current)}.", MissingTargetKinds.Operation)
+            {
+                Facts = [new DriftHint(DriftHintKey.ListFiles)]
+            };
         }
 
         health.ClearExternalFileChanges(matched);
         var remaining = health.GetExternalFileChanges();
 
-        var message = $"Cleared {matched.Count}: {DriftMessages.SummarizeFiles(matched)} from the drift list.";
-        if (remaining.Count > 0)
+        return new ExternalFileDriftResult
         {
-            message += $" {remaining.Count} file(s) remain listed: {DriftMessages.SummarizeFiles(remaining)}.";
-        }
-
-        if (unmatched.Count > 0)
-        {
-            message += " " + UnmatchedDriftNamesText(unmatched, remaining, partial: true);
-        }
-
-        return message;
+            Operation = ExternalFileDriftOperation.Acknowledge,
+            ClearedFiles = matched,
+            TrackedFiles = [.. remaining],
+            UnmatchedNames = unmatched,
+            Facts = unmatched.Count > 0 ? UnmatchedDriftNamesFacts(unmatched, remaining) : []
+        };
     }
 
-    // Facts for Acknowledge names that match no tracked change: the names, how matching works, ranked tracked names
-    // (file-name similarity, top 3 per name) with a prefilled retry or the no-similar-name fact, and the List option.
-    // partial: true means other names were cleared, so the lead reads "Not cleared" instead of "Nothing cleared".
-    private static string UnmatchedDriftNamesText(IReadOnlyList<string> unmatched, IReadOnlyList<string> current, bool partial)
+    // Refusal text for Acknowledge names that match no tracked change: the names, how matching works and the ranked
+    // tracked names (file-name similarity, top 3 per name) or the no-similar-name fact.
+    private static string UnmatchedDriftNamesText(IReadOnlyList<string> unmatched, IReadOnlyList<string> current)
     {
-        var trackedNames = current.Select(p => Path.GetFileName(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        var lead = partial ? "Not cleared" : "Nothing cleared";
         var parts = new List<string>
         {
-            $"{lead}: '{string.Join("', '", unmatched)}' match no tracked change (names and relative paths are compared ignoring case; {current.Count} change(s) tracked)."
+            $"Nothing cleared: '{string.Join("', '", unmatched)}' match no tracked change (names and relative paths are compared ignoring case; {current.Count} change(s) tracked)."
         };
 
+        var trackedNames = TrackedNames(current);
         foreach (var token in unmatched)
         {
             var candidates = NameCandidates.Rank(Path.GetFileName(token), trackedNames, n => n);
@@ -175,16 +166,32 @@ public class ExternalFileDriftService
         }
 
         parts.Add($"Tracked changes: {DriftMessages.SummarizeFiles(current)}.");
-        // TODO: tool-name hint in a service (Phase 5 moves ToolCallHint lines to the tool layer).
-        parts.Add($"{ToolCallHint.Call("ExternalFileDrift", ("operation", "List"))} lists the full paths.");
         return string.Join(" ", parts);
     }
 
-    // Facts for LedgerFix ids that match no open entry: the ids, ranked entry ids with a prefilled retry or the
-    // no-similar-id fact, the unresolved ids, and the LedgerList option.
-    private static string UnknownLedgerIdsText(IReadOnlyList<string> unknown, IReadOnlyList<LedgerEntryBase> entries, string listCall)
+    // One ready retry per ranked tracked name, then the List option.
+    private static IReadOnlyList<IEngineHint> UnmatchedDriftNamesFacts(IReadOnlyList<string> unmatched, IReadOnlyList<string> current)
     {
-        var allIds = entries.Select(e => e.EntryId).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var trackedNames = TrackedNames(current);
+        var facts = new List<IEngineHint>();
+        foreach (var token in unmatched)
+        {
+            facts.AddRange(NameCandidates.Rank(Path.GetFileName(token), trackedNames, n => n)
+                .Select(candidate => (IEngineHint)new RetryInputsHint(new Dictionary<string, string> { ["files"] = candidate.Item }, [])));
+        }
+
+        facts.Add(new DriftHint(DriftHintKey.ListFiles));
+        return facts;
+    }
+
+    private static List<string> TrackedNames(IReadOnlyList<string> current) =>
+        current.Select(p => Path.GetFileName(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    // Refusal text for LedgerFix ids that match no open entry: the ids, ranked entry ids or the no-similar-id fact,
+    // and the unresolved ids.
+    private static string UnknownLedgerIdsText(IReadOnlyList<string> unknown, IReadOnlyList<LedgerEntryBase> entries)
+    {
+        var allIds = DistinctEntryIds(entries);
         var parts = new List<string>
         {
             $"Nothing changed: unknown entry id(s) {BoundedIds(unknown)} (ids are compared ignoring case; the open ledger holds {allIds.Count} entries)."
@@ -205,15 +212,33 @@ public class ExternalFileDriftService
             }
         }
 
-        parts.Add($"Unresolved ids: {BoundedIds(entries.Where(e => !e.IsFixed).Select(e => e.EntryId))}. {listCall} shows the details.");
+        parts.Add($"Unresolved ids: {BoundedIds(entries.Where(e => !e.IsFixed).Select(e => e.EntryId))}.");
         return string.Join(" ", parts);
     }
+
+    // One ready retry per ranked entry id, then the LedgerList option.
+    private static IReadOnlyList<IEngineHint> UnknownLedgerIdsFacts(IReadOnlyList<string> unknown, IReadOnlyList<LedgerEntryBase> entries)
+    {
+        var allIds = DistinctEntryIds(entries);
+        var facts = new List<IEngineHint>();
+        foreach (var id in unknown)
+        {
+            facts.AddRange(NameCandidates.Rank(id, allIds, n => n)
+                .Select(candidate => (IEngineHint)new RetryInputsHint(new Dictionary<string, string> { ["entryIds"] = candidate.Item }, [])));
+        }
+
+        facts.Add(new LedgerHint(LedgerHintKey.List));
+        return facts;
+    }
+
+    private static List<string> DistinctEntryIds(IReadOnlyList<LedgerEntryBase> entries) =>
+        entries.Select(e => e.EntryId).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
     /// <summary>
     /// Core of operation LedgerList | LedgerFix | LedgerRelease. <paramref name="ledger"/> is the live ledger (the workspace
     /// manager MoveMember opens it on); null means this workspace manager has none.
     /// </summary>
-    public static string Ledger(IScopedOperationLedger? ledger, ExternalFileDriftOperation operation, string? entryIds)
+    public static ExternalFileDriftResult Ledger(IScopedOperationLedger? ledger, ExternalFileDriftOperation operation, string? entryIds)
     {
         if (ledger is null)
         {
@@ -229,50 +254,32 @@ public class ExternalFileDriftService
         };
     }
 
-    private static string LedgerList(IScopedOperationLedger ledger)
+    private static ExternalFileDriftResult LedgerList(IScopedOperationLedger ledger)
     {
         var entries = ledger.GetOpenEntries();
         if (entries.Count == 0)
         {
-            return "Ledger: none open.";
+            return new ExternalFileDriftResult { Operation = ExternalFileDriftOperation.LedgerList };
         }
 
         var unresolved = entries.Where(e => !e.IsFixed).ToList();
         // Unresolved first so the cap never hides the entries that still block writes.
         var ordered = unresolved.Concat(entries.Where(e => e.IsFixed)).ToList();
 
-        var lines = new List<string>
+        IReadOnlyList<IEngineHint> facts = unresolved.Count > 0
+            ? [new LedgerHint(LedgerHintKey.Fix, unresolved[0].EntryId), new LedgerHint(LedgerHintKey.Release)]
+            : [new LedgerHint(LedgerHintKey.Release)];
+
+        return new ExternalFileDriftResult
         {
-            $"Ledger open for '{ledger.OpenOperationName}' (opened by change {ledger.OpeningChangeId ?? "unknown"}): {entries.Count} entries, {unresolved.Count} unresolved."
+            Operation = ExternalFileDriftOperation.LedgerList,
+            LedgerOperation = ledger.OpenOperationName,
+            OpeningChangeId = ledger.OpeningChangeId,
+            LedgerEntries = ordered.Take(LedgerListCap).ToList(),
+            LedgerEntryTotal = entries.Count,
+            UnresolvedCount = unresolved.Count,
+            Facts = facts
         };
-        lines.AddRange(ordered.Take(LedgerListCap).Select(LedgerEntryLine));
-        if (ordered.Count > LedgerListCap)
-        {
-            lines.Add($"... {ordered.Count - LedgerListCap} more");
-        }
-
-        var release = LedgerMessages.ReleaseCall();
-        lines.Add(unresolved.Count > 0
-            ? $"Next: after fixing the call site(s), {LedgerMessages.FixCall(unresolved[0].EntryId)}; or abandon the ledger with {release}."
-            : $"Next: every entry is fixed; {release} to close the ledger.");
-        return string.Join(Environment.NewLine, lines);
-    }
-
-    private static string LedgerEntryLine(LedgerEntryBase entry)
-    {
-        var parts = new List<string?> { entry.EntryId, $"{entry.FilePath}:{entry.Line}", entry.IsFixed ? "fixed" : "unresolved" };
-        if (entry is CallSiteLedgerEntry callSite)
-        {
-            parts.Add(callSite.BrokenExpression);
-            parts.Add(callSite.Status.ToString());
-            parts.Add(callSite.BlockReason);
-            parts.Add(callSite.SuggestedFix);
-        }
-
-        // One line per entry: collapse any line breaks inside an expression or reason.
-        return string.Join(" | ", parts
-            .Where(p => !string.IsNullOrWhiteSpace(p))
-            .Select(p => string.Join(' ', p!.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))));
     }
 
     private static string BoundedIds(IEnumerable<string> ids)
@@ -282,12 +289,14 @@ public class ExternalFileDriftService
         return list.Count > LedgerIdListCap ? $"{shown} (+{list.Count - LedgerIdListCap} more)" : shown;
     }
 
-    private static string LedgerFix(IScopedOperationLedger ledger, string? entryIds)
+    private static ExternalFileDriftResult LedgerFix(IScopedOperationLedger ledger, string? entryIds)
     {
-        var listCall = LedgerMessages.ListCall();
         if (string.IsNullOrWhiteSpace(entryIds))
         {
-            throw new InvalidArgumentException($"Nothing changed: operation LedgerFix needs entryIds (CSV or JSON array). Get them with {listCall}.");
+            throw new InvalidArgumentException("Nothing changed: operation LedgerFix needs entryIds (CSV or JSON array).")
+            {
+                Facts = [new LedgerHint(LedgerHintKey.List)]
+            };
         }
 
         var requested = DelimitedListParser.ParseStringOrJsonArrayToList(entryIds, out var parseError);
@@ -319,36 +328,57 @@ public class ExternalFileDriftService
 
         if (unknown.Count > 0)
         {
-            throw new NotFoundException(UnknownLedgerIdsText(unknown, entries, listCall), MissingTargetKinds.Operation);
+            throw new NotFoundException(UnknownLedgerIdsText(unknown, entries), MissingTargetKinds.Operation)
+            {
+                Facts = UnknownLedgerIdsFacts(unknown, entries)
+            };
         }
 
         if (resolved.Count == 0)
         {
-            throw new InvalidArgumentException($"Nothing changed: entryIds named no entries. Get them with {listCall}.");
+            throw new InvalidArgumentException("Nothing changed: entryIds named no entries.")
+            {
+                Facts = [new LedgerHint(LedgerHintKey.List)]
+            };
         }
 
+        var operationName = ledger.OpenOperationName;
+        var openingChangeId = ledger.OpeningChangeId;
         ledger.RecordFix(resolved, "operator");
         var released = ledger.TryRelease();
-        if (released)
-        {
-            return $"Marked {resolved.Count} entry(ies) fixed (not re-verified against the source). 0 unresolved remain; ledger released, unrelated writes are allowed again.";
-        }
+        var remaining = released ? 0 : ledger.GetOpenEntries().Count(e => !e.IsFixed);
 
-        var remaining = ledger.GetOpenEntries().Where(e => !e.IsFixed).ToList();
-        return $"Marked {resolved.Count} entry(ies) fixed (not re-verified against the source). {remaining.Count} unresolved remain; ledger still open. Next: {listCall}.";
+        return new ExternalFileDriftResult
+        {
+            Operation = ExternalFileDriftOperation.LedgerFix,
+            LedgerOperation = operationName,
+            OpeningChangeId = openingChangeId,
+            MarkedFixedCount = resolved.Count,
+            Caveat = resolved.Count > 0 ? "Entries marked fixed were not re-verified against the source." : null,
+            UnresolvedCount = remaining,
+            LedgerReleased = released,
+            Facts = released ? [] : [new LedgerHint(LedgerHintKey.List)]
+        };
     }
 
-    private static string LedgerRelease(IScopedOperationLedger ledger)
+    private static ExternalFileDriftResult LedgerRelease(IScopedOperationLedger ledger)
     {
         var operationName = ledger.OpenOperationName;
         if (operationName is null && ledger.GetOpenEntries().Count == 0)
         {
-            return "Ledger: none open; nothing changed.";
+            return new ExternalFileDriftResult { Operation = ExternalFileDriftOperation.LedgerRelease };
         }
 
+        var openingChangeId = ledger.OpeningChangeId;
         var abandoned = ledger.ForceRelease();
-        return abandoned == 0
-            ? $"Released the ledger for '{operationName}'; it had no unresolved entries."
-            : $"Released the ledger for '{operationName}': {abandoned} unresolved entry(ies) were abandoned and the affected files may not compile.";
+        return new ExternalFileDriftResult
+        {
+            Operation = ExternalFileDriftOperation.LedgerRelease,
+            LedgerOperation = operationName,
+            OpeningChangeId = openingChangeId,
+            AbandonedCount = abandoned,
+            Caveat = abandoned > 0 ? "The affected files may not compile." : null,
+            LedgerReleased = true
+        };
     }
 }

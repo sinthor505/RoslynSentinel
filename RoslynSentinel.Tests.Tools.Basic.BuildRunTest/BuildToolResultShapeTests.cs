@@ -179,6 +179,18 @@ public class BuildToolResultShapeTests
     }
 
     [Test]
+    public async Task RedBuild_WithDrift_AddsDriftFact()
+    {
+        SetSource(ManyErrorsSource(1), "Many.cs");
+        ((RoslynSentinel.Tests.Fakes.FakeWorkspaceManager)_workspaceManager).ExternalFileChanges.Add(Path.Combine(_tempDir, "Changed.cs"));
+
+        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild));
+
+        var data = (BuildResult)result.SuccessData!;
+        Assert.That(data.Facts, Does.Contain(new RoslynSentinel.Common.WorkspaceManagement.DriftHint(RoslynSentinel.Common.WorkspaceManagement.DriftHintKey.BuildMayBeStale)));
+    }
+
+    [Test]
     public async Task ProjectCountSerializesNotNames()
     {
         SetSource(SimpleSource, "Test.cs");

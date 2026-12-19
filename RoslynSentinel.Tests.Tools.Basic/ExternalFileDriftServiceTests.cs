@@ -1,12 +1,14 @@
 // ExternalFileDriftService -> Acknowledge and ledger (LedgerList / LedgerFix / LedgerRelease) results and refusals,
 // moved from AdminToolsTests / AdminToolsLedgerTests where they exercise only the service. A refusal is a thrown
-// InvalidArgumentException / NotFoundException; asserts are on the exception type, its ErrorCode and the state left behind.
+// InvalidArgumentException / NotFoundException; asserts are on the exception type, its ErrorCode, the typed facts and
+// result fields, and the state left behind.
 // The ExternalFileDriftTool wrapper (description, error folding) stays covered by AdminToolsTests / AdminToolsLedgerTests.
 
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -63,9 +65,14 @@ public class ExternalFileDriftServiceTests
         var result = ExternalFileDriftService.AcknowledgeDrift(health, "A.cs", ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles);
 
         Assert.That(health.Tracked, Is.EqualTo(new[] { "B.cs", "C.cs" }));
-        Assert.That(result, Does.Contain("B.cs"));
-        Assert.That(result, Does.Contain("C.cs"));
-        Assert.That(result, Does.StartWith("Cleared 1: A.cs from the drift list."));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Operation, Is.EqualTo(ExternalFileDriftOperation.Acknowledge));
+            Assert.That(result.ClearedFiles, Is.EqualTo(new[] { "A.cs" }));
+            Assert.That(result.TrackedFiles, Is.EqualTo(new[] { "B.cs", "C.cs" }));
+            Assert.That(result.UnmatchedNames, Is.Empty);
+            Assert.That(result.Facts, Is.Empty);
+        }
     }
 
     [Test]
@@ -77,7 +84,20 @@ public class ExternalFileDriftServiceTests
             ExternalFileDriftService.AcknowledgeDrift(health, files: null, ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles))!;
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(ex.Facts, Is.EqualTo(new[] { new DriftHint(DriftHintKey.ListFiles), new DriftHint(DriftHintKey.AcknowledgeAll) }));
         Assert.That(health.Tracked, Has.Count.EqualTo(3));
+    }
+
+    [Test]
+    public void Acknowledge_BlankNamesOnly_IsNotFoundWithListFact()
+    {
+        var health = new StubHealth("A.cs");
+
+        var ex = Assert.Throws<NotFoundException>(() =>
+            ExternalFileDriftService.AcknowledgeDrift(health, "[\"  \"]", ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles))!;
+
+        Assert.That(ex.Facts, Is.EqualTo(new[] { new DriftHint(DriftHintKey.ListFiles) }));
+        Assert.That(health.Tracked, Has.Count.EqualTo(1));
     }
 
     [Test]
@@ -88,7 +108,11 @@ public class ExternalFileDriftServiceTests
         var result = ExternalFileDriftService.AcknowledgeDrift(health, files: null, ExternalFileDriftAcknowledgeScope.ConfirmAll);
 
         Assert.That(health.Tracked, Is.Empty);
-        Assert.That(result, Is.EqualTo("Cleared 3 tracked external file change(s): A.cs, B.cs, C.cs from the drift list."));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.ClearedFiles, Is.EqualTo(new[] { "A.cs", "B.cs", "C.cs" }));
+            Assert.That(result.TrackedFiles, Is.Empty);
+        }
     }
 
     [Test]
@@ -111,8 +135,12 @@ public class ExternalFileDriftServiceTests
         var result = ExternalFileDriftService.AcknowledgeDrift(health, "A.cs,nope.cs", ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles);
 
         Assert.That(health.Tracked, Is.EqualTo(new[] { "B.cs" }));
-        Assert.That(result, Does.StartWith("Cleared 1: A.cs from the drift list."));
-        Assert.That(result, Does.Contain("nope.cs"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.ClearedFiles, Is.EqualTo(new[] { "A.cs" }));
+            Assert.That(result.UnmatchedNames, Is.EqualTo(new[] { "nope.cs" }));
+            Assert.That(result.Facts, Does.Contain(new DriftHint(DriftHintKey.ListFiles)));
+        }
     }
 
     [Test]
@@ -124,32 +152,44 @@ public class ExternalFileDriftServiceTests
             ExternalFileDriftService.AcknowledgeDrift(health, "nope.cs", ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles))!;
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(ex.Message, Does.Contain("nope.cs"));
+        Assert.That(ex.Facts, Does.Contain(new DriftHint(DriftHintKey.ListFiles)));
         Assert.That(health.Tracked, Has.Count.EqualTo(2));
     }
 
     // ---- LedgerList ----
 
     [Test]
-    public void LedgerList_OpenLedger_NamesOperationEntriesLocationsAndCallText()
+    public void LedgerList_OpenLedger_ReportsOperationEntriesAndNextSteps()
     {
         var engine = new ScopedOperationLedgerEngine();
         OpenTwoEntryLedger(engine);
 
-        var text = ExternalFileDriftService.Ledger(engine, ExternalFileDriftOperation.LedgerList, null);
+        var result = ExternalFileDriftService.Ledger(engine, ExternalFileDriftOperation.LedgerList, null);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(text, Does.Contain("Ledger open for 'MoveMember'"));
-            Assert.That(text, Does.Contain("opened by change move-change-id"));
-            Assert.That(text, Does.Contain("2 entries, 1 unresolved"));
-            Assert.That(text, Does.Contain($"{FileA}:1"));
-            Assert.That(text, Does.Contain($"{FileB}:5"));
-            Assert.That(text, Does.Contain(LedgerMessages.FixCall("entry-2")));
-            Assert.That(text, Does.Contain(LedgerMessages.ReleaseCall()));
+            Assert.That(result.LedgerOperation, Is.EqualTo("MoveMember"));
+            Assert.That(result.OpeningChangeId, Is.EqualTo("move-change-id"));
+            Assert.That(result.LedgerEntryTotal, Is.EqualTo(2));
+            Assert.That(result.Caveat, Is.Null);
+            Assert.That(result.UnresolvedCount, Is.EqualTo(1));
+            // Unresolved entries come first so a cap never hides the ones still blocking writes.
+            Assert.That(result.LedgerEntries.Select(e => e.EntryId), Is.EqualTo(new[] { "entry-2", "entry-1" }));
+            Assert.That(result.LedgerEntries.Select(e => (e.FilePath, e.Line)), Is.EqualTo(new[] { (FileB, 5), (FileA, 1) }));
+            Assert.That(result.Facts, Is.EqualTo(new[] { new LedgerHint(LedgerHintKey.Fix, "entry-2"), new LedgerHint(LedgerHintKey.Release) }));
         }
-        // Unresolved entries come first so a cap never hides the ones still blocking writes.
-        Assert.That(text.IndexOf("entry-2", StringComparison.Ordinal), Is.LessThan(text.IndexOf("entry-1", StringComparison.Ordinal)));
+    }
+
+    [Test]
+    public void LedgerList_EveryEntryFixed_OffersOnlyRelease()
+    {
+        var engine = new ScopedOperationLedgerEngine();
+        OpenTwoEntryLedger(engine);
+        engine.RecordFix(["entry-2"], "fix-change-id");
+
+        var result = ExternalFileDriftService.Ledger(engine, ExternalFileDriftOperation.LedgerList, null);
+
+        Assert.That(result.Facts, Is.EqualTo(new[] { new LedgerHint(LedgerHintKey.Release) }));
     }
 
     [Test]
@@ -182,7 +222,7 @@ public class ExternalFileDriftServiceTests
             ExternalFileDriftService.Ledger(engine, ExternalFileDriftOperation.LedgerFix, "no-such-entry"))!;
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(ex.Message, Does.Contain("no-such-entry"));
+        Assert.That(ex.Facts, Does.Contain(new LedgerHint(LedgerHintKey.List)));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(engine.GetOpenEntries().Single(e => e.EntryId == "entry-2").IsFixed, Is.False);
@@ -202,6 +242,7 @@ public class ExternalFileDriftServiceTests
             ExternalFileDriftService.Ledger(engine, ExternalFileDriftOperation.LedgerFix, entryIds))!;
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(ex.Facts, Is.EqualTo(new[] { new LedgerHint(LedgerHintKey.List) }));
         Assert.That(engine.GetOpenEntries().Single(e => e.EntryId == "entry-2").IsFixed, Is.False);
     }
 
@@ -217,11 +258,15 @@ public class ExternalFileDriftServiceTests
             openingChangeId: "move-change-id");
         Assert.That(opened, Is.True, rejectionReason);
 
-        var text = ExternalFileDriftService.Ledger(engine, ExternalFileDriftOperation.LedgerFix, "entry-2");
+        var result = ExternalFileDriftService.Ledger(engine, ExternalFileDriftOperation.LedgerFix, "entry-2");
 
-        Assert.That(text, Does.Contain("1 unresolved remain; ledger still open"));
         using (Assert.EnterMultipleScope())
         {
+            Assert.That(result.MarkedFixedCount, Is.EqualTo(1));
+            Assert.That(result.UnresolvedCount, Is.EqualTo(1));
+            Assert.That(result.LedgerReleased, Is.False);
+            Assert.That(result.Caveat, Is.Not.Null);
+            Assert.That(result.Facts, Is.EqualTo(new[] { new LedgerHint(LedgerHintKey.List) }));
             Assert.That(engine.OpenOperationName, Is.EqualTo("MoveMember"));
             Assert.That(engine.GetOpenEntries().Single(e => e.EntryId == "entry-2").IsFixed, Is.True);
             Assert.That(engine.GetOpenEntries().Single(e => e.EntryId == "entry-1").IsFixed, Is.False);
@@ -234,11 +279,15 @@ public class ExternalFileDriftServiceTests
         var engine = new ScopedOperationLedgerEngine();
         OpenTwoEntryLedger(engine);
 
-        var text = ExternalFileDriftService.Ledger(engine, ExternalFileDriftOperation.LedgerFix, "entry-2");
+        var result = ExternalFileDriftService.Ledger(engine, ExternalFileDriftOperation.LedgerFix, "entry-2");
 
-        Assert.That(text, Does.Contain("ledger released"));
         using (Assert.EnterMultipleScope())
         {
+            Assert.That(result.LedgerReleased, Is.True);
+            Assert.That(result.UnresolvedCount, Is.Zero);
+            Assert.That(result.LedgerOperation, Is.EqualTo("MoveMember"));
+            Assert.That(result.Caveat, Is.Not.Null);
+            Assert.That(result.Facts, Is.Empty);
             Assert.That(engine.GetOpenEntries(), Is.Empty);
             Assert.That(engine.OpenOperationName, Is.Null);
         }
@@ -255,11 +304,14 @@ public class ExternalFileDriftServiceTests
         var engine = new ScopedOperationLedgerEngine();
         OpenTwoEntryLedger(engine);
 
-        var text = ExternalFileDriftService.Ledger(engine, ExternalFileDriftOperation.LedgerRelease, null);
+        var result = ExternalFileDriftService.Ledger(engine, ExternalFileDriftOperation.LedgerRelease, null);
 
-        Assert.That(text, Does.Contain("1 unresolved entry(ies) were abandoned"));
         using (Assert.EnterMultipleScope())
         {
+            Assert.That(result.AbandonedCount, Is.EqualTo(1));
+            Assert.That(result.Caveat, Is.Not.Null);
+            Assert.That(result.LedgerReleased, Is.True);
+            Assert.That(result.LedgerOperation, Is.EqualTo("MoveMember"));
             Assert.That(engine.GetOpenEntries(), Is.Empty);
             Assert.That(engine.OpenOperationName, Is.Null);
         }
@@ -270,10 +322,15 @@ public class ExternalFileDriftServiceTests
     {
         var engine = new ScopedOperationLedgerEngine();
 
-        var text = ExternalFileDriftService.Ledger(engine, ExternalFileDriftOperation.LedgerRelease, null);
+        var result = ExternalFileDriftService.Ledger(engine, ExternalFileDriftOperation.LedgerRelease, null);
 
-        Assert.That(text, Is.EqualTo("Ledger: none open; nothing changed."));
-        Assert.That(engine.OpenOperationName, Is.Null);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.LedgerReleased, Is.False);
+            Assert.That(result.LedgerOperation, Is.Null);
+            Assert.That(result.AbandonedCount, Is.Zero);
+            Assert.That(engine.OpenOperationName, Is.Null);
+        }
     }
 
     // ---- ExternalFileDrift entry point ----
@@ -300,14 +357,14 @@ public class ExternalFileDriftServiceTests
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
-    [Test]
-    public void Status_And_List_OnFreshManager_ReportNoTrackedChanges()
+    [TestCase(ExternalFileDriftOperation.Status)]
+    [TestCase(ExternalFileDriftOperation.List)]
+    public void StatusAndList_OnFreshManager_ReportNoTrackedChanges(ExternalFileDriftOperation operation)
     {
-        var status = _service.ExternalFileDrift(ExternalFileDriftOperation.Status, null, ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles, null);
-        var list = _service.ExternalFileDrift(ExternalFileDriftOperation.List, null, ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles, null);
+        var result = _service.ExternalFileDrift(operation, null, ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles, null);
 
-        Assert.That(status, Is.EqualTo("Tracked external changes: 0."));
-        Assert.That(list, Is.EqualTo("No tracked external file changes."));
+        Assert.That(result.Operation, Is.EqualTo(operation));
+        Assert.That(result.TrackedFiles, Is.Empty);
     }
 
     // Stub drift source: the real manager cannot be seeded with drift without a file-watcher round trip.

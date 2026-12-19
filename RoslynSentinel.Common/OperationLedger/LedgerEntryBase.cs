@@ -1,5 +1,9 @@
+using System.Text.Json.Serialization;
+
 namespace RoslynSentinel.Common.OperationLedger;
 
+// No discriminator: the attribute only makes a base-typed list serialize the derived fields.
+[JsonDerivedType(typeof(CallSiteLedgerEntry))]
 public abstract record LedgerEntryBase
 {
     public required string EntryId
@@ -27,6 +31,7 @@ public abstract record LedgerEntryBase
 // ledger entries (see plan_scoped_operation_ledger.md), so CallSiteLedgerEntry.Status is never
 // constructed with Valid - it exists here only so PreviewCallSite can reuse this enum instead of a
 // near-duplicate one.
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum CallSiteStatus
 {
     Valid,

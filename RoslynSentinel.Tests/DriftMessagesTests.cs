@@ -154,14 +154,6 @@ public class DriftMessagesTests
     }
 
     [Test]
-    public void BuildHint_NonEmpty_NamesExternalFileDrift()
-    {
-        var changes = new List<string> { @"C:\path\file.cs" };
-        var result = DriftMessages.BuildHint(changes);
-        Assert.That(result, Does.Contain("ExternalFileDrift"));
-    }
-
-    [Test]
     public void BuildHint_NonEmpty_ContainsFirstFileName()
     {
         var changes = new List<string> { @"C:\path\file.cs" };

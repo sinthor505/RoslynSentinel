@@ -1,5 +1,3 @@
-using RoslynSentinel.Services.Core.Hints;
-
 namespace RoslynSentinel.Common.WorkspaceManagement;
 
 /// <summary>Helper methods for generating human-readable messages about external file drift.</summary>
@@ -48,8 +46,7 @@ public static class DriftMessages
         var count = externalChanges.Count;
         var summary = SummarizeFiles(externalChanges);
         return $"{count} file(s) changed on disk outside this server ({summary}). " +
-               $"If these errors do not match your edits, run {ToolCallHint.Call("ExternalFileDrift", ("operation", "List"))} and " +
-               $"{ToolCallHint.Call("Git", ("operation", "status"))} before changing code.";
+               "If these errors do not match your edits, check those files before changing code.";
     }
 
     /// <summary>

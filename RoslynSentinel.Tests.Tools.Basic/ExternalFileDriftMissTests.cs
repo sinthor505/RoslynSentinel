@@ -1,5 +1,7 @@
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.OperationLedger;
-using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
@@ -39,6 +41,9 @@ public sealed class ExternalFileDriftMissTests
         Assert.That(message, Does.Not.Contain("match no tracked change."), "The old sentence ended without facts.");
     }
 
+    private static IEnumerable<KeyValuePair<string, string>> RetryInputs(IReadOnlyList<IEngineHint> facts) =>
+        facts.OfType<RetryInputsHint>().SelectMany(f => f.Set);
+
     // ---- Acknowledge ----
 
     [Test]
@@ -54,7 +59,8 @@ public sealed class ExternalFileDriftMissTests
         Assert.That(message, Does.StartWith("Nothing cleared: 'OrderServise.cs' match no tracked change"));
         Assert.That(message, Does.Contain("Did you mean 'OrderService.cs'? Retry with files: 'OrderService.cs'."));
         Assert.That(message, Does.Contain("Tracked changes: OrderService.cs."));
-        Assert.That(message, Does.Contain(ToolCallHint.Call("ExternalFileDrift", ("operation", "List"))), "The List option stays.");
+        Assert.That(RetryInputs(result.ErrorData.Facts), Is.EqualTo(new[] { KeyValuePair.Create("files", "OrderService.cs") }));
+        Assert.That(result.ErrorData.Facts, Does.Contain(new DriftHint(DriftHintKey.ListFiles)), "The List option stays.");
         AssertFactsAndOptionsOnly(message);
         Assert.That(_manager.GetExternalFileChanges(), Is.EqualTo(new[] { TrackedPath }), "A refused Acknowledge must clear nothing.");
     }
@@ -72,7 +78,8 @@ public sealed class ExternalFileDriftMissTests
         Assert.That(message, Does.Contain("No tracked change has a name similar to 'Zzz.cs'."));
         Assert.That(message, Does.Not.Contain("Did you mean"));
         Assert.That(message, Does.Contain("Tracked changes: OrderService.cs."));
-        Assert.That(message, Does.Contain(ToolCallHint.Call("ExternalFileDrift", ("operation", "List"))));
+        // The mapper appends a fallback fact to every not-found error; it renders only when nothing else does.
+        Assert.That(result.ErrorData.Facts.Where(f => f is not IFallbackHint), Is.EqualTo(new[] { new DriftHint(DriftHintKey.ListFiles) }));
         AssertFactsAndOptionsOnly(message);
         Assert.That(_manager.GetExternalFileChanges(), Is.EqualTo(new[] { TrackedPath }), "A refused Acknowledge must clear nothing.");
     }
@@ -109,7 +116,9 @@ public sealed class ExternalFileDriftMissTests
         Assert.That(message, Does.StartWith("Nothing changed: unknown entry id(s) entry-alpa"));
         Assert.That(message, Does.Contain("Did you mean 'entry-alpha'? Retry with entryIds: 'entry-alpha'."));
         Assert.That(message, Does.Contain("Unresolved ids: entry-alpha, entry-beta."));
-        Assert.That(message, Does.Contain(LedgerMessages.ListCall()), "The LedgerList option stays.");
+        // entry-beta shares the "entry-" prefix, so it ranks as a second candidate, after the nearer id.
+        Assert.That(RetryInputs(ex.Facts), Is.EqualTo(new[] { KeyValuePair.Create("entryIds", "entry-alpha"), KeyValuePair.Create("entryIds", "entry-beta") }));
+        Assert.That(ex.Facts, Does.Contain(new LedgerHint(LedgerHintKey.List)), "The LedgerList option stays.");
         AssertFactsAndOptionsOnly(message);
         Assert.That(engine.GetOpenEntries().All(e => !e.IsFixed), Is.True, "A refused LedgerFix must mark nothing fixed.");
         Assert.That(engine.OpenOperationName, Is.EqualTo("MoveMember"), "The ledger stays open.");
@@ -127,7 +136,7 @@ public sealed class ExternalFileDriftMissTests
         Assert.That(message, Does.Contain("No ledger entry has an id similar to 'zzz'."));
         Assert.That(message, Does.Not.Contain("Did you mean"));
         Assert.That(message, Does.Contain("Unresolved ids: entry-alpha, entry-beta."));
-        Assert.That(message, Does.Contain(LedgerMessages.ListCall()));
+        Assert.That(ex.Facts, Is.EqualTo(new[] { new LedgerHint(LedgerHintKey.List) }));
         AssertFactsAndOptionsOnly(message);
         Assert.That(engine.GetOpenEntries().All(e => !e.IsFixed), Is.True, "A refused LedgerFix must mark nothing fixed.");
     }

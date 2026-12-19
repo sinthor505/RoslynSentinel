@@ -63,7 +63,8 @@ public class AdminToolsLedgerTests
         var result = TestCall.Run(() => _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.LedgerList));
 
         Assert.That(result.IsError, Is.False);
-        Assert.That(result.SuccessData, Does.StartWith("Ledger: none open"));
+        Assert.That(result.SuccessData!.LedgerOperation, Is.Null);
+        Assert.That(result.SuccessData.LedgerEntryTotal, Is.Zero);
     }
 
     // ---- entryIds is LedgerFix-only ----

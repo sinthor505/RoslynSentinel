@@ -239,7 +239,7 @@ public class HaltStampFilterTests
 
         var body = ParseBody(text);
         AssertStampedAs(body, "unrecoverable");
-        Assert.That(body["successData"]?.GetValue<string>(), Does.Contain("Tracked external changes:"));
+        Assert.That(body["successData"]?["operation"]?.GetValue<string>(), Is.EqualTo("Status"));
     }
 
     [Test]

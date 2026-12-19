@@ -396,14 +396,16 @@ public class WorkspaceBuildTestService
                 // A failed build reports itself through the payload alone: its outcome makes the envelope isError:true.
                 // Surface external drift: a failed build may be caused by a file changed on disk under us.
                 var findings = new List<OtherDataItem>();
+                var facts = new List<RoslynSentinel.Common.EngineHints.IEngineHint> { new BuildHint(BuildHintKey.FixBuildErrors) };
                 if (DriftMessages.BuildHint(_workspaceManager.GetExternalFileChanges()) is { } driftHint)
                 {
                     findings.Add(new OtherDataItem(OtherDataItem.Sources.Build, driftHint, FindingSeverity.Caution));
+                    facts.Add(new DriftHint(DriftHintKey.BuildMayBeStale));
                 }
 
                 // CS0246/CS0234 in a project with no current restore assets: name that as the likely cause.
                 findings.AddRange(await WithUnrestoredProjectFindingsAsync(WithForeignWriterFindings([], buildResult.Errors), buildResult.Errors, cancellationToken));
-                payload = payload with { OtherData = OtherDataItem.Merge(payload.OtherData, findings), Facts = [new BuildHint(BuildHintKey.FixBuildErrors)] };
+                payload = payload with { OtherData = OtherDataItem.Merge(payload.OtherData, findings), Facts = facts };
             }
 
             return payload;

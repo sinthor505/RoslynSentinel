@@ -113,7 +113,7 @@ public class ScopedOperationLedgerRefusalTests
 
         var release = ExternalFileDriftService.Ledger(Ledger, ExternalFileDriftOperation.LedgerRelease, null);
 
-        Assert.That(release, Does.Contain("1 unresolved entry(ies) were abandoned"));
+        Assert.That(release.AbandonedCount, Is.EqualTo(1));
         await AssertUnrelatedWriteLandedAsync(unrelated, unrelatedOriginal);
     }
 
@@ -128,7 +128,7 @@ public class ScopedOperationLedgerRefusalTests
 
         var fix = ExternalFileDriftService.Ledger(Ledger, ExternalFileDriftOperation.LedgerFix, "entry-1");
 
-        Assert.That(fix, Does.Contain("ledger released"));
+        Assert.That(fix.LedgerReleased, Is.True);
         await AssertUnrelatedWriteLandedAsync(unrelated, unrelatedOriginal);
     }
 
