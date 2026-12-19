@@ -1,6 +1,6 @@
 # Plan: Workspace and leftover engines and services report typed facts; CandidateCallRenderer moves to Rendering
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1, 2 done (7a55249c6, bb640ddda).
+**Status:** IN PROGRESS 2026-12-19. Steps 1, 2, 3 done (7a55249c6, bb640ddda, 755655555).
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 1 (Workspace and leftovers).
 
@@ -182,6 +182,7 @@ Tests for each step: `test-writer`, one test project per slice.
 - Defaults: `ReadTargetHint` is reused for re-reads; reword its purpose constant to fit both uses. Reuse `RetryInputsHint`,
   `GitCallArgs`, `ReadFileCallArgs`.
 - Effort: M
+- Done: 755655555
 
 ### Step 4a - Write refusals and findings
 - Files: `Engines.Core.Workspace/PersistentWorkspaceManager.cs` (stale read ~:2298, concurrent edit ~:2754,
