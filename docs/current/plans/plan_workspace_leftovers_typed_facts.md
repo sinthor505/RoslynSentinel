@@ -1,6 +1,6 @@
 # Plan: Workspace and leftover engines and services report typed facts; CandidateCallRenderer moves to Rendering
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1, 2, 3, 4a done (7a55249c6, bb640ddda, 755655555, 7df6276bf).
+**Status:** IN PROGRESS 2026-12-19. Steps 1, 2, 3, 4a, 4b done (7a55249c6, bb640ddda, 755655555, 7df6276bf, d1d094572).
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 1 (Workspace and leftovers).
 
@@ -215,6 +215,7 @@ Tests for each step: `test-writer`, one test project per slice.
 - Done when: `Build` 0 errors; T6, T19 pass.
 - Defaults: no stamp key changes.
 - Effort: M
+- Done: d1d094572 (`ResponseTransport` needed no change: the stale stamp stage renders the call)
 
 ### Step 5 - Solution not loaded and load timeouts
 - Files: `Common/NotFound/SolutionNotLoadedMessage.cs`, `Common/ErrorVocabulary/SentinelException.cs` (~:64-88),
