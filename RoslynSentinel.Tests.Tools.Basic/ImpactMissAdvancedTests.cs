@@ -1,8 +1,10 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 
@@ -41,7 +43,7 @@ public sealed class ImpactMissAdvancedTests
     }
 
     // Runs one refused InspectSymbol(blastRadius) call: a NotFound error and the file untouched. Returns the error text.
-    private static async Task<string> RunBlastRadiusMissAsync(string filePathRelative, string snippet, (string Name, string Source)? extraFile = null)
+    private static async Task<string> RunBlastRadiusMissAsync(string filePathRelative, string snippet, (string Name, string Source)? extraFile = null, string? outlineFileName = null)
     {
         using var workspace = extraFile is { } extra
             ? InMemoryWorkspace.Create((FileName, Fixture), (extra.Name, extra.Source))
@@ -51,6 +53,13 @@ public sealed class ImpactMissAdvancedTests
         Assert.That(r.IsError, Is.True, r.ErrorData?.Message);
         Assert.That(r.ErrorData?.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), r.ErrorData?.Message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused lookup must not write the file.");
+        if (outlineFileName is not null)
+        {
+            var hints = r.Facts.OfType<DeclarationNotFoundHint>().ToList();
+            Assert.That(hints, Has.Count.EqualTo(1));
+            Assert.That(hints[0].Key, Is.EqualTo(DeclarationNotFoundHintKey.NoSimilarName));
+            Assert.That(hints[0].FilePath, Is.EqualTo(workspace.PathOf(outlineFileName)));
+        }
         return r.ErrorData?.Message ?? string.Empty;
     }
 
@@ -81,11 +90,10 @@ public sealed class ImpactMissAdvancedTests
     [Category("ImpactAnalyzer")]
     public async Task InspectSymbolBlastRadius_SnippetOnNodeWithoutSymbol_StatesFileLineAndNodeAndOffersTheOutlineAsync()
     {
-        var message = await RunBlastRadiusMissAsync("Usings.cs", "using", ("Usings.cs", "using System;\n"));
+        var message = await RunBlastRadiusMissAsync("Usings.cs", "using", ("Usings.cs", "using System;\n"), outlineFileName: "Usings.cs");
         Assert.That(message, Does.Contain("at line 1 of"));
         Assert.That(message, Does.Contain("Usings.cs"));
         Assert.That(message, Does.Contain("innermost node (UsingDirectiveSyntax)"));
-        Assert.That(message, Does.Contain("GetFileOutline"));
         AssertFactsAndOptionsOnly(message);
     }
 
@@ -108,12 +116,18 @@ public sealed class ImpactMissAdvancedTests
     public async Task AnalyzeImpact_UnexpectedException_DoesNotLeakItsPathAsync()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var analyzer = Support.Basic.TestEngines.ImpactAnalyzer(workspace.Manager, new ThrowingInformationLogger());
+        var service = new RoslynSentinel.Services.Basic.Navigation.SymbolNavigationService(
+            Support.Basic.TestTools.Create<SymbolNavigationEngine>(workspace.Manager),
+            Support.Basic.TestEngines.ImpactAnalyzer(workspace.Manager, new ThrowingInformationLogger()),
+            workspace.Manager,
+            NullLogger<RoslynSentinel.Services.Basic.Navigation.SymbolNavigationService>.Instance);
 
-        var report = await analyzer.AnalyzeImpactAsync(workspace.PathOf(FileName), "ComputeTotal");
+        // The engine no longer catches: the raw exception reaches the tool boundary, which is where the sanitised error is made.
+        var result = await TestCall.Run(() => service.InspectSymbol(reason: "test message", workspace.PathOf(FileName), "ComputeTotal", InspectSymbolAspect.blastRadius));
 
-        Assert.That(report.Error, Does.Contain("InvalidOperationException"));
-        Assert.That(report.Error, Does.Not.Contain(@"C:\secret"));
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Exception));
+        Assert.That(result.ErrorData.Message, Does.Not.Contain(@"C:\secret"));
     }
 
     // An unexpected failure inside the analyzer is not a lookup miss, so InspectSymbol must not report NotFound.
@@ -149,18 +163,18 @@ public sealed class ImpactMissAdvancedTests
         }
     }
 
-    // The report's code follows the cause: the tool hard-codes NotFound, so only the engine result shows it.
+    // A missing file is a document-kind not-found: the engine throws it with the kind the boundary records.
     [Test]
     [Category("ImpactAnalyzer")]
-    public async Task AnalyzeImpact_MisspeltFile_ReportCarriesNotFoundAsync()
+    public async Task AnalyzeImpact_MisspeltFile_ThrowsNotFoundAsync()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var analyzer = Support.Basic.TestTools.Create<ImpactAnalyzer>(workspace.Manager);
 
-        var report = await analyzer.AnalyzeImpactAsync(workspace.PathOf("Calcs.cs"), "ComputeTotal");
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await analyzer.AnalyzeImpactAsync(workspace.PathOf("Calcs.cs"), "ComputeTotal"));
 
-        Assert.That(report.IsError, Is.True);
-        Assert.That(report.Code, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Document));
     }
 
     // ---- Engine-direct: no tool calls these three ----

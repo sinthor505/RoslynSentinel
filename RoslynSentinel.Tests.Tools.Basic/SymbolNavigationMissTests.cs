@@ -103,24 +103,27 @@ public sealed class SymbolNavigationMissTests
 
     [Test]
     [Category("SymbolNavigationEngine")]
-    public async Task FindReferencesCallers_SolutionWideMisspeltName_RanksTheNearSymbolWithAPrefilledCallAsync()
+    public async Task FindReferencesCallers_SolutionWideMisspeltName_RanksTheNearSymbolWithARetryTargetFactAsync()
     {
-        var message = await RunMissAsync(w => TestCall.Run(() => RelationshipTools(w).FindReferencesTool(reason: "test message", "ComputeTotl", FindReferencesKind.callers)));
+        var (message, facts, filePath) = await RunMissWithFactsAsync(w => TestCall.Run(() => RelationshipTools(w).FindReferencesTool(reason: "test message", "ComputeTotl", FindReferencesKind.callers)));
         Assert.That(message, Does.Contain("symbolName 'ComputeTotl' could not be resolved anywhere in the solution."));
         Assert.That(message, Does.Contain("not a zero-references result"));
         Assert.That(message, Does.Contain("ComputeTotal (method) in OrderPricingCalculator"));
-        Assert.That(message, Does.Contain("FindReferences("));
+        var retry = facts.OfType<RetryTargetHint>().Single(r => r.Selection.Name == "ComputeTotal");
+        Assert.That(retry.Selection.ContainerName, Is.EqualTo("OrderPricingCalculator"));
+        Assert.That(retry.Selection.FilePath, Is.EqualTo(filePath));
+        Assert.That(retry.FailedValue, Is.Null, "A by-name miss repeats the call by selection, so no value is corrected.");
         AssertFactsAndOptionsOnly(message);
     }
 
     [Test]
     [Category("SymbolNavigationEngine")]
-    public async Task FindReferencesCallers_SolutionWideNoSimilarName_StatesTheNoCandidateFactAndOffersListAllAsync()
+    public async Task FindReferencesCallers_SolutionWideNoSimilarName_StatesTheNoCandidateFactWithNoRetryTargetAsync()
     {
-        var message = await RunMissAsync(w => TestCall.Run(() => RelationshipTools(w).FindReferencesTool(reason: "test message", AlienName, FindReferencesKind.callers)));
+        var (message, facts, _) = await RunMissWithFactsAsync(w => TestCall.Run(() => RelationshipTools(w).FindReferencesTool(reason: "test message", AlienName, FindReferencesKind.callers)));
+        Assert.That(facts.OfType<RetryTargetHint>(), Is.Empty, "A whole-solution miss with no similar name has no candidate to retry.");
         Assert.That(message, Does.Contain("No symbol in the solution has a similar name."));
         Assert.That(message, Does.Not.Contain("Did you mean"));
-        Assert.That(message, Does.Contain("ListAll"));
         AssertFactsAndOptionsOnly(message);
     }
 
@@ -131,7 +134,6 @@ public sealed class SymbolNavigationMissTests
     public async Task FindReferencesImplementations_FilePinnedMisspeltName_OffersTheNearNameOnceAsync()
     {
         var message = await RunMissAsync(w => TestCall.Run(() => RelationshipTools(w).FindReferencesTool(reason: "test message", "IPricd", FindReferencesKind.implementations, filePath: w.PathOf(FileName))));
-        Assert.That(message, Does.StartWith("FindImplementations: "), "The engine text is unprefixed: the family error keeps its own message.");
         Assert.That(message, Does.Contain("Did you mean 'IPriced'? Retry with symbolName: 'IPriced'."));
         Assert.That(message, Does.Contain("not a zero-implementations result"));
         Assert.That(message.Split("Did you mean 'IPriced'?").Length - 1, Is.EqualTo(1), "The pinned-file candidates are given once, not repeated by the solution-wide text.");
@@ -144,7 +146,6 @@ public sealed class SymbolNavigationMissTests
     public async Task FindReferencesImplementations_FilePinnedNoSimilarName_StatesTheNoCandidateFactAsync()
     {
         var (message, facts, filePath) = await RunMissWithFactsAsync(w => TestCall.Run(() => RelationshipTools(w).FindReferencesTool(reason: "test message", AlienName, FindReferencesKind.implementations, filePath: w.PathOf(FileName))));
-        Assert.That(message, Does.StartWith("FindImplementations: "), "The engine text is unprefixed: the family error keeps its own message.");
         DeclarationNotFoundAssert.HasHint(facts, DeclarationNotFoundHintKey.NoSimilarName, filePath);
         Assert.That(message, Does.Not.Contain("Did you mean"));
         AssertFactsAndOptionsOnly(message);
@@ -152,24 +153,26 @@ public sealed class SymbolNavigationMissTests
 
     [Test]
     [Category("SymbolNavigationEngine")]
-    public async Task FindReferencesImplementations_SolutionWideMisspeltName_RanksTheNearSymbolWithAPrefilledCallAsync()
+    public async Task FindReferencesImplementations_SolutionWideMisspeltName_RanksTheNearSymbolWithARetryTargetFactAsync()
     {
-        var message = await RunMissAsync(w => TestCall.Run(() => RelationshipTools(w).FindReferencesTool(reason: "test message", "IPricd", FindReferencesKind.implementations)));
-        Assert.That(message, Does.StartWith("FindImplementations: symbolName 'IPricd' could not be resolved anywhere in the solution."));
+        var (message, facts, _) = await RunMissWithFactsAsync(w => TestCall.Run(() => RelationshipTools(w).FindReferencesTool(reason: "test message", "IPricd", FindReferencesKind.implementations)));
+        Assert.That(message, Does.Contain("symbolName 'IPricd' could not be resolved anywhere in the solution."));
         Assert.That(message, Does.Contain("not a zero-implementations result"));
         Assert.That(message, Does.Contain("IPriced (type)"));
-        Assert.That(message, Does.Contain("FindReferences("));
+        var retry = facts.OfType<RetryTargetHint>().Single(r => r.Selection.Name == "IPriced");
+        Assert.That(retry.Selection.ContainerName, Is.Null, "A type candidate is retried by its name alone.");
+        Assert.That(retry.Selection.FilePath, Does.EndWith(FileName));
         AssertFactsAndOptionsOnly(message);
     }
 
     [Test]
     [Category("SymbolNavigationEngine")]
-    public async Task FindReferencesImplementations_SolutionWideNoSimilarName_StatesTheNoCandidateFactAndOffersListAllAsync()
+    public async Task FindReferencesImplementations_SolutionWideNoSimilarName_StatesTheNoCandidateFactWithNoRetryTargetAsync()
     {
-        var message = await RunMissAsync(w => TestCall.Run(() => RelationshipTools(w).FindReferencesTool(reason: "test message", AlienName, FindReferencesKind.implementations)));
+        var (message, facts, _) = await RunMissWithFactsAsync(w => TestCall.Run(() => RelationshipTools(w).FindReferencesTool(reason: "test message", AlienName, FindReferencesKind.implementations)));
+        Assert.That(facts.OfType<RetryTargetHint>(), Is.Empty, "A whole-solution miss with no similar name has no candidate to retry.");
         Assert.That(message, Does.Contain("No symbol in the solution has a similar name."));
         Assert.That(message, Does.Not.Contain("Did you mean"));
-        Assert.That(message, Does.Contain("ListAll"));
         AssertFactsAndOptionsOnly(message);
     }
 
@@ -179,10 +182,10 @@ public sealed class SymbolNavigationMissTests
     [Category("SymbolNavigationEngine")]
     public async Task MemberView_MisspeltContainer_OffersTheNearContainerAndNamesWhatWasSearchedAsync()
     {
-        var message = await RunMissAsync(w =>TestCall.Run(() => Support.Basic.TestTools.RefactoringStructuralTools(w.Manager).MemberTool(reason: "test message", w.PathOf(FileName), MemberAction.view, containerName: "OrderPricingCalculatr")));
+        // TODO SIGNAL-GAP: a RetryTargetHint (Selection.Name, FailedValue, CorrectedValue) for the near container name. DeclarationNotFound.Describe (RoslynSentinel.Engines.Core/NotFound/DeclarationNotFound.cs:40) returns the "Did you mean" retry as text with no facts, so only the text pins it.
+        var (message, _, _) = await RunMissWithFactsAsync(w => TestCall.Run(() => Support.Basic.TestTools.RefactoringStructuralTools(w.Manager).MemberTool(reason: "test message", w.PathOf(FileName), MemberAction.view, containerName: "OrderPricingCalculatr")));
         Assert.That(message, Does.Contain("Did you mean 'OrderPricingCalculator'? Retry with containerName: 'OrderPricingCalculator'."));
         Assert.That(message, Does.Contain("Searched: class, interface, struct, record and enum declarations"));
-        Assert.That(message, Does.Contain("finds the name as text"));
         AssertFactsAndOptionsOnly(message);
     }
 
@@ -201,22 +204,24 @@ public sealed class SymbolNavigationMissTests
 
     [Test]
     [Category("SymbolNavigationEngine")]
-    public async Task GetTypeInfo_MisspeltType_RanksTheNearTypeWithAPrefilledGetTypeInfoCallAsync()
+    public async Task GetTypeInfo_MisspeltType_RanksTheNearTypeWithARetryTargetFactAsync()
     {
-        var message = await RunMissAsync(w => TestCall.Run(() => NavigationTools(w).GetTypeInfoTool(reason: "test message", "OrderPricingCalculatr", TypeInfoInclude.hierarchy)));
+        var (message, facts, filePath) = await RunMissWithFactsAsync(w => TestCall.Run(() => NavigationTools(w).GetTypeInfoTool(reason: "test message", "OrderPricingCalculatr", TypeInfoInclude.hierarchy)));
         Assert.That(message, Does.Contain("OrderPricingCalculator (type)"));
-        Assert.That(message, Does.Contain("GetTypeInfo("));
+        var retry = facts.OfType<RetryTargetHint>().Single(r => r.Selection.Name == "OrderPricingCalculator");
+        Assert.That(retry.Selection.ContainerName, Is.Null, "A type candidate is retried by its name alone.");
+        Assert.That(retry.Selection.FilePath, Is.EqualTo(filePath));
         AssertFactsAndOptionsOnly(message);
     }
 
     [Test]
     [Category("SymbolNavigationEngine")]
-    public async Task GetTypeInfo_NoSimilarType_StatesTheNoCandidateFactAndOffersListAllAsync()
+    public async Task GetTypeInfo_NoSimilarType_StatesTheNoCandidateFactWithNoRetryTargetAsync()
     {
-        var message = await RunMissAsync(w => TestCall.Run(() => NavigationTools(w).GetTypeInfoTool(reason: "test message", AlienName, TypeInfoInclude.hierarchy)));
+        var (message, facts, _) = await RunMissWithFactsAsync(w => TestCall.Run(() => NavigationTools(w).GetTypeInfoTool(reason: "test message", AlienName, TypeInfoInclude.hierarchy)));
+        Assert.That(facts.OfType<RetryTargetHint>(), Is.Empty, "A whole-solution miss with no similar name has no candidate to retry.");
         Assert.That(message, Does.Contain("No symbol in the solution has a similar name."));
         Assert.That(message, Does.Not.Contain("Did you mean"));
-        Assert.That(message, Does.Contain("ListAll"));
         AssertFactsAndOptionsOnly(message);
     }
 
@@ -235,18 +240,31 @@ public sealed class SymbolNavigationMissTests
 
     [Test]
     [Category("SymbolNavigationEngine")]
-    public async Task InspectSymbol_SnippetNotInFile_OffersTheOutlineAsync()
+    public async Task InspectSymbol_SnippetNotInFile_ReportsTheFileOutlineFactAsync()
     {
         using var workspace = InMemoryWorkspace.Create((OrderPricingFixture.FileName, OrderPricingFixture.Source));
         var before = workspace.ReadText(OrderPricingFixture.FileName);
         var result = await TestCall.Run(() => NavigationTools(workspace).InspectSymbolTool(reason: "test message", filePath: OrderPricingFixture.FileName, contextSnippet: "NoSuchTextAnywhere", aspect: InspectSymbolAspect.info));
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(result.ErrorData?.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), result.ErrorData?.Message);
-        var message = result.ErrorData?.Message ?? string.Empty;
-        Assert.That(message, Does.Contain("GetFileOutline("));
-        Assert.That(message, Does.Contain(OrderPricingFixture.FileName));
-        Assert.That(message, Does.Not.Contain("Re-check"));
-        AssertFactsAndOptionsOnly(message);
+        DeclarationNotFoundAssert.HasHint(result.Facts, DeclarationNotFoundHintKey.NoSimilarName, OrderPricingFixture.FileName);
+        Assert.That(result.ErrorData?.Message ?? string.Empty, Does.Not.Contain("Re-check"));
+        AssertFactsAndOptionsOnly(result.ErrorData?.Message ?? string.Empty);
         Assert.That(workspace.ReadText(OrderPricingFixture.FileName), Is.EqualTo(before), "A refused lookup must not write the file.");
+    }
+
+    // ---- FindReferences(callers) snippet miss: the retry fact names the declaration (T10) ----
+
+    [Test]
+    [Category("SymbolNavigationEngine")]
+    public async Task SnippetMiss_ReportsRetryTargetWithDeclarationLine()
+    {
+        var (_, facts, filePath) = await RunMissWithFactsAsync(w => TestCall.Run(() => RelationshipTools(w).FindReferencesTool(reason: "test message", "ComputeTotal", FindReferencesKind.callers, filePath: w.PathOf(FileName), contextSnippet: "no such text")));
+        var retry = facts.OfType<RetryTargetHint>().Single();
+        Assert.That(retry.Selection.Name, Is.EqualTo("ComputeTotal"));
+        Assert.That(retry.Selection.FilePath, Does.EndWith(FileName));
+        Assert.That(retry.Selection.FilePath, Is.EqualTo(filePath));
+        Assert.That(retry.Selection.ContextSnippet, Is.EqualTo("public int ComputeTotal(int rate, int tax) => rate + tax;"));
+        Assert.That(retry.Selection.LineBefore, Is.Null, "The declaration line is unique in the file, so no line before is needed to pick it.");
     }
 }

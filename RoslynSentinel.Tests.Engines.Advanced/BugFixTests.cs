@@ -2025,35 +2025,32 @@ public class Foo : IFoo
             Assert.That(ex.Message, Does.Contain("Calculator"));
         }
 
-        // -- Snippet miss without a file path: the not-found message ends with a ready-to-run FindReferences call --
+        // -- Snippet miss without a file path: the not-found exception carries a RetryTargetHint for the declaration --
         [Test]
-        public async Task FindCallersAsync_NoFilePath_SnippetMiss_EndsWithFindReferencesNextCall()
+        public async Task FindCallersAsync_NoFilePath_SnippetMiss_ReportsRetryTarget()
         {
             SetMultipleFiles(
                 ("A.cs", "public class A\r\n{\r\n    public void Run() { }\r\n}"),
                 ("B.cs", "public class B\r\n{\r\n    public void Run() { }\r\n}"));
             var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _navigationEngine.FindCallersAsync(null, "Run", contextSnippet: "no such text"));
-            Assert.That(ex!.Message, Does.Contain("Next: FindReferences("));
-            Assert.That(ex.Message, Does.Contain("symbolName: \"Run\""));
-            Assert.That(ex.Message, Does.Contain("kind: callers"));
-            Assert.That(ex.Message, Does.Contain("filePath:"));
-            ErrorAssert.Is(ex, FailureCode.NotFound, "public void Run()");
-            Assert.That(ex.Message.TrimEnd(), Does.EndWith(")"));
+            var retry = ex!.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().ToList();
+            Assert.That(retry, Is.Not.Empty);
+            Assert.That(retry.Select(hint => hint.Selection.Name), Has.All.EqualTo("Run"));
+            ErrorAssert.Is(ex, FailureCode.NotFound);
         }
 
-        // -- Snippet miss with a file path pinned: the not-found message still ends with a ready-to-run FindReferences call --
+        // -- Snippet miss with a file path pinned: the not-found exception carries a RetryTargetHint naming the file --
         [Test]
-        public async Task FindCallersAsync_FilePinned_SnippetMiss_EndsWithFindReferencesNextCall()
+        public async Task FindCallersAsync_FilePinned_SnippetMiss_ReportsRetryTarget()
         {
             SetSource("public class A\r\n{\r\n    public void Run() { }\r\n}", "A.cs");
             var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _navigationEngine.FindCallersAsync("A.cs", "Run", contextSnippet: "no such text"));
-            Assert.That(ex!.Message, Does.Contain("Next: FindReferences("));
-            Assert.That(ex.Message, Does.Contain("symbolName: \"Run\""));
-            Assert.That(ex.Message, Does.Contain("kind: callers"));
-            Assert.That(ex.Message, Does.Contain("filePath:"));
-            Assert.That(ex.Message, Does.Contain("A.cs"));
-            ErrorAssert.Is(ex, FailureCode.NotFound, "public void Run()");
-            Assert.That(ex.Message.TrimEnd(), Does.EndWith(")"));
+            var retry = ex!.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().ToList();
+            Assert.That(retry, Is.Not.Empty);
+            Assert.That(retry.Select(hint => hint.Selection.Name), Has.All.EqualTo("Run"));
+            Assert.That(retry.Select(hint => hint.Selection.FilePath), Has.All.EndWith("A.cs"));
+            Assert.That(retry.Select(hint => hint.Selection.ContextSnippet), Has.All.EqualTo("public void Run() { }"));
+            ErrorAssert.Is(ex, FailureCode.NotFound);
         }
 
         // -- Did-you-mean ranks a non-test type ahead of a test method one edit further away, even when the test method comes first in the file --
@@ -2072,33 +2069,38 @@ public class Foo : IFoo
             Assert.That(msg, Does.Contain("Widgets (method) in Checks"));
             Assert.That(msg.IndexOf("Widget (type)", StringComparison.Ordinal), Is.LessThan(msg.IndexOf("Widgets (method)", StringComparison.Ordinal)));
             Assert.That(msg, Does.Contain("it does not exist in this solution."));
-            Assert.That(msg, Does.Contain("symbolName: \"Widget\""));
-            Assert.That(msg, Does.Contain("filePath:"));
+            var retry = ex.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().ToList();
+            Assert.That(retry, Is.Not.Empty);
+            Assert.That(retry.Select(hint => hint.Selection.Name), Does.Contain("Widget"));
+            Assert.That(retry.Single(hint => hint.Selection.Name == "Widget").Selection.FilePath, Does.EndWith("B.cs"));
             Assert.That(msg, Does.Contain("B.cs"));
             Assert.That(msg, Does.Not.Contain("contextSnippet:"));
         }
 
-        // -- FindImplementations snippet miss without a file path: the not-found message ends with a ready-to-run FindReferences implementations call --
+        // -- FindImplementations snippet miss without a file path: the not-found exception carries a RetryTargetHint for the declaration --
         [Test]
-        public async Task FindImplementationsForMemberAsync_NoFilePath_SnippetMiss_EndsWithFindReferencesNextCall()
+        public async Task FindImplementationsForMemberAsync_NoFilePath_SnippetMiss_ReportsRetryTarget()
         {
             SetMultipleFiles(
                 ("A.cs", "public class A\r\n{\r\n    public virtual void Run() { }\r\n}"),
                 ("B.cs", "public class B\r\n{\r\n    public virtual void Run() { }\r\n}"));
             var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _navigationEngine.FindImplementationsForMemberAsync(null, "Run", contextSnippet: "no such text"));
-            Assert.That(ex!.Message, Does.Contain("Next: FindReferences("));
-            Assert.That(ex.Message, Does.Contain("kind: implementations"));
+            // TODO: SIGNAL-GAP: RetryTargetHint carries no tool kind, so a callers retry and an implementations retry look alike (production: SymbolNavigationEngine.cs:2335, RetryForDeclaration). Suggest a Kind field on RetryTargetHint.
+            var retry = ex!.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().ToList();
+            Assert.That(retry, Is.Not.Empty);
+            Assert.That(retry.Select(hint => hint.Selection.Name), Has.All.EqualTo("Run"));
         }
 
-        // -- FindImplementations snippet miss with a file path pinned: the not-found message still ends with a ready-to-run FindReferences implementations call --
+        // -- FindImplementations snippet miss with a file path pinned: the not-found exception carries a RetryTargetHint naming the file --
         [Test]
-        public async Task FindImplementationsForMemberAsync_FilePinned_SnippetMiss_EndsWithFindReferencesNextCall()
+        public async Task FindImplementationsForMemberAsync_FilePinned_SnippetMiss_ReportsRetryTarget()
         {
             SetSource("public class A\r\n{\r\n    public virtual void Run() { }\r\n}", "A.cs");
             var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _navigationEngine.FindImplementationsForMemberAsync("A.cs", "Run", contextSnippet: "no such text"));
-            Assert.That(ex!.Message, Does.Contain("Next: FindReferences("));
-            Assert.That(ex.Message, Does.Contain("kind: implementations"));
-            Assert.That(ex.Message, Does.Contain("A.cs"));
+            var retry = ex!.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().ToList();
+            Assert.That(retry, Is.Not.Empty);
+            Assert.That(retry.Select(hint => hint.Selection.Name), Has.All.EqualTo("Run"));
+            Assert.That(retry.Select(hint => hint.Selection.FilePath), Has.All.EndWith("A.cs"));
         }
 
         // -- Fix B6b: same near-miss hint for FindImplementations -> a misspelled type name suggests the type --

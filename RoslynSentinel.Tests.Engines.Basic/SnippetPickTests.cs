@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.Queries;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
@@ -55,10 +56,10 @@ public sealed class SnippetPickTests
         using var workspace = InMemoryWorkspace.Create((FileName, Calc));
         var analyzer = Support.Basic.TestTools.Create<ImpactAnalyzer>(workspace.Manager);
 
-        var report = await analyzer.AnalyzeImpactAsync(workspace.PathOf(FileName), "return;");
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await analyzer.AnalyzeImpactAsync(workspace.PathOf(FileName), "return;"));
 
-        Assert.That(report.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(report.SymbolName, Is.Empty);
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Symbol));
     }
 
     [Test]

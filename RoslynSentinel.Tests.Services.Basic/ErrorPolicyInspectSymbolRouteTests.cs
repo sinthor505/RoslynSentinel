@@ -1,8 +1,11 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
@@ -10,7 +13,7 @@ using RoslynSentinel.Tools.Core;
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Services.Basic;
 
-// InspectSymbol's not-found returns record the missing-target kind on the error-policy side channel. A missing file records "file"
+// InspectSymbol's not-found returns record the missing-target kind on the error-policy side channel. A missing file records "document"
 // through DocumentLookupResult.ToResultError. A snippet that does not resolve to a symbol records "symbol" on the info and blastRadius
 // paths (blastRadius only when the analyzer reports ToolErrorCode.NotFound). The returned ResultError text is unchanged; the last test pins it.
 [TestFixture]
@@ -69,7 +72,7 @@ public class ErrorPolicyInspectSymbolRouteTests
             reason: "test error policy missing file kind", missing, "public class Widget", InspectSymbolAspect.info));
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(ctx.MissingTargetKind, Is.EqualTo("file"));
+        Assert.That(ctx.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Document));
     }
 
     [Test]
@@ -157,5 +160,36 @@ public class ErrorPolicyInspectSymbolRouteTests
         Assert.That(result.ErrorData, Is.Not.Null);
         Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Engines.Core.SnippetMatching.SnippetHint>().Select(h => h.Key),
             Does.Contain(RoslynSentinel.Engines.Core.SnippetMatching.SnippetHintKey.CandidateTruncated));
+    }
+
+    [Test]
+    public async Task InfoMiss_And_BlastRadiusMiss_ThrowNotFound()
+    {
+        var path = Path.Combine(_dir, "Widget.cs");
+        UseSolutionWithDocuments((path, Source));
+
+        // The service throws instead of returning an error DTO. A snippet on no symbol (info) and a metadata symbol (blastRadius)
+        // are kind symbol; a snippet that matches nothing in the file is kind snippet. All three carry the outline hint for the file.
+        var info = await Assert.ThrowsAsync<NotFoundException>(async () => await _symbols.InspectSymbol(
+            reason: "test error policy info miss throws", path, "=> 1", InspectSymbolAspect.info));
+        var blastRadius = await Assert.ThrowsAsync<NotFoundException>(async () => await _symbols.InspectSymbol(
+            reason: "test error policy blast radius miss throws", path, "int", InspectSymbolAspect.blastRadius));
+        var snippet = await Assert.ThrowsAsync<NotFoundException>(async () => await _symbols.InspectSymbol(
+            reason: "test error policy snippet miss throws", path, "this snippet is not in the file", InspectSymbolAspect.info));
+
+        Assert.That(info.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(info.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Symbol));
+        Assert.That(blastRadius.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(blastRadius.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Symbol));
+        Assert.That(snippet.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(snippet.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Snippet));
+
+        foreach (var ex in new[] { info, blastRadius, snippet })
+        {
+            var hints = ex.Facts.OfType<DeclarationNotFoundHint>().ToList();
+            Assert.That(hints, Has.Count.EqualTo(1));
+            Assert.That(hints[0].Key, Is.EqualTo(DeclarationNotFoundHintKey.NoSimilarName));
+            Assert.That(hints[0].FilePath, Is.EqualTo(path));
+        }
     }
 }

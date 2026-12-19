@@ -60,12 +60,11 @@ public class Worker {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Worker.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _engine.GetSymbolInfoAsync("Worker.cs", "return;");
+        // TODO: SIGNAL-GAP: NotFoundException carries no typed field for the innermost node kind (ReturnStatement); a keyword-only snippet is only told apart by its message. Test pins kind symbol only.
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.GetSymbolInfoAsync("Worker.cs", "return;"));
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result!.IsError, Is.True);
-        Assert.That(result.Code, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.Message, Does.Contain("but no symbol is there"));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Symbol));
     }
 
     [Test]
