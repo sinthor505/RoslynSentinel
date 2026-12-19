@@ -1,6 +1,6 @@
 # Plan: move the server-control tools into Server.Advanced
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-1 done (124b363e3). Five sequential steps move the four server-control tools into `Server.Advanced`.
+**Status:** IN PROGRESS 2026-12-19. Steps 1-2 done (124b363e3, 35679b78a). Five sequential steps move the four server-control tools into `Server.Advanced`.
 
 **Worktree:** ..\RoslynSentinel-wt-server-control (moves many files; peer sessions share the main tree.
 Rules: references/reference_autonomous_run_conventions.md, "Worktree runs"). Commit this plan before creating it.
@@ -129,6 +129,7 @@ Run mode: Batched - compile-coupled moves over shared files, run in order, no pa
 - Done when: `Build` 0 errors; `CallArgsCatalogTests` asserts it finds `McpServerControlCallArgs` and passes.
 - Defaults: see Execution rules.
 - Effort: S
+- Done: 35679b78a
 
 ### Step 3 - GetLargeResult and its reader
 - Files: `LargeResultTools.cs` (new, `Server.Advanced/ServerControl/`), `LargeResultReader.cs`, `WorkspaceReadNavigationTools.cs`,
