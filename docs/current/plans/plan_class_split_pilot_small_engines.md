@@ -1,6 +1,6 @@
 # Plan: class-split pilot - replacer PlanAsync helpers, DeclarationModifierEngine split, IntroduceParameterObject move-out
 
-**Status:** IN PROGRESS 2026-12-18. Step 1 (baseline) done; Steps 2-14 remain (Lane A, B, C, close-out). Pilot of three small class splits (replacer phase helpers, DeclarationModifierEngine into per-aspect engines, IntroduceParameterObject into ParameterObjectEngine); 14 in-run steps, 3 lanes, no behaviour change.
+**Status:** IN PROGRESS 2026-12-18. Steps 1-4 done (Lane A: b91cd70a9, 5fbb072b7, f38024ec8, 53b37771b); Steps 5-14 remain (Lane B, C, close-out). Pilot of three small class splits (replacer phase helpers, DeclarationModifierEngine into per-aspect engines, IntroduceParameterObject into ParameterObjectEngine); 14 in-run steps, 3 lanes, no behaviour change.
 
 ## Problem
 
@@ -318,6 +318,7 @@ share no files; run at most two lanes at a time. Steps 5-9 are sequential (same 
   for other copies of the three patterns in `Engines.Basic/SemanticReplace/` and report any found; any further similarity is a
   RESCOPE, not an extra.
 - Effort: S
+- Done: 5fbb072b7
 
 ### Step 3 - InvocationReplacer.PlanAsync phase extraction (Lane A)
 - Files: `RoslynSentinel.Engines.Basic/SemanticReplace/InvocationReplacer.cs`
@@ -336,6 +337,7 @@ share no files; run at most two lanes at a time. Steps 5-9 are sequential (same 
 - Defaults: method and record names are the implementer's within the pattern; a phase whose extraction needs a behaviour
   change (reordering a refusal) stays inline with a `// TODO:` and is reported; no new tests.
 - Effort: M
+- Done: f38024ec8 (PlanAsync 30-line orchestrator, longest method ClassifySite 68 lines, `InvocationScanState`, four TODO markers intact)
 
 ### Step 4 - ConstructionReplacer.PlanAsync and GetSkipReason phase extraction (Lane A)
 - Files: `RoslynSentinel.Engines.Basic/SemanticReplace/ConstructionReplacer.cs`
@@ -350,6 +352,7 @@ share no files; run at most two lanes at a time. Steps 5-9 are sequential (same 
 - Done when: `Build` 0 errors; Gate A green; no method in the file over 120 lines.
 - Defaults: as Step 3.
 - Effort: M
+- Done: 53b37771b (PlanAsync 42-line orchestrator, longest `ScanCreation` 51 lines; `GetSkipReason` was replaced by the private `DecideSite` returning a `SiteDecision` record, with the mapping in its own method returning `ArgumentMapping`: Step 15 compares `DecideSite` where it names `GetSkipReason`)
 
 ### Step 5 - Shells, DI and constructor ripple for the Item B split (Lane B)
 - Files: `RoslynSentinel.Engines.Basic/DeclarationEdit/EnumMemberEditEngine.cs` (new), `.../ModifierEditEngine.cs` (new),
