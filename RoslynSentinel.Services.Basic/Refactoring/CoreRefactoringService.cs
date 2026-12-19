@@ -796,6 +796,7 @@ public class CoreRefactoringService
             items.Add(new OtherDataItem(OtherDataItem.Sources.MoveMemberRetarget, "Members not treated as forwarders: " + string.Join("; ", retarget.RefusedMembers), FindingSeverity.Info));
         }
 
+        // TODO: remove the now-unused receiver field instead of only naming it (parked in TODO.md): keep the IFieldSymbol on ForwarderMethod (ForwarderShapeReader.TryReadForwarder), then in ForwarderCleanup.CleanUpForwardersAsync reuse MemberEditEngine.RemoveMemberSetAsync, which refuses while references remain.
         if (removedForwarders.Count > 0)
         {
             var receiverTypes = string.Join(", ", removedForwarders.Select(f => f.TargetType).Distinct(StringComparer.Ordinal));

@@ -20,6 +20,11 @@ namespace RoslynSentinel.Engines.Advanced.Meta;
 /// Meta-tool engine for this repository's own conventions: plans the conversion of [McpServerTool] ToolCall
 /// forwarders into plain returns and the wrapping of awaited test call sites in TestCall.Run.
 /// </summary>
+/// <remarks>
+/// The tool-migration sweep is finished (plan_tool_migration, IMPLEMENTED 2026-12-18), so the shapes this engine
+/// lists as manual stay manual: a synchronous expression-bodied test call site, an async block body and a
+/// SentinelCallToolResult.Ok(svc...) expression body. Hand-wrap them; extend ClassifyTestUse or Analyze only if a new sweep needs it.
+/// </remarks>
 public class ToolForwarderUnwrapEngine
 {
     // The envelope and the runner are matched by name: an engine must not reference Common's envelope or Tools.Core.
