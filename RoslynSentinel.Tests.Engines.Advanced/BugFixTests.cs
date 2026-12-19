@@ -3290,6 +3290,7 @@ public class Processor
             private LogicSimplificationEngine _advancedLogicEngine;
             private ThreadSafetyEngine _threadSafetyEngine;
             private StructuralRefactoringEngine _advancedStructuralEngine;
+            private ParameterObjectEngine _parameterObjectEngine;
             [SetUp]
             public void Setup()
             {
@@ -3299,6 +3300,7 @@ public class Processor
                 _advancedLogicEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
                 _threadSafetyEngine = Support.Basic.TestEngines.ThreadSafetyEngine(_workspaceManager);
                 _advancedStructuralEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
+                _parameterObjectEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.ParameterObjectEngine(_workspaceManager);
             }
 
             [TearDown]
@@ -3378,7 +3380,7 @@ public class Unrelated
 }");
 
                 var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
-                    await _advancedStructuralEngine.IntroduceParameterObjectAsync("Test.cs", "Process"));
+                    await _parameterObjectEngine.IntroduceParameterObjectAsync("Test.cs", "Process"));
 
                 Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
             }
@@ -3404,7 +3406,7 @@ public class Processor2 : IProcessor
 {
     public void Process(string name, int age, bool active) { }
 }"));
-                var result = await _advancedStructuralEngine.IntroduceParameterObjectAsync("IProcessor.cs", "Process");
+                var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("IProcessor.cs", "Process");
                 Assert.That(result, Is.Not.Null, "Should return a result");
                 // Every declaration takes the record and nothing is left for the caller to warn about
                 Assert.That(result.Message, Does.Not.Contain("WARNING"), "All implementations were updated, so there is nothing to warn about");
@@ -3439,7 +3441,7 @@ public class Processor2 : IProcessor
     public void Process(string name, int age, bool active) { }
 }";
                 SetMultipleFiles(("IProcessor.cs", code));
-                var result = await _advancedStructuralEngine.IntroduceParameterObjectAsync("IProcessor.cs", "Process");
+                var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("IProcessor.cs", "Process");
                 Assert.That(result, Is.Not.Null, "Should return a result");
                 // A bare name resolves to the first implementation (class-first); the call cascades to the interface and the second class.
                 Assert.That(result.Message, Does.Not.Contain("WARNING:"), "The interface is updated, so there is nothing to warn about");

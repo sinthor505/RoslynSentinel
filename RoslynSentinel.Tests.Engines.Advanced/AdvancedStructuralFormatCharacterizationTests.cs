@@ -30,13 +30,13 @@ namespace RoslynSentinel.Tests.Engines.Advanced;
 public class AdvancedStructuralFormatCharacterizationTests
 {
     private FakeWorkspaceManager _workspaceManager;
-    private StructuralRefactoringEngine _engine;
+    private ParameterObjectEngine _parameterObjectEngine;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
+        _parameterObjectEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.ParameterObjectEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -134,7 +134,7 @@ public class AdvancedStructuralFormatCharacterizationTests
     {
         SetSource(Src(crlf, MainInput()));
 
-        var result = await _engine.IntroduceParameterObjectAsync("Test.cs", "Run");
+        var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("Test.cs", "Run");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.Message, Is.EqualTo("Introduced parameter object 'RunParameters'."));
@@ -146,7 +146,7 @@ public class AdvancedStructuralFormatCharacterizationTests
     {
         SetSource(Src(false, MainInput()));
 
-        var result = await _engine.IntroduceParameterObjectAsync("Test.cs", "Run");
+        var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("Test.cs", "Run");
 
         Assert.That(result.UpdatedText, Does.Not.Contain("\r"));
     }
@@ -156,7 +156,7 @@ public class AdvancedStructuralFormatCharacterizationTests
     {
         SetSource(Src(true, MainInput()));
 
-        var result = await _engine.IntroduceParameterObjectAsync("Test.cs", "Run");
+        var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("Test.cs", "Run");
 
         Assert.That(result.UpdatedText.Replace("\r\n", ""), Does.Not.Contain("\n"));
     }
@@ -170,7 +170,7 @@ public class AdvancedStructuralFormatCharacterizationTests
 
         SetSource(WithStrayCrlf(Src(false, MainInput()), anchor));
 
-        var result = await _engine.IntroduceParameterObjectAsync("Test.cs", "Run");
+        var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("Test.cs", "Run");
 
         Assert.That(result.UpdatedText, Is.EqualTo(WithStrayCrlf(Src(false, MainExpected()), anchor)));
     }
@@ -215,7 +215,7 @@ public class AdvancedStructuralFormatCharacterizationTests
     {
         SetSource(Src(crlf, EmptyBodyInput()));
 
-        var result = await _engine.IntroduceParameterObjectAsync("Test.cs", "Run");
+        var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("Test.cs", "Run");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText, Is.EqualTo(Src(crlf, EmptyBodyExpected())));
@@ -288,7 +288,7 @@ public class AdvancedStructuralFormatCharacterizationTests
     {
         SetSource(Src(crlf, WarnInput()));
 
-        var result = await _engine.IntroduceParameterObjectAsync("Test.cs", "Run");
+        var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("Test.cs", "Run");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.Message, Does.Not.Contain("WARNING"));
@@ -300,7 +300,7 @@ public class AdvancedStructuralFormatCharacterizationTests
     {
         SetSource(Src(false, WarnInput()));
 
-        var result = await _engine.IntroduceParameterObjectAsync("Test.cs", "Run");
+        var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("Test.cs", "Run");
 
         Assert.That(result.Message, Does.Not.Contain("WARNING"));
         Assert.That(result.UpdatedText, Does.Not.Contain("\r"));
@@ -311,7 +311,7 @@ public class AdvancedStructuralFormatCharacterizationTests
     {
         SetSource(Src(true, WarnInput()));
 
-        var result = await _engine.IntroduceParameterObjectAsync("Test.cs", "Run");
+        var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("Test.cs", "Run");
 
         Assert.That(result.Message, Does.Not.Contain("WARNING"));
         Assert.That(result.UpdatedText.Replace("\r\n", ""), Does.Not.Contain("\n"));
@@ -326,7 +326,7 @@ public class AdvancedStructuralFormatCharacterizationTests
 
         SetSource(WithStrayCrlf(Src(false, WarnInput()), anchor));
 
-        var result = await _engine.IntroduceParameterObjectAsync("Test.cs", "Run");
+        var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("Test.cs", "Run");
 
         Assert.That(result.Message, Does.Not.Contain("WARNING"));
         Assert.That(result.UpdatedText, Is.EqualTo(WithStrayCrlf(Src(false, WarnExpected()), anchor)));
@@ -341,7 +341,7 @@ public class AdvancedStructuralFormatCharacterizationTests
     {
         SetSource($"public interface I<T> {{ void Run({interfaceParamType} x, int y); }}\npublic class W : I<int> {{ public void Run({classParamType} x, int y) {{ }} }}\n");
 
-        var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.TargetIneligibleException>(() => _engine.IntroduceParameterObjectAsync("Test.cs", "Run"));
+        var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.TargetIneligibleException>(() => _parameterObjectEngine.IntroduceParameterObjectAsync("Test.cs", "Run"));
 
         Assert.That(ex!.Message, Does.Contain("'x'"));
         Assert.That(ex.Message, Does.Contain(interfaceParamType));
@@ -352,7 +352,7 @@ public class AdvancedStructuralFormatCharacterizationTests
     {
         SetSource("public interface I<T> { void Run(int a, string b, T c); }\npublic class W : I<int> { public void Run(int a, string b, int c) { } }\n");
 
-        var result = await _engine.IntroduceParameterObjectAsync("Test.cs", "Run", parameterNames: new[] { "a", "b" });
+        var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("Test.cs", "Run", parameterNames: new[] { "a", "b" });
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("record RunParameters(int A, string B)"));
@@ -386,7 +386,7 @@ public class AdvancedStructuralFormatCharacterizationTests
         SetSource(Src(false, OverloadInput()));
 
         var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
-            async () => await _engine.IntroduceParameterObjectAsync("Test.cs", "Run"));
+            async () => await _parameterObjectEngine.IntroduceParameterObjectAsync("Test.cs", "Run"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 7, 12 }));
@@ -399,7 +399,7 @@ public class AdvancedStructuralFormatCharacterizationTests
     {
         SetSource(Src(false, OverloadInput()));
 
-        var result = await _engine.IntroduceParameterObjectAsync("Test.cs", "Run", contextSnippet: contextSnippet);
+        var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("Test.cs", "Run", contextSnippet: contextSnippet);
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("    public void Run(int a, int b)\n    {\n        Console.WriteLine(a + b);\n    }"));
@@ -414,7 +414,7 @@ public class AdvancedStructuralFormatCharacterizationTests
         SetSource(Src(false, OverloadInput()));
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(
-            async () => await _engine.IntroduceParameterObjectAsync("Test.cs", "Run",
+            async () => await _parameterObjectEngine.IntroduceParameterObjectAsync("Test.cs", "Run",
                 contextSnippet: "    private int _count;"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -427,7 +427,7 @@ public class AdvancedStructuralFormatCharacterizationTests
         SetSource(Src(false, InterfaceFirstInput()));
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(
-            async () => await _engine.IntroduceParameterObjectAsync("Test.cs", "Run",
+            async () => await _parameterObjectEngine.IntroduceParameterObjectAsync("Test.cs", "Run",
                 contextSnippet: "no such line anywhere"));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -439,7 +439,7 @@ public class AdvancedStructuralFormatCharacterizationTests
         SetSource(Src(false, InterfaceFirstInput()));
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(
-            async () => await _engine.IntroduceParameterObjectAsync("Test.cs", "Run",
+            async () => await _parameterObjectEngine.IntroduceParameterObjectAsync("Test.cs", "Run",
                 parameterNames: new[] { "nope" }));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -451,7 +451,7 @@ public class AdvancedStructuralFormatCharacterizationTests
         SetSource(Src(false, InterfaceFirstInput()));
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(
-            async () => await _engine.IntroduceParameterObjectAsync("Test.cs", "Run",
+            async () => await _parameterObjectEngine.IntroduceParameterObjectAsync("Test.cs", "Run",
                 parameterNames: new[] { "x", "nope" }));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -479,7 +479,7 @@ public class AdvancedStructuralFormatCharacterizationTests
     {
         SetSource(Src(false, InterfaceFirstInput()));
 
-        var result = await _engine.IntroduceParameterObjectAsync("Test.cs", "Run", contextSnippet: "void Run(int a, string b);");
+        var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("Test.cs", "Run", contextSnippet: "void Run(int a, string b);");
 
         Assert.That(result.Message, Is.EqualTo("Introduced parameter object 'RunParameters'. Updated 1 implementation(s) in 1 file(s)."));
         Assert.That(result.Changes, Is.Empty, "Only the target file changed, so the result carries just UpdatedText.");
@@ -507,7 +507,7 @@ public class AdvancedStructuralFormatCharacterizationTests
     {
         SetSource(Src(false, InterfaceFirstInput()));
 
-        var result = await _engine.IntroduceParameterObjectAsync("Test.cs", "Run");
+        var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("Test.cs", "Run");
 
         // The exact success wording (it once read "// Local variable introduced."); no interface warning any more.
         Assert.That(result.Message, Is.EqualTo("Introduced parameter object 'RunParameters'. Updated 1 implementation(s) in 1 file(s)."));
@@ -543,7 +543,7 @@ public class AdvancedStructuralFormatCharacterizationTests
             "}",
             ""));
 
-        var result = await _engine.IntroduceParameterObjectAsync("Test.cs", "Process");
+        var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("Test.cs", "Process");
 
         Assert.That(result.Message, Is.EqualTo("Introduced parameter object 'ProcessParameters'. WARNING: The interface method was updated, but no implementations of it were found in the solution. Update any implementations outside the solution manually."));
         Assert.That(result.Changes, Is.Empty);
@@ -590,7 +590,7 @@ public class AdvancedStructuralFormatCharacterizationTests
                 "}",
                 "")));
 
-        var result = await _engine.IntroduceParameterObjectAsync("A.cs", "Process");
+        var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("A.cs", "Process");
 
         Assert.That(result.Changes, Has.Count.EqualTo(2));
         // Contracts.Impl is nested inside the record's namespace (Contracts): no using needed.
@@ -639,7 +639,7 @@ public class AdvancedStructuralFormatCharacterizationTests
                 "}",
                 "")));
 
-        var result = await _engine.IntroduceParameterObjectAsync("A.cs", "Process");
+        var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("A.cs", "Process");
 
         Assert.That(result.Message, Is.EqualTo("Introduced parameter object 'ProcessParameters'. Updated 2 implementation(s) in 1 file(s)."));
         // Both implementers are edited in one pass over B.cs; the using it already has is not duplicated. The expression-bodied
@@ -705,7 +705,7 @@ public class AdvancedStructuralFormatCharacterizationTests
                 "}",
                 "")));
 
-        var result = await _engine.IntroduceParameterObjectAsync("A.cs", "Process");
+        var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("A.cs", "Process");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.Message, Is.EqualTo("Introduced parameter object 'ProcessParameters'. Updated 2 implementation(s) in 2 file(s)."));
@@ -759,7 +759,7 @@ public class AdvancedStructuralFormatCharacterizationTests
     public void IntroduceParameterObject_NullSyntaxRoot_ErrorNamesThePath()
     {
         var ex = Assert.Throws<InvalidArgumentException>(
-            () => StructuralRefactoringEngine.RequireSyntaxRoot(null, "Some/Dir/Missing.cs"));
+            () => ParameterObjectEngine.RequireSyntaxRoot(null, "Some/Dir/Missing.cs"));
 
         Assert.That(ex!.Message, Does.Contain("Some/Dir/Missing.cs"));
     }
@@ -787,7 +787,7 @@ public class AdvancedStructuralFormatCharacterizationTests
             "    private void Log(string name) { }",
             "}"));
 
-        var result = await _engine.IntroduceParameterObjectAsync("Test.cs", "Run", parameterNames: new[] { "name" });
+        var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("Test.cs", "Run", parameterNames: new[] { "name" });
 
         Assert.That(result.UpdatedText, Does.Contain("public void Run(RunParameters request, int count)"));
         Assert.That(result.UpdatedText, Does.Contain("Console.WriteLine(other.name);"), "A member access on another object is not a parameter use.");
@@ -820,7 +820,7 @@ public class AdvancedStructuralFormatCharacterizationTests
             "    }",
             "}"));
 
-        var result = await _engine.IntroduceParameterObjectAsync("Test.cs", "Run", parameterNames: new[] { "name" }, contextSnippet: "void Run(string name, int count);");
+        var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("Test.cs", "Run", parameterNames: new[] { "name" }, contextSnippet: "void Run(string name, int count);");
 
         Assert.That(result.UpdatedText, Does.Contain("void Run(RunParameters request, int count);"));
         Assert.That(result.UpdatedText, Does.Contain("public void Run(RunParameters request, int c)"), "The implementer's renamed parameter is rewritten by position.");
@@ -860,7 +860,7 @@ public class AdvancedStructuralFormatCharacterizationTests
             ""));
 
         // The call names the first class's method (the class is the entry point, not the interface).
-        var result = await _engine.IntroduceParameterObjectAsync("Test.cs", "Process", contextSnippet: "public void Process(string a, int b)");
+        var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("Test.cs", "Process", contextSnippet: "public void Process(string a, int b)");
 
         Assert.That(result.Message, Is.EqualTo("Introduced parameter object 'ProcessParameters'. Updated 2 implementation(s) in 1 file(s)."));
         Assert.That(result.Changes, Is.Empty, "Everything lives in the named file, so the result carries just UpdatedText.");
@@ -931,7 +931,7 @@ public class AdvancedStructuralFormatCharacterizationTests
                 "")));
 
         // The call names the class method in B.cs; the interface is in A.cs and a sibling (explicit) implementer in C.cs.
-        var result = await _engine.IntroduceParameterObjectAsync("B.cs", "Process");
+        var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("B.cs", "Process");
 
         Assert.That(result.Message, Is.EqualTo("Introduced parameter object 'ProcessParameters'. Updated 2 implementation(s) in 2 file(s)."));
         Assert.That(result.Changes, Has.Count.EqualTo(3));
@@ -1004,7 +1004,7 @@ public class AdvancedStructuralFormatCharacterizationTests
                 "}",
                 "")));
 
-        var result = await _engine.IntroduceParameterObjectAsync("C.cs", "Process");
+        var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("C.cs", "Process");
 
         Assert.That(result.Changes, Has.Count.EqualTo(2));
         Assert.That(ChangedText(result, "A.cs"), Does.Contain("void Process(ProcessParameters request);").And.Contain("record ProcessParameters(string Name, int Age);"));
@@ -1026,7 +1026,7 @@ public class AdvancedStructuralFormatCharacterizationTests
 
         // The engine only returns edits, so a throw means nothing is written.
         var ex = await Assert.ThrowsAsync<TargetIneligibleException>(
-            async () => await _engine.IntroduceParameterObjectAsync("Test.cs", "Compare"));
+            async () => await _parameterObjectEngine.IntroduceParameterObjectAsync("Test.cs", "Compare"));
 
         ErrorAssert.Is(ex, FailureCode.TargetIneligible, "IComparer<T>.Compare");
         Assert.That(ex.Message, Does.Contain("Nothing was changed"));
@@ -1055,7 +1055,7 @@ public class AdvancedStructuralFormatCharacterizationTests
             ""));
 
         var ex = await Assert.ThrowsAsync<TargetIneligibleException>(
-            async () => await _engine.IntroduceParameterObjectAsync("Test.cs", "Run", contextSnippet: "public void Run(int a, string b)"));
+            async () => await _parameterObjectEngine.IntroduceParameterObjectAsync("Test.cs", "Run", contextSnippet: "public void Run(int a, string b)"));
 
         Assert.That(ex.Message, Does.Contain("IFirst.Run").And.Contain("ISecond.Run").And.Contain("Nothing was changed"));
     }

@@ -28,6 +28,7 @@ public class AdvancedRefactoringService
     private readonly AdvancedRefactoringEngine _advancedRefactoringEngine;
     private readonly SemanticRefactoringEngine _semanticRefactoringEngine;
     private readonly StructuralRefactoringEngine _advancedStructuralEngine;
+    private readonly ParameterObjectEngine _parameterObjectEngine;
     private readonly MappingEngine _mappingEngine;
     private readonly MsToolAugmentEngine _augmentEngine;
     private readonly CodeGenerationEngine _codeGenerationEngine;
@@ -38,12 +39,13 @@ public class AdvancedRefactoringService
     private readonly ValidateAndApplyService _validateAndApply;
     // Which tools this server can serve, for the edit-impact next step; null (unit tests, hosts without a surface) = every tool callable.
     private readonly ActiveToolSurface? _activeToolSurface;
-    public AdvancedRefactoringService(BasicRefactoringEngine refactoringEngine, AdvancedRefactoringEngine advancedRefactoringEngine, StructuralRefactoringEngine advancedStructuralEngine, SemanticRefactoringEngine semanticRefactoringEngine, MappingEngine mappingEngine, SyntaxModernizationEngine modernizationEngine, MsToolAugmentEngine augmentEngine, CodeGenerationEngine codeGenerationEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, SentinelConfiguration config, ILogger logger, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null)
+    public AdvancedRefactoringService(BasicRefactoringEngine refactoringEngine, AdvancedRefactoringEngine advancedRefactoringEngine, StructuralRefactoringEngine advancedStructuralEngine, ParameterObjectEngine parameterObjectEngine, SemanticRefactoringEngine semanticRefactoringEngine, MappingEngine mappingEngine, SyntaxModernizationEngine modernizationEngine, MsToolAugmentEngine augmentEngine, CodeGenerationEngine codeGenerationEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, SentinelConfiguration config, ILogger logger, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null)
     {
         _activeToolSurface = activeToolSurface;
         _refactoringEngine = refactoringEngine;
         _advancedRefactoringEngine = advancedRefactoringEngine;
         _advancedStructuralEngine = advancedStructuralEngine;
+        _parameterObjectEngine = parameterObjectEngine;
         _semanticRefactoringEngine = semanticRefactoringEngine;
         _mappingEngine = mappingEngine;
         _augmentEngine = augmentEngine;
@@ -185,7 +187,7 @@ public class AdvancedRefactoringService
         var fileErr = await GetFileNotInSolutionError(resolvedFilePath, cancellationToken);
         if (fileErr != null)
             throw new ResultErrorException(fileErr);
-        var result = await _advancedStructuralEngine.IntroduceParameterObjectAsync(resolvedFilePath, methodName, newTypeName, parameterNames, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
+        var result = await _parameterObjectEngine.IntroduceParameterObjectAsync(resolvedFilePath, methodName, newTypeName, parameterNames, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
         // Not wired into MemberChangedContentResult: the generated record's text isn't caller-
         // supplied or separately exposed -> IntroduceParameterObjectAsync only returns the whole-file
         // UpdatedText, so showing just the new record here would mean duplicating its formatting

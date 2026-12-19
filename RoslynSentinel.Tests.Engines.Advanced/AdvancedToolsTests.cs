@@ -22,6 +22,7 @@ public class AdvancedToolsTests
     private SyntaxUpgradeEngine _syntaxUpgradeEngine;
     private AsyncOptimizationEngine _asyncOptimizationEngine;
     private AdvancedRefactoringEngine _advancedRefactoringEngine;
+    private ParameterObjectEngine _parameterObjectEngine;
     private SentinelConfiguration _config;
     [SetUp]
     public void Setup()
@@ -33,6 +34,7 @@ public class AdvancedToolsTests
         _syntaxUpgradeEngine = provider.GetRequiredService<SyntaxUpgradeEngine>();
         _asyncOptimizationEngine = provider.GetRequiredService<AsyncOptimizationEngine>();
         _advancedRefactoringEngine = provider.GetRequiredService<AdvancedRefactoringEngine>();
+        _parameterObjectEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.ParameterObjectEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -312,7 +314,7 @@ public class C {
         var a = age;
     }
 }", "C.cs");
-        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).IntroduceParameterObjectAsync("C.cs", "CreateUser");
+        var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("C.cs", "CreateUser");
         Assert.That(result.UpdatedText, Does.Contain("record CreateUserParameters"));
         Assert.That(result.UpdatedText, Does.Contain("request"));
         Assert.That(result.UpdatedText, Does.Contain("request.Name"));
@@ -330,7 +332,7 @@ public class C {
         var a = age;
     }
 }", "C.cs");
-        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).IntroduceParameterObjectAsync("C.cs", "CreateUser", "UserNameEmail", new[] { "name", "email" });
+        var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("C.cs", "CreateUser", "UserNameEmail", new[] { "name", "email" });
         Assert.That(result.UpdatedText, Does.Contain("record UserNameEmail"));
         // age should remain as a separate parameter
         Assert.That(result.UpdatedText, Does.Contain("int age"));
@@ -347,7 +349,7 @@ public class C {
         var y = count;
     }
 }", "C.cs");
-        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).IntroduceParameterObjectAsync("C.cs", "Process");
+        var result = await _parameterObjectEngine.IntroduceParameterObjectAsync("C.cs", "Process");
         // Record should be emitted and params rewritten
         Assert.That(result.UpdatedText, Does.Contain("record ProcessParameters"));
         Assert.That(result.UpdatedText, Does.Contain("ProcessParameters request"));

@@ -28,6 +28,7 @@ public static class EngineServiceCollectionExtensionsAdvanced
         // don't use them, or because they're deliberately gated to the fuller Advanced tool set).
         services.AddSingleton<AdvancedRefactoringEngine>();
         services.AddSingleton<StructuralRefactoringEngine>();
+        services.AddSingleton<ParameterObjectEngine>();
         services.AddSingleton<AntiPatternEngine>();
         services.AddSingleton<ApiGenerationEngine>();
         services.AddSingleton<AsyncBatchEngine>();

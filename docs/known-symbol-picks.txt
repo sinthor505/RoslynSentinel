@@ -4,7 +4,6 @@
 1	RoslynSentinel.Engines.Advanced/AdvancedStructuralEngine.cs::ConvertMethodToIndexerAsync
 1	RoslynSentinel.Engines.Advanced/AdvancedStructuralEngine.cs::ConvertTupleToClassAsync
 1	RoslynSentinel.Engines.Advanced/AdvancedStructuralEngine.cs::InlineParameterAsync
-1	RoslynSentinel.Engines.Advanced/AdvancedStructuralEngine.cs::IntroduceParameterObjectAsync
 1	RoslynSentinel.Engines.Advanced/AntiPatternEngine.cs::DetectUnreachableCodeAsync
 1	RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs::RewriteCallerAsyncBodyAsync
 1	RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs::SemanticBridgeCallRewriteAsync
@@ -32,6 +31,7 @@
 1	RoslynSentinel.Engines.Advanced/ModernizationEngine.cs::ConvertMethodToExpressionBodyAsync
 1	RoslynSentinel.Engines.Advanced/ModernizationEngine.cs::UseSpanForParsingAsync
 1	RoslynSentinel.Engines.Advanced/OutParamRefactoringEngine.cs::ConvertOutParamsToValueTupleAsync
+1	RoslynSentinel.Engines.Advanced/ParameterObjectEngine.cs::IntroduceParameterObjectAsync
 1	RoslynSentinel.Engines.Advanced/TestingEngine.cs::CalculateComplexityAsync
 1	RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs::AnalyzeControlFlowAsync
 1	RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs::AnalyzeDataFlowAsync

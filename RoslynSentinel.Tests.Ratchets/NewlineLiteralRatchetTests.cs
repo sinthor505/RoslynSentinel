@@ -31,7 +31,6 @@ public class NewlineLiteralRatchetTests
     {
         ["RoslynSentinel.Common/EditApplication/ContextHelper.cs::WithAddedByComment"] = 1,
         ["RoslynSentinel.Engines.Advanced/AdvancedStructuralEngine.cs::ApplyExtractConstant"] = 1,
-        ["RoslynSentinel.Engines.Advanced/AdvancedStructuralEngine.cs::IntroduceParameterObjectAsync"] = 1,
         ["RoslynSentinel.Engines.Advanced/AdvancedStructuralEngine.cs::ReplaceConstructorWithFactoryAsync"] = 2,
         ["RoslynSentinel.Engines.Advanced/AdvancedStructuralEngine.cs::WithBlankLineSeparator"] = 1,
         ["RoslynSentinel.Engines.Advanced/AnnotatedInsertionHelper.cs::<FieldDeclaration>"] = 1,
@@ -46,6 +45,7 @@ public class NewlineLiteralRatchetTests
         ["RoslynSentinel.Engines.Advanced/DocumentationEngine.cs::GenerateXmlDocumentationStubsAsync"] = 1,
         ["RoslynSentinel.Engines.Advanced/LogicOptimizationEngine.cs::AddGuardClausesAsync"] = 1,
         ["RoslynSentinel.Engines.Advanced/ModernizationEngine.cs::ConvertToSourceGeneratedLoggingAsync"] = 2,
+        ["RoslynSentinel.Engines.Advanced/ParameterObjectEngine.cs::IntroduceParameterObjectAsync"] = 1,
         ["RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs::AddUsingDirectiveAsync"] = 2,
         ["RoslynSentinel.Engines.Basic/Extraction/ExtractionSolutionOps.cs::AppendImplAssignment"] = 1, // EndOfLine(eol) takes the caller-resolved eol parameter (the source document's detected EOL); a pure Solution-in engine has no line-ending resolver
         ["RoslynSentinel.Engines.Basic/Extraction/ExtractionSolutionOps.cs::ForwardMethodsAsync"] = 3, // EndOfLine(eol) takes the caller-resolved eol parameter (the source document's detected EOL); a pure Solution-in engine has no line-ending resolver

@@ -51,6 +51,9 @@ public static class TestEnginesAdvanced
     public static StructuralRefactoringEngine StructuralRefactoringEngine(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<StructuralRefactoringEngine>(CreateProvider(workspaceManager), workspaceManager);
 
+    public static ParameterObjectEngine ParameterObjectEngine(IWorkspaceManager workspaceManager) =>
+        ActivatorUtilities.CreateInstance<ParameterObjectEngine>(CreateProvider(workspaceManager), workspaceManager);
+
     public static LogicSimplificationEngine LogicSimplificationEngine(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<LogicSimplificationEngine>(CreateProvider(workspaceManager), workspaceManager);
 
