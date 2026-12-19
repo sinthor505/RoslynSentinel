@@ -1,6 +1,6 @@
 # Plan: playbook scripts over a private HTTP server, plus in-session tool schema lookup (McpToolSearch)
 
-**Status:** APPROVED 2026-12-19. Six steps; Steps 4-6 wait for the server-control tools move to land.
+**Status:** IN PROGRESS 2026-12-19. Steps 1-1 done (c256b67b2). Six steps; Steps 4-6 wait for the server-control tools move to land.
 
 ## Problem
 
@@ -98,6 +98,7 @@ coordination with the authoring sessions is needed.
   `.claude/handoff`; `KnownArgSetsTests` passes.
 - Defaults: no behaviour change; anything else found is a `# TODO:`.
 - Effort: S
+- Done: c256b67b2
 
 ### Step 2 - Accept any served tool, read from `tools/list`
 - Files: `scripts/roslynsentinel-playbook.ps1`, `scripts/New-PlaybookScript.ps1`,
