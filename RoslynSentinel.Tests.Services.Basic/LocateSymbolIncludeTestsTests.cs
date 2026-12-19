@@ -9,6 +9,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.Navigation;
@@ -146,27 +147,41 @@ public class LocateSymbolIncludeTestsTests
     }
 
     [Test]
+    [Category("MessageTextSubject")]
     public async Task Impl_IncludeTestsFalse_TestOnlySymbol_ZeroHitHintNamesTheExclusion()
     {
         var result = await TestCall.Run(() => _impl.LocateSymbol(reason: "test message", symbolName: TestOnlySymbol, includeTests: false));
 
         Assert.That(result.IsError, Is.False);
-        Assert.That(((SymbolSearchResult)result.SuccessData!).Matches, Is.Empty);
-        Assert.That(result.Hints, Has.Exactly(1).Items);
-        Assert.That(result.Hints![0].Kind, Is.EqualTo(ResponseHintKind.Caveat));
-        Assert.That(result.Hints[0].Text, Does.Contain("1 declaration(s) were found in test project(s) (TestsProj 1)"));
-        Assert.That(result.Hints[0].Text, Does.Contain(IncludeTestsHint));
+        var located = (SymbolSearchResult)result.SuccessData!;
+        Assert.That(located.Matches, Is.Empty);
+        // The searched App project declares the similar name AppMarkerType, so the candidate retry is the orientation fact; no whole-solution lead.
+        Assert.That(located.Facts.OfType<RetryTargetHint>().Select(hint => hint.Selection.Name), Does.Contain("AppMarkerType"));
+        Assert.That(located.Facts.OfType<SymbolListHint>(), Is.Empty);
+        Assert.That(located.Facts.OfType<RetryInputsHint>(), Is.Empty, "no substring of the name is declared in the searched projects");
+        Assert.That(HasSearchNote(result), Is.True, "the exclusion is an OtherData item from source Search");
+        // TODO SIGNAL-GAP: the hidden-declaration count and its test project have no typed field on SymbolSearchResult or its OtherData item; only the text carries them.
+        var note = NotesOf(result).Single(item => item.Source == OtherDataItem.Sources.Search).Message;
+        Assert.That(note, Does.Contain("1 declaration(s) were found in test project(s) (TestsProj 1)"));
+        Assert.That(note, Does.Contain(IncludeTestsHint));
     }
 
     [Test]
+    [Category("MessageTextSubject")]
     public async Task Impl_IncludeTestsFalse_NameDeclaredNowhere_ZeroHitHintSaysTestProjectsHoldNoMatch()
     {
         var result = await TestCall.Run(() => _impl.LocateSymbol(reason: "test message", symbolName: "NoSuchSymbolAnywhere", includeTests: false));
 
         Assert.That(result.IsError, Is.False);
-        Assert.That(((SymbolSearchResult)result.SuccessData!).Matches, Is.Empty);
-        Assert.That(result.Hints, Has.Exactly(1).Items);
-        Assert.That(result.Hints![0].Text, Does.Contain("test project(s) were also searched and hold no match"));
+        var located = (SymbolSearchResult)result.SuccessData!;
+        Assert.That(located.Matches, Is.Empty);
+        Assert.That(located.Facts.OfType<SymbolListHint>().Single().ProjectName, Is.Null, "the search was not narrowed to a project");
+        Assert.That(located.Facts.OfType<RetryTargetHint>(), Is.Empty, "no candidate is declared in the searched projects");
+        Assert.That(located.Facts.OfType<RetryInputsHint>(), Is.Empty, "the name is not a substring of any declared name");
+        Assert.That(HasSearchNote(result), Is.True, "the exclusion is an OtherData item from source Search");
+        // TODO SIGNAL-GAP: the excluded test-project count and the "hold no match" diagnosis have no typed field on SymbolSearchResult or its OtherData item.
+        var note = NotesOf(result).Single(item => item.Source == OtherDataItem.Sources.Search).Message;
+        Assert.That(note, Does.Contain("test project(s) were also searched and hold no match"));
     }
 
     [Test]

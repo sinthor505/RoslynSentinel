@@ -498,9 +498,8 @@ public class SearchModeTests
             "the glob excludes the declaring file, so the class must not be listed.");
     }
 
-    // Wording under test: the retry hint's rendered Search call must carry the caller's fileGlob.
+    // The substring retry is a RetryInputsHint (exactMatch=false) rendered as the caller's own Search call: it carries the caller's fileGlob.
     [Test]
-    [Category("MessageTextSubject")]
     public async Task Search_SymbolMode_ZeroExactMatchWithMatchingFileGlob_OffersExactMatchFalseRetryCarryingTheGlob()
     {
         using var h = await CreateHarnessAsync();
@@ -514,9 +513,12 @@ public class SearchModeTests
 
         Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
         Assert.That(((SymbolSearchResult)result.SuccessData!).Matches, Is.Empty);
-        var hintTexts = (result.Hints ?? []).Select(x => x.Text).ToList();
-        Assert.That(hintTexts, Has.Some.Contain("exactMatch=false would match"));
-        Assert.That(hintTexts, Has.Some.Contain(ToolCallHint.Call("Search", ("mode", "symbol"), ("query", "SearchModeProbeIm"), ("exactMatch", "false"), ("fileGlob", "**/*.cs"))));
+        // The retry is a typed fact on the result; the caller's own call (with fileGlob) is rendered from it by the server pipeline.
+        var retries = ((SymbolSearchResult)result.SuccessData!).Facts.OfType<RetryInputsHint>().ToList();
+        Assert.That(retries, Has.Count.EqualTo(1));
+        Assert.That(retries[0].Set, Is.EqualTo(new Dictionary<string, string> { ["exactMatch"] = "false" }));
+        Assert.That(retries[0].Remove, Is.Empty);
+        Assert.That(retries[0].FirstHit, Is.Not.Null, "the substring retry was verified, so its first hit is named");
     }
 
     [Test]

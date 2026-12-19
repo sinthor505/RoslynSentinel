@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 
 using RoslynSentinel.Common.LineEndings;
+using RoslynSentinel.Common.NotFound;
 
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
@@ -100,20 +101,17 @@ public class RenameSymbolMissingParameterListTests
     }
 
     [Test]
-    public async Task RenameSymbol_MethodIdWithoutParameterList_NoSuchMethod_StaysNotFoundWithTheNoSimilarNameTextAsync()
+    public async Task RenameSymbol_MethodIdWithoutParameterList_NoSuchMethod_StaysNotFoundWithTheNoSimilarNameFactAsync()
     {
         var result = await RenameAsync("M:T.Calc.Nope", "Whatever");
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData.Message);
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(result.ErrorData.Message, Does.Contain("Nope"), "the wanted name is echoed");
-            Assert.That(result.ErrorData.Message, Does.Contain("No symbol in the solution has a similar name"));
-            Assert.That(result.ErrorData.Message, Does.Contain("the symbol does not exist in this solution."), "the fact that a symbol missing from the orientation result does not exist is stated");
-            Assert.That(result.ErrorData.Message, Does.Not.Contain("tell the user"));
-            Assert.That(result.ErrorData.Message, Does.Not.Contain("no longer resolves"));
-        }
+        // The container Calc is declared in Calc.cs, so the miss carries the declaration fact that no similar name exists there.
+        var declarationFacts = result.ErrorData.Facts.OfType<DeclarationNotFoundHint>().ToList();
+        Assert.That(declarationFacts, Has.Count.EqualTo(1));
+        Assert.That(declarationFacts[0].Key, Is.EqualTo(DeclarationNotFoundHintKey.NoSimilarName));
+        Assert.That(Path.GetFileName(declarationFacts[0].FilePath), Is.EqualTo("Calc.cs"));
     }
 
     [Test]

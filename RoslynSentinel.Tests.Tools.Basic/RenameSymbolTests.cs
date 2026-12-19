@@ -51,12 +51,12 @@ public sealed class RenameSymbolTests
         var result = await TestCall.Run(() => tools.RenameSymbolTool(reason: "test message", projectName: "TestProj", docCommentId: "M:TestProj.Order.NoSuchSymbol", newName: "NewName"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
-        // FakeWorkspaceManager shares the production not-found path (SymbolWireResolver): the wanted name is echoed and, with no
-        // similar declared name in the project, the text says so and offers to report the symbol as non-existent.
-        Assert.That(result.ErrorData!.Message, Does.Contain("NoSuchSymbol"));
-        Assert.That(result.ErrorData!.Message, Does.Contain("No symbol in the solution has a similar name").And.Contain("the symbol does not exist in this solution.").And.Not.Contain("tell the user"));
-        Assert.That(result.ErrorData!.Message, Does.Not.Contain("no longer resolves"));
+        // FakeWorkspaceManager shares the production not-found path (SymbolWireResolver): with no similar declared name in the
+        // project, the miss carries the NoSimilarName orientation fact for the container's file and no retry candidate.
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NotFound"));
+        Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))),
+            Does.Contain((RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, "Order.cs")));
+        Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>(), Is.Empty, "no candidate, so no retry");
     }
 
     // A rename onto an existing signature must be refused by the compile gate, with the duplicate-definition hint, and leave the file untouched.
