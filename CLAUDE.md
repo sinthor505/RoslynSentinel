@@ -178,7 +178,8 @@ source and fix the map.
 - **`*.Core` is the foundation (workspace, simple navigation), sliced by area.** Other new code goes to its area's project, to `Engines.Core` if
   several areas use it. Until the roadmap ends, code kept in `Common` takes a sub-namespace for its target home, not
   plain `RoslynSentinel.Common`.
-- **A new MCP tool needs its `[McpServerToolType]` class in a `Tools.*` project**; tool classes are
+- **A new MCP tool needs its `[McpServerToolType]` class in a `Tools.*` project**
+  (server-control tools: `Server.Advanced/ServerControl`); tool classes are
   discovered by reflection and every tool is registered, filtered by the active toolset (JSON files in
   `Common/ToolSurface/Shipped/`). A new `Tools.*` project also needs a `<ProjectReference>` from `Server.Advanced` and an anchor type in `DeclaredToolCatalog`.
 - **Tool responses:** tools return DTOs and never measure, store or page them, except disk-reading tools, which page
