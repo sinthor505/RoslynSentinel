@@ -155,7 +155,7 @@ public class RefactoringSignatureService
         WriteTargetPath? writeTarget = null;
         if (byDocCommentId)
         {
-            SymbolResolution resolution = await _workspaceManager.ResolveFromWireAsync(
+            SymbolResolution resolution = await _workspaceManager.Symbols.ResolveFromWireAsync(
                 projectName!, docCommentId!, cancellationToken, RetryRename);
             // The shared resolver also repairs a method id written without its parameter list (one method of that name is used and
             // the note says so; several overloads come back as an InvalidArgument error listing every full id).

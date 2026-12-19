@@ -10,7 +10,7 @@ namespace RoslynSentinel.Tests;
 [Category("PersistentWorkspaceManagerApiSnapshot")]
 public class PersistentWorkspaceManagerApiSnapshotTests
 {
-    private const int ExpectedInterfaceCount = 13;
+    private const int ExpectedInterfaceCount = 12;
 
     private const BindingFlags DeclaredPublic =
         BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
@@ -52,7 +52,6 @@ public class PersistentWorkspaceManagerApiSnapshotTests
         new("Method", "ResolveByDocCommentIdAsync", "System.Threading.Tasks.Task<Microsoft.CodeAnalysis.ISymbol>", "System.String, System.String, System.Threading.CancellationToken"),
         new("Method", "ResolveEol", "System.String", "System.String, System.String"),
         new("Method", "ResolveFromWire", "RoslynSentinel.Common.Paths.FilePathWrapper", "System.String"),
-        new("Method", "ResolveFromWireAsync", "System.Threading.Tasks.Task<RoslynSentinel.Common.Lookup.SymbolResolution>", "System.String, System.String, System.Threading.CancellationToken, System.Func<System.String, System.String>"),
         new("Method", "ResolveSymbolAsync", "System.Threading.Tasks.Task<Microsoft.CodeAnalysis.ISymbol>", "RoslynSentinel.Common.Lookup.SymbolHandle, System.Threading.CancellationToken"),
         new("Method", "RetryFailedChangesAsync", "System.Threading.Tasks.Task<RoslynSentinel.Common.EditApplication.ApplyChangesResult>", "System.Collections.Generic.List<System.String>, System.Int32, System.Threading.CancellationToken"),
         new("Method", "SetTestEditAttributionLedger", "System.Void", "RoslynSentinel.Common.OperationLedger.EditAttributionLedger"),
@@ -101,7 +100,6 @@ new("RoslynSentinel.Common.OperationLedger.IEditEffectIndexProvider", "get_EditE
         new("RoslynSentinel.Common.WorkspaceManagement.ISolutionProvider", "get_WorkspaceVersion", "", "get_WorkspaceVersion"),
         new("RoslynSentinel.Common.WorkspaceManagement.ISolutionProvider", "set_BaseRepoDirectory", "System.String", "set_BaseRepoDirectory"),
         new("RoslynSentinel.Common.WorkspaceManagement.ISolutionProvider", "set_SolutionPath", "System.String", "set_SolutionPath"),
-        new("RoslynSentinel.Common.Lookup.ISymbolResolver", "ResolveFromWireAsync", "System.String, System.String, System.Threading.CancellationToken, System.Func<System.String, System.String>", "ResolveFromWireAsync"),
         new("RoslynSentinel.Common.WorkspaceManagement.IWorkspaceHealthReporter", "ClearExternalFileChanges", "", "ClearExternalFileChanges"),
         new("RoslynSentinel.Common.WorkspaceManagement.IWorkspaceHealthReporter", "ClearExternalFileChanges", "System.Collections.Generic.IReadOnlyCollection<System.String>", "ClearExternalFileChanges"),
         new("RoslynSentinel.Common.WorkspaceManagement.IWorkspaceHealthReporter", "ClearSessionHalt", "", "ClearSessionHalt"),

@@ -554,7 +554,7 @@ public class DiscoveryEngine
                 throw new InvalidArgumentException("projectName is required when docCommentId is provided.");
             }
 
-            var resolution = await _workspaceManager.ResolveFromWireAsync(projectName, docCommentId, cancellationToken, retryCall);
+            var resolution = await _workspaceManager.Symbols.ResolveFromWireAsync(projectName, docCommentId, cancellationToken, retryCall);
             symbol = resolution.Symbol!;
             resolvedSymbolName = symbol.Name;
             if (resolution.Note is not null)

@@ -17,7 +17,6 @@ public class PersistentWorkspaceRegistrationTests
     private static readonly HashSet<Type> ExcludedFromRoleForwarding = new()
     {
         typeof(IDisposable),            // lifetime, not a role
-        typeof(ISymbolResolver),        // forwarded through the Symbols accessor (T2), not to the manager itself; PWM still implements it until a later step
         typeof(IEolResolver),           // inherited through IWorkspaceMutator/IWorkspaceReader, not a role
     };
 

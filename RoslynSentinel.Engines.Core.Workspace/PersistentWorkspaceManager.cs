@@ -44,7 +44,7 @@ namespace RoslynSentinel.Engines.Core.Workspace;
 /// <c>RoslynSentinel.Tests.TestSolutionFixture</c>, which stands up a disposable on-disk copy of
 /// the Samples/ContosoOrders scenario and loads it through this class.
 /// </summary>
-public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceHealthReporter, IWorkspaceMutator, ISymbolResolver, IWorkspaceReader, IWorkspaceReloadFailureProvider, IEditAttributionLedgerProvider, IEditEffectIndexProvider, IEdgeGateLeaseSource, IBackgroundReloadSource
+public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceHealthReporter, IWorkspaceMutator, IWorkspaceReader, IWorkspaceReloadFailureProvider, IEditAttributionLedgerProvider, IEditEffectIndexProvider, IEdgeGateLeaseSource, IBackgroundReloadSource
 {
     private readonly ILogger<IWorkspaceManager> _logger;
     private readonly ActiveToolSurface? _activeToolSurface;
@@ -3406,14 +3406,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
     public Task<ISymbol?> ResolveSymbolAsync(SymbolHandle handle, CancellationToken cancellationToken) => _symbolResolver.ResolveSymbolAsync(handle, cancellationToken);
     public Task<ISymbol?> ResolveByDocCommentIdAsync(string symbolId, string projectName, CancellationToken cancellationToken = default) => _symbolResolver.ResolveByDocCommentIdAsync(symbolId, projectName, cancellationToken);
-
-    // v1 -> single integration point for all symbol-accepting tools
-    public Task<SymbolResolution> ResolveFromWireAsync(
-        string projectName,
-        string docCommentId,
-        CancellationToken cancellationToken,
-        Func<string, string?>? retryCall = null) =>
-        _symbolResolver.ResolveFromWireAsync(projectName, docCommentId, cancellationToken, retryCall);
 
     private static int CountLines(string text)
     {

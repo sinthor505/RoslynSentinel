@@ -129,7 +129,7 @@ public class DocCommentIdNotFoundCandidateTests
     [Test]
     public async Task DeleteUnusedSymbol_MethodIdWithoutParameterList_UniqueMethod_ResolvesAndDeletesIt()
     {
-        // FakeWorkspaceManager.ResolveFromWireAsync runs the same SymbolWireResolver as the real manager.
+        // FakeWorkspaceManager.Symbols runs the same SymbolWireResolver as the real manager.
         using var workspace = InMemoryWorkspace.Create((OrderPricingFixture.FileName, OrderPricingFixture.Source));
         var tools = TestTools.WorkspaceTools(workspace.Manager);
 

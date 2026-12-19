@@ -242,10 +242,10 @@ public class EditImpactAnalyzerTests
         Assert.That(call.Groups[1].Value, Is.EqualTo("TestProj"));
         Assert.That(call.Groups[2].Value, Is.EqualTo("M:TestProj.OrderPricingCalculator.CalcDisc(System.Decimal,System.Decimal,System.Boolean)"));
 
-        // The same path RenameSymbol uses: ResolveFromWireAsync over the committed (unchanged) solution.
+        // The same path RenameSymbol uses: Symbols.ResolveFromWireAsync over the committed (unchanged) solution.
         using var workspaceManager = FakeWorkspaceManager.ReadWrite();
         workspaceManager.SetTestSolution(Baseline());
-        var resolution = await workspaceManager.ResolveFromWireAsync(call.Groups[1].Value, call.Groups[2].Value, CancellationToken.None);
+        var resolution = await workspaceManager.Symbols.ResolveFromWireAsync(call.Groups[1].Value, call.Groups[2].Value, CancellationToken.None);
         Assert.That(resolution.Symbol, Is.Not.Null);
         Assert.That(resolution.Symbol!.Name, Is.EqualTo("CalcDisc"));
     }

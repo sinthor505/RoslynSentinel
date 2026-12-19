@@ -26,11 +26,11 @@ namespace RoslynSentinel.Tests.Fakes;
 // Apply, the scoped-operation ledger, pre-apply validation, and the manual, automatic and unrecoverable breakers (all forwarded to the real breaker classes) are implemented.
 // GetCurrentSolutionAsync honours cancellation. External file changes are a settable list (ExternalFileChanges; no watcher, no disk scan).
 // LoadSolutionAsync refuses a missing file with ToolNotFoundException and otherwise throws NotImplementedException.
-// The bare ICircuitBreaker view, symbol resolution (except ResolveFromWireAsync, which uses SymbolResolver) and
+// Symbol resolution by wire handle goes through the Symbols accessor (a SymbolResolver). The bare ICircuitBreaker view, the obsolete symbol lookups and
 // undo throw NotImplementedException - extend as a test actually needs a member. If a test needs a real on-disk
 // solution (actual file I/O, MSBuild load, watcher behavior), use RoslynSentinel.Tests.TestSolutionFixture (backed by
 // PersistentWorkspaceManager) instead of this class.
-public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceHealthReporter, IWorkspaceMutator, IRateLimiter, ISymbolResolver, IWorkspaceReader, IObservedContentLedger, IWorkspaceReloadFailureProvider
+public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceHealthReporter, IWorkspaceMutator, IRateLimiter, IWorkspaceReader, IObservedContentLedger, IWorkspaceReloadFailureProvider
 
 {
     private readonly ScopedOperationLedgerEngine _ledger = new();
@@ -470,8 +470,6 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     }
     public Task RemoveDocumentByPathAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     public Task<ISymbol?> ResolveByDocCommentIdAsync(string symbolId, string projectName, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-    public Task<SymbolResolution> ResolveFromWireAsync(string projectName, string docCommentId, CancellationToken cancellationToken, Func<string, string?>? retryCall = null) =>
-        _symbols.ResolveFromWireAsync(projectName, docCommentId, cancellationToken, retryCall);
     public Task<ISymbol?> ResolveSymbolAsync(SymbolHandle handle, CancellationToken cancellationToken) => throw new NotImplementedException();
     public Task<ApplyChangesResult> RetryFailedChangesAsync(List<string>? specificFiles = null, int retryCount = 3, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     // Mirrors PersistentWorkspaceManager.ResolveFromWire(): checks CurrentSolution directly (not

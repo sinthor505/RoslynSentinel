@@ -85,7 +85,7 @@ public class RefactoringTests
         var candidates = await navigationEngine.LocateSymbolAsync("OrderId", "All", "Order");
         var symbol = candidates.FirstOrDefault();
         Assert.That(symbol?.DocCommentId, Is.Not.Null, "Symbol must have a DocCommentId for resolution");
-        var resolved = await _workspaceManager.ResolveFromWireAsync("TestProj", symbol.DocCommentId, CancellationToken.None);
+        var resolved = await _workspaceManager.Symbols.ResolveFromWireAsync("TestProj", symbol.DocCommentId, CancellationToken.None);
         Assert.That(resolved.Symbol, Is.Not.Null, "Resolved symbol must not be null");
         var result = await _refactoringEngine.RenameSymbolAsync(resolved.Handle, resolved.Symbol, "OrderId2");
 

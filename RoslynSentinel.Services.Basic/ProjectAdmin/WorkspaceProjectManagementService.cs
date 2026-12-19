@@ -922,7 +922,7 @@ public class WorkspaceProjectManagementService
             // Each not-found candidate is offered as this same call with only the id corrected (the request's own filePath and
             // projectName). The tool being called is by definition callable, so no isCallable check is needed (this impl has no
             // ActiveToolSurface). The delegate runs at render time only.
-            SymbolResolution resolution = await _workspaceManager.ResolveFromWireAsync(projectName, docCommentId, cancellationToken,
+            SymbolResolution resolution = await _workspaceManager.Symbols.ResolveFromWireAsync(projectName, docCommentId, cancellationToken,
                 candidateId => ToolCallHint.Call("DeleteUnusedSymbol", ("filePath", filePath), ("projectName", projectName), ("docCommentId", candidateId)));
             var result = await _structuralRefinementEngine.SafeDeleteSymbolAsync(filePathResolved, resolution.Symbol!, cancellationToken);
             return await ApplyAndRespondAsync(result, resolution.Note);
