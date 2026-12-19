@@ -1,6 +1,6 @@
 # Plan: Workspace and leftover engines and services report typed facts; CandidateCallRenderer moves to Rendering
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1 done (7a55249c6).
+**Status:** IN PROGRESS 2026-12-19. Steps 1, 2 done (7a55249c6, bb640ddda).
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 1 (Workspace and leftovers).
 
@@ -153,6 +153,7 @@ Tests for each step: `test-writer`, one test project per slice.
 - Done when: `Build` 0 errors; T1, T2 pass.
 - Defaults: no wire key changes.
 - Effort: M
+- Done: bb640ddda
 
 ### Step 3 - New facts, renderers and call args (no producers)
 - Files: call args `Tools.Core/CallArgs` (`McpServerStatusCallArgs`, `ResetMutationBreakerCallArgs`), `Tools.Basic`
