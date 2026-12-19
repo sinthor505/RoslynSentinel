@@ -172,7 +172,7 @@ public class McpServerStatusToolsetCountTests
             toolsets: service,
             reloadFailureProvider: _manager);
 
-        var status = ((SentinelCallToolResult<McpServerStatusResult>)tools.McpServerStatusTool("test reason", McpServerStatusToolListing.none)).SuccessData!;
+        var status = ((SentinelCallToolResult<McpServerStatusResult>)tools.McpServerStatusTool("test reason")).SuccessData!;
 
         Assert.That(status.ClientProtocolVersion, Is.Null);
         Assert.That(status.ToolListChangedRaised, Is.EqualTo(1));

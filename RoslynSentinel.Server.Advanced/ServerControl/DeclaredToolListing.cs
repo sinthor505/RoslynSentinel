@@ -30,7 +30,7 @@ internal static class DeclaredToolListing
         // A tool McpToolsetControlTool switched on is active too, whatever its class or the allow-list say.
         var dynamicToolNames = toolsets?.DynamicToolNames.ToHashSet(StringComparer.Ordinal) ?? [];
 
-        // Each tool name is declared by exactly one class (guarded by McpServerStatusToolListingTests.EveryToolName_IsDeclaredByExactlyOneClass).
+        // Each tool name is declared by exactly one class (guarded by McpToolSearchToolTests.EveryToolName_IsDeclaredByExactlyOneClass).
         return McpToolSchemaPatcher.DiscoverAllDeclaredTools(assemblies)
             .Select(t =>
             {
@@ -107,7 +107,7 @@ internal static class DeclaredToolListing
 
             return filter.IsEnabled(ToolSurfaceNames.ControlTool)
                 ? "registered but not enabled; " + ToolCallHint.Call(ToolSurfaceNames.ControlTool, ("names", $"[\"{toolName}\"]"), ("enabled", "true")) + " enables it for this server"
-                : "registered but not enabled; this server does not serve " + ToolSurfaceNames.ControlTool + ", so the enabled set is fixed at startup (see " + ToolCallHint.Call(ToolSurfaceNames.StatusTool, ("toolListing", "inactive"), ("toolNameFilter", toolName)) + ")";
+                : "registered but not enabled; this server does not serve " + ToolSurfaceNames.ControlTool + ", so the enabled set is fixed at startup";
         }
 
         // A per-tool allow-list (claude-lean) filters the tool out whether or not its class is active.

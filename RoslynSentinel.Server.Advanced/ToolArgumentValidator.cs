@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Common.ToolSurface;
 
 namespace RoslynSentinel.Server.Advanced;
 
@@ -317,8 +318,16 @@ public static class ToolArgumentValidator
         System.Func<UnknownParameterContext, string> previewsOnly = _ =>
             $"Search returns one-line previews and searches C# only. For surrounding lines use {ToolCallHint.Call("ReadFile")} with startLine and endLine.";
 
+        // The tool listing moved from McpServerStatus to McpToolSearch. A filter cut to 40 characters would match nothing, so it is left out.
+        System.Func<UnknownParameterContext, string> toolListingMoved = ctx =>
+            ctx.Values.TryGetValue("toolNameFilter", out var filter) && !filter.EndsWith("...", StringComparison.Ordinal)
+                ? ToolCallHint.Call(ToolSurfaceNames.SearchTool, ("mode", "showList"), ("nameFilter", filter))
+                : ToolCallHint.Call(ToolSurfaceNames.SearchTool, ("mode", "showList"));
+
         return new System.Collections.Generic.Dictionary<string, System.Func<UnknownParameterContext, string>>(StringComparer.OrdinalIgnoreCase)
         {
+            ["McpServerStatus.toolListing"] = toolListingMoved,
+            ["McpServerStatus.toolNameFilter"] = toolListingMoved,
             ["GetMethodSource.maxLines"] = lineRange,
             ["GetMethodSource.startLine"] = lineRange,
             ["GetMethodSource.endLine"] = lineRange,

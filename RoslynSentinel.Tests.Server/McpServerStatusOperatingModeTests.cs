@@ -40,7 +40,7 @@ public class McpServerStatusOperatingModeTests
             reloadFailureProvider: _manager);
 
         var result = (SentinelCallToolResult<McpServerStatusResult>)tools.McpServerStatusTool(
-            "test reason", McpServerStatusToolListing.none);
+            "test reason");
         return result.SuccessData!;
     }
 

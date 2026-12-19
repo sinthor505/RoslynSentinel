@@ -757,17 +757,17 @@ public class McpToolsetControlTests
     }
 
     [Test]
-    public async Task McpServerStatus_PointsInactiveToolsAtTheToolset_AndReportsEnabledOnesActive()
+    public async Task McpToolSearch_PointsInactiveToolsAtTheToolset_AndReportsEnabledOnesActive()
     {
         await using var live = await LiveServer.StartAsync(advanced: true, "claude-lean");
 
-        var inactive = await live.CallAsync("McpServerStatus", new() { ["toolListing"] = "inactive", ["toolNameFilter"] = "Declaration", ["reason"] = Reason });
+        var inactive = await live.CallAsync(ToolSurfaceNames.SearchTool, new() { ["mode"] = "showList", ["nameFilter"] = "Declaration", ["reason"] = Reason });
         Assert.That(LiveServer.Text(inactive), Does.Contain("McpToolsetControl(reason:"));
         Assert.That(LiveServer.Text(inactive), Does.Contain("names: [\\\"Declaration\\\"]"));
 
         await live.ToggleAsync("Declaration", enabled: true);
 
-        var after = await live.CallAsync("McpServerStatus", new() { ["toolListing"] = "inactive", ["toolNameFilter"] = "Declaration", ["reason"] = Reason });
+        var after = await live.CallAsync(ToolSurfaceNames.SearchTool, new() { ["mode"] = "showList", ["nameFilter"] = "Declaration", ["reason"] = Reason });
         Assert.That(LiveServer.Text(after), Does.Not.Contain("McpToolsetControl(reason:"));
         Assert.That(LiveServer.Text(after), Does.Not.Contain("names: [\\\"Declaration\\\"]"));
         Assert.That(after.IsError, Is.Not.True, LiveServer.Text(after));

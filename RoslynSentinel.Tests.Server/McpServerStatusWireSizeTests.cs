@@ -7,11 +7,13 @@ using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
+using RoslynSentinel.Common.ToolSurface;
 
 namespace RoslynSentinel.Tests.Server;
 
-// McpServerStatus is the only tool tagged Whole (plan_inline_budget_classes Q4). Its listing and settings views
-// must still fit the Whole threshold, or the marshaller offloads a response that callers need whole.
+// McpServerStatus and McpToolSearch are tagged Whole. The settings view and the tool listing must fit the Whole
+// threshold, or the marshaller offloads a response that callers need whole.
 [TestFixture]
 [NonParallelizable]
 public class McpServerStatusWireSizeTests
@@ -38,7 +40,30 @@ public class McpServerStatusWireSizeTests
     }
 
     [Test]
-    public void ListingAndSettingsFitWholeThreshold()
+    public void ToolListingFitsWholeThreshold()
+    {
+        var registry = new ToolRegistry(
+            new ServiceCollection().BuildServiceProvider(),
+            [new ToolSurfaceStartupRequest(DeclaredToolCatalog.Instance.ToolClassTypes.ToArray())]);
+
+        var result = new McpToolSearchTools(LeanSurface(), registry).McpToolSearchTool("test reason", McpToolSearchMode.showList);
+
+        int length = JsonSerializer.Serialize(result, SentinelToolFactory.WireSerializerOptions).Length;
+
+        // Sanity first: the listing must be over the default threshold, or the Whole assert below could pass vacuously.
+        Assert.That(
+            length,
+            Is.GreaterThan(LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default)),
+            $"fixture sanity: McpToolSearch showList is {length} chars, expected over the Default offload threshold");
+
+        Assert.That(
+            length,
+            Is.LessThanOrEqualTo(LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Whole)),
+            $"McpToolSearch showList serialized to {length} chars, over the Whole offload threshold of {LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Whole)} chars");
+    }
+
+    [Test]
+    public void SettingsFitWholeThreshold()
     {
         var tools = new ServerStatusTools(
             _manager,
@@ -48,7 +73,6 @@ public class McpServerStatusWireSizeTests
 
         var result = tools.McpServerStatusTool(
             "test reason",
-            toolListing: McpServerStatusToolListing.all,
             settings: McpServerStatusSettingsListing.all);
 
         // Pin binaryStaleness to the no-stale value so the measured length does not depend on build state.
@@ -56,16 +80,11 @@ public class McpServerStatusWireSizeTests
         string wire = JsonSerializer.Serialize(sized, SentinelToolFactory.WireSerializerOptions);
         int length = wire.Length;
 
-        // Sanity first: the envelope must be over the default threshold, or the Whole assert below could pass vacuously.
-        Assert.That(
-            length,
-            Is.GreaterThan(LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default)),
-            $"fixture sanity: McpServerStatus toolListing=all settings=all is {length} chars, expected over the Default offload threshold");
-
+        Assert.That(sized.SuccessData!.Configuration!.SettingGroups, Is.Not.Empty, "fixture sanity: the settings view must be populated");
         Assert.That(
             length,
             Is.LessThanOrEqualTo(LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Whole)),
-            $"McpServerStatus toolListing=all settings=all serialized to {length} chars, over the Whole offload threshold of {LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Whole)} chars");
+            $"McpServerStatus settings=all serialized to {length} chars, over the Whole offload threshold of {LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Whole)} chars");
     }
 
     [Test]
@@ -105,7 +124,7 @@ public class McpServerStatusWireSizeTests
         Assert.That(LargeResultHelper.ClassFor(method, errorOnly: false), Is.EqualTo(InlineBudgetClass.Whole));
     }
 
-    // Every declared tool class is passed in, so toolListing=all covers the whole registry as in production.
+    // Every declared tool class is passed in, so the listing covers the whole registry as in production.
     // The allow-list is the claude-lean set, so the active surface is claude-lean sized.
     private static ActiveToolSurface LeanSurface()
     {

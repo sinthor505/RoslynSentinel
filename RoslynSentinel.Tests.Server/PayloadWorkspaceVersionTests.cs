@@ -46,8 +46,7 @@ public class PayloadWorkspaceVersionTests
                 StoppedByScript: null!,
                 DeclaredToolCount: 0,
                 InactiveToolCount: 0,
-                AllDeclaredTools: [],
-                WorkspaceStale: false,
+                    WorkspaceStale: false,
                 ReloadFailure: null,
                 LastLoadFailure: null),
             "serverPid");

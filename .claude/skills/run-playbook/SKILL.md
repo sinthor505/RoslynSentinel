@@ -9,8 +9,8 @@ Use it for many similar semantic operations. A few calls: just make them. No too
 `TOOL-GAP:`. Writes go only through server tools. There is no rollback: applied steps stay on disk.
 
 The server is the newest committed build (not uncommitted or unbuilt server changes), started with gated tools
-on. Tool names and schemas: `wd/tool_list_*.json` in a run directory. A playbook may not call
-`McpServerControl` or `McpToolsetControl`.
+on. Tool names: `McpToolSearch(mode: showList)`; schemas: `McpToolSearch(mode: showSchemas, toolNames: "A,B")`.
+A playbook may not call `McpServerControl` or `McpToolsetControl`.
 
 ## Playbook file
 

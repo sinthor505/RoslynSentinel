@@ -30,7 +30,7 @@ below-layer users and only shrinks (Phases 5 and 6 drive it to zero).
 | Services | `Services.Core`, `Services.Basic`, `Services.Advanced` | The tool-layer text and result building that engines must not own. `Services.Core -> Common`: `ToolErrorMapper` (attaches exception facts to `ResultError.Facts`, renders nothing). `Services.Basic -> Services.Core, Engines.Basic`: the Basic `*Service` classes with their helpers, one folder and namespace per area (`Refactoring`, `Navigation`, `FileEdits`, `GitOps`, `BuildTest`, `ProjectAdmin`, `Docs`). Engines report typed facts (`IEngineHint`, `IHasFacts` in `Common/EngineHints`); a service copies them onto its result or error, and `Rendering` turns them into sentences. `Services.Advanced -> Services.Core, Engines.Basic, Engines.Advanced, AgentLoop, Git`: the Advanced `*Service` classes (areas `Asyncify`, `Scan`, `Refactoring`, `Generation`, `Analysis`, `SubAgent`), which return domain results or throw `ResultErrorException` |
 | Tools | `Tools.Core`, `Tools.Basic`, `Tools.Advanced`, `Tools.Experimental` | `[McpServerToolType]` classes; `Tools.Basic` also holds its DI registration file (its `*Service` classes are in `Services.Basic`, the Advanced ones in `Services.Advanced`). `Tools.Core` declares no tool: it holds code shared by the other `Tools.*` projects (`ToolCall.RunAsync`) and references only `Common` and `Services.Core`; its `CallArgs/` folder holds `McpServerControlCallArgs` and the `McpServerControlOperation` enum, which `Rendering` and the server both need |
 | Rendering | `Rendering` (`RoslynSentinel.Rendering`) | Turns typed facts into hints and sentences, between Tools and Server; references `Tools.Basic`. One `FactRenderer<TFact>` per fact type (`DocHintRenderer`, `ThreadSafetyHintRenderer`), `FactRenderDispatcher` (fact type -> renderer), `CallBuilder` (callable check and the one sentence form), `RenderContext`, `RenderingResultMarshaller` and `AddRendering()`. Renderers name tools through the `<Tool>CallArgs` types in `Tools.*` (contract: `Common/ToolSurface/CallArgs/`, namespace `RoslynSentinel.Tools.Core.CallArgs`) |
-| Server | `Server.Advanced` (the only server project; the former `Server.Basic` was folded in) | Entry points, arg parsing, mode resolution, DI + request filters, and the server-control tools in `Server.Advanced/ServerControl/` (`ServerStatusTools` `McpServerStatus`, `ToolsetControlTools` `McpToolsetControl`, `ServerControlTools` `McpServerControl`, `LargeResultTools` `GetLargeResult` with `LargeResultReader`). No engine logic, and no tool that works on a solution |
+| Server | `Server.Advanced` (the only server project; the former `Server.Basic` was folded in) | Entry points, arg parsing, mode resolution, DI + request filters, and the server-control tools in `Server.Advanced/ServerControl/` (`ServerStatusTools` `McpServerStatus`, `McpToolSearchTools` `McpToolSearch`, `ToolsetControlTools` `McpToolsetControl`, `ServerControlTools` `McpServerControl`, `LargeResultTools` `GetLargeResult` with `LargeResultReader`). No engine logic, and no tool that works on a solution |
 | Harness | `AgentLoop` (`RoslynSentinel.AgentLoop`, namespace `RoslynSentinel.Common.AgentLoop` kept), `Utilities.PlanStepRunner` | `AgentLoop`: the agent-loop harness (runner, transcript, `LmStudioAgentClient`, tool hosts, run archive); references only `Common`. `Utilities.PlanStepRunner`: plan-step runner exe; references only `Common`, `Git` (worktree harness) and `AgentLoop`. Consumers of `AgentLoop`: `Services.Advanced` (SubAgent), `PlanStepRunner` and test projects; `ToolLoopLatch`, `LoopLatchOptions` and `ErrorPolicyDocument` stay in `Common` (server-side) |
 
 Sibling projects cannot see each other (`Tools.Advanced` cannot reach `Tools.Basic`; `Engines.Basic`
@@ -109,7 +109,7 @@ runtime writer of the collection; each entry is a tool, a class or a toolset nam
 `docs/generated/toolsets/<name>.txt` lists each shipped toolset's resolved tools. To make a tool reachable in
 claude-lean, add its name to `claude-lean.json` (always on) or leave it for `McpToolsetControl(names)`.
 
-Ground truth for "does this tool exist / is it gated": `McpServerStatus(toolListing: inactive)`.
+Ground truth for "does this tool exist / is it gated": `McpToolSearch(mode: showList)`.
 
 ### Tool surface (`Common/ToolSurface/`)
 
@@ -124,7 +124,8 @@ Ground truth for "does this tool exist / is it gated": `McpServerStatus(toolList
   call asked for, if any (the attribution behind `exposedBy`). `ToolsetService.SetEnabled` (called by
   `McpToolsetControl`, `--toolsets` and tab-state restore) delegates to it. Lock order is `_applyGate -> _lock`;
   `Refresh` never takes `_applyGate`.
-- `McpServerStatus` reads it (`toolSurface.surfaceVersion/surfaceTrigger/schemaPatches`, per-tool `exposedBy`):
+- `McpServerStatus` reads it (`toolSurface.surfaceVersion/surfaceTrigger/schemaPatches`, tool counts) and so does
+  `McpToolSearch` (per-tool `exposedBy`, hidden parameters):
   a tool counts as active only if it is in the live collection. Before the first snapshot it falls back to the
   declared-tool rule.
 - Schema patches are `IToolSchemaPatch` implementations (`Name`, `Order`, `Apply`), resolved from DI as an
@@ -331,7 +332,7 @@ call `RecordObserved` explicitly, because the reader is solution-granular and ca
 
 | I want to... | Go to |
 | --- | --- |
-| Add a tool | The class (registration above); then `McpServerStatus` to confirm it is active |
+| Add a tool | The class (registration above); then `McpToolSearch(mode: showList, nameFilter: <name>)` to confirm it is active |
 | Change which tools a mode exposes | The mode's file in `Common/ToolSurface/Shipped/` (the legacy `--mode` path still reads `ToolClassRegistry.ModeToToolClasses` until P4; keep both equal) |
 | Expose a tool in claude-lean | `Common/ToolSurface/Shipped/claude-lean.json` (always on); otherwise `McpToolsetControl(names)` at runtime |
 | Add or rename a tool: which hand-kept lists to update | [finding_hand_kept_tool_classification_lists.md](../findings/finding_hand_kept_tool_classification_lists.md) (about ten tables; `ErrorPolicyIntentTable` fails a test when missed, `WriteToolAdviceHelper` and the claude-lean lists do not) |
@@ -343,7 +344,7 @@ call `RecordObserved` explicitly, because the reader is solution-granular and ca
 | See project-to-project references | `docs/generated/architecture_projects.md` (generated; do not edit) |
 | Add a startup option | Static options class in `Common` + `Configure(args)` at every `ServerStdio`/`ServerHttp` entry point |
 | Understand a tool's result/error shape | `Common/SentinelCallToolResult.cs`, `FailureCode`; the exception family: `Common/ErrorVocabulary/SentinelException.cs`; size and `largeResult`: [reference_tool_response_pipeline.md](reference_tool_response_pipeline.md) |
-| See what the server exposes right now | `McpServerStatus(toolListing: all)` (live snapshot, includes runtime toolsets) or the `tool_list_<mode>.json` in the server bin folder (startup only) |
+| See what the server exposes right now | `McpToolSearch(mode: showList)` (live snapshot, includes runtime toolsets; `showSchemas` for input schemas) or the `tool_list_<mode>.json` in the server bin folder (startup only) |
 | Change which parameters a schema hides | A rule in a `ParameterSurface` (`--hide-params`/`--schema-profile` at startup, or a host/harness registration of its own surface) |
 | Change how a schema is patched | An `IToolSchemaPatch` (`Common/ToolSurface/`): register it in DI, or replace the defaults with `RemoveAll<IToolSchemaPatch>()` plus your list |
 

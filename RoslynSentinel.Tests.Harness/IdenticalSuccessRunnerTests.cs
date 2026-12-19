@@ -36,7 +36,7 @@ public class IdenticalSuccessRunnerTests
     private const string SuccessArgs = "{\"reason\":\"identical success test run\"}";
 
     // Same tool, different non-reason argument: a different call, so it resets the streak.
-    private const string OtherArgs = "{\"reason\":\"identical success test run\",\"toolListing\":\"inactive\"}";
+    private const string OtherArgs = "{\"reason\":\"identical success test run\",\"settings\":\"nonDefault\"}";
 
     // The literal counts below mirror ModelAgentRunner.IdenticalSuccessNudgeAt (3): the nudge lands on the 3rd identical
     // call and the stop on the 4th. If that constant changes, these tests need the same change.

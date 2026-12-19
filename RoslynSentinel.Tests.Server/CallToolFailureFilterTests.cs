@@ -19,6 +19,8 @@ using RoslynSentinel.Server.Advanced;
 
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Core.Hints;
+using System.Text.Json;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -249,7 +251,7 @@ public class CallToolFailureFilterTests
     }
 
     [Test]
-    public async Task UnknownTool_DeclaredButInactive_PointsToMcpServerStatus()
+    public async Task UnknownTool_DeclaredButInactive_PointsToMcpToolSearch()
     {
         var thrown = new ModelContextProtocol.McpProtocolException("Unknown tool: 'FailureProbe'", ModelContextProtocol.McpErrorCode.InvalidParams);
 
@@ -259,7 +261,31 @@ public class CallToolFailureFilterTests
         Assert.That(result.IsError, Is.True);
         var errorData = ErrorDataOf(result);
         Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.TargetIneligible));
-        Assert.That(errorData["message"]!.GetValue<string>(), Does.Contain("exists but is not enabled").And.Contain("McpServerStatus"));
+        Assert.That(errorData["message"]!.GetValue<string>(), Does.Contain("exists but is not enabled").And.Contain(ToolCallHint.Call(ToolSurfaceNames.SearchTool, ("mode", "showList"), ("nameFilter", "FailureProbe"))));
+    }
+
+    [TestCase("toolListing", "inactive", "Git")]
+    [TestCase("toolNameFilter", null, "Git")]
+    [TestCase("toolListing", "all", null)]
+    public void RemovedStatusListingParameter_HintsToolSearchCall(string unknown, string? listing, string? filter)
+    {
+        var arguments = new Dictionary<string, JsonElement>();
+        if (listing is not null)
+        {
+            arguments["toolListing"] = JsonSerializer.SerializeToElement(listing);
+        }
+
+        if (filter is not null)
+        {
+            arguments["toolNameFilter"] = JsonSerializer.SerializeToElement(filter);
+        }
+
+        var hint = ToolArgumentValidator.GetUnknownParameterHint(ToolSurfaceNames.StatusTool, unknown, arguments, _ => true);
+
+        var expected = filter is null
+            ? ToolCallHint.Call(ToolSurfaceNames.SearchTool, ("mode", "showList"))
+            : ToolCallHint.Call(ToolSurfaceNames.SearchTool, ("mode", "showList"), ("nameFilter", filter));
+        Assert.That(hint, Is.EqualTo(expected));
     }
 
     [Test]
@@ -294,15 +320,15 @@ public class CallToolFailureFilterTests
         Assert.That(served, Is.EqualTo(new[] { "GetFileOutline", "ReadFile", "Search" }));
         var message = errorData["message"]!.GetValue<string>();
         Assert.That(message, Does.Not.Contain(ToolSurfaceNames.ControlTool));
-        Assert.That(message, Does.Not.Contain(ToolSurfaceNames.StatusTool));
+        Assert.That(message, Does.Not.Contain(ToolSurfaceNames.SearchTool));
     }
 
     [Test]
     [Category("MessageTextSubject")]
-    public async Task OffSurface_StatusServed_HasNoList()
+    public async Task OffSurface_SearchToolServed_HasNoList()
     {
         using var host = BuildSurfaceHost(
-            new HashSet<string>(StringComparer.Ordinal) { ToolSurfaceNames.StatusTool, "ReadFile" },
+            new HashSet<string>(StringComparer.Ordinal) { ToolSurfaceNames.SearchTool, "ReadFile" },
             new HashSet<string>(StringComparer.Ordinal));
 
         var result = await UnknownToolResultAsync(host, "GitRemote");
@@ -311,7 +337,7 @@ public class CallToolFailureFilterTests
         var errorData = ErrorDataOf(result);
         Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(errorData["structuredDetail"], Is.Null);
-        Assert.That(errorData["message"]!.GetValue<string>(), Does.Contain(ToolSurfaceNames.StatusTool));
+        Assert.That(errorData["message"]!.GetValue<string>(), Does.Contain(ToolSurfaceNames.SearchTool));
     }
 
     [Test]
@@ -319,7 +345,7 @@ public class CallToolFailureFilterTests
     public async Task OffSurface_LockedName_OffersNoEnableCall()
     {
         using var host = BuildSurfaceHost(
-            new HashSet<string>(StringComparer.Ordinal) { ToolSurfaceNames.ControlTool, ToolSurfaceNames.StatusTool },
+            new HashSet<string>(StringComparer.Ordinal) { ToolSurfaceNames.ControlTool, ToolSurfaceNames.SearchTool },
             new HashSet<string>(StringComparer.Ordinal) { "GitRemote" });
 
         var result = await UnknownToolResultAsync(host, "GitRemote");
@@ -329,7 +355,7 @@ public class CallToolFailureFilterTests
         Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.TargetIneligible));
         var message = errorData["message"]!.GetValue<string>();
         Assert.That(message, Does.Not.Contain(ToolSurfaceNames.ControlTool));
-        Assert.That(message, Does.Contain(ToolSurfaceNames.StatusTool));
+        Assert.That(message, Does.Contain(ToolSurfaceNames.SearchTool));
     }
 
     [Test]

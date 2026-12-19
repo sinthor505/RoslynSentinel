@@ -29,7 +29,7 @@ public class McpServerStatusHintGapsTests
             reloadFailureProvider: _manager,
             hintGapRecorder: recorder);
 
-        var result = (SentinelCallToolResult<McpServerStatusResult>)tools.McpServerStatusTool("test reason", McpServerStatusToolListing.none, null);
+        var result = (SentinelCallToolResult<McpServerStatusResult>)tools.McpServerStatusTool("test reason");
         return result.SuccessData!;
     }
 

@@ -34,7 +34,7 @@ public class ToolsetControlTools
 
     [McpServerTool(Name = ToolSurfaceNames.ControlTool)]
     [Produces(DataTag.ResultOnly)]
-    [Description("Enables or disables tools on this server's surface by tool, class or toolset name; McpServerStatus(toolListing: inactive) lists the disabled tools.")]
+    [Description("Enables or disables tools on this server's surface by tool, class or toolset name; McpToolSearch(mode: showList) lists every tool and whether it is active.")]
     public SentinelCallToolResult<object> McpToolsetControlTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("Tool, class or toolset names.")] string[] names,
@@ -61,7 +61,7 @@ public class ToolsetControlTools
                     ? $"'{p.Name}' (closest: {string.Join(", ", p.Candidates)})"
                     : $"'{p.Name}'")
                 .ToList();
-            var listHint = ToolCallHint.Call(ToolSurfaceNames.StatusTool, ("toolListing", "all"));
+            var listHint = ToolCallHint.Call(ToolSurfaceNames.SearchTool, ("mode", "showList"));
             throw new InvalidArgumentException(
                 $"Not a tool, class or toolset name: {string.Join(", ", unknown)}. Nothing was changed. " +
                 $"names takes tool names (for example Git), class names (for example GitTools) or toolset names. {listHint} lists the declared tools.");

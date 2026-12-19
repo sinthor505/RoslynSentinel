@@ -31,7 +31,7 @@ namespace RoslynSentinel.Tests.Harness;
 public class ReasoningReplayRunnerTests
 {
     private const string ModelId = "reasoning-replay-test-model";
-    private const string ToolName = "McpServerStatus";
+    private const string ToolName = "McpToolSearch";
     private const int ToolTurnCount = 17;
 
     private ModelEvalFakeModelEnvironment? _environment;
@@ -364,9 +364,9 @@ public class ReasoningReplayRunnerTests
             if (turn.CallTool)
             {
                 // reason is mandatory (min 10 chars, has a space) and does not count toward identical-call detection,
-                // so the varying toolNameFilter is what keeps each call distinct. A substring filter that matches nothing
+                // so the varying nameFilter is what keeps each call distinct. A substring filter that matches nothing
                 // is still a valid call.
-                var arguments = JsonSerializer.Serialize(new { reason = "replay test turn " + index, toolNameFilter = "x" + index });
+                var arguments = JsonSerializer.Serialize(new { reason = "replay test turn " + index, mode = "showList", nameFilter = "x" + index });
                 output.Add(new { type = "function_call", call_id = "call_" + index, name = ToolName, arguments });
             }
 

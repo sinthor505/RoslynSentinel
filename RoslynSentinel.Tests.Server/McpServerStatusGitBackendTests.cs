@@ -41,7 +41,7 @@ public class McpServerStatusGitBackendTests
             gitBackend: warmup,
             reloadFailureProvider: _manager);
 
-        var result = (SentinelCallToolResult<McpServerStatusResult>)tools.McpServerStatusTool("test reason", McpServerStatusToolListing.none);
+        var result = (SentinelCallToolResult<McpServerStatusResult>)tools.McpServerStatusTool("test reason");
         return result.SuccessData!.GitBackend!;
     }
 

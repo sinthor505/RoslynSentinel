@@ -27,7 +27,7 @@ namespace RoslynSentinel.Tests.Harness;
 public class ThinkingRunnerTests
 {
     private const string ModelId = "thinking-test-model";
-    private const string ToolName = "McpServerStatus";
+    private const string ToolName = "McpToolSearch";
 
     // Markup is built by concatenation: the server's edit guard rejects literal tool-call markup in newContent.
     private const string ToolCallOpen = "<" + "tool_call>";
@@ -296,8 +296,8 @@ public class ThinkingRunnerTests
 
             if (turn.CallTool)
             {
-                // The varying toolNameFilter keeps each call's arguments distinct, so no identical-success nudge fires.
-                var arguments = JsonSerializer.Serialize(new { reason = "thinking test turn " + index, toolNameFilter = "x" + index });
+                // The varying nameFilter keeps each call's arguments distinct, so no identical-success nudge fires.
+                var arguments = JsonSerializer.Serialize(new { reason = "thinking test turn " + index, mode = "showList", nameFilter = "x" + index });
                 output.Add(new { type = "function_call", call_id = "call_" + index, name = ToolName, arguments });
             }
 

@@ -12,7 +12,7 @@ Every tool is registered; the exposed surface is the registry filtered by a name
 
 | Question | Where to look |
 | --- | --- |
-| Is the tool in claude-lean at all? | `McpServerStatus(toolListing: inactive, toolNameFilter: <name>)`. `enabledBy` says why it is gated. |
+| Is the tool in claude-lean at all? | `McpToolSearch(mode: showList, nameFilter: <name>)`. `enabledBy` says why it is gated. |
 | Core (always on) | The `tools` list of `claude-lean.json`. Do not trust counts written in prose; the tests derive them. |
 | On demand (hidden until `McpToolsetControl(names: [...], enabled: true)`) | Any registered tool, class or shipped toolset name; nothing to declare. |
 | Merged replacements | In claude-lean `MethodSignature` and `ConstructorParameter` are not listed. `ParameterEdit` (`Tools.Basic/ParameterEditTools.cs`) replaces them, `Declaration` likewise replaces ModifyModifier, ChangeAccessibility, ModifyAttribute and ModifyBaseType; the originals stay reachable by name. |
@@ -54,7 +54,7 @@ All are in `RoslynSentinel.Tests.Server` unless noted. Rows marked B pin behavio
 | `ClaudeLeanSchemaBudgetTests` | Absolute serialized schema size of the core surface, total and per tool, per flavour | Raise the constants if growth is intended; say why in the commit message |
 | `ArchitectureDocFreshnessTests` | `docs/generated/architecture_*.md` and `docs/generated/toolsets/*.txt` equal fresh output. On failure the message lists the first differing lines and the regen command. | Regenerate (step 4) |
 | `ArchitectureDocFreshnessTests` `*_RegeneratesFile` twins | Regeneration only | Skipped unless `ROSLYNSENTINEL_UPDATE_GENERATED_DOCS` is set |
-| `McpServerStatusToolListingTests.ClaudeLeanAllowList...` (`Tests.Server`) | Inactive-tool hints | Rarely |
+| `McpToolSearchToolTests.ClaudeLeanAllowList...` (`Tests.Server`) | Inactive-tool hints | Rarely |
 | `ParameterEditToolTests`, `BatteryTwentyFourTests` (B) | MethodSignature/ParameterEdit behaviour | Behaviour changes only |
 | `SchemaLeanProfileTests` | `--schema-profile=lean` stripping. Not the claude-lean mode. | Usually none |
 
@@ -77,10 +77,10 @@ Fast loop for any claude-lean surface change:
 
 It runs `RoslynSentinel.Tests.Server` filtered to ClaudeLean, ToolsetControl, ArchitectureDocFreshness, MergedToolDescriptionSync and ClaudeLeanSchemaBudget (about 20 s), and exits non-zero on failure. `-Regenerate` sets `ROSLYNSENTINEL_UPDATE_GENERATED_DOCS=1` for the run.
 
-Live surface check: `McpServerStatus(toolListing: inactive, toolNameFilter: <tool>)`.
+Live surface check: `McpToolSearch(mode: showList, nameFilter: <tool>)`.
 
 ## Gotchas
-- A tool can be declared and registered yet invisible: the filter hides it. `enabledBy` in `McpServerStatus` says which switch is missing.
+- A tool can be declared and registered yet invisible: the filter hides it. `enabledBy` in `McpToolSearch` says which switch is missing.
 - `ClaudeLeanSchemaBudgetTests` budgets are the measured size rounded up to the next 500 characters; a small `Git` description edit can trip the per-tool limit. Raise the constant and say why in the commit message. The ceiling cannot fail on a shrink.
 - The `*_RegeneratesFile` tests are skipped unless the env var is set, so a green run does not mean docs were regenerated. The freshness test is the check.
 - The freshness diff is positional. An inserted or removed row shifts every later line; read the first differing line.

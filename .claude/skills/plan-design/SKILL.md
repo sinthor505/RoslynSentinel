@@ -156,7 +156,7 @@ phase 4 settles one group per round.
   dry run or on a throwaway worktree under the scratch root (never in the repo): the real target kind
   (a static member, a record, a type with qualified references, a class taking `ILogger<Self>`, a
   project with a partial class). Also confirm each tool a lane's brief names is active in the stated
-  mode or toolset (`McpServerStatus(toolListing: inactive)`). Record the call, the result and the date.
+  mode or toolset (`McpToolSearch(mode: showList)`, `activeForThisMode`). Record the call, the result and the date.
   A route that fails or reports a count that disagrees with its effect becomes a design change or a
   fallback step now, not a mid-run RESCOPE.
 - **Viability before enforcement.** Before designing a guard, cap or cut, probe that it can work and

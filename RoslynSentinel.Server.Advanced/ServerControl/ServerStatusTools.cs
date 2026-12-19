@@ -87,10 +87,10 @@ public class ServerStatusTools
 
     [McpServerTool(Name = ToolName, ReadOnly = true)]
     [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)] // read-only diagnostic an operator or agent needs while halted (breaker filter refuses every tool not on the allow-list)
-    [InlineBudget(InlineBudgetClass.Whole)] // listing/settings calls (22-34K chars) are needed whole; see plan_inline_budget_classes
+    [InlineBudget(InlineBudgetClass.Whole)] // settings calls are needed whole; see plan_inline_budget_classes
     [Produces(DataTag.ResultOnly)]
     [Description("Diagnostic snapshot: server build identity (serverVersion, serverBuildTimeUtc, serverBinaryPath, serverPid, buildSha, binaryStaleness = commits since buildSha touching server source, else loaded assemblies with a newer build on disk), circuit breakers, loaded workspace (isFreshStartup = this server process has not loaded a solution yet, e.g. just restarted), active tool-mode resolution. " +
-        "Tools are gated per mode: before concluding a tool does not exist, call with toolListing=inactive." +
+        "Tools are gated per mode: before concluding a tool does not exist, McpToolSearch(mode: showList) lists them." +
         " solutionLoadStatus = NotLoaded | Loading | Loaded | Failed; tool calls wait up to 30 s for a Loading solution." +
         " workspaceStale = a workspace reload failed and the loaded solution may not match disk (see reloadFailure; recover with LoadSolution forceReload: true); lastLoadFailure = text of the last failed load." +
         " lastLaunch = the launcher's last build of HEAD (buildFailed = fell back to the older servedSha; firstErrors and hint say why)." +
@@ -100,10 +100,6 @@ public class ServerStatusTools
         " toolSurface.surfaceVersion counts changes to the live tool surface (surfaceTrigger and schemaPatches say why).")]
     public SentinelCallToolResult<McpServerStatusResult> McpServerStatusTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
-        [Description("inactive: declared tools not active in this mode, with an enabledBy hint. all: every declared tool.")]
-        McpServerStatusToolListing toolListing = McpServerStatusToolListing.none,
-        [Description("Case-insensitive substring of tool/class name; narrows toolListing.")]
-        string? toolNameFilter = null,
         [Description("Startup settings to list with undeclared env names: nonDefault or all.")]
         McpServerStatusSettingsListing settings = McpServerStatusSettingsListing.none,
         CancellationToken cancellationToken = default,
@@ -121,12 +117,6 @@ public class ServerStatusTools
 
         var declaredTools = DeclaredToolListing.Build(
             _activeToolSurface, _toolsets, _registry, _surface?.Filter, useSnapshot ? surfaceSnapshot : null);
-        var allDeclaredTools = declaredTools
-            .Where(t => toolListing == McpServerStatusToolListing.all
-                || (toolListing == McpServerStatusToolListing.inactive && !t.ActiveForThisMode))
-            .Where(t => DeclaredToolListing.MatchesNameFilter(t, toolNameFilter))
-            .ToArray();
-
         var reloadFailure = _reloadFailureProvider?.ReloadFailure;
 
         return ToolCall.Run(ToolName, _logger, () => new McpServerStatusResult(
@@ -168,11 +158,6 @@ public class ServerStatusTools
                 SurfaceBuiltUtc: useSnapshot ? surfaceSnapshot!.BuiltUtc : null,
                 SurfaceTrigger: useSnapshot ? surfaceSnapshot!.Trigger : null,
                 SchemaPatches: useSnapshot ? surfaceSnapshot!.SchemaPatches : null,
-                // Parameter provenance rides with a tool listing only, and only when non-empty (null = omitted from the wire).
-                HiddenParameterGroups: useSnapshot && toolListing != McpServerStatusToolListing.none
-                    && surfaceSnapshot!.HiddenParameterGroups is { Count: > 0 } hiddenGroups ? hiddenGroups : null,
-                UnmatchedHideRules: useSnapshot && toolListing != McpServerStatusToolListing.none
-                    && surfaceSnapshot!.UnmatchedHideRules is { Count: > 0 } unmatchedRules ? unmatchedRules : null,
                 Toolset: _activeToolSurface.ToolsetName,
                 Source: _activeToolSurface.Source,
                 HintGaps: _hintGapRecorder?.Snapshot() is { Count: > 0 } gaps ? gaps : null
@@ -183,7 +168,6 @@ public class ServerStatusTools
             ),
             DeclaredToolCount: declaredTools.Length,
             InactiveToolCount: declaredTools.Count(t => !t.ActiveForThisMode),
-            AllDeclaredTools: allDeclaredTools,
             WorkspaceStale: reloadFailure is not null,
             ReloadFailure: reloadFailure,
             LastLoadFailure: _workspaceManager.LoadState.LastLoadFailure,
@@ -262,13 +246,6 @@ public class ServerStatusTools
             SettingGroups: groups);
     }
 }
-/// <summary>Which declared tools McpServerStatusTool lists in <c>AllDeclaredTools</c>.</summary>
-public enum McpServerStatusToolListing
-{
-    none,
-    inactive,
-    all
-}
 /// <summary>Whether McpServerStatusTool lists the effective startup settings (and undeclared env names) in <c>Configuration</c>.</summary>
 public enum McpServerStatusSettingsListing
 {
@@ -319,13 +296,10 @@ public sealed record McpServerStatusToolSurface(
     DateTime? SurfaceBuiltUtc = null,
     string? SurfaceTrigger = null,
     IReadOnlyList<string>? SchemaPatches = null,
-    // Parameter provenance (stage D): null unless a tool listing was requested and the snapshot has entries.
-    IReadOnlyList<HiddenParameterGroup>? HiddenParameterGroups = null,
-    IReadOnlyList<ParameterVisibilityRule>? UnmatchedHideRules = null,
     // Toolset name and origin of the resolved surface: null when unknown.
     string? Toolset = null,
     ToolSurfaceSource? Source = null,
-    // Hint gaps recorded at run time plus those predicted for the active surface: null when there are none (no toolListing gate).
+    // Hint gaps recorded at run time plus those predicted for the active surface: null when there are none.
     IReadOnlyList<HintGap>? HintGaps = null);
 // Added by AddTopLevelType (expected - used for diagnostics)
 /// <summary>Whether this instance's predecessor was deliberately stopped by
@@ -361,7 +335,6 @@ public sealed record McpServerStatusResult(
     McpServerStatusStoppedByScript StoppedByScript,
     int DeclaredToolCount,
     int InactiveToolCount,
-    IReadOnlyCollection<McpDeclaredTool> AllDeclaredTools,
     bool WorkspaceStale,
     WorkspaceReloadFailure? ReloadFailure,
     string? LastLoadFailure,
@@ -394,7 +367,7 @@ public sealed record McpServerStatusResult(
     CompilationWarmupSnapshot? CompilationWarmup = null);
 /// <summary>
 /// One <see cref="McpServerToolAttribute"/>-carrying method discovered via reflection, as reported
-/// by McpServerStatusTool's <c>AllDeclaredTools</c>. Ground truth for "does this tool exist in this
+/// by McpToolSearch's <c>showList</c>. Ground truth for "does this tool exist in this
 /// process" independent of whether its class is currently active for this session's mode.
 /// </summary>
 // ExposedBy (startup | toolset:<requested toolset name> | runtime) and HiddenParameters come from the live snapshot row; null when not exposed or no snapshot.
