@@ -9,6 +9,7 @@ using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
 
 using RoslynSentinel.Tests.Fakes;
@@ -169,5 +170,20 @@ public class ToolSurfaceControllerTests
         Assert.That(replaceSnippet, Is.Not.Null);
         Assert.That(replaceSnippet!.HiddenParameters, Does.Contain("validateOnApply"));
         Assert.That(replaceSnippet.ListedParameters, Does.Not.Contain("validateOnApply"));
+    }
+
+    [Test]
+    public void ApplyNames_DisableAlwaysAvailableTool_IsRefused()
+    {
+        using var harness = BuildHarness();
+
+        foreach (var name in ToolSurfaceNames.AlwaysAvailable)
+        {
+            var change = harness.Controller.ApplyNames([name], false);
+
+            Assert.That(change.Refused, Does.Contain(name));
+            Assert.That(change.RemovedTools, Does.Not.Contain(name));
+            Assert.That(LiveToolNames(harness.Host), Does.Contain(name));
+        }
     }
 }

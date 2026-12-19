@@ -1,5 +1,6 @@
 using System.Linq;
 using RoslynSentinel.Common.ToolSurface;
+using RoslynSentinel.Server.Advanced;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -95,6 +96,23 @@ public class ToolsetResolverTests
 
         Assert.That(added.EnabledToolNames, Does.Contain(StatusTool));
         Assert.That(excluded.EnabledToolNames, Does.Not.Contain(StatusTool));
+    }
+
+    [Test]
+    public void Resolve_EveryShippedToolset_HasAlwaysAvailableToolsUnlessExcluded()
+    {
+        Assert.That(ToolsetFileLoader.ShippedNames, Is.Not.Empty);
+        foreach (var toolsetName in ToolsetFileLoader.ShippedNames)
+        {
+            var result = ToolsetResolver.Resolve(ToolsetFileLoader.LoadShipped(toolsetName), ToolSurfaceSource.Shipped,
+                ToolsetFileLoader.TryLoadShipped, DeclaredToolCatalog.Instance);
+
+            foreach (var tool in ToolSurfaceNames.AlwaysAvailable)
+            {
+                Assert.That(result.EnabledToolNames.Contains(tool), Is.EqualTo(!result.LockedToolNames.Contains(tool)),
+                    $"{toolsetName}: {tool}");
+            }
+        }
     }
 
     [Test]

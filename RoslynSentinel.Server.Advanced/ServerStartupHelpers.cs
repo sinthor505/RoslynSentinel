@@ -37,13 +37,13 @@ public static class ServerStartupHelpers
             ["Toolset1"] = "Workspace,Quality,Intelligence,Refactor",
         };
 
-    /// <summary>The toolset name of the surface used when resolution failed: only McpServerStatus, nothing locked.</summary>
+    /// <summary>The toolset name of the surface used when resolution failed: only the always-available tools, nothing locked.</summary>
     public const string HaltedSurfaceName = "halted";
 
-    /// <summary>The surface served when the tool surface failed to resolve: only McpServerStatus.</summary>
+    /// <summary>The surface served when the tool surface failed to resolve: only <see cref="ToolSurfaceNames.AlwaysAvailable"/>.</summary>
     public static ToolsetResolveResult HaltedSurface() => new(
         HaltedSurfaceName, ToolSurfaceSource.ModeAlias,
-        new HashSet<string>(["McpServerStatus"], StringComparer.Ordinal),
+        new HashSet<string>(ToolSurfaceNames.AlwaysAvailable, StringComparer.Ordinal),
         new HashSet<string>(StringComparer.Ordinal));
 
     // ── Argument parsing ─────────────────────────────────────────────────────

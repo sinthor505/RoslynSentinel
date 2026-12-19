@@ -143,7 +143,7 @@ public sealed class ToolSurfaceController
                 var attribution = new Dictionary<string, string>(_toolSetByAppliedName, StringComparer.Ordinal);
                 foreach (var name in toolNames.Distinct(StringComparer.Ordinal))
                 {
-                    if (!enabled && (name == ToolSurfaceNames.StatusTool || name == ToolSurfaceNames.ControlTool))
+                    if (!enabled && (ToolSurfaceNames.AlwaysAvailable.Contains(name) || name == ToolSurfaceNames.ControlTool))
                     {
                         refused.Add(name);
                         continue;

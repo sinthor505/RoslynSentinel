@@ -15,10 +15,7 @@ public static class ToolsetResolver
     {
         var problems = new List<ToolsetProblem>();
         var enabled = WalkChain(root, loadByName, catalog, problems, out var locked);
-        if (!locked.Contains(ToolSurfaceNames.StatusTool))
-        {
-            enabled.Add(ToolSurfaceNames.StatusTool);
-        }
+        enabled.UnionWith(ToolSurfaceNames.AlwaysAvailable.Where(name => !locked.Contains(name)));
 
         if (problems.Count > 0)
         {

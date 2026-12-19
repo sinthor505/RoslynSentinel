@@ -122,7 +122,7 @@ public class ServerStatusTools
         var declaredToolAssemblies = AppDomain.CurrentDomain.GetAssemblies()
             .Where(a => a.GetName().Name?.StartsWith("RoslynSentinel", StringComparison.Ordinal) == true)
             .ToArray();
-        // ServerStatusTools is registered outside ActiveToolClasses (always on), so it must be
+        // An always-available tool's class is registered outside ActiveToolClasses, so it must be
         // special-cased or McpServerStatusTool would report itself as inactive.
         // A tool is active when its class is active and, under a per-tool allow-list (claude-lean),
         // its name is on it too.
@@ -134,7 +134,7 @@ public class ServerStatusTools
             useSnapshot
                 ? surfaceSnapshot!.IsExposed(toolName)
                 : (dynamicToolNames.Contains(toolName)
-                    || ((className == nameof(ServerStatusTools) || _activeToolSurface.ActiveToolClasses.Contains(className))
+                    || ((ToolSurfaceNames.AlwaysAvailable.Contains(toolName) || _activeToolSurface.ActiveToolClasses.Contains(className))
                         && _activeToolSurface.IsToolAllowed(toolName)));
 
         // Each tool name is declared by exactly one class (guarded by McpServerStatusToolListingTests.EveryToolName_IsDeclaredByExactlyOneClass).
@@ -305,7 +305,7 @@ public class ServerStatusTools
     {
         // Snapshot does not expose the tool although its class is active and the allow-list passes: registration is missing.
         if (useSnapshot
-            && (className == nameof(ServerStatusTools) || _activeToolSurface.ActiveToolClasses.Contains(className))
+            && (ToolSurfaceNames.AlwaysAvailable.Contains(toolName) || _activeToolSurface.ActiveToolClasses.Contains(className))
             && _activeToolSurface.IsToolAllowed(toolName))
         {
             return "declared and in an active class, but not registered with the server (ToolClassRegistry entry or DI block missing)";

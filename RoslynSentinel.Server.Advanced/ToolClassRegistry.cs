@@ -54,8 +54,9 @@ public static class ToolClassRegistry
             "Search",
             "Build", "RunTest", "Git", "ReplaceSnippet", "ReplaceRange", "Member",
             "RenameSymbol", "ChangeSignature", "CreateFile", "DeleteFile", "MoveFile", "WriteFile",
-            "UndoChange", "McpServerControl", "McpServerStatus", "ExternalFileDrift", "SemanticFindReplace", "InspectSymbol", "MoveMember", "UsingDirective", "GetDiagnostics",
+            "UndoChange", "McpServerControl", "ExternalFileDrift", "SemanticFindReplace", "InspectSymbol", "MoveMember", "UsingDirective", "GetDiagnostics",
             ToolSurfaceNames.ControlTool,
+            .. ToolSurfaceNames.AlwaysAvailable,
         ],
         StringComparer.Ordinal);
 

@@ -94,6 +94,9 @@ public static class ToolSurfaceNames
     /// <summary>The toolset control tool.</summary>
     public const string ControlTool = "McpToolsetControl";
 
+    /// <summary>The tools every surface serves (unless a toolset excludes one) and that cannot be disabled.</summary>
+    public static readonly IReadOnlySet<string> AlwaysAvailable = new HashSet<string>([StatusTool], StringComparer.Ordinal);
+
     /// <summary>The wildcard entry that expands to every class in a Tools list.</summary>
     public const string Wildcard = "*";
 

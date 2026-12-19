@@ -9,6 +9,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Envelope;
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced.ServerControl;
 
 namespace RoslynSentinel.Server.Advanced;
@@ -30,7 +31,7 @@ public static class BreakerFilters
         };
     }
 
-    // Refuses every tool except McpServerStatus while the startup configuration report is Halted (plan_startup_configuration_registry Q5a).
+    // Refuses every tool outside ToolSurfaceNames.AlwaysAvailable while the startup configuration report is Halted (plan_startup_configuration_registry Q5a).
     public static McpRequestFilter<CallToolRequestParams, CallToolResult> CreateConfigurationHaltFilter(Func<ConfigurationReport> report)
     {
         return next => new ModelContextProtocol.Server.McpRequestHandler<
@@ -43,7 +44,7 @@ public static class BreakerFilters
                     var current = report();
                     var toolName = context.Params?.Name;
 
-                    if (current.Halted && !string.Equals(toolName, ServerStatusTools.ToolName, StringComparison.Ordinal))
+                    if (current.Halted && (toolName is null || !ToolSurfaceNames.AlwaysAvailable.Contains(toolName)))
                     {
                         return BuildErrorResult(new ResultError(
                             FailureCode.ConfigurationInvalid,
