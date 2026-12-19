@@ -773,7 +773,7 @@ public class PreviewInstanceMoveCallSitesTests
         Assert.That(applyResult.SucceededFiles.Any(f => f.Contains("MoveInstanceClassE.cs")), Is.True,
             "the source file must be written by the setup apply");
 
-        var opened = ((IScopedOperationLedger)workspace.Manager).TryOpen(
+        var opened = workspace.Manager.OperationLedger.TryOpen(
             "MoveMember_Test_Decision5", result.PendingLedgerEntries!, out var rejectionReason);
         Assert.That(opened, Is.True, rejectionReason);
 

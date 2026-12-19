@@ -46,8 +46,8 @@ public class ExternalFileDriftService
 
         if (operation is ExternalFileDriftOperation.LedgerList or ExternalFileDriftOperation.LedgerFix or ExternalFileDriftOperation.LedgerRelease)
         {
-            // Same instance MoveMember opens the ledger on; the ScopedOperationLedgerEngine registered in DI is a different object.
-            return Ledger(_workspaceManager as IScopedOperationLedger, operation, entryIds);
+            // The manager's OperationLedger is the same object MoveMember opens the ledger on and DI resolves.
+            return Ledger(_workspaceManager.OperationLedger, operation, entryIds);
         }
 
         var current = _workspaceManager.GetExternalFileChanges();

@@ -319,7 +319,7 @@ public class MoveMemberToolCollateralRefusalTests
         var summary = (AppliedChangeSummary)result.SuccessData!;
         Assert.That(summary.Description, Does.Contain("Opened a scoped operation ledger with 1 unresolved call site(s)"));
 
-        var ledger = (IScopedOperationLedger)_workspaceManager;
+        var ledger = _workspaceManager.OperationLedger;
         Assert.That(ledger.GetOpenEntries(), Has.Count.EqualTo(1), "The opened ledger must hold the one pending entry");
         Assert.That(ledger.IsBlocked(FileName, out _), Is.False, "The moved member's own file must stay writable");
         Assert.That(ledger.IsBlocked(CallerFileName, out var reason), Is.True, "An unrelated file must be refused while the ledger is open");
@@ -337,14 +337,14 @@ public class MoveMemberToolCollateralRefusalTests
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message} | Detail: {result.ErrorData?.Detail}");
         var summary = (AppliedChangeSummary)result.SuccessData!;
         Assert.That(summary.Description, Does.Not.Contain("scoped operation ledger"), "A dry run must not mention opening a ledger");
-        Assert.That(((IScopedOperationLedger)_workspaceManager).GetOpenEntries(), Is.Empty, "A dry run must not open a ledger");
+        Assert.That(_workspaceManager.OperationLedger.GetOpenEntries(), Is.Empty, "A dry run must not open a ledger");
     }
 
     [Test]
         public async Task MoveMember_PendingLedgerWhileLedgerAlreadyOpen_TakesTheWarningBranch()
     {
         SetRefactorSource();
-        var ledger = (IScopedOperationLedger)_workspaceManager;
+        var ledger = _workspaceManager.OperationLedger;
         Assert.That(ledger.TryOpen("Preexisting", [SeamEntry(FileName)], out _), Is.True, "Precondition: a ledger is already open");
         var tools = CreateLedgerSeamTools();
 

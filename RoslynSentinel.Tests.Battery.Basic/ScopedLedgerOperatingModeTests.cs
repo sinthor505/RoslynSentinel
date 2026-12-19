@@ -40,7 +40,7 @@ public class ScopedLedgerOperatingModeTests
         _workspaceManager?.Dispose();
     }
 
-    private IScopedOperationLedger Ledger => _workspaceManager;
+    private IScopedOperationLedger Ledger => _workspaceManager.OperationLedger;
 
     // Two real .cs files: the first is the ledger's tracked file, the second is the unrelated write target.
     private (string Tracked, string Unrelated) PickTwoFiles(TestSolutionFixture fixture)

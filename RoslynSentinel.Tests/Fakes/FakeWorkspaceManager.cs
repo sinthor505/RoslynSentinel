@@ -30,7 +30,7 @@ namespace RoslynSentinel.Tests.Fakes;
 // undo throw NotImplementedException - extend as a test actually needs a member. If a test needs a real on-disk
 // solution (actual file I/O, MSBuild load, watcher behavior), use RoslynSentinel.Tests.TestSolutionFixture (backed by
 // PersistentWorkspaceManager) instead of this class.
-public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceHealthReporter, IWorkspaceMutator, IRateLimiter, ISymbolResolver, IScopedOperationLedger, IWorkspaceReader, IObservedContentLedger, IWorkspaceReloadFailureProvider
+public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceHealthReporter, IWorkspaceMutator, IRateLimiter, ISymbolResolver, IWorkspaceReader, IObservedContentLedger, IWorkspaceReloadFailureProvider
 
 {
     private readonly ScopedOperationLedgerEngine _ledger = new();
@@ -496,32 +496,4 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     }
 
     public void TrackSymbol(string agentHandle, SymbolHandle handle) => throw new NotImplementedException();
-
-    // IScopedOperationLedger: delegates to a real ScopedOperationLedgerEngine so fake-backed tests
-    // can exercise the ledger-opening and blocking behavior of MoveMember and other refactoring tools.
-    // The engine enforces the invariant that only one ledger is open at a time, and tracks which files
-    // are blocked by unresolved ledger entries.
-    bool IScopedOperationLedger.TryOpen(string operationName, IReadOnlyList<LedgerEntryBase> entries, out string? rejectionReason, string? openingChangeId)
-        => _ledger.TryOpen(operationName, entries, out rejectionReason, openingChangeId);
-
-    bool IScopedOperationLedger.IsBlocked(FilePathWrapper filePath, out string? blockReason)
-        => _ledger.IsBlocked(filePath, out blockReason);
-
-    void IScopedOperationLedger.RecordFix(IReadOnlyList<string> entryIds, string changeId)
-        => _ledger.RecordFix(entryIds, changeId);
-
-    void IScopedOperationLedger.RecordUndo(string changeId)
-        => _ledger.RecordUndo(changeId);
-
-    bool IScopedOperationLedger.TryRelease()
-        => _ledger.TryRelease();
-
-    IReadOnlyList<LedgerEntryBase> IScopedOperationLedger.GetOpenEntries()
-        => _ledger.GetOpenEntries();
-
-    public string? OpenOperationName => _ledger.OpenOperationName;
-
-    public string? OpeningChangeId => _ledger.OpeningChangeId;
-
-    public int ForceRelease() => _ledger.ForceRelease();
 }

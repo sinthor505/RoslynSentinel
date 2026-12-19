@@ -34,7 +34,7 @@ public class ScopedOperationLedgerBlockingTests
         _realManager = null;
     }
 
-    private IScopedOperationLedger Ledger => _workspaceManager;
+    private IScopedOperationLedger Ledger => _workspaceManager.OperationLedger;
 
     // Proves an allowed write reached disk and was recorded as a real success (not a no-op or failure).
     private async Task AssertAppendLandedAsync(ApplyChangesResult result, string targetFile)
@@ -172,7 +172,7 @@ public class ScopedOperationLedgerBlockingTests
     {
         // Runs on the fake: this test touches only the ledger, so no disk solution is needed.
         using var fake = FakeWorkspaceManager.ReadWrite();
-        IScopedOperationLedger ledger = fake;
+        IScopedOperationLedger ledger = fake.OperationLedger;
 
         // Resolve the only entry (breaker releases), then undo that fix's own changeId ->
         // the entry goes back to unresolved and the ledger must be open (blocking) again.
@@ -228,7 +228,7 @@ public class ScopedOperationLedgerBlockingTests
     {
         // Runs on the fake: this test touches only the ledger, so no disk solution is needed.
         using var fake = FakeWorkspaceManager.ReadWrite();
-        IScopedOperationLedger ledger = fake;
+        IScopedOperationLedger ledger = fake.OperationLedger;
 
         // Undoing the move that created the ledger (not one of its per-entry fixes) invalidates
         // the whole ledger's worth of tracking: every entry - including ones already individually

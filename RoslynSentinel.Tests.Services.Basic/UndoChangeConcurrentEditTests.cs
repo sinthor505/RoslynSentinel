@@ -246,7 +246,7 @@ public class UndoChangeConcurrentEditTests
         var changeId = data.GetProperty("changeId").GetString()!;
 
         // The ledger tracks Widgets.cs, so Consumers.cs (which the undo would revert) is blocked.
-        var ledger = (IScopedOperationLedger)_workspaceManager;
+        var ledger = _workspaceManager.OperationLedger;
         var widgetsFilePath = _workspaceManager.ResolveFromWire(Path.Combine(_fixture!.SolutionDirectory, WidgetsPath)).Absolute;
         var opened = ledger.TryOpen(
             "Undo_Test",

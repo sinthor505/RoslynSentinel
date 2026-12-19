@@ -504,7 +504,7 @@ public class WorkspaceFileEditService
         // fix's entry or the changeId that opened the ledger (cascades to every entry in that
         // case) - see ScopedOperationLedgerEngine.RecordUndo. A no-op when no ledger is open
         // or changeId matches nothing tracked.
-        ((IScopedOperationLedger)_workspaceManager).RecordUndo(changeId);
+        _workspaceManager.OperationLedger.RecordUndo(changeId);
 
         // The undone change's symbol effects ("call X renamed Y") no longer hold. Marked only when files were actually put back (or
         // already matched), and only effects stamped with this changeId at blob write; an apply that wrote no blob has none.

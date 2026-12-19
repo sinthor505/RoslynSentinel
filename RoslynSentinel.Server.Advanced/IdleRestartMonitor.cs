@@ -82,7 +82,7 @@ namespace RoslynSentinel.Server.Advanced
                 IdleThreshold: TimeSpan.FromMinutes(IdleRestartOptions.Minutes),
                 InFlightCount: activity.InFlightCount,
                 SessionHalted: workspace is null || workspace.IsSessionHalted(),
-                OpenLedgerOperation: (workspace as IScopedOperationLedger)?.OpenOperationName,
+                OpenLedgerOperation: workspace?.OperationLedger.OpenOperationName,
                 BuildGateBusy: BuildGate.Shared.IsBusy,
                 Latest: latest,
                 DevHeadSha: devHeadSha,

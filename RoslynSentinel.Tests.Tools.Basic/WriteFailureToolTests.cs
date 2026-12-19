@@ -82,7 +82,7 @@ public class WriteFailureToolTests
     // The ledger tracks another file, so a write to any other file is refused with ScopedLedgerBlocked.
     private static void OpenLedgerTrackingOtherFile(PersistentWorkspaceManager manager, string otherFile)
     {
-        var opened = ((IScopedOperationLedger)manager).TryOpen(
+        var opened = manager.OperationLedger.TryOpen(
             "WriteFailure_Test",
             [
                 new CallSiteLedgerEntry

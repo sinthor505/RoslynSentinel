@@ -900,7 +900,7 @@ public static class DataHelper
         var before = await _workspaceManager.ReadCommittedTextAsync(path);
         Assert.That(before, Is.Not.Null, "The fixture document must be in the workspace.");
 
-        var ledger = (IScopedOperationLedger)_workspaceManager;
+        var ledger = _workspaceManager.OperationLedger;
         var otherFilePath = _workspaceManager.ResolveFromWire(PathOf("Other.cs")).Absolute;
         var opened = ledger.TryOpen(
             "Asyncify_Test",
@@ -967,7 +967,7 @@ public static class DataHelper
 
         SetSource(source);
 
-        var ledger = (IScopedOperationLedger)_workspaceManager;
+        var ledger = _workspaceManager.OperationLedger;
         var otherFilePath = _workspaceManager.ResolveFromWire(PathOf("Other.cs")).Absolute;
         var opened = ledger.TryOpen(
             "Asyncify_Test",
@@ -1032,7 +1032,7 @@ public static class DataHelper
     // (ScopedLedgerBlocked: IsError with a null ValidationResult).
     private void OpenLedgerThatRefusesFixtureWrites()
     {
-        var ledger = (IScopedOperationLedger)_workspaceManager;
+        var ledger = _workspaceManager.OperationLedger;
         var otherFilePath = _workspaceManager.ResolveFromWire(PathOf("Other.cs")).Absolute;
         var opened = ledger.TryOpen(
             "Asyncify_Test",

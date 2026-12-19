@@ -10,7 +10,7 @@ namespace RoslynSentinel.Tests;
 [Category("PersistentWorkspaceManagerApiSnapshot")]
 public class PersistentWorkspaceManagerApiSnapshotTests
 {
-    private const int ExpectedInterfaceCount = 14;
+    private const int ExpectedInterfaceCount = 13;
 
     private const BindingFlags DeclaredPublic =
         BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
@@ -28,7 +28,6 @@ public class PersistentWorkspaceManagerApiSnapshotTests
         new("Method", "ClearSessionHalt", "System.Void", ""),
         new("Method", "Dispose", "System.Void", ""),
         new("Method", "FlushPendingFoldsAsync", "System.Threading.Tasks.Task", "System.Threading.CancellationToken"),
-        new("Method", "ForceRelease", "System.Int32", ""),
         new("Method", "GetContentExternalFileChangesAsync", "System.Threading.Tasks.Task<System.Collections.Generic.List<System.String>>", "System.Threading.CancellationToken"),
         new("Method", "GetCurrentSolutionAsync", "System.Threading.Tasks.Task<Microsoft.CodeAnalysis.Solution>", "System.Threading.CancellationToken"),
         new("Method", "GetDiagnostics", "System.Collections.Generic.IEnumerable<System.String>", ""),
@@ -37,21 +36,17 @@ public class PersistentWorkspaceManagerApiSnapshotTests
         new("Method", "GetDocumentsAsync", "System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Microsoft.CodeAnalysis.Document>>", "RoslynSentinel.Common.Lookup.DocumentScope, RoslynSentinel.Common.WorkspaceManagement.ReadSource, System.Threading.CancellationToken"),
         new("Method", "GetExternalFileChanges", "System.Collections.Generic.List<System.String>", ""),
         new("Method", "GetHealthComponents", "RoslynSentinel.Common.WorkspaceManagement.HealthComponents", ""),
-        new("Method", "GetOpenEntries", "System.Collections.Generic.IReadOnlyList<RoslynSentinel.Common.OperationLedger.LedgerEntryBase>", ""),
         new("Method", "GetSolutionAsync", "System.Threading.Tasks.Task<Microsoft.CodeAnalysis.Solution>", "RoslynSentinel.Common.WorkspaceManagement.ReadSource, System.Threading.CancellationToken"),
         new("Method", "GetSolutionFolderItems", "System.Collections.Generic.List<RoslynSentinel.Common.Data.SolutionFolderItem>", ""),
         new("Method", "GetSolutionRoot", "System.String", ""),
         new("Method", "GetWorkspaceLoadErrors", "System.Collections.Generic.List<System.String>", ""),
         new("Method", "GetWorkspaceStatus", "RoslynSentinel.Common.WorkspaceManagement.WorkspaceStatus", ""),
-        new("Method", "IsBlocked", "System.Boolean", "RoslynSentinel.Common.Paths.FilePathWrapper, System.String&"),
         new("Method", "IsSessionHalted", "System.Boolean", ""),
         new("Method", "LoadSolutionAsync", "System.Threading.Tasks.Task", "System.String, System.String, System.Threading.CancellationToken"),
         new("Method", "LoadSolutionAsync", "System.Threading.Tasks.Task", "System.String, System.String, System.TimeSpan, RoslynSentinel.Common.WorkspaceManagement.WorkspaceReloadTriggerKind, System.Threading.Tasks.Task, System.Threading.CancellationToken"),
         new("Method", "LoadSolutionAsync", "System.Threading.Tasks.Task", "System.String, System.String, System.TimeSpan, RoslynSentinel.Common.WorkspaceManagement.WorkspaceReloadTriggerKind, System.Threading.CancellationToken"),
         new("Method", "LoadSolutionAsync", "System.Threading.Tasks.Task", "System.String, System.String, System.TimeSpan, System.Threading.CancellationToken"),
         new("Method", "LoadSolutionAsync", "System.Threading.Tasks.Task", "System.String, System.Threading.CancellationToken"),
-        new("Method", "RecordFix", "System.Void", "System.Collections.Generic.IReadOnlyList<System.String>, System.String"),
-        new("Method", "RecordUndo", "System.Void", "System.String"),
         new("Method", "RegisterOwnWrites", "System.Void", "System.Collections.Generic.IReadOnlyCollection<System.String>"),
         new("Method", "RemoveDocumentByPathAsync", "System.Threading.Tasks.Task", "RoslynSentinel.Common.Paths.FilePathWrapper, System.Threading.CancellationToken"),
         new("Method", "ResolveByDocCommentIdAsync", "System.Threading.Tasks.Task<Microsoft.CodeAnalysis.ISymbol>", "System.String, System.String, System.Threading.CancellationToken"),
@@ -64,8 +59,6 @@ public class PersistentWorkspaceManagerApiSnapshotTests
         new("Method", "SetTestSolution", "System.Void", "Microsoft.CodeAnalysis.Solution"),
         new("Method", "SyncFileFromDiskIfStaleAsync", "System.Threading.Tasks.Task", "RoslynSentinel.Common.Paths.FilePathWrapper, System.Threading.CancellationToken"),
         new("Method", "TrackSymbol", "System.Void", "System.String, RoslynSentinel.Common.Lookup.SymbolHandle"),
-        new("Method", "TryOpen", "System.Boolean", "System.String, System.Collections.Generic.IReadOnlyList<RoslynSentinel.Common.OperationLedger.LedgerEntryBase>, System.String&, System.String"),
-        new("Method", "TryRelease", "System.Boolean", ""),
         new("Method", "WaitForLoadAsync", "System.Threading.Tasks.Task<RoslynSentinel.Common.WorkspaceManagement.SolutionLoadStatus>", "System.TimeSpan, System.Threading.CancellationToken"),
         new("Property", "BackgroundReloadInProgress", "System.Boolean", ""),
         new("Property", "BaseRepoDirectory", "System.String", ""),
@@ -80,8 +73,6 @@ new("Property", "EditEffects", "RoslynSentinel.Common.OperationLedger.EditEffect
         new("Property", "Lease", "RoslynSentinel.Common.WorkspaceManagement.EdgeGateLease", ""),
         new("Property", "LoadState", "RoslynSentinel.Common.WorkspaceManagement.SolutionLoadState", ""),
         new("Property", "ObservedContent", "RoslynSentinel.Common.OperationLedger.IObservedContentLedger", ""),
-        new("Property", "OpenOperationName", "System.String", ""),
-        new("Property", "OpeningChangeId", "System.String", ""),
         new("Property", "ProjectCount", "System.Int32", ""),
         new("Property", "RateLimiter", "RoslynSentinel.Common.CallGuards.IRateLimiter", ""),
         new("Property", "ReloadFailure", "RoslynSentinel.Common.WorkspaceManagement.WorkspaceReloadFailure", ""),
@@ -97,15 +88,6 @@ new("Property", "EditEffects", "RoslynSentinel.Common.OperationLedger.EditEffect
 new("RoslynSentinel.Common.OperationLedger.IEditAttributionLedgerProvider", "get_EditAttributions", "", "get_EditAttributions"),
 new("RoslynSentinel.Common.OperationLedger.IEditEffectIndexProvider", "get_EditEffects", "", "get_EditEffects"),
         new("RoslynSentinel.Common.LineEndings.IEolResolver", "ResolveEol", "System.String, System.String", "ResolveEol"),
-new("RoslynSentinel.Common.OperationLedger.IScopedOperationLedger", "ForceRelease", "", "ForceRelease"),
-new("RoslynSentinel.Common.OperationLedger.IScopedOperationLedger", "GetOpenEntries", "", "GetOpenEntries"),
-new("RoslynSentinel.Common.OperationLedger.IScopedOperationLedger", "IsBlocked", "RoslynSentinel.Common.Paths.FilePathWrapper, System.String&", "IsBlocked"),
-new("RoslynSentinel.Common.OperationLedger.IScopedOperationLedger", "RecordFix", "System.Collections.Generic.IReadOnlyList<System.String>, System.String", "RecordFix"),
-new("RoslynSentinel.Common.OperationLedger.IScopedOperationLedger", "RecordUndo", "System.String", "RecordUndo"),
-new("RoslynSentinel.Common.OperationLedger.IScopedOperationLedger", "TryOpen", "System.String, System.Collections.Generic.IReadOnlyList<RoslynSentinel.Common.OperationLedger.LedgerEntryBase>, System.String&, System.String", "TryOpen"),
-new("RoslynSentinel.Common.OperationLedger.IScopedOperationLedger", "TryRelease", "", "TryRelease"),
-new("RoslynSentinel.Common.OperationLedger.IScopedOperationLedger", "get_OpenOperationName", "", "get_OpenOperationName"),
-new("RoslynSentinel.Common.OperationLedger.IScopedOperationLedger", "get_OpeningChangeId", "", "get_OpeningChangeId"),
         new("RoslynSentinel.Common.WorkspaceManagement.ISolutionProvider", "GetCurrentSolutionAsync", "System.Threading.CancellationToken", "GetCurrentSolutionAsync"),
         new("RoslynSentinel.Common.WorkspaceManagement.ISolutionProvider", "GetSolutionFolderItems", "", "GetSolutionFolderItems"),
         new("RoslynSentinel.Common.WorkspaceManagement.ISolutionProvider", "GetSolutionRoot", "", "GetSolutionRoot"),

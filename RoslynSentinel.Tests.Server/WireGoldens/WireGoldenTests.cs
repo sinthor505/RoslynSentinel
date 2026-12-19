@@ -266,7 +266,7 @@ public sealed class WireGoldenTests
             await a.CallAsync("ReplaceSnippet.notFound", "ReplaceSnippet", new() { ["action"] = "apply", ["filePath"] = a.DocumentPath("Notes.cs"), ["oldContent"] = "public int Missing = 9;", ["newContent"] = "public int Count = 3;" });
 
             // An open scoped ledger tracking Greeter.cs refuses an edit of Calculator.cs.
-            var ledger = (IScopedOperationLedger)a.Fake;
+            var ledger = a.Fake.OperationLedger;
             bool opened = ledger.TryOpen(
                 "GoldenProbe",
                 [new CallSiteLedgerEntry { EntryId = "e1", FilePath = a.DocumentPath("Greeter.cs"), Line = 1, BrokenExpression = "x.Foo()", OldStaticType = "T", Status = CallSiteStatus.Ambiguous }],
