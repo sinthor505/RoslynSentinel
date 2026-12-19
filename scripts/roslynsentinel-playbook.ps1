@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-    Library for the move runners that scripts\New-MoveScript.ps1 generates: starts a private HTTP server, runs the
-    moves against it (dry run, then real) and stops it. Dot-source it; do not run it.
+    Library for the playbook runners that scripts\New-PlaybookScript.ps1 generates: starts a private HTTP server,
+    runs the steps against it (dry run, then real) and stops it. Dot-source it; do not run it.
 .DESCRIPTION
     The server is the newest committed build under <instances root>\builds (what a restart serves), with
     --tools=*,CodeTransformTools so gated tools are on, and its own working directory under the scratch root. Each step's
@@ -13,7 +13,7 @@
 . (Join-Path $PSScriptRoot 'roslynsentinel-scratch.ps1')
 . (Join-Path $PSScriptRoot 'roslynsentinel-wireshape.ps1')
 
-# The one definition of the tools a move file may name. Required = argument names checked before anything runs.
+# The one definition of the tools a playbook file may name. Required = argument names checked before anything runs.
 $script:MoveTools = @{
     ExtractClassWithForwarders = @{ DryRun = $true; Required = 'filePath', 'className', 'methodNames', 'targetClassName' }
     MoveMember                 = @{ DryRun = $true; Required = 'sourceFilePath', 'sourceClassName', 'memberNames', 'targetClassName' }
@@ -27,16 +27,16 @@ $script:MoveTools = @{
     UndoChange                 = @{ DryRun = $false; Required = @('changeId') }
 }
 
-# Returns the parsed move file, or throws with every problem found.
-function Read-MoveFile([string]$Json) {
-    $move = $Json | ConvertFrom-Json -AsHashtable
+# Returns the parsed playbook file, or throws with every problem found.
+function Read-PlaybookFile([string]$Json) {
+    $playbook = $Json | ConvertFrom-Json -AsHashtable
     $problems = [System.Collections.Generic.List[string]]::new()
-    foreach ($key in $move.Keys) { if ($key -notin 'name', 'steps') { $problems.Add("unknown top-level key '$key' (supported: name, steps)") } }
-    if (-not $move.name) { $problems.Add("'name' is missing") }
-    if (-not $move.steps) { $problems.Add("'steps' is missing or empty") }
+    foreach ($key in $playbook.Keys) { if ($key -notin 'name', 'steps') { $problems.Add("unknown top-level key '$key' (supported: name, steps)") } }
+    if (-not $playbook.name) { $problems.Add("'name' is missing") }
+    if (-not $playbook.steps) { $problems.Add("'steps' is missing or empty") }
     $seen = @{}
     $n = 0
-    foreach ($step in $move.steps) {
+    foreach ($step in $playbook.steps) {
         $n++
         $label = if ($step.id) { "step '$($step.id)'" } else { "step #$n" }
         foreach ($key in $step.Keys) { if ($key -notin 'id', 'tool', 'args') { $problems.Add("$label has unsupported key '$key' (supported: id, tool, args)") } }
@@ -49,8 +49,8 @@ function Read-MoveFile([string]$Json) {
         foreach ($name in $spec.Required) { if (-not $step.args.Contains($name)) { $problems.Add("$label ($($step.tool)) lacks argument '$name'") } }
         if ($step.args.Contains('dryRun')) { $problems.Add("$label sets 'dryRun'; the runner controls it") }
     }
-    if ($problems.Count) { throw "Move file rejected:`n  " + ($problems -join "`n  ") }
-    $move
+    if ($problems.Count) { throw "Playbook file rejected:`n  " + ($problems -join "`n  ") }
+    $playbook
 }
 
 function Send-McpMessage($Server, [hashtable]$Body) {
@@ -118,7 +118,7 @@ function Write-ResidualMentions($Mentions, [string]$RepoRoot, [string]$RowsFile)
     else { Write-Host '       all rows: not stored; only the examples above and in the response file' }
 }
 
-function Start-MoveServer([string]$ServerDir, [string]$SolutionPath, [string]$RunDir) {
+function Start-PlaybookServer([string]$ServerDir, [string]$SolutionPath, [string]$RunDir) {
     $exe = Join-Path $ServerDir 'RoslynSentinel.Server.Advanced.exe'
     if (-not (Test-Path -LiteralPath $exe)) { throw "Server binary not found: $exe (pass -ServerDir)." }
     $workDir = Join-Path $RunDir 'wd'
@@ -139,12 +139,12 @@ function Start-MoveServer([string]$ServerDir, [string]$SolutionPath, [string]$Ru
     $http = [System.Net.Http.HttpClient]::new()
     $http.Timeout = [TimeSpan]::FromMinutes(30)
     $server = [pscustomobject]@{ Process = $process; Url = $url; Http = $http; SessionId = $null; RequestId = 1 }
-    Send-McpMessage $server @{ jsonrpc = '2.0'; id = 1; method = 'initialize'; params = @{ protocolVersion = '2025-03-26'; capabilities = @{}; clientInfo = @{ name = 'move-driver'; version = '1' } } } | Out-Null
+    Send-McpMessage $server @{ jsonrpc = '2.0'; id = 1; method = 'initialize'; params = @{ protocolVersion = '2025-03-26'; capabilities = @{}; clientInfo = @{ name = 'playbook-runner'; version = '1' } } } | Out-Null
     Send-McpMessage $server @{ jsonrpc = '2.0'; method = 'notifications/initialized' } | Out-Null
     $server
 }
 
-function Stop-MoveServer($Server) {
+function Stop-PlaybookServer($Server) {
     if (-not $Server) { return }
     $Server.Http.Dispose()
     if (-not $Server.Process.HasExited) {
@@ -154,14 +154,14 @@ function Stop-MoveServer($Server) {
 }
 
 <#
-  Runs a move file. Returns the process exit code: 0 = every step ran, 1 = at least one failed.
+  Runs a playbook file. Returns the process exit code: 0 = every step ran, 1 = at least one failed.
   Real run: dry run then real per step, stop at the first failure, no rollback.
   -DryRunOnly: nothing is written and every step is tried; a step that depends on an earlier one can fail only
   because the earlier change was not applied.
 #>
-function Invoke-MoveRun {
+function Invoke-PlaybookRun {
     param(
-        [Parameter(Mandatory)][string]$MoveJson,
+        [Parameter(Mandatory)][string]$PlaybookJson,
         [Parameter(Mandatory)][string]$SolutionPath,
         [string]$ServerDir,
         [switch]$DryRunOnly,
@@ -170,11 +170,11 @@ function Invoke-MoveRun {
     )
     $ErrorActionPreference = 'Stop'
     Add-Type -AssemblyName System.Net.Http
-    $move = Read-MoveFile $MoveJson
+    $playbook = Read-PlaybookFile $PlaybookJson
     $SolutionPath = (Resolve-Path -LiteralPath $SolutionPath).Path
     $repoRoot = Split-Path $SolutionPath -Parent
 
-    $steps = @($move.steps)
+    $steps = @($playbook.steps)
     if ($StartAt) {
         $index = [array]::IndexOf([string[]]@($steps | ForEach-Object { $_.id }), $StartAt)
         if ($index -lt 0) { throw "-StartAt: no step with id '$StartAt'." }
@@ -191,7 +191,7 @@ function Invoke-MoveRun {
         $ServerDir = Join-Path $instancesRoot ("builds\{0}\Advanced" -f $latest.buildSha8)
     }
     # From this script's repo, not the target solution's: a worktree under the scratch root would nest a second one.
-    $runDir = Join-Path (Get-RoslynSentinelScratchRoot -RepoRoot (Split-Path $PSScriptRoot -Parent))('movedriver\{0}-{1}' -f ($move.name -replace '[^\w.-]', '_'), (Get-Date -Format 'yyyyMMdd-HHmmss'))
+    $runDir = Join-Path (Get-RoslynSentinelScratchRoot -RepoRoot (Split-Path $PSScriptRoot -Parent))('playbook\{0}-{1}' -f ($playbook.name -replace '[^\w.-]', '_'), (Get-Date -Format 'yyyyMMdd-HHmmss'))
     New-Item -ItemType Directory -Force -Path $runDir | Out-Null
     Write-Host "Server   : $ServerDir"
     Write-Host "Solution : $SolutionPath"
@@ -201,8 +201,8 @@ function Invoke-MoveRun {
     $failed = $false
     $server = $null
     try {
-        $server = Start-MoveServer $ServerDir $SolutionPath $runDir
-        $load = Invoke-McpTool $server 'LoadSolution' @{ reason = 'move driver loads the solution'; solutionPath = $SolutionPath; timeoutSeconds = 600 }
+        $server = Start-PlaybookServer $ServerDir $SolutionPath $runDir
+        $load = Invoke-McpTool $server 'LoadSolution' @{ reason = 'playbook runner loads the solution'; solutionPath = $SolutionPath; timeoutSeconds = 600 }
         if (-not $load.Ok) { throw "LoadSolution failed: $($load.Code) $($load.Message)" }
 
         foreach ($step in $steps) {
@@ -216,7 +216,7 @@ function Invoke-MoveRun {
             foreach ($phase in $phases) {
                 $arguments = @{}
                 foreach ($key in $step.args.Keys) { $arguments[$key] = $step.args[$key] }
-                if (-not $arguments.ContainsKey('reason')) { $arguments['reason'] = "move driver step $($step.id)" }
+                if (-not $arguments.ContainsKey('reason')) { $arguments['reason'] = "playbook step $($step.id)" }
                 if ($canDryRun) { $arguments['dryRun'] = ($phase -eq 'dryRun') }
                 $result = Invoke-McpTool $server $step.tool $arguments
                 $responseFile = Join-Path $runDir ('{0}.{1}.json' -f ($step.id -replace '[^\w.-]', '_'), $phase)
@@ -236,7 +236,7 @@ function Invoke-MoveRun {
         }
     }
     finally {
-        Stop-MoveServer $server
+        Stop-PlaybookServer $server
         if ($rows.Count) { $rows | Export-Csv -LiteralPath (Join-Path $runDir 'results.csv') -NoTypeInformation }
     }
     $rows | Format-Table Step, Tool, Phase, Ok, Status, ChangeId -AutoSize | Out-String | Write-Host

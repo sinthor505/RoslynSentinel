@@ -240,7 +240,7 @@ public class KnownArgSetsTests
         new("MeasureToolSchemaCost", "Measure-ToolSchemaCost.ps1", @"\$psi\.Arguments\s*=", "--toolset"),
         new("ToolComparison", "Invoke-ToolComparison.ps1", "^(\"--(toolset|mode|include-tools)=|'--replace-snippet-)", "--toolset"),
         new("CompilationWarmup", "Measure-CompilationWarmup.ps1", @"\$serverArgs\s*\+?=", "--toolset"),
-        new("MoveDriver", "roslynsentinel-movedriver.ps1", @"\$serverArgs\s*\+?=", "--tools"),
+        new("PlaybookRunner", "roslynsentinel-playbook.ps1", @"\$serverArgs\s*\+?=", "--tools"),
     ];
 
     private static readonly Regex ScriptFlag = new("(?<name>--[a-z][a-z0-9-]*)(?<assign>=(?<value>[^'\"\\s`]*))?", RegexOptions.CultureInvariant);
