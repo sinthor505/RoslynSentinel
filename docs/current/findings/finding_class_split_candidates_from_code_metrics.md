@@ -1,6 +1,6 @@
 # Finding: 20 production classes are split candidates by complexity, coupling or size (code metrics 2026-12-17)
 
-**Status:** OPEN 2026-12-17. Item 6 (SignatureEditEngine) is partly done: the ChangeSignature class and the decomposition landed in [plan_change_signature_phase_extraction.md](../plans/closed/plan_change_signature_phase_extraction.md) (IMPLEMENTED 2026-12-18); its open parts are listed under item 6. Pilot APPROVED 2026-12-18 for InvocationReplacer and ConstructionReplacer helper extraction, DeclarationModifierEngine (split into per-aspect engines) and IntroduceParameterObject (move-out from item 7): [plan_class_split_pilot_small_engines.md](../plans/plan_class_split_pilot_small_engines.md). No other split is decided; each other candidate needs its own plan-design pass.
+**Status:** OPEN 2026-12-17. Item 6 (SignatureEditEngine) is partly done: the ChangeSignature class and the decomposition landed in [plan_change_signature_phase_extraction.md](../plans/closed/plan_change_signature_phase_extraction.md) (IMPLEMENTED 2026-12-18); its open parts are listed under item 6. The pilot landed 2026-12-18 (InvocationReplacer and ConstructionReplacer helper extraction, DeclarationModifierEngine split into per-aspect engines, IntroduceParameterObject moved out of item 7; metrics re-export by the owner still open): [plan_class_split_pilot_small_engines.md](../plans/plan_class_split_pilot_small_engines.md), results under "Pilot results (2026-12-18)". No other split is decided; each other candidate needs its own plan-design pass.
 
 ## Context
 
@@ -245,6 +245,30 @@ StructuralRefinementEngine (max CC 15), ForwarderCleanup (max 23), CallBindingCh
 
 Side note: SyntaxUpgradeEngine (`RoslynSentinel.Engines.Modernization`) and ThreadSafetyEngine
 (`RoslynSentinel.Engines.Analysis`) have namespaces without `.Basic`; not checked whether that is intended.
+
+## Pilot results (2026-12-18)
+
+Source: [plan_class_split_pilot_small_engines.md](../plans/plan_class_split_pilot_small_engines.md), Steps 2-13, all text-neutral (gate tests unchanged;
+Gates A, B and C and the ratchets ran green with the Step 1 counts at the end of each lane and again at Step 14). Metrics deltas wait for the owner's re-export (Step 15).
+
+- **Item A (replacers), S as estimated but not trivial.** The three verbatim copies went to shared `internal static` helpers in `ConstructionReplacer`; both `PlanAsync`
+  methods are orchestrators over phase methods (longest 68 lines, `InvocationScanState` and `ConstructionScanState` hold the shared collections); `GetSkipReason`
+  was replaced by `DecideSite` with a `SiteDecision` record. Hand extraction (no `ExtractMethod`: it is gated and fails on exit-bearing blocks) took two
+  senior slices of about 17 minutes in total.
+- **Item B (DeclarationModifierEngine), M, not S-M.** Four classes now (`AttributeEditEngine` 445 lines, `EnumMemberEditEngine` 278, `ModifierEditEngine` 260,
+  `BaseTypeEditEngine` 249). The constructor ripple happened once (shell step first), but `RefactoringStructuralService` grew from 1572 to 1580 lines and gained three
+  engine types as predicted. `MoveMember` into a new shell class works only when the holders already have a receiver FIELD of the new type; helper-method
+  receivers and inline factory calls are refused by the binding guard, and the `forwardUnresolved` forwarder was not retargeted (INBOX TOOL-GAP, commit b522c9415, and
+  a second line for Step 10): the enum move took three senior dispatches, modifier and base-type moves one each. `ChangeSignature` refuses to remove a parameter the body
+  still uses, so the constructor was rewritten with `ReplaceSnippet` (it worked once the body no longer used the parameter).
+- **Item C (IntroduceParameterObject), S-M as estimated.** Moved with the nested `ParamToPropertyRewriter` in one `MoveMember` (5 hand-fixed test sites after a temporary
+  old-type field per test class), then decomposed into phase methods and 8 named records; `IntroduceParameterObjectAsync` is a 53-line orchestrator, longest method 70
+  lines. `StructuralRefactoringEngine.cs` went from 2596 to 2038 lines (still above 1500; item 7's inline-method split is the remaining lever) and `ParameterObjectEngine.cs`
+  is 721 lines. The file was renamed with `MoveFile`; eight ratchet keys were re-keyed with unchanged counts.
+- **Corrected estimates for the other candidates.** Treat a class split with a constructor ripple as M even when the clusters share nothing; budget a shell-class
+  step first and test-class receiver fields before any `MoveMember`; expect the move to need hand fixes at the test call sites that use helper receivers. The
+  "single becomes batch of one" idea (#19) was not tried. The cheapest wins were phase extraction inside one method (A) and a move-out with one nested type (C).
+- **Not measured:** CC and class coupling per class (owner re-export, Step 15 of the plan). `RefactoringStructuralService` coupling is expected to rise.
 
 ## Root cause
 

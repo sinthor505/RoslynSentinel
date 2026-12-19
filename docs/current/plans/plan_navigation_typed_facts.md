@@ -2,6 +2,8 @@
 
 **Status:** APPROVED 2026-12-18. Navigation engines and services report four typed facts and `Rendering` turns them into the caller's own call, corrected; not run, starts after the PWM P2 follow-up plan closes.
 
+**Note 2026-12-18 (class-split pilot Lane A, landed in 5fbb072b7..53b37771b):** `ConstructionReplacer` now holds one shared `UnresolvedAsync` (also used by `InvocationReplacer`), and both `PlanAsync` methods are phase-extracted orchestrators (`ConstructionReplacer.GetSkipReason` became the private `DecideSite`); line numbers in `ConstructionReplacer.cs` and `InvocationReplacer.cs` named by Step 5b have shifted ([plan](plan_class_split_pilot_small_engines.md)).
+
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, second plan (first engine area: navigation).
 
 ## Problem

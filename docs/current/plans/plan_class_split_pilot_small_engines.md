@@ -1,6 +1,6 @@
 # Plan: class-split pilot - replacer PlanAsync helpers, DeclarationModifierEngine split, IntroduceParameterObject move-out
 
-**Status:** IN PROGRESS 2026-12-18. Steps 1-9 done (Lanes A and B); Steps 10-14 remain (Lane C, close-out). Pilot of three small class splits (replacer phase helpers, DeclarationModifierEngine into per-aspect engines, IntroduceParameterObject into ParameterObjectEngine); 14 in-run steps, 3 lanes, no behaviour change.
+**Status:** IMPLEMENTED 2026-12-18 except Step 15 (owner metrics re-export, out of run). Steps 1-14 done: b91cd70a9, 5fbb072b7, f38024ec8, 53b37771b, 695a9531a, 4f9ac0292, b522c9415, 16d373e26, 9dcdc4efd, 8b880e640, 60bd8488c, b82254e5e, b9055937b, close commit. Pilot of three small class splits (replacer phase helpers, DeclarationModifierEngine into per-aspect engines, IntroduceParameterObject into ParameterObjectEngine); 14 in-run steps, 3 lanes, no behaviour change.
 
 ## Problem
 
@@ -485,6 +485,7 @@ share no files; run at most two lanes at a time. Steps 5-9 are sequential (same 
 - Defaults: `RequireSyntaxRoot` stays `public static` (the test uses it); `ParamToPropertyRewriter` stays a private nested class; behaviour
   TODOs (interface cascade, symbol-based matching) are not touched; unresolved test sites are fixed with `callSiteFixups` or by hand and counted.
 - Effort: M
+- Done: 8b880e640 (5 hand-fixed sites: temporary old-type fields in AdvancedToolsTests and FinalRegressionTests retargeted by MoveMember, then removed; TODO now in ParameterObjectEngine.cs; CS8602 baseline entry stayed in the old file, line :2573 -> :2015; regenerated warnings baseline also picked up older Tests.Server CS0618 line drift incl. one added entry at ToolResponseRouteTests.cs:338 not caused by this plan)
 
 ### Step 11 - Decompose IntroduceParameterObjectAsync, resolution phases (Lane C)
 - Files: `RoslynSentinel.Engines.Advanced/ParameterObjectEngine.cs`, `RoslynSentinel.Tests.Ratchets/NewlineLiteralRatchetTests.cs`, `docs/known-symbol-picks.txt`
@@ -505,6 +506,7 @@ share no files; run at most two lanes at a time. Steps 5-9 are sequential (same 
   first-match pick, because the symbol-pick ratchet counts by that suffix; `Describe`, `UsesTypeParameter` and `Capitalize` are further
   static local functions that move with the phase that uses them.
 - Effort: M
+- Done: 60bd8488c (8 named records; ratchet keys re-keyed to LoadDocumentAsync and ResolveMethodAsync, counts unchanged)
 
 ### Step 12 - Decompose IntroduceParameterObjectAsync, edit and assemble phases (Lane C)
 - Files: `RoslynSentinel.Engines.Advanced/ParameterObjectEngine.cs`
@@ -518,6 +520,7 @@ share no files; run at most two lanes at a time. Steps 5-9 are sequential (same 
   member, in which case re-key in the same commit.
 - Defaults: as Step 11.
 - Effort: M
+- Done: b82254e5e (IntroduceParameterObjectAsync 53 lines, longest method 70 lines; keys unchanged)
 
 ### Step 13 - Rename AdvancedStructuralEngine.cs to StructuralRefactoringEngine.cs (Lane C)
 - Files: `RoslynSentinel.Engines.Advanced/AdvancedStructuralEngine.cs` (renamed), `docs/known-services-namespace-users.txt`, `docs/known-symbol-picks.txt`,
@@ -532,6 +535,7 @@ share no files; run at most two lanes at a time. Steps 5-9 are sequential (same 
   the warnings file differs from the Step 1 copy only by the date header and renamed or moved keys.
 - Defaults: a ratchet count that changes (not just the key) is a RESCOPE.
 - Effort: S
+- Done: b9055937b (8 keys re-keyed, counts unchanged; no AdvancedStructuralEngine.cs reference left)
 
 ### Step 14 - Final verification and close-out
 - Files: `docs/current/findings/finding_class_split_candidates_from_code_metrics.md`, `docs/current/plans/plan_central_engine_throw_and_lookup_helpers.md` (one-line note),
@@ -549,6 +553,7 @@ share no files; run at most two lanes at a time. Steps 5-9 are sequential (same 
 - Done when: all of the above pass and are recorded in the plan; the plan Status is IMPLEMENTED except for Step 15.
 - Defaults: a gate red that was green at Step 1 is a new failure and blocks closing; a red from the baseline list is reported.
 - Effort: S
+- Done: final commit of this run (Build 0 errors, 75 warnings; Gates A, B, C and Ratchets at the Step 1 counts; Test_Literals_AreDeclared still the only red; warnings file differs from the Step 1 copy by the date header, shifted CS0618 lines, the one pre-existing added entry above and the moved CS8602 key; NotImplementedException none in the new files; finding, two plan notes and todo_markers updated; INBOX gap line added)
 
 ### Step 15 - Owner metrics re-export (out-of-run)
 - Files: none (the owner exports `RoslynSentinel-ScratchDir/CodeMetrics/<date>.csv` from Visual Studio)
