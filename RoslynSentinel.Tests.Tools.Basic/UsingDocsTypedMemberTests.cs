@@ -60,6 +60,20 @@ public sealed class UsingDocsTypedMemberTests
 
     [Test]
     [Category("RefactoringExtractionDocsTools")]
+    public async Task SummaryComment_RemoveWithNoSummaryWithoutAutoStage_NamesNoAffectedFile()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
+        var service = Support.Basic.TestTools.RefactoringExtractionDocsService(workspace.Manager);
+        var result = await TestCall.Run(() => service.SummaryComment(reason: "test message", workspace.PathOf("Order.cs"), AddRemoveViewAction.remove, "Order", preferredTarget: PreferredTarget.@class, autoStage: false));
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(CrlfSimpleSource));
+        var summary = result.SuccessData as AppliedChangeSummary;
+        Assert.That(summary, Is.Not.Null);
+        Assert.That(summary!.AffectedFiles, Is.Empty);
+    }
+
+    [Test]
+    [Category("RefactoringExtractionDocsTools")]
     public async Task SummaryComment_ViewConstructorWithNoSummary_ReturnsExplanationNotAnEmptyObject()
     {
         var original = "public class Widget\n{\n    public Widget(int x) { }\n}\n".ReplaceLineEndings("\r\n");

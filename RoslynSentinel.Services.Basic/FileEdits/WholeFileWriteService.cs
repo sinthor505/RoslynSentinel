@@ -84,7 +84,7 @@ public class WholeFileWriteService
             var normalizedContent = content;
             if (exists)
             {
-                // TODO: reads existing text from disk, not the workspace document
+                // NOTE: reads disk, not the workspace document, on purpose: the text only picks the target EOL of the file being overwritten, which may be outside every project.
                 var existingText = await FileIoHelper.ReadAllTextIfExistsAsync(filePathResolved, cancellationToken);
                 if (!string.IsNullOrEmpty(existingText))
                 {

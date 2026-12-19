@@ -47,7 +47,7 @@ public sealed class SubAgentChildServerLauncher(ILogger logger)
         // SubAgentTools and SubAgentEvalTools, so a model inside a sub-agent call cannot nest. WriteFile is
         // hidden because self-hosted models misused whole-file writes (they overwrote files they should have
         // edited); Claude Code keeps it.
-        // TODO: a child built from a pre-toolset ref does not know --toolset.
+        // NOTE: a child built from a pre-toolset ref does not know --toolset, so it does not get this surface or its recursion guard.
         "--toolset=" + ToolSurfaceNames.SubAgentChild,
         // The parent reads the child's responses in the default shape; the flag beats an inherited ROSLYNSENTINEL_WIRE_SHAPE env var.
         "--wire-shape=default",

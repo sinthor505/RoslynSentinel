@@ -17,7 +17,7 @@ internal static class TypeDeclarationEditGuard
     public const string NamespaceRemovedFindingSource = "NamespaceRemoved";
 
     // 10-chain batch E run R2 (2026-11-10): a whole-file oldContent with empty newContent emptied an interface file and no tool could recover it.
-    // TODO: pre-check whether an edit's new text declares a type that already exists in another file, ahead of compile validation
+    // NOTE: a type that already exists in another file is not pre-checked here; compile validation is what catches the duplicate.
     /// <summary>
     /// Refuses an edit that leaves a .cs file with no type declaration when it had one before (empty, whitespace or only
     /// usings/namespace/comments). Returns the refusal message, or null when the edit may proceed.

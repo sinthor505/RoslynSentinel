@@ -190,7 +190,10 @@ public class RefactoringExtractionDocsService
         // On success the engine's Message names the declaration the summary landed on.
         var landedOn = updated.Outcome == EditOutcome.Modified && updated.Message is { Length: > 0 } resolvedTarget ? resolvedTarget : $"'{targetName}'";
 
-        // TODO: with autoStage:false, remove reports "Removed XML summary comment" even when the declaration had none
+        // Ahead of the no-stage path: a remove with no summary to remove must not be described as "Removed".
+        if (RefactoringToolHelpers.CheckUpdatedText(updated, "SummaryComment", filePathResolved) is { } guardResult)
+            return guardResult;
+
         if (!autoStage)
         {
             var noStageDescription = operation == AddRemoveViewAction.add
@@ -201,9 +204,6 @@ public class RefactoringExtractionDocsService
                 : new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
             return writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), noStageDescription, dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false));
         }
-
-        if (RefactoringToolHelpers.CheckUpdatedText(updated, "SummaryComment", filePathResolved) is { } guardResult)
-            return guardResult;
 
         var description = operation == AddRemoveViewAction.add
             ? $"{(dryRun ? "Would add" : "Added")} XML summary comment to {landedOn} in {Path.GetFileName(filePathResolved)}."

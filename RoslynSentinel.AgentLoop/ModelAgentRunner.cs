@@ -92,7 +92,7 @@ public sealed class ModelAgentRunner
     /// </summary>
     // Intentional deviation: a mutable static. One stamp per test process, set before any run.
     // ErrorPolicyMode is the lowercase mode name (off, pointer, inline); ErrorPolicyHash is the policy file's content hash, empty when there is no policy file.
-    // TODO: generic server-options snapshot in the run stamp
+    // NOTE: the stamp is not a general snapshot of the server options; it holds only the fields listed above.
     public static (string CommitHash, bool Dirty, string ErrorPolicyMode, string ErrorPolicyHash)? ProcessStamp
     {
         get; set;
@@ -493,7 +493,7 @@ public sealed class ModelAgentRunner
             }
             catch (ContextSizeExceededException ex)
             {
-                // TODO: force a reasoning drop (policy DroppedTurns) and retry once before ending the run as ContextExhausted (plan_reasoning_replay_pressure_policy, out of scope).
+                // NOTE: no forced reasoning drop (policy DroppedTurns) and retry here; the run ends as ContextExhausted (left out of plan_reasoning_replay_pressure_policy).
                 // LM Studio rejected the request as over the context window (HTTP 500 "Context size has been exceeded"); no retry.
                 stopReason = AgentStopReason.ContextExhausted;
                 _logger.LogWarning(
@@ -889,7 +889,7 @@ public sealed class ModelAgentRunner
     /// tracker recomputes them, so a source transcript recorded with a different assist setting is seeded consistently
     /// with this run's setting. Returns the last seeded turn number.
     /// </summary>
-    // TODO: seeded failures do not feed the consecutive-failure breaker (lastFailureSignature/consecutiveFailures live in RunAsync); harmless while the limit is high, as in the eval fixtures.
+    // NOTE: seeded failures do not feed the consecutive-failure breaker (lastFailureSignature/consecutiveFailures live in RunAsync); harmless while the limit is high, as in the eval fixtures.
     private int SeedConversation(
         IReadOnlyList<AgentTranscriptTurn> seedTurns,
         List<AgentChatMessage> messages,
