@@ -11,8 +11,12 @@ namespace RoslynSentinel.Services.Basic.Navigation;
 public record CallersSearchResult(
     List<CallerInfo> Callers,
     ListSummary Summary,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult, ISelectionResult
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult, ISelectionResult, RoslynSentinel.Common.EngineHints.IHasFacts
 {
+    /// <summary>Facts the service reports for Rendering to turn into hints; never serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> Facts { get; init; } = [];
+
     [System.Text.Json.Serialization.JsonIgnore]
     public SelectionFact? Selection { get; init; }
 
@@ -27,8 +31,12 @@ public record CallersSearchResult(
 public record ImplementationsSearchResult(
     List<ImplementationInfo> Implementations,
     ListSummary Summary,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult, ISelectionResult
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult, ISelectionResult, RoslynSentinel.Common.EngineHints.IHasFacts
 {
+    /// <summary>Facts the service reports for Rendering to turn into hints; never serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> Facts { get; init; } = [];
+
     [System.Text.Json.Serialization.JsonIgnore]
     public SelectionFact? Selection { get; init; }
 
@@ -44,8 +52,12 @@ public record ReferencesSearchResult(
     List<CallerInfo> Callers,
     List<ImplementationInfo> Implementations,
     ListSummary Summary,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult, ISelectionResult
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult, ISelectionResult, RoslynSentinel.Common.EngineHints.IHasFacts
 {
+    /// <summary>Facts the service reports for Rendering to turn into hints; never serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> Facts { get; init; } = [];
+
     [System.Text.Json.Serialization.JsonIgnore]
     public SelectionFact? Selection { get; init; }
 

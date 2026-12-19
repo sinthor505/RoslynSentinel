@@ -8,8 +8,12 @@ namespace RoslynSentinel.Services.Basic.Navigation;
 /// <summary>QuerySymbolRelationships and <c>Search(mode: attribute)</c> success data.</summary>
 public sealed record SymbolRelationshipsResult(
     [property: ResultRecords, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<object>? Relationships,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult, ISelectionResult
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult, ISelectionResult, RoslynSentinel.Common.EngineHints.IHasFacts
 {
+    /// <summary>Facts the service reports for Rendering to turn into hints; never serialized.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> Facts { get; init; } = [];
+
     /// <summary>The automatic type pick the query made; null when there was none.</summary>
     [JsonIgnore]
     public SelectionFact? Selection { get; init; }
