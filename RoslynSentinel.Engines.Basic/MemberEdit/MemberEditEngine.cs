@@ -53,7 +53,8 @@ public class MemberEditEngine
 
         if (container == null)
         {
-            throw new NotFoundException(await SyntaxTargetMessages.BuildContainerNotFoundMessageAsync(solution, root, containerName, cancellationToken), MissingTargetKinds.Type, containerName);
+            var notFound = await SyntaxTargetMessages.DescribeContainerNotFoundAsync(solution, root, containerName, cancellationToken);
+            throw new NotFoundException(notFound.Message, MissingTargetKinds.Type, containerName) { Facts = notFound.Facts };
         }
 
         if (container is not TypeDeclarationSyntax typeDecl)
@@ -99,7 +100,8 @@ public class MemberEditEngine
 
         if (container == null)
         {
-            throw new NotFoundException(await SyntaxTargetMessages.BuildContainerNotFoundMessageAsync(solution, root, containerName, cancellationToken), MissingTargetKinds.Type, containerName);
+            var notFound = await SyntaxTargetMessages.DescribeContainerNotFoundAsync(solution, root, containerName, cancellationToken);
+            throw new NotFoundException(notFound.Message, MissingTargetKinds.Type, containerName) { Facts = notFound.Facts };
         }
 
         if (container is not TypeDeclarationSyntax typeDecl)
@@ -461,10 +463,9 @@ public class MemberEditEngine
             return;
         }
 
-        var (message, candidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(solution, root, sourceText, memberName, containerName, filePath,
-            ToolCallHint.Call("Member", ("filePath", "{file}"), ("operation", operation), ("memberName", "{member}"), ("containerName", "{container}")),
+        var notFound = await SyntaxTargetMessages.DescribeContainerMissAsync(solution, root, sourceText, memberName, containerName, filePath,
             methodsOnly: false, includeTypeKinds: true, cancellationToken: cancellationToken);
-        throw new NotFoundException(message, MissingTargetKinds.Member, memberName, candidates: candidates);
+        throw new NotFoundException(notFound.Message, MissingTargetKinds.Member, memberName, candidates: notFound.Candidates) { Facts = notFound.Facts };
     }
 
     /// <summary>
@@ -519,7 +520,8 @@ public class MemberEditEngine
                 throw new TargetIneligibleException(TypeReplaceRefusalMessage(filePath.ToString(), memberName, typeMatches, sourceText));
             }
 
-            throw new NotFoundException(await MemberNotFoundDetail.BuildAsync(document, root, memberName, containerName, includeHead: true, cancellationToken), MissingTargetKinds.Member, memberName);
+            var notFound = await MemberNotFoundDetail.DescribeAsync(document, root, memberName, containerName, includeHead: true, cancellationToken);
+            throw new NotFoundException(notFound.Message, MissingTargetKinds.Member, memberName) { Facts = notFound.Facts };
         }
 
         return (solution, document, root, member, shadowedLocalFunctionHint);
@@ -777,7 +779,8 @@ public class MemberEditEngine
 
         if (container == null)
         {
-            throw new NotFoundException(await SyntaxTargetMessages.BuildContainerNotFoundMessageAsync(solution, root, containerName, cancellationToken), MissingTargetKinds.Type, containerName);
+            var notFound = await SyntaxTargetMessages.DescribeContainerNotFoundAsync(solution, root, containerName, cancellationToken);
+            throw new NotFoundException(notFound.Message, MissingTargetKinds.Type, containerName) { Facts = notFound.Facts };
         }
 
         if (container is EnumDeclarationSyntax)
@@ -979,7 +982,8 @@ public class MemberEditEngine
                     typeRemovalHint, MissingTargetKinds.Member, memberName); // hint-ok: Member(remove) in the message above is prose describing the operation, not a call to make
             }
 
-            throw new NotFoundException(await MemberNotFoundDetail.BuildAsync(document, root, memberName, containerName, includeHead: true, cancellationToken), MissingTargetKinds.Member, memberName);
+            var notFound = await MemberNotFoundDetail.DescribeAsync(document, root, memberName, containerName, includeHead: true, cancellationToken);
+            throw new NotFoundException(notFound.Message, MissingTargetKinds.Member, memberName) { Facts = notFound.Facts };
         }
 
         MultiVariableFieldGuard.RequireSiblingsKept(member, memberName, [], filePath.ToString());
