@@ -15,9 +15,11 @@ subagent|FileNotFoundHint|IsDirectory
 subagent|FileNotFoundHint|MovedByServer
 subagent|FileNotFoundHint|NoSimilarName
 subagent|FileNotFoundHint|OutsideSolution
+subagent|ReadTargetHint|ReadTargetHint
 subagent|RetryTargetHint|RetryTargetHint
 subagent|SnippetHint|CandidateTruncated
 subagent|SnippetHint|EditContentNoMatch
+subagent|SymbolListHint|SymbolListHint
 subagent|TargetNotFoundHint|File
 subagent|TargetNotFoundHint|Symbol
 subagent-child|FileNotFoundHint|IsDirectory

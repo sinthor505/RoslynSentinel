@@ -1,0 +1,51 @@
+using RoslynSentinel.Common;
+using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tools.Core.CallArgs;
+
+namespace RoslynSentinel.Rendering;
+
+/// <summary>
+/// Renders <see cref="SymbolListHint"/> into a listing of the declarations of the kind, from the ListAll tool when it is callable,
+/// else into a symbol search by declaration kind. The result never names a tool that is not callable in the active toolset.
+/// </summary>
+public sealed class SymbolListHintRenderer : FactRenderer<SymbolListHint>
+{
+    /// <summary>Purpose text for the hint that lists the declarations of a kind.</summary>
+    public const string ListPurpose = "to list the declarations of this kind.";
+
+    /// <summary>Purpose text for the hint that searches the declarations of a kind when the listing tool is not callable.</summary>
+    public const string SearchPurpose = "to search the declarations of this kind.";
+
+    /// <summary>One sample fact with a project filter and one without.</summary>
+    protected override IReadOnlyList<SymbolListHint> SampleFacts =>
+    [
+        new("class", "Sample"),
+        new("all"),
+    ];
+
+    /// <inheritdoc />
+    protected override IReadOnlyList<ResponseHint> Render(SymbolListHint fact, RenderContext context)
+    {
+        var listArguments = new List<CallArg<ListAllCallArgs>> { ListAllCallArgs.Kind(fact.Kind) };
+        if (!string.IsNullOrEmpty(fact.ProjectName))
+        {
+            listArguments.Add(ListAllCallArgs.ProjectName(fact.ProjectName));
+        }
+
+        var list = CallBuilder.Call(context, ListPurpose, listArguments.ToArray());
+        if (list is not null)
+        {
+            return [list];
+        }
+
+        var searchArguments = new List<CallArg<SearchCallArgs>> { SearchCallArgs.Mode(fact.Kind) };
+        if (!string.IsNullOrEmpty(fact.ProjectName))
+        {
+            searchArguments.Add(SearchCallArgs.ProjectName(fact.ProjectName));
+        }
+
+        var search = CallBuilder.Call(context, SearchPurpose, searchArguments.ToArray());
+        return search is null ? [] : [search];
+    }
+}
