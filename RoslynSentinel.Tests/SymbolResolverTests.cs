@@ -9,7 +9,7 @@ namespace RoslynSentinel.Tests;
 
 /// <summary>
 /// SymbolResolver.ResolveFromWireAsync over a committed solution: a known doc-comment id resolves to its symbol, an
-/// unknown id raises NotFound for a symbol, and the not-found path consults the caller's callable-tool predicate.
+/// unknown id raises NotFound for a symbol whose facts name the retry target.
 /// </summary>
 [TestFixture]
 [Category("WorkspaceTools")] // Not parallel: shares ToolCallHint's process-wide catalog with the other hint tests.
@@ -46,14 +46,16 @@ public class SymbolResolverTests
     }
 
     [Test]
-    public async Task ResolveFromWireAsync_NotFound_ConsultsTheIsCallablePredicate()
+    public async Task UnknownId_ReportsRetryTargetWithFailedId()
     {
+        const string typoId = "T:Fixture.OrderPricingCalculatr";
         var solution = BuildSolution();
-        var count = 0;
-        var resolver = new SymbolResolver(ct => Task.FromResult(solution), name => { count++; return true; });
+        var resolver = new SymbolResolver(ct => Task.FromResult(solution));
 
-        await Assert.ThrowsAsync<NotFoundException>(async () => await resolver.ResolveFromWireAsync(ProjectName, MissingId, CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await resolver.ResolveFromWireAsync(ProjectName, typoId, CancellationToken.None));
 
-        Assert.That(count, Is.GreaterThan(0));
+        Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Symbol));
+        var retry = ex.Facts.OfType<RetryTargetHint>().Single(h => h.CorrectedValue == KnownId);
+        Assert.That(retry.FailedValue, Is.EqualTo(typoId));
     }
 }

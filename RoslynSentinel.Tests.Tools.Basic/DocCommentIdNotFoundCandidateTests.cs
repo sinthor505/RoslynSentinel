@@ -67,7 +67,8 @@ public class DocCommentIdNotFoundCandidateTests
     [Test]
     public async Task RenameSymbol_MisspeltMethodId_NamesCandidateWithItsIdAndTheCorrectedRenameCall()
     {
-        var result = await RenameAsync("M:Fixture.OrderPricingCalculator.CalcDsc(System.Decimal,System.Decimal)");
+        const string misspelt = "M:Fixture.OrderPricingCalculator.CalcDsc(System.Decimal,System.Decimal)";
+        var result = await RenameAsync(misspelt);
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -78,8 +79,8 @@ public class DocCommentIdNotFoundCandidateTests
             Assert.That(message, Does.Contain(OrderPricingFixture.FileName), "the candidate's declaring file is named");
             Assert.That(message, Does.Contain("OrderPricingCalculator"), "the candidate's container is named");
             Assert.That(message, Does.Contain($"docCommentId '{CorrectedCalcDiscId}'"), "the candidate's exact id is stated as a fact");
-            Assert.That(message, Does.Contain(ToolCallHint.Call("RenameSymbol", ("projectName", ProjectName), ("docCommentId", CorrectedCalcDiscId), ("newName", "Whatever"), ("dryRun", "true"))),
-                "the option is the request's own RenameSymbol call (its projectName, newName and dryRun) with only the id corrected");
+            Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)),
+                Does.Contain(("CalcDisc", misspelt, CorrectedCalcDiscId)), "the retry fact repeats the caller's own call with the id corrected");
             Assert.That(message, Does.Not.Contain("Search("), "the per-candidate Search call is replaced");
             Assert.That(message, Does.Not.Contain("CalcDsc(System.Decimal"), "the corrected call does not repeat the misspelt id");
             Assert.That(message, Does.Contain($"project '{ProjectName}'"), "the scope names the project searched");
@@ -99,9 +100,9 @@ public class DocCommentIdNotFoundCandidateTests
         {
             Assert.That(message, Does.Contain("ApplyLoyaltyBonus"));
             Assert.That(message, Does.Contain("No symbol in the solution has a similar name"));
-            Assert.That(message, Does.Contain(ToolCallHint.Call("GetFileOutline", ("filePath", OrderPricingFixture.FileName))),
-                "the container resolves, so the one orientation call is the outline of its file");
-            Assert.That(message, Does.Contain("the symbol does not exist in this solution."));
+            Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))),
+                Does.Contain((RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, OrderPricingFixture.FileName)), "the container resolves, so its file is the orientation fact");
+            Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>(), Is.Empty, "no candidate, so no retry");
             Assert.That(message, Does.Not.Contain("tell the user"));
             Assert.That(message, Does.Not.Contain("no longer resolves"));
         }
@@ -110,7 +111,8 @@ public class DocCommentIdNotFoundCandidateTests
     [Test]
     public async Task PreviewRenameImpact_MisspeltMethodId_NamesCandidateWithItsIdAndTheCorrectedPreviewCall()
     {
-        var result = await PreviewAsync("M:Fixture.OrderPricingCalculator.CalcDsc(System.Decimal,System.Decimal)");
+        const string misspelt = "M:Fixture.OrderPricingCalculator.CalcDsc(System.Decimal,System.Decimal)";
+        var result = await PreviewAsync(misspelt);
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData?.Message);
@@ -119,8 +121,8 @@ public class DocCommentIdNotFoundCandidateTests
         {
             Assert.That(message, Does.Contain("CalcDisc"));
             Assert.That(message, Does.Contain($"docCommentId '{CorrectedCalcDiscId}'"), "the candidate's exact id is stated as a fact");
-            Assert.That(message, Does.Contain(ToolCallHint.Call("PreviewRenameImpact", ("docCommentId", CorrectedCalcDiscId), ("projectName", ProjectName))),
-                "the option is the request's own PreviewRenameImpact call (its projectName) with only the id corrected");
+            Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)),
+                Does.Contain(("CalcDisc", misspelt, CorrectedCalcDiscId)), "the retry fact repeats the caller's own call with the id corrected");
             Assert.That(message, Does.Not.Contain("Search("), "the per-candidate Search call is replaced");
             Assert.That(message, Does.Not.Contain("no longer resolves"));
         }
@@ -166,22 +168,22 @@ public class DocCommentIdNotFoundCandidateTests
     [Test]
     public async Task DeleteUnusedSymbol_MisspeltMethodId_NamesCandidateAndDeletesNothing()
     {
+        const string misspelt = "M:Fixture.OrderPricingCalculator.CalcDsc(System.Decimal,System.Decimal)";
         using var workspace = InMemoryWorkspace.Create((OrderPricingFixture.FileName, OrderPricingFixture.Source));
         var tools = TestTools.WorkspaceTools(workspace.Manager);
 
         var result = await TestCall.Run(() => tools.DeleteUnusedSymbolTool(reason: "test message", workspace.PathOf(OrderPricingFixture.FileName),
-            projectName: "InMemoryProject", docCommentId: "M:Fixture.OrderPricingCalculator.CalcDsc(System.Decimal,System.Decimal)"));
+            projectName: "InMemoryProject", docCommentId: misspelt));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData.Message);
         Assert.That(result.ErrorData.Message, Does.Contain("CalcDisc"));
         Assert.That(workspace.ReadText(OrderPricingFixture.FileName), Does.Contain("CalcDisc"));
-        var filePath = workspace.PathOf(OrderPricingFixture.FileName);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData.Message, Does.Contain($"docCommentId '{CorrectedCalcDiscId}'"), "the candidate's exact id is stated as a fact");
-            Assert.That(result.ErrorData.Message, Does.Contain(ToolCallHint.Call("DeleteUnusedSymbol", ("filePath", filePath), ("projectName", "InMemoryProject"), ("docCommentId", CorrectedCalcDiscId))),
-                "the option is the request's own DeleteUnusedSymbol call (its filePath and projectName) with only the id corrected");
+            Assert.That(result.ErrorData.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)),
+                Does.Contain(("CalcDisc", misspelt, CorrectedCalcDiscId)), "the retry fact repeats the caller's own call with the id corrected");
             Assert.That(result.ErrorData.Message, Does.Not.Contain("Search("), "the per-candidate Search call is replaced");
         }
     }
@@ -200,7 +202,9 @@ public class DocCommentIdNotFoundCandidateTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData.Message, Does.Contain("No symbol in the solution has a similar name"));
-            Assert.That(result.ErrorData.Message, Does.Contain("the symbol does not exist in this solution."));
+            Assert.That(result.ErrorData.Facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))),
+                Does.Contain((RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, OrderPricingFixture.FileName)), "the container resolves, so its file is the orientation fact");
+            Assert.That(result.ErrorData.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>(), Is.Empty, "no candidate, so no retry");
             Assert.That(result.ErrorData.Message, Does.Not.Contain("docCommentId '"), "no candidate, so no id fact");
             Assert.That(result.ErrorData.Message, Does.Not.Contain("DeleteUnusedSymbol("), "no candidate, so no retry call");
             Assert.That(workspace.ReadText(OrderPricingFixture.FileName), Does.Contain("CalcDisc"));
@@ -218,7 +222,9 @@ public class DocCommentIdNotFoundCandidateTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("No symbol in the solution has a similar name"));
-            Assert.That(message, Does.Contain("the symbol does not exist in this solution."));
+            Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))),
+                Does.Contain((RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, OrderPricingFixture.FileName)), "the container resolves, so its file is the orientation fact");
+            Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>(), Is.Empty, "no candidate, so no retry");
             Assert.That(message, Does.Not.Contain("docCommentId '"), "no candidate, so no id fact");
             Assert.That(message, Does.Not.Contain("PreviewRenameImpact("), "no candidate, so no retry call");
         }

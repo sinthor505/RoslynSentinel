@@ -40,8 +40,8 @@ public class NamedArgumentsMissTests
         Assert.That(message, Does.Not.Contain("not found."), "No bare 'not found.' sentence.");
     }
 
-    // Runs one refused call: a NotFound error and the file untouched. Returns the error text.
-    private static async Task<string> RunAsync(NamedArgumentsScope scope, Func<InMemoryWorkspace, string?> scopeName, string? targetSymbol = null)
+    // Runs one refused call: a NotFound error and the file untouched. Returns the error.
+    private static async Task<RoslynSentinel.Common.ResultError> RunErrorAsync(NamedArgumentsScope scope, Func<InMemoryWorkspace, string?> scopeName, string? targetSymbol = null)
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, Source));
         var tools = new NamedArgumentsTools(
@@ -60,8 +60,11 @@ public class NamedArgumentsMissTests
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData?.Message);
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "A refused lookup must not write the file.");
-        return result.ErrorData!.Message;
+        return result.ErrorData!;
     }
+
+    private static async Task<string> RunAsync(NamedArgumentsScope scope, Func<InMemoryWorkspace, string?> scopeName, string? targetSymbol = null) =>
+        (await RunErrorAsync(scope, scopeName, targetSymbol)).Message;
 
     // ---- scope: project (SelectDocuments) ----
 
@@ -126,11 +129,12 @@ public class NamedArgumentsMissTests
     [Test]
     public async Task TargetSymbol_NoSimilarId_StatesTheFactAndOffersTheOutlineAsync()
     {
-        var message = await RunAsync(NamedArgumentsScope.solution, _ => null, "M:Pricing.Qzxvbnm(System.Int32)");
+        var error = await RunErrorAsync(NamedArgumentsScope.solution, _ => null, "M:Pricing.Qzxvbnm(System.Int32)");
+        var message = error.Message;
 
         Assert.That(message, Does.Contain("targetSymbol: docCommentId 'M:Pricing.Qzxvbnm(System.Int32)' resolves to no symbol"));
         Assert.That(message, Does.Contain("No symbol in the solution has a similar name"));
-        Assert.That(message, Does.Contain("GetFileOutline"), "the container Pricing resolves to one file, so that file's outline is the orientation call");
+        Assert.That(error.Facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))), Does.Contain((RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, "NamedArgumentsFixture.cs")), "the container Pricing resolves to one file, so its outline is the orientation fact");
         AssertFactsAndOptionsOnly(message);
     }
 

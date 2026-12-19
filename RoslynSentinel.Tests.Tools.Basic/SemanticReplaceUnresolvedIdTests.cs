@@ -41,7 +41,7 @@ public class SemanticReplaceUnresolvedIdTests
 
     private const string ValidFactory = "M:WidgetFactory.Create(System.Int32)";
 
-    private static async Task<(string Message, string FileText)> RunAsync(SemanticReplaceOperation operation, string symbol, string? newName = null, string? factory = null)
+    private static async Task<(string Message, string FileText, RoslynSentinel.Common.ResultError Error)> RunAsync(SemanticReplaceOperation operation, string symbol, string? newName = null, string? factory = null)
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, Source));
         var tools = new SemanticFindReplaceTools(
@@ -55,34 +55,34 @@ public class SemanticReplaceUnresolvedIdTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        return (result.ErrorData!.Message, workspace.ReadText(FixtureRelativePath));
+        return (result.ErrorData!.Message, workspace.ReadText(FixtureRelativePath), result.ErrorData!);
     }
 
     [Test]
     public async Task InvertBoolean_NearId_OffersTheCandidateIdAndTheRetryCall()
     {
-        var (message, fileText) = await RunAsync(SemanticReplaceOperation.invertBoolean, "P:Widget.IsRead", newName: "IsPending");
+        var (message, fileText, error) = await RunAsync(SemanticReplaceOperation.invertBoolean, "P:Widget.IsRead", newName: "IsPending");
 
         Assert.That(message, Does.Contain("docCommentId 'P:Widget.IsRead' resolves to no symbol"));
         Assert.That(message, Does.Contain("docCommentId 'P:Widget.IsReady'"), "the candidate states its exact id");
-        Assert.That(message, Does.Contain("SemanticFindReplace"), "the retry is the tool's own call");
+        Assert.That(error.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)), Does.Contain(("IsReady", "P:Widget.IsRead", "P:Widget.IsReady")), "the retry repeats the caller's call with the id corrected");
         Assert.That(fileText, Is.EqualTo(Source), "nothing was written");
     }
 
     [Test]
     public async Task InvertBoolean_NoSimilarId_StatesTheFactAndOffersTheOrientationCall()
     {
-        var (message, fileText) = await RunAsync(SemanticReplaceOperation.invertBoolean, "P:Widget.Qzxvbnm", newName: "IsPending");
+        var (message, fileText, error) = await RunAsync(SemanticReplaceOperation.invertBoolean, "P:Widget.Qzxvbnm", newName: "IsPending");
 
         Assert.That(message, Does.Contain("No symbol in the solution has a similar name"));
-        Assert.That(message, Does.Contain("GetFileOutline"), "the container Widget resolves to one file, so that file's outline is the orientation call");
+        Assert.That(error.Facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))), Does.Contain((RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, "SemanticReplaceMissFixture.cs")), "the container Widget resolves to one file, so its outline is the orientation fact");
         Assert.That(fileText, Is.EqualTo(Source), "nothing was written");
     }
 
     [Test]
     public async Task InvertBoolean_IdWithoutKindPrefix_StatesTheShapeFact()
     {
-        var (message, fileText) = await RunAsync(SemanticReplaceOperation.invertBoolean, "Widget.IsReady", newName: "IsPending");
+        var (message, fileText, _) = await RunAsync(SemanticReplaceOperation.invertBoolean, "Widget.IsReady", newName: "IsPending");
 
         Assert.That(message, Does.Contain("is not a documentation-comment ID"));
         Assert.That(fileText, Is.EqualTo(Source), "nothing was written");
@@ -91,7 +91,7 @@ public class SemanticReplaceUnresolvedIdTests
     [Test]
     public async Task ReplaceConstruction_NearSymbolId_OffersTheCandidateIdAndTheRetryCall()
     {
-        var (message, fileText) = await RunAsync(SemanticReplaceOperation.replaceConstruction, "T:Widgt", factory: ValidFactory);
+        var (message, fileText, _) = await RunAsync(SemanticReplaceOperation.replaceConstruction, "T:Widgt", factory: ValidFactory);
 
         Assert.That(message, Does.StartWith("SemanticFindReplace replaceConstruction: symbol: docCommentId 'T:Widgt' resolves to no symbol"));
         Assert.That(message, Does.Contain("docCommentId 'T:Widget'"), "the candidate states its exact id");
@@ -102,18 +102,18 @@ public class SemanticReplaceUnresolvedIdTests
     [Test]
     public async Task ReplaceConstruction_NoSimilarSymbolId_StatesTheFactAndOffersTheOrientationCall()
     {
-        var (message, fileText) = await RunAsync(SemanticReplaceOperation.replaceConstruction, "T:Qzxvbnm", factory: ValidFactory);
+        var (message, fileText, error) = await RunAsync(SemanticReplaceOperation.replaceConstruction, "T:Qzxvbnm", factory: ValidFactory);
 
         Assert.That(message, Does.Contain("symbol: docCommentId 'T:Qzxvbnm' resolves to no symbol"));
         Assert.That(message, Does.Contain("No symbol in the solution has a similar name"));
-        Assert.That(message, Does.Contain("ListAll"), "a bare type id has no container file, so the listing is the orientation call");
+        Assert.That(error.Facts.OfType<RoslynSentinel.Common.NotFound.SymbolListHint>().Select(hint => hint.Kind), Is.Not.Empty, "a bare type id has no container file, so the listing is the orientation fact");
         Assert.That(fileText, Is.EqualTo(Source), "nothing was written");
     }
 
     [Test]
     public async Task ReplaceConstruction_NearFactoryId_OffersTheCandidateIdAndTheRetryCall()
     {
-        var (message, fileText) = await RunAsync(SemanticReplaceOperation.replaceConstruction, "T:Widget", factory: "M:WidgetFactory.Creat(System.Int32)");
+        var (message, fileText, _) = await RunAsync(SemanticReplaceOperation.replaceConstruction, "T:Widget", factory: "M:WidgetFactory.Creat(System.Int32)");
 
         Assert.That(message, Does.Contain("factory: docCommentId 'M:WidgetFactory.Creat(System.Int32)' resolves to no symbol"));
         Assert.That(message, Does.Contain($"docCommentId '{ValidFactory}'"), "the candidate states its exact id");
@@ -123,18 +123,18 @@ public class SemanticReplaceUnresolvedIdTests
     [Test]
     public async Task ReplaceConstruction_NoSimilarFactoryId_StatesTheFactAndOffersTheOrientationCall()
     {
-        var (message, fileText) = await RunAsync(SemanticReplaceOperation.replaceConstruction, "T:Widget", factory: "M:WidgetFactory.Qzxvbnm(System.Int32)");
+        var (message, fileText, error) = await RunAsync(SemanticReplaceOperation.replaceConstruction, "T:Widget", factory: "M:WidgetFactory.Qzxvbnm(System.Int32)");
 
         Assert.That(message, Does.Contain("factory: docCommentId 'M:WidgetFactory.Qzxvbnm(System.Int32)' resolves to no symbol"));
         Assert.That(message, Does.Contain("No symbol in the solution has a similar name"));
-        Assert.That(message, Does.Contain("GetFileOutline"), "the container WidgetFactory resolves to one file");
+        Assert.That(error.Facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))), Does.Contain((RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, "SemanticReplaceMissFixture.cs")), "the container WidgetFactory resolves to one file, so its outline is the orientation fact");
         Assert.That(fileText, Is.EqualTo(Source), "nothing was written");
     }
 
     [Test]
     public async Task RemoveNullForgiving_NearId_OffersTheCandidateIdAndTheRetryCall()
     {
-        var (message, fileText) = await RunAsync(SemanticReplaceOperation.removeNullForgiving, "P:Widget.Nam");
+        var (message, fileText, _) = await RunAsync(SemanticReplaceOperation.removeNullForgiving, "P:Widget.Nam");
 
         Assert.That(message, Does.Contain("symbol: docCommentId 'P:Widget.Nam' resolves to no symbol"));
         Assert.That(message, Does.Contain("docCommentId 'P:Widget.Name'"), "the candidate states its exact id");
@@ -145,10 +145,10 @@ public class SemanticReplaceUnresolvedIdTests
     [Test]
     public async Task RemoveNullForgiving_NoSimilarId_StatesTheFactAndOffersTheOrientationCall()
     {
-        var (message, fileText) = await RunAsync(SemanticReplaceOperation.removeNullForgiving, "P:Widget.Qzxvbnm");
+        var (message, fileText, error) = await RunAsync(SemanticReplaceOperation.removeNullForgiving, "P:Widget.Qzxvbnm");
 
         Assert.That(message, Does.Contain("No symbol in the solution has a similar name"));
-        Assert.That(message, Does.Contain("GetFileOutline"), "the container Widget resolves to one file, so that file's outline is the orientation call");
+        Assert.That(error.Facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))), Does.Contain((RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, "SemanticReplaceMissFixture.cs")), "the container Widget resolves to one file, so its outline is the orientation fact");
         Assert.That(fileText, Is.EqualTo(Source), "nothing was written");
     }
 }
