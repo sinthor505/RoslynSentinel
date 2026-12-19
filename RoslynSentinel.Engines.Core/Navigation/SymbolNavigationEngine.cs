@@ -43,23 +43,21 @@ public record SymbolHoverInfo(
     string Accessibility,
     string? DefinedInFile,
     int? DefinedAtLine,
-    List<string> Modifiers,
-    // TODO: Error and ErrorCode are no longer set (GetSymbolInfoAsync throws NotFoundException); remove them once ResultStatusTests stops pinning the shared result shape.
-    string? Error = null,
-    [property: System.Text.Json.Serialization.JsonIgnore] string? ErrorCode = null
+    List<string> Modifiers
 ) : IOperationResult
 {
+    // A miss throws, so an instance is always a success.
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsError => Error is not null;
+    public bool IsError => false;
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
+    public ResultStatus Status => ResultStatus.Success;
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ErrorCode ?? FailureCode.Exception : null;
+    public string? Code => null;
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Message => Error;
+    public string? Message => null;
 
     /// <summary>Typed facts a layer above turns into hints; not serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

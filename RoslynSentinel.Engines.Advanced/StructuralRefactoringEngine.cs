@@ -625,7 +625,7 @@ public class StructuralRefactoringEngine
             throw DeclarationNotFound.NotFound($"Parameter '{parameterName}' not found in method '{methodName}'.", "parameter", nameof(parameterName), parameterName, method.ParameterList.Parameters.Select(p => p.Identifier.Text), filePath.ToString(), MissingTargetKinds.Parameter, parameterName);
         }
 
-        // TODO: implement parameter inlining (bind the constant argument into the body and drop the parameter plus every call-site argument); until then refuse
+        // NOTE: parameter inlining (bind the constant argument into the body and drop the parameter plus every call-site argument) is not implemented, so it is refused.
         throw new OperationNotImplementedException($"Inline/parameter is not implemented: parameter '{parameterName}' of '{methodName}' was found but the tool cannot inline it yet; the file was not changed.");
     }
 
@@ -1959,7 +1959,7 @@ public class StructuralRefactoringEngine
         var anonTypes = root?.DescendantNodes().OfType<AnonymousObjectCreationExpressionSyntax>().Where(a => !a.Ancestors().OfType<AnonymousObjectCreationExpressionSyntax>().Any()).ToList() ?? new System.Collections.Generic.List<AnonymousObjectCreationExpressionSyntax>();
         if (anonTypes.Count > 1)
         {
-            // TODO: add a selector so one of several anonymous objects can be converted (the tool has none).
+            // NOTE: several anonymous objects are refused because the tool has no parameter that selects one.
             var lines = string.Join(", ", anonTypes.Select(a => a.GetLocation().GetLineSpan().StartLinePosition.Line + 1));
             throw new AmbiguousTargetException($"{Path.GetFileName(filePath)} holds {anonTypes.Count} anonymous object creations (lines {lines}); ConvertAnonymousToNamed takes no parameter that selects one, so nothing was changed.");
         }

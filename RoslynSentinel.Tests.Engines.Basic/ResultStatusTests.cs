@@ -506,17 +506,14 @@ public class ResultStatusTests
     }
 
     [Test]
-    public void SymbolHoverInfo_StatusAgreesWithIsError_AndSerializationHasNoStatusFields()
+    public void SymbolHoverInfo_IsSuccess_AndSerializationHasNoStatusFields()
     {
-        IOperationResult ok = new SymbolHoverInfo("n", "k", "sig", null, null, null, "public", null, null, [], null);
-        IOperationResult bad = new SymbolHoverInfo("n", "k", "sig", null, null, null, "public", null, null, [], "boom");
+        IOperationResult ok = new SymbolHoverInfo("n", "k", "sig", null, null, null, "public", null, null, []);
 
         Assert.That(ok.IsError, Is.False);
         Assert.That(ok.Status, Is.EqualTo(ResultStatus.Success));
-        Assert.That(bad.IsError, Is.True);
-        Assert.That(bad.Status, Is.EqualTo(ResultStatus.Failed));
 
-        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((SymbolHoverInfo)bad));
+        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((SymbolHoverInfo)ok));
         string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
         Assert.That(rootProperties, Does.Not.Contain("IsError"));
         Assert.That(rootProperties, Does.Not.Contain("Status"));

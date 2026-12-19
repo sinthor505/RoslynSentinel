@@ -53,7 +53,7 @@ public class ResultUnwrapEngine
         var type = NameTargetLookup.RequireSingleWithParts(typeDeclarations, "Class", className)
             ?? throw new NotFoundException($"Class '{className}' not found in {filePath}.", MissingTargetKinds.Type, className);
 
-        // TODO: parts of a partial class declared in other files are not scanned; run the tool once per file.
+        // NOTE: parts of a partial class declared in other files are not scanned; run the tool once per file.
         var selected = type.Parts
             .SelectMany(p => p.Members.OfType<MethodDeclarationSyntax>())
             .Select(declaration => (Declaration: declaration, Symbol: model.GetDeclaredSymbol(declaration, cancellationToken)))
@@ -294,7 +294,7 @@ public class ResultUnwrapEngine
             var document = location.Document;
 
             // A test call neither blocks nor gets rewritten; the compile check still rejects an edit that breaks it.
-            // TODO: a forwarder in a test project is skipped too, so unwrapping a class declared there fails the compile check.
+            // NOTE: a forwarder in a test project is skipped too, so unwrapping a class declared there fails the compile check.
             if (TestProjectDetector.IsTestProject(document.Project))
             {
                 continue;

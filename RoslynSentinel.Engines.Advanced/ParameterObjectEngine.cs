@@ -334,7 +334,7 @@ public class ParameterObjectEngine
 
                 if (editable.Count > 1)
                 {
-                    // TODO: introduce a parameter object across several interfaces implemented by one method (each interface and its other implementers would need the same record)
+                    // NOTE: a method implementing several editable interfaces is refused; each interface and its other implementers would need the same record.
                     // hint-ok: prose next step naming a different target; there are no arguments to build a call from
                     throw new TargetIneligibleException($"'{methodName}' implements members of more than one interface ({Describe(editable.Select(e => e.Member))}); the parameter object would have to change all of them at once, which is not supported. Nothing was changed. Next: call IntroduceParameterObject on one interface method (it updates that interface and its implementers) after decoupling the others, or change the signatures by hand.");
                 }

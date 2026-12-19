@@ -3457,8 +3457,9 @@ public class GitEngine : IGitOperations
             // From here the route is enabled: every way out that is not a commit is a counted decline.
             var kind = amend ? "amend" : !string.IsNullOrWhiteSpace(paths) ? "only-paths" : "plain";
             context = new CommitRouteContext(kind, listedFilePaths);
-            // TODO: the condition is amend || IsNullOrWhiteSpace(message), but a blank message without amend is refused at the top of CommitAsync, so only amend reaches this branch; keep the reason text (the Step 5 audit script catalogue reads it)
-            if (amend || string.IsNullOrWhiteSpace(message))
+            // The null test only narrows the type: CommitAsync already refused a blank message without amend.
+            // The reason text is read by the Step 5 audit script catalogue.
+            if (amend || message is null)
             {
                 _commitRoute.RecordDecline("an amend rewrites HEAD; the CLI does it.", gitRoot, context);
                 return null;

@@ -62,7 +62,7 @@ public class ToolForwarderUnwrapEngine
         var type = NameTargetLookup.RequireSingleWithParts(typeDeclarations, "Class", className)
             ?? throw new NotFoundException($"Class '{className}' not found in {filePath}.", MissingTargetKinds.Type, className);
 
-        // TODO: parts of a partial class declared in other files are not scanned; run the tool once per file.
+        // NOTE: parts of a partial class declared in other files are not scanned; run the tool once per file.
         var selected = type.Parts
             .SelectMany(p => p.Members.OfType<MethodDeclarationSyntax>())
             .Select(declaration => (Declaration: declaration, Symbol: model.GetDeclaredSymbol(declaration, cancellationToken)))
@@ -90,7 +90,7 @@ public class ToolForwarderUnwrapEngine
         }
 
         // A tool of the same class that only forwards to a converted one is retyped as a delegator, not refused.
-        // TODO: the callers of a delegator are not retyped or checked (one level only); the compile check rejects a break.
+        // NOTE: the callers of a delegator are not retyped or checked (one level only); the compile check rejects a break.
         var delegatorSymbols = selected.Where(c => c.Refusal is null)
             .SelectMany(c => c.Delegators)
             .Select(d => (ISymbol)d.Symbol.OriginalDefinition)

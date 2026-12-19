@@ -769,7 +769,7 @@ public class CodeGenerationEngine
         // The generated names come from the symbol: the argument may be dotted or arity-qualified.
         interfaceName = interfaceSymbol.Name;
 
-        // TODO: events, inherited interface members, ref/out/in/params, indexers and generic constraints are refused, not generated
+        // NOTE: events, inherited interface members, ref/out/in/params, indexers and generic constraints are refused, not generated
         var methods = interfaceSymbol.GetMembers().OfType<IMethodSymbol>().Where(m => m.MethodKind == MethodKind.Ordinary).ToList();
         var unsupported = new List<string>();
         if (interfaceSymbol.GetMembers().OfType<IEventSymbol>().Any())
@@ -872,6 +872,7 @@ public class CodeGenerationEngine
                     sb.AppendLine($"        // TODO: Add {decoratorPrefix.ToLowerInvariant()} cross-cutting concern here");
                     sb.AppendLine($"        get => _inner.{property.Name};");
                 }
+                // TODO: an init-only property gets a set accessor here, so the generated decorator does not compile (CS8854).
                 if (!property.IsReadOnly)
                 {
                     sb.AppendLine($"        set => _inner.{property.Name} = value;");
