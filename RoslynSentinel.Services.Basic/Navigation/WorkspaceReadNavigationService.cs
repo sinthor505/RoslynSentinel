@@ -883,7 +883,8 @@ public class WorkspaceReadNavigationService
 
         if (IdentifierPattern.IsMatch(pattern))
         {
-            facts.Add(TargetNotFoundHint.From(MissingTargetKinds.Symbol, pattern));
+            // Not a fallback here: the symbol search is a next step beside the listing, not a substitute for it.
+            facts.Add(TargetNotFoundHint.From(MissingTargetKinds.Symbol, pattern) with { IsFallback = false });
         }
 
         facts.Add(new SymbolListHint("all"));

@@ -24,6 +24,9 @@ public enum TargetNotFoundHintKey
 /// <param name="MissingTargetName">The name of the target that was not found, when one is known.</param>
 public sealed record TargetNotFoundHint(TargetNotFoundHintKey Key, string? MissingTargetKind, string? MissingTargetName) : IFallbackHint
 {
+    /// <inheritdoc />
+    public bool IsFallback { get; init; } = true;
+
     /// <summary>Builds the fact from the target kind and name a not-found exception carries.</summary>
     /// <param name="missingTargetKind">The kind of target that was not found.</param>
     /// <param name="missingTargetName">The name of the target that was not found, when known.</param>

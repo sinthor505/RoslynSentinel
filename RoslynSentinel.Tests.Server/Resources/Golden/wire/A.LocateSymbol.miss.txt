@@ -1,2 +1,2 @@
 isError=null
-{"isError":false,"successData":{"matches":[]},"hints":[{"kind":"Caveat","text":"Your tool call was well-formed, but symbol `NoSuchType` does not exist in the solution. Searched 1 project(s), test projects included (symbol kind: any); no symbol in the solution has a similar name."}],"workspaceVersion":0}
+{"isError":false,"successData":{"matches":[],"otherData":[{"source":"Search","message":"Symbol `NoSuchType` does not exist in the solution. Searched 1 project(s), test projects included (symbol kind: any); no symbol in the solution has a similar name.","severity":"Info"}]},"workspaceVersion":0}

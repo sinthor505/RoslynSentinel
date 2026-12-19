@@ -52,7 +52,7 @@ public sealed class FactRenderDispatcher
         var fallbacks = new List<IEngineHint>();
         foreach (var fact in facts)
         {
-            if (fact is IFallbackHint)
+            if (fact is IFallbackHint { IsFallback: true })
             {
                 fallbacks.Add(fact);
             }
@@ -70,7 +70,39 @@ public sealed class FactRenderDispatcher
             }
         }
 
-        return hints;
+        return WithoutRepeats(hints);
+    }
+
+    // Two facts can name the same next step (a service's fact and the boundary's own for one miss); only the first hint is kept.
+    private static IReadOnlyList<ResponseHint> WithoutRepeats(List<ResponseHint> hints)
+    {
+        var kept = new List<ResponseHint>(hints.Count);
+        foreach (var hint in hints)
+        {
+            if (!kept.Any(earlier => IsRepeat(earlier, hint)))
+            {
+                kept.Add(hint);
+            }
+        }
+
+        return kept;
+    }
+
+    // A call is the same by kind, tool and arguments; a hint without a tool carries its whole advice in the text.
+    private static bool IsRepeat(ResponseHint first, ResponseHint second)
+    {
+        if (first.Kind != second.Kind || first.Tool != second.Tool || (first.Tool is null && first.Text != second.Text))
+        {
+            return false;
+        }
+
+        if (first.Arguments is null || second.Arguments is null)
+        {
+            return first.Arguments is null && second.Arguments is null;
+        }
+
+        return first.Arguments.Count == second.Arguments.Count
+            && first.Arguments.All(pair => second.Arguments.TryGetValue(pair.Key, out var value) && value == pair.Value);
     }
 
     /// <summary>Records the tool and operation of each hint for the tool-guidance collector.</summary>
