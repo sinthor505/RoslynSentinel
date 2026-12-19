@@ -1,6 +1,6 @@
 # Finding: 20 production classes are split candidates by complexity, coupling or size (code metrics 2026-12-17)
 
-**Status:** OPEN 2026-12-17. Item 6 (SignatureEditEngine) is partly done: the ChangeSignature class and the decomposition landed in [plan_change_signature_phase_extraction.md](../plans/closed/plan_change_signature_phase_extraction.md) (IMPLEMENTED 2026-12-18); its open parts are listed under item 6. No other split is decided; each other candidate needs its own plan-design pass.
+**Status:** OPEN 2026-12-17. Item 6 (SignatureEditEngine) is partly done: the ChangeSignature class and the decomposition landed in [plan_change_signature_phase_extraction.md](../plans/closed/plan_change_signature_phase_extraction.md) (IMPLEMENTED 2026-12-18); its open parts are listed under item 6. Pilot APPROVED 2026-12-18 for InvocationReplacer and ConstructionReplacer helper extraction, DeclarationModifierEngine (split into per-aspect engines) and IntroduceParameterObject (move-out from item 7): [plan_class_split_pilot_small_engines.md](../plans/plan_class_split_pilot_small_engines.md). No other split is decided; each other candidate needs its own plan-design pass.
 
 ## Context
 
