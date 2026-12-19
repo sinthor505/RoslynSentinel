@@ -1,12 +1,12 @@
 # Plan: Workspace and leftover engines and services report typed facts; CandidateCallRenderer moves to Rendering
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1, 2, 3, 4a, 4b, 5, 5b, 6a, 9b, 7, 9a, 6b, 8a, 8b, 9c, 10a, 10b, fix-up, 11 done (7a55249c6, bb640ddda, 755655555, 7df6276bf, d1d094572, d2393cd34, 4cd7ee2db, 4efed2f1d, 4efed2f1d, 6899795da, 7e14171da, 70b16037b, 0157d6a0c, 0157d6a0c, 543e7dbc2, 2ca0808ad, 7502e7d7e, 71349fc45, 87f2c1672).
+**Status:** IMPLEMENTED 2026-12-19. 7a55249c6, bb640ddda, 755655555, 7df6276bf, d1d094572, d2393cd34, 4cd7ee2db, 4efed2f1d, 6899795da, 7e14171da, 70b16037b, 0157d6a0c, 543e7dbc2, 2ca0808ad, 7502e7d7e, 0a15a21af, bf0a7db52, 71349fc45, 87f2c1672.
 
-**Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 1 (Workspace and leftovers).
+**Part of:** [roadmap: layering and project splits](../plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 1 (Workspace and leftovers).
 
 ## Problem
 
-After the [navigation plan](closed/plan_navigation_typed_facts.md), the workspace, not-loaded, halt, drift, ledger, load, health,
+After the [navigation plan](plan_navigation_typed_facts.md), the workspace, not-loaded, halt, drift, ledger, load, health,
 build, docs and Git leftovers below the tool layer still write tool calls or advice, and `CandidateCallRenderer` still lives in
 `Common`. The roadmap's "21 hint lines, 4 `ResultErrorException`" has no file list; most of this area's tool-naming text is in
 `Common` and several carriers are plain strings.
@@ -22,7 +22,7 @@ Confirmed by the owner 2026-12-19. Only the owner changes this section.
 - **Hard requirements:** same information reaches the caller (error code, diagnosis facts, next steps; wording free); no extra round
   trip for a strong caller; every refusal keeps a verified one-call retry or a block reason; each step builds.
 - **Why:** Phase 6 waits for Phase 5.
-- **Parent target state:** [roadmap "Target state"](plan_roadmap_layering_and_project_splits.md): engines and services are a library
+- **Parent target state:** [roadmap "Target state"](../plan_roadmap_layering_and_project_splits.md): engines and services are a library
   that knows nothing about tools; only `Rendering` turns facts into tool calls and advice.
 
 ## Decision
@@ -59,7 +59,7 @@ Designer (investigations, probes and defaults, 2026-12-19):
   (delete body uses first).
 - `LoadSolution(forceReload: true)` hints carry `solutionPath`; it is a required parameter, so today's texts are not valid calls.
 - Call args for server-control tools (`McpServerStatus`, `ResetMutationBreaker`) go in `Tools.Core`, as `Rendering` does not
-  reference `Tools.Advanced` and the [server-control tools plan](closed/plan_server_control_tools_move.md) uses the same home.
+  reference `Tools.Advanced` and the [server-control tools plan](plan_server_control_tools_move.md) uses the same home.
 - A recovery or halt text is never null: it is the block reason plus any rendered calls.
 - The orientation breaker refuses `Search`, so its fact never falls back to it.
 - `GitFailedException : OperationBlockedException` keeps code and detail. `SymbolValidator` (no references) is deleted;
@@ -100,7 +100,7 @@ Run mode: Batched (orchestrator per batch); 17 slices across 12 product projects
 - Every new `Facts` property is `[JsonIgnore]`: no new wire key.
 - Call-args parameters are strings or enums (`CallArgsCatalogTests`).
 - Line numbers are anchors at 8131a6f72; the member names are authoritative (the TODO-marker wave moved lines).
-- Overlap: the [server-control tools plan](closed/plan_server_control_tools_move.md) ran first (2026-12-19): `ServerStatusTools` and
+- Overlap: the [server-control tools plan](plan_server_control_tools_move.md) ran first (2026-12-19): `ServerStatusTools` and
   `LargeResultReader` are now in `Server.Advanced/ServerControl/`; re-anchor steps 3, 5 and 6b.
 
 | Step | Lane | Files (approx.) | Edits (approx.) | Effort | Pairs with |
@@ -484,3 +484,6 @@ No measurement or eval; no schema or description change, so no budget delta.
 
 - Test pin lists come from partly paged searches; a slice that finds more updates them.
 - `new ResultError(code, message)` rebuilds drop facts; T4, T9 and T16 go through the wire to catch it.
+- Open for the owner (2026-12-19): converted services still prefix messages with their own tool name (`LoadSolution: ...`,
+  `ProjectDoc failed`, `AnalyzerRules: ...`, `MoveMember` finding source). They suggest no call. Recommendation: accept them
+  under "never name a tool", as the `// hint-ok:` comments already do.

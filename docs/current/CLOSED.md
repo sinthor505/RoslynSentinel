@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Workspace and leftover typed facts - resolved (2026-12-19)
+
+Workspace and leftover typed facts (roadmap Phase 5 area plan 1, approved 2026-12-19); `/implement-plan`; never at the same time as the server-control tools move; effort L - [plan](plans/plan_workspace_leftovers_typed_facts.md)
+
+Evidence: 7a55249c6..87f2c1672; plans/closed/plan_workspace_leftovers_typed_facts.md; Build 0 errors, touched test runs 0 failures
+
 ## Engines.Analysis and Engines.Modernization projects, first slice - resolved (2026-12-19)
 
 Engines.Basic regrouping step 4, first slice (2026-12-19): create `Engines.Analysis` and `Engines.Modernization` and move the first code; effort L - [plan](plans/plan_engines_analysis_modernization_projects.md)
