@@ -55,13 +55,13 @@ public static class InvocationReplacer
         var sourceDecl = await ConstructionReplacer.ResolveDeclarationAsync(solution, symbolId, filter, ProjectRetry, ct);
         if (sourceDecl is null)
         {
-            return Fail(FailureCode.NotFound, await UnresolvedAsync(solution, "symbol", symbolId, retryId => retryCall(retryId, factoryId), ct));
+            return Fail(FailureCode.NotFound, await ConstructionReplacer.UnresolvedAsync(solution, "symbol", symbolId, retryId => retryCall(retryId, factoryId), ct));
         }
 
         var targetDecl = await ConstructionReplacer.ResolveDeclarationAsync(solution, factoryId, filter, ProjectRetry, ct);
         if (targetDecl is null)
         {
-            return Fail(FailureCode.NotFound, await UnresolvedAsync(solution, "factory", factoryId, retryId => retryCall(symbolId, retryId), ct));
+            return Fail(FailureCode.NotFound, await ConstructionReplacer.UnresolvedAsync(solution, "factory", factoryId, retryId => retryCall(symbolId, retryId), ct));
         }
 
         var sourceSymbol = sourceDecl.Symbol;
@@ -111,15 +111,7 @@ public static class InvocationReplacer
         var calls = new List<(SemanticReplaceSite Site, string Use)>();
 
         // TODO: recursion through a helper outside the target's type is not detected.
-        var targetTypeIds = new HashSet<string>(StringComparer.Ordinal);
-        for (var container = target.ContainingType; container is not null; container = container.ContainingType)
-        {
-            var id = container.OriginalDefinition.GetDocumentationCommentId();
-            if (id is not null)
-            {
-                targetTypeIds.Add(id);
-            }
-        }
+        var targetTypeIds = ConstructionReplacer.ContainingTypeIds(target.ContainingType);
 
         var sites = new List<SemanticReplaceSite>();
         var editsByFile = new Dictionary<string, List<(TextSpan Span, string NewText)>>(StringComparer.Ordinal);
@@ -318,7 +310,7 @@ public static class InvocationReplacer
             changes[path] = result;
         }
 
-        sites = sites.OrderBy(s => s.FilePath, StringComparer.Ordinal).ThenBy(s => s.Line).ToList();
+        sites = ConstructionReplacer.OrderSites(sites);
         return new SemanticReplaceOutcome(sites, changes, null);
     }
 
@@ -909,9 +901,6 @@ public static class InvocationReplacer
 
         return null;
     }
-
-    private static async Task<string> UnresolvedAsync(Solution solution, string parameter, string id, Func<string, string?> retryCall, CancellationToken ct)
-        => $"{parameter}: docCommentId '{id}' resolves to no symbol in any project of the loaded solution. " + await SymbolWireResolver.DescribeUnresolvedIdAsync(solution, id, retryCall, ct);
 
     private static SemanticReplaceOutcome Fail(string code, string message) =>
         new(new List<SemanticReplaceSite>(), new DocumentChangeSet(), new ResultError(code, $"SemanticFindReplace replaceInvocation: {message}"));

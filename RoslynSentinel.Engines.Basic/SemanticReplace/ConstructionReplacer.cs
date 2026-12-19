@@ -125,15 +125,7 @@ public static class ConstructionReplacer
             return Fail(FailureCode.TargetIneligible, BuildNotAssignableGenericMessage(factory, targetType));
         }
 
-        var factoryTypeIds = new HashSet<string>(StringComparer.Ordinal);
-        for (var container = factory.ContainingType; container is not null; container = container.ContainingType)
-        {
-            var id = container.OriginalDefinition.GetDocumentationCommentId();
-            if (id is not null)
-            {
-                factoryTypeIds.Add(id);
-            }
-        }
+        var factoryTypeIds = ContainingTypeIds(factory.ContainingType);
 
         var sites = new List<SemanticReplaceSite>();
         var editsByFile = new Dictionary<string, List<(TextSpan Span, string NewText, int SiteIndex)>>(StringComparer.Ordinal);
@@ -267,7 +259,7 @@ public static class ConstructionReplacer
             changes[path] = result;
         }
 
-        sites = sites.OrderBy(s => s.FilePath, StringComparer.Ordinal).ThenBy(s => s.Line).ToList();
+        sites = OrderSites(sites);
         return new SemanticReplaceOutcome(sites, changes, null);
     }
 
@@ -551,9 +543,28 @@ public static class ConstructionReplacer
             : $"projectFilter: no project named {string.Join(", ", unknown.Select(n => $"'{n}'"))}. Pass project names separated by commas, for example '{projectNames.FirstInOrderOrDefault() ?? "MyProject"}'. Available: {string.Join(", ", projectNames.Take(40))}.";
     }
 
+    // The doc-comment ids of the type and its containing types, for the recursion check.
+    internal static HashSet<string> ContainingTypeIds(INamedTypeSymbol? type)
+    {
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        for (var container = type; container is not null; container = container.ContainingType)
+        {
+            var id = container.OriginalDefinition.GetDocumentationCommentId();
+            if (id is not null)
+            {
+                ids.Add(id);
+            }
+        }
+
+        return ids;
+    }
+
+    internal static List<SemanticReplaceSite> OrderSites(IEnumerable<SemanticReplaceSite> sites)
+        => sites.OrderBy(s => s.FilePath, StringComparer.Ordinal).ThenBy(s => s.Line).ToList();
+
     // The docCommentId a parameter carried resolved in no project: the shared text (ranked candidates with their exact ids and the
     // SemanticFindReplace retry call, or the no-similar-name fact and one orientation call), prefixed with the parameter it concerns.
-    private static async Task<string> UnresolvedAsync(Solution solution, string parameter, string id, Func<string, string?> retryCall, CancellationToken ct)
+    internal static async Task<string> UnresolvedAsync(Solution solution, string parameter, string id, Func<string, string?> retryCall, CancellationToken ct)
         => $"{parameter}: docCommentId '{id}' resolves to no symbol in any project of the loaded solution. " + await SymbolWireResolver.DescribeUnresolvedIdAsync(solution, id, retryCall, ct);
 
     // The calling tool's own call with only the one id corrected; preview so the retry writes nothing.
