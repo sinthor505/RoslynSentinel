@@ -15,6 +15,7 @@ subagent|FileNotFoundHint|IsDirectory
 subagent|FileNotFoundHint|MovedByServer
 subagent|FileNotFoundHint|NoSimilarName
 subagent|FileNotFoundHint|OutsideSolution
+subagent|RetryTargetHint|RetryTargetHint
 subagent|SnippetHint|CandidateTruncated
 subagent|SnippetHint|EditContentNoMatch
 subagent|TargetNotFoundHint|File
