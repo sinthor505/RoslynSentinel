@@ -1,6 +1,6 @@
 # Plan: playbook scripts over a private HTTP server, plus in-session tool schema lookup (McpToolSearch)
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-1 done (c256b67b2). Six steps; Steps 4-6 wait for the server-control tools move to land.
+**Status:** IN PROGRESS 2026-12-19. Steps 1-2 done (c256b67b2, ba845604a). Six steps; Steps 4-6 wait for the server-control tools move to land.
 
 ## Problem
 
@@ -133,6 +133,7 @@ coordination with the authoring sessions is needed.
 - Defaults: a tie goes to refusing with the fact; schema checks stay at tool name and `required` (the server
   rejects the rest at the dry run); anything more is a RESCOPE.
 - Effort: M
+- Done: ba845604a
 
 ### Step 3 - `run-playbook` skill
 - Files: `.claude/skills/run-playbook/SKILL.md` (new)
