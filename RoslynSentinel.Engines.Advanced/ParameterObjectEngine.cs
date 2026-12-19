@@ -455,6 +455,147 @@ public class ParameterObjectEngine
         return new ParameterObjectImplementers(implementers, withoutSource, warning);
     }
 
+    // Everything the per-document edit reads: the signature owner, the record and its names, the line ending, the shared
+    // annotations, and the implementers grouped by document (the same dictionary instance the caller reports counts from).
+    private sealed record ParameterObjectEditContext(
+        MethodDeclarationSyntax Target,
+        SyntaxAnnotation TargetMarker,
+        SyntaxAnnotation EditAnnotation,
+        RecordDeclarationSyntax RecordDecl,
+        string RecordName,
+        List<string> PropertyNames,
+        IReadOnlyList<int> GroupedIndices,
+        IReadOnlyList<int> KeptIndices,
+        SyntaxTrivia NewLine,
+        Dictionary<DocumentId, List<ParameterObjectImplementer>> ImplementersByDocument,
+        INamespaceSymbol? RecordNamespace);
+
+    // The changed documents (keyed as the caller sees them), the text of the file this call named, and the warning for the caller (null when none).
+    private sealed record ParameterObjectAppliedEdits(DocumentChangeSet Changes, string UpdatedText, string? Warning);
+
+    // Group the implementer declarations by document; each document is edited in one pass over its root.
+    private static Dictionary<DocumentId, List<ParameterObjectImplementer>> GroupImplementersByDocument(List<ParameterObjectImplementer> implementers)
+    {
+        return implementers
+            .GroupBy(i => i.Document.Id)
+            .ToDictionary(g => g.Key, g => g.ToList());
+    }
+
+    // The key a changed document goes under: the caller's own path for the document this call named.
+    private static FilePathWrapper ChangeKey(Document callDocument, FilePathWrapper filePath, Document changedDocument)
+    {
+        if (changedDocument.Id == callDocument.Id)
+        {
+            return filePath;
+        }
+
+        return changedDocument.FilePath ?? changedDocument.Name;
+    }
+
+    private async Task<string> EditDocumentAsync(ParameterObjectEditContext context, Document editedDocument, SyntaxNode editedRoot, SyntaxNode? targetReplacement, bool appendRecord, CancellationToken cancellationToken)
+    {
+        var replacements = new Dictionary<SyntaxNode, SyntaxNode>();
+        if (targetReplacement != null)
+        {
+            replacements[context.Target] = targetReplacement;
+        }
+
+        var needsUsing = false;
+        if (context.ImplementersByDocument.TryGetValue(editedDocument.Id, out var inDocument))
+        {
+            // editedRoot is this document's own original root, so the implementers bind through its model.
+            var editedSemanticModel = await editedDocument.GetSemanticModelAsync(cancellationToken);
+            foreach (var implementer in inDocument)
+            {
+                if (editedRoot.FindNode(implementer.Declaration.Span) is MethodDeclarationSyntax located && !replacements.ContainsKey(located))
+                {
+                    replacements[located] = RewriteMethodForParameterObject(located, context.GroupedIndices, context.KeptIndices, context.PropertyNames, context.RecordName, context.NewLine, editedSemanticModel).WithAdditionalAnnotations(context.EditAnnotation);
+                }
+
+                needsUsing |= context.RecordNamespace is { IsGlobalNamespace: false } && NamespaceNeedsUsing(implementer.Namespace, context.RecordNamespace);
+            }
+        }
+
+        var editedNewRoot = editedRoot.ReplaceNodes(replacements.Keys, (original, _) => replacements[original]);
+        if (appendRecord && editedNewRoot is CompilationUnitSyntax compilationUnit)
+        {
+            var annotatedRecordDecl = context.RecordDecl.WithAdditionalAnnotations(context.EditAnnotation);
+            // The record goes into the namespace that holds the target method (the file's only one in the usual case);
+            // a target outside any namespace gets a top-level record.
+            var targetNamespace = compilationUnit.GetAnnotatedNodes(context.TargetMarker).ExactlyOneOrDefault()?.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault();
+            editedNewRoot = targetNamespace switch
+            {
+                NamespaceDeclarationSyntax blockNamespace => compilationUnit.ReplaceNode(blockNamespace, blockNamespace.AddMembers(annotatedRecordDecl)),
+                FileScopedNamespaceDeclarationSyntax fileScopedNamespace => compilationUnit.ReplaceNode(fileScopedNamespace, fileScopedNamespace.AddMembers(annotatedRecordDecl)),
+                _ => compilationUnit.AddMembers(annotatedRecordDecl)
+            };
+        }
+
+        if (needsUsing && editedNewRoot is CompilationUnitSyntax unitForUsing)
+        {
+            var usingName = context.RecordNamespace!.ToDisplayString();
+            if (!unitForUsing.DescendantNodes().OfType<UsingDirectiveSyntax>().Any(u => u.Alias is null && u.StaticKeyword.IsKind(SyntaxKind.None) && u.Name?.ToString() == usingName))
+            {
+                // Uses the target document's resolved eol; FormatAnnotatedSpansAsync re-applies each edited document's own line ending.
+                var firstUsing = unitForUsing.Usings.Count == 0;
+                var directive = SyntaxFactory.UsingDirective(SyntaxFactory.ParseName(usingName))
+                    .WithTrailingTrivia(firstUsing ? SyntaxFactory.TriviaList(context.NewLine, context.NewLine) : SyntaxFactory.TriviaList(context.NewLine))
+                    .WithAdditionalAnnotations(context.EditAnnotation);
+                editedNewRoot = unitForUsing.AddUsings(directive);
+            }
+        }
+
+        var formattedDocument = await RoslynFormattingHelper.FormatAnnotatedSpansAsync(editedDocument, editedNewRoot, await _workspaceManager.ResolveEolAsync(editedDocument, cancellationToken), cancellationToken);
+        return (await formattedDocument.GetTextAsync(cancellationToken)).ToString();
+    }
+
+    // Edits the target document first, then every other document that holds an implementer. withoutSource is the same list
+    // instance the implementer search returned; a document without a syntax root is appended to it and replaces the warning.
+    private async Task<ParameterObjectAppliedEdits> ApplyDocumentEditsAsync(ParameterObjectEditContext context, Solution solution, Document document, FilePathWrapper filePath, Document targetDocument, SyntaxNode targetRoot, SyntaxNode targetReplacement, List<string> withoutSource, string? warning, CancellationToken cancellationToken)
+    {
+        var targetText = await EditDocumentAsync(context, targetDocument, targetRoot, targetReplacement, appendRecord: true, cancellationToken);
+
+        // Every other document that holds an implementer (the target document, which may hold the interface, was handled above, in
+        // the same pass).
+        var changes = new DocumentChangeSet();
+        foreach (var otherDocumentId in context.ImplementersByDocument.Keys.Where(id => id != targetDocument.Id))
+        {
+            var otherDocument = solution.GetDocument(otherDocumentId)!;
+            var otherRoot = await otherDocument.GetSyntaxRootAsync(cancellationToken);
+            if (otherRoot is null)
+            {
+                withoutSource.Add(otherDocument.FilePath ?? otherDocument.Name);
+                warning = $"WARNING: Implementations without editable source in the solution were not updated: {string.Join(", ", withoutSource.Distinct())}. Update them manually.";
+                continue;
+            }
+
+            changes[ChangeKey(document, filePath, otherDocument)] = await EditDocumentAsync(context, otherDocument, otherRoot, null, appendRecord: false, cancellationToken);
+        }
+
+        if (changes.Count > 0)
+        {
+            changes[ChangeKey(document, filePath, targetDocument)] = targetText;
+        }
+
+        // UpdatedText is the text of the file this call named (the interface may live in another document).
+        var updatedText = targetDocument.Id == document.Id ? targetText : changes[filePath];
+        return new ParameterObjectAppliedEdits(changes, updatedText, warning);
+    }
+
+    private static DocumentEditResult BuildIntroduceResult(FilePathWrapper filePath, string recordName, int implementerCount, int documentCount, ParameterObjectAppliedEdits applied)
+    {
+        var updatedNote = implementerCount == 0 ? string.Empty : $" Updated {implementerCount} implementation(s) in {documentCount} file(s).";
+        var message = $"Introduced parameter object '{recordName}'.{updatedNote}";
+        return new DocumentEditResult
+        {
+            Outcome = EditOutcome.Modified,
+            FilePath = filePath,
+            Message = applied.Warning is null ? message : $"{message} {applied.Warning}",
+            UpdatedText = applied.UpdatedText,
+            Changes = applied.Changes
+        };
+    }
+
     public async Task<DocumentEditResult> IntroduceParameterObjectAsync(FilePathWrapper filePath, string methodName, string? newTypeName = null, string[]? parameterNames = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         var loaded = await LoadDocumentAsync(filePath, cancellationToken);
@@ -499,118 +640,14 @@ public class ParameterObjectEngine
         var warning = implementerSearch.Warning;
 
         // Group the implementer declarations by document; each document is edited in one pass over its root.
-        var implementersByDocument = implementers
-            .GroupBy(i => i.Document.Id)
-            .ToDictionary(g => g.Key, g => g.ToList());
+        var implementersByDocument = GroupImplementersByDocument(implementers);
         // The record lives with the declaration that owns the signature (the interface in a cascade), so that is the namespace
         // every other edited document needs a using for.
         var recordNamespace = (contractSymbol ?? methodSymbol)?.ContainingType?.ContainingNamespace;
 
-        async Task<string> EditDocumentAsync(Document editedDocument, SyntaxNode editedRoot, SyntaxNode? targetReplacement, bool appendRecord)
-        {
-            var replacements = new Dictionary<SyntaxNode, SyntaxNode>();
-            if (targetReplacement != null)
-            {
-                replacements[target] = targetReplacement;
-            }
-
-            var needsUsing = false;
-            if (implementersByDocument.TryGetValue(editedDocument.Id, out var inDocument))
-            {
-                // editedRoot is this document's own original root, so the implementers bind through its model.
-                var editedSemanticModel = await editedDocument.GetSemanticModelAsync(cancellationToken);
-                foreach (var implementer in inDocument)
-                {
-                    if (editedRoot.FindNode(implementer.Declaration.Span) is MethodDeclarationSyntax located && !replacements.ContainsKey(located))
-                    {
-                        replacements[located] = RewriteMethodForParameterObject(located, groupedIndices, keptIndices, propertyNames, recordName, newLine, editedSemanticModel).WithAdditionalAnnotations(editAnnotation);
-                    }
-
-                    needsUsing |= recordNamespace is { IsGlobalNamespace: false } && NamespaceNeedsUsing(implementer.Namespace, recordNamespace);
-                }
-            }
-
-            var editedNewRoot = editedRoot.ReplaceNodes(replacements.Keys, (original, _) => replacements[original]);
-            if (appendRecord && editedNewRoot is CompilationUnitSyntax compilationUnit)
-            {
-                var annotatedRecordDecl = recordDecl.WithAdditionalAnnotations(editAnnotation);
-                // The record goes into the namespace that holds the target method (the file's only one in the usual case);
-                // a target outside any namespace gets a top-level record.
-                var targetNamespace = compilationUnit.GetAnnotatedNodes(targetMarker).ExactlyOneOrDefault()?.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault();
-                editedNewRoot = targetNamespace switch
-                {
-                    NamespaceDeclarationSyntax blockNamespace => compilationUnit.ReplaceNode(blockNamespace, blockNamespace.AddMembers(annotatedRecordDecl)),
-                    FileScopedNamespaceDeclarationSyntax fileScopedNamespace => compilationUnit.ReplaceNode(fileScopedNamespace, fileScopedNamespace.AddMembers(annotatedRecordDecl)),
-                    _ => compilationUnit.AddMembers(annotatedRecordDecl)
-                };
-            }
-
-            if (needsUsing && editedNewRoot is CompilationUnitSyntax unitForUsing)
-            {
-                var usingName = recordNamespace!.ToDisplayString();
-                if (!unitForUsing.DescendantNodes().OfType<UsingDirectiveSyntax>().Any(u => u.Alias is null && u.StaticKeyword.IsKind(SyntaxKind.None) && u.Name?.ToString() == usingName))
-                {
-                    // Uses the target document's resolved eol; FormatAnnotatedSpansAsync re-applies each edited document's own line ending.
-                    var firstUsing = unitForUsing.Usings.Count == 0;
-                    var directive = SyntaxFactory.UsingDirective(SyntaxFactory.ParseName(usingName))
-                        .WithTrailingTrivia(firstUsing ? SyntaxFactory.TriviaList(newLine, newLine) : SyntaxFactory.TriviaList(newLine))
-                        .WithAdditionalAnnotations(editAnnotation);
-                    editedNewRoot = unitForUsing.AddUsings(directive);
-                }
-            }
-
-            var formattedDocument = await RoslynFormattingHelper.FormatAnnotatedSpansAsync(editedDocument, editedNewRoot, await _workspaceManager.ResolveEolAsync(editedDocument, cancellationToken), cancellationToken);
-            return (await formattedDocument.GetTextAsync(cancellationToken)).ToString();
-        }
-
-        var targetText = await EditDocumentAsync(targetDocument, targetRoot, annotatedNewMethodNode, appendRecord: true);
-
-        // The key a changed document goes under: the caller's own path for the document this call named.
-        FilePathWrapper ChangeKey(Document changedDocument)
-        {
-            if (changedDocument.Id == document.Id)
-            {
-                return filePath;
-            }
-
-            return changedDocument.FilePath ?? changedDocument.Name;
-        }
-
-        // Every other document that holds an implementer (the target document, which may hold the interface, was handled above, in
-        // the same pass).
-        var changes = new DocumentChangeSet();
-        foreach (var otherDocumentId in implementersByDocument.Keys.Where(id => id != targetDocument.Id))
-        {
-            var otherDocument = solution.GetDocument(otherDocumentId)!;
-            var otherRoot = await otherDocument.GetSyntaxRootAsync(cancellationToken);
-            if (otherRoot is null)
-            {
-                withoutSource.Add(otherDocument.FilePath ?? otherDocument.Name);
-                warning = $"WARNING: Implementations without editable source in the solution were not updated: {string.Join(", ", withoutSource.Distinct())}. Update them manually.";
-                continue;
-            }
-
-            changes[ChangeKey(otherDocument)] = await EditDocumentAsync(otherDocument, otherRoot, null, appendRecord: false);
-        }
-
-        if (changes.Count > 0)
-        {
-            changes[ChangeKey(targetDocument)] = targetText;
-        }
-
-        // UpdatedText is the text of the file this call named (the interface may live in another document).
-        var updatedText = targetDocument.Id == document.Id ? targetText : changes[filePath];
-
-        var updatedNote = implementers.Count == 0 ? string.Empty : $" Updated {implementers.Count} implementation(s) in {implementersByDocument.Count} file(s).";
-        var message = $"Introduced parameter object '{recordName}'.{updatedNote}";
-        return new DocumentEditResult
-        {
-            Outcome = EditOutcome.Modified,
-            FilePath = filePath,
-            Message = warning is null ? message : $"{message} {warning}",
-            UpdatedText = updatedText,
-            Changes = changes
-        };
+        var editContext = new ParameterObjectEditContext(target, targetMarker, editAnnotation, recordDecl, recordName, propertyNames, groupedIndices, keptIndices, newLine, implementersByDocument, recordNamespace);
+        var applied = await ApplyDocumentEditsAsync(editContext, solution, document, filePath, targetDocument, targetRoot, annotatedNewMethodNode, withoutSource, warning, cancellationToken);
+        return BuildIntroduceResult(filePath, recordName, implementers.Count, implementersByDocument.Count, applied);
     }
 
     private class ParamToPropertyRewriter : CSharpSyntaxRewriter
