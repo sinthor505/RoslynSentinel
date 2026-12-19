@@ -6,11 +6,11 @@ Rules: (1) one entry = one line (`- [OPEN|READY|IN-PROGRESS|BLOCKED|PARKED] Titl
 
 In-flight slices.
 
-- [IN-PROGRESS] Roadmap: layering fix and project splits (2026-11-27) - Phases 0.1-4.3, envelope phase 4.1e and the `Services.Advanced` extraction are done; the end state is its "Target state" section (owner, 2026-12-15); open: Phase 0.3 doc hygiene, Phase 5 shared text builders, engines and services, Phase 5.0 dead-end checks (plan below), Phase 5.2b service tests, Phase 5.3 exception taxonomy, Phase 5.4 tool boundary design and Phase 6 rest of Common; effort L - [plan](plans/plan_roadmap_layering_and_project_splits.md)
+- [IN-PROGRESS] Roadmap: layering fix and project splits (2026-11-27) - Phases 0.1-4.3, envelope phase 4.1e and the `Services.Advanced` extraction are done; the end state is its "Target state" section (owner, 2026-12-15); open: Phase 0.3 doc hygiene, Phase 5 engine and service areas (nine area plans, the first is READY below), Phase 5.2b service tests, Phase 5.4 tool boundary plans 3 to 5, Phase 5.5 Core slices and Phase 6 rest of Common; effort L - [plan](plans/plan_roadmap_layering_and_project_splits.md)
 
 ## P2 Next
 
-
+- [READY] Roadmap Phase 5, area plan 0: navigation engines and services report typed facts, `Rendering` writes their next steps (2026-12-18) - start after the PWM P2 follow-up plan closes; effort L - [plan](plans/plan_navigation_typed_facts.md)
 - [OPEN] Session test-run policy, Step 7 measurement, due 2026-12-26 (2026-12-12) - Steps 1-6 are done (policy, script defaults, hygiene check, `enforce-test-scope` hook); count unapproved solution-wide runs against the baseline in the plan; effort S - [plan](plans/plan_session_test_run_policy.md)
 - [PARKED] Rehome the contents of `RoslynSentinel.Engines.RoslynFeatures` (2026-12-11) - parked 2026-12-12 (owner) until a detailed evaluation of Roslyn Features has been performed; the trial passed (50f806fc), the plan D13 layering exception stays until then; effort M - [plan](plans/closed/plan_roslyn_features_host_adapter.md)
 

@@ -32,7 +32,7 @@ commits are in each phase under "Steps". Read "Target state" before designing an
 | Phase 4.3: Build/RunTest move ([plan](closed/plan_isolate_build_test_area_into_own_project.md)) | done 2026-12-13 (commits 4f0e890d..c410751b) | M |
 | Phase 4.0b: Common family namespace sweep | done 2026-12-13 except the result-envelope and tool-layer families (Phase 4.1e step 7, Phase 6); hub [plan](closed/plan_common_hub_family_namespace_sweep.md) (commits 75dbe876..9ede3f6c) | L |
 | Phase 0.3: doc hygiene | open | S |
-| Phase 5: shared text builders, engine areas by tier, services | open; first plan (shared text builders, [plan](closed/plan_shared_text_builders_typed_facts.md)) done 2026-12-16 (commits 7a18f40a1..e5e5bf7a1; Closes plan_shared_text_builders_typed_facts); the remaining shared builders (`SolutionNotLoadedMessage`, `SymbolNotFoundDetail`, `BatchFailureMessage`) and the engine areas by tier stay open | L (several plans) |
+| Phase 5: shared text builders, engine areas by tier, services | open; first plan (shared text builders, [plan](closed/plan_shared_text_builders_typed_facts.md)) done 2026-12-16 (commits 7a18f40a1..e5e5bf7a1; Closes plan_shared_text_builders_typed_facts); nine area plans in order since 2026-12-18 (table in Phase 5): area plan 0, navigation, is APPROVED ([plan](plan_navigation_typed_facts.md)), not run; area plans 1 to 8 are not designed | L (several plans) |
 | Phase 5.0: dead-end checks ([plan](closed/plan_dead_end_checks.md)) | done 2026-12-16 (commits 5f462dc39..dc87cbdf4 plus a step 10 docs commit; Closes dead_end_checks) | M |
 | Phase 5.2b: service tests into `*Service` test projects | partial: projects created, direct-call files moved 2026-12-10 | DS |
 | `Services.Advanced` extraction (outside the phase order): [part 1](closed/plan_extract_advanced_services.md), [rewrite tool](closed/plan_envelope_unwrap_tool.md), [part 2](closed/plan_move_advanced_services_into_services_advanced.md) | done 2026-12-13: part 1 (5788357a), tool (6f11374b), part 2 (32858838) | L |
@@ -62,6 +62,9 @@ library, not its owner. So nothing at or below `Services.*` knows about MCP, too
 | `Tools.*` | thin MCP wrappers: parameters, descriptions, one service call; tests check MCP correctness only | hold logic |
 | `Rendering` | the only place that turns facts into tool calls and advice, for Basic and Advanced | decide outcomes |
 | `Server.*` | response building, stamps, size limits, paging, JSON layout, the server-control tools (server status, toolset and server control, `GetLargeResult`) | hold logic that works on a solution (library operations belong in `Services.*`) |
+
+A message may name the parameters of the method that produced it when it states a fact ("fileGlob 'X' matched 0 documents"). Advice to change one
+is a typed fact that `Rendering` turns into a ready call (owner, 2026-12-18).
 
 ### Dependencies
 
@@ -98,7 +101,6 @@ error only     {"isError":true, "errorCode":"NotFound", "message":"...", "hints"
 | Today (measured 2026-12-15) | Target | Phase |
 | --- | --- | --- |
 | About 160 lines in `Engines.*` and 120 in `Services.*` use `ToolCallHint` | facts | 5 |
-| `EngineError` beside the exception family | one exception family | 5 or 5.3 |
 | `CandidateCallRenderer` in `Common` renders retry calls | `Rendering` | 5 |
 | `Engines.Advanced`, `Services.Advanced`, `Tools.Advanced` and `Tools.Experimental` reference `Engines.Basic` | no reference | 5 |
 | `ResultErrorException` carries a ready-made `ResultError` out of services and a few engines | typed exceptions | 5.3 |
@@ -466,7 +468,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   callable-check channel), then the concentrated files of Appendix A. No file is broken up first: converting about 20 lines in a 6,000-line file
   does not need it. A shared builder that no `Common` code calls moves to `Engines.Core` before it is converted, so its facts are born outside
   `Common` (layering proposal D-Q107). `RequireDocument` does not qualify: its throw point `DocumentLookupResult.GetDocumentOrThrow` has
-  `Common` callers, so it is converted in place. Added 2026-12-10 (owner, resolver plan 4 Q23): the tool layer renders one ready
+  `Common` callers, so it is converted in place. Added 2026-12-10 (owner, resolver plan 4 Q23): `Rendering` (the tool layer until then) renders one ready
   retry call per `AmbiguousCandidate` row from the checked selector values engines attach (for the calling tool, or an orienting
   `ReadFile` call when no selector fits). Built for the shared lookups by resolver plan 4 (Q37, done 2026-12-11,
   [plan_resolver_reads_and_ratchet](./closed/plan_resolver_reads_and_ratchet.md)): engines attach `CandidateSelection` values,
@@ -491,8 +493,24 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   `SymbolNavigationService` x2, `CoreRefactoringService` x2, one each in `AsyncifyService`, `AdvancedRefactoringService`,
   `RefactoringSignatureService`, `QualifyCrefsService`, `TestCategoryTaggingService`, `WorkspaceFileEditService`). `ResultUnwrapEngine` still
   writes `ResultErrorException` into converted code (`// TODO:` at the site). Lower the baseline file as counts fall.
-- Effort: L (was a few M plans), to be re-estimated: services and the extra Advanced references were added 2026-12-15, and the
-  references are not measured.
+- Effort: L (nine area plans, re-estimated 2026-12-18).
+- **Area plans, in order** (owner, 2026-12-18, [navigation plan](plan_navigation_typed_facts.md), Q1). Basic tools come first, and types change project only
+  after their text is converted. Each area also converts its own lookups that return `[]` or null for a named target that does not exist.
+
+  | # | Area plan | Hint lines | `ResultErrorException` | Effort | Waits for |
+  | --- | --- | --- | --- | --- | --- |
+  | 0 | Navigation ([plan](plan_navigation_typed_facts.md)) | 54, plus `SymbolNotFoundDetail` and `SearchService` | 6 | L | PWM follow-up |
+  | 1 | Workspace, `SolutionNotLoadedMessage`, docs, build and Git leftovers, `CandidateCallRenderer` to `Rendering` | 21 | 4 | M | navigation's first slice, PWM follow-up |
+  | 2 | Edit validation and file edits | 32 | 45 | L | navigation, PWM follow-up |
+  | 3 | Member, declaration and semantic edits (with `MemberRefactoringNotFound`) | 56 | 33 | M | navigation |
+  | 4 | Move, signature, extraction, rename | 27 | 28 | M | first slice of 3, PWM follow-up |
+  | 5 | Type files, project structure, project admin | 46 | 7 | M | class-split pilot, PWM follow-up |
+  | 6 | Shared lookup and throw helpers (redesign of `plan_central_engine_throw_and_lookup_helpers`) | 0 | 0 | M | 2 to 5 |
+  | 7 | Advanced engines and services | 49 | 56 | L | 2, 6 |
+  | 8 | Remove the `Engines.Basic` references (with `Engines.BuildTest`) | 0 | 0 | M | 2 to 5, the planned Analysis project |
+
+  Counts: text survey of 2026-12-18, non-comment lines; efforts are estimates. `BatchFailureMessage` has no hint left. `Engines.BuildTest` also
+  references `Engines.Basic` (area plan 8). Follow the contract of the navigation plan: facts with renderers first, then one area per step, then the ratchet.
 
 ### Phase 5.0 - Dead-end checks (layering proposal, group 6)
 - Doc: [plan_dead_end_checks.md](closed/plan_dead_end_checks.md) (IMPLEMENTED 2026-12-16; settles Q93-Q96 of the layering proposal).
@@ -625,7 +643,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 1. **`Engines.Core` must not become a second Common** (follows Q42). Phase 2 writes its admission rule and keeps one folder and namespace per area;
    Phase 3 confirms or adjusts the rule when it settles what else goes there.
 2. **Q43 (settled 2026-11-28, layering proposal D-Q43: yes, through Phase 5):** does `Engines.Advanced` stop referencing `Engines.Basic` once a shared engine project exists? It uses
-   `DeclarationNotFoundDetail` at 58 sites, constructs `SymbolNavigationEngine` and is injected with `BasicRefactoringEngine`.
+   `DeclarationNotFoundDetail` (in `Engines.Core` since 2026-12-17), constructs `SymbolNavigationEngine` and is injected with `BasicRefactoringEngine`.
 3. **Q44 (settled 2026-11-27, owner cut):** Phase 1 became the minimal nightly full run ([plan_nightly_full_test_run.md](closed/plan_nightly_full_test_run.md));
    the area watch list, marker changes and debt check were cut, so the earlier constraints (watch list names project directories, Step 1 before
    Phase 4.2) no longer apply. Area selection returns only with the parked speed plan.
@@ -639,6 +657,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
    drifting; a phase whose facts have changed is re-surveyed, not run from this doc.
 
 ## Appendix A - Engine areas, easiest first (survey 2026-11-27)
+
+Superseded 2026-12-18 by the area plan table in Phase 5; `MemberRefactoringEngine` is now `MemberEditEngine`. Kept for the record.
 
 | Tier | Areas (throws / hint sites) |
 | --- | --- |
