@@ -121,8 +121,9 @@ public class SymbolNavigationService
                 if (substringMatches.Count > 0)
                 {
                     message += $" exactMatch=false would match {substringMatches.Count} declaration(s).";
-                    // The substring search just ran, so the repeated call is verified: name its first hit.
-                    facts.Add(new RetryInputsHint(new Dictionary<string, string> { ["exactMatch"] = "false" }, [], substringMatches[0].FullyQualifiedName));
+                    // The substring search just ran, so the repeated call is verified: name the hit when there is only one (several: the count above, no guess).
+                    var onlyHit = substringMatches is [var single] ? single.FullyQualifiedName : null;
+                    facts.Add(new RetryInputsHint(new Dictionary<string, string> { ["exactMatch"] = "false" }, [], onlyHit));
                 }
             }
 
