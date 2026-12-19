@@ -16,18 +16,4 @@ namespace RoslynSentinel.Tests;
 [TestFixture]
 public class ConvertedToolHintTests
 {
-
-    [Test]
-    public void OrientationCircuitBreaker_StateMessage_NamesCompleteCalls()
-    {
-        var breaker = new OrientationCircuitBreaker(Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, tripThreshold: 2);
-        breaker.RecordSearchOutcome(0);
-        breaker.RecordSearchOutcome(0);
-
-        var message = breaker.StateMessage();
-
-        Assert.That(message, Is.Not.Null);
-        Assert.That(message, Does.Contain("ListAll(reason:"));
-        Assert.That(message, Does.Contain("ReadFile(reason:"));
-    }
 }

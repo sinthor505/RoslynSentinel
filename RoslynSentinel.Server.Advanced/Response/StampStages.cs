@@ -68,27 +68,8 @@ public static class StampStages
                         return result;
                     }
 
-                    // The live tool collection is the authoritative answer to "is ResetMutationBreaker
-                    // exposed right now" (static modes, allow-lists and McpToolsetControlTool all land in it).
-                    // Any failure to resolve it counts as "not active": the safe recovery text names no reset call.
-                    var resetActive = false;
-                    try
-                    {
-                        resetActive = services?
-                            .GetService<Microsoft.Extensions.Options.IOptions<ModelContextProtocol.Server.McpServerOptions>>()?
-                            .Value.ToolCollection is { } toolCollection &&
-                            toolCollection.TryGetPrimitive("ResetMutationBreaker", out _);
-                    }
-                    catch (Exception ex)
-                    {
-                        Debug.WriteLine($"Halt stamp ResetMutationBreaker lookup failed: {ex}");
-                    }
-
-                    var info = HaltInfo.From(
-                        unrecoverable,
-                        orientation,
-                        mutation,
-                        resetActive);
+                    // TODO: render info.Facts into sessionHaltRecovery after the block reason (workspace typed facts plan, step 6b)
+                    var info = HaltInfo.From(unrecoverable, orientation, mutation);
 
                     if (info is null)
                     {

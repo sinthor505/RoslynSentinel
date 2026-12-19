@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Migration;
 
@@ -10,7 +11,7 @@ namespace RoslynSentinel.Common.CallGuards;
 /// path at all and would otherwise inherit one. Each recoverable breaker declares its own Reset();
 /// no caller ever reset through this interface, so moving it down cost nothing.
 /// </remarks>
-public interface ICircuitBreaker
+public interface ICircuitBreaker : IHasFacts
 {
     /// <summary>True when this breaker is currently blocking the behavior it guards.</summary>
     bool IsTripped();
@@ -48,7 +49,7 @@ public static class ManualCircuitBreakerExtensions
     {
         if (breaker.CheckBreaker() is { } halt)
         {
-            throw new MutationBreakerOpenException(halt.Directive);
+            throw new MutationBreakerOpenException(halt.Directive) { Facts = breaker.Facts };
         }
     }
 }
@@ -56,9 +57,6 @@ public static class ManualCircuitBreakerExtensions
 /// <summary>Orientation breaker: trips after repeated zero-match SearchSolutionText calls, restricting the agent to a small orienting-tool allowlist. Auto-resets on a successful allowlisted call -> no manual reset tool.</summary>
 public interface IAutomaticCircuitBreaker : ICircuitBreaker
 {
-    /// <summary>The same directive naming only tools <paramref name="isCallable"/> accepts (null = all); see
-    /// <see cref="ActiveToolSurface.IsCallable"/>.</summary>
-    string? StateMessage(Func<string, bool>? isCallable);
     /// <summary>Resets this breaker to its initial, untripped state.</summary>
     void Reset();
     /// <summary>

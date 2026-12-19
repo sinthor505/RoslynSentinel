@@ -7,6 +7,7 @@ using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.Navigation;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -56,120 +57,113 @@ public sealed class ProjectDocMissTests
     private IReadOnlyList<string> DocsTree() =>
         Directory.GetFiles(Path.Combine(_solutionRoot, "docs"), "*", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal).ToList();
 
-    private static void AssertFactsAndOptionsOnly(string message)
-    {
-        Assert.That(message, Does.Not.Contain("tell the user"));
-        Assert.That(message, Does.Not.Contain("You MUST"));
-        Assert.That(message, Does.Not.Contain("not found."), "No bare 'not found.' sentence.");
-        Assert.That(message, Does.Not.Contain("Call "), "Next calls are options (named as what they do), not orders.");
-    }
-
     private SentinelCallToolResult<object> Read(DocType docType, string? name) =>
         Support.Basic.TestCall.Run(() => _tools.ProjectDocTool(reason: "test message", DocAction.read, docType, name: name));
 
-    private static string ListOption() =>
-        $"{ToolCallHint.Call("ProjectDoc", ("action", "list"))} lists every file under docs/.";
+    private static void AssertMiss(SentinelCallToolResult<object> result, string listDocType)
+    {
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result.ErrorData.Facts.OfType<ProjectDocListHint>().Select(f => f.DocType), Is.EqualTo(new[] { listDocType }));
+    }
+
+    private static IReadOnlyList<RetryInputsHint> Retries(SentinelCallToolResult<object> result) =>
+        result.ErrorData!.Facts.OfType<RetryInputsHint>().ToList();
+
+    private static void AssertRetry(SentinelCallToolResult<object> result, string docType, string name)
+    {
+        var retry = Retries(result).Single();
+        Assert.That(retry.Set, Is.EquivalentTo(new Dictionary<string, string> { ["docType"] = docType, ["name"] = name }));
+        Assert.That(retry.Remove, Is.Empty);
+    }
 
     // ---- bare name ----
 
     [Test]
-    public void Read_MisspeltBareName_OffersTheNearDocWithAPrefilledRetryThatResolves()
+    public void Read_MisspeltBareName_OffersTheNearDocWithARetryThatResolves()
     {
         WriteDoc(Path.Combine("current", "plans", "order-pricing-plan.md"), "plan content");
         var before = DocsTree();
 
         var result = Read(DocType.plan, "order-pricing-plam.md");
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData.Message;
-        Assert.That(message, Does.Contain("No file matching 'order-pricing-plam' (with or without extension) was found under docType='plan'"));
-        var retry = ToolCallHint.Call("ProjectDoc", ("action", "read"), ("docType", "plan"), ("name", "current/plans/order-pricing-plan.md"));
-        Assert.That(message, Does.Contain($"Did you mean 'current/plans/order-pricing-plan.md'? Retry with {retry}."));
-        Assert.That(message, Does.Contain(ListOption()));
-        AssertFactsAndOptionsOnly(message);
+        AssertMiss(result, "plan");
+        AssertRetry(result, "plan", "current/plans/order-pricing-plan.md");
         Assert.That(DocsTree(), Is.EqualTo(before), "A refused read must not write.");
 
-        var retried = Read(DocType.plan, "current/plans/order-pricing-plan.md");
+        var retried = Read(DocType.plan, Retries(result).Single().Set["name"]);
         Assert.That(retried.IsError, Is.False, retried.ErrorData?.Message);
-        Assert.That(((DocReadResult)retried.SuccessData!).Content, Is.EqualTo("plan content"), "The named retry reads the offered doc.");
+        Assert.That(((DocReadResult)retried.SuccessData!).Content, Is.EqualTo("plan content"), "The retry reads the offered doc.");
     }
 
     [Test]
-    public void Read_NoSimilarBareName_StatesTheNoCandidateFactAndNamesTheListOption()
+    public void Read_NoSimilarBareName_CarriesOnlyTheListFact()
     {
         WriteDoc(Path.Combine("current", "plans", "order-pricing-plan.md"), "plan content");
         var before = DocsTree();
 
         var result = Read(DocType.plan, "zzz-unrelated.md");
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData.Message;
-        Assert.That(message, Does.Contain("No file under docs/ has a name similar to 'zzz-unrelated' (1 file(s) searched)."));
-        Assert.That(message, Does.Not.Contain("Did you mean"));
-        Assert.That(message, Does.Contain(ListOption()));
-        AssertFactsAndOptionsOnly(message);
+        AssertMiss(result, "plan");
+        Assert.That(Retries(result), Is.Empty);
         Assert.That(DocsTree(), Is.EqualTo(before), "A refused read must not write.");
     }
 
     // ---- path-qualified name ----
 
     [Test]
-    public void Read_MisspeltPathQualifiedName_OffersTheNearDocAndStatesNoBasenameFallbackRan()
+    public void Read_MisspeltPathQualifiedName_OffersTheNearDoc()
     {
         WriteDoc(Path.Combine("current", "plans", "order-pricing-plan.md"), "plan content");
         var before = DocsTree();
 
         var result = Read(DocType.plan, "plans/order-pricing-plam.md");
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData.Message;
-        Assert.That(message, Does.Contain("'plans/order-pricing-plam.md' was not found under docType='plan', nor at that path relative to the docs root"));
-        Assert.That(message, Does.Contain("no basename fallback was attempted"));
-        Assert.That(message, Does.Contain("a same-named file in a different directory is not substituted"));
-        var retry = ToolCallHint.Call("ProjectDoc", ("action", "read"), ("docType", "plan"), ("name", "current/plans/order-pricing-plan.md"));
-        Assert.That(message, Does.Contain($"Did you mean 'current/plans/order-pricing-plan.md'? Retry with {retry}."));
-        Assert.That(message, Does.Contain(ListOption()));
-        AssertFactsAndOptionsOnly(message);
+        AssertMiss(result, "plan");
+        AssertRetry(result, "plan", "current/plans/order-pricing-plan.md");
         Assert.That(DocsTree(), Is.EqualTo(before), "A refused read must not write.");
     }
 
     [Test]
-    public void Read_NoSimilarPathQualifiedName_StatesTheNoCandidateFactAndNamesTheListOption()
+    public void Read_NoSimilarPathQualifiedName_CarriesOnlyTheListFact()
     {
         WriteDoc(Path.Combine("current", "plans", "order-pricing-plan.md"), "plan content");
 
         var result = Read(DocType.plan, "plans/zzz-unrelated.md");
 
-        Assert.That(result.IsError, Is.True);
-        var message = result.ErrorData!.Message;
-        Assert.That(message, Does.Contain("no basename fallback was attempted"));
-        Assert.That(message, Does.Contain("No file under docs/ has a name similar to 'zzz-unrelated' (1 file(s) searched)."));
-        Assert.That(message, Does.Not.Contain("Did you mean"));
-        Assert.That(message, Does.Contain(ListOption()));
-        AssertFactsAndOptionsOnly(message);
+        AssertMiss(result, "plan");
+        Assert.That(Retries(result), Is.Empty);
     }
 
-    // ---- docType state: the path is fixed, so the miss is a state-only fact plus the list option (and a near doc when one exists) ----
+    // ---- ambiguous name ----
 
     [Test]
-    public void Read_MissingStateFileWithANearDoc_StatesTheFixedPathAndOffersTheNearDocAsADocumentationRead()
+    public void Read_AmbiguousBasename_CarriesOneResolvingRetryPerMatch()
+    {
+        WriteDoc(Path.Combine("current", "plans", "a", "01-baseline.md"), "content A");
+        WriteDoc(Path.Combine("current", "plans", "b", "01-baseline.md"), "content B");
+
+        var result = Read(DocType.plan, "01-baseline");
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
+        var names = Retries(result).Select(r => r.Set["name"]).ToList();
+        Assert.That(names, Is.EqualTo(new[] { "a/01-baseline.md", "b/01-baseline.md" }));
+        Assert.That(((DocReadResult)Read(DocType.plan, names[1]).SuccessData!).Content, Is.EqualTo("content B"));
+    }
+
+    // ---- docType state: the path is fixed, so the miss offers the documentation list (and a near doc when one exists) ----
+
+    [Test]
+    public void Read_MissingStateFileWithANearDoc_OffersTheNearDocAsADocumentationRead()
     {
         WriteDoc("migration-state.yml", "state: other");
         var before = DocsTree();
 
         var result = Read(DocType.state, null);
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData.Message;
-        Assert.That(message, Does.Contain("'migration-state.yaml' (docType state) does not exist at docs/migration-state.yaml; the path is fixed and name is ignored for docType state."));
-        var retry = ToolCallHint.Call("ProjectDoc", ("action", "read"), ("docType", "documentation"), ("name", "migration-state.yml"));
-        Assert.That(message, Does.Contain($"Did you mean 'migration-state.yml'? Retry with {retry}."));
-        Assert.That(message, Does.Contain(ListOption()));
-        AssertFactsAndOptionsOnly(message);
+        AssertMiss(result, "documentation");
+        AssertRetry(result, "documentation", "migration-state.yml");
         Assert.That(DocsTree(), Is.EqualTo(before), "A refused read must not write.");
     }
 }

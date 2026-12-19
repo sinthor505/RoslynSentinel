@@ -5,12 +5,15 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.LineEndings;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.Docs;
-using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Services.Basic.Navigation;
 
 namespace RoslynSentinel.Services.Basic.Docs;
 
@@ -45,7 +48,7 @@ public class DocumentationService
         var solutionRoot = _workspaceManager.GetSolutionRoot();
         if (solutionRoot is null)
         {
-            error = $"ProjectDoc resolves docs/ paths relative to the loaded solution, but no solution is loaded. Call {ToolCallHint.Call("LoadSolution")} first.";
+            error = "Document paths are relative to the loaded solution's docs/ folder. " + SolutionNotLoadedMessage.Build(_workspaceManager.LoadState);
             return null;
         }
 
@@ -135,15 +138,15 @@ public class DocumentationService
         // 20260910-013550-398 spent 60 turns implementing a plan it never asked for.
         if (ok && IsPathQualified(filename))
         {
-            return new DocReadResult
-            {
-                Found = false,
-                Filename = filename,
-                ErrorCode = FailureCode.NotFound,
-                Error = ignoreDocType
-                    ? $"'{filename}' was not found under the testing doc root. Names containing a directory separator are treated as explicit relative paths, so no basename fallback was attempted. " + DocMissFacts(filename, docType, docsRoot, null, TestingDocsLabel)
-                    : $"'{filename}' was not found under docType='{docType}', nor at that path relative to the docs root. Names containing a directory separator are treated as explicit relative paths, so no basename fallback was attempted, and a same-named file in a different directory is not substituted. " + DocMissFacts(filename, docType, docsRoot, subdir, ProductionDocsLabel)
-            };
+            return ignoreDocType
+                ? Miss(
+                    filename,
+                    $"'{filename}' was not found under the testing doc root. Names containing a directory separator are treated as explicit relative paths, so no basename fallback was attempted.",
+                    DocMissFacts(filename, docType, docsRoot, null, TestingDocsLabel))
+                : Miss(
+                    filename,
+                    $"'{filename}' was not found under docType='{docType}', nor at that path relative to the docs root. Names containing a directory separator are treated as explicit relative paths, so no basename fallback was attempted, and a same-named file in a different directory is not substituted.",
+                    DocMissFacts(filename, docType, docsRoot, subdir, ProductionDocsLabel));
         }
 
         // Fallback 1: match by basename (extension-insensitive) anywhere under the primary scope.
@@ -163,13 +166,7 @@ public class DocumentationService
 
         if (matches.Count > 1)
         {
-            return new DocReadResult
-            {
-                Found = false,
-                Filename = filename,
-                ErrorCode = FailureCode.Ambiguous,
-                Error = $"'{filename}' is ambiguous. Did you mean: {string.Join(", ", matches)}"
-            };
+            return AmbiguousName(filename, matches);
         }
 
         // Fallback 2 (bare names only -> path-qualified requests already returned above): the
@@ -192,34 +189,54 @@ public class DocumentationService
 
             if (rootMatches.Count > 1)
             {
-                return new DocReadResult
-                {
-                    Found = false,
-                    Filename = filename,
-                    ErrorCode = FailureCode.Ambiguous,
-                    Error = $"'{filename}' is ambiguous. Did you mean: {string.Join(", ", rootMatches)}"
-                };
+                return AmbiguousName(filename, rootMatches);
             }
         }
 
+        if (!ok)
+        {
+            return new DocReadResult { Found = false, Filename = filename, ErrorCode = FailureCode.InvalidArgument, Error = guardError };
+        }
+
         string stem = Path.GetFileNameWithoutExtension(Path.GetFileName(filename));
-        var notFoundError = ok
-            ? ignoreDocType
-                ? $"No file matching '{stem}' (with or without extension) was found anywhere under the testing doc root. " + DocMissFacts(filename, docType, docsRoot, null, TestingDocsLabel)
-                : $"No file matching '{stem}' (with or without extension) was found under docType='{docType}', or anywhere else under docs/. " + DocMissFacts(filename, docType, docsRoot, subdir, ProductionDocsLabel)
-            : guardError;
-        return new DocReadResult { Found = false, Filename = filename, ErrorCode = ok ? FailureCode.NotFound : FailureCode.InvalidArgument, Error = notFoundError };
+        return ignoreDocType
+            ? Miss(
+                filename,
+                $"No file matching '{stem}' (with or without extension) was found anywhere under the testing doc root.",
+                DocMissFacts(filename, docType, docsRoot, null, TestingDocsLabel))
+            : Miss(
+                filename,
+                $"No file matching '{stem}' (with or without extension) was found under docType='{docType}', or anywhere else under docs/.",
+                DocMissFacts(filename, docType, docsRoot, subdir, ProductionDocsLabel));
     }
+
+    private static DocReadResult Miss(string filename, string cause, (string Text, IReadOnlyList<IEngineHint> Facts) miss) =>
+        new() { Found = false, Filename = filename, ErrorCode = FailureCode.NotFound, Error = miss.Text.Length == 0 ? cause : cause + " " + miss.Text, Facts = miss.Facts };
+
+    private const int MaxAmbiguousRetries = 5;
+
+    // Each match is a relative path that resolves exactly, so the same call with it as the name reads that file.
+    private static DocReadResult AmbiguousName(string filename, IReadOnlyList<string> matches) =>
+        new()
+        {
+            Found = false,
+            Filename = filename,
+            ErrorCode = FailureCode.Ambiguous,
+            Error = $"'{filename}' is ambiguous. Did you mean: {string.Join(", ", matches)}",
+            Facts = matches.Take(MaxAmbiguousRetries)
+                .Select(match => (IEngineHint)new RetryInputsHint(new Dictionary<string, string> { ["name"] = match }, []))
+                .ToList(),
+        };
 
     private const string ProductionDocsLabel = "docs/";
     private const string TestingDocsLabel = "docs/current/evals/";
 
     /// <summary>
-    /// The facts and options that close a ProjectDoc read miss: ranked similar doc names (the docType's own files first, so ties
-    /// favour them) with a prefilled read retry, or the no-similar-name fact with how many files were searched, then the list
-    /// option. <paramref name="retryDocType"/> goes into the prefilled retry; any docType resolves a path relative to the docs root.
+    /// The text and facts that close a ProjectDoc read miss: ranked similar doc names (the docType's own files first, so ties
+    /// favour them) each with a retry fact, or the no-similar-name sentence with how many files were searched, then the list fact.
+    /// <paramref name="retryDocType"/> goes into the retry; any docType resolves a path relative to the docs root.
     /// </summary>
-    private static string DocMissFacts(string requested, DocType retryDocType, string docsRoot, string? docTypeSubdir, string docsLabel)
+    private static (string Text, IReadOnlyList<IEngineHint> Facts) DocMissFacts(string requested, DocType retryDocType, string docsRoot, string? docTypeSubdir, string docsLabel)
     {
         var docs = Directory.Exists(docsRoot)
             ? Directory.GetFiles(docsRoot, "*", SearchOption.AllDirectories)
@@ -237,20 +254,18 @@ public class DocumentationService
 
         var stem = Path.GetFileNameWithoutExtension(Path.GetFileName(requested));
         var candidates = NameCandidates.Rank(stem, docs, d => Path.GetFileNameWithoutExtension(d));
-        var parts = new List<string>();
-        if (candidates.Count == 0)
-        {
-            parts.Add($"No file under {docsLabel} has a name similar to '{stem}' ({docs.Count} file(s) searched).");
-        }
+        var text = candidates.Count == 0
+            ? $"No file under {docsLabel} has a name similar to '{stem}' ({docs.Count} file(s) searched)."
+            : $"Similar names under {docsLabel}: {string.Join(", ", candidates.Select(c => $"'{c.Item}'"))}.";
 
+        var facts = new List<IEngineHint>();
         foreach (var candidate in candidates)
         {
-            var retry = ToolCallHint.Call("ProjectDoc", ("action", "read"), ("docType", retryDocType.ToString()), ("name", candidate.Item));
-            parts.Add($"Did you mean '{candidate.Item}'? Retry with {retry}.");
+            facts.Add(new RetryInputsHint(new Dictionary<string, string> { ["docType"] = retryDocType.ToString(), ["name"] = candidate.Item }, []));
         }
 
-        parts.Add($"{ToolCallHint.Call("ProjectDoc", ("action", "list"))} lists every file under {docsLabel}.");
-        return string.Join(" ", parts);
+        facts.Add(new ProjectDocListHint(retryDocType.ToString()));
+        return (text, facts);
     }
 
     /// <summary>
@@ -359,9 +374,10 @@ public class DocumentationService
             var docsRoot = TryGetDocsRoot(out var error);
             if (docsRoot is null)
             {
+                var notLoaded = SolutionNotLoadedMessage.FactsFor(_workspaceManager.LoadState);
                 return action == DocAction.read || action == DocAction.list
-                    ? new DocReadResult { Found = false, Filename = name ?? "", ErrorCode = FailureCode.SolutionNotLoaded, Error = error }
-                    : new DocWriteResult { IsError = true, Filename = name ?? "", ErrorCode = FailureCode.SolutionNotLoaded, Error = error };
+                    ? new DocReadResult { Found = false, Filename = name ?? "", ErrorCode = FailureCode.SolutionNotLoaded, Error = error, Facts = notLoaded }
+                    : new DocWriteResult { IsError = true, Filename = name ?? "", ErrorCode = FailureCode.SolutionNotLoaded, Error = error, Facts = notLoaded };
             }
 
             // trailers / validate / close: reconcile docs with Plan:/Closes: commit trailers (DocTrailerEngine).
@@ -422,13 +438,10 @@ public class DocumentationService
                     {
                         // docType state ignores name, so a similar file elsewhere under docs/ is offered as a documentation read.
                         var stateLabel = IsTestingMode ? TestingDocsLabel : ProductionDocsLabel;
-                        return new DocReadResult
-                        {
-                            Found = false,
-                            Filename = "migration-state.yaml",
-                            ErrorCode = FailureCode.NotFound,
-                            Error = $"'migration-state.yaml' (docType state) does not exist at {stateLabel}migration-state.yaml; the path is fixed and name is ignored for docType state. " + DocMissFacts("migration-state.yaml", DocType.documentation, docsRoot, null, stateLabel)
-                        };
+                        return Miss(
+                            "migration-state.yaml",
+                            $"'migration-state.yaml' (docType state) does not exist at {stateLabel}migration-state.yaml; the path is fixed and name is ignored for docType state.",
+                            DocMissFacts("migration-state.yaml", DocType.documentation, docsRoot, null, stateLabel));
                     }
 
                     return new DocReadResult { Found = true, Filename = "migration-state.yaml", Content = File.ReadAllText(fullPath) };
@@ -535,8 +548,19 @@ public class DocumentationService
     {
         var core = ProjectDocCore(reason, action, docType, name, content, cancellationToken);
         var error = Fold(core);
-        return error is null ? core : throw new RoslynSentinel.Common.ErrorVocabulary.ResultErrorException(error);
+        return error is null ? core : throw ToException(error, name);
     }
+
+    // The family exception for a folded error, so the boundary classifies it by type; code, message and facts are kept.
+    private static SentinelException ToException(ResultError error, string? name) => error.ErrorCode switch
+    {
+        FailureCode.NotFound => new NotFoundException(error.Message, MissingTargetKinds.Document, name) { Facts = error.Facts },
+        FailureCode.Ambiguous => new AmbiguousTargetException(error.Message) { Facts = error.Facts },
+        FailureCode.InvalidArgument => new InvalidArgumentException(error.Message) { Facts = error.Facts },
+        FailureCode.SolutionNotLoaded => new SolutionNotLoadedException(error.Message) { Facts = error.Facts },
+        FailureCode.EolChangeRefused or FailureCode.WriteFailed => new EditRefusedException(error.ErrorCode, error.Message) { Facts = error.Facts },
+        _ => new OperationBlockedException(error.ErrorCode, error.Message) { Facts = error.Facts },
+    };
 
     /// <summary>
     /// The error rule for <see cref="ProjectDocTool"/>: returns the <see cref="ResultError"/> for a failed

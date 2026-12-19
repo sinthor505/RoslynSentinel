@@ -346,9 +346,7 @@ public class DocumentationToolsTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        // The old "Document not found" prefix is now the fact that the fixed state path does not exist.
-        Assert.That(result.ErrorData.Message, Does.Contain("'migration-state.yaml' (docType state) does not exist at docs/migration-state.yaml"));
-        Assert.That(result.ErrorData.Message, Does.Contain("action: list"));
+        Assert.That(result.ErrorData.Facts.OfType<ProjectDocListHint>().Select(hint => hint.DocType), Does.Contain("documentation"));
     }
 
     [Test]
@@ -452,8 +450,7 @@ public class DocumentationToolsTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
-        Assert.That(result.ErrorData.Message, Does.Contain("relative to the loaded solution"));
-        Assert.That(result.ErrorData.Message, Does.Contain("LoadSolution"));
+        Assert.That(result.ErrorData.Facts, Does.Contain(new RoslynSentinel.Common.NotFound.SolutionNotLoadedHint(RoslynSentinel.Common.NotFound.SolutionNotLoadedHintKey.NotLoaded)));
     }
 
     // ProjectDoc refusal from the real ToolCallRateLimiter: the fake uses it only when EnforceRateLimits is set.

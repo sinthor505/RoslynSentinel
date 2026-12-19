@@ -63,6 +63,24 @@ public sealed class DocumentationResultMappingTests
     }
 
     [Test]
+    public void WriteNotLoaded_KeepsFact()
+    {
+        var service = new DocumentationService(
+            new RoslynSentinel.Tests.Fakes.FakeWorkspaceManager(RoslynSentinel.Tests.Fakes.WorkspaceAccess.ReadOnly),
+            new RoslynSentinel.Common.Configuration.SentinelHostOptions { OperatingMode = RoslynSentinel.Common.Configuration.OperatingMode.Production },
+            Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
+
+        var core = service.ProjectDocCore("write refusal keeps its fact", DocAction.write, DocType.documentation, name: "a.md", content: "x");
+
+        var error = DocumentationService.Fold(core);
+
+        Assert.That(core, Is.InstanceOf<DocWriteResult>());
+        Assert.That(error, Is.Not.Null);
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
+        Assert.That(error.Facts.OfType<RoslynSentinel.Common.NotFound.SolutionNotLoadedHint>(), Is.Not.Empty);
+    }
+
+    [Test]
     public void Fold_DocListResult_Success()
     {
         var result = new DocListResult { Files = ["a.md"], Count = 1 };

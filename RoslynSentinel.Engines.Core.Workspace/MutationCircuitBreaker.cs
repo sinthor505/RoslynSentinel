@@ -1,9 +1,11 @@
+using System.Text.Json.Serialization;
+
 using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Migration;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Core.Workspace;
 
@@ -132,6 +134,10 @@ public class MutationCircuitBreaker : IManualCircuitBreaker
         }
     }
 
+    /// <summary>The reset step while the breaker is open; empty otherwise.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts => IsTripped() ? [new HaltHint(HaltHintKey.ResetMutationBreaker)] : [];
+
     /// <summary>Same directive text as CheckBreaker()/GetBreakerStatus(); null when not tripped.</summary>
     public string? StateMessage()
     {
@@ -210,9 +216,10 @@ public class MutationCircuitBreaker : IManualCircuitBreaker
 
     private string ComputeDirectiveUnlocked(string severity, double failureRatePct)
     {
+        // TODO: a tripped-breaker BatchResultSummary.Directive carries the block reason only; it has no reset hint
         return severity switch
         {
-            "halt" => $"Circuit breaker open. All mutating tools are disabled until {ToolCallHint.Call("ResetMutationBreaker")} is called. " +
+            "halt" => $"Circuit breaker open. All mutating tools are disabled until the breaker is reset. " +
                       $"(streak={_consecutiveFailureStreak}/{BreakerStreakThreshold}, " +
                       $"attempts={_totalAttempts}, " +
                       $"failureRate={failureRatePct:F1}%/{BreakerRateThreshold * 100:F0}%, " +

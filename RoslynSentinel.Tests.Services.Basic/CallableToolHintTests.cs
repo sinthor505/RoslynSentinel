@@ -8,26 +8,18 @@ using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Common.CallGuards;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
 /// <summary>
-/// Orientation-breaker text must not tell a model to call a tool the server does not serve to it (the claude-lean surface
-/// hides ListSolutionItems and ListAll); its builder takes an optional "is this tool callable" delegate. File-miss text names
-/// no tool any more: its next steps travel as typed facts (FileNotFoundHint), so the callable check is not tested here.
+/// Orientation-breaker and file-miss texts name no tool: their next steps travel as typed facts (HaltHint,
+/// FileNotFoundHint), and the renderers apply the callable check. IsCallable is that check.
 /// </summary>
 [TestFixture]
 [Category("WorkspaceTools")] // sentinel:auto-category
 public class CallableToolHintTests
 {
-    private static readonly string[] ListingTools = ["ListSolutionItems", "ListAll"];
-
-    // Only ReadFile and GetLargeResult can be called: the surface of the ReadFile-only scenario.
-    private static readonly Func<string, bool> OnlyReadAndPage = name => name is "ReadFile" or "GetLargeResult";
-
-    // Everything is callable, spelled out as a delegate (as opposed to null = no surface at all).
-    private static readonly Func<string, bool> Everything = _ => true;
-
     private static ActiveToolSurface Surface(IReadOnlySet<string>? allowedToolNames, params string[] activeClasses)
         => new("test", new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), new HashSet<string>(activeClasses), null, allowedToolNames);
 
@@ -37,14 +29,6 @@ public class CallableToolHintTests
         var project = workspace.AddProject("P", LanguageNames.CSharp);
         workspace.AddDocument(project.Id, "Other.cs", SourceText.From("class A { }"));
         return workspace.CurrentSolution;
-    }
-
-    private static void AssertNamesNoListingTool(string? text)
-    {
-        foreach (var tool in ListingTools)
-        {
-            Assert.That(text, Does.Not.Contain(tool), $"text must not name {tool}, which is not callable:\n{text}");
-        }
     }
 
     private static DocumentLookupResult NotFoundWithoutCandidates()
@@ -116,7 +100,7 @@ public class CallableToolHintTests
         Assert.That(error.Facts, Is.EqualTo(new[] { new FileNotFoundHint(FileNotFoundHintKey.NoSimilarName) }));
     }
 
-    // ---- OrientationCircuitBreaker.StateMessage ----
+    // ---- OrientationCircuitBreaker ----
 
     private static OrientationCircuitBreaker TrippedBreaker()
     {
@@ -127,53 +111,23 @@ public class CallableToolHintTests
     }
 
     [Test]
-    public void OrientationStateMessage_OnlyReadFileAndPagingCallable_NamesNoListingTool_AndNoListingCall()
-    {
-        var text = TrippedBreaker().StateMessage(OnlyReadAndPage);
-
-        Assert.That(text, Is.Not.Null);
-        AssertNamesNoListingTool(text);
-        Assert.That(text, Does.Not.Contain("GetFileOutline"), "GetFileOutline is not callable either");
-        Assert.That(text, Does.Not.Contain("MUST"), "no listing tool to call, and no order in the text");
-        Assert.That(text, Does.Contain("No listing tool is callable on this surface."));
-        Assert.That(text, Does.Contain("Search(mode: text) is DISABLED after"), "the disabled-search fact stays");
-        Assert.That(text, Does.Contain("ReadFile("), "the one callable follow-up tool is still named");
-    }
-
-    [Test]
-    public void OrientationStateMessage_OneListingToolCallable_NamesOnlyThatOne()
-    {
-        var text = TrippedBreaker().StateMessage(name => name is "ListAll" or "ReadFile");
-
-        Assert.That(text, Does.Contain("ListAll("));
-        Assert.That(text, Does.Contain(" lists what exists."));
-        Assert.That(text, Does.Not.Contain("MUST"));
-        Assert.That(text, Does.Not.Contain("ListSolutionItems"));
-        Assert.That(text, Does.Not.Contain(" or "), "a single browse tool is not joined with 'or'");
-    }
-
-    [Test]
-    public void OrientationStateMessage_DefaultAndFullSurface_AreTheOriginalText()
+    public void OrientationBreaker_Tripped_CarriesTheListFact_AndNamesNoTool()
     {
         var breaker = TrippedBreaker();
 
-        var unchanged = breaker.StateMessage();
-        Assert.That(unchanged, Does.Contain("ListAll("));
-        Assert.That(unchanged, Does.Contain(" and ListSolutionItems("), "both listing tools are named and joined with 'and'");
-        Assert.That(unchanged, Does.Contain(" list what exists."));
-        Assert.That(unchanged, Does.Not.Contain("MUST"));
-        Assert.That(unchanged, Does.Contain("GetFileOutline and ReadFile("));
-        Assert.That(unchanged, Does.EndWith("once you have a real path from that list."));
-        Assert.That(breaker.StateMessage(Everything), Is.EqualTo(unchanged));
-        Assert.That(breaker.StateMessage(null), Is.EqualTo(unchanged));
+        Assert.That(breaker.Facts, Is.EqualTo(new[] { new HaltHint(HaltHintKey.ListWorkspace) }));
+        foreach (var tool in new[] { "ListSolutionItems", "ListAll", "GetFileOutline", "ReadFile", "Search" })
+        {
+            Assert.That(breaker.StateMessage(), Does.Not.Contain(tool));
+        }
     }
 
     [Test]
-    public void OrientationStateMessage_NotTripped_IsNullWhateverTheSurface()
+    public void OrientationBreaker_NotTripped_HasNoMessageAndNoFacts()
     {
         var breaker = new OrientationCircuitBreaker(NullLogger.Instance, tripThreshold: 2);
 
-        Assert.That(breaker.StateMessage(OnlyReadAndPage), Is.Null);
         Assert.That(breaker.StateMessage(), Is.Null);
+        Assert.That(breaker.Facts, Is.Empty);
     }
 }

@@ -1,9 +1,13 @@
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Services.Basic.Docs;
 
-public class DocWriteResult : IOperationResult
+public class DocWriteResult : IOperationResult, IHasFacts
 {
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts { get; set; } = [];
+
     public bool IsError
     {
         get; set;

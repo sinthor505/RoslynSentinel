@@ -1,7 +1,9 @@
+using System.Text.Json.Serialization;
+
 using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common.CallGuards;
-using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Engines.Core.Workspace;
 
@@ -57,15 +59,12 @@ public class OrientationCircuitBreaker : IAutomaticCircuitBreaker
         }
     }
 
-    /// <summary>Directive describing the orientation breaker's tripped state; null when not tripped.</summary>
-    public string? StateMessage() => StateMessage(null);
+    /// <summary>The listing step while the breaker is tripped; empty otherwise.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts => IsTripped() ? [new HaltHint(HaltHintKey.ListWorkspace)] : [];
 
-    /// <summary>
-    /// Same directive, naming only tools the server can actually serve: <paramref name="isCallable"/> says whether a
-    /// tool name is callable (null = every tool is, the text of a full surface). With neither ListAll nor
-    /// ListSolutionItems callable the text states that no listing tool is callable and names no tool call.
-    /// </summary>
-    public string? StateMessage(Func<string, bool>? isCallable)
+    /// <summary>Why calls are refused and what ends it; names no tool. Null when not tripped.</summary>
+    public string? StateMessage()
     {
         lock (_orientationBreakerLock)
         {
@@ -74,42 +73,8 @@ public class OrientationCircuitBreaker : IAutomaticCircuitBreaker
                 return null;
             }
 
-            bool Callable(string tool) => isCallable is null || isCallable(tool);
-            var browse = new List<string>();
-            if (Callable("ListAll"))
-            {
-                browse.Add(ToolCallHint.Call("ListAll", ("kind", "all")));
-            }
-
-            if (Callable("ListSolutionItems"))
-            {
-                browse.Add(ToolCallHint.Call("ListSolutionItems", ("kind", "all")));
-            }
-
-            var follow = new List<string>();
-            if (Callable("GetFileOutline"))
-            {
-                follow.Add("GetFileOutline");
-            }
-
-            if (Callable("ReadFile"))
-            {
-                follow.Add(ToolCallHint.Call("ReadFile"));
-            }
-
-            // hint-ok: names the disabled mode as a label, not a call to make
-            var text = $"Search(mode: text) is DISABLED after {_consecutiveZeroMatchSearches} consecutive calls returned " +
-                       "no matches. It will not run again until one of the tools below succeeds. ";
-            text += browse.Count > 0
-                ? $"{string.Join(" and ", browse)} {(browse.Count == 1 ? "lists" : "list")} what exists. "
-                : "No listing tool is callable on this surface. ";
-            if (follow.Count > 0)
-            {
-                text += $"{string.Join(" and ", follow)} {(follow.Count == 1 ? "is" : "are")} also available once you have a real path" +
-                        (browse.Count > 0 ? " from that list." : ".");
-            }
-
-            return text.TrimEnd();
+            return $"Text search is disabled after {_consecutiveZeroMatchSearches} consecutive searches returned no matches. " +
+                   "Other calls are refused until listing the solution, outlining a file or reading a file succeeds.";
         }
     }
 

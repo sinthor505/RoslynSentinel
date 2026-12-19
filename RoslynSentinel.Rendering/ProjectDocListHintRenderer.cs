@@ -8,7 +8,7 @@ namespace RoslynSentinel.Rendering;
 /// <summary>Renders <see cref="ProjectDocListHint"/> into a ProjectDoc list call.</summary>
 public sealed class ProjectDocListHintRenderer : FactRenderer<ProjectDocListHint>
 {
-    private const string Purpose = "to list the documents of this category.";
+    private const string Purpose = "to list every document under docs/.";
 
     /// <summary>One sample (a key-less fact takes exactly one sample).</summary>
     protected override IReadOnlyList<ProjectDocListHint> SampleFacts =>

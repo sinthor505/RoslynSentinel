@@ -68,6 +68,7 @@ public class UnrecoverableBreakerTests
         {
             Assert.That(Breaker.IsTripped(), Is.False);
             Assert.That(Breaker.StateMessage(), Is.Null);
+            Assert.That(Breaker.Facts, Is.Empty);
         }
     }
 
@@ -85,6 +86,7 @@ public class UnrecoverableBreakerTests
             Assert.That(message, Does.Contain("DirectoryNotFoundException"));
             Assert.That(message, Does.Contain("restart"),
                 "the message must state the only available remedy, since the agent has none");
+            Assert.That(Breaker.Facts, Is.Empty, "no call clears this halt");
         }
     }
 

@@ -6,7 +6,7 @@
 # Refresh after lowering checks: set ROSLYNSENTINEL_UPDATE_LONG_MESSAGE_BASELINE=1 and run
 # MessageTextRatchetTests.LongMessagePins_NeverExceedTheBaseline.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
-# Total: 3024
+# Total: 2998
 AddMemberCallBindingTests.cs | 25
 AddMemberManyCallBindingTests.cs | 14
 AddMembersAsyncTests.cs | 14
@@ -108,7 +108,7 @@ DocPathGuardTests.cs | 11
 DocTrailerEngineTests.cs | 10
 DocumentLookupTests.cs | 5
 DocumentationPinTests.cs | 4
-DocumentationToolsTests.cs | 16
+DocumentationToolsTests.cs | 12
 DotnetProcessTests.cs | 3
 EditArmToolSurfaceTests.cs | 3
 EditAttributionConflictRefusalTests.cs | 4
@@ -186,7 +186,7 @@ GitStageToolParityTests.cs | 9
 GitStatusAttributionFindingsTests.cs | 1
 GitStatusRenameHintTests.cs | 1
 GitToolsSmokeTests.cs | 101
-HaltInfoTests.cs | 2
+HaltInfoTests.cs | 1
 ImpactMissAdvancedTests.cs | 20
 ImplementationScenarioGoldenTests.cs | 4
 InventoryMissAdvancedTests.cs | 14
@@ -275,7 +275,6 @@ PlanStepFileTests.cs | 2
 PlanStepRunnerSurfaceTests.cs | 3
 PreviewInstanceMoveCallSitesTests.cs | 10
 PreviewInstanceMoveOverloadRefusalTests.cs | 2
-ProjectDocMissTests.cs | 22
 ProjectLookupTests.cs | 4
 ProjectNameMissTests.cs | 10
 ProjectStructureMissAdvancedTests.cs | 10

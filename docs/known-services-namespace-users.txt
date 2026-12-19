@@ -9,7 +9,6 @@
 RoslynSentinel.Common/EditApplication/AppliedChangeSummary.cs
 RoslynSentinel.Common/Lookup/DocumentLookup.cs
 RoslynSentinel.Common/WorkspaceManagement/DriftMessages.cs
-RoslynSentinel.Common/CallGuards/HaltInfo.cs
 RoslynSentinel.Common/LargeResultHints.cs
 RoslynSentinel.Common/Lifecycle/LaunchBuildMarker.cs
 RoslynSentinel.Common/OperationLedger/LedgerMessages.cs
@@ -58,7 +57,5 @@ RoslynSentinel.Engines.Core/NotFound/SyntaxTargetMessages.cs
 RoslynSentinel.Engines.Core/SnippetMatching/SnippetErrorFormatter.cs
 RoslynSentinel.Engines.Core/Resolution/MultiVariableFieldGuard.cs
 RoslynSentinel.Engines.Core/Support/CompilerErrorLookupHelper.cs
-RoslynSentinel.Engines.Core.Workspace/MutationCircuitBreaker.cs
-RoslynSentinel.Engines.Core.Workspace/OrientationCircuitBreaker.cs
 RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs
 RoslynSentinel.Engines.Modernization/SyntaxUpgradeEngine.cs

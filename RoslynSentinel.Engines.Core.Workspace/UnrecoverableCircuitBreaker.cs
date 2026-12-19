@@ -1,6 +1,9 @@
+using System.Text.Json.Serialization;
+
 using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common.CallGuards;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Engines.Core.Workspace;
 
@@ -53,7 +56,7 @@ public class UnrecoverableCircuitBreaker
             _unrecoverableHaltMessage =
                 $"The server recorded an unrecoverable operation-blob integrity failure while applying '{toolName}' " +
                 $"(changeId {changeId}): {diagnostic}. Changes may have been written to disk without an undo record, " +
-                "so UndoChange cannot reverse them. All mutating tools are disabled for the remainder of this " +
+                "so the server cannot reverse them. All mutating tools are disabled for the remainder of this " +
                 "session; there is no way to clear this from here. A server restart clears the halt, and the server " +
                 "log holds the diagnostic.";
         }
@@ -72,7 +75,11 @@ public class UnrecoverableCircuitBreaker
         }
     }
 
-       public string? StateMessage()
+    /// <summary>Always empty: no call clears this halt.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts => [];
+
+    public string? StateMessage()
     {
         lock (_unrecoverableBreakerLock)
         {

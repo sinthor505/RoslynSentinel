@@ -1,4 +1,6 @@
-using RoslynSentinel.Services.Core.Hints;
+using System.Text.Json.Serialization;
+
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Common.CallGuards;
 
@@ -8,9 +10,13 @@ namespace RoslynSentinel.Common.CallGuards;
 /// </summary>
 /// <param name="Kind">One of "unrecoverable", "orientation", "mutation".</param>
 /// <param name="Reason">What tripped.</param>
-/// <param name="Recovery">The facts and options for getting past the halt.</param>
-public sealed record HaltInfo(string Kind, string Reason, string Recovery)
+/// <param name="Recovery">Why the halt holds and what ends it; never empty and names no tool.</param>
+public sealed record HaltInfo(string Kind, string Reason, string Recovery) : IHasFacts
 {
+    /// <summary>The next steps of the halt, for a layer above to render; not serialized.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
+
     /// <summary>Kind value for a server-integrity fault that no agent action can clear.</summary>
     public const string KindUnrecoverable = "unrecoverable";
     /// <summary>Kind value for the orientation (zero-match search) breaker.</summary>
@@ -20,20 +26,19 @@ public sealed record HaltInfo(string Kind, string Reason, string Recovery)
 
     private const string UnrecoverableRecovery =
         "No reset exists for this halt in this session; a server restart clears it. " +
-        "Read-only tools (ReadFile, GetFileOutline, Search, GetMethodSource, Git status/log/diff) still work.";
+        "Read-only operations still work.";
 
-    private static string OrientationReason =>
-        $"The orientation breaker is tripped: repeated {ToolCallHint.Call("Search", ("mode", "text"))} calls returned no matches.";
+    private const string OrientationReason =
+        "The orientation breaker is tripped: repeated text searches returned no matches.";
+
+    private const string OrientationRecovery =
+        "Listing the solution, outlining a file or reading a file clears this halt.";
 
     private const string MutationReason =
-        "The batch-mutation breaker is tripped after repeated failed batches; " +
-        "Asyncify/BulkComment-style batch tools are disabled.";
+        "The batch-mutation breaker is tripped after repeated failed batches; batch mutations are disabled.";
 
-    private static string MutationRecoveryWithReset =>
-        $"{ToolCallHint.Call("ResetMutationBreaker")} clears this halt.";
-
-    private const string MutationRecoveryWithoutReset =
-        "The tool that resets this breaker is not available in this tool set.";
+    private const string MutationRecovery =
+        "Batch mutations stay disabled until the breaker is reset.";
 
     /// <summary>
     /// Returns the highest-precedence active halt, or null when nothing is tripped.
@@ -42,19 +47,20 @@ public sealed record HaltInfo(string Kind, string Reason, string Recovery)
     /// <param name="unrecoverable">Server-integrity breaker.</param>
     /// <param name="orientation">Zero-match search breaker.</param>
     /// <param name="mutation">Batch-mutation breaker.</param>
-    /// <param name="resetMutationBreakerActive">True when the ResetMutationBreaker tool is exposed in the live tool set.</param>
     public static HaltInfo? From(
         IUnrecoverableBreaker unrecoverable,
         IAutomaticCircuitBreaker orientation,
-        IManualCircuitBreaker mutation,
-        bool resetMutationBreakerActive)
+        IManualCircuitBreaker mutation)
     {
         if (unrecoverable.IsTripped())
         {
             return new HaltInfo(
                 KindUnrecoverable,
                 unrecoverable.StateMessage() ?? "The server recorded an unrecoverable integrity failure.",
-                UnrecoverableRecovery);
+                UnrecoverableRecovery)
+            {
+                Facts = unrecoverable.Facts,
+            };
         }
 
         if (orientation.IsTripped())
@@ -62,7 +68,10 @@ public sealed record HaltInfo(string Kind, string Reason, string Recovery)
             return new HaltInfo(
                 KindOrientation,
                 OrientationReason,
-                orientation.StateMessage() ?? string.Empty);
+                orientation.StateMessage() ?? OrientationRecovery)
+            {
+                Facts = orientation.Facts,
+            };
         }
 
         if (mutation.IsTripped())
@@ -70,7 +79,10 @@ public sealed record HaltInfo(string Kind, string Reason, string Recovery)
             return new HaltInfo(
                 KindMutation,
                 MutationReason,
-                resetMutationBreakerActive ? MutationRecoveryWithReset : MutationRecoveryWithoutReset);
+                MutationRecovery)
+            {
+                Facts = mutation.Facts,
+            };
         }
 
         return null;

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.CallGuards;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Workspace;
 
@@ -37,8 +38,7 @@ public class HaltInfoTests
         }
     }
 
-    private HaltInfo? Resolve(bool resetMutationBreakerActive = false) =>
-        HaltInfo.From(_unrecoverable, _orientation, _mutation, resetMutationBreakerActive);
+    private HaltInfo? Resolve() => HaltInfo.From(_unrecoverable, _orientation, _mutation);
 
     [Test]
     public void From_NothingTripped_ReturnsNull()
@@ -54,9 +54,8 @@ public class HaltInfoTests
         Assert.That(info, Is.Not.Null);
         Assert.That(info!.Kind, Is.EqualTo("unrecoverable"));
         Assert.That(info.Reason, Is.EqualTo(_unrecoverable.StateMessage()));
-        Assert.That(info.Recovery, Does.Contain("No reset exists"));
-        Assert.That(info.Recovery, Does.Contain("server restart"));
-        Assert.That(info.Recovery, Does.Contain("Read-only"));
+        Assert.That(info.Recovery, Is.Not.Empty);
+        Assert.That(info.Facts, Is.Empty, "no call clears this halt");
     }
 
     [Test]
@@ -66,7 +65,7 @@ public class HaltInfoTests
         var info = Resolve();
         Assert.That(info, Is.Not.Null);
         Assert.That(info!.Kind, Is.EqualTo("orientation"));
-        Assert.That(info.Reason, Does.Contain("orientation breaker is tripped"));
+        Assert.That(info.Facts, Is.EqualTo(new[] { new HaltHint(HaltHintKey.ListWorkspace) }));
     }
 
     [Test]
@@ -76,7 +75,7 @@ public class HaltInfoTests
         var info = Resolve();
         Assert.That(info, Is.Not.Null);
         Assert.That(info!.Kind, Is.EqualTo("mutation"));
-        Assert.That(info.Reason, Does.Contain("batch-mutation breaker is tripped"));
+        Assert.That(info.Facts, Is.EqualTo(new[] { new HaltHint(HaltHintKey.ResetMutationBreaker) }));
     }
 
     [Test]
@@ -99,20 +98,21 @@ public class HaltInfoTests
     }
 
     [Test]
-    public void From_Mutation_ResetToolActive_RecoveryNamesResetMutationBreaker()
+    public void From_Mutation_CarriesTheResetFact_AndARecoveryText()
     {
         TripMutation();
-        var info = Resolve(resetMutationBreakerActive: true);
-        Assert.That(info!.Recovery, Does.Contain("ResetMutationBreaker"));
+        var info = Resolve();
+        Assert.That(info!.Facts, Is.EqualTo(new[] { new HaltHint(HaltHintKey.ResetMutationBreaker) }));
+        Assert.That(info.Recovery, Is.Not.Empty.And.Not.Contains("ResetMutationBreaker"));
     }
 
     [Test]
-    public void From_Mutation_ResetToolInactive_RecoverySaysResetToolUnavailable()
+    public void ThrowIfOpen_Tripped_ExceptionCarriesTheResetFact_AndNamesNoTool()
     {
         TripMutation();
-        var info = Resolve(resetMutationBreakerActive: false);
-        Assert.That(info!.Recovery, Does.Contain("not available in this tool set"));
-        Assert.That(info.Recovery, Does.Not.Contain("ResetMutationBreaker"));
+        var refused = Assert.Throws<MutationBreakerOpenException>(() => _mutation.ThrowIfOpen());
+        Assert.That(refused!.Facts, Is.EqualTo(new[] { new HaltHint(HaltHintKey.ResetMutationBreaker) }));
+        Assert.That(refused.Message, Is.Not.Contains("ResetMutationBreaker"));
     }
 
     [Test]

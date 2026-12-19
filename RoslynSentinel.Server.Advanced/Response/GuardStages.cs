@@ -9,35 +9,17 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Envelope;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Server.Advanced.Response;
 
 /// <summary>Call-tool filters that can refuse a call: loop latch, argument validation and orientation breaker.</summary>
 public static class GuardStages
 {
-    // Public, not internal: RoslynSentinel.Server.Advanced has no InternalsVisibleTo for its tests, so the Tests.Server fixtures call this directly.
-    public static string OrientationBreakerFallbackText(Func<string, bool>? isCallable)
-    {
-        bool Callable(string toolName) => isCallable is null || isCallable(toolName);
-
-        var searchCall = ToolCallHint.Call("Search", ("mode", "text"));
-        var listingCalls = new List<string>();
-        if (Callable("ListAll"))
-        {
-            listingCalls.Add(ToolCallHint.Call("ListAll", ("kind", "all")));
-        }
-
-        if (Callable("ListSolutionItems"))
-        {
-            listingCalls.Add(ToolCallHint.Call("ListSolutionItems", ("kind", "all")));
-        }
-
-        return listingCalls.Count == 0
-            ? $"{searchCall} is DISABLED. No listing tool is callable on this surface."
-            : $"{searchCall} is DISABLED. {string.Join(" or ", listingCalls)} lists what exists.";
-    }
+    // Used only when the breaker is reset between the tripped check and the message read.
+    private const string OrientationBlockReason =
+        "Text search is disabled. Other calls are refused until listing the solution, outlining a file or reading a file succeeds.";
 
     internal static bool IsEmptyListAllResult(string? toolName, ModelContextProtocol.Protocol.CallToolResult result)
     {
@@ -101,11 +83,12 @@ public static class GuardStages
                     if (automaticBreaker is not null && automaticBreaker.IsTripped() &&
                         toolName is not ("ListAll" or "ListSolutionItems" or "GetFileOutline" or "ReadFile"))
                     {
-                        // Name only tools this server can serve (the claude-lean allow-list hides ListAll/ListSolutionItems);
-                        // no surface registered = every tool is callable.
-                        var surface = context.Server.Services?.GetService<ActiveToolSurface>();
-                        Func<string, bool>? isCallable = surface is null ? null : surface.IsCallable;
-                        return BreakerFilters.BuildErrorResult(new ResultError(FailureCode.OrientationRequired, automaticBreaker.StateMessage(isCallable) ?? OrientationBreakerFallbackText(isCallable)));
+                        // The failure handler renders the breaker's facts, dropping calls this server cannot serve.
+                        var blocked = new OperationBlockedException(FailureCode.OrientationRequired, automaticBreaker.StateMessage() ?? OrientationBlockReason)
+                        {
+                            Facts = automaticBreaker.Facts,
+                        };
+                        return CallToolFailureHandler.ToFailureResult(blocked, toolName, context.Server.Services);
                     }
                 }
                 catch (Exception ex)

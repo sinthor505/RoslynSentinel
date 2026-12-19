@@ -61,7 +61,8 @@ public class OrientationBreakerTests
         automaticBreaker.RecordSearchOutcome(0);
 
         Assert.That(automaticBreaker.IsTripped(), Is.True);
-        Assert.That(automaticBreaker.StateMessage(), Does.Contain("Search(mode: text)"));
+        Assert.That(automaticBreaker.Facts, Is.EqualTo(new[] { new HaltHint(HaltHintKey.ListWorkspace) }));
+        Assert.That(automaticBreaker.StateMessage(), Is.Not.Null.And.Not.Contains("ListAll").And.Not.Contains("ReadFile"));
     }
 
     [Test]

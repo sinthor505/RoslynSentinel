@@ -3,15 +3,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.Docs;
-using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Services.Basic.Docs;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Full-wording pins of the ProjectDoc refusal and miss sentences, through DocumentationTools.ProjectDocTool. Each pin is
-// Is.EqualTo on the whole message (D13: Does.Contain pins are counted by MessageTextRatchetTests). Call fragments are built with
-// ToolCallHint.Call so the literal follows the schema catalog (D21, SurfaceAwareHintsBuildTestingTests precedent).
+// Is.EqualTo on the whole message (D13: Does.Contain pins are counted by MessageTextRatchetTests). Next steps are facts.
 // OperatingMode is Production because trailers/validate/close are refused in Testing. No git fixture: none of these sites runs git.
 [TestFixture]
 [Category("DocumentationTools")]
@@ -96,7 +95,7 @@ public sealed class DocumentationPinTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Is.EqualTo(
             "No file matching 'zzz-unrelated' (with or without extension) was found under docType='plan', or anywhere else under docs/. "
-            + "No file under docs/ has a name similar to 'zzz-unrelated' (1 file(s) searched). "
-            + ToolCallHint.Call("ProjectDoc", ("action", "list")) + " lists every file under docs/."));
+            + "No file under docs/ has a name similar to 'zzz-unrelated' (1 file(s) searched)."));
+        Assert.That(result.ErrorData.Facts.OfType<ProjectDocListHint>().Select(hint => hint.DocType), Does.Contain("plan"));
     }
 }

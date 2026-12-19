@@ -1,39 +1,24 @@
-// Coverage for the orientation-breaker fallback text (GuardStages.OrientationBreakerFallbackText).
-// Golden cases pin today's full-surface wording: with no surface (null) or every tool callable, the text names
-// ListAll and ListSolutionItems exactly as before. Lean cases use a claude-lean style callable set and must name only
-// the listing tool that is callable. Expected strings are built from ToolCallHint so the rendered call shape is the
-// oracle, not a hand-copied literal.
-using RoslynSentinel.Services.Core.Hints;
-using RoslynSentinel.Server.Advanced.Response;
+// Coverage for the orientation breaker's next step (HaltHint ListWorkspace): the rendered call follows the callable
+// surface, and nothing renders when no listing tool is callable (the block reason stays in the message).
+using RoslynSentinel.Common;
+using RoslynSentinel.Common.CallGuards;
+using RoslynSentinel.Rendering;
 
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
 public class SurfaceAwareHintsOrientationNavigationTests
 {
-    private static string SearchCall() => ToolCallHint.Call("Search", ("mode", "text"));
-
-    private static string ListAllCall() => ToolCallHint.Call("ListAll", ("kind", "all"));
-
-    private static string ListSolutionItemsCall() => ToolCallHint.Call("ListSolutionItems", ("kind", "all"));
-
-    private static string FullSurfaceText() =>
-        SearchCall() + " is DISABLED. " + ListAllCall() + " or " + ListSolutionItemsCall() + " lists what exists.";
+    private static IReadOnlyList<ResponseHint> Render(Func<string, bool> isCallable) =>
+        new FactRenderDispatcher(new IFactRenderer[] { new HaltHintRenderer() })
+            .Render([new HaltHint(HaltHintKey.ListWorkspace)], new RenderContext(null, isCallable));
 
     [Test]
-    public void FullSurface_NullIsCallable_NamesBothListingToolsAsToday()
+    public void FullSurface_ListsWithOneCall()
     {
-        var text = GuardStages.OrientationBreakerFallbackText(null);
+        var hints = Render(_ => true);
 
-        Assert.That(text, Is.EqualTo(FullSurfaceText()));
-    }
-
-    [Test]
-    public void FullSurface_AllToolsCallable_NamesBothListingToolsAsToday()
-    {
-        var text = GuardStages.OrientationBreakerFallbackText(_ => true);
-
-        Assert.That(text, Is.EqualTo(FullSurfaceText()));
+        Assert.That(hints.Select(h => h.Tool), Is.EqualTo(new[] { "ListAll" }));
     }
 
     // The lean claude surface as the fallback sees it: no ListAll (the lean allow-list hides it), ListSolutionItems present.
@@ -45,25 +30,16 @@ public class SurfaceAwareHintsOrientationNavigationTests
     };
 
     [Test]
-    public void Lean_ListAllHidden_NamesOnlyListSolutionItems()
+    public void Lean_ListAllHidden_UsesListSolutionItems()
     {
-        var text = GuardStages.OrientationBreakerFallbackText(name => LeanCallable.Contains(name));
+        var hints = Render(name => LeanCallable.Contains(name));
 
-        Assert.That(text, Is.EqualTo(SearchCall() + " is DISABLED. " + ListSolutionItemsCall() + " lists what exists."));
-        Assert.That(text, Does.Not.Contain("ListAll"));
-        foreach (System.Text.RegularExpressions.Match match in System.Text.RegularExpressions.Regex.Matches(text, @"\b([A-Z][A-Za-z]+)\(reason:"))
-        {
-            Assert.That(LeanCallable, Does.Contain(match.Groups[1].Value));
-        }
+        Assert.That(hints.Select(h => h.Tool), Is.EqualTo(new[] { "ListSolutionItems" }));
     }
 
     [Test]
-    public void Lean_NothingCallable_NamesNoListingTool()
+    public void NoListingToolCallable_RendersNothing_AndNeverFallsBackToSearch()
     {
-        var text = GuardStages.OrientationBreakerFallbackText(_ => false);
-
-        Assert.That(text, Is.EqualTo(SearchCall() + " is DISABLED. No listing tool is callable on this surface."));
-        Assert.That(text, Does.Not.Contain("ListAll"));
-        Assert.That(text, Does.Not.Contain("ListSolutionItems"));
+        Assert.That(Render(name => name == "Search"), Is.Empty);
     }
 }

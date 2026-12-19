@@ -145,7 +145,7 @@ public class OrientationBreakerFilterTests
         var refusalBody = System.Text.Json.Nodes.JsonNode.Parse(text)!;
         Assert.That(refusalBody["isError"]!.GetValue<bool>(), Is.True, $"The refusal body must be an error envelope. Got: {text}");
         Assert.That(refusalBody["errorData"]!["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.OrientationRequired));
-        Assert.That(text, Does.Contain("Search(mode: text) is DISABLED"));
+        Assert.That(refusalBody["hints"]!.AsArray().Select(h => h!["tool"]!.GetValue<string>()), Does.Contain("ListAll"));
     }
     [Test]
     public async Task ThirdZeroMatchSearch_OwnResultCarriesOrientationBreakerFinding_NotFourthCall()
@@ -188,7 +188,8 @@ public class OrientationBreakerFilterTests
         var fourthResult = await SearchForGuaranteedNoMatchAsync("ZzzNoSuchTokenAnywhereInTheSolution3Zzz");
         Assert.That(fourthResult.IsError, Is.True, "Once tripped, a zero-match search should be refusal, not a success");
         var text = string.Join(" ", fourthResult.Content.OfType<TextContentBlock>().Select(b => b.Text));
-        Assert.That(text, Does.Contain("DISABLED"), "the trip is in effect, so this search is now disabled");
+        Assert.That(System.Text.Json.Nodes.JsonNode.Parse(text)!["errorData"]!["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.OrientationRequired),
+            "the trip is in effect, so this search is refused");
     }
 
     [Test]
@@ -246,7 +247,7 @@ public class OrientationBreakerFilterTests
 
         Assert.That(blocked.IsError, Is.True, "An empty ListAll should not reset the breaker.");
         var blockedText = string.Join(" ", blocked.Content.OfType<TextContentBlock>().Select(b => b.Text));
-        Assert.That(blockedText, Does.Contain("Search(mode: text) is DISABLED"));
+        Assert.That(System.Text.Json.Nodes.JsonNode.Parse(blockedText)!["errorData"]!["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.OrientationRequired));
     }
 
     [Test]

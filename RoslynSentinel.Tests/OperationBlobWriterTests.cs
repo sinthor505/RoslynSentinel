@@ -425,5 +425,6 @@ public class OperationBlobWriterTests
 
         bool ICircuitBreaker.IsTripped() => Tripped;
         string? ICircuitBreaker.StateMessage() => Message;
+        IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> RoslynSentinel.Common.EngineHints.IHasFacts.Facts => [];
     }
 }
