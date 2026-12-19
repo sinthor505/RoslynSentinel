@@ -100,7 +100,7 @@ error only     {"isError":true, "errorCode":"NotFound", "message":"...", "hints"
 
 | Today (measured 2026-12-15) | Target | Phase |
 | --- | --- | --- |
-| About 160 lines in `Engines.*` and 120 in `Services.*` use `ToolCallHint` | facts | 5 |
+| About 160 lines in `Engines.*` and 120 in `Services.*` use `ToolCallHint` (138 and 96 on 2026-12-19, after navigation) | facts | 5 |
 | `CandidateCallRenderer` in `Common` renders retry calls | `Rendering` | 5 |
 | `Engines.Advanced`, `Services.Advanced`, `Tools.Advanced` and `Tools.Experimental` reference `Engines.Basic` | no reference | 5 |
 | `ResultErrorException` carries a ready-made `ResultError` out of services and a few engines | typed exceptions | 5.3 |
@@ -499,7 +499,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 
   | # | Area plan | Hint lines | `ResultErrorException` | Effort | Waits for |
   | --- | --- | --- | --- | --- | --- |
-  | 0 | Navigation ([plan](plan_navigation_typed_facts.md)) | 54, plus `SymbolNotFoundDetail` and `SearchService` | 6 | L | PWM follow-up |
+  | 0 | Navigation ([plan](plan_navigation_typed_facts.md)) | done 2026-12-19 (Step 14 part 1; goldens pending) | done | L | PWM follow-up |
   | 1 | Workspace, `SolutionNotLoadedMessage`, docs, build and Git leftovers, `CandidateCallRenderer` to `Rendering` | 21 | 4 | M | navigation's first slice, PWM follow-up |
   | 2 | Edit validation and file edits | 32 | 45 | L | navigation, PWM follow-up |
   | 3 | Member, declaration and semantic edits (with `MemberRefactoringNotFound`) | 56 | 33 | M | navigation |
@@ -508,6 +508,12 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   | 6 | Shared lookup and throw helpers (redesign of `plan_central_engine_throw_and_lookup_helpers`) | 0 | 0 | M | 2 to 5 |
   | 7 | Advanced engines and services | 49 | 56 | L | 2, 6 |
   | 8 | Remove the `Engines.Basic` references (with `Engines.BuildTest`) | 0 | 0 | M | 2 to 5, the planned Analysis project |
+
+  Re-measured 2026-12-19 after area plan 0 (text search, all lines, `bin`/`obj` excluded): `ToolCallHint` lines are 138 in `Engines.*` (Basic 102,
+  Advanced 16, Core 12, Core.Workspace 8) and 96 in `Services.*` (Basic 63, Advanced 33), down from about 160 and 120; `new ResultErrorException`
+  lines are 3 in `Engines.*` and 170 in `Services.*` (Basic 114, Advanced 56). The product-wide ratchet baseline (`docs/known-result-error-exceptions.txt`)
+  is 181 sites, down from 187. `ServiceToolNameRatchetTests` now holds the `Services.*` uses of `ToolCallHint` and `ActiveToolSurface`
+  (`docs/known-service-tool-names.txt`, 118 identifier uses in 25 files; shrink-only).
 
   Counts: text survey of 2026-12-18, non-comment lines; efforts are estimates. `BatchFailureMessage` has no hint left. `Engines.BuildTest` also
   references `Engines.Basic` (area plan 8). Follow the contract of the navigation plan: facts with renderers first, then one area per step, then the ratchet.

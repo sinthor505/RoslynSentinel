@@ -170,6 +170,12 @@ tolerance. An omitted `limit` fills that budget; a given `limit` is an upper bou
 | `[InlineBudget(InlineBudgetClass.Whole)]` | Attribute on the `[McpServerTool]` method (`Common/InlineBudgetAttribute.cs`) | The caller needs the result in one piece (today `McpServerStatus`). Read through the method's `MethodInfo`; not honoured in marshaller mode `off` (no marshaller writes the signal), where only error-only failures get the `Whole` threshold |
 | `SentinelCallToolResult.Hints` (`IReadOnlyList<ResponseHint>`: `kind`, `text`) | Set by the tool on the result it returns, or rendered from the envelope's `Facts`; serialized as top-level `hints`, null when empty | Typed advice for the caller, kept apart from `successData`. Kinds: `NextCall`, `DoNotRepeat`, `Caveat`. Set by RenameSymbol and the ReplaceSnippet rename lift (`DoNotRepeat`), and by a symbol zero hit and an options lookup with no table (`Caveat`) |
 
+Navigation services report typed facts and never write a next step: `RetryTargetHint` (the caller's own call with the target corrected),
+`SymbolListHint`, `ReadTargetHint` and `RetryInputsHint` (the caller's own call with some inputs set or removed). `Rendering` turns them into
+`hints`, using `RenderContext.CallArguments` (the caller's original arguments) for the repeated call. Services no longer name tools;
+`ServiceToolNameRatchetTests` keeps `ToolCallHint` and `ActiveToolSurface` uses in `Services.*` shrink-only (`docs/known-service-tool-names.txt`,
+regenerated with `ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1`).
+
 `hints` rides the envelope inline: the marshaller, `ResultPager`, `SequencePager` and `StripToolPaging` leave it alone, and it is
 never paged or stored on the marshaller path. The `LargeResultOffloadFilter` backstop copies the body's root `hints`
 into its pointer (the `LargeResultOffload` stage), so they stay inline there too.
