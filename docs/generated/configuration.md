@@ -320,6 +320,7 @@ Shipped toolset JSON files are documented in [toolsets/](toolsets/).
 | TestHarnessSettings.UpdateHintBaseline |  | `ROSLYNSENTINEL_UPDATE_HINT_BASELINE` | string | `(none)` | TestHarness | Live | Rewrite the hint baseline when set. |
 | TestHarnessSettings.UpdateLongMessageBaseline |  | `ROSLYNSENTINEL_UPDATE_LONG_MESSAGE_BASELINE` | string | `(none)` | TestHarness | Live | Rewrite the long message baseline when set. |
 | TestHarnessSettings.UpdatePlacementBaseline |  | `ROSLYNSENTINEL_UPDATE_PLACEMENT_BASELINE` | string | `(none)` | TestHarness | Live | Rewrite the placement baseline when set. |
+| TestHarnessSettings.UpdateToolEnvelopeBaseline |  | `ROSLYNSENTINEL_UPDATE_TOOL_ENVELOPE_BASELINE` | string | `(none)` | TestHarness | Live | Rewrite the tool envelope baseline when set. |
 | TestHarnessSettings.UpdateToolReturnBaseline |  | `ROSLYNSENTINEL_UPDATE_TOOL_RETURN_BASELINE` | string | `(none)` | TestHarness | Live | Rewrite the tool return baseline when set. |
 | TestHarnessSettings.UpdateToolSurfaceGolden |  | `ROSLYNSENTINEL_UPDATE_TOOL_SURFACE_GOLDEN` | string | `(none)` | TestHarness | Live | Rewrite the tool surface golden file when set. |
 | TestHarnessSettings.UpdateWireGoldens |  | `ROSLYNSENTINEL_UPDATE_WIRE_GOLDENS` | string | `(none)` | TestHarness | Live | Rewrite the wire golden files when set. |
