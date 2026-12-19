@@ -366,17 +366,14 @@ public class ResultStatusTests
     }
 
     [Test]
-    public void ImpactReport_StatusAgreesWithIsError_AndSerializationHasNoStatusFields()
+    public void ImpactReport_IsSuccess_AndSerializationHasNoStatusFields()
     {
-        IOperationResult ok = new ImpactReport("s", "k", new List<ReferenceInfo>(), 0, 0, null);
-        IOperationResult bad = new ImpactReport("", "", new List<ReferenceInfo>(), 0, 0, "boom");
+        IOperationResult ok = new ImpactReport("s", "k", new List<ReferenceInfo>(), 0, 0);
 
         Assert.That(ok.IsError, Is.False);
         Assert.That(ok.Status, Is.EqualTo(ResultStatus.Success));
-        Assert.That(bad.IsError, Is.True);
-        Assert.That(bad.Status, Is.EqualTo(ResultStatus.Failed));
 
-        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((ImpactReport)bad));
+        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((ImpactReport)ok));
         string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
         Assert.That(rootProperties, Does.Not.Contain("IsError"));
         Assert.That(rootProperties, Does.Not.Contain("Status"));

@@ -69,7 +69,7 @@ public static class ChangeSignatureRenameStage
             rows.AddRange(cascade.Counterparts);
         }
 
-        // TODO: a removed record positional parameter under a placeholder renames its property too; a surviving use of that property would show the placeholder in compile errors.
+        // NOTE: a removed record positional parameter under a placeholder renames its property too; a surviving use of that property would show the placeholder in compile errors.
         var removedPlaceholders = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var index in reusedRemoved)
         {

@@ -8,9 +8,6 @@ public record ImpactReport(
     List<ReferenceInfo> References,
     int TotalCallSites,
     int AffectedProjectsCount,
-    // TODO: Error and ErrorCode are no longer set (AnalyzeImpactAsync throws NotFoundException); remove them once ResultStatusTests stops pinning the shared result shape.
-    string? Error = null,
-    [property: System.Text.Json.Serialization.JsonIgnore] string? ErrorCode = null,
     List<OtherDataItem>? OtherData = null
 ) : IOperationResult, IOtherDataResult
 {
@@ -19,15 +16,7 @@ public record ImpactReport(
 
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
 
+    // A returned report describes an operation that ran; a failure throws.
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsError => Error is not null;
-
-    [System.Text.Json.Serialization.JsonIgnore]
-    public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
-
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => ErrorCode ?? (IsError ? FailureCode.Exception : null);
-
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Message => Error;
+    public ResultStatus Status => ResultStatus.Success;
 }

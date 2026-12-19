@@ -94,7 +94,7 @@ public class BatteryTwentyTwoTests
         Assert.That(result, Is.Not.Null);
         Assert.That(!result.IsError, Is.True);
         var report = (ImpactReport)result.SuccessData!;
-        Assert.That(report.Error, Is.Null);
+        Assert.That(report.Status, Is.EqualTo(ResultStatus.Success));
         Assert.That(report.SymbolKind, Is.EqualTo("Field"));
         Assert.That(report.SymbolName, Does.Contain("Names"));
         Assert.That(report.TotalCallSites, Is.GreaterThanOrEqualTo(1));
@@ -109,7 +109,7 @@ public class BatteryTwentyTwoTests
         Assert.That(result, Is.Not.Null);
         Assert.That(!result.IsError, Is.True);
         var report = (ImpactReport)result.SuccessData!;
-        Assert.That(report.Error, Is.Null);
+        Assert.That(report.Status, Is.EqualTo(ResultStatus.Success));
         Assert.That(report.SymbolName, Does.Contain("ProcessAsync"));
     }
 
@@ -122,7 +122,7 @@ public class BatteryTwentyTwoTests
         Assert.That(result, Is.Not.Null);
         Assert.That(!result.IsError, Is.True);
         var report = (ImpactReport)result.SuccessData!;
-        Assert.That(report.Error, Is.Null);
+        Assert.That(report.Status, Is.EqualTo(ResultStatus.Success));
         Assert.That(report.SymbolName, Does.Contain("ProcessAsync"));
     }
 

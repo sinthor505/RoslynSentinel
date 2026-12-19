@@ -1068,7 +1068,7 @@ public class MemberEditEngine
             {
                 var lines = candidates.Select(c => LineOf(c.Node)).OrderBy(l => l).ToList();
                 blockers.AddRange(lines.Select(l => new MemberRemovalBlocker(name, MemberRemovalCause.Ambiguous, documentPath, l)));
-                // TODO: memberNames cannot select one overload; a set holding an overloaded name is refused.
+                // NOTE: memberNames cannot select one overload; a set holding an overloaded name is refused.
                 facts.Add($"'{name}' matches {candidates.Count} declarations (lines {string.Join(", ", lines)}); memberNames cannot select one, a Member(remove) with memberName and contextSnippet can."); // hint-ok: names the single-member route in prose; a ready call would need a snippet per overload
             }
             else if (candidates.Count == 1 && candidates.ExactlyOne().Node is MemberDeclarationSyntax declaration and not (BaseTypeDeclarationSyntax or EnumMemberDeclarationSyntax))
@@ -1077,7 +1077,7 @@ public class MemberEditEngine
             }
             else if (SyntaxTargetResolver.FilterByContainerKeepingNamedType(allNameCandidates, containerName, preferType: false).Count > 0)
             {
-                // TODO: types, enum members and local functions are not removable as part of a set.
+                // NOTE: types, enum members and local functions are not removable as part of a set.
                 blockers.Add(new MemberRemovalBlocker(name, MemberRemovalCause.UnsupportedShape, documentPath));
                 facts.Add($"'{name}' is a type, enum member or local function; memberNames removes class-level members only.");
             }

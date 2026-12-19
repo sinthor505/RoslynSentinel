@@ -564,7 +564,7 @@ public class MemberMoveEngine
     /// found nothing for an entry, so the refusal states the kind instead of a bare not-found. Rows are <see cref="MoveMemberBlockedSite"/>s;
     /// the retry names the other requested members. Does nothing when no entry names such a member.
     /// </summary>
-    // TODO: only the operator refusal is covered by a test; add tests for conversions, delegates and raised events when a caller hits one.
+    // NOTE: only the operator refusal is covered by a test; add tests for conversions, delegates and raised events when a caller hits one.
     private static async Task RefuseUnselectableMemberKindsAsync(Solution solution, FilePathWrapper filePath, TypeDeclarationSyntax classNode, SemanticModel? semanticModel, string className, string targetClassName, string[] memberNames, CancellationToken cancellationToken)
     {
         static string Squash(string text) => string.Concat(text.Where(c => !char.IsWhiteSpace(c)));
@@ -1070,7 +1070,7 @@ public class MemberMoveEngine
     private static string CompanionDisplayName(ISymbol companion, INamedTypeSymbol classSymbol)
     {
         if (companion is IMethodSymbol && classSymbol.GetMembers(companion.Name).Length > 1
-                // TODO: first-match on a companion's declaration takes the first reference; a partial companion may need the matching file.
+                // NOTE: first-match on a companion's declaration takes the first reference; a partial companion may need the matching file.
                 && companion.DeclaringSyntaxReferences.AnyOneOrDefault()?.GetSyntax() is MethodDeclarationSyntax declaration)
         {
             return MemberSelection.SignatureOf(declaration);

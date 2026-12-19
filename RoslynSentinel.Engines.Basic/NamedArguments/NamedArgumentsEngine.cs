@@ -194,7 +194,7 @@ public sealed class NamedArgumentsEngine
 
         private static async Task<(string? DocCommentId, ResultError? Error)> ResolveTargetAsync(Solution solution, string targetSymbol, CancellationToken cancellationToken)
     {
-        // TODO: converting one declaration's callers across a whole solution needs a declaring-project parameter (plan_resolver_write_residue Step 11, Q9); handle when it bites
+        // NOTE: converting one declaration's callers across a whole solution needs a declaring-project parameter (plan_resolver_write_residue Step 11, Q9); handle when it bites
         // Per project, GetFirstSymbolForDeclarationId supplies the one resolved symbol for the id; every project's source location set is compared below.
         IMethodSymbol? method = null;
         var declaringProjects = new SortedSet<string>(StringComparer.Ordinal);
