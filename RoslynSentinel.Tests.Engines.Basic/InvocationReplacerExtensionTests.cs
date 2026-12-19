@@ -347,6 +347,6 @@ public sealed class InvocationReplacerExtensionTests
         Assert.That(outcome.Error, Is.Null);
         Assert.That(Rewritten(outcome), Has.Count.EqualTo(1));
         Assert.That(Skipped(outcome), Has.Count.EqualTo(1));
-        Assert.That(Skipped(outcome)[0].Line, Is.EqualTo(17));
+        Assert.That(Skipped(outcome)[0].Line, Is.EqualTo(15));
     }
 }

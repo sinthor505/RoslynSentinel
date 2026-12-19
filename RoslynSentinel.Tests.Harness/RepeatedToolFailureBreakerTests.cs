@@ -93,7 +93,8 @@ public class RepeatedToolFailureBreakerTests
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.RepeatedToolFailure));
             Assert.That(result.RepeatedFailure, Is.Not.Null);
-            Assert.That(result.RepeatedFailure!.ToolName, Is.EqualTo("LocateSymbol"));
+            // The fake client's first response is used up before turn 1, so turns 1 and 3 get the second entry.
+            Assert.That(result.RepeatedFailure!.ToolName, Is.EqualTo("GetFileOutline"));
             Assert.That(result.RepeatedFailure.FailureCount, Is.EqualTo(2));
             Assert.That(result.RepeatedFailure.FirstTurn, Is.EqualTo(1));
             Assert.That(result.RepeatedFailure.LastTurn, Is.EqualTo(3));
