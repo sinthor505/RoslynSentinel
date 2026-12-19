@@ -504,8 +504,8 @@ public class WorkspaceReadNavigationService
             }
 
             var sourceText = await document.GetTextAsync(cancellationToken);
-            var (missMessage, missCandidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(solution, root, sourceText, methodName, containerName!, filePathResolved,
-                retryCallTemplate: ToolCallHint.Call("GetMethodSource", ("filePath", "{file}"), ("methodName", "{member}"), ("containerName", "{container}")), methodsOnly: true, cancellationToken: cancellationToken);
+            var miss = await SyntaxTargetMessages.DescribeContainerMissAsync(solution, root, sourceText, methodName, containerName!, filePathResolved,
+                methodsOnly: true, cancellationToken: cancellationToken);
             // A wrong-case name inside this container: its correctly cased declarations become rows so the retry can
             // name them. Nothing is resolved here; the call still fails with MethodNotFound.
             var caseOnlyMethods = inScope.Where(m => GetMethodOrCtorName(m).Equals(methodName, StringComparison.OrdinalIgnoreCase)).ToList();
@@ -520,8 +520,8 @@ public class WorkspaceReadNavigationService
                         : new List<RoslynSentinel.Common.Resolution.CandidateSelection> { new RoslynSentinel.Common.Resolution.CandidateSelection { Name = declaredName, ContainerName = containerName } },
                 };
             }).ToList();
-            var candidateRows = caseRows.Concat(missCandidates).ToList();
-            throw new NotFoundException(missMessage, MissingTargetKinds.Method, methodName, candidates: candidateRows);
+            var candidateRows = caseRows.Concat(miss.Candidates ?? []).ToList();
+            throw new NotFoundException(miss.Message, MissingTargetKinds.Method, methodName, candidates: candidateRows) { Facts = miss.Facts };
         }
 
         var methodSource = method.ToFullString();

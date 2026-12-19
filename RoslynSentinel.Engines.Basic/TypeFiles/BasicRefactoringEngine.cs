@@ -1592,10 +1592,9 @@ public class BasicRefactoringEngine
             candidates = SyntaxTargetResolver.FilterByContainerKeepingNamedType(all, containingTypeName, preferType: preferredTarget == PreferredTarget.@class);
             if (candidates.Count == 0)
             {
-                var (message, missCandidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(document.Project.Solution, root, sourceText, targetName, containingTypeName, filePath,
-                    ToolCallHint.Call("SummaryComment", ("filePath", "{file}"), ("operation", operation), ("targetName", "{member}"), ("containerName", "{container}")),
+                var miss = await SyntaxTargetMessages.DescribeContainerMissAsync(document.Project.Solution, root, sourceText, targetName, containingTypeName, filePath,
                     methodsOnly: false, includeTypeKinds: true, cancellationToken: cancellationToken);
-                throw new NotFoundException(message, MissingTargetKinds.Declaration, targetName, candidates: missCandidates);
+                throw new NotFoundException(miss.Message, MissingTargetKinds.Declaration, targetName, candidates: miss.Candidates) { Facts = miss.Facts };
             }
         }
 
