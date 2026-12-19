@@ -19,4 +19,7 @@ public record ImpactReport(
     // A returned report describes an operation that ran; a failure throws.
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatus.Success;
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? Code => null;
 }
