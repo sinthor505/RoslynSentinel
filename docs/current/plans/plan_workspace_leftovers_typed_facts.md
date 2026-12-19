@@ -1,6 +1,6 @@
 # Plan: Workspace and leftover engines and services report typed facts; CandidateCallRenderer moves to Rendering
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1, 2, 3, 4a, 4b, 5, 5b, 6a, 9b, 7, 9a done (7a55249c6, bb640ddda, 755655555, 7df6276bf, d1d094572, d2393cd34, 4cd7ee2db, 4efed2f1d, 4efed2f1d, 6899795da, 7e14171da).
+**Status:** IN PROGRESS 2026-12-19. Steps 1, 2, 3, 4a, 4b, 5, 5b, 6a, 9b, 7, 9a, 6b done (7a55249c6, bb640ddda, 755655555, 7df6276bf, d1d094572, d2393cd34, 4cd7ee2db, 4efed2f1d, 4efed2f1d, 6899795da, 7e14171da, 70b16037b).
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 1 (Workspace and leftovers).
 
@@ -284,6 +284,7 @@ Tests for each step: `test-writer`, one test project per slice.
 - Done when: `Build` 0 errors; T9, T20 pass.
 - Defaults: no envelope key changes; `sessionHaltRecovery` is never empty.
 - Effort: S
+- Done: 70b16037b (`BreakerFilters` and `HaltStamp` needed no change)
 
 ### Step 7 - Typed `ExternalFileDrift` result and ledger text
 - Files: `Services.Basic/FileEdits/ExternalFileDriftService.cs`, `ExternalFileDriftResult.cs` (new), `Tools.Basic/AdminTools.cs`,
