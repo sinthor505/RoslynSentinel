@@ -32,6 +32,14 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### SymbolValidator and SymbolValidationResult
+- Removed: 2026-12-19
+- Was: `RoslynSentinel.Common/Lookup/SymbolValidator.cs`
+- Did: validated a member name, a qualified name (`SyntaxFactory.ParseName`, rejecting trailing text) and a documentation-comment symbol id against a compilation.
+- Why removed: no references (plan_workspace_leftovers_typed_facts Step 11); its stale-id message named a tool.
+- Bring back if: a tool must check a caller-supplied name or symbol id before resolving it.
+- Last commit containing it: 69f738a84
+
 ### CandidateCallRenderer.RenderHiddenFamilyNote
 - Removed: 2026-12-19
 - Was: `RoslynSentinel.Common/Resolution/CandidateCallRenderer.cs`

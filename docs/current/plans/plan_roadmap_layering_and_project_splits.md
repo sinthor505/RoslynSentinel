@@ -472,7 +472,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   retry call per `AmbiguousCandidate` row from the checked selector values engines attach (for the calling tool, or an orienting
   `ReadFile` call when no selector fits). Built for the shared lookups by resolver plan 4 (Q37, done 2026-12-11,
   [plan_resolver_reads_and_ratchet](./closed/plan_resolver_reads_and_ratchet.md)): engines attach `CandidateSelection` values,
-  `CandidateCallRenderer` (`RoslynSentinel.Common/Resolution`) renders the call and the automatic-pick note. Left to Phase 5:
+  `CandidateCallRenderer` (`RoslynSentinel.Rendering` since area plan 1) renders the call and the automatic-pick note. Left to Phase 5:
   ready-call rendering for refusal paths that plan did not touch, the resolution trace for engine lookups outside the shared
   ones, and a wire trace-detail knob (plan 4 Q29, deferred). Also absorbed 2026-12-10 (owner, resolver plan 4 Q27):
   the about 60 silent-empty lookups that return `[]` or null for an unresolved target
@@ -500,11 +500,11 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   | # | Area plan | Hint lines | `ResultErrorException` | Effort | Waits for |
   | --- | --- | --- | --- | --- | --- |
   | 0 | Navigation ([plan](closed/plan_navigation_typed_facts.md)) | done 2026-12-19 | done | L | PWM follow-up |
-  | 1 | Workspace, `SolutionNotLoadedMessage`, docs, build and Git leftovers, `CandidateCallRenderer` to `Rendering` ([plan](plan_workspace_leftovers_typed_facts.md), APPROVED 2026-12-19; takes both `ProjectAdmin` services from area 5: 10 hint lines, 5 `ResultErrorException`) | 21 | 4 | L | navigation's first slice, PWM follow-up |
+  | 1 | Workspace, `SolutionNotLoadedMessage`, docs, build and Git leftovers, `CandidateCallRenderer` to `Rendering` ([plan](plan_workspace_leftovers_typed_facts.md), steps 1 to 11 done 2026-12-19, final close-out pending; also converted both `ProjectAdmin` services, taken from area 5: 10 hint lines, 5 `ResultErrorException`) | 21 | 4 | L | navigation's first slice, PWM follow-up |
   | 2 | Edit validation and file edits | 32 | 45 | L | navigation, PWM follow-up |
   | 3 | Member, declaration and semantic edits (with `MemberRefactoringNotFound`) | 56 | 33 | M | navigation |
   | 4 | Move, signature, extraction, rename | 27 | 28 | M | first slice of 3, PWM follow-up |
-  | 5 | Type files, project structure, project admin | 46 | 7 | M | class-split pilot, PWM follow-up |
+  | 5 | Type files, project structure, project admin (without `WorkspaceProjectManagementService` and `WorkspaceHealthMiscService`, converted by area 1) | 36 | 2 | M | class-split pilot, PWM follow-up |
   | 6 | Shared lookup and throw helpers (redesign of `plan_central_engine_throw_and_lookup_helpers`) | 0 | 0 | M | 2 to 5 |
   | 7 | Advanced engines and services | 49 | 56 | L | 2, 6 |
   | 8 | Remove the `Engines.Basic` references (with `Engines.BuildTest`) | 0 | 0 | M | 2 to 5, the planned Analysis project |

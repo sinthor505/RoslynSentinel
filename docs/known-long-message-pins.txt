@@ -6,7 +6,7 @@
 # Refresh after lowering checks: set ROSLYNSENTINEL_UPDATE_LONG_MESSAGE_BASELINE=1 and run
 # MessageTextRatchetTests.LongMessagePins_NeverExceedTheBaseline.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
-# Total: 2988
+# Total: 2952
 AddMemberCallBindingTests.cs | 25
 AddMemberManyCallBindingTests.cs | 14
 AddMembersAsyncTests.cs | 14
@@ -50,7 +50,7 @@ BatteryTwelveTests.cs | 2
 BatteryTwentyEightTests.cs | 2
 BatteryTwentyFiveTests.cs | 2
 BatteryTwentySixTests.cs | 7
-BatteryTwentyTests.cs | 20
+BatteryTwentyTests.cs | 18
 BatteryTwentyThreeTests.cs | 18
 BatteryTwentyTwoTests.cs | 6
 BugFixTests.cs | 75
@@ -88,7 +88,6 @@ ContextHelperIndentationDiagnosisTests.cs | 2
 ContextHelperLineAfterTests.cs | 21
 ContextHelperTests.cs | 14
 ConvertedLargeResultHintTests.cs | 4
-ConvertedToolHintTests.cs | 8
 CopyAndObsoleteCallerRewriteTests.cs | 6
 CopyAndObsoleteChecksTests.cs | 22
 CopyAndObsoleteEditsTests.cs | 13
@@ -148,7 +147,7 @@ FinalRegressionTests.cs | 1
 FindReferencesAmbiguityToolTests.cs | 1
 FiveStarToolTests.cs | 6
 FlagMigrationCandidateTests.cs | 1
-FoldPendingGuardTests.cs | 9
+FoldPendingGuardTests.cs | 8
 FormatKitTests.cs | 1
 ForwarderRetargetEngineTests.cs | 1
 GenericContainerNameTests.cs | 9
@@ -295,7 +294,7 @@ RenameNamespaceTests.cs | 1
 RenameSymbolMissingParameterListTests.cs | 5
 RenameSymbolRenamesFileTests.cs | 6
 RenderSeamTests.cs | 2
-ReplaceRangeTests.cs | 40
+ReplaceRangeTests.cs | 39
 ReplaceSnippetBatchTests.cs | 40
 ReplaceSnippetCrossFileRejectionTests.cs | 18
 ReplaceSnippetErrorCodeTests.cs | 17
@@ -314,7 +313,7 @@ ResultStatusTests.cs | 13
 RewrittenLineMemoryTests.cs | 1
 RunTestMissTests.cs | 8
 RunTestRejectedFilterEndToEndTests.cs | 4
-RunTestTests.cs | 4
+RunTestTests.cs | 2
 ScanDetectorRuleMapTests.cs | 3
 ScenarioCompilationTests.cs | 1
 ScenarioRescoringTests.cs | 1
@@ -323,7 +322,6 @@ ScenarioTaskRenderTests.cs | 1
 SchemaLeanProfileTests.cs | 4
 ScopedLedgerOperatingModeTests.cs | 8
 ScopedOperationLedgerBlockingTests.cs | 1
-ScopedOperationLedgerRefusalTests.cs | 3
 ScratchRootTests.cs | 5
 SearchModeTests.cs | 23
 SemanticFindReplaceConstructionTests.cs | 9
@@ -346,16 +344,16 @@ SnippetNodeKindErrorTests.cs | 8
 SnippetResolverTests.cs | 2
 SolutionLoadTimeoutExceptionTests.cs | 1
 SolutionManagementEngineTests.cs | 2
-SolutionNotLoadedMessageTests.cs | 25
+SolutionNotLoadedMessageTests.cs | 23
 SolutionPathMissTests.cs | 6
-SolutionPathResolverTests.cs | 5
+SolutionPathResolverTests.cs | 3
 SolutionStructureEngineTests.cs | 4
 SolutionWideFunctionalTests.cs | 1
 StaleReadAsyncifyTests.cs | 1
 StaleReadBatchEngineTests.cs | 2
-StaleReadEngineToolsTests.cs | 4
+StaleReadEngineToolsTests.cs | 3
 StaleReadGuardTests.cs | 10
-StaleReadWriteToolsTests.cs | 8
+StaleReadWriteToolsTests.cs | 4
 StartupSettingRegistryTests.cs | 3
 StructuralRefinementEngineTests.cs | 1
 StructuralRefinementMissAdvancedTests.cs | 36
@@ -408,10 +406,10 @@ WideningReportCheckTests.cs | 3
 WirePathRewriterTests.cs | 2
 WorkflowContractTests.cs | 4
 WorkspaceDebounceReloadTests.cs | 3
-WorkspaceLookupMissTests.cs | 18
-WorkspaceUnrestoredProjectHintTests.cs | 5
+WorkspaceLookupMissTests.cs | 17
+WorkspaceUnrestoredProjectHintTests.cs | 4
 WrapRangeAndGenerationTests.cs | 14
 WrapRangeTryCatchMissAdvancedTests.cs | 15
 WriteChokepointGuardrailTests.cs | 1
-WriteRefusalTests.cs | 16
+WriteRefusalTests.cs | 13
 ZeroHitSearchHintToolTests.cs | 9
