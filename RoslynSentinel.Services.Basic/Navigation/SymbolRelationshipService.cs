@@ -108,8 +108,13 @@ public class SymbolRelationshipService
             if (resolved.Count > 0 && resolved.All(s => MemberSymbolKinds.Contains(s.SymbolKind)))
             {
                 var kindsFound = string.Join(", ", resolved.Select(s => s.SymbolKind).Distinct());
-                // TODO: the refusal dropped its ready Search(mode: callers) retry in plan_navigation_typed_facts Step 11; report it as a typed fact.
-                throw new InvalidArgumentException($"'{name}' resolves to a {kindsFound} ({resolved.Count} declaration(s) found), not a type - " + "objectCreations only matches 'new TypeName(...)' expressions and is structurally incapable of " + "returning anything for a member name.");
+                // The container narrows the lookup only for a qualified name that one type declares; the simple name alone covers the rest.
+                var containers = resolved.Select(s => s.ContainingType).Distinct().ToList();
+                var container = name.Contains('.') && containers is [var only] ? only : null;
+                throw new InvalidArgumentException($"'{name}' resolves to a {kindsFound} ({resolved.Count} declaration(s) found), not a type - " + "objectCreations only matches 'new TypeName(...)' expressions and is structurally incapable of " + "returning anything for a member name.")
+                {
+                    Facts = [new MemberCallSitesHint(resolved[0].SymbolName, container)],
+                };
             }
         }
 

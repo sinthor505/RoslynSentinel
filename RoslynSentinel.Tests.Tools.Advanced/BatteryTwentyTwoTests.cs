@@ -473,6 +473,10 @@ public class BatteryTwentyTwoTests
         Assert.That(!result.IsError, Is.False, "objectCreations against a method name must be rejected, not silently return [].");
         Assert.That(result.ErrorData, Is.Not.Null);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.ErrorData.Facts, Is.EqualTo(new[] { new RoslynSentinel.Services.Basic.Navigation.MemberCallSitesHint("ProcessAsync") }));
+
+        var retry = await TestCall.Run(() => _symbolRelationshipTools.FindReferencesTool(reason: "test message", "ProcessAsync", FindReferencesKind.callers));
+        Assert.That(retry.IsError, Is.False, "the call-site lookup the fact stands for must run for the same name.");
     }
 
     [Test]
