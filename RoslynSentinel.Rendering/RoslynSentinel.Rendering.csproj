@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\RoslynSentinel.Tools.Basic\RoslynSentinel.Tools.Basic.csproj" />
+    <ProjectReference Include="..\RoslynSentinel.Tools.Advanced\RoslynSentinel.Tools.Advanced.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Engines.BuildTest\RoslynSentinel.Engines.BuildTest.csproj" />
   </ItemGroup>
 

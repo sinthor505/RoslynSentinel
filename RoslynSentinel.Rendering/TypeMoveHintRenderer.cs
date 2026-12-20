@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using RoslynSentinel.Engines.Basic.MemberMove;
-using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tools.Advanced;
 
 namespace RoslynSentinel.Rendering;
 

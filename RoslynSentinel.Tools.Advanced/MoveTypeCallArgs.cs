@@ -1,10 +1,9 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Tools.Core.CallArgs;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Tools.Advanced;
 
 /// <summary>Builds typed arguments for a call to the MoveType tool.</summary>
-// The MoveType tool is in Tools.Advanced; this class is here because Rendering does not reference Tools.Advanced.
 public sealed class MoveTypeCallArgs : IToolCallArgs
 {
     /// <summary>The tool's wire name.</summary>
