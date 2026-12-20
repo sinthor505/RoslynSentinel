@@ -9,10 +9,10 @@ using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Advanced.Migration;
-using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Services.Advanced.Asyncify;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Tools.Advanced;
+using RoslynSentinel.Engines.Core.Support;
 
 #pragma warning disable IDE0130 // Namespace does not match folder structure
 namespace Microsoft.Extensions.DependencyInjection;
@@ -41,7 +41,7 @@ public static class ToolServiceCollectionExtensionsAdvanced
             sp.GetRequiredService<AntiPatternEngine>(),
             sp.GetRequiredService<AsyncOptimizationEngine>(),
             sp.GetRequiredService<AsyncBatchEngine>(),
-            sp.GetRequiredService<MsToolAugmentEngine>(),
+            sp.GetRequiredService<IMethodExtractor>(),
             sp.GetRequiredService<IWorkspaceManager>(),
             sp.GetRequiredService<ValidationEngine>(),
             sp.GetRequiredService<FailureRouter>(),

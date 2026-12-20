@@ -16,7 +16,6 @@ using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Advanced.Migration;
-using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Core;
 using ModelContextProtocol.Protocol;
@@ -29,7 +28,7 @@ public class AsyncifyService
     private readonly AntiPatternEngine _antiPatternEngine;
     private readonly AsyncOptimizationEngine _asyncOptimizationEngine;
     private readonly AsyncBatchEngine _asyncBatchEngine;
-    private readonly MsToolAugmentEngine _msToolAugmentEngine;
+    private readonly IMethodExtractor _methodExtractor;
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ValidationEngine _validationEngine;
     private readonly FailureRouter _failureRouter;
@@ -42,7 +41,7 @@ public class AsyncifyService
         AntiPatternEngine antiPatternEngine,
         AsyncOptimizationEngine asyncOptimizationEngine,
         AsyncBatchEngine asyncBatchEngine,
-        MsToolAugmentEngine msToolAugmentEngine,
+        IMethodExtractor methodExtractor,
         IWorkspaceManager workspaceManager,
         ValidationEngine validationEngine,
         FailureRouter failureRouter,
@@ -52,7 +51,7 @@ public class AsyncifyService
         _antiPatternEngine = antiPatternEngine;
         _asyncOptimizationEngine = asyncOptimizationEngine;
         _asyncBatchEngine = asyncBatchEngine;
-        _msToolAugmentEngine = msToolAugmentEngine;
+        _methodExtractor = methodExtractor;
         _workspaceManager = workspaceManager;
         _validationEngine = validationEngine;
         _failureRouter = failureRouter;
@@ -2043,7 +2042,7 @@ public class AsyncifyService
 
             try
             {
-                var extractResult = await _msToolAugmentEngine.ExtractMethodSafeAsync(
+                var extractResult = await _methodExtractor.ExtractMethodSafeAsync(
                     candidate.FilePath,
                     newMethodName,
                     candidate.MethodName,
@@ -3334,7 +3333,7 @@ public class AsyncifyService
             MsAugmentResult extractResult;
             try
             {
-                extractResult = await _msToolAugmentEngine.ExtractMethodSafeAsync(
+                extractResult = await _methodExtractor.ExtractMethodSafeAsync(
                     target.FilePath,
                     target.NewMethodName,
                     target.ContextSnippet,
