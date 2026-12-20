@@ -11,7 +11,7 @@ using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Advanced.Generation;

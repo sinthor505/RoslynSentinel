@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using RoslynSentinel.Common;
-using RoslynSentinel.Engines.Basic.EditValidation;
+using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Tools.Basic;
 

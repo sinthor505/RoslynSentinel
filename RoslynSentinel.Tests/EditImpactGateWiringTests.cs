@@ -9,12 +9,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
-using RoslynSentinel.Engines.Basic.EditValidation;
 
 namespace RoslynSentinel.Tests;
 

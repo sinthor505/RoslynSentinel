@@ -7,6 +7,7 @@ using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.SemanticReplace;
+using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests;
 using RoslynSentinel.Tests.Fakes;

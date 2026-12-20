@@ -4,7 +4,7 @@
 using System.Text.Json;
 
 using RoslynSentinel.Common.BuildModel;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;

@@ -18,6 +18,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Engines.Basic.NamespaceEdit;
+using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;

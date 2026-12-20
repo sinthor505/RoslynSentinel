@@ -4,7 +4,7 @@
 // stands and nothing is written.
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Snippets;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
@@ -206,7 +206,7 @@ public class NearMissAutoCorrectTests
 
     [Test]
     [Category("MessageTextSubject")]
-    // TODO: SIGNAL-GAP: RoslynSentinel.Engines.Basic/Support/NearMissDetector.cs:148 the NearMiss item has no typed name or corrected-line field; suggest typed WrongName/CorrectedName/CorrectedLine on the item so Hide mode can be checked without text
+    // TODO: SIGNAL-GAP: RoslynSentinel.Engines.Core/NotFound/NearMissDetector.cs:148 the NearMiss item has no typed name or corrected-line field; suggest typed WrongName/CorrectedName/CorrectedLine on the item so Hide mode can be checked without text
     public async Task AutoCorrectOn_HideMode_FindingNamesOnlyTheCorrectedLineAsync()
     {
         using var workspace = CreateWorkspace();

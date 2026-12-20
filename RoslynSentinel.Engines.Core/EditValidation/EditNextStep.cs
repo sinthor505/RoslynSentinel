@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.EngineHints;
 
-namespace RoslynSentinel.Engines.Basic.EditValidation;
+namespace RoslynSentinel.Engines.Core.EditValidation;
 
 /// <summary>Which shape of symbol change a rejected edit's <see cref="EditNextStep"/> describes.</summary>
 public enum EditNextStepKey

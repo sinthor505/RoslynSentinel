@@ -16,6 +16,7 @@ using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Engines.Basic.TypeFiles;
+using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Engines.RoslynFeatures;

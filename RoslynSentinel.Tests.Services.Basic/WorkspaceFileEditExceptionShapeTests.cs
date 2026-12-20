@@ -19,7 +19,7 @@ using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.ToolVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Services.Basic.FileEdits;

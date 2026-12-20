@@ -2,9 +2,8 @@ using System.Text.Json.Serialization;
 
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.EngineHints;
-using RoslynSentinel.Engines.Basic.EditValidation;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.EditValidation;
 
 /// <summary>How one declaration differs between the baseline and the candidate text of the edited files.</summary>
 public enum SymbolChangeKind

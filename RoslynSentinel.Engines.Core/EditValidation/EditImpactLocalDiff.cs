@@ -3,9 +3,8 @@ using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using RoslynSentinel.Engines.Basic.EditValidation;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.EditValidation;
 
 /// <summary>
 /// Syntax-only diff of the parameters, locals (including pattern, out, deconstruction, catch and foreach variables) and local functions declared in the members of the edited files (proposal_semantic_edit_impact_diagnostics.md,

@@ -9,11 +9,11 @@ using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Engines.Core.Support;
 
 
-namespace RoslynSentinel.Engines.Basic.Support;
+namespace RoslynSentinel.Engines.Core.NotFound;
 
 /// <summary>
 /// Finds unresolved member names in a rejected edit that sit one close spelling away from a declared name on their receiver type,

@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using RoslynSentinel.Engines.Basic.EditValidation;
+using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Rendering;

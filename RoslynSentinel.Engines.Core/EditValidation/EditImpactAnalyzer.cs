@@ -9,7 +9,7 @@ using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Engines.Basic.EditValidation;
+namespace RoslynSentinel.Engines.Core.EditValidation;
 
 /// <summary>
 /// Explains a rejected edit by what it did to the symbols it touched: diffs the declarations of the edited documents
@@ -218,7 +218,7 @@ public static class EditImpactAnalyzer
     /// up at its computed offset in the candidate (line-ending normalized, because the write path normalizes); null when any of them is not found
     /// there, for example when the candidate is a merged set whose text was changed outside the model's spans, so the caller treats the whole file as edited.
     /// </summary>
-    internal static IReadOnlyList<TextSpan>? CandidateRegions(string baseline, string candidate, IReadOnlyList<TextChange> changes)
+    public static IReadOnlyList<TextSpan>? CandidateRegions(string baseline, string candidate, IReadOnlyList<TextChange> changes)
     {
         var eol = candidate.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
         var regions = new List<TextSpan>();
@@ -279,7 +279,7 @@ public static class EditImpactAnalyzer
         return null;
     }
 
-    internal static ISymbol? ResolveOldSymbol(Compilation compilation, SymbolChange change)
+    public static ISymbol? ResolveOldSymbol(Compilation compilation, SymbolChange change)
     {
         if (change.DeclarationKind is "class" or "struct" or "record" or "record struct" or "interface" or "enum" or "delegate")
         {
@@ -1003,7 +1003,7 @@ public static class EditImpactAnalyzer
         return diagnostic.StartLine <= lines.Length ? lines[diagnostic.StartLine - 1].Trim() : null;
     }
 
-    internal static async Task<string?> DocumentTextAsync(Solution solution, string path, CancellationToken cancellationToken)
+    public static async Task<string?> DocumentTextAsync(Solution solution, string path, CancellationToken cancellationToken)
     {
         foreach (var id in solution.GetDocumentIdsWithFilePath(path))
         {

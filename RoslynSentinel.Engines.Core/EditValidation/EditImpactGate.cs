@@ -5,12 +5,12 @@ using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Basic.EditValidation;
-using RoslynSentinel.Engines.Basic.Support;
+using RoslynSentinel.Engines.Core.EditValidation;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Common.EditApplication;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.EditValidation;
 
 /// <summary>
 /// Glue between a Tools-layer compile-gate site and <see cref="EditImpactAnalyzer"/>: fetches the committed solution (still the
