@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Red `EnvVarDeclarationGuardTests.Test_Literals_AreDeclared` - resolved (2026-12-20)
+
+Fix red `EnvVarDeclarationGuardTests.Test_Literals_AreDeclared` (2026-12-18) - declare `ROSLYNSENTINEL_UPDATE_TOOL_ENVELOPE_BASELINE` as a test-harness setting in `Tests.Harness/TestHarnessSettings.cs` beside the `UPDATE_TOOL_RETURN_BASELINE` one and regenerate `docs/generated/configuration.md` with `ROSLYNSENTINEL_UPDATE_GENERATED_DOCS=1`; the nightly's only failure; effort S
+
+Evidence: `RoslynSentinel.Tests.Harness/TestHarnessSettings.cs` declares `ROSLYNSENTINEL_UPDATE_TOOL_ENVELOPE_BASELINE` (`UpdateToolEnvelopeBaselineSetting`) and `docs/generated/configuration.md` lists it. Checked by search; the test was not run.
+
 ## Roadmap Phase 5 area plan 4: move, signature, extraction and rename report typed facts - resolved (2026-12-20)
 
 Roadmap Phase 5 area plan 4: move, signature, extraction and rename report typed facts (2026-12-19) - APPROVED plan, 11 steps, no open question; effort L - [plan](plans/plan_move_signature_rename_typed_facts.md)
