@@ -72,6 +72,8 @@ change only what the step names; a claim that cannot be verified is left as it i
 - Done when: the doc is in `plans/closed/`; no live link points at the old path.
 - Defaults: the plan's. Lane: implementer.
 - Effort: S
+- Done: 9a21b707e
+
 ### Step 3 - Close the in-memory test tier plan
 - Files: `plans/plan_in_memory_test_tier_for_battery.md`, linking docs (includes
   `proposals/proposal_isolate_heavy_test_areas_by_project.md`)
@@ -97,6 +99,7 @@ change only what the step names; a claim that cannot be verified is left as it i
 - Done when: the three docs are in `proposals/closed/`; no live link points at the old paths.
 - Defaults: the plan's. Lane: implementer.
 - Effort: S
+- Done: 426b4840e
 
 ### Step 5 - TODO lines for untracked docs
 - Files: `TODO.md`, the roadmap (read Appendix C)
