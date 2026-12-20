@@ -1,6 +1,6 @@
 # Plan: Member, declaration and semantic edits report typed facts and typed exceptions
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-12 running in a worktree; steps 13-16 wait for area plan 2.
+**Status:** IN PROGRESS 2026-12-19. Steps 1-7 done in the worktree (23400e775, b6f8e1e22, cf700b249, 427f0720f, 53f62322a, d92ba4652); steps 8-12 running; 13-16 wait for area plan 2.
 
 **Worktree:** ..\RoslynSentinel-wt-plan_member_and_semantic_edits_typed_facts
 
@@ -250,6 +250,7 @@ small services, 14-16 structural service and close-out).
 - Done when: `Build` 0 errors; `RetryInputsHintRendererTests`, `LayeringRatchetTests`, `SharedFactSurfaceTests` pass.
 - Defaults: lower-risk option on a tie; unspecified behaviour is a RESCOPE.
 - Effort: S
+- Done: 23400e775
 
 ### Step 2 - `Member(remove)` counts only the removed symbol's usages
 - Files: `MemberEditEngine.cs`, `StructuralRefinementEngine.cs`, `RefactoringStructuralService.cs` (the `// TODO:` only),
@@ -263,6 +264,7 @@ small services, 14-16 structural service and close-out).
 - Done when: `Build` 0 errors; `MemberRemoveTests`, `SafeDeleteTargetTests`, `SafeDeletePartialTests` pass; the `TODO.md` line for this item is removed.
 - Defaults: overrides and class members keep today's counting.
 - Effort: S
+- Done: b6f8e1e22 (also keeps linked-file usages and nested types' `new` usages; both untested)
 
 ### Step 3 - New facts, renderers and call args
 - Files: new fact files in `RoslynSentinel.Engines.Basic` and `RoslynSentinel.Services.Basic/Refactoring`, one renderer file per
@@ -289,6 +291,7 @@ small services, 14-16 structural service and close-out).
   `FullSurfaceHintTests`, `SharedFactSurfaceTests`, `CallArgsCatalogTests` pass.
 - Defaults: a renderer returns nothing when its tool is not callable.
 - Effort: M
+- Done: cf700b249 (the reference search also passes `includeTests: true`, since usage refusals count tests)
 
 ### Step 4 - Insert-anchor, constructor and class retries
 - Files: `MemberRefactoringNotFound.cs`, `MemberEditEngine.cs`, `EnumMemberEditEngine.cs`, `SyntaxTargetResolver.cs`,
@@ -306,6 +309,7 @@ small services, 14-16 structural service and close-out).
   `RequireTypeForExplicitClass`; the two test classes pass.
 - Defaults: retry purposes are one sentence, tool-free.
 - Effort: M
+- Done: 427f0720f (deviation: the `preferredTarget: class` refusal retries without `preferredTarget`; setting `class` again would repeat the failing call)
 
 ### Step 5 - Type-declaration, add-member and read refusals
 - Files: `MemberEditEngine.cs`, `MemberSnippetParser.cs`, `MemberRefactoringTests.cs`, `AddMembersAsyncTests.cs`,
@@ -326,6 +330,7 @@ small services, 14-16 structural service and close-out).
   `RemoveMemberSetAsync`; the three test classes pass.
 - Defaults: if the engine has no way to read the solution path, the reload fact is left off and the block reason stays (report it).
 - Effort: M
+- Done: d92ba4652 (deviation: no `addMember` retry on "not a member of a class"; it could never succeed. Three field/property tests are weaker: they lost the "one member per call" sentence)
 
 ### Step 6 - Remove path and the callable check
 - Files: `MemberEditEngine.cs`, `RefactoringStructuralService.cs` (the `RemoveMemberAsync` call only), `MemberRefactoringTests.cs`,
@@ -341,6 +346,7 @@ small services, 14-16 structural service and close-out).
 - Done when: `Build` 0 errors; `ToolCallHint` and `isToolActive` find nothing in `MemberEditEngine.cs`; the test classes pass.
 - Defaults: the two tests that passed `isToolActive` assert the fact instead.
 - Effort: M
+- Done: d92ba4652
 
 ### Step 7 - Refinement engine
 - Files: `StructuralRefinementEngine.cs`, `NameTargetLookup.cs`, `StructuralRefinementMissAdvancedTests.cs`,
@@ -359,6 +365,7 @@ small services, 14-16 structural service and close-out).
   `PreferenceTests` pass.
 - Defaults: a site not listed here follows the plan-wide advice rule.
 - Effort: M
+- Done: 53f62322a
 
 ### Step 8 - Project-ambiguity retry
 - Files: `DocCommentIdResolver.cs`, `ConstructionReplacer.cs`, `InvocationReplacer.cs`, `NullForgivingRemover.cs`,
