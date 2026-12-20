@@ -1,6 +1,6 @@
 # Plan: Edit validation and file edits report typed facts and typed exceptions
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-10 done (0b6971144, f8fe6c459, 6584356cb, 84865da7c, 95e703a55, bb8b02c75, d2c6c1683, ba87b92e7, 4cf13e634, 693978b47).
+**Status:** IN PROGRESS 2026-12-19. Steps 1-11 done (0b6971144, f8fe6c459, 6584356cb, 84865da7c, 95e703a55, bb8b02c75, d2c6c1683, ba87b92e7, 4cf13e634, 693978b47, 27ad4f6b7).
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 2 (Edit validation and file edits).
 
@@ -565,6 +565,10 @@ design is the Decision log. Types marked (new) are created by the step.
 - Defaults: `oldSignature: remove`; on a "body still uses it" refusal remove that last use first; any other refusal is a RESCOPE,
   not a wrapper. Probe record for removal across named arguments: the navigation plan's `ChangeSignature` probe (body uses deleted first).
 - Effort: M
+- Done: 27ad4f6b7
+- Note: `ChangeSignature` handled the primary constructor. Beyond the listed six, `CoreRefactoringService`,
+  `RefactoringExtractionDocsService`, `RefactoringSignatureService` and `MoveFileCopyAndObsolete.RunAsync` also keep a now-unused
+  surface member with a `// TODO:` (one INBOX line for the group).
 
 ### Step 12 - `WholeFileWriteService`
 - Files: `RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs` (about 1465 lines; only loses text).
