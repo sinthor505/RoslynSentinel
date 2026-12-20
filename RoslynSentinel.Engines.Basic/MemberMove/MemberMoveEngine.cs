@@ -388,6 +388,7 @@ public class MemberMoveEngine
             throw MemberRefactoringNotFound.Unavailable("syntax root", filePath.ToString());
         }
 
+        // Deviation: not on the pick helpers - the helper miss would drop MemberRefactoringNotFound.Class's other-kind reason (records are matched too, so RequireClass does not fit).
         TypeDeclarationSyntax? classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(FindClassOrRecords(root, className), "Class", className);
         if (classNode == null)
         {
@@ -2603,6 +2604,7 @@ public class MemberMoveEngine
             throw MemberRefactoringNotFound.Unavailable("syntax root", filePath.ToString());
         }
 
+        // Deviation: not on the pick helpers - the helper miss would drop MemberRefactoringNotFound.Class's other-kind reason (records are matched too, so RequireClass does not fit).
         var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(FindClassOrRecords(root, className), "Class", className);
         if (classNode == null)
         {
