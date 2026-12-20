@@ -55,7 +55,7 @@ public class CreateProjectOwnWritesTests
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
-        await Support.Basic.TestTools.Create<SolutionStructureEngine>(workspaceManager).CreateProjectAsync("Extra", "classlib");
+        await Support.Basic.TestTools.Create<ProjectSetupEngine>(workspaceManager).CreateProjectAsync("Extra", "classlib");
 
         var projectDir = Path.Combine(fixture.SolutionDirectory, "Extra");
         var csprojPath = Path.Combine(projectDir, "Extra.csproj");
@@ -105,7 +105,7 @@ public class CreateProjectOwnWritesTests
         Assert.That(workspaceManager.GetExternalFileChanges(), Does.Contain(unrelated).IgnoreCase,
             "precondition: the watcher must flag the unrelated edit before CreateProject runs");
 
-        await Support.Basic.TestTools.Create<SolutionStructureEngine>(workspaceManager).CreateProjectAsync("Extra", "classlib");
+        await Support.Basic.TestTools.Create<ProjectSetupEngine>(workspaceManager).CreateProjectAsync("Extra", "classlib");
         await WaitForWatcherToSettleAsync(TimeSpan.FromSeconds(3));
 
         var changes = workspaceManager.GetExternalFileChanges();
@@ -128,7 +128,7 @@ public class CreateProjectOwnWritesTests
 
         var wouldBeProjectDir = Path.Combine(fixture.SolutionDirectory, "Ghost");
         var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () =>
-            await Support.Basic.TestTools.Create<SolutionStructureEngine>(workspaceManager).CreateProjectAsync("Ghost", "nosuchtemplate"));
+            await Support.Basic.TestTools.Create<ProjectSetupEngine>(workspaceManager).CreateProjectAsync("Ghost", "nosuchtemplate"));
         Assert.That(ex!.Message, Does.Contain("was not created"));
 
         await WaitForWatcherToSettleAsync(TimeSpan.FromSeconds(3));
@@ -142,7 +142,7 @@ public class CreateProjectOwnWritesTests
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = FakeFor(fixture);
 
-        await Support.Basic.TestTools.Create<SolutionStructureEngine>(workspaceManager).CreateProjectAsync("It's Ok", "classlib");
+        await Support.Basic.TestTools.Create<ProjectSetupEngine>(workspaceManager).CreateProjectAsync("It's Ok", "classlib");
 
         var projectDir = Path.Combine(fixture.SolutionDirectory, "It's Ok");
         Assert.That(File.Exists(Path.Combine(projectDir, "It's Ok.csproj")), Is.True, "dotnet new should have written the project file");
@@ -158,7 +158,7 @@ public class CreateProjectOwnWritesTests
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = FakeFor(fixture);
 
-        await Support.Basic.TestTools.Create<SolutionStructureEngine>(workspaceManager).CreateProjectAsync("A&B Core", "classlib");
+        await Support.Basic.TestTools.Create<ProjectSetupEngine>(workspaceManager).CreateProjectAsync("A&B Core", "classlib");
 
         var projectDir = Path.Combine(fixture.SolutionDirectory, "A&B Core");
         Assert.That(File.Exists(Path.Combine(projectDir, "A&B Core.csproj")), Is.True, "dotnet new should have written the project file");
@@ -176,7 +176,7 @@ public class CreateProjectOwnWritesTests
         var restoredPaths = new List<string>();
         using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
         var impl = new WorkspaceProjectManagementService(
-            workspaceManager, provider.GetRequiredService<StructuralRefinementEngine>(), NullLogger<WorkspaceProjectManagementService>.Instance, provider.GetRequiredService<SolutionStructureEngine>(),
+            workspaceManager, provider.GetRequiredService<StructuralRefinementEngine>(), NullLogger<WorkspaceProjectManagementService>.Instance, provider.GetRequiredService<ProjectSetupEngine>(),
             (path, _, _) =>
             {
                 restoredPaths.Add(path);
@@ -200,7 +200,7 @@ public class CreateProjectOwnWritesTests
         using var workspaceManager = FakeFor(fixture);
         using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
         var impl = new WorkspaceProjectManagementService(
-            workspaceManager, provider.GetRequiredService<StructuralRefinementEngine>(), NullLogger<WorkspaceProjectManagementService>.Instance, provider.GetRequiredService<SolutionStructureEngine>(),
+            workspaceManager, provider.GetRequiredService<StructuralRefinementEngine>(), NullLogger<WorkspaceProjectManagementService>.Instance, provider.GetRequiredService<ProjectSetupEngine>(),
             (_, _, _) => Task.FromResult(new SolutionRestoreResult(false, true, false, 1, "", TimeSpan.FromSeconds(1))));
 
         var result = await TestCall.Run(() => impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib"));
@@ -220,7 +220,7 @@ public class CreateProjectOwnWritesTests
         using var workspaceManager = FakeFor(fixture);
         using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
         var impl = new WorkspaceProjectManagementService(
-            workspaceManager, provider.GetRequiredService<StructuralRefinementEngine>(), NullLogger<WorkspaceProjectManagementService>.Instance, provider.GetRequiredService<SolutionStructureEngine>(),
+            workspaceManager, provider.GetRequiredService<StructuralRefinementEngine>(), NullLogger<WorkspaceProjectManagementService>.Instance, provider.GetRequiredService<ProjectSetupEngine>(),
             (_, _, _) => throw new InvalidOperationException("fake restore failed unexpectedly"));
 
         var result = await TestCall.Run(() => impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib"));

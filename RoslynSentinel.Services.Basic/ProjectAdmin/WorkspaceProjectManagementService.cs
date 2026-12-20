@@ -45,7 +45,7 @@ public class WorkspaceProjectManagementService
 {
     private readonly IWorkspaceManager _workspaceManager;
     private readonly StructuralRefinementEngine _structuralRefinementEngine;
-    private readonly SolutionStructureEngine _solutionStructureEngine;
+    private readonly ProjectSetupEngine _projectSetupEngine;
     private readonly ILogger _logger;
     private readonly Func<string, TimeSpan, CancellationToken, Task<SolutionRestoreResult>>? _restoreSolution;
     private readonly IBackgroundReloadSource? _backgroundReloadSource;
@@ -57,13 +57,13 @@ public class WorkspaceProjectManagementService
     private static readonly TimeSpan RestoreBeforeLoadTimeout = TimeSpan.FromMinutes(5);
 
     /// <param name="restoreSolution">Seam for the restore that LoadSolution (forceReload, or unrestored projects) and CreateProject run; null = resolved at call time to <see cref="SolutionRestore.AmbientRestore"/> when a test assembly set one, else the real <see cref="SolutionRestore.RestoreAsync"/>. A test that needs the real restore passes <see cref="SolutionRestore.RestoreAsync"/> here.</param>
-    public WorkspaceProjectManagementService(IWorkspaceManager workspaceManager, StructuralRefinementEngine structuralRefinementEngine, ILogger logger, SolutionStructureEngine solutionStructureEngine,
+    public WorkspaceProjectManagementService(IWorkspaceManager workspaceManager, StructuralRefinementEngine structuralRefinementEngine, ILogger logger, ProjectSetupEngine projectSetupEngine,
         Func<string, TimeSpan, CancellationToken, Task<SolutionRestoreResult>>? restoreSolution = null,
         IBackgroundReloadSource? backgroundReloadSource = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
     {
         _workspaceManager = workspaceManager;
         _structuralRefinementEngine = structuralRefinementEngine;
-        _solutionStructureEngine = solutionStructureEngine;
+        _projectSetupEngine = projectSetupEngine;
         _logger = logger;
         _restoreSolution = restoreSolution;
         _backgroundReloadSource = backgroundReloadSource;
@@ -124,13 +124,13 @@ public class WorkspaceProjectManagementService
                 var dependencyGroups = new List<ProjectFilesAndDependencies>();
                 foreach (var project in wholeSolution.Projects)
                 {
-                    dependencyGroups.Add(new ProjectFilesAndDependencies(project.Name, null, await _solutionStructureEngine.GetProjectDependenciesAsync(project.Name, cancellationToken)));
+                    dependencyGroups.Add(new ProjectFilesAndDependencies(project.Name, null, await _projectSetupEngine.GetProjectDependenciesAsync(project.Name, cancellationToken)));
                 }
 
                 return dependencyGroups;
             }
 
-            var result = await _solutionStructureEngine.GetProjectDependenciesAsync(projectName, cancellationToken);
+            var result = await _projectSetupEngine.GetProjectDependenciesAsync(projectName, cancellationToken);
             return result;
         }
 
@@ -166,7 +166,7 @@ public class WorkspaceProjectManagementService
                     filesByPath[path] = path;
                 }
 
-                var dependencies = await _solutionStructureEngine.GetProjectDependenciesAsync(project.Name, cancellationToken);
+                var dependencies = await _projectSetupEngine.GetProjectDependenciesAsync(project.Name, cancellationToken);
                 projectDetails.Add(new ProjectFilesAndDependencies(project.Name, filesByPath.Values.ToList(), dependencies));
             }
 
@@ -859,7 +859,7 @@ public class WorkspaceProjectManagementService
     public async Task<object> CreateProject(ToolCallReason reason, string projectName, string projectType = "console",
         CancellationToken cancellationToken = default)
     {
-        var result = await _solutionStructureEngine.CreateProjectAsync(projectName, projectType, cancellationToken);
+        var result = await _projectSetupEngine.CreateProjectAsync(projectName, projectType, cancellationToken);
 
         // The engine does not reload the workspace, so the earliest hook is right after it returns: the csproj exists on disk
         // and the new project is restored before anything loads it. A restore problem never fails the creation.
@@ -882,13 +882,13 @@ public class WorkspaceProjectManagementService
         string targetProjectName, CancellationToken cancellationToken = default)
     {
         // TODO: the target project this creates (engine CreateProjectAsync) is not restored the way CreateProject restores its project (punchlist #19 follow-up)
-        var result = await _solutionStructureEngine.SplitProjectByFolderAsync(sourceProjectName, folderName, targetProjectName, cancellationToken);
+        var result = await _projectSetupEngine.SplitProjectByFolderAsync(sourceProjectName, folderName, targetProjectName, cancellationToken);
         return result;
     }
 
     public async Task<List<ProjectFrameworkSummary>> ListProjectFrameworkTargets(ToolCallReason reason, CancellationToken cancellationToken = default)
     {
-        var result = await _solutionStructureEngine.GetProjectFrameworkSummaryAsync(cancellationToken);
+        var result = await _projectSetupEngine.GetProjectFrameworkSummaryAsync(cancellationToken);
         return result;
     }
 

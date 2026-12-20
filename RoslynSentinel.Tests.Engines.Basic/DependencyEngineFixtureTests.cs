@@ -33,7 +33,7 @@ public class DependencyEngineFixtureTests
         Assert.That(downstreamProject, Is.Not.Null, "Downstream project must exist in solution.");
 
         // Act
-        var result = await Support.Basic.TestTools.Create<SolutionStructureEngine>(fake).GetProjectDependenciesAsync(downstreamProject!.Name, CancellationToken.None);
+        var result = await Support.Basic.TestTools.Create<ProjectSetupEngine>(fake).GetProjectDependenciesAsync(downstreamProject!.Name, CancellationToken.None);
 
         // Assert: Verify exact references
         Assert.That(result, Is.Not.Null, "ProjectDependencyReport must not be null.");

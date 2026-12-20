@@ -78,7 +78,7 @@ public class WorkspaceTools
         // (not taken as ctor params) so the many `new WorkspaceTools(...)` call sites need no update.
         _projectManagement = new WorkspaceProjectManagementService(workspaceManager, structuralRefinementEngine, logger,
             // Built internally (not a WorkspaceTools ctor param) so the many `new WorkspaceTools(...)` test call sites need no update.
-            new SolutionStructureEngine(workspaceManager, config),
+            new ProjectSetupEngine(workspaceManager),
             backgroundReloadSource: backgroundReloadSource, editAttributionLedgerProvider: editAttributionLedgerProvider);
         _buildTest = new WorkspaceBuildTestService(workspaceManager, diagnosticEngine, buildEngine, testRunEngine, logger, editAttributionLedgerProvider: editAttributionLedgerProvider);
         _fileEdit = new WorkspaceFileEditService(workspaceManager, readNav, logger, validationEngine, symbolNavigationEngine, editEffectIndexProvider: editEffectIndexProvider, editAttributionLedgerProvider: editAttributionLedgerProvider);
