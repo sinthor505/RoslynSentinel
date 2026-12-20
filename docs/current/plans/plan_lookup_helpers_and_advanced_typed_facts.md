@@ -1,6 +1,6 @@
 # Plan: Shared lookup helpers and Advanced engines report typed facts (roadmap area plans 6 and 7)
 
-**Status:** IN PROGRESS 2026-12-20. Steps 1-20 done (ae5d6c68c, a9892bb59, da5c1aff1, 023a5d12c, b641128e4, 913cc6830, da6c67184, 1c07181a0, 807528bb8, 9c181047a, dfac2ce94, 117be19f5, 503a24019, 3f341a762, 7a4351c0d, 1d3affe7c, 26509399c, ff2492276, 069d23a5c).
+**Status:** IN PROGRESS 2026-12-20. Steps 1-25 done (ae5d6c68c, a9892bb59, da5c1aff1, 023a5d12c, b641128e4, 913cc6830, da6c67184, 1c07181a0, 807528bb8, 9c181047a, dfac2ce94, 117be19f5, 503a24019, 3f341a762, 7a4351c0d, 1d3affe7c, 26509399c, ff2492276, 069d23a5c, 2e2d3f4b5, 39f27ee16, 941def818, 92b5f6f61, a543dff37, 3f92036a9).
 
 **Part of:** [the roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5, area plans 6 and 7.
 
@@ -259,6 +259,12 @@ TX = `Tools.Experimental`. "D1" is the current implementer limit: 3 files, 15 ed
 | 23 | `ModernizationEngine`, `ParameterObjectEngine`, `TestingEngine` | -4 |
 | 24 | EA `StructuralRefactoringEngine`, EB `ThreadSafetyEngine`, EB `StaticConversionEngine` | -4 |
 | 25 | EB `SemanticRefactoringEngine` | -3 |
+
+- Done: Step 21 2e2d3f4b5, Step 22 39f27ee16 (doc comment follow-up 3f92036a9), Step 23 941def818, Step 24 92b5f6f61,
+  Step 25 a543dff37. Run notes: `known-engine-tool-names.txt` 38 -> 16; `known-services-namespace-users.txt` lost 13 lines
+  (these engines no longer use a Services namespace). The bridge refusal attaches `AsyncMigrationHint` only when no
+  overload of the async name takes a CancellationToken; otherwise the message names removing it. The "anonymous-type
+  line" is in `ConvertAnonymousToNamedAsync`.
 
 ### Step 26 - `AdvancedRefactoringService` throws typed exceptions
 - Files: SA `Refactoring/AdvancedRefactoringService.cs`
