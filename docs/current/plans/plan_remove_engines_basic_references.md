@@ -1,8 +1,8 @@
 # Plan: Remove the Engines.Basic references (roadmap area plan 8)
 
-**Status:** IN PROGRESS 2026-12-20. Steps 1-21 done (5ab9af486, 5a048d95b, cfe811a46, e3ff46c4d, f4af25d23,
+**Status:** IN PROGRESS 2026-12-20. Steps 1-22 done (5ab9af486, 5a048d95b, cfe811a46, e3ff46c4d, f4af25d23,
 394970443, 5951612ad, e0ba2e01a, 6ff1b3625, 15eca2662, 11638e4f4, 002c4a69d, 70016abba, 726c934a2, 230b1cc63,
-0d017500c, d20822101, a3b4c5b04, 4241c71be, 722b19618, ea4bf30d3).
+0d017500c, d20822101, a3b4c5b04, 4241c71be, 722b19618, ea4bf30d3, 43460c354).
 
 **Part of:** [the roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 8.
 
@@ -286,6 +286,10 @@ Short names: "Basic/", "Core/", "Adv/" = `RoslynSentinel.Engines.Basic/`, `.Core
 - Done when: Build 0 errors; every test project with a moved or repointed file passes.
 - Defaults: `MoveFile` adds project references to test projects where needed. Lane: implementer-senior.
 - Effort: M
+- Done: 43460c354. One `implementer-senior` did it. 7 files moved; 37 test methods moved (9 whole files, 3 split into
+  `DependencyQueryTests.cs` and `PathCaseStructureTests.cs`). The Basic DI line went first (`MoveFile` refused the
+  project cycle). The references `MoveFile` added to 4 test projects were unneeded and removed. `FeatureToggleTests`
+  needed the Advanced tool container (found by the test run). Baselines re-keyed, no line added.
 
 ### Step 23 - Split `MsToolAugmentEngine`
 - Files: new `Adv/CodeAugmentEngine.cs`; `QualityService`, `QualityTools`, `AdvancedRefactoringService`,
