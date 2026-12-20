@@ -1229,6 +1229,45 @@ public static class SyntaxTargetResolver
 
     // Same cap as the resolver's own closest-window list (SnippetCandidateFinder.MaxClosestWindows, internal to Common).
     private const int MaxScopedWindows = 5;
+
+    /// <summary>
+    /// D38: <c>preferredTarget: constructor</c> where a type of that name passes the container filter and no constructor does
+    /// throws <see cref="NotFoundException"/> (<see cref="MissingTargetKinds.Constructor"/>) naming the type. Any other
+    /// preference, or no matching type, returns.
+    /// </summary>
+    public static void RequireDeclaredConstructor(List<SyntaxNodeCandidate> allNameCandidates, string memberName, string? containerName, PreferredTarget? preferredTarget)
+    {
+        if (preferredTarget != PreferredTarget.constructor)
+        {
+            return;
+        }
+
+        var filtered = SyntaxTargetResolver.FilterByContainerKeepingNamedType(allNameCandidates, containerName, preferType: false);
+        if (filtered.Any(c => c.Kind == CandidateKind.Constructor))
+        {
+            return;
+        }
+
+        var type = filtered.FirstInOrderOrDefault(c => IsTypeKind(c.Kind));
+        if (type is null)
+        {
+            return;
+        }
+
+        var declaresConstructor = type.Node is TypeDeclarationSyntax typeDeclaration && typeDeclaration.Members.OfType<ConstructorDeclarationSyntax>().Any();
+        var why = declaresConstructor
+            ? $"it declares a constructor, but containerName filtered it out (the constructor's container is the type name '{type.Name}')"
+            : "it declares no constructor";
+        throw new NotFoundException(
+            $"No constructor '{memberName}' was found: type '{type.Name}' matches the name and container, but {why}. preferredTarget: class targets the type.",
+            MissingTargetKinds.Constructor, memberName)
+        {
+            Facts = [new RoslynSentinel.Common.EngineHints.RetryInputsHint(new Dictionary<string, string> { ["preferredTarget"] = "class" }, [])],
+        };
+    }
+
+    public static bool IsTypeKind(CandidateKind kind) =>
+        kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum;
 }
 
 /// <summary>

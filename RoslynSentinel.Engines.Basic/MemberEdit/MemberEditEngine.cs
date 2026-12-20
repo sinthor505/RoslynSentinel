@@ -927,7 +927,7 @@ public class MemberEditEngine
         List<SyntaxNodeCandidate>? typeKindCandidatesForHint = null;
         var allNameCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken, includeLocalFunctions: true);
         await RequireContainerMatchCoreAsync(solution, root, sourceText, allNameCandidates, document.FilePath ?? string.Empty, memberName, containerName, cancellationToken);
-        RequireDeclaredConstructor(allNameCandidates, memberName, containerName, preferredTarget);
+        SyntaxTargetResolver.RequireDeclaredConstructor(allNameCandidates, memberName, containerName, preferredTarget);
         var (removalCandidates, shadowedLocalFunctionHint) = BuildRemovalCandidates(allNameCandidates, containerName, sourceText, preferredTarget, hasContextSnippet: contextSnippet != null, requireExplicitClassInFile: document.FilePath ?? string.Empty, memberName: memberName);
         member = SyntaxTargetResolver.ResolveBySnippetOrThrow(removalCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
             (candidates, matches, failureMode) => BuildRemovalHint(candidates, matches, failureMode, sourceText, document.FilePath ?? string.Empty, memberName),
@@ -1258,48 +1258,12 @@ public class MemberEditEngine
     private static string BuildRemovalHint(List<SyntaxNodeCandidate> candidates, List<int> matches, string failureMode, SourceText sourceText, string filePath, string memberName)
     {
         var hint = SyntaxTargetMessages.BuildOverloadHintForCandidates(candidates, matches, failureMode, sourceText, filePath, "remove", memberName);
-        if (failureMode == "ambiguous" && candidates.Any(c => c.Kind == CandidateKind.Constructor) && candidates.Any(c => IsTypeKind(c.Kind)))
+        if (failureMode == "ambiguous" && candidates.Any(c => c.Kind == CandidateKind.Constructor) && candidates.Any(c => SyntaxTargetResolver.IsTypeKind(c.Kind)))
         {
             hint += $" Type '{memberName}' and its constructor both match; preferredTarget: class or preferredTarget: constructor selects one.";
         }
 
         return hint;
-    }
-
-    /// <summary>
-    /// D38: <c>preferredTarget: constructor</c> where a type of that name passes the container filter and no constructor does
-    /// throws <see cref="NotFoundException"/> (<see cref="MissingTargetKinds.Constructor"/>) naming the type. Any other
-    /// preference, or no matching type, returns.
-    /// </summary>
-    internal static void RequireDeclaredConstructor(List<SyntaxNodeCandidate> allNameCandidates, string memberName, string? containerName, PreferredTarget? preferredTarget)
-    {
-        if (preferredTarget != PreferredTarget.constructor)
-        {
-            return;
-        }
-
-        var filtered = SyntaxTargetResolver.FilterByContainerKeepingNamedType(allNameCandidates, containerName, preferType: false);
-        if (filtered.Any(c => c.Kind == CandidateKind.Constructor))
-        {
-            return;
-        }
-
-        var type = filtered.FirstInOrderOrDefault(c => IsTypeKind(c.Kind));
-        if (type is null)
-        {
-            return;
-        }
-
-        var declaresConstructor = type.Node is TypeDeclarationSyntax typeDeclaration && typeDeclaration.Members.OfType<ConstructorDeclarationSyntax>().Any();
-        var why = declaresConstructor
-            ? $"it declares a constructor, but containerName filtered it out (the constructor's container is the type name '{type.Name}')"
-            : "it declares no constructor";
-        throw new NotFoundException(
-            $"No constructor '{memberName}' was found: type '{type.Name}' matches the name and container, but {why}. preferredTarget: class targets the type.",
-            MissingTargetKinds.Constructor, memberName)
-        {
-            Facts = [new RoslynSentinel.Common.EngineHints.RetryInputsHint(new Dictionary<string, string> { ["preferredTarget"] = "class" }, [])],
-        };
     }
 
     /// <summary>
@@ -1322,15 +1286,15 @@ public class MemberEditEngine
 
         var allNameCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken, includeLocalFunctions: true);
         await RequireContainerMatchCoreAsync(solution, root, sourceText, allNameCandidates, document.FilePath ?? string.Empty, memberName, containerName, cancellationToken);
-        RequireDeclaredConstructor(allNameCandidates, memberName, containerName, preferredTarget);
+        SyntaxTargetResolver.RequireDeclaredConstructor(allNameCandidates, memberName, containerName, preferredTarget);
 
         var (removalCandidates, _) = BuildRemovalCandidates(allNameCandidates, containerName, sourceText, preferredTarget, hasContextSnippet: contextSnippet != null, requireExplicitClassInFile: document.FilePath ?? string.Empty, memberName: memberName);
         var filtered = SyntaxTargetResolver.FilterByContainerKeepingNamedType(allNameCandidates, containerName, preferType: preferredTarget == PreferredTarget.@class);
-        var memberCandidates = removalCandidates.Where(c => !IsTypeKind(c.Kind)).ToList();
-        var typeCandidates = removalCandidates.Where(c => IsTypeKind(c.Kind)).ToList();
+        var memberCandidates = removalCandidates.Where(c => !SyntaxTargetResolver.IsTypeKind(c.Kind)).ToList();
+        var typeCandidates = removalCandidates.Where(c => SyntaxTargetResolver.IsTypeKind(c.Kind)).ToList();
         if (memberCandidates.Count == 0)
         {
-            typeCandidates.AddRange(filtered.Where(c => IsTypeKind(c.Kind) && !typeCandidates.Contains(c)));
+            typeCandidates.AddRange(filtered.Where(c => SyntaxTargetResolver.IsTypeKind(c.Kind) && !typeCandidates.Contains(c)));
         }
 
         var targets = memberCandidates
@@ -1362,7 +1326,7 @@ public class MemberEditEngine
         try
         {
             var allNameCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken);
-            RequireDeclaredConstructor(allNameCandidates, memberName, containerName, preferredTarget);
+            SyntaxTargetResolver.RequireDeclaredConstructor(allNameCandidates, memberName, containerName, preferredTarget);
             var (removalCandidates, _) = BuildRemovalCandidates(allNameCandidates, containerName, sourceText, preferredTarget);
             if (removalCandidates.Count > 0)
             {
@@ -1373,7 +1337,7 @@ public class MemberEditEngine
                 return node is BaseTypeDeclarationSyntax;
             }
 
-            var deletableTypeCandidates = allNameCandidates.Where(c => IsTypeKind(c.Kind)).ToList();
+            var deletableTypeCandidates = allNameCandidates.Where(c => SyntaxTargetResolver.IsTypeKind(c.Kind)).ToList();
             return SyntaxTargetResolver.FilterByContainerKeepingNamedType(deletableTypeCandidates, containerName, preferType: preferredTarget == PreferredTarget.@class).Count > 0;
         }
         catch (SentinelException)
@@ -1416,9 +1380,6 @@ public class MemberEditEngine
         }
     }
 
-    internal static bool IsTypeKind(CandidateKind kind) =>
-        kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum;
-
     /// <summary>
     /// The candidates RemoveMemberAsync chooses from: the name candidates narrowed to the container (exact match; a container
     /// naming a type also keeps that type), split into members and types. A type is a candidate only beside its own
@@ -1430,8 +1391,8 @@ public class MemberEditEngine
     private static (List<SyntaxNodeCandidate> Candidates, string? ShadowedLocalFunctionHint) BuildRemovalCandidates(List<SyntaxNodeCandidate> allNameCandidates, string? containerName, SourceText sourceText, PreferredTarget? preferredTarget, bool hasContextSnippet = false, string? requireExplicitClassInFile = null, string memberName = "")
     {
         var filtered = SyntaxTargetResolver.FilterByContainerKeepingNamedType(allNameCandidates, containerName, preferType: preferredTarget == PreferredTarget.@class);
-        var memberMatches = filtered.Where(c => !IsTypeKind(c.Kind) && c.Kind != CandidateKind.EnumMember).ToList();
-        var typeMatches = filtered.Where(c => IsTypeKind(c.Kind)).ToList();
+        var memberMatches = filtered.Where(c => !SyntaxTargetResolver.IsTypeKind(c.Kind) && c.Kind != CandidateKind.EnumMember).ToList();
+        var typeMatches = filtered.Where(c => SyntaxTargetResolver.IsTypeKind(c.Kind)).ToList();
         if (requireExplicitClassInFile is not null && preferredTarget == PreferredTarget.@class)
         {
             // Write paths only (the boolean-predicate callers leave requireExplicitClassInFile null): an explicit class is a filter, never a fallback.
@@ -1441,12 +1402,12 @@ public class MemberEditEngine
         var shadowedHint = hasContextSnippet ? null : SyntaxTargetResolver.BuildShadowedLocalFunctionHint(memberMatches.Concat(typeMatches).ToList(), sourceText);
         var kept = SyntaxTargetResolver.PreferMembersOverLocalFunctions(memberMatches.Concat(typeMatches).ToList(), hasContextSnippet);
         var candidates = SyntaxTargetResolver.IncludeOwnTypeBesideConstructors(memberMatches.Where(kept.Contains).ToList(), typeMatches);
-        if (candidates.Any(c => c.Kind == CandidateKind.Constructor) && candidates.Any(c => IsTypeKind(c.Kind)))
+        if (candidates.Any(c => c.Kind == CandidateKind.Constructor) && candidates.Any(c => SyntaxTargetResolver.IsTypeKind(c.Kind)))
         {
             candidates = preferredTarget switch
             {
                 PreferredTarget.@class => candidates.Where(c => c.Kind != CandidateKind.Constructor).ToList(),
-                PreferredTarget.constructor => candidates.Where(c => !IsTypeKind(c.Kind)).ToList(),
+                PreferredTarget.constructor => candidates.Where(c => !SyntaxTargetResolver.IsTypeKind(c.Kind)).ToList(),
                 _ => candidates,
             };
         }
@@ -1483,7 +1444,7 @@ public class MemberEditEngine
             if (preferredTarget == PreferredTarget.constructor)
             {
                 // Removing a constructor: the type that still carries its name is not the removed declaration.
-                filtered = filtered.Where(c => !IsTypeKind(c.Kind)).ToList();
+                filtered = filtered.Where(c => !SyntaxTargetResolver.IsTypeKind(c.Kind)).ToList();
             }
 
             if (includeLocalFunctions)

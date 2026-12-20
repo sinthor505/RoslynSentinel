@@ -1501,13 +1501,13 @@ public class BasicRefactoringEngine
 
         if (operation != "view")
         {
-            MemberEditEngine.RequireDeclaredConstructor(all, targetName, containingTypeName, preferredTarget);
+            SyntaxTargetResolver.RequireDeclaredConstructor(all, targetName, containingTypeName, preferredTarget);
         }
 
         if (preferredTarget == PreferredTarget.@class) { SyntaxTargetResolver.RequireTypeForExplicitClass(candidates, sourceText, filePath, targetName); }
         candidates = preferredTarget is { } preferred
             ? SyntaxTargetResolver.PreferKind(candidates, preferred)
-            : candidates.OrderBy(c => MemberEditEngine.IsTypeKind(c.Kind) ? 1 : 0).ToList();
+            : candidates.OrderBy(c => SyntaxTargetResolver.IsTypeKind(c.Kind) ? 1 : 0).ToList();
         return SyntaxTargetResolver.ResolveBySnippetOrThrow(candidates, sourceText, contextSnippet, lineBefore, lineAfter,
             (c, matches, failureMode) => BuildSummaryTargetHint(c, matches, failureMode, targetName), filePath: filePath)?.Node;
     }
@@ -1515,7 +1515,7 @@ public class BasicRefactoringEngine
     private static string BuildSummaryTargetHint(List<SyntaxNodeCandidate> candidates, List<int> matches, string failureMode, string targetName)
     {
         var hint = SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode);
-        if (failureMode == "ambiguous" && candidates.Any(c => c.Kind == CandidateKind.Constructor) && candidates.Any(c => MemberEditEngine.IsTypeKind(c.Kind)))
+        if (failureMode == "ambiguous" && candidates.Any(c => c.Kind == CandidateKind.Constructor) && candidates.Any(c => SyntaxTargetResolver.IsTypeKind(c.Kind)))
         {
             hint += $" Type '{targetName}' and its constructor both match; preferredTarget: class or preferredTarget: constructor selects one.";
         }
