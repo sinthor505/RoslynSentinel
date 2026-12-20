@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core;
@@ -59,7 +60,7 @@ public sealed class WrapRangeTryCatchMissAdvancedTests
         Assert.That(result.ErrorData!.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), result.ErrorData.Message);
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Match(@"has \d+ line\(s\)"));
-        Assert.That(message, Does.Contain("GetFileOutline(").And.Contain(WorkerFile), "the outline call carries the file path");
+        DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, DeclarationNotFoundHintKey.NoneDeclared, workspace.PathOf(WorkerFile));
         AssertFactsAndOptionsOnly(message);
         Assert.That(workspace.ReadText(WorkerFile), Is.EqualTo(before), "A refused range must not write the file.");
         return message;

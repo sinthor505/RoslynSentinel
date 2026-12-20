@@ -32,6 +32,14 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### RenameSymbolResult.ToToolResponse
+- Removed: 2026-12-20
+- Was: `RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs` (record `RenameSymbolResult`, method `ToToolResponse`)
+- Did: serialized a rename result to a JSON string for the tool response; when the updated handle was null, its `note` named a Search call.
+- Why removed: no caller (a solution-wide text search found only its declaration), and the note named a tool by its bare name.
+- Bring back if: a caller needs a rename result as a JSON string rather than the typed result.
+- Last commit containing it: 934605e1d
+
 ### WriteToolAdviceHelper, WriteAdvice and WriteEscapeRoute
 - Removed: 2026-12-19
 - Was: `RoslynSentinel.Common/EditApplication/WriteToolAdviceHelper.cs`, `RoslynSentinel.Tests/WriteToolAdviceHelperTests.cs`

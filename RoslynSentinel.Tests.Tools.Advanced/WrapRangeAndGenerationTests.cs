@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
@@ -73,7 +74,7 @@ public class Holder
         // The fact (the range and the file's line count) and the option (a prefilled GetFileOutline); the old "Choose a range" instruction is gone.
         Assert.That(result.ErrorData!.Message, Does.Contain("contains lines 8-10"));
         Assert.That(result.ErrorData!.Message, Does.Match(@"which has \d+ line\(s\)"));
-        Assert.That(result.ErrorData!.Message, Does.Contain("GetFileOutline("));
+        DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, DeclarationNotFoundHintKey.NoneDeclared, workspace.PathOf("Order.cs"));
         Assert.That(result.ErrorData!.Message, Does.Not.Contain("unexpectedly"));
         Assert.That(result.ErrorData!.Message, Does.Not.Contain("NullReference"));
     }

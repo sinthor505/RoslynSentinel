@@ -23,7 +23,6 @@ RoslynSentinel.Engines.Advanced/ModernizationEngine.cs
 RoslynSentinel.Engines.Advanced/ParameterObjectEngine.cs
 RoslynSentinel.Engines.Advanced/StructuralRefactoringEngine.cs
 RoslynSentinel.Engines.Advanced/TestingEngine.cs
-RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs
 RoslynSentinel.Engines.Basic/SignatureEdit/ChangeSignatureEngine.cs
 RoslynSentinel.Engines.Basic/SignatureEdit/ChangeSignatureWrapper.cs
 RoslynSentinel.Engines.Basic/ImpactAnalyzer.cs

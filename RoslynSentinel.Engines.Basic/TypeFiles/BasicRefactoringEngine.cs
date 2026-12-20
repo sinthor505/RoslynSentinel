@@ -27,7 +27,6 @@ using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic.TypeFiles;
 
@@ -96,10 +95,6 @@ public record RenameSymbolResult(string OldName, string NewName, DocumentChangeS
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => Error;
 
-    public string ToToolResponse()
-    {
-        return System.Text.Json.JsonSerializer.Serialize(new { success = Error is null, oldName = OldName, newName = NewName, filesChanged = PendingChanges.Count, updatedHandle = UpdatedHandle is SymbolHandle h ? new { h.ProjectName, h.DocCommentId } : null, note = UpdatedHandle is null ? $"updatedHandle is null - re-run {ToolCallHint.Call("Search", ("mode", "symbol"))} before further operations on this symbol." : null });
-    }
 }
 
 public record ControlFlowSummary(string MethodName, bool AlwaysReturns, bool SometimesReturns, bool NeverReturns, List<string> ReturnPoints, List<string> ThrowPoints, int ExitPathCount);
@@ -183,7 +178,8 @@ public class BasicRefactoringEngine
         var typeNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Where(t => t.Identifier.Text == typeName).ToList() ?? new List<BaseTypeDeclarationSyntax>(), "Type", typeName);
         if (typeNode == null)
         {
-            return new DocumentChangeSet();
+            var declaredTypeNames = root?.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Select(t => t.Identifier.Text) ?? Enumerable.Empty<string>();
+            throw DeclarationNotFound.NotFound($"Type '{typeName}' not found in '{filePath}'. Searched: type declarations in the file by name.", "type", nameof(typeName), typeName, declaredTypeNames, filePath.ToString(), MissingTargetKinds.Type, typeName);
         }
 
         // Guard: if the type's name already matches the source file name, it's already in its own file -> nothing to move
@@ -191,7 +187,7 @@ public class BasicRefactoringEngine
         {
             if (IsDifferentFolder(targetFolder, document.FilePath ?? filePath))
             {
-                throw new InvalidArgumentException($"'{typeName}' is already the only type declared in its own file '{Path.GetFileName(document.FilePath ?? filePath)}', so there is nothing to split out. MoveType does not move files, so targetFolder '{targetFolder}' has no effect here. Options: omit targetFolder (the call then reports no changes), or create the file in the new folder and delete the old one by hand.");
+                throw new InvalidArgumentException($"'{typeName}' is already the only type declared in its own file '{Path.GetFileName(document.FilePath ?? filePath)}', so there is nothing to split out. Moving a type does not move files, so targetFolder '{targetFolder}' has no effect here. Options: omit targetFolder (the call then reports no changes), or create the file in the new folder and delete the old one by hand.");
             }
 
             return new DocumentChangeSet();
@@ -1101,13 +1097,13 @@ public class BasicRefactoringEngine
 
         if (method.Body == null)
         {
-            throw new TargetIneligibleException($"Method '{methodName}' in '{filePath}' has no body (abstract, extern or interface member), so control-flow analysis does not apply. Next: pick a method with a body from GetFileOutline.");
+            throw new TargetIneligibleException($"Method '{methodName}' in '{filePath}' has no body (abstract, extern or interface member), so control-flow analysis does not apply. Next: pick a method with a body.");
         }
 
         var model = await document.GetSemanticModelAsync(cancellationToken);
         if (model == null)
         {
-            throw new InvalidArgumentException($"Semantic model for '{filePath}' is unavailable. Next: confirm the project compiles with {ToolCallHint.Call("Build")}.");
+            throw new InvalidArgumentException($"Semantic model for '{filePath}' is unavailable.");
         }
 
         var flow = model.AnalyzeControlFlow(method.Body)!;
@@ -1142,13 +1138,13 @@ public class BasicRefactoringEngine
 
         if (method.Body == null)
         {
-            throw new TargetIneligibleException($"Method '{methodName}' in '{filePath}' has no body (abstract, extern or interface member), so data-flow analysis does not apply. Next: pick a method with a body from GetFileOutline.");
+            throw new TargetIneligibleException($"Method '{methodName}' in '{filePath}' has no body (abstract, extern or interface member), so data-flow analysis does not apply. Next: pick a method with a body.");
         }
 
         var model = await document.GetSemanticModelAsync(cancellationToken);
         if (model == null)
         {
-            throw new InvalidArgumentException($"Semantic model for '{filePath}' is unavailable. Next: confirm the project compiles with {ToolCallHint.Call("Build")}.");
+            throw new InvalidArgumentException($"Semantic model for '{filePath}' is unavailable.");
         }
 
         DataFlowAnalysis flow;
@@ -1545,7 +1541,7 @@ public class BasicRefactoringEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new InvalidArgumentException($"Syntax root of '{filePath}' is unavailable. Next: confirm the file is a plain .cs source file with {ToolCallHint.Call("GetFileOutline")}.");
+            throw MemberRefactoringNotFound.Unavailable("syntax root", filePath.ToString());
         }
 
         var target = await ResolveSummaryTargetAsync(document, root, sourceText, targetName, contextSnippet, lineBefore, lineAfter, containingTypeName, preferredTarget, "view", cancellationToken);
@@ -1558,7 +1554,7 @@ public class BasicRefactoringEngine
         var docTrivia = target.GetLeadingTrivia().FirstInOrderOrDefault(t => t.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia));
         if (docTrivia == default)
         {
-            return (EditOutcome.NoCandidatesFound, $"No summary comment present on '{targetName}' in '{filePath}'. Next: {ToolCallHint.Call("SummaryComment", ("operation", "add"), ("targetName", targetName), ("filePath", filePath))} to add one.", null);
+            return (EditOutcome.NoCandidatesFound, $"No summary comment present on '{targetName}' in '{filePath}'.", null);
         }
 
         var lines = docTrivia.ToFullString().Split('\n')
@@ -1649,13 +1645,13 @@ public class BasicRefactoringEngine
         }).OrderBy(b => b.Span.Length).FirstInOrderOrDefault();
         if (block == null)
         {
-            throw new NotFoundException($"No block body of '{filePath}', which has {tree.GetText(cancellationToken).Lines.Count} line(s), contains lines {startLine}-{endLine}. A constructor header, a field or an attribute list is not inside a block body. To see the line range of each member, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath.ToString()))}.", MissingTargetKinds.Block);
+            throw new NotFoundException($"No block body of '{filePath}', which has {tree.GetText(cancellationToken).Lines.Count} line(s), contains lines {startLine}-{endLine}. A constructor header, a field or an attribute list is not inside a block body.", MissingTargetKinds.Block) { Facts = [new DeclarationNotFoundHint(DeclarationNotFoundHintKey.NoneDeclared, filePath.ToString())] };
         }
 
         var targeted = block.Statements.Where(s => StatementStartLine(s) <= endLine && StatementEndLine(s) >= startLine).ToList();
         if (targeted.Count == 0)
         {
-            throw new NotFoundException($"No statement of the block body that contains lines {startLine}-{endLine} of '{filePath}' (which has {tree.GetText(cancellationToken).Lines.Count} line(s)) overlaps that range. To see the line range of each member, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath.ToString()))}.", MissingTargetKinds.Statement);
+            throw new NotFoundException($"No statement of the block body that contains lines {startLine}-{endLine} of '{filePath}' (which has {tree.GetText(cancellationToken).Lines.Count} line(s)) overlaps that range.", MissingTargetKinds.Statement) { Facts = [new DeclarationNotFoundHint(DeclarationNotFoundHintKey.NoneDeclared, filePath.ToString())] };
         }
 
         var tryBlock = SyntaxFactory.Block(SyntaxFactory.List(targeted));
@@ -1723,7 +1719,7 @@ public class BasicRefactoringEngine
         }).OrderBy(b => b.Span.Length).FirstInOrderOrDefault();
         if (block == null)
         {
-            throw new NotFoundException($"The snippet matched at line {startLine} of '{filePath}', which has {sourceText.Lines.Count} line(s), and no block body contains that line. A constructor header, a field or an attribute list is not inside a block body. To see the line range of each member, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath.ToString()))}.", MissingTargetKinds.Block);
+            throw new NotFoundException($"The snippet matched at line {startLine} of '{filePath}', which has {sourceText.Lines.Count} line(s), and no block body contains that line. A constructor header, a field or an attribute list is not inside a block body.", MissingTargetKinds.Block) { Facts = [new DeclarationNotFoundHint(DeclarationNotFoundHintKey.NoneDeclared, filePath.ToString())] };
         }
 
         // StatementStartLine and StatementEndLine are unused
@@ -1740,7 +1736,7 @@ public class BasicRefactoringEngine
 
         if (targeted.Count == 0)
         {
-            throw new NotFoundException($"The snippet matched at line {startLine} of '{filePath}' (which has {sourceText.Lines.Count} line(s)) inside a block body, but no statement of that block contains it. To see the line range of each member, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath.ToString()))}.", MissingTargetKinds.Statement);
+            throw new NotFoundException($"The snippet matched at line {startLine} of '{filePath}' (which has {sourceText.Lines.Count} line(s)) inside a block body, but no statement of that block contains it.", MissingTargetKinds.Statement) { Facts = [new DeclarationNotFoundHint(DeclarationNotFoundHintKey.NoneDeclared, filePath.ToString())] };
         }
 
         // Build the try/catch as in the original
