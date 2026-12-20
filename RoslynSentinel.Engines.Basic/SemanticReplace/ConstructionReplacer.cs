@@ -4,11 +4,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic.SemanticReplace;
 
@@ -29,40 +28,27 @@ namespace RoslynSentinel.Engines.Basic.SemanticReplace;
 /// </remarks>
 public static class ConstructionReplacer
 {
-    private static string SymbolHint => $"Pass a type id such as 'T:Ns.Type' or a constructor id such as 'M:Ns.Type.#ctor(System.Int32)' (from {ToolCallHint.Call("Search", ("mode", "symbol"))} or {ToolCallHint.Call("Search", ("mode", "constructor"))}).";
+    private const string SymbolHint = "Pass a type id in the form 'T:Ns.Type' or a constructor id in the form 'M:Ns.Type.#ctor(System.Int32)'.";
 
-    private static string FactoryHint => $"Pass the id of a public or internal static, non-generic method such as 'M:Ns.Factories.CreateType(System.Int32)' (from {ToolCallHint.Call("Search", ("mode", "symbol"))}).";
+    private const string FactoryHint = "Pass the id of a public or internal static, non-generic method in the form 'M:Ns.Factories.CreateType(System.Int32)'.";
 
-    /// <summary>Plans the rewrite. Sites that were rewritten have Role Construction; skipped sites have Role Unsupported and an UnsupportedReason.</summary>
-    /// <returns>Sites, a per-file full new text dictionary (empty when nothing can be rewritten) and an error for a refused operation.</returns>
+    /// <summary>Plans the rewrite. Sites that were rewritten have Role Construction; skipped sites have Role Unsupported and an UnsupportedReason. A refused operation throws.</summary>
+    /// <returns>Sites and a per-file full new text dictionary (empty when nothing can be rewritten).</returns>
     public static async Task<SemanticReplaceOutcome> PlanAsync(Solution solution, string symbolId, string factoryId, string? projectFilter, CancellationToken ct)
     {
-        var argumentRefusal = CheckArguments(symbolId, factoryId);
-        if (argumentRefusal is not null)
-        {
-            return argumentRefusal;
-        }
+        CheckArguments(symbolId, factoryId);
 
         var filter = ParseProjectFilter(projectFilter);
         var unknownFilter = UnknownProjectFilterMessage(solution, filter);
         if (unknownFilter is not null)
         {
-            return Fail(FailureCode.InvalidArgument, unknownFilter);
+            throw new InvalidArgumentException(unknownFilter);
         }
 
-        var targetPhase = await ResolveTargetAsync(solution, symbolId, filter, ct);
-        if (targetPhase.Refusal is not null)
-        {
-            return targetPhase.Refusal;
-        }
+        var target = await ResolveTargetAsync(solution, symbolId, filter, ct);
+        var factory = await ResolveFactoryAsync(solution, factoryId, filter, target, ct);
 
-        var factoryPhase = await ResolveFactoryAsync(solution, factoryId, filter, targetPhase.Target!, ct);
-        if (factoryPhase.Refusal is not null)
-        {
-            return factoryPhase.Refusal;
-        }
-
-        var context = new ScanContext(targetPhase.Target!, factoryPhase.Factory!, new ConstructionScanState());
+        var context = new ScanContext(target, factory, new ConstructionScanState());
         foreach (var project in solution.Projects)
         {
             ct.ThrowIfCancellationRequested();
@@ -78,29 +64,27 @@ public static class ConstructionReplacer
         return new SemanticReplaceOutcome(OrderSites(context.State.Sites), changes, null);
     }
 
-    private static SemanticReplaceOutcome? CheckArguments(string symbolId, string factoryId)
+    private static void CheckArguments(string symbolId, string factoryId)
     {
         if (string.IsNullOrWhiteSpace(symbolId))
         {
-            return Fail(FailureCode.InvalidArgument, $"symbol cannot be empty. {SymbolHint}");
+            throw new InvalidArgumentException($"symbol cannot be empty. {SymbolHint}");
         }
 
         if (string.IsNullOrWhiteSpace(factoryId))
         {
-            return Fail(FailureCode.InvalidArgument, $"factory cannot be empty for operation replaceConstruction. {FactoryHint}");
+            throw new InvalidArgumentException($"factory cannot be empty for operation replaceConstruction. {FactoryHint}");
         }
-
-        return null;
     }
 
-    private static async Task<TargetResolution> ResolveTargetAsync(Solution solution, string symbolId, List<string>? filter, CancellationToken ct)
+    private static async Task<ConstructionTarget> ResolveTargetAsync(Solution solution, string symbolId, List<string>? filter, CancellationToken ct)
     {
         // Several declarations of one id (two projects declaring the same name) throw AmbiguousTargetException unless projectFilter selects one.
         var targetDecl = await ResolveDeclarationAsync(solution, symbolId, filter, ct);
         if (targetDecl is null)
         {
             var unresolved = await UnresolvedAsync(solution, "symbol", symbolId, ct);
-            return new TargetResolution(null, Fail(FailureCode.NotFound, unresolved.Message, unresolved.Facts));
+            throw new NotFoundException(unresolved.Message, MissingTargetKinds.Symbol) { Facts = unresolved.Facts };
         }
 
         var targetSymbol = targetDecl.Symbol;
@@ -118,30 +102,30 @@ public static class ConstructionReplacer
         }
         else
         {
-            return new TargetResolution(null, Fail(FailureCode.InvalidArgument, $"symbol: '{symbolId}' resolves to a {DescribeKind(targetSymbol)}, not a type or an instance constructor. {SymbolHint}"));
+            throw new InvalidArgumentException($"symbol: '{symbolId}' resolves to a {DescribeKind(targetSymbol)}, not a type or an instance constructor. {SymbolHint}");
         }
 
         if (targetType.TypeKind is not (TypeKind.Class or TypeKind.Struct))
         {
-            return new TargetResolution(null, Fail(FailureCode.InvalidArgument, $"symbol: '{targetType.Name}' is a {targetType.TypeKind.ToString().ToLowerInvariant()}, which cannot be constructed with new. {SymbolHint}"));
+            throw new InvalidArgumentException($"symbol: '{targetType.Name}' is a {targetType.TypeKind.ToString().ToLowerInvariant()}, which cannot be constructed with new. {SymbolHint}");
         }
 
         var targetTypeId = targetType.GetDocumentationCommentId();
         if (targetTypeId is null)
         {
-            return new TargetResolution(null, Fail(FailureCode.InvalidArgument, $"symbol: '{symbolId}' has no documentation comment id. {SymbolHint}"));
+            throw new InvalidArgumentException($"symbol: '{symbolId}' has no documentation comment id. {SymbolHint}");
         }
 
-        return new TargetResolution(new ConstructionTarget(targetDecl, targetType, targetTypeId, targetCtorId), null);
+        return new ConstructionTarget(targetDecl, targetType, targetTypeId, targetCtorId);
     }
 
-    private static async Task<FactoryResolution> ResolveFactoryAsync(Solution solution, string factoryId, List<string>? filter, ConstructionTarget target, CancellationToken ct)
+    private static async Task<FactoryTarget> ResolveFactoryAsync(Solution solution, string factoryId, List<string>? filter, ConstructionTarget target, CancellationToken ct)
     {
         var factoryDecl = await ResolveDeclarationAsync(solution, factoryId, filter, ct);
         if (factoryDecl is null)
         {
             var unresolved = await UnresolvedAsync(solution, "factory", factoryId, ct);
-            return new FactoryResolution(null, Fail(FailureCode.NotFound, unresolved.Message, unresolved.Facts));
+            throw new NotFoundException(unresolved.Message, MissingTargetKinds.Symbol) { Facts = unresolved.Facts };
         }
 
         var factorySymbol = factoryDecl.Symbol;
@@ -149,34 +133,34 @@ public static class ConstructionReplacer
 
         if (factorySymbol is not IMethodSymbol { MethodKind: MethodKind.Ordinary } factory)
         {
-            return new FactoryResolution(null, Fail(FailureCode.InvalidArgument, $"factory: '{factoryId}' resolves to a {DescribeKind(factorySymbol)}, not a method. {FactoryHint}"));
+            throw new InvalidArgumentException($"factory: '{factoryId}' resolves to a {DescribeKind(factorySymbol)}, not a method. {FactoryHint}");
         }
 
         if (!factory.IsStatic || factory.IsGenericMethod || IsGenericContainer(factory.ContainingType))
         {
-            return new FactoryResolution(null, Fail(FailureCode.TargetIneligible, $"factory: '{factory.ToDisplayString()}' must be a static, non-generic method on a non-generic type. {FactoryHint}"));
+            throw new TargetIneligibleException($"factory: '{factory.ToDisplayString()}' must be a static, non-generic method on a non-generic type. {FactoryHint}");
         }
 
         var targetType = target.Type;
         var typeInFactoryCompilation = SymbolOf(target.Decl, target.TypeId, factoryCompilation) as INamedTypeSymbol;
         if (typeInFactoryCompilation is null)
         {
-            return new FactoryResolution(null, Fail(FailureCode.TargetIneligible, $"factory: the project that declares '{factory.ToDisplayString()}' cannot see type '{targetType.ToDisplayString()}'. Pass a factory declared in a project that references it."));
+            throw new TargetIneligibleException($"factory: the project that declares '{factory.ToDisplayString()}' cannot see type '{targetType.ToDisplayString()}'. Pass a factory declared in a project that references it.");
         }
 
         if (!targetType.IsGenericType)
         {
             if (!IsAssignable(factoryCompilation!, factory.ReturnType, typeInFactoryCompilation))
             {
-                return new FactoryResolution(null, Fail(FailureCode.TargetIneligible, BuildNotAssignableMessage(factoryCompilation!, factory, typeInFactoryCompilation)));
+                throw new TargetIneligibleException(BuildNotAssignableMessage(factoryCompilation!, factory, typeInFactoryCompilation));
             }
         }
         else if (!DerivesFromConstructedForm(factory.ReturnType, typeInFactoryCompilation))
         {
-            return new FactoryResolution(null, Fail(FailureCode.TargetIneligible, BuildNotAssignableGenericMessage(factory, targetType)));
+            throw new TargetIneligibleException(BuildNotAssignableGenericMessage(factory, targetType));
         }
 
-        return new FactoryResolution(new FactoryTarget(factoryDecl, factoryId, factory, ContainingTypeIds(factory.ContainingType)), null);
+        return new FactoryTarget(factoryDecl, factoryId, factory, ContainingTypeIds(factory.ContainingType));
     }
 
     private static async Task ScanProjectAsync(ScanContext context, Project project, CancellationToken ct)
@@ -493,11 +477,7 @@ public static class ConstructionReplacer
 
     private sealed record ConstructionTarget(ResolvedDeclaration Decl, INamedTypeSymbol Type, string TypeId, string? CtorId);
 
-    private sealed record TargetResolution(ConstructionTarget? Target, SemanticReplaceOutcome? Refusal);
-
     private sealed record FactoryTarget(ResolvedDeclaration Decl, string Id, IMethodSymbol Method, HashSet<string> TypeIds);
-
-    private sealed record FactoryResolution(FactoryTarget? Factory, SemanticReplaceOutcome? Refusal);
 
     private sealed record ScanContext(ConstructionTarget Target, FactoryTarget Factory, ConstructionScanState State);
 
@@ -675,9 +655,6 @@ public static class ConstructionReplacer
         var text = await SymbolWireResolver.DescribeUnresolvedAsync(solution, id, ct);
         return new NotFoundText($"{parameter}: docCommentId '{id}' resolves to no symbol in any project of the loaded solution. " + text.Message, text.Facts, text.Candidates);
     }
-
-    private static SemanticReplaceOutcome Fail(string code, string message, IReadOnlyList<IEngineHint>? facts = null) =>
-        new(new List<SemanticReplaceSite>(), new DocumentChangeSet(), new ResultError(code, $"SemanticFindReplace replaceConstruction: {message}") { Facts = facts ?? [] });
 }
 /// <summary>The mutable collections one <see cref="ConstructionReplacer.PlanAsync"/> scan fills: sites, per-file edits and original texts, and the creations already visited.</summary>
 internal sealed class ConstructionScanState

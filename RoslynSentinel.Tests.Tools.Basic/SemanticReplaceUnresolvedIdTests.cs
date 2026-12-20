@@ -91,11 +91,11 @@ public class SemanticReplaceUnresolvedIdTests
     [Test]
     public async Task ReplaceConstruction_NearSymbolId_OffersTheCandidateIdAndTheRetryCall()
     {
-        var (message, fileText, _) = await RunAsync(SemanticReplaceOperation.replaceConstruction, "T:Widgt", factory: ValidFactory);
+        var (message, fileText, error) = await RunAsync(SemanticReplaceOperation.replaceConstruction, "T:Widgt", factory: ValidFactory);
 
-        Assert.That(message, Does.StartWith("SemanticFindReplace replaceConstruction: symbol: docCommentId 'T:Widgt' resolves to no symbol"));
+        Assert.That(message, Does.StartWith("symbol: docCommentId 'T:Widgt' resolves to no symbol"));
         Assert.That(message, Does.Contain("docCommentId 'T:Widget'"), "the candidate states its exact id");
-        Assert.That(message, Does.Contain("SemanticFindReplace"), "the retry is the tool's own call");
+        Assert.That(error.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().Select(hint => (hint.FailedValue, hint.CorrectedValue)), Does.Contain(("T:Widgt", "T:Widget")), "the retry repeats the caller's call with the id corrected");
         Assert.That(fileText, Is.EqualTo(Source), "nothing was written");
     }
 

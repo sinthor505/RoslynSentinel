@@ -29,7 +29,6 @@ RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs
 RoslynSentinel.Engines.Basic/EditValidation/CallBindingCheck.cs
 RoslynSentinel.Engines.Basic/SignatureEdit/ChangeSignatureEngine.cs
 RoslynSentinel.Engines.Basic/SignatureEdit/ChangeSignatureWrapper.cs
-RoslynSentinel.Engines.Basic/SemanticReplace/ConstructionReplacer.cs
 RoslynSentinel.Engines.Basic/EditValidation/EditImpactAnalyzer.cs
 RoslynSentinel.Engines.Basic/ImpactAnalyzer.cs
 RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs

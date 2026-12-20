@@ -1582,7 +1582,7 @@ public class SemanticReplaceEngine
     /// </summary>
     /// <remarks>
     /// Rewritten sites have Role Construction; sites that cannot be rewritten safely are returned as Unsupported with a reason and
-    /// never block the others. A refused operation (bad ids, factory return type not assignable, unknown project) returns Error.
+    /// never block the others. A refused operation (bad ids, factory return type not assignable, unknown project) throws.
     /// </remarks>
     /// <param name="symbolId">docCommentId of the constructed type, or of one constructor to restrict matching to that overload.</param>
     /// <param name="factoryId">docCommentId of the static, non-generic factory method.</param>
