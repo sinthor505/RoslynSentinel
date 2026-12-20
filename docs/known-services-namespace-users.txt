@@ -34,4 +34,3 @@ RoslynSentinel.Engines.Core/NotFound/MemberNotFoundDetail.cs
 RoslynSentinel.Engines.Core/NotFound/MemberRefactoringNotFound.cs
 RoslynSentinel.Engines.Core/NotFound/SyntaxTargetMessages.cs
 RoslynSentinel.Engines.Core/SnippetMatching/SnippetErrorFormatter.cs
-RoslynSentinel.Engines.Core/Resolution/MultiVariableFieldGuard.cs

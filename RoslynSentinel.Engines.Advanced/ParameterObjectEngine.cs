@@ -208,8 +208,7 @@ public class ParameterObjectEngine
         {
             if (string.IsNullOrWhiteSpace(contextSnippet) && string.IsNullOrWhiteSpace(lineBefore) && string.IsNullOrWhiteSpace(lineAfter))
             {
-                methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(representatives, "Method", methodName,
-                    retryCall: firstLine => ToolCallHint.Call("IntroduceParameterObject", ("filePath", filePath.ToString()), ("methodName", methodName), ("contextSnippet", firstLine)));
+                methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(representatives, "Method", methodName);
             }
             else
             {

@@ -7,23 +7,21 @@ public static class NameTargetLookup
     /// <summary>
     /// Resolves a name lookup to one declaration: null when there are no matches (the caller keeps its own not-found message), the match when there is exactly one, and AmbiguousTargetException carrying a candidate row per declaration when there are several.
     /// </summary>
-    /// <param name="retryCall">Unused: the retry call of each candidate is rendered on its row at the tool boundary.</param>
-    public static T? RequireSingle<T>(System.Collections.Generic.IReadOnlyList<T> matches, string kind, string name, System.Func<string, string>? retryCall = null) where T : Microsoft.CodeAnalysis.SyntaxNode
+    public static T? RequireSingle<T>(System.Collections.Generic.IReadOnlyList<T> matches, string kind, string name) where T : Microsoft.CodeAnalysis.SyntaxNode
     {
         // TODO: other Basic callers keep "first part" (plan_resolver_write_residue design review item 5)
-        return RequireSingleCore(matches, kind, name, retryCall, false)?.Node;
+        return RequireSingleCore(matches, kind, name, false)?.Node;
     }
 
     /// <summary>
     /// Resolves a name lookup like RequireSingle, but returns the match with all its partial parts: null when there are no matches, the match (Node plus every collapsed partial part in Parts) when there is exactly one, and AmbiguousTargetException when there are several. Which file or project a part belongs to is the caller's concern (a node's SyntaxTree.FilePath).
     /// </summary>
-    /// <param name="retryCall">Unused: the retry call of each candidate is rendered on its row at the tool boundary.</param>
-    public static PartialMatch<T>? RequireSingleWithParts<T>(System.Collections.Generic.IReadOnlyList<T> matches, string kind, string name, System.Func<string, string>? retryCall = null) where T : Microsoft.CodeAnalysis.SyntaxNode
+    public static PartialMatch<T>? RequireSingleWithParts<T>(System.Collections.Generic.IReadOnlyList<T> matches, string kind, string name) where T : Microsoft.CodeAnalysis.SyntaxNode
     {
-        return RequireSingleCore(matches, kind, name, retryCall, false);
+        return RequireSingleCore(matches, kind, name, false);
     }
 
-    private static PartialMatch<T>? RequireSingleCore<T>(System.Collections.Generic.IReadOnlyList<T> matches, string kind, string name, System.Func<string, string>? retryCall, bool collapseInterfacePair) where T : Microsoft.CodeAnalysis.SyntaxNode
+    private static PartialMatch<T>? RequireSingleCore<T>(System.Collections.Generic.IReadOnlyList<T> matches, string kind, string name, bool collapseInterfacePair) where T : Microsoft.CodeAnalysis.SyntaxNode
     {
         // A multi-target build loads one file into several projects, so one declaration can appear once per project; keep one copy of each.
         var distinct = new System.Collections.Generic.List<T>();
@@ -76,10 +74,6 @@ public static class NameTargetLookup
             var snippet = firstLine.Length > 80 ? string.Concat(firstLine.AsSpan(0, 80), "...") : firstLine;
             return $"{path}:{line} `{snippet}`";
         });
-        // TODO: 'next' is never used and retryCall only feeds it; remove both (and the retryCall parameters)
-        var next = retryCall is null
-            ? "Next: narrow the target with contextSnippet or a containing type when the tool accepts one."
-            : $"Next: retry with a line copied from the intended declaration, e.g. {retryCall(matches[0].ToString().Split('\n')[0].Trim())}";
         var declarations = matches.Select(m =>
         {
             var text = m.SyntaxTree.GetText();
@@ -91,8 +85,8 @@ public static class NameTargetLookup
 
     // Prefer RequireSingle: this keeps the interface-or-implementation pick for callers without a selector.
     // Not [Obsolete]: FirstMatchRatchetTests counts the calls.
-    public static T? RequireSinglePreferringInterfacePair<T>(System.Collections.Generic.IReadOnlyList<T> matches, string kind, string name, System.Func<string, string>? retryCall = null) where T : Microsoft.CodeAnalysis.SyntaxNode
+    public static T? RequireSinglePreferringInterfacePair<T>(System.Collections.Generic.IReadOnlyList<T> matches, string kind, string name) where T : Microsoft.CodeAnalysis.SyntaxNode
     {
-        return RequireSingleCore(matches, kind, name, retryCall, true)?.Node;
+        return RequireSingleCore(matches, kind, name, true)?.Node;
     }
 }

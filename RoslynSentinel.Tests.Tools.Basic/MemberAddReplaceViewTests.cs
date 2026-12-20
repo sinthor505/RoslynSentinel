@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Tests.Fakes;
@@ -104,7 +105,7 @@ public sealed class MemberAddReplaceViewTests
 
     [Test]
     [Category("RefactoringStructuralTools")] // sentinel:auto-category
-    public async Task Member_Remove_OnMultiVariableField_IsRefusedAndReadyReplaceSnippetCallSplitsItAsync()
+    public async Task Member_Remove_OnMultiVariableField_IsRefusedWithSplitFact_SplitThenRemovalSucceedsAsync()
     {
         using var workspace = InMemoryWorkspace.Create(("Counters.cs", TwoVariableFieldSource));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
@@ -114,17 +115,20 @@ public sealed class MemberAddReplaceViewTests
         RoslynSentinel.Tests.Support.ErrorAssert.Is(refusal.ErrorData, FailureCode.TargetIneligible);
         Assert.That(workspace.ReadText("Counters.cs"), Is.EqualTo(TwoVariableFieldSource));
 
-        var message = refusal.ErrorData!.Message;
-        var matchLine = System.Text.RegularExpressions.Regex.Match(message, @"matchLine:\s*(\d+)");
-        Assert.That(matchLine.Success, Is.True, "the refusal carries a ReplaceSnippet call with matchLine");
+        // The split travels as a typed fact; its rendered ReplaceSnippet call is checked at the server route.
+        var fact = refusal.ErrorData!.Facts.OfType<FieldSplitHint>().Single();
+        Assert.That(fact.FilePath, Is.EqualTo(workspace.PathOf("Counters.cs")));
+        Assert.That(fact.OldContent, Is.EqualTo("/// <summary>Running counts.</summary>\n    [System.Obsolete(\"old\")]\n    private int _first = 1, _second = 2;"));
+        Assert.That(fact.NewContent, Is.EqualTo("/// <summary>Running counts.</summary>\n[System.Obsolete(\"old\")]\nprivate int _first = 1;\n/// <summary>Running counts.</summary>\n[System.Obsolete(\"old\")]\nprivate int _second = 2;"));
+        Assert.That(fact.Line, Is.EqualTo(5));
 
         var split = await TestCall.Run(() => Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
             reason: "run the ready ReplaceSnippet call from the refusal",
             action: ProposedChangeAction.apply,
-            filePath: workspace.PathOf("Counters.cs"),
-            oldContent: ReadCallArgument(message, "oldContent"),
-            newContent: ReadCallArgument(message, "newContent"),
-            matchLine: int.Parse(matchLine.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)));
+            filePath: fact.FilePath,
+            oldContent: fact.OldContent,
+            newContent: fact.NewContent,
+            matchLine: fact.Line));
 
         Assert.That(split.IsError, Is.False, split.ErrorData?.Message);
         var fields = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(workspace.ReadText("Counters.cs")).GetRoot()
@@ -139,21 +143,12 @@ public sealed class MemberAddReplaceViewTests
 
         Assert.That(retried.IsError, Is.False, retried.ErrorData?.Message);
         Assert.That(workspace.ReadText("Counters.cs"), Does.Not.Contain("_first").And.Contain("_second = 2"));
-
-        // Decodes one rendered argument from the refusal's ReplaceSnippet call (ToolCallHint quotes values and escapes only \ and ").
-        static string ReadCallArgument(string message, string argument)
-        {
-            var match = System.Text.RegularExpressions.Regex.Match(message, argument + @":\s*\x22((?:[^\x22\\]|\\.)*)\x22");
-            Assert.That(match.Success, Is.True, "the refusal carries a ReplaceSnippet call with " + argument);
-            return System.Text.RegularExpressions.Regex.Replace(match.Groups[1].Value, @"\\(.)", "$1");
-        }
     }
 
     [TestCase("private int _first, // why\n        _second;")]
     [TestCase("private int _first, /* why */ _second;")]
     [TestCase("private int _first,\n#if DEBUG\n        _trace,\n#endif\n        _second;")]
     [Category("RefactoringStructuralTools")]
-    [Category("MessageTextSubject")]
     public async Task Member_Remove_OnMultiVariableFieldWithInnerTrivia_OffersNoSplitCallAsync(string declaration)
     {
         var source = $"namespace ContosoOrders.Core;\n\npublic class Counters\n{{\n    {declaration}\n}}\n";
@@ -163,7 +158,7 @@ public sealed class MemberAddReplaceViewTests
         var refusal = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Counters.cs"), MemberAction.remove, memberName: "_first"));
 
         RoslynSentinel.Tests.Support.ErrorAssert.Is(refusal.ErrorData, FailureCode.TargetIneligible);
-        Assert.That(refusal.ErrorData!.Message, Does.Not.Contain("ReplaceSnippet("), "a split call would drop the comment or directive");
+        Assert.That(refusal.ErrorData!.Facts.OfType<FieldSplitHint>(), Is.Empty, "a split would drop the comment or directive, so no split fact is offered");
         Assert.That(workspace.ReadText("Counters.cs"), Is.EqualTo(source));
     }
 

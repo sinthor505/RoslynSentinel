@@ -2,8 +2,8 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Core.Resolution;
 
@@ -16,7 +16,7 @@ public static class MultiVariableFieldGuard
     /// <summary>
     /// Throws <see cref="TargetIneligibleException"/> when <paramref name="target"/> declares several variables and
     /// <paramref name="replacements"/> (empty for a removal) does not declare every one other than <paramref name="targetName"/>.
-    /// The message carries a ready ReplaceSnippet call that splits the declaration into one per variable.
+    /// The exception carries a FieldSplitHint describing the split into one declaration per variable; when no split is offered, the message names the reason instead.
     /// </summary>
     public static void RequireSiblingsKept(SyntaxNode target, string targetName, IReadOnlyList<MemberDeclarationSyntax> replacements, string filePath)
     {
@@ -40,16 +40,17 @@ public static class MultiVariableFieldGuard
         }
 
         var (oldContent, newContent, line) = BuildSplit(field);
-        var fact = $"'{targetName}' shares one declaration with {string.Join(", ", lost.Select(name => $"'{name}'"))} at line {line} of '{filePath}', and this edit would also remove those, so nothing was written. ";
+        var message = $"'{targetName}' shares one declaration with {string.Join(", ", lost.Select(name => $"'{name}'"))} at line {line} of '{filePath}', and this edit would also remove those, so nothing was written. ";
         if (HasTriviaTheSplitDrops(field))
         {
             throw new TargetIneligibleException(
-                fact + "No split call is offered: the declaration holds comments or preprocessor directives that splitting it would drop.");
+                message + "No split call is offered: the declaration holds comments or preprocessor directives that splitting it would drop.");
         }
 
-        var call = ToolCallHint.Call("ReplaceSnippet", ("action", "apply"), ("filePath", filePath), ("oldContent", oldContent), ("newContent", newContent), ("matchLine", line.ToString()));
-        throw new TargetIneligibleException(
-            fact + $"This call splits it into one declaration per name; repeat the refused call afterwards:\n{call}");
+        throw new TargetIneligibleException(message + "Splitting it into one declaration per name lets the refused call run on that name alone.")
+        {
+            Facts = [new FieldSplitHint(filePath, oldContent, newContent, line)],
+        };
     }
 
     /// <summary>

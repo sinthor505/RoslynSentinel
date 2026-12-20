@@ -125,18 +125,20 @@ public class RefusalRetryCallRenderingTests
     {
         var marshaller = new RenderingResultMarshaller(
             new ToolResultMarshaller(NullLogger<ToolResultMarshaller>.Instance),
-            new FactRenderDispatcher(new IFactRenderer[] { new ReadTargetHintRenderer() }),
+            new FactRenderDispatcher(new IFactRenderer[] { new ReadTargetHintRenderer(), new FieldSplitHintRenderer() }),
             null);
         var wire = await marshaller.MarshalAsync(
             "Member", AnyMethod, envelope, envelope.GetType(), SentinelToolFactory.WireSerializerOptions, CancellationToken.None);
         return JsonDocument.Parse((string)wire!);
     }
 
-    internal static JsonElement ReadFileArguments(JsonDocument wire)
+    internal static JsonElement ReadFileArguments(JsonDocument wire) => CallArguments(wire, "ReadFile");
+
+    internal static JsonElement CallArguments(JsonDocument wire, string tool)
     {
         Assert.That(wire.RootElement.TryGetProperty("hints", out var hints), Is.True, "the response carries no hints");
         var calls = hints.EnumerateArray()
-            .Where(hint => hint.TryGetProperty("tool", out var tool) && tool.GetString() == "ReadFile")
+            .Where(hint => hint.TryGetProperty("tool", out var name) && name.GetString() == tool)
             .ToList();
         Assert.That(calls, Has.Count.EqualTo(1));
         return calls[0].GetProperty("arguments");
@@ -239,6 +241,33 @@ public class RefusalRetryCallRenderingTests
             Assert.That(arguments.GetProperty("filePath").GetString(), Does.EndWith("C.cs"));
             Assert.That(arguments.GetProperty("memberName").GetString(), Is.EqualTo("M"));
             Assert.That(arguments.GetProperty("containerName").GetString(), Is.EqualTo("C"));
+        });
+    }
+
+    // The split is a typed fact on the refusal; the response carries it as the ready ReplaceSnippet call.
+    [Test]
+    public async Task Member_Remove_OnMultiVariableField_RendersReplaceSnippetSplitCallOnResponse()
+    {
+        const string source = "namespace ContosoOrders.Core;\n\npublic class Counters\n{\n    /// <summary>Running counts.</summary>\n    [System.Obsolete(\"old\")]\n    private int _first = 1, _second = 2;\n}\n";
+        var path = SetSource(source, "Counters.cs");
+        using var container = TestTools.ToolContainer(_workspaceManager);
+        var tools = ActivatorUtilities.CreateInstance<RefactoringStructuralTools>(container);
+
+        var refusal = await TestCall.Run(() => tools.MemberTool(reason: "test message", path, MemberAction.remove, memberName: "_first"));
+
+        RoslynSentinel.Tests.Support.ErrorAssert.Is(refusal.ErrorData, FailureCode.TargetIneligible);
+        Assert.That(File.ReadAllText(path), Is.EqualTo(source));
+
+        using var wire = await MarshalAsync(refusal);
+
+        var arguments = CallArguments(wire, "ReplaceSnippet");
+        Assert.Multiple(() =>
+        {
+            Assert.That(arguments.GetProperty("action").GetString(), Is.EqualTo("apply"));
+            Assert.That(arguments.GetProperty("filePath").GetString(), Does.EndWith("Counters.cs"));
+            Assert.That(arguments.GetProperty("oldContent").GetString(), Is.EqualTo("/// <summary>Running counts.</summary>\n    [System.Obsolete(\"old\")]\n    private int _first = 1, _second = 2;"));
+            Assert.That(arguments.GetProperty("newContent").GetString(), Is.EqualTo("/// <summary>Running counts.</summary>\n[System.Obsolete(\"old\")]\nprivate int _first = 1;\n/// <summary>Running counts.</summary>\n[System.Obsolete(\"old\")]\nprivate int _second = 2;"));
+            Assert.That(arguments.GetProperty("matchLine").ToString(), Is.EqualTo("5"));
         });
     }
 }

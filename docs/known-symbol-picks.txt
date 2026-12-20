@@ -51,7 +51,7 @@
 1	RoslynSentinel.Engines.Core/Navigation/SnippetSymbolLocator.cs::SeveralDeclarations
 1	RoslynSentinel.Engines.Core/Navigation/SymbolNavigationEngine.cs::DescribeReadSelection
 1	RoslynSentinel.Engines.Core/Navigation/SymbolNavigationEngine.cs::ReadMemberSourceAsync
-3	RoslynSentinel.Engines.Core/Resolution/NameTargetLookup.cs::RequireSingleCore
+1	RoslynSentinel.Engines.Core/Resolution/NameTargetLookup.cs::RequireSingleCore
 1	RoslynSentinel.Engines.Core/Resolution/SyntaxTargetResolver.cs::PreferKind
 1	RoslynSentinel.Engines.Core/Resolution/SyntaxTargetResolver.cs::SelectForRead
 1	RoslynSentinel.Engines.Core/Resolution/TypeNameLookup.cs::BuildRowsAsync

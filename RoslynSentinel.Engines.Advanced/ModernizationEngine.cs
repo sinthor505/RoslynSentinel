@@ -122,8 +122,7 @@ public class SyntaxModernizationEngine
         {
             if (string.IsNullOrWhiteSpace(contextSnippet) && string.IsNullOrWhiteSpace(lineBefore) && string.IsNullOrWhiteSpace(lineAfter))
             {
-                recordNode = NameTargetLookup.RequireSingle(recordMatches, "Record", recordName,
-                    retryCall: firstLine => ToolCallHint.Call("ApplyClassCodeTransform", ("filePath", filePath.ToString()), ("className", recordName), ("transform", "record_to_class"), ("contextSnippet", firstLine)));
+                recordNode = NameTargetLookup.RequireSingle(recordMatches, "Record", recordName);
             }
             else
             {

@@ -32,6 +32,7 @@ eval-lean|SupersededFileHint|SupersededFileHint
 subagent-child|ExtensionLookupHint|ExtensionLookupHint
 subagent|ExistingFileNameHint|ExistingFileNameHint
 subagent|ExtensionLookupHint|ExtensionLookupHint
+subagent|FieldSplitHint|FieldSplitHint
 subagent|MissingMethodHint|MissingMethodHint
 subagent|NameSearchHint|NameSearchHint
 subagent|SupersededFileHint|SupersededFileHint
