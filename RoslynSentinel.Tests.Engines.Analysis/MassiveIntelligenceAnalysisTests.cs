@@ -1,0 +1,97 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.Extensions.Logging.Abstractions;
+
+using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Analysis;
+
+#pragma warning disable CS8618
+using RoslynSentinel.Tests.Fakes;
+
+namespace RoslynSentinel.Tests.Engines.Analysis;
+
+[TestFixture]
+public class MassiveIntelligenceAnalysisTests
+{
+    private IWorkspaceManager _workspaceManager;
+    private MetricsEngine _metricsEngine;
+    private UsageQueryEngine _usageQueryEngine;
+    private InventoryEngine _inventoryEngine;
+    [SetUp]
+    public void Setup()
+    {
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
+        _metricsEngine = Support.Basic.TestEngines.MetricsEngine(_workspaceManager);
+        _usageQueryEngine = Support.Basic.TestEngines.UsageQueryEngine(_workspaceManager);
+        _inventoryEngine = Support.Basic.TestEngines.InventoryEngine(_workspaceManager);
+    }
+
+    [TearDown]
+    public void TearDown() => _workspaceManager?.Dispose();
+    private void SetSource(string source, string fileName = "Test.cs")
+    {
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", new[] { (fileName, source) });
+        _workspaceManager.SetTestSolution(solution);
+    }
+
+    [Test]
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
+    [TestCase(4)]
+    [TestCase(5)]
+    [Category("DiscoveryEngine")] // sentinel:auto-category
+    [Category("SearchResult")] // sentinel:auto-category
+    public async Task Search_ShouldFindMethodsByReturnType(int id)
+    {
+        SetSource($"public class C{id} {{ public int M{id}() => {id}; }}", $"C{id}.cs");
+        var results = await _usageQueryEngine.FindMethodsByReturnTypeAsync("int");
+        Assert.That(results.Any(r => r.MemberName == $"M{id}"), Is.True);
+    }
+
+    [Test]
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
+    [TestCase(4)]
+    [TestCase(5)]
+    [Category("DiscoveryEngine")] // sentinel:auto-category
+    [Category("SearchResult")] // sentinel:auto-category
+    public async Task Search_ShouldFindTypesByAttribute(int id)
+    {
+        // FindTypesByAttributeAsync resolves the attribute via the compilation's semantic
+        // model (compilation.GetTypeByMetadataName), so the attribute class must actually
+        // be declared/resolvable in source -> not just referenced by name.
+        SetSource($"public class MyAttrAttribute : System.Attribute {{ }} [MyAttr] public class C{id} {{ }}", $"C{id}.cs");
+        var results = await _usageQueryEngine.FindTypesByAttributeAsync("MyAttr");
+        Assert.That(results.Any(r => r.MemberName == $"C{id}"), Is.True);
+    }
+
+    [Test]
+    [TestCase("public class A {}", "A")]
+    [TestCase("public interface IA {}", "IA")]
+    [Category("InventoryEngine")] // sentinel:auto-category
+    public async Task Inventory_ShouldGetCodeInventory(string src, string expectedType)
+    {
+        SetSource(src, "Test.cs");
+        var report = await _inventoryEngine.GetCodeInventoryAsync("Test.cs");
+        if (src.Contains("class"))
+        {
+            Assert.That(report.Classes, Contains.Item(expectedType));
+        }
+        else
+        {
+            Assert.That(report.Interfaces, Contains.Item(expectedType));
+        }
+    }
+
+    [Test]
+    [Category("MetricsEngine")] // sentinel:auto-category
+    [Category("SolutionMetrics")] // sentinel:auto-category
+    public async Task Metrics_ShouldComputeSolutionMetrics()
+    {
+        SetSource("public class C { public void M() { } }", "C.cs");
+        var metrics = await _metricsEngine.GetSolutionMetricsAsync();
+        Assert.That(metrics.TotalTypes, Is.EqualTo(1), "Fixture has one class.");
+        Assert.That(metrics.TotalMethods, Is.EqualTo(1), "Fixture has one method.");
+    }
+}

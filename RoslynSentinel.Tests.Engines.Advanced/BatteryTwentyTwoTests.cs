@@ -7,7 +7,6 @@ using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
-using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Engines.Basic.Queries;
 using RoslynSentinel.Engines.Core.Navigation;
@@ -22,13 +21,11 @@ public class BatteryTwentyTwoTests
 {
     private IWorkspaceManager _workspaceManager;
     private SentinelConfiguration _config;
-    private MetricsEngine _metricsEngine;
     private DeadCodeEngine _deadCodeEngine;
     private DocumentationEngine _documentationEngine;
     private SolutionStructureEngine _solutionStructureEngine;
     private SymbolNavigationEngine _symbolNavigationEngine;
     private DependencyInjectionEngine _dependencyInjectionEngine;
-    private UsageQueryEngine _usageQueryEngine;
     private static readonly string RichSource = Sources.RichOrderService;
 
     [SetUp]
@@ -36,14 +33,12 @@ public class BatteryTwentyTwoTests
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _config = Support.Basic.TestEngines.SentinelConfiguration();
-        _metricsEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.MetricsEngine(_workspaceManager);
         _deadCodeEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.DeadCodeEngine(_workspaceManager, _config);
         _documentationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.DocumentationEngine(_workspaceManager);
         _solutionStructureEngine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, _config);
         _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, _config);
         _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         _dependencyInjectionEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.DependencyInjectionEngine(_workspaceManager);
-        _usageQueryEngine = Support.Basic.TestEngines.UsageQueryEngine(_workspaceManager, _symbolNavigationEngine);
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Wrappers.cs", RichSource)]);
         _workspaceManager.SetTestSolution(solution);
@@ -375,17 +370,6 @@ public class Model {
         //Assert.That(result.Count > 0);
     }
 
-    // --- AnalyzeTypeCohesion (via MetricsEngine) ---
-    [Test]
-    [Category("MetricsEngine")] // sentinel:auto-category
-    public async Task AnalyzeTypeCohesion_ValidFile_ReturnsList()
-    {
-        SetSource(RichSource, "Test.cs");
-        var result = await _metricsEngine.AnalyzeTypeCohesionAsync("Test.cs");
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.Count > 0);
-    }
-
     // --- FindCircularDependencies (with projectName, via SolutionStructureEngine) ---
     [Test]
     [Category("SolutionStructureEngine")] // sentinel:auto-category
@@ -397,17 +381,6 @@ public class Model {
         //Assert.That(result.Count > 0);
     }
 
-    // --- FindAllThrowSites (via DiscoveryEngine) ---
-    [Test]
-    [Category("DiscoveryEngine")] // sentinel:auto-category
-    public async Task FindAllThrowSites_ValidSolution_ReturnsList()
-    {
-        SetSource(RichSource, "Test.cs");
-        var result = await _usageQueryEngine.ScanThrowSitesAsync();
-        Assert.That(result, Is.Not.Null);
-        //Assert.That(result.Count > 0);
-    }
-
     // --- FindServicesNotRegistered (via DependencyInjectionEngine) ---
     [Test]
     [Category("DependencyInjectionEngine")] // sentinel:auto-category
@@ -415,17 +388,6 @@ public class Model {
     {
         SetSource(RichSource, "Test.cs");
         var result = await _dependencyInjectionEngine.FindServicesNotRegisteredAsync();
-        Assert.That(result, Is.Not.Null);
-        //Assert.That(result.Count > 0);
-    }
-
-    // --- FindTodoFixmeComments (via DiscoveryEngine) ---
-    [Test]
-    [Category("DiscoveryEngine")] // sentinel:auto-category
-    public async Task FindTodoFixmeComments_ValidSolution_ReturnsList()
-    {
-        SetSource(RichSource, "Test.cs");
-        var result = await _usageQueryEngine.ScanTodoCommentsAsync();
         Assert.That(result, Is.Not.Null);
         //Assert.That(result.Count > 0);
     }

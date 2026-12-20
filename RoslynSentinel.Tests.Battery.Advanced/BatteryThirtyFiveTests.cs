@@ -1,4 +1,4 @@
-// Battery #35 -> New features: extract_class internal caller rewriting, upgrade_to_file_scoped_namespace,
+// Battery #35 -> New features: extract_class internal caller rewriting,
 // trace_variable_lifetime, get_type_hierarchy, find_cancellation_token_not_forwarded.
 
 using Microsoft.Extensions.Logging.Abstractions;
@@ -10,7 +10,6 @@ using RoslynSentinel.Engines.Advanced;
 
 #pragma warning disable CS8618
 using RoslynSentinel.Engines.Core.Navigation;
-using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Advanced;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,7 +24,6 @@ public class BatteryThirtyFiveTests
     private IWorkspaceManager _workspaceManager;
     private SentinelConfiguration _config;
     private StructuralRefactoringEngine _advancedStructuralEngine;
-    private SyntaxUpgradeEngine _syntaxUpgradeEngine;
     private SymbolNavigationEngine _symbolNavigationEngine;
     private AsyncAnalysisEngine _asyncSafetyEngine;
 
@@ -36,7 +34,6 @@ public class BatteryThirtyFiveTests
         var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
         _config = provider.GetRequiredService<SentinelConfiguration>();
         _advancedStructuralEngine = provider.GetRequiredService<StructuralRefactoringEngine>();
-        _syntaxUpgradeEngine = provider.GetRequiredService<SyntaxUpgradeEngine>();
         _symbolNavigationEngine = provider.GetRequiredService<SymbolNavigationEngine>();
         _asyncSafetyEngine = provider.GetRequiredService<AsyncAnalysisEngine>();
     }
@@ -57,76 +54,6 @@ public class BatteryThirtyFiveTests
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", files);
         _workspaceManager.SetTestSolution(solution);
-    }
-
-    // ======================================================================
-    // upgrade_to_file_scoped_namespace
-    // ======================================================================
-
-    [Test]
-    [Category("SyntaxUpgradeEngine")] // sentinel:auto-category
-    public async Task UpgradeToFileScopedNamespace_BlockForm_ConvertedSuccessfully()
-    {
-        const string src = @"namespace MyApp
-{
-    public class Foo
-    {
-        public int Value { get; set; }
-    }
-}";
-        SetSource(src, "Foo.cs");
-        var result = await _syntaxUpgradeEngine.UpgradeToFileScopedNamespaceAsync("Foo.cs");
-
-        Assert.That(result.UpdatedText, Does.Not.StartWith("// "),
-            "Should return converted code, not an error/message comment");
-        Assert.That(result.UpdatedText, Does.Contain("namespace MyApp;"),
-            "Should use file-scoped namespace syntax (semicolon form)");
-        Assert.That(result.UpdatedText, Does.Not.Contain("namespace MyApp\n{").And.Not.Contain("namespace MyApp\r\n{"),
-            "Block-form namespace braces should be gone");
-        Assert.That(result.UpdatedText, Does.Contain("class Foo"), "Class body should be preserved");
-    }
-
-    [Test]
-    [Category("SyntaxUpgradeEngine")] // sentinel:auto-category
-    public async Task UpgradeToFileScopedNamespace_AlreadyFileScoped_ReturnsMessage()
-    {
-        const string src = "namespace MyApp;\npublic class Bar {}";
-        SetSource(src, "Bar.cs");
-        var result = await _syntaxUpgradeEngine.UpgradeToFileScopedNamespaceAsync("Bar.cs");
-
-        Assert.That(result.Message, Does.StartWith("// Already"),
-            "Should return message when namespace is already file-scoped");
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.AlreadyInTargetState));
-        Assert.That(result.UpdatedText, Is.EqualTo(src), "No change, so the text is returned unchanged");
-    }
-
-    [Test]
-    [Category("SyntaxUpgradeEngine")] // sentinel:auto-category
-    public async Task UpgradeToFileScopedNamespace_NoNamespace_ThrowsNotFound()
-    {
-        const string src = "public class Global {}";
-        SetSource(src, "Global.cs");
-        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _syntaxUpgradeEngine.UpgradeToFileScopedNamespaceAsync("Global.cs"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-    }
-
-    [Test]
-    [Category("SyntaxUpgradeEngine")] // sentinel:auto-category
-    public async Task UpgradeToFileScopedNamespace_PreservesUsingsAndMembers()
-    {
-        const string src = @"using System;
-using System.Collections.Generic;
-namespace MyApp
-{
-    public interface IFoo { void Do(); }
-    public class FooImpl : IFoo { public void Do() {} }
-}";
-        SetSource(src, "Multi.cs");
-        var result = await _syntaxUpgradeEngine.UpgradeToFileScopedNamespaceAsync("Multi.cs");
-
-        Assert.That(result.UpdatedText, Does.Contain("namespace MyApp;"), "File-scoped namespace should be present");
-        Assert.That(result.UpdatedText, Does.Contain("IFoo"), "Interface should be preserved");
-        Assert.That(result.UpdatedText, Does.Contain("FooImpl"), "Class should be preserved");
     }
 
     // ======================================================================

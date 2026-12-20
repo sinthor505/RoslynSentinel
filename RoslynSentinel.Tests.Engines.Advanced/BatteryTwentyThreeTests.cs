@@ -25,7 +25,6 @@ public class BatteryTwentyThreeTests
     private PerformanceEngine _performanceEngine;
     private SecurityEngine _securityEngine;
     private TestingEngine _testingEngine;
-    private ControlFlowEngine _controlFlowEngine;
     private LogicSimplificationEngine _logicOptimizationEngine;
     private AsyncAnalysisEngine _asyncSafetyEngine;
     private AsyncOptimizationEngine _asyncOptimizationEngine;
@@ -125,7 +124,6 @@ public class QualityClass
         _performanceEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager);
         _securityEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
         _testingEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.TestingEngine(_workspaceManager);
-        _controlFlowEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.ControlFlowEngine(_workspaceManager);
         _logicOptimizationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
         _asyncSafetyEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
         _asyncOptimizationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
@@ -402,16 +400,6 @@ namespace TestProj
         Assert.That(result.SourceCode, Does.Contain("[TestMethod]"));
         Assert.That(result.SourceCode, Does.Contain("Mock<IOrderRepository>"));
         Assert.That(result.SourceCode, Does.Not.Contain("[Fact]"));
-    }
-
-    // --- AnalyzePathCoverage ---
-    [Test]
-    [Category("ControlFlowEngine")] // sentinel:auto-category
-    public async Task AnalyzePathCoverage_ValidMethod_ReturnsReport()
-    {
-        SetSource(QualitySource, "Quality.cs");
-        var result = await _controlFlowEngine.AnalyzePathCoverageAsync("Quality.cs", "Process");
-        Assert.That(result.MethodName, Is.EqualTo("Process")); Assert.That(result.BranchesToTest, Is.Not.Empty);
     }
 
     // --- FindPossibleDeadlocks ---
@@ -706,36 +694,6 @@ namespace TestProj
         SetSource("public class Clean { public void Run(object cmd) { cmd.ExecuteNonQuery(\"DELETE FROM t\"); } }", "Clean.cs");
         var clean = await _securityEngine.CheckForSqlInjectionAsync("Clean.cs");
         Assert.That(clean, Is.Empty);
-    }
-
-    // --- AnalyzeMethodControlFlow ---
-    [Test]
-    [Category("ControlFlowEngine")] // sentinel:auto-category
-    public async Task AnalyzeMethodControlFlow_ValidMethod_ReturnsResult()
-    {
-        SetSource("public class F { public int Check(int x) { if (x > 0) { return 1; } return 0; } }", "Flow.cs");
-        var result = await _controlFlowEngine.AnalyzeMethodControlFlowAsync("Flow.cs", "Check");
-        Assert.That(result.ReturnStatements, Is.EqualTo(new[] { "return 1;", "return 0;" }));
-        Assert.That(result.EndPointIsReachable, Is.False);
-        Assert.That(result.Error, Is.Null);
-        SetSource("public class F { public int Check(int x) { return x; } }", "Clean.cs");
-        var missing = await _controlFlowEngine.AnalyzeMethodControlFlowAsync("Clean.cs", "Missing");
-        Assert.That(missing.Error, Does.Contain("Method 'Missing' not found"));
-    }
-
-    // --- AnalyzeMethodDataFlow ---
-    [Test]
-    [Category("ControlFlowEngine")] // sentinel:auto-category
-    public async Task AnalyzeMethodDataFlow_ValidMethod_ReturnsResult()
-    {
-        SetSource("public class D { public int Sum(int a) { int b = a + 1; return b; } }", "Calc.cs");
-        var result = await _controlFlowEngine.AnalyzeMethodDataFlowAsync("Calc.cs", "Sum");
-        Assert.That(result.VariablesDeclared, Is.EqualTo(new[] { "b" }));
-        Assert.That(result.ReadInside, Does.Contain("a"));
-        Assert.That(result.Error, Is.Null);
-        SetSource("public class D { public int Sum(int a) { return a; } }", "Clean.cs");
-        var missing = await _controlFlowEngine.AnalyzeMethodDataFlowAsync("Clean.cs", "Missing");
-        Assert.That(missing.Error, Does.Contain("Method 'Missing' not found"));
     }
 
     // --- FindConfigureAwaitMissing ---

@@ -2,12 +2,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 
 #pragma warning disable CS8618
-using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Core;
@@ -19,7 +17,6 @@ public class AdvancedToolsTests
 {
     private IWorkspaceManager _workspaceManager;
     private AsyncAnalysisEngine _asyncSafetyEngine;
-    private SyntaxUpgradeEngine _syntaxUpgradeEngine;
     private AsyncOptimizationEngine _asyncOptimizationEngine;
     private AdvancedRefactoringEngine _advancedRefactoringEngine;
     private ParameterObjectEngine _parameterObjectEngine;
@@ -31,7 +28,6 @@ public class AdvancedToolsTests
         var provider = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
         _asyncSafetyEngine = provider.GetRequiredService<AsyncAnalysisEngine>();
         _config = provider.GetRequiredService<SentinelConfiguration>();
-        _syntaxUpgradeEngine = provider.GetRequiredService<SyntaxUpgradeEngine>();
         _asyncOptimizationEngine = provider.GetRequiredService<AsyncOptimizationEngine>();
         _advancedRefactoringEngine = provider.GetRequiredService<AdvancedRefactoringEngine>();
         _parameterObjectEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.ParameterObjectEngine(_workspaceManager);
@@ -100,59 +96,6 @@ public class C {
         var reports = await _asyncSafetyEngine.DetectValueTaskMisuseAsync("C.cs");
         // Immediate await (no stored variable) should not trigger stored-and-deferred or double-await
         Assert.That(reports.Any(r => r.Reason.Contains("awaited more than once") || r.Reason.Contains("deferred")), Is.False); SetSource("using System.Threading.Tasks; public class C { public async Task M() { var vt = GetVT(); await vt; await vt; } ValueTask GetVT() => ValueTask.CompletedTask; }", "C.cs"); var positive = await _asyncSafetyEngine.DetectValueTaskMisuseAsync("C.cs"); Assert.That(positive.Any(r => r.Reason.Contains("awaited more than once") || r.Reason.Contains("deferred")), Is.True);
-    }
-
-    // ===== Tool 2: UpgradeToPrimaryConstructor =====
-    [Test]
-    [Category("SyntaxUpgradeEngine")] // sentinel:auto-category
-    public async Task UpgradeToPrimaryConstructor_ConvertsPureAssignmentCtor()
-    {
-        SetSource(@"
-public interface IRepo { void Save(); }
-public class MyService {
-    private readonly IRepo _repo;
-    public MyService(IRepo repo) { _repo = repo; }
-    public void Do() { _repo.Save(); }
-}", "MyService.cs");
-        var result = await _syntaxUpgradeEngine.UpgradeToPrimaryConstructorAsync("MyService.cs", "MyService");
-        Assert.That(result.UpdatedText, Does.Contain("MyService(IRepo repo)"));
-        Assert.That(result.UpdatedText, Does.Contain("repo.Save()"));
-        Assert.That(result.UpdatedText, Does.Not.Contain("private readonly IRepo _repo"));
-        Assert.That(result.UpdatedText, Does.Not.Contain("public MyService(IRepo repo)"));
-    }
-
-    [Test]
-    [Category("SyntaxUpgradeEngine")] // sentinel:auto-category
-    public async Task UpgradeToPrimaryConstructor_RefusesCtorWithNonAssignmentLogic()
-    {
-        SetSource(@"
-public interface IRepo { void Save(); void Init(); }
-public class MyService {
-    private readonly IRepo _repo;
-    public MyService(IRepo repo) { _repo = repo; _repo.Init(); }
-    public void Do() { _repo.Save(); }
-}", "MyService.cs");
-        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await _syntaxUpgradeEngine.UpgradeToPrimaryConstructorAsync("MyService.cs", "MyService"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-    }
-
-    [Test]
-    [Category("SyntaxUpgradeEngine")] // sentinel:auto-category
-    public async Task UpgradeToPrimaryConstructor_MultipleFields()
-    {
-        SetSource(@"
-public interface IRepo {}
-public interface ILogger {}
-public class MyService {
-    private readonly IRepo _repo;
-    private readonly ILogger _logger;
-    public MyService(IRepo repo, ILogger logger) { _repo = repo; _logger = logger; }
-    public void Do() { var r = _repo; var l = _logger; }
-}", "MyService.cs");
-        var result = await _syntaxUpgradeEngine.UpgradeToPrimaryConstructorAsync("MyService.cs", "MyService");
-        Assert.That(result.UpdatedText, Does.Contain("MyService(IRepo repo, ILogger logger)"));
-        Assert.That(result.UpdatedText, Does.Not.Contain("_repo"));
-        Assert.That(result.UpdatedText, Does.Not.Contain("_logger"));
     }
 
     // ===== Tool 3: AddCancellationTokenToMethod =====

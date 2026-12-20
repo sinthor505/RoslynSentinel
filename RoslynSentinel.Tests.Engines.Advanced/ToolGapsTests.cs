@@ -29,7 +29,6 @@ public class ToolGapsTests
     private ThreadSafetyEngine _threadSafetyEngine;
     private SymbolNavigationEngine _symbolNavigationEngine;
     private DiscoveryEngine _discoveryEngine;
-    private UsageQueryEngine _usageQueryEngine;
     private AntiPatternEngine _antiPatternEngine;
     private CodeStyleEngine _codeStyleEngine;
     private SyntaxUpgradeEngine _syntaxUpgradeEngine;
@@ -45,7 +44,6 @@ public class ToolGapsTests
         _threadSafetyEngine = provider.GetRequiredService<ThreadSafetyEngine>();
         _symbolNavigationEngine = provider.GetRequiredService<SymbolNavigationEngine>();
         _discoveryEngine = provider.GetRequiredService<DiscoveryEngine>();
-        _usageQueryEngine = provider.GetRequiredService<UsageQueryEngine>();
         _antiPatternEngine = provider.GetRequiredService<AntiPatternEngine>();
         _codeStyleEngine = provider.GetRequiredService<CodeStyleEngine>();
         _syntaxUpgradeEngine = provider.GetRequiredService<SyntaxUpgradeEngine>();
@@ -376,47 +374,6 @@ public class C {
         var result = await _discoveryEngine.FindBestInsertionPointAsync("MyClass.cs", "MyClass", "field");
         Assert.That(result.Reason, Does.Contain("field"));
         Assert.That(result.InsertBeforeLine, Is.GreaterThan(0));
-    }
-
-    // ──────────────────────────────────────────────────────────────────────────
-    // New: FindTodoFixmeComments
-    // ──────────────────────────────────────────────────────────────────────────
-
-    [Test]
-    [Category("DiscoveryEngine")] // sentinel:auto-category
-    [Category("TodoCommentFinding")] // sentinel:auto-category
-    public async Task FindTodoFixmeComments_FindsTodoComment()
-    {
-        SetSource(
-            "public class C { // TODO: fix this\n public void M() {} }",
-            "C.cs");
-        var findings = await _usageQueryEngine.ScanTodoCommentsAsync("C.cs");
-        Assert.That(findings, Is.Not.Empty);
-        Assert.That(findings.Select(f => f.Kind), Is.EqualTo(new[] { "TODO" }));
-    }
-
-    [Test]
-    [Category("DiscoveryEngine")] // sentinel:auto-category
-    [Category("TodoCommentFinding")] // sentinel:auto-category
-    public async Task FindTodoFixmeComments_FindsFixmeComment()
-    {
-        SetSource(
-            "public class C { // FIXME: broken\n public void M() {} }",
-            "C.cs");
-        var findings = await _usageQueryEngine.ScanTodoCommentsAsync("C.cs");
-        Assert.That(findings, Is.Not.Empty);
-        Assert.That(findings.Select(f => f.Kind), Is.EqualTo(new[] { "FIXME" }));
-    }
-
-    [Test]
-    [Category("DiscoveryEngine")] // sentinel:auto-category
-    public async Task FindTodoFixmeComments_ReturnsEmpty_WhenNoKeywords()
-    {
-        SetSource(
-            "public class C { // regular comment\n public void M() {} }",
-            "C.cs");
-        var findings = await _usageQueryEngine.ScanTodoCommentsAsync("C.cs");
-        Assert.That(findings, Is.Empty);
     }
 
     // ──────────────────────────────────────────────────────────────────────────
