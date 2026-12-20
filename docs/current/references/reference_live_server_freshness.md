@@ -80,7 +80,7 @@ Set `ROSLYNSENTINEL_INSTANCES_ROOT` (or flip `$UseDefaultInstancesRootWhenUnset`
 
 ## Build reuse, background prebuild and idle restart (prod layout)
 
-Built by `docs/current/plans/plan_prebuild_and_idle_stale_server_restart.md`.
+Built by `docs/current/plans/closed/plan_prebuild_and_idle_stale_server_restart.md`.
 
 - **Reuse.** When HEAD has no build, the launcher serves the newest complete build whose commit is an ancestor of
   HEAD and whose diff to HEAD touches no server source (`scripts/server-source-paths.txt`, kept identical to

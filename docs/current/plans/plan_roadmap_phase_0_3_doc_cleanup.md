@@ -60,6 +60,7 @@ change only what the step names; a claim that cannot be verified is left as it i
 - Done when: no `file:line` citation remains; each named C# symbol is found.
 - Defaults: the plan's. Lane: implementer.
 - Effort: S
+- Done: 9bc65f4cc
 
 ### Step 2 - Close the idle-restart plan
 - Files: `plans/plan_prebuild_and_idle_stale_server_restart.md`, linking docs (includes
@@ -71,7 +72,6 @@ change only what the step names; a claim that cannot be verified is left as it i
 - Done when: the doc is in `plans/closed/`; no live link points at the old path.
 - Defaults: the plan's. Lane: implementer.
 - Effort: S
-
 ### Step 3 - Close the in-memory test tier plan
 - Files: `plans/plan_in_memory_test_tier_for_battery.md`, linking docs (includes
   `proposals/proposal_isolate_heavy_test_areas_by_project.md`)

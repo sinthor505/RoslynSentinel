@@ -284,7 +284,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Doc: [plan_nightly_full_test_run.md](closed/plan_nightly_full_test_run.md) (IMPLEMENTED 2026-11-27, commits f788e25f, 6adc2df2, b8c73e76; live run passed in 1,909 s; replaces the superseded
   `plans/closed/plan_full_suite_nightly_and_debt_check.md`). Related, not part of it: [plan_full_suite_nightly_and_tail_shard.md](plan_full_suite_nightly_and_tail_shard.md)
   (run speed, PARKED pending a CPU/disk measurement), [plan_shorten_verification_loop.md](closed/plan_shorten_verification_loop.md) (CLOSED 2026-12-07,
-  no affected-test selection), [plan_in_memory_test_tier_for_battery.md](plan_in_memory_test_tier_for_battery.md) (dormant).
+  no affected-test selection), [plan_in_memory_test_tier_for_battery.md](closed/plan_in_memory_test_tier_for_battery.md) (dormant).
 - Depends on: none. It sets no gate: the plan changes no marker or `FullTestMarkerStore` text, so Phase 4.2 does not wait for it.
 - Effect: behaviour-changing (a scheduled task runs the full suite daily; a SessionStart line appears when the last run was red, incomplete or
   missed). No area selection at task end: that stays parked with the speed plan.

@@ -1,6 +1,8 @@
 # Plan: Move engine-correctness Battery tests onto an in-memory workspace tier
 
-**Status:** IN PROGRESS 2026-10-02. Step 0 complete 2026-10-25 (leftovers closed, full suite triaged; see Step 0). Step 1 slices A-D and the Step 2 re-measure done 2026-10-25 (see Step 2); remaining candidates are listed there. Step 0 landed: commit 5bc79a1 (fakes, `DiskWriteRoundTripTests`, `ModifyModifierBatchTests`) plus a second commit for the batch-edit fixes and the converted `ModifyAttributeBatchTests`/`ModifyBaseTypeBatchTests` (Build 0 errors, 48/48 batch tests pass). Step 1 mostly done; Step 2 measured once (see below). 2026-10-17: PreviewInstanceMoveCallSitesTests is no longer parked - its tests were already in-memory and the shared disk `SetUp` was removed (23.8 s -> 11.2 s filtered). Next: scan the other slow fixtures for shared `[SetUp]` disk cost before converting them, then re-measure Battery.Basic (Step 2).
+**Status:** CLOSED 2026-12-20. Core work done; leftover candidates tracked in TODO.md.
+
+History (last state before closing, dated 2026-10-02): Step 0 complete 2026-10-25 (leftovers closed, full suite triaged; see Step 0). Step 1 slices A-D and the Step 2 re-measure done 2026-10-25 (see Step 2); remaining candidates are listed there. Step 0 landed: commit 5bc79a1 (fakes, `DiskWriteRoundTripTests`, `ModifyModifierBatchTests`) plus a second commit for the batch-edit fixes and the converted `ModifyAttributeBatchTests`/`ModifyBaseTypeBatchTests` (Build 0 errors, 48/48 batch tests pass). Step 1 mostly done; Step 2 measured once (see below). 2026-10-17: PreviewInstanceMoveCallSitesTests is no longer parked - its tests were already in-memory and the shared disk `SetUp` was removed (23.8 s -> 11.2 s filtered). Next: scan the other slow fixtures for shared `[SetUp]` disk cost before converting them, then re-measure Battery.Basic (Step 2).
 
 ## Problem
 Battery.Basic was the slowest project. Test-level parallelism (commit 3037e5b) fixed serialization, leaving it CPU-bound:
@@ -118,4 +120,4 @@ Two tiers:
 
 ## See also
 
-- [proposal_battery_test_reorganisation_in_memory_and_shared_sources.md](../proposals/closed/proposal_battery_test_reorganisation_in_memory_and_shared_sources.md) - continues this plan: classifies the Battery fixtures, adds WorkspaceAccess to the fake, plans topic classes and shared sources.
+- [proposal_battery_test_reorganisation_in_memory_and_shared_sources.md](../../proposals/closed/proposal_battery_test_reorganisation_in_memory_and_shared_sources.md) - continues this plan: classifies the Battery fixtures, adds WorkspaceAccess to the fake, plans topic classes and shared sources.
