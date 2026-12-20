@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## ReplaceSnippet deletion doubled the next line indentation - resolved (2026-12-20)
+
+`ReplaceSnippet` deletion with `newContent: ""` can double the next line's indentation and reports success (2026-12-19) - inferred trigger: `oldContent` without leading indentation but with a trailing line break; widen the matched span to the line start on an empty replacement (as `SnippetTokenEquivalence.TryAccept` does), single and batch paths, with a test on the exact text; reproduce first; trace in `blockers/blocking_error_replacesnippet_deletion_doubles_next_line_indent.md`; effort S
+
+Evidence: ad65e01c0; reproduced then fixed, 1301 Snippet/NewContentIndenter/Ratchet tests passed
+
 ## Phase 5 area plan 3: member, declaration and semantic edits typed facts - resolved (2026-12-19)
 
 Phase 5 area plan 3: member, declaration and semantic edits report typed facts and typed exceptions (2026-12-19) - approved, 16 steps, batched; run with `/implement-plan` after area plan 2 lands; effort L - [plan](plans/plan_member_and_semantic_edits_typed_facts.md)

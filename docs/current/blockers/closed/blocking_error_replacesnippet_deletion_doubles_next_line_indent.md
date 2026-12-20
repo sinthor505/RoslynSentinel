@@ -1,6 +1,14 @@
 # `ReplaceSnippet` deleting a line with `newContent: ""` doubles the next line's indentation
 
-**Status:** OPEN 2026-12-19. Cause traced by reading the source; not reproduced by a live call or a test.
+**Status:** FIXED 2026-12-20 (`ad65e01c0`).
+
+## Resolution
+
+Reproduced by test for the single and batch paths (`oldContent: "Pending,\n"`, `newContent: ""`). Root cause
+as traced below. Fix: `WidenDeletionToLineStart` in `WorkspaceFileEditService.cs` widens an empty-replacement
+match that ends with a line break back to the line start when only whitespace precedes it. Test:
+`ReplaceSnippet_DeleteLineByUnindentedTextWithLineBreak_LeavesNextLineIndentAsync`. Not changed: the two
+shapes without a trailing line break still leave a blank line. The sections below are the pre-fix trace.
 
 ## What was being attempted
 
