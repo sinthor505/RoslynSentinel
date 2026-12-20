@@ -97,22 +97,18 @@ public sealed record ReferenceEdit(string FilePath, Microsoft.CodeAnalysis.Text.
     }
 }
 
-/// <summary>Result of a semantic find-replace operation: sites found, file changes, and any error that occurred.</summary>
-public sealed record SemanticReplaceOutcome(List<SemanticReplaceSite> Sites, DocumentChangeSet Changes, ResultError? Error) : IOperationResult
+/// <summary>The sites found for a semantic find-replace and the text edits that carry them out. A refusal throws.</summary>
+/// <param name="Sites">Sites ordered by file then line.</param>
+/// <param name="Edits">Edits in application order (see <see cref="ReferenceEdit.ApplicationOrder"/>).</param>
+public sealed record SemanticReplaceSites(List<SemanticReplaceSite> Sites, List<ReferenceEdit> Edits);
+
+/// <summary>Result of a semantic find-replace operation: sites found and file changes. A refusal throws.</summary>
+public sealed record SemanticReplaceOutcome(List<SemanticReplaceSite> Sites, DocumentChangeSet Changes) : IOperationResult
 {
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsError => Error is not null;
+    public ResultStatus Status => ResultStatus.Success;
 
+    /// <summary>No error code: failures are thrown, never returned.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
-
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => Error?.ErrorCode;
-
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Message => Error?.Message;
-
-    /// <summary>Forwards the error's facts.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> Facts => Error?.Facts ?? [];
+    public string? Code => null;
 }

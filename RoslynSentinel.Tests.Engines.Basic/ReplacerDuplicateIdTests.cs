@@ -170,7 +170,6 @@ public sealed class ReplacerDuplicateIdTests
 
         var outcome = await ConstructionReplacer.PlanAsync(solution, WidgetTypeId, CreateFactoryId, ProjectA, CancellationToken.None);
 
-        Assert.That(outcome.Error, Is.Null);
         var rewritten = outcome.Sites.Where(site => site.Role == SemanticReplaceRole.Construction).ToList();
         Assert.That(rewritten, Has.Count.EqualTo(1));
         Assert.That(Path.GetFileName(rewritten[0].FilePath), Is.EqualTo("UserA.cs"));
@@ -214,7 +213,6 @@ public sealed class ReplacerDuplicateIdTests
 
         var outcome = await NullForgivingRemover.PlanAsync(solution, HolderMemberNameId, ProjectA, null, CancellationToken.None);
 
-        Assert.That(outcome.Error, Is.Null);
         Assert.That(outcome.Sites, Has.Count.EqualTo(1));
         Assert.That(outcome.Sites[0].Role, Is.EqualTo(SemanticReplaceRole.NullForgiving));
         Assert.That(Path.GetFileName(outcome.Sites[0].FilePath), Is.EqualTo("HolderA.cs"));
@@ -243,7 +241,6 @@ public sealed class ReplacerDuplicateIdTests
 
         var outcome = await engine.InvertBooleanAndRenameAsync(HolderFlagId, "IsOff", [ProjectA]);
 
-        Assert.That(outcome.Error, Is.Null);
         Assert.That(outcome.Sites, Is.Not.Empty);
         Assert.That(outcome.Sites.Select(site => Path.GetFileName(site.FilePath)).Distinct(), Is.EquivalentTo(new[] { "HolderA.cs" }));
     }

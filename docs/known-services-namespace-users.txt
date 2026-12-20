@@ -36,7 +36,6 @@ RoslynSentinel.Engines.Basic/MemberEdit/MemberSelection.cs
 RoslynSentinel.Engines.Basic/NamedArguments/NamedArgumentsEngine.cs
 RoslynSentinel.Engines.Basic/ProjectStructure/SolutionStructureEngine.cs
 RoslynSentinel.Engines.Basic/SmallRefactors/SemanticRefactoringEngine.cs
-RoslynSentinel.Engines.Basic/SemanticReplace/SemanticReplaceEngine.cs
 RoslynSentinel.Engines.Basic/SignatureEdit/SignatureEditEngine.cs
 RoslynSentinel.Engines.Basic/StaticConversionEngine.cs
 RoslynSentinel.Engines.Basic/Analysis/ThreadSafetyEngine.cs

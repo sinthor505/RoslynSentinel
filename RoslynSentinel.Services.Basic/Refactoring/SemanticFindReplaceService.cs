@@ -106,12 +106,6 @@ public class SemanticFindReplaceService
             _ => await _engine.RemoveNullForgivingAsync(symbol, projectFilter, fileFilter, cancellationToken),
         };
 
-        // If there's an error, return it immediately
-        if (outcome.Error is not null)
-        {
-            throw new ResultErrorException(outcome.Error);
-        }
-
         var rewritten = outcome.Sites.Count(s => s.UnsupportedReason is null);
         var skipped = outcome.Sites.Count - rewritten;
         var (listedSites, skippedSitesNotListed) = CapSkippedSites(outcome.Sites);
@@ -188,7 +182,7 @@ public class SemanticFindReplaceService
 
         if (applyOutcome.Error is not null)
         {
-            throw new ResultErrorException(applyOutcome.Error);
+            throw WriteRefusal.ToException(applyOutcome.Error);
         }
 
         return skipsSites
@@ -253,6 +247,5 @@ public class SemanticFindReplaceService
         return (listed, notListed);
     }
 
-        private static ResultErrorException InvalidArgument(string message) =>
-        new(new ResultError(FailureCode.InvalidArgument, $"SemanticFindReplace: {message}"));
+    private static InvalidArgumentException InvalidArgument(string message) => new(message);
 }

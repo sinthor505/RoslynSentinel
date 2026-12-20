@@ -5,7 +5,7 @@
 # ResultErrorExceptionRatchetTests.Uses_DoNotGrow.
 # Remaining after plan_exception_taxonomy (Phase 5.3): converts inside Phase 5 with each engine area
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
-# Total: 171
+# Total: 169
 AdvancedRefactoringService.cs | 29
 AsyncifyService.cs | 14
 CoreRefactoringService.cs | 14
@@ -21,7 +21,6 @@ RefactoringSignatureService.cs | 6
 RefactoringStructuralService.cs | 24
 RefactoringToolHelpers.cs | 3
 ScanService.cs | 1
-SemanticFindReplaceService.cs | 2
 ServerControlTools.cs | 4
 SubAgentEvalService.cs | 3
 SubAgentService.cs | 3

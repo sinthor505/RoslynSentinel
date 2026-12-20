@@ -61,7 +61,7 @@ public static class ConstructionReplacer
         }
 
         var changes = ApplyEdits(context.State);
-        return new SemanticReplaceOutcome(OrderSites(context.State.Sites), changes, null);
+        return new SemanticReplaceOutcome(OrderSites(context.State.Sites), changes);
     }
 
     private static void CheckArguments(string symbolId, string factoryId)

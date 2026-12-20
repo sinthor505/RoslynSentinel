@@ -539,17 +539,14 @@ public class ResultStatusTests
     }
 
     [Test]
-    public void SemanticReplaceOutcome_StatusAgreesWithIsError_AndSerializationHasNoStatusFields()
+    public void SemanticReplaceOutcome_IsSuccess_AndSerializationHasNoStatusFields()
     {
-        IOperationResult ok = new SemanticReplaceOutcome([], new DocumentChangeSet(), null);
-        IOperationResult bad = new SemanticReplaceOutcome([], new DocumentChangeSet(), new ResultError(FailureCode.NotFound, "gone"));
+        IOperationResult ok = new SemanticReplaceOutcome([], new DocumentChangeSet());
 
         Assert.That(ok.IsError, Is.False);
         Assert.That(ok.Status, Is.EqualTo(ResultStatus.Success));
-        Assert.That(bad.IsError, Is.True);
-        Assert.That(bad.Status, Is.EqualTo(ResultStatus.NotFound));
 
-        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((SemanticReplaceOutcome)bad));
+        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((SemanticReplaceOutcome)ok));
         string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
         Assert.That(rootProperties, Does.Not.Contain("IsError"));
         Assert.That(rootProperties, Does.Not.Contain("Status"));

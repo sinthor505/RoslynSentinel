@@ -63,14 +63,12 @@ public sealed class InvocationReplacerExtensionTests
 
         var twice = await PlanAsync(source, "M:Ext1.Old.Twice(System.Int32)", "M:Ext1.New.Double(System.Int32)");
 
-        Assert.That(twice.Error, Is.Null);
         Assert.That(Skipped(twice), Is.Empty);
         Assert.That(Rewritten(twice).Select(site => site.After), Is.EquivalentTo(new[] { "5.Double()", "x.Double()" }));
         Assert.That(twice.Changes, Has.Count.EqualTo(1));
 
         var plus = await PlanAsync(source, "M:Ext1.Old.Plus(System.Int32,System.Int32)", "M:Ext1.New.Add(System.Int32,System.Int32)");
 
-        Assert.That(plus.Error, Is.Null);
         Assert.That(Skipped(plus), Is.Empty);
         Assert.That(Rewritten(plus).Select(site => site.After), Is.EquivalentTo(new[] { "(x + 1).Add(x.Twice())" }));
     }
@@ -100,7 +98,6 @@ public sealed class InvocationReplacerExtensionTests
 
         var outcome = await PlanAsync(source, "M:Ext2.Old.Echo``1(``0)", "M:Ext2.New.Pass``1(``0)");
 
-        Assert.That(outcome.Error, Is.Null);
         Assert.That(Skipped(outcome), Is.Empty);
         Assert.That(Rewritten(outcome).Select(site => site.After), Is.EquivalentTo(new[] { "recv.Pass<int>()" }));
     }
@@ -130,7 +127,6 @@ public sealed class InvocationReplacerExtensionTests
 
         var outcome = await PlanAsync(source, "M:Ext3.Old.Twice(System.Int32)", "M:Ext3.New.Double(System.Int32)");
 
-        Assert.That(outcome.Error, Is.Null);
         Assert.That(Rewritten(outcome), Is.Empty);
         var skipped = Skipped(outcome);
         Assert.That(skipped, Has.Count.EqualTo(1));
@@ -172,7 +168,6 @@ public sealed class InvocationReplacerExtensionTests
 
         var outcome = await PlanAsync(source, "M:Ext4.Src.Old.Twice(System.Int32)", "M:Ext4.Dst.New.Double(System.Int32)");
 
-        Assert.That(outcome.Error, Is.Null);
         Assert.That(Rewritten(outcome), Is.Empty);
         var skipped = Skipped(outcome);
         Assert.That(skipped, Has.Count.EqualTo(1));
@@ -201,7 +196,6 @@ public sealed class InvocationReplacerExtensionTests
 
         var outcome = await PlanAsync(source, "M:Ext5.Old.Twice(System.Int32)", "M:Ext5.New.Double(System.Int32)");
 
-        Assert.That(outcome.Error, Is.Null);
         var rewritten = Rewritten(outcome);
         Assert.That(rewritten, Has.Count.EqualTo(1));
         Assert.That(rewritten[0].RecursionReview, Is.True);
@@ -245,7 +239,6 @@ public sealed class InvocationReplacerExtensionTests
 
         var outcome = await PlanAsync(source, "M:Ext6.Old.Shout(System.String)", "M:Ext6.New.Yell(System.String)");
 
-        Assert.That(outcome.Error, Is.Null);
         Assert.That(Skipped(outcome), Is.Empty);
         Assert.That(Rewritten(outcome).Select(site => site.After), Is.EquivalentTo(new[] { ".Yell()", ".Items.Yell()" }));
         var text = outcome.Changes.Values.Single();
@@ -308,7 +301,6 @@ public sealed class InvocationReplacerExtensionTests
 
         var outcome = await PlanAsync(source, "M:Ext7.Old.First``1(System.Collections.Generic.IEnumerable{``0})", "M:Ext7.New.FirstIn``1(System.Collections.Generic.IEnumerable{``0})");
 
-        Assert.That(outcome.Error, Is.Null);
         Assert.That(Skipped(outcome), Is.Empty);
         Assert.That(Rewritten(outcome), Has.Count.EqualTo(5));
         Assert.That(outcome.Changes.Values.Single(), Does.Not.Contain(".First()"));
@@ -344,7 +336,6 @@ public sealed class InvocationReplacerExtensionTests
 
         var outcome = await PlanAsync(source, "M:Rec1.Old.Twice(System.Int32)", "M:Rec1.Factory.Double(System.Int32)");
 
-        Assert.That(outcome.Error, Is.Null);
         Assert.That(Rewritten(outcome), Has.Count.EqualTo(1));
         Assert.That(Skipped(outcome), Has.Count.EqualTo(1));
         Assert.That(Skipped(outcome)[0].Line, Is.EqualTo(15));

@@ -198,7 +198,7 @@ internal static class NullForgivingRemover
         }
 
         sites = sites.OrderBy(s => s.FilePath, StringComparer.Ordinal).ThenBy(s => s.Line).ToList();
-        return new SemanticReplaceOutcome(sites, changes, null);
+        return new SemanticReplaceOutcome(sites, changes);
     }
 
     /// <summary>Translates a glob ('*' within a segment, '**' across segments, '?' one non-separator character) into an anchored, case-insensitive regex.</summary>

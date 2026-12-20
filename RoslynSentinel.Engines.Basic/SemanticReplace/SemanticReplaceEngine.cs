@@ -5,10 +5,12 @@ using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.SemanticReplace;
-using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Common.NotFound;
 
 namespace RoslynSentinel.Engines.Basic.SemanticReplace;
 
@@ -27,8 +29,8 @@ public class SemanticReplaceEngine
     }
 
     /// <summary>Resolves a docCommentId to a bool property or field symbol.</summary>
-    /// <returns>A tuple of (ISymbol, ResultError); exactly one is non-null. Error cases: NotFound if the id does not resolve, InvalidArgument if the symbol is not a bool property/field, TargetIneligible if it is virtual/override/abstract or has a custom accessor.</returns>
-    public Task<(ISymbol? Symbol, ResultError? Error)> ResolveBoolMemberAsync(string docCommentId, CancellationToken ct = default)
+    /// <returns>The symbol. Throws NotFoundException if the id does not resolve, InvalidArgumentException if the symbol is not a bool property/field, TargetIneligibleException if it is virtual/override/abstract or has a custom accessor.</returns>
+    public Task<ISymbol> ResolveBoolMemberAsync(string docCommentId, CancellationToken ct = default)
         => ResolveBoolMemberAsync(docCommentId, null, null, ct);
 
     /// <summary>
@@ -38,12 +40,12 @@ public class SemanticReplaceEngine
     /// "alias retarget" form: callers are migrated to the sibling and the alias declaration is left untouched.
     /// </summary>
     /// <param name="projectFilter">Optional project names; when several projects declare the id, the one declaration they select is used, otherwise the call throws AmbiguousTargetException.</param>
-    /// <returns>A tuple of (ISymbol, ResultError); exactly one is non-null. A computed inverse alias with any other newName is refused with the names that would work.</returns>
-    public async Task<(ISymbol? Symbol, ResultError? Error)> ResolveBoolMemberAsync(string docCommentId, string? newName, IReadOnlyCollection<string>? projectFilter = null, CancellationToken ct = default)
+    /// <returns>The symbol. A computed inverse alias with any other newName is refused with the names that would work.</returns>
+    public async Task<ISymbol> ResolveBoolMemberAsync(string docCommentId, string? newName, IReadOnlyCollection<string>? projectFilter = null, CancellationToken ct = default)
     {
         if (string.IsNullOrEmpty(docCommentId))
         {
-            return (null, new ResultError(FailureCode.InvalidArgument, "docCommentId cannot be empty."));
+            throw new InvalidArgumentException("docCommentId cannot be empty.");
         }
 
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, ct);
@@ -51,7 +53,7 @@ public class SemanticReplaceEngine
         var unknownFilter = ConstructionReplacer.UnknownProjectFilterMessage(solution, projectFilter?.ToList());
         if (unknownFilter is not null)
         {
-            return (null, new ResultError(FailureCode.InvalidArgument, unknownFilter));
+            throw new InvalidArgumentException(unknownFilter);
         }
 
         // Several declarations of one id (two projects declaring the same name) throw AmbiguousTargetException unless projectFilter selects one.
@@ -65,7 +67,7 @@ public class SemanticReplaceEngine
         if (symbol is null)
         {
             var unresolved = await SymbolWireResolver.DescribeUnresolvedAsync(solution, docCommentId, ct);
-            return (null, new ResultError(FailureCode.NotFound, $"docCommentId '{docCommentId}' resolves to no symbol in any project of the loaded solution. {unresolved.Message}") { Facts = unresolved.Facts });
+            throw new NotFoundException($"docCommentId '{docCommentId}' resolves to no symbol in any project of the loaded solution. {unresolved.Message}", MissingTargetKinds.Symbol) { Facts = unresolved.Facts };
         }
 
         // Check if symbol is a property or field
@@ -78,7 +80,7 @@ public class SemanticReplaceEngine
                 SymbolKind.Namespace => "namespace",
                 _ => symbol.Kind.ToString().ToLowerInvariant()
             };
-            return (null, new ResultError(FailureCode.InvalidArgument, $"Symbol is a {kindName}, not a property or field."));
+            throw new InvalidArgumentException($"Symbol is a {kindName}, not a property or field.");
         }
 
         // Check if it is a bool property or field
@@ -92,7 +94,7 @@ public class SemanticReplaceEngine
         if (type is null || type.SpecialType != SpecialType.System_Boolean)
         {
             var typeName = type?.Name ?? "unknown";
-            return (null, new ResultError(FailureCode.InvalidArgument, $"Symbol is not a bool type; it is {typeName}."));
+            throw new InvalidArgumentException($"Symbol is not a bool type; it is {typeName}.");
         }
 
         // Check for virtual/override/abstract
@@ -100,7 +102,7 @@ public class SemanticReplaceEngine
         {
             if (propSymbol.IsVirtual || propSymbol.IsOverride || propSymbol.IsAbstract)
             {
-                return (null, new ResultError(FailureCode.TargetIneligible, "Property is virtual, override, or abstract; coordinated edits would be needed."));
+                throw new TargetIneligibleException("Property is virtual, override, or abstract; coordinated edits would be needed.");
             }
 
             // A computed inverse alias (get => !X; set => X = !value) is only eligible as an alias retarget: newName must be the sibling.
@@ -109,14 +111,13 @@ public class SemanticReplaceEngine
             {
                 if (newName is not null && aliasTargets.Contains(newName))
                 {
-                    return (symbol, null);
+                    return symbol;
                 }
 
                 var names = string.Join(" or ", aliasTargets.Select(n => $"'{n}'"));
-                return (null, new ResultError(
-                    FailureCode.TargetIneligible,
+                throw new TargetIneligibleException(
                     $"Property '{propSymbol.Name}' is a computed inverse alias of an existing member; renaming it in place is not meaningful. " +
-                    $"To migrate its callers instead (alias retarget), pass newName = {names}; the alias declaration itself is left untouched."));
+                    $"To migrate its callers instead (alias retarget), pass newName = {names}; the alias declaration itself is left untouched.");
             }
 
             // Check for expression-bodied properties (public bool X => ...)
@@ -125,7 +126,7 @@ public class SemanticReplaceEngine
                 var propSyntax = await propFirstRef.GetSyntaxAsync(ct);
                 if (propSyntax is Microsoft.CodeAnalysis.CSharp.Syntax.PropertyDeclarationSyntax propDecl && propDecl.ExpressionBody != null)
                 {
-                    return (null, new ResultError(FailureCode.TargetIneligible, "Property is expression-bodied; inverting a computed property is not meaningful. " + AliasRetargetHint));
+                    throw new TargetIneligibleException("Property is expression-bodied; inverting a computed property is not meaningful. " + AliasRetargetHint);
                 }
             }
 
@@ -136,7 +137,7 @@ public class SemanticReplaceEngine
                 if (getSyntax is Microsoft.CodeAnalysis.CSharp.Syntax.AccessorDeclarationSyntax accessor &&
                     (accessor.Body != null || accessor.ExpressionBody != null))
                 {
-                    return (null, new ResultError(FailureCode.TargetIneligible, "Property has a custom getter body; inverting a computed property is not meaningful. " + AliasRetargetHint));
+                    throw new TargetIneligibleException("Property has a custom getter body; inverting a computed property is not meaningful. " + AliasRetargetHint);
                 }
             }
 
@@ -146,12 +147,12 @@ public class SemanticReplaceEngine
                 if (setSyntax is Microsoft.CodeAnalysis.CSharp.Syntax.AccessorDeclarationSyntax accessor &&
                     (accessor.Body != null || accessor.ExpressionBody != null))
                 {
-                    return (null, new ResultError(FailureCode.TargetIneligible, "Property has a custom setter body; inverting a computed property is not meaningful. " + AliasRetargetHint));
+                    throw new TargetIneligibleException("Property has a custom setter body; inverting a computed property is not meaningful. " + AliasRetargetHint);
                 }
             }
         }
 
-        return (symbol, null);
+        return symbol;
     }
 
     private const string AliasRetargetHint =
@@ -395,31 +396,19 @@ public class SemanticReplaceEngine
     }
 
     /// <summary>Validates that newName is a valid C# identifier and not already in use.</summary>
-    /// <returns>null if valid; ResultError with InvalidArgument code if invalid.</returns>
-    public static ResultError? ValidateNewName(ISymbol symbol, string newName)
+    /// <exception cref="InvalidArgumentException">newName is not usable.</exception>
+    public static void ValidateNewName(ISymbol symbol, string newName)
     {
-        // Check if newName is null, empty, or whitespace
-        if (string.IsNullOrWhiteSpace(newName))
+        // Null, empty, whitespace, not an identifier, or a keyword
+        if (string.IsNullOrWhiteSpace(newName) || !SyntaxFacts.IsValidIdentifier(newName) || SyntaxFacts.GetKeywordKind(newName) != SyntaxKind.None)
         {
-            return new ResultError(FailureCode.InvalidArgument, "newName must be a valid C# identifier. Example: 'IsError'.");
-        }
-
-        // Check if it's a valid identifier
-        if (!SyntaxFacts.IsValidIdentifier(newName))
-        {
-            return new ResultError(FailureCode.InvalidArgument, "newName must be a valid C# identifier. Example: 'IsError'.");
-        }
-
-        // Check if it's a keyword
-        if (SyntaxFacts.GetKeywordKind(newName) != SyntaxKind.None)
-        {
-            return new ResultError(FailureCode.InvalidArgument, "newName must be a valid C# identifier. Example: 'IsError'.");
+            throw new InvalidArgumentException("newName must be a valid C# identifier. Example: 'IsError'.");
         }
 
         // Check if it's identical to the current name
         if (newName == symbol.Name)
         {
-            return new ResultError(FailureCode.InvalidArgument, $"newName '{newName}' is identical to the current name; nothing to do.");
+            throw new InvalidArgumentException($"newName '{newName}' is identical to the current name; nothing to do.");
         }
 
         // Check if it collides with another member in the containing type
@@ -431,12 +420,10 @@ public class SemanticReplaceEngine
             if (collidingMembers.Length > 0 && !isAliasRetarget)
             {
                 var collidingMember = collidingMembers[0];
-                return new ResultError(FailureCode.InvalidArgument, 
+                throw new InvalidArgumentException(
                     $"newName '{newName}' collides with existing member '{collidingMember.Name}' in type '{symbol.ContainingType.Name}'.");
             }
         }
-
-        return null;
     }
 
     /// <summary>
@@ -630,25 +617,20 @@ public class SemanticReplaceEngine
     /// descending. Tie-break: a non-empty edit that starts at the same offset as a zero-length insertion is applied first, so the
     /// insertion lands in front of its text; an insertion at the END of another edit has the larger start and lands after that
     /// edit's text. This is what lets "!(" and ")" wrap a right-hand side whose inner references are edited too.
-    /// Errors (all with empty Edits): ValidateNewName's error; TargetIneligible when the declaration is not a plain property/field
-    /// declaration, when any site is Unsupported (message lists every file:line - reason), or when two edits conflict.
+    /// Refusals are thrown: ValidateNewName's InvalidArgumentException; TargetIneligibleException when the declaration is not a plain
+    /// property/field declaration, when any site is Unsupported (message lists every file:line - reason), or when two edits conflict.
+    /// A refusal found after the sites were collected carries every site record as its StructuredDetail.
     /// </remarks>
-    /// <returns>Sites ordered by file then line (Unsupported sites included, with UnsupportedReason), the edits, and an error or null.</returns>
-    public async Task<(List<SemanticReplaceSite> Sites, List<ReferenceEdit> Edits, ResultError? Error)> CollectSitesAsync(ISymbol symbol, string newName, CancellationToken cancellationToken = default)
+    /// <returns>Sites ordered by file then line, and the edits.</returns>
+    public async Task<SemanticReplaceSites> CollectSitesAsync(ISymbol symbol, string newName, CancellationToken cancellationToken = default)
     {
-        var nameError = ValidateNewName(symbol, newName);
-        if (nameError is not null)
-        {
-            return (new List<SemanticReplaceSite>(), new List<ReferenceEdit>(), nameError);
-        }
+        ValidateNewName(symbol, newName);
 
         var declaration = DescribeDeclaration(symbol, cancellationToken);
         if (declaration is null)
         {
-            var notPlain = new ResultError(
-                FailureCode.TargetIneligible,
+            throw new TargetIneligibleException(
                 $"'{symbol.Name}' is not declared by exactly one plain property, field or record positional parameter declaration (for example a partial member); pick a different symbol.");
-            return (new List<SemanticReplaceSite>(), new List<ReferenceEdit>(), notPlain);
         }
 
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -663,10 +645,8 @@ public class SemanticReplaceEngine
             && await FindReadBeforeStaticInitializationAsync(symbol, aliasDeclaration.GetSyntax(cancellationToken), solution, cancellationToken) is { } earlyRead)
         {
             var position = earlyRead.GetLineSpan();
-            var readTooEarly = new ResultError(
-                FailureCode.TargetIneligible,
+            throw new TargetIneligibleException(
                 $"'{symbol.Name}' is static and the read at {position.Path}:{position.StartLinePosition.Line + 1} can run during static initialization of '{symbol.ContainingType.Name}' before '{symbol.Name}' is initialized. That read sees default false, and its negated form would see true; nothing was changed. Options: declare '{symbol.Name}' ahead of the initializer that reaches this read, or move that initialization into a static constructor, then retry.");
-            return (new List<SemanticReplaceSite>(), new List<ReferenceEdit>(), readTooEarly);
         }
 
         // The declaration: rename the identifier, and flip the initializer if there is one. Without one the member started as
@@ -707,10 +687,8 @@ public class SemanticReplaceEngine
             var recordParameter = GetRecordPrimaryParameter(recordProperty, cancellationToken);
             if (recordParameter is null)
             {
-                var noConstructor = new ResultError(
-                    FailureCode.TargetIneligible,
+                throw new TargetIneligibleException(
                     $"'{symbol.Name}' is a record positional parameter but its primary constructor could not be resolved; nothing was changed.");
-                return (new List<SemanticReplaceSite>(), new List<ReferenceEdit>(), noConstructor);
             }
 
             await CollectRecordPositionalSitesAsync(collection, seen, parsedDocuments, solution, recordParameter, aliasDeclaration.SyntaxTree, newName, cancellationToken);
@@ -836,8 +814,7 @@ public class SemanticReplaceEngine
 
                 if (refusedSite is not null)
                 {
-                    var refusal = await RetargetRefusalAsync(propSymbol, newName, refusedSite, refusedUnchecked, sites, cancellationToken);
-                    return (siteRecords, new List<ReferenceEdit>(), refusal);
+                    throw await RetargetRefusalAsync(propSymbol, newName, refusedSite, refusedUnchecked, sites, siteRecords, cancellationToken);
                 }
             }
         }
@@ -846,23 +823,25 @@ public class SemanticReplaceEngine
         if (unsupported.Count > 0)
         {
             var lines = string.Join("\n", unsupported.Select(s => $"  {s.FilePath}:{s.Line} - {s.UnsupportedReason}"));
-            var refusal = new ResultError(
-                FailureCode.TargetIneligible,
-                $"{unsupported.Count} unsupported site(s) refuse the whole operation; nothing was changed. Fix these by hand, then re-run:\n{lines}");
-            return (siteRecords, new List<ReferenceEdit>(), refusal);
+            throw new TargetIneligibleException(
+                $"{unsupported.Count} unsupported site(s) refuse the whole operation; nothing was changed. Fix these by hand, then re-run:\n{lines}")
+            {
+                StructuredDetail = [.. siteRecords]
+            };
         }
 
         var conflict = FindConflict(collection.Edits);
         if (conflict is not null)
         {
-            var overlap = new ResultError(
-                FailureCode.TargetIneligible,
-                $"Conflicting edits at {conflict.Edit.FilePath}:{conflict.Line}: a reference nested inside another reference's expression cannot be rewritten in one pass. Edit that site by hand, then re-run.");
-            return (siteRecords, new List<ReferenceEdit>(), overlap);
+            throw new TargetIneligibleException(
+                $"Conflicting edits at {conflict.Edit.FilePath}:{conflict.Line}: a reference nested inside another reference's expression cannot be rewritten in one pass. Edit that site by hand, then re-run.")
+            {
+                StructuredDetail = [.. siteRecords]
+            };
         }
 
         var edits = collection.Edits.Select(e => e.Edit).OrderBy(e => e, Comparer<ReferenceEdit>.Create(ReferenceEdit.ApplicationOrder)).ToList();
-        return (siteRecords, edits, null);
+        return new SemanticReplaceSites(siteRecords, edits);
     }
 
     /// <summary>True when symbol is accessible at every supported site. A site with no Document or no semantic model counts as not accessible.</summary>
@@ -922,21 +901,40 @@ public class SemanticReplaceEngine
         return null;
     }
 
-    /// <summary>Builds the alias-retarget refusal: facts for the first failing site, plus a ready retry call when a different accepted name qualifies.</summary>
-    private static async Task<ResultError> RetargetRefusalAsync(IPropertySymbol property, string newName, PendingSite site, bool notChecked, IEnumerable<PendingSite> sites, CancellationToken cancellationToken)
+    /// <summary>
+    /// Builds the alias-retarget refusal for the first failing site, with every site record as detail, plus a retry fact when a
+    /// different accepted name qualifies and no unsupported site would refuse that retry too.
+    /// </summary>
+    private static async Task<TargetIneligibleException> RetargetRefusalAsync(IPropertySymbol property, string newName, PendingSite site, bool notChecked, IReadOnlyList<PendingSite> sites, IReadOnlyList<SemanticReplaceSite> siteRecords, CancellationToken cancellationToken)
     {
         var where = $"{site.FilePath}:{site.Line}";
         var message = notChecked
             ? $"Cannot retarget to '{newName}': access from {where} was not checked (no semantic model for that document); nothing was changed."
             : $"Cannot retarget to '{newName}': it is not accessible from {where}; nothing was changed.";
+        IReadOnlyList<IEngineHint> facts = [];
         var retryName = await FindRetryNameAsync(property, newName, sites, notChecked, cancellationToken);
         if (retryName is null)
         {
-            return new ResultError(FailureCode.TargetIneligible, notChecked ? message : message + " No other accepted newName is accessible from every site.");
+            if (!notChecked)
+            {
+                message += " No other accepted newName is accessible from every site.";
+            }
+        }
+        else if (sites.Where(s => s.UnsupportedReason is not null).ToList() is { Count: > 0 } unsupported)
+        {
+            var lines = string.Join("\n", unsupported.Select(s => $"  {s.FilePath}:{s.Line} - {s.UnsupportedReason}"));
+            message += $" newName '{retryName}' is refused too while these sites are unsupported; fix them by hand first:\n{lines}";
+        }
+        else
+        {
+            facts = [new RetryInputsHint(new Dictionary<string, string> { ["newName"] = retryName, ["mode"] = "preview" }, [])];
         }
 
-        var call = ToolCallHint.Call("SemanticFindReplace", ("operation", "invertBoolean"), ("symbol", property.GetDocumentationCommentId()!), ("newName", retryName), ("mode", "preview"));
-        return new ResultError(FailureCode.TargetIneligible, $"{message} Retry: {call}");
+        return new TargetIneligibleException(message)
+        {
+            StructuredDetail = [.. siteRecords],
+            Facts = facts
+        };
     }
 
     /// <summary>An edit plus the 1-based line it belongs to (used only for error messages).</summary>
@@ -1503,18 +1501,14 @@ public class SemanticReplaceEngine
     /// applies edits in correct order (descending by span), and returns a dictionary of file changes.
     /// </summary>
     /// <remarks>
-    /// Errors from CollectSitesAsync are returned unchanged. If a document for an edit's FilePath cannot be found,
-    /// returns a TargetIneligible error.
+    /// CollectSitesAsync's refusals pass through. If a document for an edit's FilePath cannot be found,
+    /// throws TargetIneligibleException.
     /// </remarks>
-    /// <returns>(Sites, Changes dictionary mapping each changed file to its full new text, error or null)</returns>
-    public async Task<(List<SemanticReplaceSite> Sites, DocumentChangeSet Changes, ResultError? Error)> PlanInvertBooleanAsync(ISymbol symbol, string newName, CancellationToken cancellationToken = default)
+    /// <returns>The sites, and the changes mapping each changed file to its full new text.</returns>
+    public async Task<SemanticReplaceOutcome> PlanInvertBooleanAsync(ISymbol symbol, string newName, CancellationToken cancellationToken = default)
     {
         // Step 1: Call CollectSitesAsync
-        var (sites, edits, error) = await CollectSitesAsync(symbol, newName, cancellationToken);
-        if (error is not null)
-        {
-            return (sites, new DocumentChangeSet(), error);
-        }
+        var (sites, edits) = await CollectSitesAsync(symbol, newName, cancellationToken);
 
         // Step 2: Group edits by FilePath and build changes dictionary
         var changes = new DocumentChangeSet();
@@ -1530,12 +1524,11 @@ public class SemanticReplaceEngine
             if (!lookup.TryGetDocument(out var document))
             {
                 var missText = lookup.DescribeWithFacts();
-                return (sites, new DocumentChangeSet(), new ResultError(
-                    FailureCode.TargetIneligible,
+                throw new TargetIneligibleException(
                     $"A reference to the symbol sits in '{filePath}', which is not a document of the loaded solution, so the edit cannot be planned there. {missText.Message}")
                 {
                     Facts = missText.Facts
-                });
+                };
             }
 
             // Get the original text
@@ -1551,7 +1544,7 @@ public class SemanticReplaceEngine
             changes[filePath] = resultText;
         }
 
-        return (sites, changes, null);
+        return new SemanticReplaceOutcome(sites, changes);
     }
 
     /// <summary>
@@ -1559,21 +1552,16 @@ public class SemanticReplaceEngine
     /// then plans the inversion and rename. Returns both sites and file changes.
     /// </summary>
     /// <remarks>
-    /// Errors from ResolveBoolMemberAsync or PlanInvertBooleanAsync are returned immediately.
+    /// Refusals from ResolveBoolMemberAsync or PlanInvertBooleanAsync are thrown.
     /// </remarks>
-    /// <returns>SemanticReplaceOutcome with sites, changes, and optional error.</returns>
+    /// <returns>SemanticReplaceOutcome with sites and changes.</returns>
     public async Task<SemanticReplaceOutcome> InvertBooleanAndRenameAsync(string docCommentId, string newName, IReadOnlyCollection<string>? projectFilter = null, CancellationToken cancellationToken = default)
     {
         // Step 1: Resolve the docCommentId to a symbol
-        var (symbol, resolveError) = await ResolveBoolMemberAsync(docCommentId, newName, projectFilter, cancellationToken);
-        if (resolveError is not null)
-        {
-            return new SemanticReplaceOutcome(new List<SemanticReplaceSite>(), new DocumentChangeSet(), resolveError);
-        }
+        var symbol = await ResolveBoolMemberAsync(docCommentId, newName, projectFilter, cancellationToken);
 
         // Step 2: Plan the operation
-        var (sites, changes, planError) = await PlanInvertBooleanAsync(symbol!, newName, cancellationToken);
-        return new SemanticReplaceOutcome(sites, changes, planError);
+        return await PlanInvertBooleanAsync(symbol, newName, cancellationToken);
     }
 
     /// <summary>

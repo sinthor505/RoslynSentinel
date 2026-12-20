@@ -183,7 +183,6 @@ public class NullForgivingRemoverTests
     {
         var outcome = await RunAsync(CreateLibSolution(), PersonName);
 
-        Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
         Assert.That(ExpectedUsage, Is.Not.EqualTo(UsageSource), "Fixture sanity: the expected text differs from the source");
         var changes = ChangesByFileName(outcome);
         Assert.That(changes.Keys, Is.EquivalentTo(new[] { "Inside.cs", "Usage.cs" }), "Types.cs has no use of Person.Name with '!' (only 'null!' on Child)");
@@ -224,7 +223,6 @@ public class NullForgivingRemoverTests
     {
         var outcome = await RunAsync(CreateLibSolution(), PersonName);
 
-        Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
         AssertSite(outcome, "Usage.cs", "x?.Name!", "x?.Name");
         Assert.That(LineOf(ChangesByFileName(outcome)["Usage.cs"], "Cond"), Is.EqualTo("public string? Cond(Person? x) => x?.Name;"));
     }
@@ -255,7 +253,6 @@ public class NullForgivingRemoverTests
     {
         var outcome = await RunAsync(CreateLibSolution(), "P:Fx.Person.Child");
 
-        Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
         Assert.That(outcome.Sites, Has.Count.EqualTo(1), "The 'null!' initializer in Types.cs is a '!' on a literal, not a use of Child");
         AssertSite(outcome, "Usage.cs", "x.Child!", "x.Child");
         var changes = ChangesByFileName(outcome);
@@ -285,7 +282,6 @@ public class NullForgivingRemoverTests
         // And the other way round: targeting Pet.Name changes only the Pet use.
         var petOutcome = await RunAsync(CreateLibSolution(), "P:Fx.Pet.Name");
 
-        Assert.That(petOutcome.Error, Is.Null, petOutcome.Error?.Message);
         Assert.That(petOutcome.Sites, Has.Count.EqualTo(1));
         AssertSite(petOutcome, "Usage.cs", "p.Name!", "p.Name");
         Assert.That(ChangesByFileName(petOutcome)["Usage.cs"], Is.EqualTo(UsageSource.Replace("p.Name!", "p.Name")));
@@ -309,7 +305,6 @@ public class NullForgivingRemoverTests
     {
         var outcome = await RunAsync(CreateLibAndAppSolution(), PersonName);
 
-        Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
         Assert.That(ChangesByFileName(outcome).Keys, Is.EquivalentTo(new[] { "AppUser.cs", "Inside.cs", "SubUsage.cs", "Usage.cs" }));
         Assert.That(outcome.Sites, Has.Count.EqualTo(12), "10 (Inside + Usage) + 1 (SubUsage) + 1 (AppUser)");
     }
@@ -319,7 +314,6 @@ public class NullForgivingRemoverTests
     {
         var outcome = await RunAsync(CreateLibAndAppSolution(), PersonName, projectFilter: "App");
 
-        Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
         var changes = ChangesByFileName(outcome);
         Assert.That(changes.Keys, Is.EquivalentTo(new[] { "AppUser.cs" }));
         Assert.That(changes["AppUser.cs"], Is.EqualTo(AppSource.Replace("x.Name!", "x.Name")));
@@ -331,7 +325,6 @@ public class NullForgivingRemoverTests
     {
         var outcome = await RunAsync(CreateLibAndAppSolution(), PersonName, projectFilter: "Lib");
 
-        Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
         Assert.That(ChangesByFileName(outcome).Keys, Is.EquivalentTo(new[] { "Inside.cs", "SubUsage.cs", "Usage.cs" }));
         Assert.That(outcome.Sites, Has.Count.EqualTo(11));
     }
@@ -342,7 +335,6 @@ public class NullForgivingRemoverTests
     {
         var outcome = await RunAsync(CreateLibAndAppSolution(), PersonName, projectFilter: projectFilter);
 
-        Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
         Assert.That(outcome.Sites, Has.Count.EqualTo(12));
     }
 
@@ -367,7 +359,6 @@ public class NullForgivingRemoverTests
     {
         var outcome = await RunAsync(CreateLibAndAppSolution(), PersonName, fileFilter: fileFilter);
 
-        Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
         Assert.That(ChangesByFileName(outcome).Keys, Is.EquivalentTo(expectedFiles));
         Assert.That(SiteFileNames(outcome), Is.EqualTo(expectedFiles));
     }
@@ -388,7 +379,6 @@ public class NullForgivingRemoverTests
     {
         var outcome = await RunAsync(CreateLibAndAppSolution(), PersonName, projectFilter: "App", fileFilter: "Lib/Usage.cs");
 
-        Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
         Assert.That(outcome.Sites, Is.Empty);
         Assert.That(outcome.Changes, Is.Empty);
     }
@@ -400,7 +390,6 @@ public class NullForgivingRemoverTests
 
         var outcome = await RunAsync(solution, PersonName);
 
-        Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
         Assert.That(outcome.Sites, Is.Empty);
         Assert.That(outcome.Changes, Is.Empty);
     }
@@ -410,7 +399,6 @@ public class NullForgivingRemoverTests
     {
         var outcome = await RunAsync(CreateLibSolution(), PersonName, fileFilter: "NoSuchFile.cs");
 
-        Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
         Assert.That(outcome.Sites, Is.Empty);
         Assert.That(outcome.Changes, Is.Empty);
     }

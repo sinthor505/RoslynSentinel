@@ -4,6 +4,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.SemanticReplace;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Common.ErrorVocabulary;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -48,12 +49,10 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var docCommentId = await GetDocCommentId(solution, "IsSuccess");
 
-        var (resolvedSymbol, error) = await engine.ResolveBoolMemberAsync(docCommentId!);
+        var resolvedSymbol = await engine.ResolveBoolMemberAsync(docCommentId!);
 
-        Assert.That(resolvedSymbol, Is.Not.Null);
-        Assert.That(resolvedSymbol!.Name, Is.EqualTo("IsSuccess"));
+        Assert.That(resolvedSymbol.Name, Is.EqualTo("IsSuccess"));
         Assert.That(resolvedSymbol.Kind, Is.EqualTo(SymbolKind.Property));
-        Assert.That(error, Is.Null);
     }
 
     [Test]
@@ -64,12 +63,10 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var docCommentId = await GetDocCommentId(solution, "isSuccess");
 
-        var (resolvedSymbol, error) = await engine.ResolveBoolMemberAsync(docCommentId!);
+        var resolvedSymbol = await engine.ResolveBoolMemberAsync(docCommentId!);
 
-        Assert.That(resolvedSymbol, Is.Not.Null);
-        Assert.That(resolvedSymbol!.Name, Is.EqualTo("isSuccess"));
+        Assert.That(resolvedSymbol.Name, Is.EqualTo("isSuccess"));
         Assert.That(resolvedSymbol.Kind, Is.EqualTo(SymbolKind.Field));
-        Assert.That(error, Is.Null);
     }
 
     [Test]
@@ -79,10 +76,9 @@ public class SemanticReplaceEngineTests
         var solution = CreateTestSolution(code);
         var engine = CreateEngine(solution);
 
-        var (resolvedSymbol, error) = await engine.ResolveBoolMemberAsync("T:UnknownType");
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await engine.ResolveBoolMemberAsync("T:UnknownType"));
 
-        Assert.That(resolvedSymbol, Is.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -93,10 +89,9 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var docCommentId = await GetDocCommentId(solution, "IsSuccess");
 
-        var (resolvedSymbol, error) = await engine.ResolveBoolMemberAsync(docCommentId!);
+        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await engine.ResolveBoolMemberAsync(docCommentId!));
 
-        Assert.That(resolvedSymbol, Is.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -107,10 +102,9 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var docCommentId = await GetDocCommentId(solution, "IsSuccess");
 
-        var (resolvedSymbol, error) = await engine.ResolveBoolMemberAsync(docCommentId!);
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await engine.ResolveBoolMemberAsync(docCommentId!));
 
-        Assert.That(resolvedSymbol, Is.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]
@@ -121,10 +115,9 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var docCommentId = await GetDocCommentId(solution, "IsSuccess");
 
-        var (resolvedSymbol, error) = await engine.ResolveBoolMemberAsync(docCommentId!);
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await engine.ResolveBoolMemberAsync(docCommentId!));
 
-        Assert.That(resolvedSymbol, Is.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]
@@ -135,10 +128,9 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var docCommentId = await GetDocCommentId(solution, "IsX");
 
-        var (resolvedSymbol, error) = await engine.ResolveBoolMemberAsync(docCommentId!);
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await engine.ResolveBoolMemberAsync(docCommentId!));
 
-        Assert.That(resolvedSymbol, Is.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]
@@ -281,17 +273,15 @@ public class SemanticReplaceEngineTests
             .GetTypeMembers().First(t => t.Name == "C")
             .GetMembers("IsSuccess").First();
 
-        var error = SemanticReplaceEngine.ValidateNewName(symbol, newName);
-
         if (expectedErrorContent == null)
         {
-            Assert.That(error, Is.Null);
+            Assert.DoesNotThrow(() => SemanticReplaceEngine.ValidateNewName(symbol, newName));
         }
         else
         {
-            Assert.That(error, Is.Not.Null);
-            Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-            Assert.That(error.Message, Does.Contain(expectedErrorContent));
+            var ex = Assert.Throws<InvalidArgumentException>(() => SemanticReplaceEngine.ValidateNewName(symbol, newName));
+            Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+            Assert.That(ex.Message, Does.Contain(expectedErrorContent));
         }
     }
 
@@ -360,9 +350,8 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var symbol = await GetMemberSymbolAsync(solution, "A", "IsSuccess");
 
-        var (sites, edits, error) = await engine.CollectSitesAsync(symbol, "IsError");
+        var (sites, edits) = await engine.CollectSitesAsync(symbol, "IsError");
 
-        Assert.That(error, Is.Null);
         Assert.That(sites.Select(s => s.Role), Is.EqualTo(new[] { SemanticReplaceRole.DeclarationInitializer, SemanticReplaceRole.Read }));
         Assert.That(ApplyEdits(types, "Test0.cs", edits), Is.EqualTo(types.Replace("A { public bool IsSuccess { get; set; }", "A { public bool IsError { get; set; } = true;")));
         Assert.That(ApplyEdits(usage, "Test1.cs", edits), Is.EqualTo(usage.Replace("var x = a.IsSuccess;", "var x = !a.IsError;")));
@@ -393,9 +382,8 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var symbol = await GetMemberSymbolAsync(solution, "A", "IsSuccess");
 
-        var (sites, edits, error) = await engine.CollectSitesAsync(symbol, "IsError");
+        var (sites, edits) = await engine.CollectSitesAsync(symbol, "IsError");
 
-        Assert.That(error, Is.Null);
         var actual = edits.OrderBy(e => e.Span.Start).Select(e => (code.Substring(e.Span.Start, e.Span.Length), e.NewText)).ToArray();
         var expected = new[]
         {
@@ -456,9 +444,8 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var symbol = await GetMemberSymbolAsync(solution, "A", "IsSuccess");
 
-        var (sites, edits, error) = await engine.CollectSitesAsync(symbol, "IsError");
+        var (sites, edits) = await engine.CollectSitesAsync(symbol, "IsError");
 
-        Assert.That(error, Is.Null);
         Assert.That(ApplyEdits(code, "Test0.cs", edits), Is.EqualTo(code.Replace(declaration, expected)));
         Assert.That(sites.Single().After, Does.EndWith("= true").Or.EndWith("= true;"));
     }
@@ -480,9 +467,8 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var symbol = await GetMemberSymbolAsync(solution, "A", "IsSuccess");
 
-        var (sites, edits, error) = await engine.CollectSitesAsync(symbol, "IsError");
+        var (sites, edits) = await engine.CollectSitesAsync(symbol, "IsError");
 
-        Assert.That(error, Is.Null);
         Assert.That(ApplyEdits(code, "Test0.cs", edits), Is.EqualTo(Source("namespace Test;", expected)));
         Assert.That(sites.Single().DefaultValueGap, Is.EqualTo(gap));
     }
@@ -497,9 +483,8 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var symbol = await GetMemberSymbolAsync(solution, "A", "IsSuccess");
 
-        var (_, edits, error) = await engine.CollectSitesAsync(symbol, "IsError");
+        var (_, edits) = await engine.CollectSitesAsync(symbol, "IsError");
 
-        Assert.That(error, Is.Null);
         Assert.That(ApplyEdits(code, "Test0.cs", edits), Is.EqualTo(Source(
             "namespace Test;",
             "public class A { public readonly bool IsError = true; public A(bool v) { if (v) { IsError = false; } } }")));
@@ -518,10 +503,9 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var symbol = await GetMemberSymbolAsync(solution, "A", "IsSuccess");
 
-        var (_, edits, error) = await engine.CollectSitesAsync(symbol, "IsError");
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await engine.CollectSitesAsync(symbol, "IsError"));
 
-        Assert.That(error?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-        Assert.That(edits, Is.Empty);
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]
@@ -536,9 +520,8 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var symbol = await GetMemberSymbolAsync(solution, "A", "IsSuccess");
 
-        var (_, edits, error) = await engine.CollectSitesAsync(symbol, "IsError");
+        var (_, edits) = await engine.CollectSitesAsync(symbol, "IsError");
 
-        Assert.That(error, Is.Null);
         Assert.That(edits, Is.Not.Empty);
     }
 
@@ -563,9 +546,8 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var symbol = await GetMemberSymbolAsync(solution, "A", "IsSuccess");
 
-        var (sites, edits, error) = await engine.CollectSitesAsync(symbol, "IsError");
+        var (sites, edits) = await engine.CollectSitesAsync(symbol, "IsError");
 
-        Assert.That(error, Is.Null);
         var expectedCode = Source(
             "namespace Test;",
             "public class A { public bool IsError { get; set; } = true; }",
@@ -603,13 +585,12 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var symbol = await GetMemberSymbolAsync(solution, "A", "IsSuccess");
 
-        var (sites, edits, error) = await engine.CollectSitesAsync(symbol, "IsError");
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await engine.CollectSitesAsync(symbol, "IsError"));
 
-        Assert.That(edits, Is.Empty);
-        Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-        Assert.That(error.Message, Does.Contain("Test0.cs:7 - "));
-        Assert.That(error.Message, Does.Contain("Test0.cs:8 - assignment used as a value is not supported"));
+        var sites = ex!.StructuredDetail!.Cast<SemanticReplaceSite>().ToList();
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(ex.Message, Does.Contain("Test0.cs:7 - "));
+        Assert.That(ex.Message, Does.Contain("Test0.cs:8 - assignment used as a value is not supported"));
         Assert.That(sites.Count(s => s.UnsupportedReason is not null), Is.EqualTo(2));
     }
 
@@ -624,10 +605,9 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var symbol = await GetMemberSymbolAsync(solution, "A", "IsSuccess");
 
-        var (_, edits, error) = await engine.CollectSitesAsync(symbol, "IsError");
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await engine.CollectSitesAsync(symbol, "IsError"));
 
-        Assert.That(edits, Is.Empty);
-        Assert.That(error!.Message, Does.Contain("Test0.cs:3 - null-conditional access"));
+        Assert.That(ex!.Message, Does.Contain("Test0.cs:3 - null-conditional access"));
     }
 
     [Test]
@@ -641,9 +621,8 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var symbol = await GetMemberSymbolAsync(solution, "A", "IsSuccess");
 
-        var (_, edits, error) = await engine.CollectSitesAsync(symbol, "IsError");
+        var (_, edits) = await engine.CollectSitesAsync(symbol, "IsError");
 
-        Assert.That(error, Is.Null);
         Assert.That(ApplyEdits(code, "Test0.cs", edits), Does.Contain("return (!x.IsError).Equals(y);"));
     }
 
@@ -659,9 +638,8 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var symbol = await GetMemberSymbolAsync(solution, "A", "IsSuccess");
 
-        var (sites, edits, error) = await engine.CollectSitesAsync(symbol, "IsError");
+        var (sites, edits) = await engine.CollectSitesAsync(symbol, "IsError");
 
-        Assert.That(error, Is.Null);
         Assert.That(ApplyEdits(code, "Test0.cs", edits), Does.Contain("IsError { get; set; } = !Compute();"));
         Assert.That(sites.Single().Role, Is.EqualTo(SemanticReplaceRole.DeclarationInitializer));
     }
@@ -677,12 +655,10 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var symbol = await GetMemberSymbolAsync(solution, "A", "IsSuccess");
 
-        var (sites, edits, error) = await engine.CollectSitesAsync(symbol, "IsError");
+        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await engine.CollectSitesAsync(symbol, "IsError"));
 
-        Assert.That(sites, Is.Empty);
-        Assert.That(edits, Is.Empty);
-        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(error.Message, Does.Contain("collides"));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(ex.Message, Does.Contain("collides"));
     }
 
     // ---- PlanInvertBooleanAsync ---------------------------------------------------------------------------------
@@ -708,9 +684,8 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var symbol = await GetMemberSymbolAsync(solution, "A", "IsSuccess");
 
-        var (sites, changes, error) = await engine.PlanInvertBooleanAsync(symbol, "IsError");
+        var (sites, changes) = await engine.PlanInvertBooleanAsync(symbol, "IsError");
 
-        Assert.That(error, Is.Null);
         Assert.That(sites, Is.Not.Empty);
         Assert.That(changes.Count, Is.EqualTo(2));
         var test0 = changes.First(c => c.Key.Absolute.EndsWith("Test0.cs")).Value;
@@ -751,9 +726,8 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var symbol = await GetMemberSymbolAsync(solution, "A", "IsSuccess");
 
-        var (sites, changes, error) = await engine.PlanInvertBooleanAsync(symbol, "IsError");
+        var (sites, changes) = await engine.PlanInvertBooleanAsync(symbol, "IsError");
 
-        Assert.That(error, Is.Null);
         Assert.That(changes.Values.Single(), Is.EqualTo(Source(
             "namespace Test;",
             "public class A { public bool IsError { get; set; } = true; }",
@@ -780,11 +754,10 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var symbol = await GetMemberSymbolAsync(solution, "A", "IsSuccess");
 
-        var (sites, changes, error) = await engine.PlanInvertBooleanAsync(symbol, "IsError");
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await engine.PlanInvertBooleanAsync(symbol, "IsError"));
 
-        Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-        Assert.That(changes, Is.Empty);
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(ex.StructuredDetail!.Cast<SemanticReplaceSite>().Count(s => s.UnsupportedReason is not null), Is.EqualTo(1));
     }
 
     [Test]
@@ -798,11 +771,9 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var symbol = await GetMemberSymbolAsync(solution, "A", "IsSuccess");
 
-        var (sites, changes, error) = await engine.PlanInvertBooleanAsync(symbol, "IsError");
+        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await engine.PlanInvertBooleanAsync(symbol, "IsError"));
 
-        Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(changes, Is.Empty);
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     // ---- InvertBooleanAndRenameAsync -------------------------------------------------------------------------------------
@@ -831,7 +802,6 @@ public class SemanticReplaceEngineTests
 
         var outcome = await engine.InvertBooleanAndRenameAsync(docCommentId!, "HasError");
 
-        Assert.That(outcome.Error, Is.Null);
         Assert.That(outcome.Sites, Is.Not.Empty);
         Assert.That(outcome.Changes.Count, Is.EqualTo(1));
         Assert.That(outcome.Changes.Values.Single(), Is.EqualTo(Source(
@@ -860,12 +830,9 @@ public class SemanticReplaceEngineTests
         var solution = CreateMultiDocumentSolution(code);
         var engine = CreateEngine(solution);
 
-        var outcome = await engine.InvertBooleanAndRenameAsync("T:Unknown", "IsError");
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await engine.InvertBooleanAndRenameAsync("T:Unknown", "IsError"));
 
-        Assert.That(outcome.Error, Is.Not.Null);
-        Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(outcome.Sites, Is.Empty);
-        Assert.That(outcome.Changes, Is.Empty);
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -879,12 +846,9 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var docCommentId = await GetDocCommentId(solution, "Value");
 
-        var outcome = await engine.InvertBooleanAndRenameAsync(docCommentId!, "NewValue");
+        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await engine.InvertBooleanAndRenameAsync(docCommentId!, "NewValue"));
 
-        Assert.That(outcome.Error, Is.Not.Null);
-        Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(outcome.Sites, Is.Empty);
-        Assert.That(outcome.Changes, Is.Empty);
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     // ---- Alias retarget: a computed inverse alias (get => !X) with newName = the sibling X -------------------------------
@@ -929,7 +893,6 @@ public class SemanticReplaceEngineTests
 
         var outcome = await engine.InvertBooleanAndRenameAsync(docCommentId!, "IsError");
 
-        Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
         Assert.That(outcome.Changes.Values.Single(), Is.EqualTo(AliasUsage(after)));
     }
 
@@ -947,9 +910,8 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var symbol = await GetMemberSymbolAsync(solution, "C", "IsSuccess");
 
-        var (sites, edits, error) = await engine.CollectSitesAsync(symbol, "IsError");
+        var (sites, edits) = await engine.CollectSitesAsync(symbol, "IsError");
 
-        Assert.That(error, Is.Null, error?.Message);
         Assert.That(sites.Select(s => s.Role), Is.EqualTo(new[]
         {
             SemanticReplaceRole.Read,
@@ -989,7 +951,6 @@ public class SemanticReplaceEngineTests
 
         var outcome = await engine.InvertBooleanAndRenameAsync(docCommentId!, "IsError");
 
-        Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
         Assert.That(outcome.Changes.Count, Is.EqualTo(1), "the alias declaration file must not be rewritten");
         Assert.That(outcome.Changes.Keys.Single().ToString(), Does.EndWith("Test1.cs"));
         Assert.That(outcome.Changes.Values.Single(), Is.EqualTo(Source(
@@ -1024,9 +985,8 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var symbol = await GetMemberSymbolAsync(solution, "C", "IsSuccess");
 
-        var (sites, edits, error) = await engine.CollectSitesAsync(symbol, "IsError");
+        var (sites, edits) = await engine.CollectSitesAsync(symbol, "IsError");
 
-        Assert.That(error, Is.Null, error?.Message);
         Assert.That(sites.Select(s => s.Role), Is.EqualTo(new[] { SemanticReplaceRole.Read }));
         Assert.That(ApplyEdits(code, "Test0.cs", edits), Is.EqualTo(code.Replace("return r.IsSuccess;", "return !r.IsError;")));
     }
@@ -1042,12 +1002,10 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var docCommentId = await GetDocCommentId(solution, "IsSuccess");
 
-        var outcome = await engine.InvertBooleanAndRenameAsync(docCommentId!, "IsError");
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await engine.InvertBooleanAndRenameAsync(docCommentId!, "IsError"));
 
-        Assert.That(outcome.Error, Is.Not.Null);
-        Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-        Assert.That(outcome.Error.Message, Does.Contain("Test0.cs:13 - "));
-        Assert.That(outcome.Changes, Is.Empty);
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(ex.Message, Does.Contain("Test0.cs:13 - "));
     }
 
     [Test]
@@ -1057,11 +1015,9 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var docCommentId = await GetDocCommentId(solution, "IsSuccess");
 
-        var (symbol, error) = await engine.ResolveBoolMemberAsync(docCommentId!, "_isError");
+        var symbol = await engine.ResolveBoolMemberAsync(docCommentId!, "_isError");
 
-        Assert.That(error, Is.Null, error?.Message);
-        Assert.That(symbol, Is.Not.Null);
-        Assert.That(symbol!.Name, Is.EqualTo("IsSuccess"));
+        Assert.That(symbol.Name, Is.EqualTo("IsSuccess"));
         Assert.That(symbol.Kind, Is.EqualTo(SymbolKind.Property));
     }
 
@@ -1075,11 +1031,9 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var docCommentId = await GetDocCommentId(solution, "IsSuccess");
 
-        var (symbol, error) = await engine.ResolveBoolMemberAsync(docCommentId!, "_isError");
+        var symbol = await engine.ResolveBoolMemberAsync(docCommentId!, "_isError");
 
-        Assert.That(error, Is.Null, error?.Message);
-        Assert.That(symbol, Is.Not.Null);
-        Assert.That(symbol!.Name, Is.EqualTo("IsSuccess"));
+        Assert.That(symbol.Name, Is.EqualTo("IsSuccess"));
         Assert.That(symbol.Kind, Is.EqualTo(SymbolKind.Property));
     }
 
@@ -1090,12 +1044,11 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var docCommentId = await GetDocCommentId(solution, "IsSuccess");
 
-        var (symbol, error) = await engine.ResolveBoolMemberAsync(docCommentId!);
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await engine.ResolveBoolMemberAsync(docCommentId!));
 
-        Assert.That(symbol, Is.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-        Assert.That(error.Message, Does.Contain("alias retarget"));
-        Assert.That(error.Message, Does.Contain("'IsError'"));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(ex.Message, Does.Contain("alias retarget"));
+        Assert.That(ex.Message, Does.Contain("'IsError'"));
     }
 
     [TestCase("public bool IsSuccess { get => _other; set => _other = value; }", "_other", "custom getter body")]
@@ -1109,12 +1062,11 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var docCommentId = await GetDocCommentId(solution, "IsSuccess");
 
-        var (symbol, error) = await engine.ResolveBoolMemberAsync(docCommentId!, newName);
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await engine.ResolveBoolMemberAsync(docCommentId!, newName));
 
-        Assert.That(symbol, Is.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-        Assert.That(error.Message, Does.Contain(expectedFragment));
-        Assert.That(error.Message, Does.Contain("alias retarget"));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(ex.Message, Does.Contain(expectedFragment));
+        Assert.That(ex.Message, Does.Contain("alias retarget"));
     }
 
     private static readonly string[] AliasWithUnrelatedMember =
@@ -1137,12 +1089,11 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var docCommentId = await GetDocCommentId(solution, "IsSuccess");
 
-        var (symbol, error) = await engine.ResolveBoolMemberAsync(docCommentId!, "Other");
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await engine.ResolveBoolMemberAsync(docCommentId!, "Other"));
 
-        Assert.That(symbol, Is.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-        Assert.That(error.Message, Does.Contain("'_isError'"));
-        Assert.That(error.Message, Does.Contain("'IsError'"));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(ex.Message, Does.Contain("'_isError'"));
+        Assert.That(ex.Message, Does.Contain("'IsError'"));
     }
 
     [Test]
@@ -1152,12 +1103,10 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var symbol = await GetMemberSymbolAsync(solution, "C", "IsSuccess");
 
-        var (sites, edits, error) = await engine.CollectSitesAsync(symbol, "Other");
+        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await engine.CollectSitesAsync(symbol, "Other"));
 
-        Assert.That(sites, Is.Empty);
-        Assert.That(edits, Is.Empty);
-        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(error.Message, Does.Contain("collides"));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(ex.Message, Does.Contain("collides"));
     }
 
     [Test]
@@ -1166,9 +1115,10 @@ public class SemanticReplaceEngineTests
         var solution = CreateMultiDocumentSolution(Source(AliasHeader));
         var symbol = await GetMemberSymbolAsync(solution, "C", "IsSuccess");
 
-        Assert.That(SemanticReplaceEngine.ValidateNewName(symbol, "IsError"), Is.Null);
-        Assert.That(SemanticReplaceEngine.ValidateNewName(symbol, "_isError"), Is.Null);
-        Assert.That(SemanticReplaceEngine.ValidateNewName(symbol, "IsSuccess")!.Message, Does.Contain("identical"));
+        Assert.DoesNotThrow(() => SemanticReplaceEngine.ValidateNewName(symbol, "IsError"));
+        Assert.DoesNotThrow(() => SemanticReplaceEngine.ValidateNewName(symbol, "_isError"));
+        var ex = Assert.Throws<InvalidArgumentException>(() => SemanticReplaceEngine.ValidateNewName(symbol, "IsSuccess"));
+        Assert.That(ex!.Message, Does.Contain("identical"));
     }
 
     [Test]
@@ -1193,15 +1143,16 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var symbol = await GetMemberSymbolAsync(solution, "C", "IsSuccess");
 
-        var (sites, edits, error) = await engine.CollectSitesAsync(symbol, "_isError");
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await engine.CollectSitesAsync(symbol, "_isError"));
 
-        Assert.That(sites, Is.Not.Empty);
-        Assert.That(edits, Is.Empty);
-        Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-        Assert.That(error.Message, Does.Contain("Cannot retarget"));
-        Assert.That(error.Message, Does.Contain("_isError"));
-        Assert.That(error.Message, Does.Contain("not accessible"));
+        Assert.That(ex!.StructuredDetail, Is.Not.Empty);
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(ex.Message, Does.Contain("Cannot retarget"));
+        Assert.That(ex.Message, Does.Contain("_isError"));
+        Assert.That(ex.Message, Does.Contain("not accessible"));
+        var retry = ex.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single();
+        Assert.That(retry.Set["newName"], Is.EqualTo("IsError"));
+        Assert.That(retry.Set["mode"], Is.EqualTo("preview"));
     }
 
     [Test]
@@ -1228,16 +1179,14 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var symbol = await GetMemberSymbolAsync(solution, "C", "IsSuccess");
 
-        var (sites, edits, error) = await engine.CollectSitesAsync(symbol, "_isError");
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await engine.CollectSitesAsync(symbol, "_isError"));
 
-        Assert.That(sites, Is.Not.Empty);
-        Assert.That(edits, Is.Empty);
-        Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-        Assert.That(error.Message, Does.Contain("Cannot retarget"));
-        Assert.That(error.Message, Does.Contain("_isError"));
-        Assert.That(error.Message, Does.Contain("not accessible"));
-        Assert.That(error.Message, Does.Contain("Test1.cs"));
+        Assert.That(ex!.StructuredDetail, Is.Not.Empty);
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(ex.Message, Does.Contain("Cannot retarget"));
+        Assert.That(ex.Message, Does.Contain("_isError"));
+        Assert.That(ex.Message, Does.Contain("not accessible"));
+        Assert.That(ex.Message, Does.Contain("Test1.cs"));
     }
 
     [Test]
@@ -1265,9 +1214,8 @@ public class SemanticReplaceEngineTests
         var engine = CreateEngine(solution);
         var symbol = await GetMemberSymbolAsync(solution, "C", "IsSuccess");
 
-        var (sites, edits, error) = await engine.CollectSitesAsync(symbol, "_isError");
+        var (sites, edits) = await engine.CollectSitesAsync(symbol, "_isError");
 
-        Assert.That(error, Is.Null, error?.Message);
         Assert.That(edits, Is.Not.Empty);
         Assert.That(sites, Is.Not.Empty);
         Assert.That(sites.All(s => s.UnsupportedReason is null), Is.True);
@@ -1304,7 +1252,6 @@ public class SemanticReplaceEngineTests
 
         var outcome = await engine.InvertBooleanAndRenameAsync("P:Test.R.Success", "IsError");
 
-        Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
         var expected = Source(
             "namespace Test;",
             "public sealed record R(bool IsError, int Count);",
@@ -1338,7 +1285,6 @@ public class SemanticReplaceEngineTests
 
         var outcome = await engine.InvertBooleanAndRenameAsync("P:Test.R.Success", "IsError");
 
-        Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
         var expected = Source(
             "namespace Test;",
             "public sealed record R(int Count, bool IsError = false)",
@@ -1375,7 +1321,6 @@ public class SemanticReplaceEngineTests
 
         var outcome = await engine.InvertBooleanAndRenameAsync("P:Test.R.Success", "IsError");
 
-        Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
         var expected = Source(
             "namespace Test;",
             "public record R(bool IsError, int Count);",
@@ -1411,15 +1356,13 @@ public class SemanticReplaceEngineTests
         Assert.That(await CompileErrorsAsync(code), Is.Empty);
         var engine = CreateEngine(CreateMultiDocumentSolution(code));
 
-        var outcome = await engine.InvertBooleanAndRenameAsync("P:Test.R.Success", "IsError");
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await engine.InvertBooleanAndRenameAsync("P:Test.R.Success", "IsError"));
 
-        Assert.That(outcome.Error, Is.Not.Null);
-        Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-        Assert.That(outcome.Error.Message, Does.Contain("2 unsupported site(s)"));
-        Assert.That(outcome.Error.Message, Does.Contain("Test0.cs:6 - deconstruction of 'R'"));
-        Assert.That(outcome.Error.Message, Does.Contain("Test0.cs:7 - deconstruction of 'R'"));
-        Assert.That(outcome.Changes, Is.Empty);
-        var unsupported = outcome.Sites.Where(s => s.Role == SemanticReplaceRole.Unsupported).Select(s => s.Line).ToList();
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(ex.Message, Does.Contain("2 unsupported site(s)"));
+        Assert.That(ex.Message, Does.Contain("Test0.cs:6 - deconstruction of 'R'"));
+        Assert.That(ex.Message, Does.Contain("Test0.cs:7 - deconstruction of 'R'"));
+        var unsupported = ex.StructuredDetail!.Cast<SemanticReplaceSite>().Where(s => s.Role == SemanticReplaceRole.Unsupported).Select(s => s.Line).ToList();
         Assert.That(unsupported, Is.EqualTo(new[] { 6, 7 }));
     }
 
@@ -1484,7 +1427,6 @@ public class SemanticReplaceEngineTests
 
         var outcome = await CreateEngine(solution).InvertBooleanAndRenameAsync("P:Lib.R.Success", "IsError");
 
-        Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
         var changes = outcome.Changes.ToDictionary(kv => Path.GetFileName((string)kv.Key), kv => kv.Value);
         Assert.That(changes["Lib.cs"], Is.EqualTo(lib.Replace("record R(bool Success,", "record R(bool IsError,")));
         Assert.That(changes["App.cs"], Is.EqualTo(app
@@ -1546,7 +1488,6 @@ public class SemanticReplaceEngineTests
 
         var outcome = await CreateEngine(solution).InvertBooleanAndRenameAsync("P:Lib.R.Success", "IsError");
 
-        Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
         var changes = outcome.Changes.ToDictionary(kv => Path.GetFileName((string)kv.Key), kv => kv.Value);
         Assert.That(changes["Lib.cs"], Is.EqualTo(lib.Replace("record R(bool Success,", "record R(bool IsError,")));
         Assert.That(changes["App.cs"], Is.EqualTo(app
@@ -1575,9 +1516,8 @@ public class SemanticReplaceEngineTests
             "}");
         var solution = CreateRetargetedLibAndAppSolution(lib, app);
 
-        var outcome = await CreateEngine(solution).InvertBooleanAndRenameAsync("P:Lib.R.Success", "IsError");
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await CreateEngine(solution).InvertBooleanAndRenameAsync("P:Lib.R.Success", "IsError"));
 
-        Assert.That(outcome.Error, Is.Not.Null);
-        Assert.That(outcome.Error!.Message, Does.Contain("App.cs:6 - deconstruction of 'R'"));
+        Assert.That(ex!.Message, Does.Contain("App.cs:6 - deconstruction of 'R'"));
     }
 }

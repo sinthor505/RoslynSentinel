@@ -49,7 +49,7 @@ public static class InvocationReplacer
         }
 
         var changes = ApplyEdits(state);
-        return new SemanticReplaceOutcome(ConstructionReplacer.OrderSites(state.Sites), changes, null);
+        return new SemanticReplaceOutcome(ConstructionReplacer.OrderSites(state.Sites), changes);
     }
 
     /// <summary>Phase 1: empty-id guards and the project filter. Returns the parsed filter.</summary>
