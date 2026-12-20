@@ -1,4 +1,4 @@
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Rendering;

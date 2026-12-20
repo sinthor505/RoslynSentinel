@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.EngineHints;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Common.EngineHints;
 
 /// <summary>The situation a <see cref="ThreadSafetyHint"/> reports. Names are situations, not wording.</summary>
 public enum ThreadSafetyHintKey
