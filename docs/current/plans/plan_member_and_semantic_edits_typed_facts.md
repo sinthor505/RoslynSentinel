@@ -51,6 +51,10 @@ Owner:
   `Member(remove)` loses its two `GetFileOutline` notes (no carrier on that response), an accepted difference from "the same
   information reaches the caller".
 
+- 2026-12-19, during the run: the step 8 `projectFilter` retry stays `mode: apply` although it rewrites only the chosen
+  project; the construction, invocation and null-forgiving refusals say "The rewrite is then limited to that project."
+  (c29b29944).
+
 - 2026-12-19, run start (owner away for the run, batched): steps 1-12 run in the worktree before area plan 2 is done; this
   overrides the prerequisite in "Execution rules" for those steps. The branch lands once, after area plan 2 is done; then steps
   13-16 run. Accepted: builds and test runs may overlap the area plan 2 session's.
