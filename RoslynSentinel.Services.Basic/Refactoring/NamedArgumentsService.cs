@@ -7,6 +7,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.NamedArguments;
 using RoslynSentinel.Engines.Core.Resolution;
+using RoslynSentinel.Common.Utilities;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 
@@ -57,9 +58,15 @@ public class NamedArgumentsService
 
         if (scope != NamedArgumentsScope.solution && string.IsNullOrWhiteSpace(scopeName))
         {
-            // TODO: the example project name is this repo's own; a caller's solution may not have it
-            throw new InvalidArgumentException($"scopeName is required when scope is {scope}. " +
-                (scope == NamedArgumentsScope.project ? "Pass the project name, e.g. RoslynSentinel.Common." : "Pass the file path."));
+            var next = "Pass the file path.";
+            if (scope == NamedArgumentsScope.project)
+            {
+                var solution = await _workspaceManager.GetCurrentSolutionAsync(cancellationToken);
+                var example = solution.Projects.Select(p => p.Name).Order(StringComparer.Ordinal).FirstInOrderOrDefault();
+                next = example is null ? "Pass the project name." : $"Pass the project name, for example '{example}'.";
+            }
+
+            throw new InvalidArgumentException($"scopeName is required when scope is {scope}. {next}");
         }
 
         if (minParameters is < 1)

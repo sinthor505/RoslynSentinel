@@ -12,12 +12,10 @@ using RoslynSentinel.Engines.Basic.SemanticReplace;
 
 namespace RoslynSentinel.Engines.Basic;
 
-/// <summary>The two calls that move a static method's callers to a shared method and then remove the local copy.</summary>
+/// <summary>A shared method that takes the callers of a local static method, so the local copy can then be removed.</summary>
 /// <param name="Symbol">docCommentId of the local method to remove.</param>
 /// <param name="Factory">docCommentId of the shared method its callers are pointed at.</param>
-/// <param name="ReplaceCall">The SemanticFindReplace(replaceInvocation) call, made first.</param>
-/// <param name="RemoveCall">The Member(remove) call, made after it.</param>
-public sealed record SharedMethodRemovalOffer(string Symbol, string Factory, string ReplaceCall, string RemoveCall);
+public sealed record SharedMethodRemovalOffer(string Symbol, string Factory);
 
 /// <summary>
 /// Looks for the one <c>using static</c> imported method that the callers of a static method can be pointed at, so that

@@ -131,9 +131,8 @@ public class MemberOutcomeFollowsCauseTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "an invalid enum value must be an error");
-            Assert.That(result.ErrorData?.Message, Does.Contain("ModifyEnum(reason:"), "the recovery hint must name ModifyEnum");
-            Assert.That(result.ErrorData?.Message, Does.Contain("enumName: "), "the recovery hint must name the enumName argument");
-            Assert.That(result.ErrorData?.Message, Does.Contain("OrderState"), "the recovery hint must name the enum");
+            var fact = result.ErrorData?.Facts.OfType<RoslynSentinel.Engines.Basic.MemberEdit.EnumEditHint>().ToList();
+            Assert.That(fact?.Select(f => f.EnumName), Is.EqualTo(new[] { "OrderState" }), "the recovery fact must name the enum once");
         }
     }
 

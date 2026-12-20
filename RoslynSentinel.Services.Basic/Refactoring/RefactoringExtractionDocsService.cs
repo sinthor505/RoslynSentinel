@@ -30,10 +30,6 @@ public class RefactoringExtractionDocsService
     private readonly ILogger _logger;
     private readonly ValidateAndApplyService _validateAndApply;
 
-    // Which tools this server can serve, for the edit-impact next step; null (unit tests, hosts without a surface) = every tool callable.
-    // TODO: unused since the surface parameters went; drop the field and the constructor parameter
-    private readonly ActiveToolSurface? _activeToolSurface;
-
     public RefactoringExtractionDocsService(
         BasicRefactoringEngine refactoringEngine,
         MsToolAugmentEngine msToolAugmentEngine,
@@ -41,10 +37,8 @@ public class RefactoringExtractionDocsService
         IWorkspaceManager workspaceManager,
         ValidationEngine validationEngine,
         ILogger logger,
-        ValidateAndApplyService validateAndApply,
-        ActiveToolSurface? activeToolSurface = null)
+        ValidateAndApplyService validateAndApply)
     {
-        _activeToolSurface = activeToolSurface;
         _refactoringEngine = refactoringEngine;
         _msToolAugmentEngine = msToolAugmentEngine;
         _symbolNavigationEngine = symbolNavigationEngine;
@@ -97,7 +91,7 @@ public class RefactoringExtractionDocsService
 
         if (string.IsNullOrEmpty(namespaceName))
         {
-            throw new InvalidArgumentException($"UsingDirective: namespaceName is required for operation '{operation}'.");
+            throw new InvalidArgumentException($"namespaceName is required for operation '{operation}'.");
         }
 
         DocumentEditResult updated;
@@ -133,7 +127,7 @@ public class RefactoringExtractionDocsService
         var needsDiff = returnDiff || operation == AddRemoveViewAction.add;
         var apply = await ValidateAndApplyAsync(changes, $"{opName} using {namespaceName}.", "UsingDirective", dryRun, needsDiff, cancellationToken: cancellationToken);
         if (apply.Error is not null)
-            throw new ResultErrorException(apply.Error);
+            throw WriteRefusal.ToException(apply.Error);
         var description = operation == AddRemoveViewAction.add
             ? $"Adds 'using {namespaceName};' to {Path.GetFileName(filePathResolved)}."
             : $"Removes 'using {namespaceName};' from {Path.GetFileName(filePathResolved)}.";
@@ -181,7 +175,7 @@ public class RefactoringExtractionDocsService
 
         if (operation == AddRemoveViewAction.add && string.IsNullOrEmpty(summaryText))
         {
-            throw new InvalidArgumentException("SummaryComment: summaryText is required for operation 'add'.");
+            throw new InvalidArgumentException("summaryText is required for operation 'add'.");
         }
 
         var updated = operation == AddRemoveViewAction.add
@@ -213,7 +207,7 @@ public class RefactoringExtractionDocsService
         var changes = new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
         var apply = await ValidateAndApplyAsync(changes, description, "SummaryComment", dryRun, returnDiff, cancellationToken: cancellationToken);
         if (apply.Error is not null)
-            throw new ResultErrorException(apply.Error);
+            throw WriteRefusal.ToException(apply.Error);
         var summary = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved], description, changedContent: changes, validated: true));
 
         return summary;
@@ -242,7 +236,7 @@ public class RefactoringExtractionDocsService
         var changes = new DocumentChangeSet { [filePathResolved] = result.UpdatedText };
         var apply = await ValidateAndApplyAsync(changes, $"Extract local variable '{createdName}'.", "ExtractLocalVariable", dryRun, returnDiff, cancellationToken: cancellationToken);
         if (apply.Error is not null)
-            throw new ResultErrorException(apply.Error);
+            throw WriteRefusal.ToException(apply.Error);
         // Not wired into MemberChangedContentResult: unlike MemberTool/ConstructorParameterTool, the new
         // declaration text isn't caller-supplied or separately exposed -> DocumentEditResult only
         // returns the whole-file UpdatedText, so reconstructing just the new "var x = ..." line
@@ -274,7 +268,7 @@ public class RefactoringExtractionDocsService
         var argumentError = useWholeBody == !string.IsNullOrWhiteSpace(exactSourceBlock)
             ? $"ExtractMethod takes exactly one of exactSourceBlock or wholeBodyOf; {(useWholeBody ? "both were" : "neither was")} given. exactSourceBlock selects the pasted statements; wholeBodyOf selects the whole body of the named method."
             : useWholeBody && (!string.IsNullOrWhiteSpace(lineBefore) || !string.IsNullOrWhiteSpace(lineAfter))
-                ? "ExtractMethod: lineBefore and lineAfter locate exactSourceBlock and have no effect with wholeBodyOf."
+                ? "lineBefore and lineAfter locate exactSourceBlock and have no effect with wholeBodyOf."
                 : null;
 
         // The engine is not called on an argument error, so a null result means the arguments were refused.
@@ -284,11 +278,14 @@ public class RefactoringExtractionDocsService
                 filePathResolved, newMethodName, useWholeBody ? wholeBodyOf! : exactSourceBlock!, lineBefore, lineAfter,
                 extractEntireBody: useWholeBody, bodyNameParameter: nameof(wholeBodyOf), cancellationToken: cancellationToken);
 
-        if (result is null || result.IsError)
+        if (result is null)
         {
-            throw new ResultErrorException(result is null
-                ? new ResultError(FailureCode.InvalidArgument, argumentError!)
-                : new ResultError(result.ErrorCode ?? FailureCode.Exception, $"ExtractMethod: {result.Error}") { Facts = result.Facts });
+            throw new InvalidArgumentException(argumentError!);
+        }
+
+        if (result.IsError)
+        {
+            throw WriteRefusal.ToException(new ResultError(result.ErrorCode ?? FailureCode.Exception, result.Error!) { Facts = result.Facts });
         }
 
         if (!autoStage)
@@ -301,7 +298,7 @@ public class RefactoringExtractionDocsService
 
         if (string.IsNullOrEmpty(result.UpdatedContent))
         {
-            throw new TargetIneligibleException($"ExtractMethod: no change produced for '{filePathResolved}'.");
+            throw new TargetIneligibleException($"No change produced for '{filePathResolved}'.");
         }
 
         // Not wired into MemberChangedContentResult: the extracted method's body isn't caller-
@@ -312,7 +309,7 @@ public class RefactoringExtractionDocsService
         var changes = new DocumentChangeSet { [filePathResolved] = result.UpdatedContent };
         var apply = await ValidateAndApplyAsync(changes, $"Extract '{newMethodName}' from '{filePathResolved}'.", "ExtractMethod", dryRun, returnDiff, cancellationToken: cancellationToken);
         if (apply.Error is not null)
-            throw new ResultErrorException(apply.Error);
+            throw WriteRefusal.ToException(apply.Error);
         return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved], $"Extracted '{newMethodName}' into a new method in {Path.GetFileName(filePathResolved)}.", workspaceVersion: _workspaceManager.WorkspaceVersion, changedContent: changes, validated: true));
     }
 }

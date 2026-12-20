@@ -53,9 +53,6 @@ public class RefactoringStructuralService
     private readonly ILogger _logger;
     private readonly ValidateAndApplyService _validateAndApply;
 
-    // Which tools this server can serve, for the edit-impact next step; null (unit tests, hosts without a surface) = every tool callable.
-    private readonly ActiveToolSurface? _activeToolSurface;
-
     // Reuses ReplaceSnippetTool's batch cap (WorkspaceTools.MaxSnippetEditsPerBatch) as a starting
     // value -> these are keyword/name batchEdits rather than text blocks, so the limit is purely count-based,
     // not size-derived.
@@ -74,10 +71,8 @@ public class RefactoringStructuralService
         IWorkspaceManager workspaceManager,
         ValidationEngine validationEngine,
         ILogger logger,
-        ValidateAndApplyService validateAndApply,
-        ActiveToolSurface? activeToolSurface = null)
+        ValidateAndApplyService validateAndApply)
     {
-        _activeToolSurface = activeToolSurface;
         _refactoringEngine = refactoringEngine;
         _memberEditEngine = memberEditEngine;
         _attributeEditEngine = attributeEditEngine;
@@ -170,7 +165,7 @@ public class RefactoringStructuralService
         var apply = await ValidateAndApplyAsync(conversion.Changes, description, "ModifyModifier", dryRun, returnDiff, cancellationToken: cancellationToken);
         if (apply.Error is not null)
         {
-            throw new ResultErrorException(apply.Error);
+            throw WriteRefusal.ToException(apply.Error);
         }
 
         var summary = AppliedChangeSummary.From(apply, conversion.Changes.Keys.ToList(), description, changedContent: conversion.Changes, validated: true);
@@ -246,7 +241,7 @@ public class RefactoringStructuralService
     {
         if (edits.Count > MaxModifierFamilyEditsPerBatch)
         {
-            throw new InvalidArgumentException($"ModifyModifier: batchEdits has {edits.Count} entries (limit {MaxModifierFamilyEditsPerBatch}). Split into multiple calls.");
+            throw new InvalidArgumentException($"batchEdits has {edits.Count} entries (limit {MaxModifierFamilyEditsPerBatch}). Split into multiple calls.");
         }
 
         var perEditErrors = new List<string>();
@@ -362,12 +357,12 @@ public class RefactoringStructuralService
 
         if (perEditErrors.Count > 0)
         {
-            throw new ResultErrorException(new ResultError(BatchErrorCode(engineErrorCodes, perEditErrors.Count), BatchFailureMessage.Compose("ModifyModifier batch rejected - nothing was changed; every file is exactly as you last read it:", perEditErrors)) { Facts = engineFacts });
+            throw new EditRefusedException(BatchErrorCode(engineErrorCodes, perEditErrors.Count), BatchFailureMessage.Compose("ModifyModifier batch rejected - nothing was changed; every file is exactly as you last read it:", perEditErrors)) { Facts = engineFacts };
         }
 
         var apply = await ValidateAndApplyAsync(finalContents, $"Batch-modified {edits.Count} modifier edit(s) across {touchedFiles.Count} file(s).", "ModifyModifier", dryRun, returnDiff, cancellationToken: cancellationToken);
         if (apply.Error is not null)
-            throw new ResultErrorException(apply.Error);
+            throw WriteRefusal.ToException(apply.Error);
 
         var description = $"Applied {edits.Count} modifier edit(s) across {touchedFiles.Count} file(s)." + (handledByStaticConversion.Count > 0 ? $" {handledByStaticConversion.Count} add-static edit(s) also rewrote instance-qualified callers." : string.Empty);
         var summary = WithFileFindings(AppliedChangeSummary.From(apply, touchedFiles, description), targets);
@@ -380,14 +375,15 @@ public class RefactoringStructuralService
     /// both were supplied with different values - silently preferring one would apply an attribute the caller did not
     /// necessarily mean.
     /// </summary>
-    private static string? ResolveAttributeAlias(string? existingAttribute, string? attribute, string where, out string? error)
+    private static string? ResolveAttributeAlias(string? existingAttribute, string? attribute, string? where, out string? error)
     {
         error = null;
+        var lead = where is null ? string.Empty : $"{where}: ";
         static string Normalize(string value) => value.Trim().TrimStart('[').TrimEnd(']').Trim();
         if (!string.IsNullOrWhiteSpace(existingAttribute) && !string.IsNullOrWhiteSpace(attribute)
             && !string.Equals(Normalize(existingAttribute), Normalize(attribute), StringComparison.Ordinal))
         {
-            error = $"{where}: 'attribute' and 'existingAttribute' are aliases for the same value but were both supplied with different values ('{attribute}' vs '{existingAttribute}'). Supply only one of them.";
+            error = $"{lead}'attribute' and 'existingAttribute' are aliases for the same value but were both supplied with different values ('{attribute}' vs '{existingAttribute}'). Supply only one of them.";
             return null;
         }
 
@@ -423,7 +419,7 @@ public class RefactoringStructuralService
     {
         if (edits.Count > MaxModifierFamilyEditsPerBatch)
         {
-            throw new InvalidArgumentException($"ModifyAttribute: batchEdits has {edits.Count} entries (limit {MaxModifierFamilyEditsPerBatch}). Split into multiple calls.");
+            throw new InvalidArgumentException($"batchEdits has {edits.Count} entries (limit {MaxModifierFamilyEditsPerBatch}). Split into multiple calls.");
         }
 
         var perEditErrors = new List<string>();
@@ -531,7 +527,7 @@ public class RefactoringStructuralService
 
         if (perEditErrors.Count > 0)
         {
-            throw new ResultErrorException(new ResultError(BatchErrorCode(engineErrorCodes, perEditErrors.Count), BatchFailureMessage.Compose("ModifyAttribute batch rejected - nothing was changed; every file is exactly as you last read it:", perEditErrors)) { Facts = engineFacts });
+            throw new EditRefusedException(BatchErrorCode(engineErrorCodes, perEditErrors.Count), BatchFailureMessage.Compose("ModifyAttribute batch rejected - nothing was changed; every file is exactly as you last read it:", perEditErrors)) { Facts = engineFacts };
         }
 
         var noEffect = Enumerable.Range(0, edits.Count)
@@ -553,7 +549,7 @@ public class RefactoringStructuralService
 
         var apply = await ValidateAndApplyAsync(finalContents, $"Batch-modified {appliedIndexes.Count} attribute edit(s) across {touchedFiles.Count} file(s).", "ModifyAttribute", dryRun, returnDiff, cancellationToken: cancellationToken);
         if (apply.Error is not null)
-            throw new ResultErrorException(apply.Error);
+            throw WriteRefusal.ToException(apply.Error);
 
         var description = noEffect.Count == 0
             ? $"Applied {appliedIndexes.Count} attribute edit(s) across {touchedFiles.Count} file(s)."
@@ -576,7 +572,7 @@ public class RefactoringStructuralService
     {
         if (edits.Count > MaxModifierFamilyEditsPerBatch)
         {
-            throw new InvalidArgumentException($"ModifyBaseType: batchEdits has {edits.Count} entries (limit {MaxModifierFamilyEditsPerBatch}). Split into multiple calls.");
+            throw new InvalidArgumentException($"batchEdits has {edits.Count} entries (limit {MaxModifierFamilyEditsPerBatch}). Split into multiple calls.");
         }
 
         var perEditErrors = new List<string>();
@@ -649,12 +645,12 @@ public class RefactoringStructuralService
 
         if (perEditErrors.Count > 0)
         {
-            throw new ResultErrorException(new ResultError(BatchErrorCode(engineErrorCodes, perEditErrors.Count), BatchFailureMessage.Compose("ModifyBaseType batch rejected - nothing was changed; every file is exactly as you last read it:", perEditErrors)) { Facts = engineFacts });
+            throw new EditRefusedException(BatchErrorCode(engineErrorCodes, perEditErrors.Count), BatchFailureMessage.Compose("ModifyBaseType batch rejected - nothing was changed; every file is exactly as you last read it:", perEditErrors)) { Facts = engineFacts };
         }
 
         var apply = await ValidateAndApplyAsync(finalContents, $"Batch-modified {edits.Count} base type edit(s) across {touchedFiles.Count} file(s).", "ModifyBaseType", dryRun, returnDiff, cancellationToken: cancellationToken);
         if (apply.Error is not null)
-            throw new ResultErrorException(apply.Error);
+            throw WriteRefusal.ToException(apply.Error);
 
         var description = $"Applied {edits.Count} base type edit(s) across {touchedFiles.Count} file(s).";
         var summary = WithFileFindings(AppliedChangeSummary.From(apply, touchedFiles, description), targets);
@@ -689,13 +685,13 @@ public class RefactoringStructuralService
         insertAfterMemberName = string.IsNullOrEmpty(insertAfterMemberName) ? null : insertAfterMemberName;
         insertBeforeMemberName = string.IsNullOrEmpty(insertBeforeMemberName) ? null : insertBeforeMemberName;
         if (insertAfterMemberName != null && insertBeforeMemberName != null)
-            throw new InvalidArgumentException($"Member: insertAfterMemberName and insertBeforeMemberName cannot both be set; pass one anchor member name, or neither to append. {RequiredParamsHint(MemberAction.addMember)}");
+            throw new InvalidArgumentException($"insertAfterMemberName and insertBeforeMemberName cannot both be set; pass one anchor member name, or neither to append. {RequiredParamsHint(MemberAction.addMember)}");
         if ((insertAfterMemberName != null || insertBeforeMemberName != null) && operation != MemberAction.addMember)
-            throw new InvalidArgumentException($"Member: insertAfterMemberName/insertBeforeMemberName apply only to operation 'addMember', not '{operation}'{(operation == MemberAction.addTopLevelType ? " (the type is always appended)" : string.Empty)}. Nothing was written; omit them for '{operation}'.");
+            throw new InvalidArgumentException($"insertAfterMemberName/insertBeforeMemberName apply only to operation 'addMember', not '{operation}'{(operation == MemberAction.addTopLevelType ? " (the type is always appended)" : string.Empty)}. Nothing was written; omit them for '{operation}'.");
 
         memberNames = memberNames?.Where(n => !string.IsNullOrWhiteSpace(n)).ToArray() is { Length: > 0 } named ? named : null;
         if (memberNames != null && operation != MemberAction.remove)
-            throw new InvalidArgumentException($"Member: memberNames applies only to operation 'remove', not '{operation}'. Nothing was written.");
+            throw new InvalidArgumentException($"memberNames applies only to operation 'remove', not '{operation}'. Nothing was written.");
 
         if (operation == MemberAction.view)
             return WithFileFinding(await MemberViewAsync(filePathResolved, containerName, memberName, contextSnippet, lineBefore, lineAfter, preferredTarget, cancellationToken), writeTarget);
@@ -706,9 +702,9 @@ public class RefactoringStructuralService
         if (operation == MemberAction.remove && memberNames != null)
         {
             if (!string.IsNullOrEmpty(memberName))
-                throw new InvalidArgumentException("Member: pass memberName (one member) or memberNames (several) to operation 'remove', not both. Nothing was written.");
+                throw new InvalidArgumentException("Pass memberName (one member) or memberNames (several) to operation 'remove', not both. Nothing was written.");
             if (preferredTarget != null || !string.IsNullOrEmpty(contextSnippet) || !string.IsNullOrEmpty(lineBefore) || !string.IsNullOrEmpty(lineAfter))
-                throw new InvalidArgumentException("Member: contextSnippet, lineBefore, lineAfter and preferredTarget select one declaration and are not accepted with memberNames; containerName applies to every name. Nothing was written.");
+                throw new InvalidArgumentException("contextSnippet, lineBefore, lineAfter and preferredTarget select one declaration and are not accepted with memberNames; containerName applies to every name. Nothing was written.");
             return WithFileFinding(await MemberRemoveSetAsync(filePathResolved, containerName, memberNames, skipPrecheck, dryRun, returnDiff, cancellationToken), writeTarget);
         }
 
@@ -722,9 +718,9 @@ public class RefactoringStructuralService
         if (operation == MemberAction.addMember)
         {
             if (string.IsNullOrEmpty(containerName))
-                throw new InvalidArgumentException($"Member: containerName is required for operation 'addMember'. {RequiredParamsHint(operation)}");
+                throw new InvalidArgumentException($"containerName is required for operation 'addMember'. {RequiredParamsHint(operation)}");
             if (string.IsNullOrEmpty(newMemberSource))
-                throw new InvalidArgumentException($"Member: newMemberSource is required for operation 'addMember'. {RequiredParamsHint(operation)}");
+                throw new InvalidArgumentException($"newMemberSource is required for operation 'addMember'. {RequiredParamsHint(operation)}");
         }
 
         if (await _symbolNavigationEngine.IsEnumContainerAsync(filePathResolved, containerName!, contextSnippet, lineBefore, lineAfter, cancellationToken))
@@ -750,7 +746,7 @@ public class RefactoringStructuralService
         }
 
         if (string.IsNullOrEmpty(containerName))
-            throw new InvalidArgumentException("Member: containerName is required for operation 'view' when memberName is not given.");
+            throw new InvalidArgumentException("containerName is required for operation 'view' when memberName is not given.");
 
         var members = await _symbolNavigationEngine.GetContainerMembersAsync(filePathResolved, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken);
         return new MemberViewResult(members);
@@ -770,7 +766,7 @@ public class RefactoringStructuralService
     CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(memberName) || string.IsNullOrEmpty(newMemberSource))
-            throw new InvalidArgumentException("Member: memberName and newMemberSource are required for operation 'replace'.");
+            throw new InvalidArgumentException("memberName and newMemberSource are required for operation 'replace'.");
 
         ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
         IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
@@ -779,7 +775,6 @@ public class RefactoringStructuralService
         var replaceEnumName = await _symbolNavigationEngine.TryGetEnumMemberContainerNameAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
         if (replaceEnumName != null)
         {
-            var enumReplaceHint = $"Retry using {ToolCallHint.Call("ModifyEnum", ("enumName", replaceEnumName))} directly with the full desired member list if this keeps failing.";
             DocumentEditResult enumReplaced;
             try
             {
@@ -787,16 +782,15 @@ public class RefactoringStructuralService
             }
             catch (SentinelException toolEx)
             {
-                var mappedError = ToolErrorMapper.ToResultError(toolEx, _workspaceManager, "Member");
-                throw new ResultErrorException(mappedError with { Message = $"{mappedError.Message} {enumReplaceHint}" });
+                throw EnumEditFailure(toolEx, filePathResolved, replaceEnumName);
             }
-            if (RefactoringToolHelpers.CheckUpdatedText(enumReplaced, "Member", filePathResolved, recoveryHint: enumReplaceHint) is { } enumReplaceNoWrite)
+            if (RefactoringToolHelpers.CheckUpdatedText(enumReplaced, "Member", filePathResolved) is { } enumReplaceNoWrite)
                 return enumReplaceNoWrite;
 
             var enumReplaceChanges = new DocumentChangeSet { [filePathResolved] = enumReplaced.UpdatedText };
             var enumReplaceApply = await ValidateAndApplyAsync(enumReplaceChanges, $"Replaced '{memberName}' in enum '{replaceEnumName}'.", "Member", dryRun, returnDiff, progress.ToEngineProgress(), cancellationToken: cancellationToken);
             if (enumReplaceApply.Error is not null)
-                throw new ResultErrorException(enumReplaceApply.Error);
+                throw WriteRefusal.ToException(enumReplaceApply.Error);
             return AppliedChangeSummary.From(enumReplaceApply, [filePathResolved], $"Replaced '{memberName}' in enum '{replaceEnumName}' in {Path.GetFileName(filePathResolved)}.");
         }
 
@@ -806,7 +800,7 @@ public class RefactoringStructuralService
         var changes = new DocumentChangeSet { [filePathResolved] = result.UpdatedText };
         var apply = await ValidateAndApplyAsync(changes, $"Replace member '{memberName}'.", "Member", dryRun, returnDiff, progress.ToEngineProgress(), cancellationToken: cancellationToken);
         if (apply.Error is not null)
-            throw new ResultErrorException(apply.Error);
+            throw WriteRefusal.ToException(apply.Error);
         var replaceAddedClause = AddedMembersClause(result.Message);
         var summary = AppliedChangeSummary.From(apply, [filePathResolved], $"Replaced '{memberName}'{replaceAddedClause} in {Path.GetFileName(filePathResolved)}.");
         var replaceNotes = (result.Warnings ?? []).ToList();
@@ -851,7 +845,7 @@ public class RefactoringStructuralService
     CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(memberName))
-            throw new InvalidArgumentException("Member: operation 'remove' needs memberName (one member) or memberNames (several members of this file).");
+            throw new InvalidArgumentException("Operation 'remove' needs memberName (one member) or memberNames (several members of this file).");
 
         // Resolves the target first so a wrong container or an ambiguity is reported before the caller precheck below.
         var removalNode = await _memberEditEngine.RequireRemovalTargetAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, preferredTarget, cancellationToken);
@@ -878,18 +872,30 @@ public class RefactoringStructuralService
                 if (callers.Count > 0) parts.Add($"{callers.Count} caller(s)");
                 if (implementations.Count > 0) parts.Add($"{implementations.Count} implementation(s)");
                 var offer = implementations.Count == 0
-                    ? await FindSharedMethodOfferAsync(filePathResolved, removalNode, memberName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken)
+                    ? await FindSharedMethodOfferAsync(filePathResolved, removalNode, cancellationToken)
                     : null;
                 var offerText = offer is null
                     ? string.Empty
-                    : $" One using static method takes these calls: {offer.Factory}. This call points the callers at it: {offer.ReplaceCall} ; this call then removes the local copy: {offer.RemoveCall}";
+                    : $" One using static method takes these calls: {offer.Factory}.";
+                // The retry is offered only when it was checked to succeed here: a class member with callers or overrides cannot pass it.
+                var passesWithoutPrecheck = offer is null
+                    && await RemovesWithoutPrecheckAsync(filePathResolved, memberName, containerName, contextSnippet, lineBefore, lineAfter, preferredTarget, cancellationToken);
+                var precheckText = passesWithoutPrecheck
+                    ? "no usage of this declaration itself remains (semantic references, doc-comment crefs included) and the solution still compiles without it."
+                    : "the removal would still be refused while the member has usages in the solution (semantic references, doc-comment crefs included) or removing it breaks the build. Update or remove the callers and implementations first.";
+                List<IEngineHint> facts = [];
+                if (passesWithoutPrecheck)
+                    facts.Add(new RetryInputsHint(new Dictionary<string, string> { ["skipPrecheck"] = "true" }, []));
+                if (offer is not null)
+                    facts.Add(new SharedMethodRemovalHint(offer.Symbol, offer.Factory));
                 throw new TargetIneligibleException(
-                    $"Member: '{memberName}' has {string.Join(" and ", parts)} - refusing to remove. " +
-                    "skipPrecheck: true skips only this caller/implementation precheck; the engine still refuses a member with usages in the solution (semantic references, doc-comment crefs included). Resolve the callers/implementations first, or pass skipPrecheck: true to reach the engine check. " +
+                    $"'{memberName}' has {string.Join(" and ", parts)} - refusing to remove. " +
+                    $"skipPrecheck: true skips only this caller/implementation precheck; {precheckText} " +
                     $"Callers: {SerializeCapped(callers)}. " +
                     $"Implementations: {SerializeCapped(implementations)}." + offerText)
                 {
-                    StructuredDetail = offer is null ? null : [offer]
+                    StructuredDetail = offer is null ? null : [offer],
+                    Facts = facts
                 };
             }
         }
@@ -900,7 +906,6 @@ public class RefactoringStructuralService
             : null;
         if (removeEnumName != null)
         {
-            var enumRemoveHint = $"Retry using {ToolCallHint.Call("ModifyEnum", ("enumName", removeEnumName))} directly with the full desired member list if this keeps failing.";
             DocumentEditResult enumRemoved;
             try
             {
@@ -908,17 +913,16 @@ public class RefactoringStructuralService
             }
             catch (SentinelException toolEx)
             {
-                var mappedError = ToolErrorMapper.ToResultError(toolEx, _workspaceManager, "Member");
-                throw new ResultErrorException(mappedError with { Message = $"{mappedError.Message} {enumRemoveHint}" });
+                throw EnumEditFailure(toolEx, filePathResolved, removeEnumName);
             }
-            if (RefactoringToolHelpers.CheckUpdatedText(enumRemoved, "Member", filePathResolved, recoveryHint: enumRemoveHint) is { } enumRemoveNoWrite)
+            if (RefactoringToolHelpers.CheckUpdatedText(enumRemoved, "Member", filePathResolved) is { } enumRemoveNoWrite)
                 return enumRemoveNoWrite;
 
             var enumRemoveChanges = new DocumentChangeSet { [filePathResolved] = enumRemoved.UpdatedText };
             var enumRemoveEffect = dryRun ? null : await RecordRemovedEffectAsync(filePathResolved, memberName, containerName ?? removeEnumName, contextSnippet, lineBefore, lineAfter, cancellationToken);
             var enumRemoveApply = await ValidateAndApplyAsync(enumRemoveChanges, $"Removed '{memberName}' from enum '{removeEnumName}'.", "Member", dryRun, returnDiff, cancellationToken: cancellationToken, recordEffects: enumRemoveEffect);
             if (enumRemoveApply.Error is not null)
-                throw new ResultErrorException(enumRemoveApply.Error);
+                throw WriteRefusal.ToException(enumRemoveApply.Error);
             return AppliedChangeSummary.From(enumRemoveApply, [filePathResolved], $"Removed '{memberName}' from enum '{removeEnumName}' in {Path.GetFileName(filePathResolved)}.", workspaceVersion: _workspaceManager.WorkspaceVersion);
         }
 
@@ -928,23 +932,21 @@ public class RefactoringStructuralService
         var removeEffect = dryRun ? null : await RecordRemovedEffectAsync(filePathResolved, memberName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken, resolvedPreference);
         var apply = await ValidateAndApplyAsync(changes, $"Remove member '{memberName}'.", "Member", dryRun, returnDiff, cancellationToken: cancellationToken, recordEffects: removeEffect);
         if (apply.Error is not null)
-            throw new ResultErrorException(apply.Error);
+            throw WriteRefusal.ToException(apply.Error);
         var removeMessage = $"Removed '{memberName}' from {Path.GetFileName(filePathResolved)}.";
         var engineWarning = result.Warnings is { Count: > 0 } ? string.Join(" ", result.Warnings) : null;
         if (engineWarning != null)
             removeMessage += " " + engineWarning;
-        string? removeWarning = null;
         if (!apply.DryRun)
         {
             var stillPresent = await _memberEditEngine.IsDeclarationStillPresentAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken, includeLocalFunctions: isLocalFunctionTarget, preferredTarget: resolvedPreference);
             if (stillPresent == false)
             {
-                removeMessage += $" Verified: a repeat lookup for '{memberName}' finds no declaration. To double-check, call {ToolCallHint.Call("GetFileOutline")} on the file.";
+                removeMessage += $" Verified: a repeat lookup for '{memberName}' finds no declaration.";
             }
             else if (stillPresent == true)
             {
-                removeWarning = $"A declaration named '{memberName}' still resolves after removal (possibly an overload or another member of the same name); check with {ToolCallHint.Call("GetFileOutline")} on the file.";
-                removeMessage += " " + removeWarning;
+                removeMessage += $" A declaration named '{memberName}' still resolves after removal (possibly an overload or another member of the same name).";
             }
         }
         return AppliedChangeSummary.From(apply, [filePathResolved], removeMessage, workspaceVersion: _workspaceManager.WorkspaceVersion);
@@ -978,32 +980,61 @@ public class RefactoringStructuralService
         var apply = await ValidateAndApplyAsync(changes, $"Remove members {listed}.", "Member", dryRun, returnDiff, cancellationToken: cancellationToken,
             recordEffects: effects.Count == 0 ? null : () => effects.ForEach(effect => effect()));
         if (apply.Error is not null)
-            throw new ResultErrorException(apply.Error);
+            throw WriteRefusal.ToException(apply.Error);
         return AppliedChangeSummary.From(apply, [filePathResolved], $"Removed {listed} from {Path.GetFileName(filePathResolved)}.", workspaceVersion: _workspaceManager.WorkspaceVersion);
     }
 
-    // The route offered when a static method's callers can be moved to a using static method; null when there is none,
-    // or SemanticFindReplace is not callable here.
-    private async Task<SharedMethodRemovalOffer?> FindSharedMethodOfferAsync(FilePathWrapper filePath, Microsoft.CodeAnalysis.SyntaxNode removalNode, string memberName, string? containerName, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken)
+    // True when the same remove with skipPrecheck: true would succeed: the engine's usage check passes and the solution still compiles.
+    private async Task<bool> RemovesWithoutPrecheckAsync(FilePathWrapper filePath, string memberName, string? containerName, string? contextSnippet, string? lineBefore, string? lineAfter, PreferredTarget? preferredTarget, CancellationToken cancellationToken)
     {
-        if (_activeToolSurface is not null && !_activeToolSurface.IsCallable("SemanticFindReplace"))
-            return null;
-
-        var removeArguments = new List<(string Name, string Value)> { ("operation", "remove"), ("filePath", filePath.ToString()), ("memberName", memberName) };
-        foreach (var (name, value) in new[] { ("containerName", containerName), ("contextSnippet", contextSnippet), ("lineBefore", lineBefore), ("lineAfter", lineAfter) })
+        try
         {
-            if (!string.IsNullOrEmpty(value))
-                removeArguments.Add((name, value));
+            var removed = await _memberEditEngine.RemoveMemberAsync(filePath, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken: cancellationToken, preferredTarget: preferredTarget);
+            var validation = await _validationEngine.ValidateChangesAsync(new DocumentChangeSet { [filePath] = removed.UpdatedText }, null, cancellationToken);
+            return !validation.IsError;
         }
+        catch (SentinelException)
+        {
+            // The engine refuses the removal, so there is no retry to offer.
+            return false;
+        }
+    }
 
+    // True when addMember with the same source into the named container would succeed and compile.
+    private async Task<bool> AddsAsMemberAsync(FilePathWrapper filePath, string containerName, string newMemberSource, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var added = await _memberEditEngine.AddMembersAsync(filePath, containerName, newMemberSource, cancellationToken: cancellationToken);
+            if (added.Outcome != EditOutcome.Modified || string.IsNullOrEmpty(added.UpdatedText))
+                return false;
+            var validation = await _validationEngine.ValidateChangesAsync(new DocumentChangeSet { [filePath] = added.UpdatedText }, null, cancellationToken);
+            return !validation.IsError;
+        }
+        catch (SentinelException)
+        {
+            // The engine refuses the add, so there is no retry to offer.
+            return false;
+        }
+    }
+
+    // The route offered when a static method's callers can be moved to a using static method; null when there is none.
+    private async Task<SharedMethodRemovalOffer?> FindSharedMethodOfferAsync(FilePathWrapper filePath, Microsoft.CodeAnalysis.SyntaxNode removalNode, CancellationToken cancellationToken)
+    {
         // the same committed solution the caller precheck searched.
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var found = await SharedMethodRemovalFinder.FindAsync(solution, filePath, removalNode.Span, cancellationToken);
         if (found is not { } shared)
             return null;
 
-        var replaceCall = ToolCallHint.Call("SemanticFindReplace", ("operation", "replaceInvocation"), ("symbol", shared.Symbol), ("factory", shared.Factory), ("mode", "apply"));
-        return new SharedMethodRemovalOffer(shared.Symbol, shared.Factory, replaceCall, ToolCallHint.Call("Member", removeArguments.ToArray()));
+        return new SharedMethodRemovalOffer(shared.Symbol, shared.Factory);
+    }
+
+    // A refused enum member edit, plus the fact that the enum's whole member list can be set instead.
+    private EditRefusedException EnumEditFailure(SentinelException failure, FilePathWrapper filePath, string enumName)
+    {
+        var mapped = ToolErrorMapper.ToResultError(failure, _workspaceManager, "Member");
+        return WriteRefusal.ToException(mapped with { Facts = [.. mapped.Facts.Append(new EnumEditHint(filePath.ToString(), enumName)).Distinct()] });
     }
 
     // Used by the addMember / addTopLevelType paths of Member (a generated typed property/field is the TypedMember tool).
@@ -1026,9 +1057,20 @@ public class RefactoringStructuralService
     CancellationToken cancellationToken)
     {
         if (containerName != null)
-            throw new InvalidArgumentException($"Member: containerName is not used for operation 'addTopLevelType' (there is no container - the type is added at the top level). {RequiredParamsHint(operation)} If you meant to add a member to an existing container, use {ToolCallHint.Call("Member", ("operation", "addMember"))} instead.");
+        {
+            // The addMember retry is offered only when the source was checked to add cleanly into that container.
+            var addsAsMember = !string.IsNullOrEmpty(newMemberSource)
+                && await AddsAsMemberAsync(filePathResolved, containerName, newMemberSource, cancellationToken);
+            var alternative = addsAsMember
+                ? $"Omit containerName to add a top-level type, or use operation 'addMember' to add this source inside '{containerName}'."
+                : $"Omit containerName to add a top-level type. This source cannot be added inside '{containerName}' as it stands.";
+            throw new InvalidArgumentException($"containerName is not used for operation 'addTopLevelType' (there is no container - the type is added at the top level). {RequiredParamsHint(operation)} {alternative}")
+            {
+                Facts = addsAsMember ? [new RetryInputsHint(new Dictionary<string, string> { ["operation"] = "addMember" }, [])] : [],
+            };
+        }
         if (string.IsNullOrEmpty(newMemberSource))
-            throw new InvalidArgumentException($"Member: newMemberSource is required for operation 'addTopLevelType'. {RequiredParamsHint(operation)}");
+            throw new InvalidArgumentException($"newMemberSource is required for operation 'addTopLevelType'. {RequiredParamsHint(operation)}");
 
         var topLevelResult = await _memberEditEngine.AddTopLevelTypeAsync(filePathResolved, newMemberSource, namespaceName, cancellationToken);
         if (!autoStage)
@@ -1053,7 +1095,7 @@ public class RefactoringStructuralService
         var topLevelApply = await ValidateAndApplyAsync(topLevelChanges, topLevelDescription, "Member", dryRun, returnDiff || dryRun, cancellationToken: cancellationToken,
             recordEffects: RecordAddedEffect(MemberEditEffectFacts.DescribeAdded(newMemberSource, namespaceName, isEnumMember: false), filePathResolved));
         if (topLevelApply.Error is not null)
-            throw new ResultErrorException(topLevelApply.Error);
+            throw WriteRefusal.ToException(topLevelApply.Error);
         return AppliedChangeSummary.From(topLevelApply, [filePathResolved], topLevelDescription, validated: true);
     }
 
@@ -1071,7 +1113,6 @@ public class RefactoringStructuralService
     bool returnDiff,
     CancellationToken cancellationToken)
     {
-        var enumAddHint = $"Retry using {ToolCallHint.Call("ModifyEnum", ("enumName", containerName!))} directly with the full desired member list if this keeps failing.";
         DocumentEditResult enumAdded;
         try
         {
@@ -1079,10 +1120,9 @@ public class RefactoringStructuralService
         }
         catch (SentinelException toolEx)
         {
-            var mappedError = ToolErrorMapper.ToResultError(toolEx, _workspaceManager, "Member");
-            throw new ResultErrorException(mappedError with { Message = $"{mappedError.Message} {enumAddHint}" });
+            throw EnumEditFailure(toolEx, filePathResolved, containerName!);
         }
-        var enumAddNoWrite = RefactoringToolHelpers.CheckUpdatedText(enumAdded, "Member", filePathResolved, recoveryHint: enumAddHint);
+        var enumAddNoWrite = RefactoringToolHelpers.CheckUpdatedText(enumAdded, "Member", filePathResolved);
         if (enumAddNoWrite is not null)
             return enumAddNoWrite;
 
@@ -1108,7 +1148,7 @@ public class RefactoringStructuralService
         var enumAddApply = await ValidateAndApplyAsync(enumAddChanges, enumAddDescription, "Member", dryRun, returnDiff || dryRun, cancellationToken: cancellationToken,
             recordEffects: RecordAddedEffect(MemberEditEffectFacts.DescribeAdded(newMemberSource, EditEffectNames.SimpleName(containerName), isEnumMember: true), filePathResolved));
         if (enumAddApply.Error is not null)
-            throw new ResultErrorException(enumAddApply.Error);
+            throw WriteRefusal.ToException(enumAddApply.Error);
         return AppliedChangeSummary.From(enumAddApply, [filePathResolved], enumAddDescription, validated: true);
     }
 
@@ -1174,7 +1214,7 @@ public class RefactoringStructuralService
         var addChanges = new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
         var addApply = await ValidateAndApplyAsync(addChanges, description, operationName, dryRun, returnDiff || dryRun, cancellationToken: cancellationToken, recordEffects: recordEffects);
         if (addApply.Error is not null)
-            throw new ResultErrorException(addApply.Error);
+            throw WriteRefusal.ToException(addApply.Error);
         return AppliedChangeSummary.From(addApply, [filePathResolved], description);
     }
 
@@ -1208,20 +1248,23 @@ public class RefactoringStructuralService
         // isConst is optional (default false) on purpose: most fields are not const and typedKind=property never uses it, so a required bool would burden every call; it exists because a model asking for a constant got a silent 'private static int' (run 20261110-020405-782 T20).
         const string requiredParamsHint = "Required params: containerName, typedKind, typedName, typedType. Optional: accessibility, hasSetter/isInit (typedKind=property), isReadonly/isStatic/isConst/initializer (typedKind=field).";
         if (string.IsNullOrEmpty(containerName))
-            throw new InvalidArgumentException($"TypedMember: containerName is required. {requiredParamsHint}");
+            throw new InvalidArgumentException($"containerName is required. {requiredParamsHint}");
         if (typedKind == null)
-            throw new InvalidArgumentException($"TypedMember: typedKind is required. {requiredParamsHint}");
+            throw new InvalidArgumentException($"typedKind is required. {requiredParamsHint}");
         if (string.IsNullOrWhiteSpace(typedName) || string.IsNullOrWhiteSpace(typedType))
-            throw new InvalidArgumentException($"TypedMember: typedName and typedType are required. {requiredParamsHint}");
+            throw new InvalidArgumentException($"typedName and typedType are required. {requiredParamsHint}");
 
         if (isConst && typedKind != TypedMemberKind.field)
-            throw new InvalidArgumentException("TypedMember: isConst applies to typedKind=field only. Drop isConst, or pass typedKind=field.");
+            throw new InvalidArgumentException("isConst applies to typedKind=field only. Drop isConst, or pass typedKind=field.");
         if (isConst && (isStatic || isReadonly))
-            throw new InvalidArgumentException("TypedMember: a const field is implicitly static and readonly. Drop isStatic/isReadonly and keep isConst: true, or drop isConst for a 'static readonly' field.");
+            throw new InvalidArgumentException("A const field is implicitly static and readonly. Drop isStatic/isReadonly and keep isConst: true, or drop isConst for a 'static readonly' field.");
         if (isConst && string.IsNullOrWhiteSpace(initializer))
-            throw new InvalidArgumentException("TypedMember: a const field needs an initializer. Pass initializer (for example \"1\"), or drop isConst.");
+            throw new InvalidArgumentException("A const field needs an initializer. Pass initializer (for example \"1\"), or drop isConst.");
         if (await _symbolNavigationEngine.IsEnumContainerAsync(filePathResolved, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken))
-            throw new InvalidArgumentException($"TypedMember: '{containerName}' is an enum - typedKind (property/field generation) doesn't apply. Pass newMemberSource as a bare member token ('Name' or 'Name=IntValue') via {ToolCallHint.Call("Member", ("operation", "addMember"))} instead, or use {ToolCallHint.Call("ModifyEnum", ("enumName", containerName))} directly.");
+            throw new InvalidArgumentException($"'{containerName}' is an enum - typedKind (property/field generation) doesn't apply. An enum member is added with operation 'addMember', passing newMemberSource as a bare member token ('Name' or 'Name=IntValue').")
+            {
+                Facts = [new EnumEditHint(filePathResolved.ToString(), containerName)],
+            };
 
         DocumentEditResult updated;
         string description;
@@ -1279,7 +1322,7 @@ public class RefactoringStructuralService
         var changes = new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
         var apply = await ValidateAndApplyAsync(changes, description, "ModifyEnum", dryRun, returnDiff, cancellationToken: cancellationToken);
         if (apply.Error is not null)
-            throw new ResultErrorException(apply.Error);
+            throw WriteRefusal.ToException(apply.Error);
         // ChangedContent is dropped centrally by AppliedChangeSummary for a real apply: the new member list is just the caller-supplied `values` string
         // already passed in verbatim -> same reasoning as ChangeAccessibilityTool/ModifyModifierTool.
         return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved], description, changedContent: changes, workspaceVersion: _workspaceManager.WorkspaceVersion));
@@ -1307,20 +1350,20 @@ public class RefactoringStructuralService
 
         if (hasSingularEdit && hasBatchEdit)
         {
-            throw new InvalidArgumentException("ModifyAttribute: supply either filePath/targetName/existingAttribute/action or 'batchEdits', not both.");
+            throw new InvalidArgumentException("Supply either filePath/targetName/existingAttribute/action or 'batchEdits', not both.");
         }
 
         if (hasBatchEdit)
         {
             if (batchEdits!.Count == 0)
             {
-                throw new InvalidArgumentException("ModifyAttribute: 'batchEdits' was supplied but is empty.");
+                throw new InvalidArgumentException("'batchEdits' was supplied but is empty.");
             }
 
             return await ModifyAttributeBatch(batchEdits, dryRun, returnDiff, cancellationToken);
         }
 
-        var resolvedAttributeSource = ResolveAttributeAlias(existingAttribute, attribute, "ModifyAttribute", out var aliasError);
+        var resolvedAttributeSource = ResolveAttributeAlias(existingAttribute, attribute, where: null, out var aliasError);
         if (aliasError != null)
         {
             throw new InvalidArgumentException(aliasError);
@@ -1330,14 +1373,14 @@ public class RefactoringStructuralService
 
         if (filePath is null || string.IsNullOrEmpty(targetName) || string.IsNullOrEmpty(existingAttribute) || !action.HasValue)
         {
-            throw new InvalidArgumentException("ModifyAttribute: 'filePath', 'targetName', 'existingAttribute' (or its alias 'attribute'), and 'action' are all required, unless 'batchEdits' is supplied instead.");
+            throw new InvalidArgumentException("'filePath', 'targetName', 'existingAttribute' (or its alias 'attribute'), and 'action' are all required, unless 'batchEdits' is supplied instead.");
         }
 
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
         FilePathWrapper filePathResolved = writeTarget.Path;
         if (action == AttributeModifyAction.replace && string.IsNullOrEmpty(newAttribute))
         {
-            throw new InvalidArgumentException("ModifyAttribute: newAttribute is required for action 'replace'.");
+            throw new InvalidArgumentException("newAttribute is required for action 'replace'.");
         }
 
         DocumentEditResult updated;
@@ -1374,7 +1417,7 @@ public class RefactoringStructuralService
         var changes = new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
         var apply = await ValidateAndApplyAsync(changes, $"{action} attribute '{existingAttribute}' on '{targetName}'.", "ModifyAttribute", dryRun, returnDiff, cancellationToken: cancellationToken);
         if (apply.Error is not null)
-            throw new ResultErrorException(apply.Error);
+            throw WriteRefusal.ToException(apply.Error);
         var description = $"{(action == AttributeModifyAction.add ? "Added" : action == AttributeModifyAction.replace ? "Replaced" : "Removed")} '{existingAttribute}' attribute on '{targetName}' in {Path.GetFileName(filePathResolved)}.";
         var summary = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved], description, changedContent: changes));
         if (action == AttributeModifyAction.remove)
@@ -1403,14 +1446,14 @@ public class RefactoringStructuralService
 
         if (hasSingularEdit && hasBatchEdit)
         {
-            throw new InvalidArgumentException("ModifyModifier: supply either filePath/targetName/modifier/action or 'batchEdits', not both.");
+            throw new InvalidArgumentException("Supply either filePath/targetName/modifier/action or 'batchEdits', not both.");
         }
 
         if (hasBatchEdit)
         {
             if (batchEdits!.Count == 0)
             {
-                throw new InvalidArgumentException("ModifyModifier: 'batchEdits' was supplied but is empty.");
+                throw new InvalidArgumentException("'batchEdits' was supplied but is empty.");
             }
 
             return await ModifyModifierBatch(batchEdits, dryRun, returnDiff, cancellationToken);
@@ -1418,7 +1461,7 @@ public class RefactoringStructuralService
 
         if (filePath is null || string.IsNullOrEmpty(targetName) || !modifier.HasValue || !action.HasValue)
         {
-            throw new InvalidArgumentException("ModifyModifier: 'filePath', 'targetName', 'modifier', and 'action' are all required, unless 'batchEdits' is supplied instead.");
+            throw new InvalidArgumentException("'filePath', 'targetName', 'modifier', and 'action' are all required, unless 'batchEdits' is supplied instead.");
         }
 
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
@@ -1461,7 +1504,7 @@ public class RefactoringStructuralService
         var changes = new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
         var apply = await ValidateAndApplyAsync(changes, $"{action} '{modifierText}' modifier on '{targetName}'.", "ModifyModifier", dryRun, returnDiff, cancellationToken: cancellationToken);
         if (apply.Error is not null)
-            throw new ResultErrorException(apply.Error);
+            throw WriteRefusal.ToException(apply.Error);
         // ChangedContent is dropped centrally by AppliedChangeSummary for a real apply: the only "new" text is the single modifier keyword the caller
         // already passed in -> same reasoning as ChangeAccessibilityTool.
         var description = $"{(action == AddRemoveAction.add ? "Added" : "Removed")} '{modifierText}' modifier on '{targetName}' in {Path.GetFileName(filePathResolved)}.";
@@ -1489,14 +1532,14 @@ public class RefactoringStructuralService
 
         if (hasSingularEdit && hasBatchEdit)
         {
-            throw new InvalidArgumentException("ModifyBaseType: supply either filePath/typeName/baseTypeName/action or 'batchEdits', not both.");
+            throw new InvalidArgumentException("Supply either filePath/typeName/baseTypeName/action or 'batchEdits', not both.");
         }
 
         if (hasBatchEdit)
         {
             if (batchEdits!.Count == 0)
             {
-                throw new InvalidArgumentException("ModifyBaseType: 'batchEdits' was supplied but is empty.");
+                throw new InvalidArgumentException("'batchEdits' was supplied but is empty.");
             }
 
             return await ModifyBaseTypeBatch(batchEdits, dryRun, returnDiff, cancellationToken);
@@ -1504,7 +1547,7 @@ public class RefactoringStructuralService
 
         if (filePath is null || string.IsNullOrEmpty(typeName) || string.IsNullOrEmpty(baseTypeName) || !action.HasValue)
         {
-            throw new InvalidArgumentException("ModifyBaseType: 'filePath', 'typeName', 'baseTypeName', and 'action' are all required, unless 'batchEdits' is supplied instead.");
+            throw new InvalidArgumentException("'filePath', 'typeName', 'baseTypeName', and 'action' are all required, unless 'batchEdits' is supplied instead.");
         }
 
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
@@ -1535,7 +1578,7 @@ public class RefactoringStructuralService
         var changes = new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
         var apply = await ValidateAndApplyAsync(changes, $"{action} base type '{baseTypeName}' on '{typeName}'.", "ModifyBaseType", dryRun, returnDiff, cancellationToken: cancellationToken);
         if (apply.Error is not null)
-            throw new ResultErrorException(apply.Error);
+            throw WriteRefusal.ToException(apply.Error);
         // ChangedContent is dropped centrally by AppliedChangeSummary for a real apply: the only "new" text is the base type name the caller already
         // passed in -> same reasoning as ChangeAccessibilityTool/ModifyModifierTool.
         var description = $"{(action == AddRemoveAction.add ? "Added" : "Removed")} '{baseTypeName}' on '{typeName}' in {Path.GetFileName(filePathResolved)}.";
@@ -1554,43 +1597,35 @@ public class RefactoringStructuralService
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
         FilePathWrapper filePathResolved = writeTarget.Path;
 
-        try
+        var result = await _structuralRefinementEngine.SyncTypeAndFilenameAsync(filePathResolved, targetTypeName, cancellationToken);
+        if (result.Outcome == EditOutcome.AlreadyInTargetState)
+            return WithFileFinding(RefactoringToolHelpers.CheckUpdatedText(result, "SyncTypeAndFilename", filePathResolved)!, writeTarget);
+
+        var (newPath, content) = result.Changes.FirstInOrder();
+        if (TypeFileRename.TargetExists(newPath))
         {
-            var result = await _structuralRefinementEngine.SyncTypeAndFilenameAsync(filePathResolved, targetTypeName, cancellationToken);
-            if (result.Outcome == EditOutcome.AlreadyInTargetState)
-                return WithFileFinding(RefactoringToolHelpers.CheckUpdatedText(result, "SyncTypeAndFilename", filePathResolved)!, writeTarget);
-
-            var (newPath, content) = result.Changes.FirstInOrder();
-            if (TypeFileRename.TargetExists(newPath))
-            {
-                throw new TargetIneligibleException($"SyncTypeAndFilename: target file '{newPath}' already exists - refusing to overwrite. Pass targetTypeName to pick a different type, or rename or delete the existing file first.");
-            }
-
-            // The old file goes through deletePaths (not removePaths); the why is on TypeFileRename.MoveInto, shared with RenameSymbol.
-            var changes = new DocumentChangeSet();
-            var deletePaths = TypeFileRename.MoveInto(changes, filePathResolved, newPath, content);
-            var apply = await ValidateAndApplyAsync(changes, result.Message ?? $"Rename '{Path.GetFileName(filePathResolved)}' to '{Path.GetFileName(newPath)}'.", "SyncTypeAndFilename", dryRun, returnDiff, cancellationToken: cancellationToken, deletePaths: deletePaths);
-            if (apply.Error is not null)
-                throw new ResultErrorException(apply.Error);
-
-            // dryRun: ValidateAndApplyAsync never wrote newPath or deleted filePath. Report the
-            // preview as-is.
-            if (apply.DryRun)
-            {
-                return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved, newPath], $"[DryRun] Would rename '{Path.GetFileName(filePathResolved)}' to '{Path.GetFileName(newPath)}'.", validated: true));
-            }
-
-            // Remember the move so a later read of the old path is told the new one (FileNotFoundMessage).
-            FileMoveMemory.Shared.Record(filePathResolved.Absolute, newPath.Absolute, "SyncTypeAndFilename");
-
-            // No ChangedContent: this only moves a file to a new name -> the file's content is
-            // byte-for-byte unchanged, so there is no new text to show beyond the summary.
-            return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved, newPath], $"Renamed '{Path.GetFileName(filePathResolved)}' to '{Path.GetFileName(newPath)}'.", validated: true));
+            throw new TargetIneligibleException($"Target file '{newPath}' already exists - refusing to overwrite. Pass targetTypeName to pick a different type, or rename or delete the existing file first.");
         }
-        catch (Exception ex) when (ex is not SentinelException)
+
+        // The old file goes through deletePaths (not removePaths); the why is on TypeFileRename.MoveInto, shared with RenameSymbol.
+        var changes = new DocumentChangeSet();
+        var deletePaths = TypeFileRename.MoveInto(changes, filePathResolved, newPath, content);
+        var apply = await ValidateAndApplyAsync(changes, result.Message ?? $"Rename '{Path.GetFileName(filePathResolved)}' to '{Path.GetFileName(newPath)}'.", "SyncTypeAndFilename", dryRun, returnDiff, cancellationToken: cancellationToken, deletePaths: deletePaths);
+        if (apply.Error is not null)
+            throw WriteRefusal.ToException(apply.Error);
+
+        // dryRun: ValidateAndApplyAsync never wrote newPath or deleted filePath. Report the
+        // preview as-is.
+        if (apply.DryRun)
         {
-            _logger.LogError(ex, "SyncTypeAndFilename unexpected exception for '{FilePathWrapper}'", filePathResolved);
-            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"SyncTypeAndFilename for '{filePathResolved}'"));
+            return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved, newPath], $"[DryRun] Would rename '{Path.GetFileName(filePathResolved)}' to '{Path.GetFileName(newPath)}'.", validated: true));
         }
+
+        // Remember the move so a later read of the old path is told the new one (FileNotFoundMessage).
+        FileMoveMemory.Shared.Record(filePathResolved.Absolute, newPath.Absolute, "SyncTypeAndFilename");
+
+        // No ChangedContent: this only moves a file to a new name -> the file's content is
+        // byte-for-byte unchanged, so there is no new text to show beyond the summary.
+        return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved, newPath], $"Renamed '{Path.GetFileName(filePathResolved)}' to '{Path.GetFileName(newPath)}'.", validated: true));
     }
 }

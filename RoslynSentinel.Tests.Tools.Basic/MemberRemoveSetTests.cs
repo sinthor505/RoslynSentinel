@@ -138,6 +138,8 @@ public sealed class MemberRemoveSetTests
         var offer = refused.ErrorData!.StructuredDetail!.OfType<SharedMethodRemovalOffer>().ExactlyOne();
         Assert.That(offer.Symbol, Is.EqualTo("M:TestProj.Consumer.Twice(System.Int32)"));
         Assert.That(offer.Factory, Is.EqualTo("M:TestProj.Shared.Twice(System.Int32)"));
+        var route = refused.ErrorData.Facts.OfType<RoslynSentinel.Services.Basic.Refactoring.SharedMethodRemovalHint>().ExactlyOne();
+        Assert.That((route.Symbol, route.Factory), Is.EqualTo((offer.Symbol, offer.Factory)));
 
         var semantic = new SemanticFindReplaceTools(
             new SemanticReplaceEngine(workspace.Manager),

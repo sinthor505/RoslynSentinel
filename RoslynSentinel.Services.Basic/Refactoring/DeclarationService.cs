@@ -161,10 +161,9 @@ public class DeclarationService
         var present = foreign.Where(p => p.Present).Select(p => $"'{p.Name}'").ToList();
         if (present.Count > 0)
         {
-            throw InvalidArgument($"operation '{operationName}' does not take {string.Join(", ", present)}; see the 'operation' description for the params each operation takes.");
+            throw InvalidArgument($"Operation '{operationName}' does not take {string.Join(", ", present)}; see the 'operation' description for the params each operation takes.");
         }
     }
 
-    // The "Declaration: " prefix is part of the wire text the tool has always returned for these refusals.
-    private static InvalidArgumentException InvalidArgument(string message) => new($"Declaration: {message}");
+    private static InvalidArgumentException InvalidArgument(string message) => new(message);
 }
