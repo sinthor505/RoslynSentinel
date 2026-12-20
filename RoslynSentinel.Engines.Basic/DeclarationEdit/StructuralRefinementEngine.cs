@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Lookup;
@@ -15,8 +16,8 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.SnippetMatching;
+using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic.DeclarationEdit;
 
@@ -84,9 +85,11 @@ public class StructuralRefinementEngine
                 var typed = RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.BuildDeclarationCandidates(described, text, filePath.ToString());
                 var names = topLevelTypes.Select(t => t.Identifier.Text).ToList();
                 throw new AmbiguousTargetException(
-                    $"'{Path.GetFileName(filePath)}' declares {names.Count} top-level types: {string.Join(", ", names)}. "
-                    + $"Next: {ToolCallHint.Call("SyncTypeAndFilename", ("filePath", filePath.ToString()), ("targetTypeName", names[0]))}",
-                    typed);
+                    $"'{Path.GetFileName(filePath)}' declares {names.Count} top-level types: {string.Join(", ", names)}; the file can be named after only one.",
+                    typed)
+                {
+                    Facts = [new RetryInputsHint(new Dictionary<string, string> { ["targetTypeName"] = names[0] }, [])],
+                };
             }
 
             primaryType = topLevelTypes.FirstInOrderOrDefault();
@@ -94,7 +97,10 @@ public class StructuralRefinementEngine
 
         if (primaryType == null)
         {
-            throw new NotFoundException($"No type declaration found in '{filePath}'. Next: {ToolCallHint.Call("ReadFile")} the file to confirm it declares a type.", MissingTargetKinds.Type);
+            throw new NotFoundException($"No type declaration found in '{filePath}', so there is no type to name the file after.", MissingTargetKinds.Type)
+            {
+                Facts = [new ReadTargetHint(filePath.ToString())],
+            };
         }
 
         var expectedName = primaryType.Identifier.Text + ".cs";
@@ -155,8 +161,7 @@ public class StructuralRefinementEngine
         var parts = DeclaringPartsInTree(symbol, root!.SyntaxTree, cancellationToken);
         if (parts.Count == 0)
         {
-            var declaringPath = symbol.DeclaringSyntaxReferences.FirstInOrderOrDefault()?.SyntaxTree.FilePath ?? string.Empty;
-            throw new TargetIneligibleException($"'{symbol.Name}' is declared in {Path.GetFileName(declaringPath)}, not in '{filePath}'. Next: {ToolCallHint.Call("DeleteUnusedSymbol", ("filePath", declaringPath))}");
+            throw DeclaredElsewhereRefusal(symbol, filePath, cancellationToken);
         }
 
         var declarationNode = SelectPart(symbol, parts, RoslynSentinel.Engines.Core.Resolution.SingleElement.OrAmbiguous(parts.Where(p => p.FullSpan.Contains(position)), "Symbol", symbol.Name), root.SyntaxTree, filePath);
@@ -165,9 +170,7 @@ public class StructuralRefinementEngine
         var externalLocations = ExternalReferenceLocations(references, symbol, document.FilePath ?? string.Empty);
         if (externalLocations.Count > 0)
         {
-            var firstLocations = externalLocations.Take(3)
-                .Select(l => $"{Path.GetFileName(l.SourceTree?.FilePath ?? string.Empty)}:{l.GetLineSpan().StartLinePosition.Line + 1}");
-            throw new TargetIneligibleException($"Symbol '{symbol.Name}' has {externalLocations.Count} usages and cannot be safely deleted. First locations: {string.Join(", ", firstLocations)}. Next: {ToolCallHint.Call("Search", ("mode", "references"))} to review them.");
+            throw StillUsedRefusal(symbol, externalLocations, cancellationToken);
         }
 
         var warnings = await FindStringLiteralMatchWarningAsync(solution, symbol, filePath, cancellationToken);
@@ -220,8 +223,7 @@ public class StructuralRefinementEngine
             }
             else
             {
-                var match = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingleWithParts(candidates, "Symbol", symbolName,
-                    retryCall: firstLine => ToolCallHint.Call("DeleteUnusedSymbol", ("filePath", filePath.ToString()), ("symbolName", symbolName), ("contextSnippet", firstLine)));
+                var match = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingleWithParts(candidates, "Symbol", symbolName);
                 target = match?.Node;
                 // A match with several parts has no selected part: the delete reports the parts as ambiguous.
                 selectedPart = match is { Parts.Count: 1 } ? target : null;
@@ -242,7 +244,10 @@ public class StructuralRefinementEngine
 
             var startLines = MemberRefactoringNotFound.StartLines(sourceText, candidates);
             throw new NotFoundException(
-                $"'{symbolName}' has {candidates.Count} declaration(s) in '{filePath}', starting at line {string.Join(", ", startLines)}, and contextSnippet matched none of them. {ToolCallHint.Call("ReadFile", ("filePath", filePath.ToString()), ("startLine", startLines.Min().ToString(System.Globalization.CultureInfo.InvariantCulture)))} reads the first one.", MissingTargetKinds.Symbol, symbolName);
+                $"'{symbolName}' has {candidates.Count} declaration(s) in '{filePath}', starting at line {string.Join(", ", startLines)}, and contextSnippet matched none of them.", MissingTargetKinds.Symbol, symbolName)
+            {
+                Facts = [new ReadTargetHint(filePath.ToString(), StartLine: startLines.Min())],
+            };
         }
 
         var symbol = semanticModel.GetDeclaredSymbol(target, cancellationToken);
@@ -409,6 +414,71 @@ public class StructuralRefinementEngine
     }
 
     /// <summary>
+    /// The refusal for a symbol whose declaration is not in the named file. The delete-by-name fact is set only when a
+    /// declaration in the other file is one the name lookup selects.
+    /// </summary>
+    private static TargetIneligibleException DeclaredElsewhereRefusal(ISymbol symbol, FilePathWrapper filePath, CancellationToken cancellationToken)
+    {
+        var declaration = symbol.DeclaringSyntaxReferences.FirstInOrderOrDefault();
+        if (declaration == null)
+        {
+            return new TargetIneligibleException($"'{symbol.Name}' has no declaration in source, so there is nothing to delete.");
+        }
+
+        var declaringPath = declaration.SyntaxTree.FilePath;
+        var declaredName = GetDeclaredNodeName(declaration.GetSyntax(cancellationToken));
+        var message = $"'{symbol.Name}' is declared in {Path.GetFileName(declaringPath)}, not in '{filePath}'.";
+        if (declaredName == null || string.IsNullOrEmpty(declaringPath))
+        {
+            return new TargetIneligibleException($"{message} A delete by name does not select this kind of declaration.");
+        }
+
+        return new TargetIneligibleException(message)
+        {
+            Facts = [new UnusedSymbolDeleteHint(declaringPath, declaredName)],
+        };
+    }
+
+    /// <summary>
+    /// The refusal for a symbol that still has usages, with the usage search when the symbol has a name that search resolves.
+    /// </summary>
+    private static TargetIneligibleException StillUsedRefusal(ISymbol symbol, IReadOnlyList<Location> usages, CancellationToken cancellationToken)
+    {
+        var firstLocations = usages.Take(3)
+            .Select(l => $"{Path.GetFileName(l.SourceTree?.FilePath ?? string.Empty)}:{l.GetLineSpan().StartLinePosition.Line + 1}");
+        return new TargetIneligibleException($"Symbol '{symbol.Name}' has {usages.Count} usages and cannot be safely deleted. First locations: {string.Join(", ", firstLocations)}.")
+        {
+            Facts = UsageSearchFacts(symbol, cancellationToken),
+        };
+    }
+
+    // Empty for a symbol a name search does not resolve: no source declaration, an operator, indexer or explicit implementation.
+    private static IReadOnlyList<IEngineHint> UsageSearchFacts(ISymbol symbol, CancellationToken cancellationToken)
+    {
+        var declaration = symbol.DeclaringSyntaxReferences.FirstInOrderOrDefault()?.GetSyntax(cancellationToken);
+        if (declaration == null || declaration is OperatorDeclarationSyntax or ConversionOperatorDeclarationSyntax or IndexerDeclarationSyntax)
+        {
+            return [];
+        }
+
+        // A constructor's usages are found through its type.
+        var named = symbol is IMethodSymbol { MethodKind: MethodKind.Constructor or MethodKind.StaticConstructor } ? symbol.ContainingType : symbol;
+        if (named.Name.Contains('.'))
+        {
+            return [];
+        }
+
+        var query = named.Name;
+        if (named is IMethodSymbol && declaration is MethodDeclarationSyntax method
+            && named.ContainingType.GetMembers(named.Name).OfType<IMethodSymbol>().Count() > 1)
+        {
+            query = RoslynSentinel.Engines.Core.Resolution.SignatureEntries.SignatureEntryOf(method) ?? query;
+        }
+
+        return [new ReferencesSearchHint(query, named.ContainingType?.Name)];
+    }
+
+    /// <summary>
     /// The reference locations that are usages of <paramref name="symbol"/>. For an interface member, SymbolFinder also
     /// returns the implementing members and their usages, which removing the interface member does not break, so only the
     /// member's own references are kept. Every other symbol keeps all of them.
@@ -467,8 +537,7 @@ public class StructuralRefinementEngine
         var rows = RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.BuildDeclarationCandidates(described, text, filePath.ToString());
         var lines = described.Select(d => d.StartLine.ToString(System.Globalization.CultureInfo.InvariantCulture));
         throw new AmbiguousTargetException(
-            $"'{symbol.Name}' has {parts.Count} declarations in '{filePath}', starting at line {string.Join(", ", lines)}; exactly one is deleted. "
-            + $"Next: retry {ToolCallHint.Call("DeleteUnusedSymbol", ("filePath", filePath.ToString()), ("symbolName", symbol.Name))} with the contextSnippet of the candidate row to delete.",
+            $"'{symbol.Name}' has {parts.Count} declarations in '{filePath}', starting at line {string.Join(", ", lines)}; exactly one is deleted. {RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.CandidateCallSentence}",
             rows);
     }
 
@@ -488,8 +557,10 @@ public class StructuralRefinementEngine
             case SymbolKind.Event:
                 return;
             default:
-                var searchHint = ToolCallHint.Call("Search", ("mode", "symbol"), ("query", symbol.Name));
-                throw new TargetIneligibleException($"'{symbol.Name}' resolved to a {symbol.Kind.ToString().ToLowerInvariant()}, not a deletable declaration (type, method, property, field or event). Point line/column at the declaration you want to delete, or pass symbolName. Next: {searchHint} to find the declaration.");
+                throw new TargetIneligibleException($"'{symbol.Name}' resolved to a {symbol.Kind.ToString().ToLowerInvariant()}, not a deletable declaration (type, method, property, field or event). Point line/column at the declaration you want to delete, or pass symbolName.")
+                {
+                    Facts = [TargetNotFoundHint.From(MissingTargetKinds.Symbol, symbol.Name)],
+                };
         }
     }
 
@@ -523,9 +594,7 @@ public class StructuralRefinementEngine
         var externalLocations = ExternalReferenceLocations(references, symbol, document.FilePath ?? string.Empty);
         if (externalLocations.Count > 0)
         {
-            var firstLocations = externalLocations.Take(3)
-                .Select(l => $"{Path.GetFileName(l.SourceTree?.FilePath ?? string.Empty)}:{l.GetLineSpan().StartLinePosition.Line + 1}");
-            throw new TargetIneligibleException($"Symbol '{symbol.Name}' has {externalLocations.Count} usages and cannot be safely deleted. First locations: {string.Join(", ", firstLocations)}. Next: {ToolCallHint.Call("Search", ("mode", "references"))} to review them.");
+            throw StillUsedRefusal(symbol, externalLocations, cancellationToken);
         }
 
         var warnings = await FindStringLiteralMatchWarningAsync(solution, symbol, filePath, cancellationToken);
@@ -540,7 +609,7 @@ public class StructuralRefinementEngine
             var fact = declaredIn.Count == 0
                 ? $"Symbol '{symbol.Name}' has no declaration in source, so no declaration of it exists in '{filePath}'."
                 : $"No declaration of symbol '{symbol.Name}' was found in '{filePath}'; it is declared in {string.Join(", ", declaredIn)}.";
-            throw new NotFoundException($"{fact} To locate it, call {ToolCallHint.Call("Search", ("mode", "symbol"), ("query", symbol.Name))}.", MissingTargetKinds.Symbol, symbol.Name);
+            throw new NotFoundException(fact, MissingTargetKinds.Symbol, symbol.Name);
         }
 
         return new DocumentEditResult

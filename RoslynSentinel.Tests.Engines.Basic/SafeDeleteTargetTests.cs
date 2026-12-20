@@ -1,8 +1,10 @@
 #pragma warning disable CS8618
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 
 using RoslynSentinel.Engines.Basic.DeclarationEdit;
+using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
@@ -91,6 +93,53 @@ public class SafeDeleteTargetTests
 
         Assert.That(result.UpdatedText, Does.Not.Contain("Helper"));
         Assert.That(result.UpdatedText, Does.Contain("Keep"));
+    }
+
+    [Test]
+    public async Task UsedOverload_Refused_CarriesTheReferencesSearchForThatOverload()
+    {
+        var code = "public class C\n{\n    public void Run(int x)\n    {\n    }\n\n    public void Run(string s)\n    {\n    }\n\n    public void Call() => Run(1);\n}\n";
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Test.cs", code)]);
+        _workspaceManager.SetTestSolution(solution);
+
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(() =>
+            _engine.SafeDeleteSymbolAsync("Test.cs", "Run", "public void Run(int x)", null, null));
+
+        Assert.That(ex!.Facts, Is.EqualTo(new IEngineHint[] { new ReferencesSearchHint("Run(int)", "C") }));
+    }
+
+    [Test]
+    public async Task UsageInAnotherFile_Refused_CarriesADeleteCallThatResolves()
+    {
+        var declaring = "public class Helper\n{\n    public void Unused()\n    {\n    }\n}\n";
+        var using_ = "public class Caller\n{\n    public void Call(Helper h) => h.Unused();\n}\n";
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Helper.cs", declaring), ("Caller.cs", using_)]);
+        _workspaceManager.SetTestSolution(solution);
+
+        // Line 3, column 37 is the "Unused" usage in Caller.cs.
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(() => _engine.SafeDeleteSymbolAsync("Caller.cs", 3, 37));
+
+        var retry = ex!.Facts.OfType<UnusedSymbolDeleteHint>().Single();
+        Assert.That(retry.SymbolName, Is.EqualTo("Unused"));
+        Assert.That(Path.GetFileName(retry.FilePath), Is.EqualTo("Helper.cs"));
+
+        // The retried call reaches the declaration: it is refused for its usage, not for a lookup miss.
+        var retried = await Assert.ThrowsAsync<TargetIneligibleException>(() =>
+            _engine.SafeDeleteSymbolAsync(retry.FilePath, retry.SymbolName, null, null, null));
+        Assert.That(retried!.Facts, Is.EqualTo(new IEngineHint[] { new ReferencesSearchHint("Unused", "Helper") }));
+    }
+
+    [Test]
+    public async Task SeveralTopLevelTypes_SyncWithoutName_CarriesTheTargetTypeRetry()
+    {
+        var code = "public class First\n{\n}\n\npublic class Second\n{\n}\n";
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Test.cs", code)]);
+        _workspaceManager.SetTestSolution(solution);
+
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(() => _engine.SyncTypeAndFilenameAsync("Test.cs"));
+
+        var retry = ex!.Facts.OfType<RetryInputsHint>().Single();
+        Assert.That(retry.Set["targetTypeName"], Is.EqualTo("First"));
     }
 
     [Test]

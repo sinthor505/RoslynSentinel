@@ -44,7 +44,6 @@ RoslynSentinel.Engines.Basic/SmallRefactors/SemanticRefactoringEngine.cs
 RoslynSentinel.Engines.Basic/SemanticReplace/SemanticReplaceEngine.cs
 RoslynSentinel.Engines.Basic/SignatureEdit/SignatureEditEngine.cs
 RoslynSentinel.Engines.Basic/StaticConversionEngine.cs
-RoslynSentinel.Engines.Basic/DeclarationEdit/StructuralRefinementEngine.cs
 RoslynSentinel.Engines.Basic/Analysis/ThreadSafetyEngine.cs
 RoslynSentinel.Engines.Core/Navigation/SymbolNavigationEngine.cs
 RoslynSentinel.Engines.Core/NotFound/MemberNotFoundDetail.cs

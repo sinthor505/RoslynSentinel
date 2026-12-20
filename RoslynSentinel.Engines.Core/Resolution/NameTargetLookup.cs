@@ -76,8 +76,9 @@ public static class NameTargetLookup
             var snippet = firstLine.Length > 80 ? string.Concat(firstLine.AsSpan(0, 80), "...") : firstLine;
             return $"{path}:{line} `{snippet}`";
         });
+        // TODO: 'next' is never used and retryCall only feeds it; remove both (and the retryCall parameters)
         var next = retryCall is null
-            ? "Next: rename one of them, or narrow the target with contextSnippet or a containing type when the tool accepts one."
+            ? "Next: narrow the target with contextSnippet or a containing type when the tool accepts one."
             : $"Next: retry with a line copied from the intended declaration, e.g. {retryCall(matches[0].ToString().Split('\n')[0].Trim())}";
         var declarations = matches.Select(m =>
         {

@@ -225,12 +225,16 @@ public sealed class StructuralRefinementMissAdvancedTests
     [Category("StructuralRefinementEngine")]
     public async Task DeleteUnusedSymbolByName_SnippetMatchesNoneOfTheDeclarations_StatesTheDeclarationLinesAndOffersAReadAsync()
     {
-        var message = await RunMissAsync(w => DeleteAsync(w, "Twins.cs", symbolName: "Run", contextSnippet: "public int Other;"), ("Twins.cs", TwinsSource));
-        Assert.That(message, Does.Contain("'Run' has 2 declaration(s)"));
-        Assert.That(message, Does.Contain("starting at line 5, 10"));
-        Assert.That(message, Does.Contain("contextSnippet matched none of them"));
-        Assert.That(message, Does.Contain("ReadFile"));
-        AssertFactsAndOptionsOnly(message);
+        using var workspace = InMemoryWorkspace.Create(("Twins.cs", TwinsSource));
+        var before = workspace.ReadText("Twins.cs");
+        var r = await TestCall.Run(() => Support.Basic.TestTools.WorkspaceTools(workspace.Manager).DeleteUnusedSymbolTool(
+            reason: "test message", workspace.PathOf("Twins.cs"), projectName: "", docCommentId: "", symbolName: "Run", contextSnippet: "public int Other;", line: 0, column: 0));
+
+        Assert.That(r.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var read = r.Facts.OfType<ReadTargetHint>().Single();
+        Assert.That(read.FilePath, Is.EqualTo(workspace.PathOf("Twins.cs")));
+        Assert.That(read.StartLine, Is.EqualTo(5));
+        Assert.That(workspace.ReadText("Twins.cs"), Is.EqualTo(before), "A refused lookup must not write any file.");
     }
 
     // ---- DeleteUnusedSymbol(line, column): SafeDeleteSymbolAsync (position form) ----
@@ -282,12 +286,15 @@ public sealed class StructuralRefinementMissAdvancedTests
     [Category("StructuralRefinementEngine")]
     public async Task DeleteUnusedSymbolByHandle_SymbolDeclaredInAnotherFile_NamesTheDeclaringFileAndOffersASearchAsync()
     {
-        var message = await RunMissAsync(
-            w => DeleteAsync(w, OtherFile, projectName: "InMemoryProject", docCommentId: "M:TestProj.Order.BuildInternalDebugLabel"), (OrderFile, OrderSource), (OtherFile, OtherSource));
-        Assert.That(message, Does.Contain("No declaration of symbol 'BuildInternalDebugLabel' was found in"));
-        Assert.That(message, Does.Contain("it is declared in"));
-        Assert.That(message, Does.Contain("Order.cs"));
-        Assert.That(message, Does.Contain("Search"));
-        AssertFactsAndOptionsOnly(message);
+        using var workspace = InMemoryWorkspace.Create((OrderFile, OrderSource), (OtherFile, OtherSource));
+        var before = workspace.ReadText(OtherFile);
+        var r = await TestCall.Run(() => Support.Basic.TestTools.WorkspaceTools(workspace.Manager).DeleteUnusedSymbolTool(
+            reason: "test message", workspace.PathOf(OtherFile), projectName: "InMemoryProject", docCommentId: "M:TestProj.Order.BuildInternalDebugLabel", symbolName: null, contextSnippet: null, line: 0, column: 0));
+
+        Assert.That(r.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var missing = r.Facts.OfType<TargetNotFoundHint>().Single();
+        Assert.That(missing.Key, Is.EqualTo(TargetNotFoundHintKey.Symbol));
+        Assert.That(missing.MissingTargetName, Is.EqualTo("BuildInternalDebugLabel"));
+        Assert.That(workspace.ReadText(OtherFile), Is.EqualTo(before), "A refused lookup must not write any file.");
     }
 }
