@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Missing write guards - resolved (2026-12-20)
+
+Missing write guards (2026-12-12) - two gaps left after 3838eb1f7: `replaceInvocation` misses recursion through a helper outside the target type (code TODO at `SemanticReplaceEngine.cs:550`) and `invertBoolean` misses static-init reads through another type (`InvocationReplacer.cs:51`); in-type recursion is already done; effort M - [finding W7](findings/finding_inbox_triage_2026-12-12.md)
+
+Evidence: replaceInvocation helper recursion was already closed (ReachableFromAsync/RecursionPathReason); invertBoolean early static read through another type now refused (SemanticReplaceEngine.FindReadBeforeStaticInitializationAsync follows methods and properties of any source type); SemanticReplaceEngineTests StaticReadBeforeInitialization/AfterInitialization cases
+
 ## BulkComment checks the model host before seeding - resolved (2026-12-20)
 
 BulkComment checks the model host before its seed write (2026-12-07) - a dead host today seeds [ContentHash] attributes, then fails every member with the raw exception text and ends AllItemsFailed; reuse the SubAgent pre-run GET /models check (PreconditionNotMet, "model host is unreachable") before SeedContentHashesAsync; no new LlmUnreachable code; effort S - [plan](plans/closed/plan_result_envelope_status_rules.md) Q24

@@ -480,8 +480,8 @@ public class SemanticReplaceEngine
 
     /// <summary>
     /// Finds a read of a static member that runs before the member's own initializer: from a static initializer declared ahead of it
-    /// (or in another partial file, where the order is not defined), directly or through methods, properties and constructors of the
-    /// same type. Such a read sees default false, which no initializer on the inverted member can reproduce.
+    /// (or in another partial file, where the order is not defined), directly or through methods, properties and constructors of
+    /// any type with source (a helper in another type that reads the member counts). Such a read sees default false, which no initializer on the inverted member can reproduce.
     /// </summary>
     private static async Task<Location?> FindReadBeforeStaticInitializationAsync(ISymbol symbol, SyntaxNode declaration, Solution solution, CancellationToken cancellationToken)
     {
@@ -530,7 +530,8 @@ public class SemanticReplaceEngine
             }
         }
 
-        // TODO: only same-type members are followed, so an early read reached through another type (a helper calling back in) is missed.
+        // Methods and properties of any source type are followed (a helper in another type calling back in); only the instance
+        // initializers queued below are specific to this type's constructors.
         var followed = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
         var instanceInitializersQueued = false;
         while (pending.Count > 0)
@@ -568,13 +569,14 @@ public class SemanticReplaceEngine
                 }
 
                 if (used is not (IMethodSymbol or IPropertySymbol)
-                    || used.ContainingType?.OriginalDefinition.GetDocumentationCommentId() != typeId
                     || !followed.Add(used))
                 {
                     continue;
                 }
 
-                if (used is IMethodSymbol { MethodKind: MethodKind.Constructor } && !instanceInitializersQueued)
+                if (used is IMethodSymbol { MethodKind: MethodKind.Constructor }
+                    && used.ContainingType?.OriginalDefinition.GetDocumentationCommentId() == typeId
+                    && !instanceInitializersQueued)
                 {
                     instanceInitializersQueued = true;
                     foreach (var instanceInitializer in instanceInitializers)

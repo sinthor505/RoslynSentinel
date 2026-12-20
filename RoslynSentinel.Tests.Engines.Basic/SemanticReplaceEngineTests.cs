@@ -496,6 +496,8 @@ public class SemanticReplaceEngineTests
     [TestCase("public static bool Copy { get; } = IsSuccess; public static bool IsSuccess { get; set; }")]
     [TestCase("public static bool Copy = Read(); public static bool IsSuccess; static bool Read() => IsSuccess;")]
     [TestCase("public static A Instance = new A(); public static bool IsSuccess; public bool Seen; A() { Seen = IsSuccess; }")]
+    [TestCase("public static bool Copy = B.Read(); public static bool IsSuccess; static class B { public static bool Read() => A.IsSuccess; }")]
+    [TestCase("public static bool Copy = B.Outer(); public static bool IsSuccess; static class B { public static bool Outer() => Inner(); static bool Inner() => A.IsSuccess; }")]
     public async Task CollectSitesAsync_StaticReadBeforeInitialization_IsRefused(string members)
     {
         var code = Source("namespace Test;", $"public class A {{ {members} }}");
@@ -513,6 +515,8 @@ public class SemanticReplaceEngineTests
     [TestCase("public static System.Func<bool> Later = () => IsSuccess; public static bool IsSuccess;")]
     [TestCase("public static string Name = nameof(IsSuccess); public static bool IsSuccess;")]
     [TestCase("public bool Copy() => IsSuccess; public static bool IsSuccess;")]
+    [TestCase("public static bool Copy = B.Other(); public static bool IsSuccess; static class B { public static bool Other() => true; }")]
+    [TestCase("public static bool IsSuccess; public static bool Copy = B.Read(); static class B { public static bool Read() => A.IsSuccess; }")]
     public async Task CollectSitesAsync_StaticReadAfterInitialization_IsAllowed(string members)
     {
         var code = Source("namespace Test;", $"public class A {{ {members} }}");
