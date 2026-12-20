@@ -985,10 +985,6 @@ public class MemberEditEngine
 
                 var kindNames = string.Join(", ", typeKindCandidatesForHint.Select(c => c.Kind).Distinct());
                 var removalFacts = new List<IEngineHint>();
-                if (SyntaxTargetResolver.FilterByContainerKeepingNamedType(deletableTypeCandidates, containerName, preferType: false).Count > 0)
-                {
-                    removalFacts.Add(new UnusedSymbolDeleteHint(filePath.ToString(), memberName));
-                }
 
                 var enumMembers = typeKindCandidatesForHint.Where(c => c.Kind == CandidateKind.EnumMember).ToList();
                 removalFacts.AddRange(SyntaxTargetResolver.FilterByContainerKeepingNamedType(enumMembers, containerName, preferType: false)
