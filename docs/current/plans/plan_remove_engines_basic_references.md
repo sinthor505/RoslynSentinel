@@ -1,6 +1,7 @@
 # Plan: Remove the Engines.Basic references (roadmap area plan 8)
 
-**Status:** IN PROGRESS 2026-12-20. Steps 1-3 done (5ab9af486, 5a048d95b, cfe811a46).
+**Status:** IN PROGRESS 2026-12-20. Steps 1-13 done (5ab9af486, 5a048d95b, cfe811a46, e3ff46c4d, f4af25d23,
+394970443, 5951612ad, e0ba2e01a, 6ff1b3625, 15eca2662, 11638e4f4, 002c4a69d, 70016abba).
 
 **Part of:** [the roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 8.
 
@@ -151,6 +152,15 @@ Short names: "Basic/", "Core/", "Adv/" = `RoslynSentinel.Engines.Basic/`, `.Core
 | 11 | `MemberMove/MoveMemberTextEdits`, `StaticConversionEdits`, `StaticConversionEngine` | Core | `FormatForwarderArgument` public |
 | 12 | `ThreadSafetyHint.cs` | `Common/EngineHints` | facts live with the other facts |
 | 13 | `MsAugmentResult` | Core | first cut it into its own file |
+
+- Done: Step 4 e3ff46c4d, Step 5 f4af25d23, Step 6 394970443, Step 7 5951612ad, Step 8 e0ba2e01a, Step 9 6ff1b3625,
+  Step 10 15eca2662, Step 11 11638e4f4, Step 12 002c4a69d, Step 13 70016abba
+- Notes: Step 11 had no `StaticConversionEngine` entry left in `known-symbol-picks.txt` or
+  `known-services-namespace-users.txt`. Step 9 made `MemberSnippetParser` and its members public. Step 13 baseline:
+  `MsToolAugmentEngine.cs` was 9 before Step 1 and 7 after it, so Step 13 took it to 6.
+- Notes: `EditNextStep` (Step 10) and `ThreadSafetyHint` (Step 12) now count as shared facts
+  (`SharedFactSurfaceCheck.IsSharedFact`: `Common` and `Engines.Core`), so `known-hint-surface-gaps.txt` gained 10
+  `subagent|` lines for gaps that already existed.
 
 ### Step 14 - Split-file helpers to Core
 - Files: new `Core/Support/SplitFileRewriter.cs`; `BasicRefactoringEngine`
