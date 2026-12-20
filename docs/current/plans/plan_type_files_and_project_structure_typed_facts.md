@@ -223,6 +223,7 @@ Run mode: Batched - six steps.
   `NamespacePathMismatchTests`, `CircularTypeReferenceTests`, `GranularFilteringTests`, `CreateProjectOwnWritesTests`.
 - Defaults: a pinned assert broken by new wording is updated; a behaviour not in the table is a RESCOPE.
 - Effort: S
+- Done: 43bed322b (the `WrapRangeTryCatchMissAdvancedTests` change had landed with Step 2)
 
 ### Step 6 - Baselines and close
 - Files: `docs/known-service-tool-names.txt`, `docs/known-result-error-exceptions.txt`,
@@ -237,6 +238,7 @@ Run mode: Batched - six steps.
 - Done when: those tests pass with the lowered baselines.
 - Defaults: a ratchet that asks for a higher count is a RESCOPE.
 - Effort: S
+- Done: 819c58e9b (no carrier changed, so the data-carrier finding is unchanged)
 
 ## Out of scope
 
