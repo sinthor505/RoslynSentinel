@@ -6,7 +6,7 @@
 # Refresh after lowering checks: set ROSLYNSENTINEL_UPDATE_LONG_MESSAGE_BASELINE=1 and run
 # MessageTextRatchetTests.LongMessagePins_NeverExceedTheBaseline.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
-# Total: 2873
+# Total: 2862
 AddMemberCallBindingTests.cs | 25
 AddMemberManyCallBindingTests.cs | 14
 AddMembersAsyncTests.cs | 10
@@ -234,15 +234,15 @@ ModifyModifierBatchTests.cs | 4
 MoveFileCopyAndObsoleteTests.cs | 4
 MoveFileSetTests.cs | 4
 MoveFileTests.cs | 5
-MoveMemberCallBindingTests.cs | 40
+MoveMemberCallBindingTests.cs | 39
 MoveMemberCollateralTripwireGuardFiresTests.cs | 2
 MoveMemberCompanionRefusalTests.cs | 5
 MoveMemberFileMissTests.cs | 12
 MoveMemberNotFoundTests.cs | 12
 MoveMemberOverloadCallSiteIsolationTests.cs | 1
-MoveMemberOverloadFallbackTests.cs | 16
+MoveMemberOverloadFallbackTests.cs | 14
 MoveMemberOverloadSelectionTests.cs | 5
-MoveMemberRefusalTests.cs | 12
+MoveMemberRefusalTests.cs | 8
 MoveMemberSuccessTests.cs | 6
 MoveMemberToolCollateralRefusalTests.cs | 4
 MoveMemberToolMultiAgentRefusalTests.cs | 1
@@ -344,7 +344,7 @@ SnippetMissFactsAndOptionsTests.cs | 21
 SnippetNodeKindErrorTests.cs | 8
 SnippetResolverTests.cs | 2
 SolutionLoadTimeoutExceptionTests.cs | 1
-SolutionManagementEngineTests.cs | 2
+SolutionManagementEngineTests.cs | 1
 SolutionNotLoadedMessageTests.cs | 23
 SolutionPathMissTests.cs | 6
 SolutionPathResolverTests.cs | 3
@@ -408,8 +408,8 @@ WorkflowContractTests.cs | 4
 WorkspaceDebounceReloadTests.cs | 3
 WorkspaceLookupMissTests.cs | 17
 WorkspaceUnrestoredProjectHintTests.cs | 4
-WrapRangeAndGenerationTests.cs | 14
-WrapRangeTryCatchMissAdvancedTests.cs | 15
+WrapRangeAndGenerationTests.cs | 13
+WrapRangeTryCatchMissAdvancedTests.cs | 13
 WriteChokepointGuardrailTests.cs | 1
 WriteRefusalTests.cs | 13
 ZeroHitSearchHintToolTests.cs | 9

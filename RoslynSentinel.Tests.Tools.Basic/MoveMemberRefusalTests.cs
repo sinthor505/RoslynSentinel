@@ -1,4 +1,6 @@
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
@@ -35,6 +37,7 @@ public sealed class MoveMemberRefusalTests
         var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Get"], "Base", oldMember: MoveMemberOldMember.keepAsDeprecatedWrapper));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(result.ErrorData?.Facts.OfType<RetryInputsHint>().Single().Set["oldMember"], Is.EqualTo(nameof(MoveMemberOldMember.remove)));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused keep-mode move must not write.");
     }
 
@@ -48,6 +51,7 @@ public sealed class MoveMemberRefusalTests
         var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Get"], "Target", forwarderReceiver: "_impl"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.ErrorData?.Facts.OfType<RetryInputsHint>().Single().Remove, Is.EqualTo(new[] { "forwarderReceiver" }));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
 
@@ -104,7 +108,7 @@ public sealed class MoveMemberRefusalTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(result.ErrorData?.Message, Does.Contain("CS0122"));
-        Assert.That(result.ErrorData?.Message, Does.Contain("ChangeAccessibility"));
+        Assert.That(result.ErrorData?.Facts.OfType<AccessibilityChangeHint>().Single().Name, Is.EqualTo("Get"));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused keep-mode move must not write.");
     }
 
@@ -119,7 +123,8 @@ public sealed class MoveMemberRefusalTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(result.ErrorData?.Message, Does.Contain("CS0122"));
-        Assert.That(result.ErrorData?.Message, Does.Contain("ChangeAccessibility"));
+        Assert.That(result.ErrorData?.Facts.OfType<AccessibilityChangeHint>().Single().Name, Is.EqualTo("Get"));
+        Assert.That(result.ErrorData?.Facts.OfType<RetryInputsHint>().Single().Set["oldMember"], Is.EqualTo(nameof(MoveMemberOldMember.remove)));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused keep-mode move must not write.");
     }
 
@@ -224,7 +229,7 @@ public sealed class MoveMemberRefusalTests
         var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Foo"], "Target", oldMember: MoveMemberOldMember.keepDelegator));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData?.Message, Does.Contain("forwarderReceiver"), "The refusal must name the parameter to pass.");
+        Assert.That(result.ErrorData?.Facts.OfType<RetryInputsHint>().Select(r => r.Set["forwarderReceiver"]), Is.EquivalentTo(new[] { "_a", "_b" }), "One ready retry per candidate field.");
         Assert.That(result.ErrorData?.Message, Does.Contain("_a").And.Contain("_b"), "The refusal must list both candidate fields.");
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused keep-mode move must not write.");
     }
@@ -254,7 +259,7 @@ public sealed class MoveMemberRefusalTests
         var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Save(int)"], "Target"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData?.Message, Does.Contain("oldMember: keepAsDeprecatedWrapper"), "The refusal names the keep-mode alternative as a rendered MoveMember call.");
+        Assert.That(result.ErrorData?.Facts.OfType<RetryInputsHint>().Where(r => r.Set.ContainsKey("oldMember")).Select(r => r.Set["oldMember"]), Is.EqualTo(new[] { nameof(MoveMemberOldMember.keepAsDeprecatedWrapper) }), "The refusal carries the keep-mode alternative.");
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
 }

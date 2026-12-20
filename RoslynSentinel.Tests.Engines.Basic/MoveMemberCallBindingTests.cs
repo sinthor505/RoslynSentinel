@@ -349,21 +349,40 @@ public class MoveMemberCallBindingTests
         // call-site rewrite used to turn it into Target.Foo(1), drop the receiver and fail the compile gate with CS7036.
         var files = new (string Name, string Content)[]
         {
-        ("Source.cs", Lines("namespace Example;", "", "public static class Source", "{", "    public static void Foo(this string s, int x) { }", "}")),
+        ("Extensions.cs", Lines("namespace Example;", "", "public static class Source", "{", "    public static void Foo(this string s, int x) { }", "}")),
         ("Target.cs", Lines("namespace Example;", "", "public static class Target", "{", "}")),
         ("Caller.cs", Lines("namespace Example;", "", "public static class Caller", "{", "    public static void Run() => \"a\".Foo(1);", "}")),
         };
         using var workspace = InMemoryWorkspace.Create(files);
         var (engine, _) = CreateEngine(workspace);
 
-        var error = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await MoveAsync(engine, workspace, "Source.cs", "Source", new[] { "Foo" }, "Target", "Target.cs"));
+        var error = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await MoveAsync(engine, workspace, "Extensions.cs", "Source", new[] { "Foo" }, "Target", "Target.cs"));
 
         Assert.That(error!.Message, Does.Contain("extension method 'Foo'"), "The refusal names the method");
         Assert.That(error.Message, Does.Contain("drop the receiver"), "The refusal names the reason");
         Assert.That(error.Message, Does.Contain("Nothing was written."));
         Assert.That(error.Message, Does.Contain("Caller.cs:"), "The refusal names the file and line of the reduced call");
         Assert.That(error.Message, Does.Contain("`\"a\".Foo(1)`"), "The refusal quotes the reduced call");
-        Assert.That(error.Message, Does.Contain("MoveType"), "The refusal suggests moving the whole extension class instead");
+        Assert.That(error.Facts.OfType<TypeMoveHint>().Single().TypeName, Is.EqualTo("Source"), "The refusal suggests moving the whole extension class instead");
+        AssertNothingWritten(workspace, files);
+    }
+
+    [Test]
+    public async Task ExtensionMethodWithReducedCallSite_ClassAlreadyInItsOwnFile_OffersNoTypeMoveAsync()
+    {
+        // A type move to its own file would change nothing here, so the refusal offers no call.
+        var files = new (string Name, string Content)[]
+        {
+    ("Source.cs", Lines("namespace Example;", "", "public static class Source", "{", "    public static void Foo(this string s, int x) { }", "}")),
+    ("Target.cs", Lines("namespace Example;", "", "public static class Target", "{", "}")),
+    ("Caller.cs", Lines("namespace Example;", "", "public static class Caller", "{", "    public static void Run() => \"a\".Foo(1);", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, _) = CreateEngine(workspace);
+
+        var error = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await MoveAsync(engine, workspace, "Source.cs", "Source", new[] { "Foo" }, "Target", "Target.cs"));
+
+        Assert.That(error!.Facts, Is.Empty);
         AssertNothingWritten(workspace, files);
     }
 

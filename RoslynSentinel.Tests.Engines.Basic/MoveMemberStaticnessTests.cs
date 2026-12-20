@@ -191,6 +191,7 @@ public class MoveMemberStaticnessTests
         Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         var row = error.StructuredDetail!.Cast<MoveMemberBlockedSite>().Single();
         Assert.That(row.Line, Is.EqualTo(5), "The row names the operator's declaration line");
+        Assert.That(error.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single().Set["memberNames"], Is.EqualTo("[\"Twice\"]"), "The retry lists the other members");
         AssertNothingWritten(workspace, files);
 
         // The named option: the same list without the operator moves the other member.
@@ -540,6 +541,7 @@ public class MoveMemberStaticnessTests
 
         Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(error.AttachedDetail.OfType<MovedMemberClassification>().Select(m => (m.MemberName, m.IsStatic)), Is.EquivalentTo(new[] { ("Add", false), ("Twice", false) }), "The refusal carries the per-member classification");
+        Assert.That(error.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Where(r => r.Set.ContainsKey("memberNames")).Select(r => r.Set["memberNames"]), Is.EqualTo(new[] { "[\"Twice\"]" }), "The retry lists the members that use no instance state");
         AssertNothingWritten(workspace, files);
 
         // The retry the refusal names: the same call without the member that uses instance state.
@@ -562,6 +564,7 @@ public class MoveMemberStaticnessTests
         var error = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await MoveWithStaticTargetAsync(engine, workspace, ["Twice"], "Helpers", createStaticTarget: true));
 
         Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(error.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single().Remove, Is.EqualTo(new[] { "createStaticTarget" }));
         AssertNothingWritten(workspace, files);
     }
 
@@ -657,6 +660,7 @@ public class MoveMemberStaticnessTests
         Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         var retry = error.StructuredDetail!.OfType<MoveMemberCompanionRetry>().Single();
         Assert.That(retry.MemberNames, Is.EqualTo(new[] { "Root", "Env" }), "The suggested list is the requested member plus its companion");
+        Assert.That(error.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single().Set["memberNames"], Is.EqualTo("[\"Root\",\"Env\"]"), "The retry fact carries the same list");
         AssertNothingWritten(workspace, files);
 
         // The retry the refusal names: the same call with exactly that list. The staying user is requalified and the companion widened.
@@ -680,6 +684,7 @@ public class MoveMemberStaticnessTests
 
         Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(error.StructuredDetail ?? [], Has.None.InstanceOf<MoveMemberCompanionRetry>(), "No retry list is offered: the staying member would lose its field");
+        Assert.That(error.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>(), Is.Empty, "No retry call is offered either");
         AssertNothingWritten(workspace, files);
     }
 }

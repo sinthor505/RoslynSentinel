@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Engines.Basic;
@@ -201,7 +202,7 @@ public class MoveMemberOverloadFallbackTests
     private static int LineOf(string text, string fragment) => text.Split('\n').ToList().FindIndex(l => l.Contains(fragment)) + 1;
 
     [Test]
-    // The hint text is the agent-facing signal under test; the other refusal tests assert code and a short fragment.
+    // The refusal's site list is the agent-facing signal under test; the other refusal tests assert code and a short fragment.
     [Category("MessageTextSubject")]
     public async Task InstanceMove_FallbackCallWithNoReceiver_RefusesWholeMoveAndWritesNothing()
     {
@@ -213,12 +214,10 @@ public class MoveMemberOverloadFallbackTests
         {
             Assert.That(refusal!.Message, Does.Contain($"Caller.cs:{LineOf(callerText, "return a.Save(1);")}"), "Names the file and line.");
             Assert.That(refusal.Message, Does.Contain("Example.Source.Save(long)"), "Names the method the call would silently bind to.");
-            Assert.That(refusal.Message, Does.Contain("callSiteFixups"), "Names the next step.");
-            Assert.That(refusal.Message, Does.Contain("also move the other overload"), "Names the alternative next step.");
-            Assert.That(refusal.Message, Does.Contain("MoveMember"), "The hint is a tool call.");
-            Assert.That(refusal.Message, Does.Contain("Alternative that leaves every caller untouched"), "Names the keep-mode alternative.");
-            Assert.That(refusal.Message, Does.Contain("[Obsolete] forwarder"), "Says what the keep-mode alternative leaves behind.");
-            Assert.That(refusal.Message, Does.Contain("forwarderReceiver"), "Names the receiver parameter the keep mode may need.");
+            var retries = refusal.Facts.OfType<RetryInputsHint>().ToList();
+            var fixups = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(retries.Single(r => r.Set.ContainsKey("callSiteFixups")).Set["callSiteFixups"])!;
+            Assert.That(fixups.Keys.Single(), Does.EndWith($"Caller.cs:{LineOf(callerText, "return a.Save(1);")}"), "The retry has one entry per stranded site.");
+            Assert.That(retries.Single(r => r.Set.ContainsKey("oldMember")).Set["oldMember"], Is.EqualTo(nameof(MoveMemberOldMember.keepAsDeprecatedWrapper)), "The keep-mode alternative is offered.");
         }
         AssertNothingWritten(workspace, callerText);
     }
@@ -262,8 +261,9 @@ public class MoveMemberOverloadFallbackTests
     {
         var (workspace, engine, callerText) = WideningFixture(TargetField, "        return a.Save(1);");
 
-        await Assert.ThrowsAsync<TargetIneligibleException>(() => MoveAsync(workspace, engine, ["Save(int)"], autoResolveCallSites: false));
+        var refusal = await Assert.ThrowsAsync<TargetIneligibleException>(() => MoveAsync(workspace, engine, ["Save(int)"], autoResolveCallSites: false));
 
+        Assert.That(refusal!.Facts.OfType<RetryInputsHint>().Single().Set["autoResolveCallSites"], Is.EqualTo("true"));
         AssertNothingWritten(workspace, callerText);
     }
 
@@ -512,7 +512,7 @@ public class MoveMemberOverloadFallbackTests
         {
             ErrorAssert.Is(refusal, FailureCode.InvalidArgument, $"Caller.cs:{LineOf(callerText, "a.Save(1)")}");
             Assert.That(refusal.Message, Does.Contain("Example.Source.Save(object)"), "Names the method the call would silently bind to.");
-            Assert.That(refusal.Message, Does.Contain("every same-named overload"), "Names the next step.");
+            Assert.That(refusal.Facts.OfType<RetryInputsHint>().Single().Set["memberNames"], Is.EqualTo("[\"Save(int)\",\"Save(object)\"]"), "The retry moves every overload.");
             Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(sourceText), "A refused move must not write.");
             Assert.That(workspace.ReadText("Caller.cs"), Is.EqualTo(callerText), "A refused move must not write.");
             Assert.That(workspace.ReadText("Types.cs"), Is.EqualTo(TypesText("public class Base { }")), "A refused move must not write.");
@@ -725,7 +725,7 @@ public class MoveMemberOverloadFallbackTests
             Assert.That(refusal!.Message, Does.Contain("could not be checked"));
             Assert.That(refusal.Message, Does.Contain("'Source'").And.Contain("'Base'"), "Names the class and the base type.");
             Assert.That(refusal.Message, Does.Contain("Nothing was written"));
-            Assert.That(refusal.Message, Does.Contain("every same-named overload"), "Names the next step.");
+            Assert.That(refusal.Facts.OfType<RetryInputsHint>().Single().Set["memberNames"], Is.EqualTo("[\"Save(int)\",\"Save(object)\"]"), "The retry moves every overload.");
             Assert.That(refusal.Message, Does.Not.Contain(Path.GetTempPath()), "No internal paths.");
             Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(sourceText), "A refused move must not write.");
             Assert.That(workspace.ReadText("Types.cs"), Is.EqualTo(TypesText("public class Base { }")), "A refused move must not write.");
