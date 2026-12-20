@@ -74,8 +74,8 @@ readers: `WorkspaceFileEditService.cs:1852` (`ReplaceSnippet`) and `:2407` (`Rep
 
 ### The proposed role table and `[ToolRole]`
 
-Not built: no `ToolRole` in any C# file, tests included. [proposal_tool_role_attribute.md](../proposals/proposal_tool_role_attribute.md)
-(PROPOSED 2026-11-05) gives an illustrative vocabulary only (`EnumerateFiles`, `WholeFileWrite`, `StructuredEdit`), puts the attribute in
+Not built: no `ToolRole` in any C# file, tests included. [proposal_tool_role_attribute.md](../proposals/closed/proposal_tool_role_attribute.md)
+(SUPERSEDED 2026-12-20; proposed 2026-11-05) gives an illustrative vocabulary only (`EnumerateFiles`, `WholeFileWrite`, `StructuredEdit`), puts the attribute in
 `Common` (D-Q52 moves it to `Services.Core`), would replace `ToolToDeclaringClass`, leans yes on `ToolsBySet`, and proposes a presence-only ratchet
 (every registered tool carries the attribute). `FailureRouter` has no counterpart in its vocabulary (keyed on a failure reason, not a
 situation); `GuidanceHint` has nothing to replace.

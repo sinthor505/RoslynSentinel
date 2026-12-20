@@ -81,6 +81,7 @@ change only what the step names; a claim that cannot be verified is left as it i
 - Done when: the doc is in `plans/closed/`; no live link points at the old path.
 - Defaults: the plan's. Lane: implementer.
 - Effort: S
+- Done: 9a21b707e
 
 ### Step 4 - Close three proposals; record the error-code leftovers
 - Files: `proposals/proposal_envelope_field_promotion.md`, `proposals/proposal_result_status_and_code_on_the_wire.md`,

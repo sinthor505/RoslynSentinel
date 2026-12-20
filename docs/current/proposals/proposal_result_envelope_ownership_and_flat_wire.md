@@ -829,8 +829,8 @@ D47; Q49 and Q51 void by D44). Implementer defaults and investigation records:
 ## Related
 
 - Builds on: [proposal_typed_response_pipeline_wire_writer.md](proposal_typed_response_pipeline_wire_writer.md) (D47, D50).
-- Folds in: [proposal_result_status_and_code_on_the_wire.md](proposal_result_status_and_code_on_the_wire.md),
-  [proposal_envelope_field_promotion.md](proposal_envelope_field_promotion.md),
+- Folds in: [proposal_result_status_and_code_on_the_wire.md](closed/proposal_result_status_and_code_on_the_wire.md),
+  [proposal_envelope_field_promotion.md](closed/proposal_envelope_field_promotion.md),
   [proposal_csharp15_union_types_for_tool_payloads.md](proposal_csharp15_union_types_for_tool_payloads.md) (multi-shape
   payloads only), the result side of
   [proposal_throw_typed_exceptions_not_failure_results.md](proposal_throw_typed_exceptions_not_failure_results.md).

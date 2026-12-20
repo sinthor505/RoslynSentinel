@@ -119,7 +119,8 @@ libgit2 and fallback readers, `GitProcess`, `GitHooks`, `GitCommitMessage`, `InP
 ### Area 2 - Build and RunTest (second: about 800 summed test-seconds, 1.6% of commits)
 
 **As built (2026-12-13), differs from item 2 below:** the MSBuild pin helper went to a new class `MsBuildPins` and
-`TestProjectDetector` stayed, both in `Engines.Basic`, not `Common`.
+`TestProjectDetector` stayed in the engine layer, not `Common`: `MsBuildPins` is in `Engines.Basic` and
+`TestProjectDetector` in `Engines.Core`.
 
 Inventory: `BuildEngine` 457, `BuildIsolation` (with `BuildGate`) 515, `TestRunEngine` 789, `FullTestMarkerStore` 217,
 `TestSuiteFilter` 100, `TestRunResultProjector` 79, `TestRunOutcome` 23 (Engines.Basic); `BuildResult`, `BuildResultProjector`,

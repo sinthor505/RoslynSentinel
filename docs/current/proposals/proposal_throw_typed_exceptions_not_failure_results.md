@@ -4,6 +4,8 @@
 
 ## Start here (implementation, fresh session)
 
+2026-12-20: the low-use leftovers of [plan_error_codes_follow_cause](../plans/closed/plan_error_codes_follow_cause.md) "Closing check" are parked in TODO.md.
+
 Decided 2026-10-21: no `NoChange` (an engine operation changes something or throws; `AlreadyInTargetState` is the only no-op result, `NoCandidatesFound` throws `ToolNotFoundException`); typed payload properties per exception subtype; the shared interface is `IOperationResult` with derived `IsError` and the new `ResultStatus.PartialFailure`. Sizing is done (open questions 5 and 7 answered).
 
 DONE (verified in source and git log 2026-10-22):

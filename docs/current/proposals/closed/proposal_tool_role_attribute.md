@@ -1,6 +1,8 @@
 # Tool role attribute: derive "which tool can I name in advice" from the tool classes
 
-**Status:** PROPOSED 2026-11-05. Design agreed in discussion, nothing built; attribute shape and the `ToolsetCatalog` question are open. RESHAPE 2026-11-29: per [the layering proposal](proposal_engines_report_facts_tool_layer_writes_text.md) (APPROVED, D-Q52, D-Q113), roles are the "kind of next step" vocabulary; a role-to-tools table in `Services.Core` comes first; the attribute's home is `Services.Core`, not `Common`, and its timing is settled by the tool-list review (Q89, TODO.md).
+**Status:** SUPERSEDED 2026-12-20. Tool roles dropped, roadmap Decision 2026-12-15.
+
+Last state before that (dated 2026-11-05): Design agreed in discussion, nothing built; attribute shape and the `ToolsetCatalog` question are open. RESHAPE 2026-11-29: per [the layering proposal](../proposal_engines_report_facts_tool_layer_writes_text.md) (APPROVED, D-Q52, D-Q113), roles are the "kind of next step" vocabulary; a role-to-tools table in `Services.Core` comes first; the attribute's home is `Services.Core`, not `Common`, and its timing is settled by the tool-list review (Q89, TODO.md).
 
 ## Motivation
 
