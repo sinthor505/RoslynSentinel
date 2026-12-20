@@ -1,6 +1,6 @@
 # Plan: Shared lookup helpers and Advanced engines report typed facts (roadmap area plans 6 and 7)
 
-**Status:** APPROVED 2026-12-20. Starts after `plan_move_signature_rename_typed_facts` closes; runs before area plan 8.
+**Status:** IN PROGRESS 2026-12-20. Steps 1-5 done (ae5d6c68c, a9892bb59, da5c1aff1).
 
 **Part of:** [the roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5, area plans 6 and 7.
 
@@ -97,6 +97,9 @@ TX = `Tools.Experimental`. "D1" is the current implementer limit: 3 files, 15 ed
 - Defaults: the 5 callers stay unchanged; the fact carries the arguments of the `ReplaceSnippet` call. Lane:
   implementer and test-writer.
 - Effort: S
+- Done: ae5d6c68c (one commit with Step 3: both lower the engine tool-name baseline). Run note: `FieldSplitHint` needed a
+  `subagent` line in `known-hint-surface-gaps.txt` (that toolset has neither `Member` nor `ReplaceSnippet`); expect the
+  same for Step 8 facts.
 
 ### Step 2 - Engine refusals become typed
 - Files: EB `RefactoringToolHelpers.cs` (`CheckUpdatedText`, `CheckNothingToDo`, `EngineFailure`); TX
@@ -110,6 +113,7 @@ TX = `Tools.Experimental`. "D1" is the current implementer limit: 3 files, 15 ed
 - Done when: Build 0 errors; both test classes pass.
 - Defaults: the two source files and the two test files are one commit. Lane: implementer and test-writer.
 - Effort: S
+- Done: a9892bb59
 
 ### Step 3 - Dead `next` and `retryCall` parameters
 - Files: EC `Resolution/NameTargetLookup.cs`; EA `ModernizationEngine.cs` (`RecordToClassAsync`); EA
@@ -121,6 +125,7 @@ TX = `Tools.Experimental`. "D1" is the current implementer limit: 3 files, 15 ed
 - Done when: Build 0 errors; `known-engine-tool-names.txt` lowered by 2.
 - Defaults: if a third `retryCall` user exists, convert it the same way. Lane: implementer.
 - Effort: S
+- Done: ae5d6c68c
 
 ### Step 4 - Declaration misses report candidates as facts
 - Files: EC `NotFound/DeclarationNotFound.cs` (`Describe`)
@@ -133,6 +138,8 @@ TX = `Tools.Experimental`. "D1" is the current implementer limit: 3 files, 15 ed
 - Done when: Build 0 errors.
 - Defaults: the 8 callers of `Describe` stay unchanged; commit together with Step 5. Lane: implementer.
 - Effort: S
+- Done: da5c1aff1. Run notes: `BatchDetail` was built on `Describe`'s sentence, so it now writes its own from the facts;
+  the `extractEntireBody` batch route (message only) does the same. `Describe`'s `paramName` is now unused (INBOX line).
 
 ### Step 5 - Tests for Step 4
 - Files: the seven batches of Appendix B, one `test-writer` slice each (5a to 5g)
@@ -145,6 +152,7 @@ TX = `Tools.Experimental`. "D1" is the current implementer limit: 3 files, 15 ed
   `ScopedMessage` near-miss tests are split, those tests stay. `BatchDetail` keeps its own retry sentence and empty
   facts (`batchEdits[i]` cannot be expressed as a fact). Lane: test-writer.
 - Effort: M
+- Done: da5c1aff1
 
 ### Step 6 - Shared file and project scope helper
 - Files: EC new file under `Resolution/`, one new test file in `Tests.Engines.Core`
