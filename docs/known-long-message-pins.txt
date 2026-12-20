@@ -33,6 +33,7 @@ AsyncOptimizationNormalizeCharacterizationTests.cs | 1
 AsyncOptimizationRegressionTests.cs | 4
 AsyncThreadingToolsTests.cs | 15
 AugmentToolsTests.cs | 11
+BackgroundServiceModernizationEngineTests.cs | 4
 BasicRefactoringNameMissTests.cs | 10
 BasicRefactoringNotFoundTests.cs | 4
 BatteryEighteenTests.cs | 1
@@ -347,7 +348,6 @@ SolutionManagementEngineTests.cs | 2
 SolutionNotLoadedMessageTests.cs | 23
 SolutionPathMissTests.cs | 6
 SolutionPathResolverTests.cs | 3
-SolutionStructureEngineTests.cs | 4
 SolutionWideFunctionalTests.cs | 1
 StaleReadAsyncifyTests.cs | 1
 StaleReadBatchEngineTests.cs | 2
