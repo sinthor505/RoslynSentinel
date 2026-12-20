@@ -1,6 +1,6 @@
 # Plan: Shared lookup helpers and Advanced engines report typed facts (roadmap area plans 6 and 7)
 
-**Status:** IN PROGRESS 2026-12-20. Steps 1-8 done (ae5d6c68c, a9892bb59, da5c1aff1, 023a5d12c, b641128e4, 913cc6830).
+**Status:** IN PROGRESS 2026-12-20. Steps 1-14 done (ae5d6c68c, a9892bb59, da5c1aff1, 023a5d12c, b641128e4, 913cc6830, da6c67184, 1c07181a0, 807528bb8, 9c181047a, dfac2ce94, 117be19f5).
 
 **Part of:** [the roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5, area plans 6 and 7.
 
@@ -231,6 +231,12 @@ TX = `Tools.Experimental`. "D1" is the current implementer limit: 3 files, 15 ed
 | 18 | `AsyncOptimizationEngine`, `AsyncBatchEngine` | 5 | search |
 | 19 | `Engines.Analysis`: `ControlFlowEngine`, `MetricsEngine`, `UsageQueryEngine` | 7 | `MetricsEngineTests.AnalyzeTypeCohesion_UnknownFile_*` |
 | 20 | EB `ThreadSafetyEngine` (project filters) | 4 | search |
+
+- Done: Step 9 da6c67184, Step 10 1c07181a0, Step 11 807528bb8, Step 12 9c181047a, Step 13 dfac2ce94, Step 14
+  117be19f5. Run notes: empty strings mean "no filter" (`FindObsoleteCallers` and `FindDiRegistrations` dropped every
+  result on an empty file path before). The three scan detectors that read one file now refuse with the reason when no
+  file is given; the health report skips its per-file checks on an empty path. Required-file methods resolve one
+  document (a linked file is no longer reported once per project).
 
 ### Steps 21 to 25 - Engine hints become facts
 - Depends on: 8; Step 23 also on 3
