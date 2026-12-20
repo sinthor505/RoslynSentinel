@@ -22,7 +22,7 @@ Evidence: `RoslynSentinel.Tests.Harness/TestHarnessSettings.cs` declares `ROSLYN
 
 ## Roadmap Phase 5 area plan 4: move, signature, extraction and rename report typed facts - resolved (2026-12-20)
 
-Roadmap Phase 5 area plan 4: move, signature, extraction and rename report typed facts (2026-12-19) - APPROVED plan, 11 steps, no open question; effort L - [plan](plans/plan_move_signature_rename_typed_facts.md)
+Roadmap Phase 5 area plan 4: move, signature, extraction and rename report typed facts (2026-12-19) - APPROVED plan, 11 steps, no open question; effort L - [plan](plans/closed/plan_move_signature_rename_typed_facts.md)
 
 Evidence: docs/current/plans/closed/plan_move_signature_rename_typed_facts.md implemented 2026-12-20 (15ae220be..28561a000)
 
