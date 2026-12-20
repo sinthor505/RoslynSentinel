@@ -1,6 +1,6 @@
 # Plan: move, signature, extraction and rename report typed facts
 
-**Status:** APPROVED 2026-12-19. 11 steps; independent review clean after two rounds; not started.
+**Status:** IN PROGRESS 2026-12-20. 11 steps; independent review clean after two rounds.
 
 **Part of:** [roadmap for the layering fix and the project splits](plan_roadmap_layering_and_project_splits.md), Phase 5,
 area plan 4 (move, signature, extraction, rename).
