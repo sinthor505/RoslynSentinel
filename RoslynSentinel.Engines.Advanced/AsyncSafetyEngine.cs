@@ -7,6 +7,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced.Data;
 using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Engines.Advanced;
 
@@ -26,7 +27,7 @@ public class AsyncAnalysisEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var documents = string.IsNullOrEmpty(filePath)
             ? solution.Projects.SelectMany(p => p.Documents)
-            : solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument);
+            : ScopedDocumentLookup.RequireDocuments(solution, filePath, null, ProjectNameMatch.Exact);
 
         var reports = new List<AsyncSafetyReport>();
 
@@ -75,7 +76,7 @@ public class AsyncAnalysisEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var documents = string.IsNullOrEmpty(filePath)
             ? solution.Projects.SelectMany(p => p.Documents)
-            : solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument);
+            : ScopedDocumentLookup.RequireDocuments(solution, filePath, null, ProjectNameMatch.Exact);
 
         var reports = new List<AsyncSafetyReport>();
         foreach (var document in documents)
@@ -115,7 +116,7 @@ public class AsyncAnalysisEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var documents = string.IsNullOrEmpty(filePath)
             ? solution.Projects.SelectMany(p => p.Documents)
-            : solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument);
+            : ScopedDocumentLookup.RequireDocuments(solution, filePath, null, ProjectNameMatch.Exact);
 
         var reports = new List<AsyncSafetyReport>();
         foreach (var document in documents)
@@ -155,7 +156,7 @@ public class AsyncAnalysisEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var documents = string.IsNullOrEmpty(filePath)
             ? solution.Projects.SelectMany(p => p.Documents)
-            : solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument);
+            : ScopedDocumentLookup.RequireDocuments(solution, filePath, null, ProjectNameMatch.Exact);
 
         var reports = new List<AsyncSafetyReport>();
         foreach (var document in documents)
@@ -222,7 +223,7 @@ public class AsyncAnalysisEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var documents = string.IsNullOrEmpty(filePath)
             ? solution.Projects.SelectMany(p => p.Documents)
-            : solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument);
+            : ScopedDocumentLookup.RequireDocuments(solution, filePath, null, ProjectNameMatch.Exact);
 
         var reports = new List<AsyncSafetyReport>();
         foreach (var document in documents)
@@ -325,7 +326,7 @@ public class AsyncAnalysisEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var documents = string.IsNullOrEmpty(filePath)
             ? solution.Projects.SelectMany(p => p.Documents)
-            : solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument);
+            : ScopedDocumentLookup.RequireDocuments(solution, filePath, null, ProjectNameMatch.Exact);
 
         var reports = new List<AsyncSafetyReport>();
         var appSuffixes = new[] { "Controller", "Hub", "PageModel", "ViewModel" };
@@ -379,7 +380,7 @@ public class AsyncAnalysisEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var documents = string.IsNullOrEmpty(filePath)
             ? solution.Projects.SelectMany(p => p.Documents)
-            : solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument);
+            : ScopedDocumentLookup.RequireDocuments(solution, filePath, null, ProjectNameMatch.Exact);
 
         var reports = new List<AsyncSafetyReport>();
 
@@ -453,7 +454,7 @@ public class AsyncAnalysisEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var documents = string.IsNullOrEmpty(filePath)
             ? solution.Projects.SelectMany(p => p.Documents)
-            : solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument);
+            : ScopedDocumentLookup.RequireDocuments(solution, filePath, null, ProjectNameMatch.Exact);
 
         var reports = new List<AsyncSafetyReport>();
 
@@ -511,7 +512,7 @@ public class AsyncAnalysisEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var documents = string.IsNullOrEmpty(filePath)
             ? solution.Projects.SelectMany(p => p.Documents)
-            : solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument);
+            : ScopedDocumentLookup.RequireDocuments(solution, filePath, null, ProjectNameMatch.Exact);
 
         var reports = new List<AsyncSafetyReport>();
 
