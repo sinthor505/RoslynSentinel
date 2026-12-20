@@ -949,7 +949,7 @@ public class TestRunEngine
 
             var stdoutText = capture.StdOut;
             var hungTestName = ParseHungTestName(stdoutText);
-            string? hungDetail = hungTestName is null ? null : $"Test host stopped before the run finished (a hang timeout or a host crash). The last test the host reported as started: {hungTestName}; it may precede the one that stopped the host. To narrow it down, re-run with RunTest using a filter on that test or its class, then on the tests after it.";
+            string? hungDetail = hungTestName is null ? null : $"Test host stopped before the run finished (a hang timeout or a host crash). The last test the host reported as started: {hungTestName}; it may precede the one that stopped the host. To narrow it down, re-run with a filter on that test or its class, then on the tests after it.";
             var stderrText = capture.StdErr;
 
             var lockDetail = DetectFileLock(stdoutText, stderrText);
