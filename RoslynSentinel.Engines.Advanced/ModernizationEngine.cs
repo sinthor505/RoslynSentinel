@@ -13,7 +13,6 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Advanced;
 public class SyntaxModernizationEngine
@@ -665,7 +664,7 @@ public class SyntaxModernizationEngine
         var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>(), "Class", className) ?? throw DeclarationNotFound.NotFound("Class not found. ", "class", nameof(className), className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Class, className);
         // Identify logging calls
         var invocations = classNode.DescendantNodes().OfType<InvocationExpressionSyntax>().Where(inv => inv.Expression is MemberAccessExpressionSyntax ma && ma.Name.Identifier.Text.StartsWith("Log") && (ma.Name.Identifier.Text == "LogInformation" || ma.Name.Identifier.Text == "LogError" || ma.Name.Identifier.Text == "LogWarning")).ToList();
-        var noLogCallsMessage = $"No LogInformation, LogWarning or LogError calls found in class '{className}'. Searched: invocations in the class body only. Next: {ToolCallHint.Call("Search", ("mode", "text"), ("query", "LogInformation|LogWarning|LogError"))} to locate the logging calls, or {ToolCallHint.Call("GetFileOutline")} to confirm the class name.";
+        var noLogCallsMessage = $"No LogInformation, LogWarning or LogError calls found in class '{className}'. Searched: invocations in the class body only.";
         if (invocations.Count == 0)
         {
             return new DocumentEditResult

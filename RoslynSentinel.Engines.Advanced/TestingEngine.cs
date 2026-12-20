@@ -13,7 +13,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced.Data;
 using RoslynSentinel.Engines.Core.NotFound;
-using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Engines.Advanced;
 
@@ -343,8 +343,7 @@ public class TestingEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            // NOTE: names ListAll unconditionally: AddBenchmarkStub is not on the lean ModelEval surface (plan_modeleval_lean_tool_surface Step 2d); make it surface-aware if that changes
-            throw new InvalidArgumentException($"Syntax root could not be read for '{filePath}'. Searched: the document's syntax tree. Next: confirm the file is in the loaded solution with {ToolCallHint.Call("ListAll")}, then retry.");
+            throw new InvalidArgumentException($"Syntax root could not be read for '{filePath}'. Searched: the document's syntax tree.") { Facts = [new SourceOutlineHint(filePath.ToString(), SourceOutlinePurpose.CheckParses)] };
         }
 
         var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>()

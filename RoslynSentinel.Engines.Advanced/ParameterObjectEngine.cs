@@ -12,7 +12,7 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Engines.Advanced;
 
@@ -31,7 +31,7 @@ public class ParameterObjectEngine
     {
         if (root == null)
         {
-            throw new InvalidArgumentException($"Could not parse '{filePath}' into a syntax tree, so the parameter object cannot be introduced. " + ToolCallHint.Next("GetDiagnostics", "to check the file is valid C#, then retry.", ("filePath", filePath)));
+            throw new InvalidArgumentException($"Could not parse '{filePath}' into a syntax tree, so the parameter object cannot be introduced.") { Facts = [new CompileCheckHint(filePath)] };
         }
 
         return root;
@@ -327,15 +327,13 @@ public class ParameterObjectEngine
                 if (external.Count > 0)
                 {
                     // Refused before anything is edited: rewriting the implementation would break a contract the tool cannot change.
-                    // hint-ok: prose next step naming a different target; there are no arguments to build a call from
-                    throw new TargetIneligibleException($"'{methodName}' implements {Describe(external)}, which has no editable declaration in the solution (metadata or a package reference), so its signature cannot be changed and rewriting the method would break that contract. Nothing was changed. Next: call IntroduceParameterObject on a method that is not tied to an external interface member.");
+                    throw new TargetIneligibleException($"'{methodName}' implements {Describe(external)}, which has no editable declaration in the solution (metadata or a package reference), so its signature cannot be changed and rewriting the method would break that contract. Nothing was changed. A parameter object can be introduced on a method that is not tied to an external interface member.");
                 }
 
                 if (editable.Count > 1)
                 {
                     // NOTE: a method implementing several editable interfaces is refused; each interface and its other implementers would need the same record.
-                    // hint-ok: prose next step naming a different target; there are no arguments to build a call from
-                    throw new TargetIneligibleException($"'{methodName}' implements members of more than one interface ({Describe(editable.Select(e => e.Member))}); the parameter object would have to change all of them at once, which is not supported. Nothing was changed. Next: call IntroduceParameterObject on one interface method (it updates that interface and its implementers) after decoupling the others, or change the signatures by hand.");
+                    throw new TargetIneligibleException($"'{methodName}' implements members of more than one interface ({Describe(editable.Select(e => e.Member))}); the parameter object would have to change all of them at once, which is not supported. Nothing was changed. A parameter object can be introduced on one interface method (it updates that interface and its implementers) after decoupling the others, or the signatures can be changed by hand.");
                 }
 
                 // Exactly one editable entry here: more than one threw above, and this branch implements at least one.
