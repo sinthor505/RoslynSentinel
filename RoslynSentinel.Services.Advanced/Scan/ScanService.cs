@@ -8,8 +8,6 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Advanced.Data;
 using RoslynSentinel.Engines.Analysis;
-using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Support;

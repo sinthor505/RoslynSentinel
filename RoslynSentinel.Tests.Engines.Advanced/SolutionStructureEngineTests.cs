@@ -4,11 +4,11 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 
-using RoslynSentinel.Engines.Basic.ProjectStructure;
+using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 [TestFixture]
 [Category("SolutionStructureEngine")] // sentinel:auto-category
@@ -20,7 +20,7 @@ public class SolutionStructureEngineTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager);
+        _engine = Support.Advanced.TestToolsAdvanced.Create<SolutionStructureEngine>(_workspaceManager);
     }
 
     [TearDown]
@@ -44,7 +44,7 @@ public class SolutionStructureEngineTests
     public async Task FindCircularDependencies_EmptyProject_ReturnsEmpty()
     {
         SetSource("// empty file with no types", "Empty.cs");
-        var cycles = await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).FindCircularDependenciesAsync();
+        var cycles = await Support.Advanced.TestToolsAdvanced.Create<SolutionStructureEngine>(_workspaceManager).FindCircularDependenciesAsync();
         Assert.That(cycles, Is.Empty, "No types in project - no circular dependencies possible");
     }
 
@@ -61,7 +61,7 @@ public class NodeB
 {
     private NodeA _dependency;
 }"));
-        var cycles = await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).FindCircularDependenciesAsync();
+        var cycles = await Support.Advanced.TestToolsAdvanced.Create<SolutionStructureEngine>(_workspaceManager).FindCircularDependenciesAsync();
         Assert.That(cycles, Is.Not.Empty, "Mutually dependent classes should form a detected cycle");
         var cycle = cycles[0];
         Assert.That(cycle.CycleType, Is.EqualTo("Direct"), "Two-node cycle should be classified as Direct");

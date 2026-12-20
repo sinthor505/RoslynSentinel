@@ -5,7 +5,6 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 
 #pragma warning disable CS8618
-using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Advanced;
 
@@ -33,7 +32,7 @@ public class BatteryThirtySixTests
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _asyncSafetyEngine = TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
         _securityEngine = TestEnginesAdvanced.SecurityEngine(_workspaceManager);
-        _solutionStructureEngine = Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager);
+        _solutionStructureEngine = Support.Advanced.TestToolsAdvanced.Create<SolutionStructureEngine>(_workspaceManager);
     }
 
     [TearDown]

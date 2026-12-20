@@ -20,7 +20,6 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Analysis;
-using RoslynSentinel.Engines.Basic.ProjectStructure;
 
 namespace RoslynSentinel.Tests.Support.Advanced;
 
@@ -96,6 +95,9 @@ public static class TestEnginesAdvanced
 
     public static SemanticRefactoringEngine SemanticRefactoringEngine(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<SemanticRefactoringEngine>(CreateProvider(workspaceManager), workspaceManager);
+
+    public static SolutionStructureEngine SolutionStructureEngine(IWorkspaceManager workspaceManager, SentinelConfiguration config) =>
+    ActivatorUtilities.CreateInstance<SolutionStructureEngine>(CreateProvider(workspaceManager), workspaceManager, config);
 
     public static ControlFlowEngine ControlFlowEngine(IWorkspaceManager workspaceManager) =>
         Basic.TestEngines.ControlFlowEngine(workspaceManager);

@@ -4,8 +4,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.WorkspaceManagement;
 
+using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Analysis;
-using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
@@ -22,7 +22,7 @@ public class GranularFilteringTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _solutionStructureEngine = Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager);
+        _solutionStructureEngine = Support.Advanced.TestToolsAdvanced.Create<SolutionStructureEngine>(_workspaceManager);
         _metricsEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.MetricsEngine(_workspaceManager);
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject("ProjectA", new[] {

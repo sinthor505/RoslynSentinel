@@ -83,6 +83,16 @@ public class TestFactoryResolveAdvancedTests
     }
 
     [Test]
+    public void SolutionStructureEngine_ManagerAndConfig()
+    {
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
+        var engine = TestEnginesAdvanced.SolutionStructureEngine(_wm, config);
+        Assert.That(engine, Is.TypeOf<SolutionStructureEngine>());
+        Assert.That(Holds(engine, _wm), Is.True);
+        Assert.That(Holds(engine, config), Is.True, "the explicit config must be the one the engine holds");
+    }
+
+    [Test]
     public void AsyncOptimizationEngine_ManagerOnly() => AssertManagerOnly(TestEnginesAdvanced.AsyncOptimizationEngine(_wm));
 
     [Test]
@@ -164,7 +174,7 @@ public class TestFactoryResolveAdvancedTests
     public void HealthOrchestrationEngine_FiveArgumentsExplicit()
     {
         var config = Support.Basic.TestEngines.SentinelConfiguration();
-        var structure = Support.Basic.TestEngines.SolutionStructureEngine(_wm, config);
+        var structure = TestEnginesAdvanced.SolutionStructureEngine(_wm, config);
         var performance = TestEnginesAdvanced.PerformanceEngine(_wm);
         var antiPattern = TestEnginesAdvanced.AntiPatternEngine(_wm, config);
         var engine = TestEnginesAdvanced.HealthOrchestrationEngine(_wm, structure, config, performance, antiPattern);

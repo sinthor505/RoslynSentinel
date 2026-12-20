@@ -22,7 +22,6 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.DeclarationEdit;
 using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Engines.Basic.MemberMove;
-using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
 using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Engines.Basic.TestCategorization;
@@ -169,10 +168,6 @@ public static class TestEngines
 
     public static TestCategoryApplyEngine TestCategoryApplyEngine(IWorkspaceManager workspaceManager, ValidationEngine validationEngine) =>
         ActivatorUtilities.CreateInstance<TestCategoryApplyEngine>(CreateProvider(workspaceManager), workspaceManager, validationEngine);
-
-    // Basic-engine types the Advanced test projects construct heavily (Step 5 survey).
-    public static SolutionStructureEngine SolutionStructureEngine(IWorkspaceManager workspaceManager, SentinelConfiguration config) =>
-        ActivatorUtilities.CreateInstance<SolutionStructureEngine>(CreateProvider(workspaceManager), workspaceManager, config);
 
     public static SyntaxUpgradeEngine SyntaxUpgradeEngine(IWorkspaceManager workspaceManager, SentinelConfiguration config) =>
         ActivatorUtilities.CreateInstance<SyntaxUpgradeEngine>(CreateProvider(workspaceManager), workspaceManager, config);

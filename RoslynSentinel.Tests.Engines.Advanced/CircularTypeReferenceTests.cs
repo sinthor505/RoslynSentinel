@@ -4,11 +4,11 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Basic.ProjectStructure;
+using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 [TestFixture]
 [Category("SolutionStructureEngine")] // sentinel:auto-category
@@ -32,7 +32,7 @@ public class CircularTypeReferenceTests
 public class A { public A(B b) { } }
 public class B { public B(A a) { } }
 ");
-        var results = await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).FindCircularTypeReferencesAsync();
+        var results = await Support.Advanced.TestToolsAdvanced.Create<SolutionStructureEngine>(_workspaceManager).FindCircularTypeReferencesAsync();
         Assert.That(results, Is.Not.Empty, "A depends on B and B depends on A - circular dependency");
         Assert.That(results.Any(r => r.Contains("A") && r.Contains("B")), Is.True);
     }
@@ -44,7 +44,7 @@ public class B { public B(A a) { } }
 public class A { public A(B b) { } }
 public class B { public B() { } }
 ");
-        var results = await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).FindCircularTypeReferencesAsync();
+        var results = await Support.Advanced.TestToolsAdvanced.Create<SolutionStructureEngine>(_workspaceManager).FindCircularTypeReferencesAsync();
         Assert.That(results, Is.Empty, "A->B with B having no deps should not be circular");
     }
 
@@ -56,7 +56,7 @@ public class X { public X(Y y) { } }
 public class Y { public Y(Z z) { } }
 public class Z { public Z(X x) { } }
 ");
-        var results = await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).FindCircularTypeReferencesAsync();
+        var results = await Support.Advanced.TestToolsAdvanced.Create<SolutionStructureEngine>(_workspaceManager).FindCircularTypeReferencesAsync();
         Assert.That(results, Has.Count.EqualTo(3), "X->Y->Z->X is a three-way cycle - detector reports one finding per cycle member");
         Assert.That(string.Concat(results), Does.Contain("X").And.Contain("Y").And.Contain("Z"));
     }

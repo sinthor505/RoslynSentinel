@@ -6,7 +6,6 @@ using Microsoft.CodeAnalysis;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced.Data;
-using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Common.Lookup;
 
 namespace RoslynSentinel.Engines.Advanced;

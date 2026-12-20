@@ -1,10 +1,10 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.ErrorVocabulary;
 
-using RoslynSentinel.Engines.Basic.ProjectStructure;
+using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 [TestFixture]
 [Category("SolutionStructureEngine")] // sentinel:auto-category
@@ -17,7 +17,7 @@ public class SolutionStructureEngineTests2
     public void SetUp()
     {
         _mgr = FakeWorkspaceManager.ReadWrite();
-        _engine = Support.Basic.TestTools.Create<SolutionStructureEngine>(_mgr);
+        _engine = Support.Advanced.TestToolsAdvanced.Create<SolutionStructureEngine>(_mgr);
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj",
             [("Other.cs", "public class Other {}")]));
     }

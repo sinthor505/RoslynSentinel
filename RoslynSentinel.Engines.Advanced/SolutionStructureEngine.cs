@@ -11,10 +11,9 @@ using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Basic.Data;
 using RoslynSentinel.Engines.Core.Support;
 
-namespace RoslynSentinel.Engines.Basic.ProjectStructure;
+namespace RoslynSentinel.Engines.Advanced;
 // TODO: grab-bag, analysis members belong in Analysis
 public class SolutionStructureEngine
 {

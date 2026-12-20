@@ -5,11 +5,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.WorkspaceManagement;
 
-using RoslynSentinel.Engines.Basic.ProjectStructure;
+using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 [TestFixture]
 [Category("DependencyEngine")] // sentinel:auto-category
@@ -40,7 +40,7 @@ public class DependencyEngineGapTests
         Exception? caughtEx = null;
         try
         {
-            result = await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).CheckPackageInconsistencyAsync();
+            result = await Support.Advanced.TestToolsAdvanced.Create<SolutionStructureEngine>(_workspaceManager).CheckPackageInconsistencyAsync();
         }
         catch (Exception ex) when (ex is System.IO.DirectoryNotFoundException or System.IO.FileNotFoundException or InvalidOperationException)
         {

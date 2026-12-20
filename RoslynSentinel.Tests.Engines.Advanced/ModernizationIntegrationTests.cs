@@ -4,7 +4,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 
-using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;

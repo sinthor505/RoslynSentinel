@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Advanced;
 
 public record ProjectConsistencyIssue(
     string IssueType,

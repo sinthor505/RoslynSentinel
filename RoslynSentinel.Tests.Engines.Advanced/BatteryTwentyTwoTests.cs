@@ -7,7 +7,6 @@ using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
-using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tests.Fakes;
@@ -34,7 +33,7 @@ public class BatteryTwentyTwoTests
         _config = Support.Basic.TestEngines.SentinelConfiguration();
         _deadCodeEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.DeadCodeEngine(_workspaceManager, _config);
         _documentationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.DocumentationEngine(_workspaceManager);
-        _solutionStructureEngine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, _config);
+        _solutionStructureEngine = Support.Advanced.TestEnginesAdvanced.SolutionStructureEngine(_workspaceManager, _config);
         _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, _config);
         _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         _dependencyInjectionEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.DependencyInjectionEngine(_workspaceManager);
@@ -264,7 +263,7 @@ public class Model {
         var csprojPaths = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.csproj", SearchOption.AllDirectories).ToArray();
         Assert.That(csprojPaths, Has.Length.GreaterThanOrEqualTo(2), "an empty result must come from projects that were really read");
         using var workspaceManager = CreateWorkspaceOverProjectFiles(csprojPaths);
-        var solutionStructureEngine = Support.Basic.TestTools.Create<SolutionStructureEngine>(workspaceManager);
+        var solutionStructureEngine = Support.Advanced.TestToolsAdvanced.Create<SolutionStructureEngine>(workspaceManager);
         var result = await solutionStructureEngine.CheckPackageInconsistencyAsync();
         Assert.That(result, Is.Empty);
     }
@@ -282,7 +281,7 @@ public class Model {
         var secondText = await File.ReadAllTextAsync(csprojPaths[1]);
         await File.WriteAllTextAsync(csprojPaths[1], secondText.Replace("</Project>", $"  <ItemGroup>\n    <PackageReference Include=\"{packageId}\" Version=\"12.0.3\" />\n  </ItemGroup>\n</Project>"));
         using var workspaceManager = CreateWorkspaceOverProjectFiles(csprojPaths);
-        var solutionStructureEngine = Support.Basic.TestTools.Create<SolutionStructureEngine>(workspaceManager);
+        var solutionStructureEngine = Support.Advanced.TestToolsAdvanced.Create<SolutionStructureEngine>(workspaceManager);
         var result = await solutionStructureEngine.CheckPackageInconsistencyAsync();
         Assert.That(result, Has.Count.EqualTo(1));
         Assert.That(result[0], Does.StartWith($"Package '{packageId}' has multiple versions: "));

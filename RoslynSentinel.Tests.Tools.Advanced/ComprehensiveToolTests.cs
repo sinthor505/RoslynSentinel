@@ -10,7 +10,6 @@ using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.DeclarationEdit;
-using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Support;
@@ -98,7 +97,7 @@ public class ComprehensiveToolTests
         _diffEngine = Support.Basic.TestEngines.DiffEngine();
         _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         _documentationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.DocumentationEngine(_workspaceManager);
-        _solutionStructureEngine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, _config);
+        _solutionStructureEngine = Support.Advanced.TestEnginesAdvanced.SolutionStructureEngine(_workspaceManager, _config);
         _ideStyleEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.IDEStyleEngine(_workspaceManager);
         _impactAnalyzer = Support.Basic.TestEngines.ImpactAnalyzer(_workspaceManager, NullLogger<ImpactAnalyzer>.Instance);
         _inventoryEngine = Support.Basic.TestEngines.InventoryEngine(_workspaceManager);

@@ -43,15 +43,4 @@ public class DependencyEngineTests
         _workspaceManager.SetTestSolution(solution);
         await Assert.ThrowsAsync<NotFoundException>(async () => await Support.Basic.TestTools.Create<ProjectSetupEngine>(_workspaceManager).GetProjectDependenciesAsync("NonExistent", CancellationToken.None));
     }
-
-    [Test]
-    public async Task FindUnusedReferences_InMemoryProject_ReturnsEmpty()
-    {
-        // AdhocWorkspace compilation has no CompilationReference typed references (metadata only)
-        // -> FindUnusedReferences returns empty because the cast check for CompilationReference fails
-        var solution = TestSolutionBuilder.CreateSolutionWithProject("PriceService", [("Price.cs", "public class Price { public decimal Amount { get; set; } }")]);
-        _workspaceManager.SetTestSolution(solution);
-        var result = await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).FindUnusedReferencesAsync("PriceService");
-        Assert.That(result, Is.Empty, "AdhocWorkspace has no CompilationReferences to flag as unused");
-    }
 }

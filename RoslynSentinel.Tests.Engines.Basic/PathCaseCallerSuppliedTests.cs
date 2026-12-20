@@ -6,7 +6,6 @@ using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.WorkspaceManagement;
 
 using RoslynSentinel.Engines.Basic.NamedArguments;
-using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.NotFound;
@@ -25,7 +24,6 @@ public class PathCaseCallerSuppliedTests
 
     private SymbolNavigationEngine _symbolNavigationEngine = null!;
 
-    private SolutionStructureEngine _solutionStructureEngine = null!;
 
     [SetUp]
     public void Setup()
@@ -33,7 +31,6 @@ public class PathCaseCallerSuppliedTests
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _symbolNavigationEngine = Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager);
         _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager);
-        _solutionStructureEngine = Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager);
     }
 
     [TearDown]
@@ -76,19 +73,6 @@ public class Svc
         var result = await _signatureEditEngine.RemoveConstructorParameterAsync("SVC.CS", "Svc", "name");
 
         Assert.That(result.UpdatedText, Does.Not.Contain("_name"));
-    }
-
-    [Test]
-    public async Task PreviewMoveFileToNamespaceFolder_UpperCaseCallerPath_StaysAlreadyInCorrectFolder()
-    {
-        // The document sits in the folder its namespace implies, so the correct spelling needs no move.
-        var filePath = Path.Combine(Path.GetTempPath(), "TestProj", "Order.cs");
-        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [(filePath, "namespace TestProj;\npublic class Order { }\n")]);
-        _workspaceManager.SetTestSolution(solution);
-
-        var result = await _solutionStructureEngine.PreviewMoveFileToNamespaceFolderAsync(filePath.ToUpperInvariant());
-
-        Assert.That(result.Outcome, Is.EqualTo(EditOutcome.NoCandidatesFound));
     }
 
     [Test]

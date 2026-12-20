@@ -8,10 +8,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.WorkspaceManagement;
 
 #pragma warning disable CS8618
-using RoslynSentinel.Engines.Basic.ProjectStructure;
+using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 [ExcludeFromCodeCoverage]
 [GeneratedCode("RoslynSentinel", "1.0.0.0")]
@@ -25,7 +25,7 @@ public class StructureTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager);
+        _engine = Support.Advanced.TestToolsAdvanced.Create<SolutionStructureEngine>(_workspaceManager);
     }
 
     [TearDown]

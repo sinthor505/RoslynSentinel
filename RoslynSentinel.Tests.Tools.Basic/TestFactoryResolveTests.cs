@@ -17,7 +17,6 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.DeclarationEdit;
 using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Engines.Basic.MemberMove;
-using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
 using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Engines.Basic.TestCategorization;
@@ -571,16 +570,6 @@ public class TestFactoryResolveTests
         Assert.That(engine, Is.TypeOf<UsageQueryEngine>());
         Assert.That(Holds(engine, _wm), Is.True);
         Assert.That(Holds(engine, navigation), Is.True, "the explicit navigation engine must be the one the engine holds");
-    }
-
-    [Test]
-    public void SolutionStructureEngine_ManagerAndConfig()
-    {
-        var config = TestEngines.SentinelConfiguration();
-        var engine = TestEngines.SolutionStructureEngine(_wm, config);
-        Assert.That(engine, Is.TypeOf<SolutionStructureEngine>());
-        Assert.That(Holds(engine, _wm), Is.True);
-        Assert.That(Holds(engine, config), Is.True, "the explicit config must be the one the engine holds");
     }
 
     [Test]

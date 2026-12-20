@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Engines.Basic.Data;
+namespace RoslynSentinel.Engines.Advanced;
 
 public class NamespacePathMismatch
 {

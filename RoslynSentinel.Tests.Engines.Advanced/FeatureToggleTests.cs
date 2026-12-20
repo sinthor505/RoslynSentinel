@@ -3,7 +3,6 @@ using RoslynSentinel.Common.AnalyzerRules;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
-using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -21,7 +20,7 @@ public class FeatureToggleTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadOnly();
-        var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
+        var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
         _config = provider.GetRequiredService<SentinelConfiguration>();
         _structureEngine = provider.GetRequiredService<SolutionStructureEngine>();
         _perfEngine = new PerformanceEngine(_workspaceManager, _config);

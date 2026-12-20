@@ -57,5 +57,4 @@
   <ItemGroup>
     <EmbeddedResource Include="Resources\Golden\*.txt" LogicalName="Golden.%(Filename)%(Extension)" />
   </ItemGroup>
-
 </Project>
