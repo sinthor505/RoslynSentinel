@@ -93,14 +93,14 @@ public class ChangeSignatureNonConstantDefaultTests
     public async Task RemoveMode_ForeignSiteDoesNotBind_RefusesNamingFileLineAndExpression()
     {
         SetFiles(("Svc.cs", SvcFullSource), ("Other.cs", OtherSource));
-        var result = await _changeSignatureEngine.ChangeSignatureAsync("Svc.cs", "Save",
+        // Remove mode must refuse when a call site cannot bind the default.
+        var refusal = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.TargetIneligibleException>(() => _changeSignatureEngine.ChangeSignatureAsync("Svc.cs", "Save",
             new SignatureParameterSpec[] { new ExistingParameterSpec(0), new NewParameterSpec("logger", "ILogger", "_logger") },
-            oldSignature: ChangeSignatureOldSignature.remove);
+            oldSignature: ChangeSignatureOldSignature.remove));
 
-        Assert.That(result.Error, Is.Not.Null, "Remove mode must refuse when a call site cannot bind the default");
-        Assert.That(result.Error, Does.Contain("Other.cs:3"), "The refusal names the file and line of the unbound site");
-        Assert.That(result.Error, Does.Contain("_logger"), "The refusal names the defaultValue expression");
-        Assert.That(result.Changes, Is.Empty, "A refused change writes nothing");
+        var site = refusal!.StructuredDetail!.Cast<RoslynSentinel.Engines.Basic.SkippedCallSite>().Single(s => s.FilePath.ToString().Contains("Other.cs"));
+        Assert.That(site.LineNumber, Is.EqualTo(3), "The refusal names the file and line of the unbound site");
+        Assert.That(site.Reason, Does.Contain("_logger"), "The refusal names the defaultValue expression");
     }
 
     [Test]
@@ -202,13 +202,14 @@ public class ChangeSignatureNonConstantDefaultTests
             }
             """;
         SetFiles(("Svc.cs", SvcConstantSource), ("Other.cs", otherWithLog));
-        var result = await _changeSignatureEngine.ChangeSignatureAsync("Svc.cs", "Save",
+        // A wrapper that cannot bind its default must be refused.
+        var refusal = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.TargetIneligibleException>(() => _changeSignatureEngine.ChangeSignatureAsync("Svc.cs", "Save",
             new SignatureParameterSpec[] { new ExistingParameterSpec(0), new NewParameterSpec("logger", "int", "_log") },
-            oldSignature: ChangeSignatureOldSignature.keepAsDeprecatedWrapper);
+            oldSignature: ChangeSignatureOldSignature.keepAsDeprecatedWrapper));
 
-        Assert.That(result.Error, Is.Not.Null, "A wrapper that cannot bind its default must be refused");
-        Assert.That(result.Error, Does.Contain("cannot wrap 'Save'"));
-        Assert.That(result.Error, Does.Contain("does not bind inside 'Svc'"));
+        Assert.That(refusal!.Message, Does.Contain("cannot wrap 'Save'"));
+        Assert.That(refusal.Message, Does.Contain("does not bind inside 'Svc'"));
+        Assert.That(refusal.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single().Set["oldSignature"], Is.EqualTo("remove"));
     }
 
     [Test]

@@ -21,6 +21,7 @@ public sealed class BasicRefactoringNotFoundTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calculator.cs"), "CalcDsc", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0) }));
         Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.NotFound));
         Assert.That(result.ErrorData?.Message, Does.Contain("Did you mean 'CalcDisc'"));
         Assert.That(workspace.ReadText("Calculator.cs"), Is.EqualTo(CalculatorSource), "A refused call must not write.");
     }

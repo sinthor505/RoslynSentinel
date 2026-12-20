@@ -360,6 +360,8 @@ close-out).
   every use of `toolName` (the retry call it named is now a fact, and an own-tool message prefix goes), then remove the
   parameter.
 - Effort: M
+- Done: 0a59bc52b. Two refusals offer no retry where one would certainly be refused: a selection with a missing name that
+  has no close match, and a primary-constructor container miss when several types have the name.
 
 ### Step 7 - `ChangeSignature` throws
 - Files: `ChangeSignatureEngine.cs`, `ChangeSignatureWrapper.cs`, `ChangeSignatureMessages.cs`,

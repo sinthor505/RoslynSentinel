@@ -300,11 +300,10 @@ public class ChangeSignaturePrimaryConstructorTests
             record Point(int X, int Y);
             """;
         SetFiles(("Point.cs", source));
-        var result = await Change("Point.cs", "Point", new ExistingParameterSpec(0));
+        var refusal = await Assert.ThrowsAsync<TargetIneligibleException>(() => Change("Point.cs", "Point", new ExistingParameterSpec(0)));
 
-        Assert.That(result.Code, Is.EqualTo(FailureCode.TargetIneligible));
-        Assert.That(result.Error, Does.Contain("'Y'"));
-        Assert.That(result.Changes, Is.Empty);
+        Assert.That(refusal!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(refusal.Message, Does.Contain("'Y'"));
     }
 
     [Test]
@@ -317,11 +316,10 @@ public class ChangeSignaturePrimaryConstructorTests
             """;
         SetFiles(("Point.cs", source));
         // A rename shows as the old parameter left out and a new one in its place.
-        var result = await Change("Point.cs", "Point", new ExistingParameterSpec(0), new NewParameterSpec("Z", "int", "0"));
+        var refusal = await Assert.ThrowsAsync<TargetIneligibleException>(() => Change("Point.cs", "Point", new ExistingParameterSpec(0), new NewParameterSpec("Z", "int", "0")));
 
-        Assert.That(result.Code, Is.EqualTo(FailureCode.TargetIneligible));
-        Assert.That(result.Error, Does.Contain("'Y'"));
-        Assert.That(result.Changes, Is.Empty);
+        Assert.That(refusal!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(refusal.Message, Does.Contain("'Y'"));
     }
 
     [Test]

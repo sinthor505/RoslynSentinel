@@ -9,6 +9,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Common.ErrorVocabulary;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -220,12 +221,12 @@ public class ChangeSignatureConstructorWrapperTests
             }
             """;
         SetFiles(("Box.cs", boxSource));
-        var result = await ChangeConstructor("Box.cs", "Box", ChangeSignatureOldSignature.keepAsDeprecatedWrapper,
-            new ExistingParameterSpec(1), new ExistingParameterSpec(0));
+        // A wrapper cannot tell the old and new constructors apart.
+        var refusal = await Assert.ThrowsAsync<TargetIneligibleException>(() => ChangeConstructor("Box.cs", "Box", ChangeSignatureOldSignature.keepAsDeprecatedWrapper,
+            new ExistingParameterSpec(1), new ExistingParameterSpec(0)));
 
-        Assert.That(result.Error, Is.Not.Null, "A wrapper cannot tell the old and new constructors apart");
-        Assert.That(result.Error, Does.Contain("cannot keep 'Box': the old and the new signature both take (int, int)"));
-        Assert.That(result.Changes, Is.Empty, "A refused change writes nothing");
+        Assert.That(refusal!.Message, Does.Contain("cannot keep 'Box': the old and the new signature both take (int, int)"));
+        Assert.That(refusal.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single().Set["oldSignature"], Is.EqualTo("remove"));
     }
 
     [Test]
@@ -240,12 +241,12 @@ public class ChangeSignatureConstructorWrapperTests
             }
             """;
         SetFiles(("Sc.cs", staticSource));
-        var result = await ChangeConstructor("Sc.cs", "Sc", ChangeSignatureOldSignature.keepAsDeprecatedWrapper,
-            new ExistingParameterSpec(0));
+        // A static constructor has no signature to change.
+        var refusal = await Assert.ThrowsAsync<TargetIneligibleException>(() => ChangeConstructor("Sc.cs", "Sc", ChangeSignatureOldSignature.keepAsDeprecatedWrapper,
+            new ExistingParameterSpec(0)));
 
-        Assert.That(result.Error, Is.Not.Null, "A static constructor has no signature to change");
-        Assert.That(result.Error, Does.Contain("static constructor"));
-        Assert.That(result.Changes, Is.Empty, "A refused change writes nothing");
+        Assert.That(refusal!.Message, Does.Contain("static constructor"));
+        Assert.That(refusal.Facts, Is.Empty, "There is no call that would succeed");
     }
 
     [Test]
@@ -259,12 +260,12 @@ public class ChangeSignatureConstructorWrapperTests
             }
             """;
         SetFiles(("P.cs", primarySource));
-        var result = await ChangeConstructor("P.cs", "P", ChangeSignatureOldSignature.keepAsDeprecatedWrapper,
-            new ExistingParameterSpec(0), new NewParameterSpec("b", "int", "0"));
+        // A primary constructor has no declaration to wrap.
+        var refusal = await Assert.ThrowsAsync<TargetIneligibleException>(() => ChangeConstructor("P.cs", "P", ChangeSignatureOldSignature.keepAsDeprecatedWrapper,
+            new ExistingParameterSpec(0), new NewParameterSpec("b", "int", "0")));
 
-        Assert.That(result.Error, Is.Not.Null, "A primary constructor has no declaration to wrap");
-        Assert.That(result.Error, Does.Contain("primary constructor"));
-        Assert.That(result.Changes, Is.Empty, "A refused change writes nothing");
+        Assert.That(refusal!.Message, Does.Contain("primary constructor"));
+        Assert.That(refusal.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single().Set["oldSignature"], Is.EqualTo("remove"));
     }
 
     [Test]
@@ -279,12 +280,12 @@ public class ChangeSignatureConstructorWrapperTests
             }
             """;
         SetFiles(("Ext.cs", externSource));
-        var result = await ChangeConstructor("Ext.cs", "Ext", ChangeSignatureOldSignature.keepAsDeprecatedWrapper,
-            new ExistingParameterSpec(1), new ExistingParameterSpec(0));
+        // An extern constructor has no body to generate a wrapper beside.
+        var refusal = await Assert.ThrowsAsync<TargetIneligibleException>(() => ChangeConstructor("Ext.cs", "Ext", ChangeSignatureOldSignature.keepAsDeprecatedWrapper,
+            new ExistingParameterSpec(1), new ExistingParameterSpec(0)));
 
-        Assert.That(result.Error, Is.Not.Null, "An extern constructor has no body to generate a wrapper beside");
-        Assert.That(result.Error, Does.Contain("cannot wrap 'Ext': a partial, static or extern constructor has no safe generated wrapper"));
-        Assert.That(result.Changes, Is.Empty, "A refused change writes nothing");
+        Assert.That(refusal!.Message, Does.Contain("cannot wrap 'Ext': a partial, static or extern constructor has no safe generated wrapper"));
+        Assert.That(refusal.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single().Set["oldSignature"], Is.EqualTo("remove"));
     }
 
     [Test]
@@ -299,11 +300,11 @@ public class ChangeSignatureConstructorWrapperTests
             }
             """;
         SetFiles(("Pc.cs", partialSource));
-        var result = await ChangeConstructor("Pc.cs", "Pc", ChangeSignatureOldSignature.keepAsDeprecatedWrapper,
-            new ExistingParameterSpec(1), new ExistingParameterSpec(0));
+        // A partial constructor declaration has no safe generated wrapper.
+        var refusal = await Assert.ThrowsAsync<TargetIneligibleException>(() => ChangeConstructor("Pc.cs", "Pc", ChangeSignatureOldSignature.keepAsDeprecatedWrapper,
+            new ExistingParameterSpec(1), new ExistingParameterSpec(0)));
 
-        Assert.That(result.Error, Is.Not.Null, "A partial constructor declaration has no safe generated wrapper");
-        Assert.That(result.Error, Does.Contain("cannot wrap 'Pc': a partial, static or extern constructor has no safe generated wrapper"));
-        Assert.That(result.Changes, Is.Empty, "A refused change writes nothing");
+        Assert.That(refusal!.Message, Does.Contain("cannot wrap 'Pc': a partial, static or extern constructor has no safe generated wrapper"));
+        Assert.That(refusal.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single().Set["oldSignature"], Is.EqualTo("remove"));
     }
 }

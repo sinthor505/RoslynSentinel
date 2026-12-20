@@ -7,7 +7,6 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Engines.Basic.TypeFiles;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic.SignatureEdit;
 
@@ -17,21 +16,19 @@ namespace RoslynSentinel.Engines.Basic.SignatureEdit;
 /// </summary>
 internal static class ChangeSignatureWrapper
 {
-    private static string RemoveHint => ToolCallHint.Call("ChangeSignature", ("oldSignature", "remove"));
-
     /// <summary>
-    /// Returns an error (nothing may be written) when wrapper mode cannot be honoured for this member and parameter list, otherwise the
-    /// old and new signature display text ("Save(int, string)"). Every refusal names the reason and the next step.
+    /// Returns a reason clause (nothing may be written) when wrapper mode cannot be honoured for this member and parameter list, otherwise the
+    /// old and new signature display text ("Save(int, string)"). The clause starts with a verb ("cannot wrap 'M': ..."); the engine puts the
+    /// subject in front of it and reports the next step.
     /// </summary>
-    internal static (string? Error, string OldSignature, string NewSignature) Prepare(SemanticModel semanticModel, BaseMethodDeclarationSyntax methodDecl, IMethodSymbol? symbol, IReadOnlyList<SignatureParameterSpec> parameters, IReadOnlyList<ParameterSyntax> originalParams, string methodName, bool autoMode = false)
+    internal static (string? Error, string OldSignature, string NewSignature) Prepare(SemanticModel semanticModel, BaseMethodDeclarationSyntax methodDecl, IMethodSymbol? symbol, IReadOnlyList<SignatureParameterSpec> parameters, IReadOnlyList<ParameterSyntax> originalParams, string methodName)
     {
-        // clause: what is wrong, starting with the verb ("cannot wrap 'M': ..."); advice: the next step for the explicit-wrapper caller.
-        (string?, string, string) Refuse(string clause, string advice) => (autoMode ? "a deprecated wrapper " + clause : $"oldSignature keepAsDeprecatedWrapper {clause} Nothing was changed. {advice}", string.Empty, string.Empty);
+        (string?, string, string) Refuse(string clause) => (clause, string.Empty, string.Empty);
 
         if (symbol == null || methodDecl is not (MethodDeclarationSyntax or ConstructorDeclarationSyntax))
         {
             // TODO: the declared method names are not in scope here (the declaration is already located, only its symbol is missing); when ChangeSignature's lookup passes the file's method names, add the ranked candidates or the no-similar-name fact.
-            return Refuse($"could not resolve '{methodName}' to a method or constructor symbol.", $"Retry with {RemoveHint}.");
+            return Refuse($"could not resolve '{methodName}' to a method or constructor symbol.");
         }
 
         // A constructor: the declaration is rewritten in place (its initializer stays with it) and the wrapper is a fresh `: this(...)` constructor beside it.
@@ -41,7 +38,7 @@ internal static class ChangeSignatureWrapper
         {
             if (methodDecl.Modifiers.Any(SyntaxKind.PartialKeyword) || methodDecl.Modifiers.Any(SyntaxKind.StaticKeyword) || symbol.IsExtern)
             {
-                return Refuse($"cannot wrap '{methodName}': a partial, static or extern constructor has no safe generated wrapper.", $"Retry with {RemoveHint}.");
+                return Refuse($"cannot wrap '{methodName}': a partial, static or extern constructor has no safe generated wrapper.");
             }
         }
         else
@@ -49,12 +46,12 @@ internal static class ChangeSignatureWrapper
             var method = (MethodDeclarationSyntax)methodDecl;
             if (symbol.IsVirtual || symbol.IsAbstract || symbol.IsOverride || symbol.ContainingType.TypeKind == TypeKind.Interface)
             {
-                return Refuse($"cannot wrap '{methodName}': it is virtual, abstract, override or an interface member, and a wrapper beside it would change dispatch for overriding or implementing types.", $"Retry with {RemoveHint}.");
+                return Refuse($"cannot wrap '{methodName}': it is virtual, abstract, override or an interface member, and a wrapper beside it would change dispatch for overriding or implementing types.");
             }
 
             if (symbol.IsExtensionMethod || method.ExplicitInterfaceSpecifier != null || method.Modifiers.Any(SyntaxKind.PartialKeyword) || symbol.IsExtern || symbol.ReturnsByRef || symbol.ReturnsByRefReadonly)
             {
-                return Refuse($"cannot wrap '{methodName}': an extension, explicit-interface, partial, extern or ref-returning method has no safe generated wrapper.", $"Retry with {RemoveHint}.");
+                return Refuse($"cannot wrap '{methodName}': an extension, explicit-interface, partial, extern or ref-returning method has no safe generated wrapper.");
             }
         }
 
@@ -62,7 +59,7 @@ internal static class ChangeSignatureWrapper
         {
             if (string.IsNullOrWhiteSpace(spec.DefaultValueExpression))
             {
-                return Refuse($"needs a defaultValue for every new parameter, and '{spec.Name}' has none: the wrapper passes it to the new member and migrated callers receive it as their fill-in argument.", $"Pass defaultValue for '{spec.Name}', or retry with {RemoveHint}.");
+                return Refuse($"needs a defaultValue for every new parameter, and '{spec.Name}' has none: the wrapper passes it to the new member and migrated callers receive it as their fill-in argument.");
             }
         }
 
@@ -71,7 +68,7 @@ internal static class ChangeSignatureWrapper
         {
             if (DefaultBindingProblem(semanticModel, ScopePosition(methodDecl), added.Expression, added.ParameterType, !isConstructor && !symbol.IsStatic) is { } problem)
             {
-                return Refuse($"cannot wrap '{methodName}': the defaultValue '{added.Text}' of new parameter '{added.Name}' does not bind inside '{symbol.ContainingType.Name}', where the wrapper passes it ({problem}).", $"Pass a defaultValue that binds in '{symbol.ContainingType.Name}', or retry with {RemoveHint}.");
+                return Refuse($"cannot wrap '{methodName}': the defaultValue '{added.Text}' of new parameter '{added.Name}' does not bind inside '{symbol.ContainingType.Name}', where the wrapper passes it ({problem}).");
             }
         }
 
@@ -103,7 +100,7 @@ internal static class ChangeSignatureWrapper
         var newSignature = $"{methodName}({string.Join(", ", newTypeTexts)})";
         if (oldKeys.Count == newKeys.Count && oldKeys.Zip(newKeys, SameParameter).All(same => same))
         {
-            return Refuse($"cannot keep '{methodName}': the old and the new signature both take ({string.Join(", ", oldTypeTexts)}), so the wrapper and the member would be the same overload (renaming a parameter or changing a default value does not change the signature; ref, out and in count as one mode).", "Change a parameter type, the order or the count so the overloads differ, or retry with " + RemoveHint + ".");
+            return Refuse($"cannot keep '{methodName}': the old and the new signature both take ({string.Join(", ", oldTypeTexts)}), so the wrapper and the member would be the same overload (renaming a parameter or changing a default value does not change the signature; ref, out and in count as one mode).");
         }
 
         return (null, oldSignature, newSignature);
@@ -174,7 +171,7 @@ internal static class ChangeSignatureWrapper
 
     /// <summary>
     /// Proves the wrapper cannot recurse: in the rewritten declaration file, the call inside the annotated wrapper must bind to the annotated
-    /// new member (not to the wrapper, another overload, or nothing/ambiguously). Returns an error to refuse with, or null when it binds correctly.
+    /// new member (not to the wrapper, another overload, or nothing/ambiguously). Returns a reason clause to refuse with, or null when it binds correctly.
     /// </summary>
     internal static string? VerifyBinding(SemanticModel semanticModel, SyntaxNode root, SyntaxAnnotation wrapperAnnotation, SyntaxAnnotation memberAnnotation, string newSignature)
     {
@@ -189,7 +186,7 @@ internal static class ChangeSignatureWrapper
         };
         if (wrapper == null || member == null || call == null)
         {
-            return $"oldSignature keepAsDeprecatedWrapper could not locate the generated wrapper to verify it. Nothing was changed. Retry with {RemoveHint}.";
+            return "could not locate the generated wrapper to verify it.";
         }
 
         var expected = semanticModel.GetDeclaredSymbol(member);
@@ -200,7 +197,7 @@ internal static class ChangeSignatureWrapper
         }
 
         var boundText = bound == null ? "nothing unambiguous" : bound.ToDisplayString();
-        return $"oldSignature keepAsDeprecatedWrapper refused: the generated wrapper's call would bind to {boundText} instead of the new member {newSignature}, which could make the wrapper call itself or the wrong overload. Nothing was changed. Retry with {RemoveHint}, or choose new parameter types that are distinct from every other overload.";
+        return $"refused: the generated wrapper's call would bind to {boundText} instead of the new member {newSignature}, which could make the wrapper call itself or the wrong overload. New parameter types that are distinct from every other overload avoid this.";
     }
 
     /// <summary>One migrated call site as reported to the caller: the call before and after, on a single line, with the 1-based line in the ORIGINAL text.</summary>

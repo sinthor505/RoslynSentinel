@@ -315,7 +315,7 @@ public class ChangeSignatureRemovedParameterUseTests
     [Category("ChangeSignatureResult")] // sentinel:auto-category
     public async Task RemoveParameter_AbstractMethodWithoutBody_IsNotRefusedByThisCheck()
     {
-        // An abstract declaration has no body, so it has no uses; the removal may still fail for other reasons.
+        // An abstract declaration has no body, so it has no uses.
         const string source = """
             abstract class Foo
             {
@@ -325,6 +325,6 @@ public class ChangeSignatureRemovedParameterUseTests
         SetFiles(("Foo.cs", source));
         var result = await _changeSignatureEngine.ChangeSignatureAsync("Foo.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(0) });
 
-        Assert.That(result.Error ?? string.Empty, Does.Not.Contain("the body still uses it"));
+        Assert.That(result.OldSignatureOutcome, Is.EqualTo(ChangeSignatureOldSignature.remove));
     }
 }

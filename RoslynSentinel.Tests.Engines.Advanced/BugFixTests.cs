@@ -21,6 +21,7 @@ using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
+using RoslynSentinel.Engines.Basic;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Engines.Advanced;
@@ -169,9 +170,8 @@ public class Svc { public void Foo() {} }";
         const string source = "public class C { public void M(int a, int b) {} }";
         SetSource(source, "C.cs");
         // Invalid: originalIndex 5 is out of range for a 2-parameter method.
-        var result = await _changeSignatureEngine.ChangeSignatureAsync("C.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(5) });
-        Assert.That(result.Changes, Is.Empty, "Out-of-range originalIndex should return empty dict");
-        Assert.That(result.Error, Does.Contain("originalIndex"), "A refusal must say why, not read as a silent no-op");
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(() => _changeSignatureEngine.ChangeSignatureAsync("C.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(5) }));
+        Assert.That(ex!.Message, Does.Contain("originalIndex"), "A refusal must say why, not read as a silent no-op");
     }
 
     [Test]
@@ -181,9 +181,8 @@ public class Svc { public void Foo() {} }";
     {
         const string source = "public class C { public void M(int a, int b) {} }";
         SetSource(source, "C.cs");
-        var result = await _changeSignatureEngine.ChangeSignatureAsync("C.cs", "Missing", new SignatureParameterSpec[] { new ExistingParameterSpec(0) });
-        Assert.That(result.Changes, Is.Empty);
-        Assert.That(result.Error, Does.Contain("'Missing' was not found"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => _changeSignatureEngine.ChangeSignatureAsync("C.cs", "Missing", new SignatureParameterSpec[] { new ExistingParameterSpec(0) }));
+        Assert.That(ex!.MissingTargetName, Is.EqualTo("Missing"));
     }
 
     [Test]
@@ -295,13 +294,12 @@ public class Svc { public void Foo() {} }";
         // parameter with no default. After reordering, 'a' would move to position 1 (non-trailing),
         // so the omitted slot cannot be filled without a default value. The entire change should
         // be refused.
-        var result = await _changeSignatureEngine.ChangeSignatureAsync("Calculator.cs", "Add", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) });
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(() => _changeSignatureEngine.ChangeSignatureAsync("Calculator.cs", "Add", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) }));
 
-        Assert.That(result.Error, Does.Contain("Could not rewrite 1 call site(s)"), "Should refuse with the skipped-call-site error text");
-        Assert.That(result.Changes, Is.Empty, "Should return no changes when refusing due to skipped call sites");
-        Assert.That(result.SkippedCallSites, Has.Count.EqualTo(1), "Should populate SkippedCallSites with the single problem site");
-        Assert.That(result.SkippedCallSites[0].LineNumber, Is.EqualTo(6), "The omitted-argument call is on line 6");
-        Assert.That(result.SkippedCallSites[0].Reason, Does.Contain("bound overload"), "Skip reason should name the unresolved bound overload");
+        var sites = ex!.StructuredDetail!.Cast<SkippedCallSite>().ToList();
+        Assert.That(sites, Has.Count.EqualTo(1), "Should carry the single problem site");
+        Assert.That(sites[0].LineNumber, Is.EqualTo(6), "The omitted-argument call is on line 6");
+        Assert.That(sites[0].Reason, Does.Contain("bound overload"), "Skip reason should name the unresolved bound overload");
     }
 
     // ──────────────────────────────────────────────────────────────────────────

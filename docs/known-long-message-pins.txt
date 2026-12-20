@@ -6,7 +6,7 @@
 # Refresh after lowering checks: set ROSLYNSENTINEL_UPDATE_LONG_MESSAGE_BASELINE=1 and run
 # MessageTextRatchetTests.LongMessagePins_NeverExceedTheBaseline.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
-# Total: 2856
+# Total: 2849
 AddMemberCallBindingTests.cs | 25
 AddMemberManyCallBindingTests.cs | 14
 AddMembersAsyncTests.cs | 10
@@ -55,7 +55,7 @@ BatteryTwentyTests.cs | 18
 BatteryTwentyThreeControlFlowTests.cs | 2
 BatteryTwentyThreeTests.cs | 16
 BatteryTwentyTwoTests.cs | 6
-BugFixTests.cs | 75
+BugFixTests.cs | 73
 BugHuntTests.cs | 1
 BuildDiagnosticsAttributionFindingsTests.cs | 2
 BuildEngineParseTests.cs | 3
@@ -69,11 +69,11 @@ ChangeNamespaceToolTests.cs | 1
 ChangeSignatureCallBindingTests.cs | 21
 ChangeSignatureConstructorWrapperTests.cs | 6
 ChangeSignatureDescriptionAndRefusalTests.cs | 8
-ChangeSignatureNonConstantDefaultTests.cs | 8
+ChangeSignatureNonConstantDefaultTests.cs | 7
 ChangeSignaturePrimaryConstructorTests.cs | 4
 ChangeSignatureReflectionConstructionTests.cs | 4
 ChangeSignatureRemovedParameterUseTests.cs | 8
-ChangeSignatureWrapperTests.cs | 8
+ChangeSignatureWrapperTests.cs | 4
 ChildProcessCaptureTests.cs | 5
 CodeGenerationTests.cs | 9
 CodeHealingStyleNormalizeCharacterizationTests.cs | 1

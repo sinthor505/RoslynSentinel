@@ -192,7 +192,6 @@ public class ChangeSignatureRenameStageTests
         Assert.That(stage.Error, Is.Null);
         var planned = await new RoslynSentinel.Engines.Basic.SignatureEdit.ChangeSignatureEngine(workspace.Manager).ChangeSignatureAsync(
             "Calc.cs", target.Symbol.Name, parameters, oldSignature: oldSignature, renamedBase: stage.Request);
-        Assert.That(planned.Error, Is.Null);
         var composed = await ChangeSignatureRenameStage.ComposeAsync(target.Solution, stage.Request!, planned.Changes, newNames, null, CancellationToken.None);
         return (planned, composed);
     }

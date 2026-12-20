@@ -7,6 +7,8 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
+using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -110,10 +112,11 @@ public class ChangeSignatureHierarchyTests
         return values;
     }
 
-    private static void AssertRefused(ChangeSignatureResult result)
+    private static async Task<TargetIneligibleException> AssertRefused(Func<Task<ChangeSignatureResult>> change)
     {
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.Changes, Is.Empty);
+        var refusal = await Assert.ThrowsAsync<TargetIneligibleException>(() => change());
+        Assert.That(refusal!.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.TargetIneligible));
+        return refusal;
     }
 
     [Test]
@@ -176,9 +179,8 @@ public class ChangeSignatureHierarchyTests
         using var workspace = InMemoryWorkspace.Create(
             ("Item.cs", Lines("public class Item : System.IComparable<Item>", "{", "    public int CompareTo(Item other) => 0;", "}")));
 
-        var result = await ChangeAsync(workspace, "Item.cs", "CompareTo", ChangeSignatureOldSignature.auto, new ExistingParameterSpec(0), new NewParameterSpec("depth", "int", "0"));
 
-        AssertRefused(result);
+        await AssertRefused(() => ChangeAsync(workspace, "Item.cs", "CompareTo", ChangeSignatureOldSignature.auto, new ExistingParameterSpec(0), new NewParameterSpec("depth", "int", "0")));
     }
 
     // A virtual member takes no wrapper at all; a non-virtual implicit implementation could, but not across two declarations.
@@ -200,10 +202,10 @@ public class ChangeSignatureHierarchyTests
         var caller = ("Caller.cs", Lines("public class Caller", "{", "    public void Use(Runner r)", "    {", "        System.Action<int, string> f = r.Run;", "    }", "}"));
         using var workspace = InMemoryWorkspace.Create([.. declarations, caller]);
 
-        var result = await ChangeAsync(workspace, "Runner.cs", "Run", ChangeSignatureOldSignature.auto, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        AssertRefused(result);
-        Assert.That(result.SkippedCallSites, Has.Count.EqualTo(1));
+        var refusal = await AssertRefused(() => ChangeAsync(workspace, "Runner.cs", "Run", ChangeSignatureOldSignature.auto, new ExistingParameterSpec(1), new ExistingParameterSpec(0)));
+
+        Assert.That(refusal.StructuredDetail!.Cast<SkippedCallSite>().Count(), Is.EqualTo(1));
     }
 
     [Test]
@@ -213,9 +215,10 @@ public class ChangeSignatureHierarchyTests
             RunInterface("int a"),
             ("Runner.cs", Lines("public class Runner : IRun", "{", "    public void Run(int a) { }", "}")));
 
-        var result = await ChangeAsync(workspace, "Runner.cs", "Run", ChangeSignatureOldSignature.keepAsDeprecatedWrapper, new ExistingParameterSpec(0), new NewParameterSpec("b", "int", "0"));
 
-        AssertRefused(result);
+        var refusal = await AssertRefused(() => ChangeAsync(workspace, "Runner.cs", "Run", ChangeSignatureOldSignature.keepAsDeprecatedWrapper, new ExistingParameterSpec(0), new NewParameterSpec("b", "int", "0")));
+
+        Assert.That(refusal.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single().Set["oldSignature"], Is.EqualTo("remove"));
     }
 
     [Test]

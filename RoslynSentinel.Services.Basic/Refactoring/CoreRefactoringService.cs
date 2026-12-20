@@ -387,8 +387,6 @@ public class CoreRefactoringService
         var result = renamed is not null && renameOnly
             ? new ChangeSignatureResult(new DocumentChangeSet(), [])
             : await _changeSignatureEngine.ChangeSignatureAsync(resolvedFilePath, methodName, specs, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken, oldSignature: oldSignature, containerName: containerName, signatureEntry: signatureEntry, renamedBase: renamed);
-        if (result.Error is not null)
-            throw new ResultErrorException(new ResultError(result.Code!, result.Error) { Facts = result.Facts });
         var changes = result.Changes;
         ChangeSignatureTargetShape? targetShape;
         IReadOnlyList<RenamedParameterMentions>? residualMentions = null;

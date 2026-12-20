@@ -42,6 +42,7 @@ public class OperationResultCodeSweepTests
     {
         "RoslynSentinel.Engines.Basic.AddConstructorParameterCascadeResult",
         "RoslynSentinel.Engines.Basic.DiagnosticSummary",
+"RoslynSentinel.Engines.Basic.SignatureEdit.ChangeSignatureResult",
         "RoslynSentinel.Engines.Core.Navigation.InterfaceCoverageResult",
     };
 

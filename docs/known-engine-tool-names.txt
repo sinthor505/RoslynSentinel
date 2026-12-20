@@ -6,15 +6,13 @@
 # Refresh after lowering counts: set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run
 # EngineToolNameRatchetTests.Uses_DoNotGrow.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
-# Total: 52
+# Total: 41
 ActiveToolSurface.cs | 2
 AdvancedRefactoringEngine.cs | 1
 AntiPatternEngine.cs | 3
 ApiGenerationEngine.cs | 1
 AppliedChangeSummary.cs | 6
 AsyncOptimizationEngine.cs | 1
-ChangeSignatureEngine.cs | 6
-ChangeSignatureWrapper.cs | 1
 IDEStyleEngine.cs | 2
 LargeResultHints.cs | 1
 LaunchBuildMarker.cs | 1

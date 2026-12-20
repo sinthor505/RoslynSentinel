@@ -226,6 +226,7 @@ public class EditEffectMoveSignatureEmitterTests
             [new ChangeSignatureParameterInput(OriginalIndex: 0)]));
 
         Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.NotFound));
         Assert.That(context.TakePendingEffects(), Is.Empty);
     }
 

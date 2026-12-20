@@ -15,7 +15,7 @@ using RoslynSentinel.Engines.Basic.EditValidation;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Engines.Basic.SignatureEdit;
 
@@ -73,9 +73,8 @@ public class ChangeSignatureEngine
                 return interfacePair;
             }
 
-            // No snippet: an ambiguous name stays Ambiguous, and the retry hint names the real narrowing parameter.
-            return RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(methodMatches, "Method", methodName,
-                retryCall: firstLine => ToolCallHint.Call("ChangeSignature", ("filePath", filePath.ToString()), ("methodName", methodName), ("contextSnippet", firstLine)));
+            // No snippet: an ambiguous name stays Ambiguous; each candidate row carries the line that narrows to it.
+            return RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(methodMatches, "Method", methodName);
         }
 
         // A snippet selects the overload/constructor whose declaration contains it; none or several is the usual snippet error, never a first pick.
@@ -92,7 +91,7 @@ public class ChangeSignatureEngine
 
     /// <summary>
     /// The not-found error for a container or signature entry that matches none of the declarations named methodName: names the declared signatures,
-    /// gives the next call and attaches the declarations as candidates. Nothing is changed.
+    /// reports the changed inputs of the next call and attaches the declarations as candidates. Nothing is changed.
     /// </summary>
     private static async Task<NotFoundException> BuildSignatureNarrowingMissAsync(Document document, string methodName, FilePathWrapper filePath, string? containerName, string? signatureEntry, IReadOnlyList<BaseMethodDeclarationSyntax> unfilteredMatches, CompilationUnitSyntax root, CancellationToken cancellationToken)
     {
@@ -111,17 +110,13 @@ public class ChangeSignatureEngine
         // The retry offers a signature only when exactly one declaration in the pool carries it, and keeps containerName only when it narrowed the pool (as GetMethodSource does).
         var uniqueEntry = pool.Select(SignatureEntries.SignatureEntryOf).OfType<string>()
             .FirstInOrderOrDefault(entry => pool.Count(m => SignatureEntries.MatchesSignature(m, entry)) == 1);
-        var retryPairs = new List<(string Name, string Value)> { ("filePath", filePath.ToString()) };
-        if (hasContainer && scoped.Count > 0)
-        {
-            retryPairs.Add(("containerName", containerName!));
-        }
-        retryPairs.Add(("methodName", uniqueEntry ?? methodName));
-        var next = ToolCallHint.Call("ChangeSignature", retryPairs.ToArray());
+        var retry = new RetryInputsHint(
+            new Dictionary<string, string> { ["methodName"] = uniqueEntry ?? methodName },
+            hasContainer && scoped.Count == 0 ? ["containerName"] : []);
         var sourceText = await document.GetTextAsync(cancellationToken);
         var described = unfilteredMatches.Select(m => SyntaxTargetResolver.DescribeNode(m, methodName, sourceText)).ToList();
         var candidates = SyntaxTargetResolver.BuildDeclarationCandidates(described, sourceText, filePath.ToString());
-        return new NotFoundException($"No declaration matches {target} in '{filePath}'. Declared signatures: {declared}.{primaryNote} Nothing was changed. Next: {next}", MissingTargetKinds.Method, methodName, candidates: candidates);
+        return new NotFoundException($"No declaration matches {target} in '{filePath}'. Declared signatures: {declared}.{primaryNote} Nothing was changed.", MissingTargetKinds.Method, methodName, candidates: candidates) { Facts = [retry] };
     }
 
     /// <summary>
@@ -243,7 +238,12 @@ public class ChangeSignatureEngine
         var primaryType = ChangeSignaturePrimaryConstructor.FindTypeWithPrimaryConstructor(root, methodName, containerName, await document.GetTextAsync(cancellationToken), contextSnippet);
         if (primaryType != null && signatureEntry is not null)
         {
-            throw new NotFoundException($"Type '{methodName}' is a primary constructor with parameters {primaryType.ParameterList?.ToString() ?? "()"}. Parameter types in methodName select only declared methods and constructors. Nothing was changed. The same call with methodName '{methodName}' (no parameter types) edits the primary constructor. Next: {ToolCallHint.Call("ChangeSignature", ("filePath", filePath.ToString()), ("methodName", methodName))}", MissingTargetKinds.Method, methodName);
+            // containerName stays when several types of this name have a primary constructor: without it the repeated call would be refused as ambiguous.
+            var sameName = root.DescendantNodes().OfType<TypeDeclarationSyntax>().Count(type => type.Identifier.Text == methodName && type.ParameterList != null);
+            throw new NotFoundException($"Type '{methodName}' is a primary constructor with parameters {primaryType.ParameterList?.ToString() ?? "()"}. Parameter types in methodName select only declared methods and constructors. Nothing was changed. The same call with methodName '{methodName}' (no parameter types) edits the primary constructor.", MissingTargetKinds.Method, methodName)
+            {
+                Facts = [new RetryInputsHint(new Dictionary<string, string> { ["methodName"] = methodName }, sameName == 1 ? ["containerName"] : [])],
+            };
         }
 
         return (null, primaryType);
@@ -257,45 +257,21 @@ public class ChangeSignatureEngine
         var keepRequested = oldSignature == ChangeSignatureOldSignature.keepAsDeprecatedWrapper;
         var autoRequested = oldSignature == ChangeSignatureOldSignature.auto;
 
-        var targetPhase = await LoadTargetAsync(filePath, methodName, parameters, contextSnippet, lineBefore, lineAfter, containerName, signatureEntry, renamedBase, cancellationToken);
-        if (targetPhase.Refusal is { } targetRefusal)
-        {
-            return targetRefusal;
-        }
-
-        var target = targetPhase.Value!;
+        var target = await LoadTargetAsync(filePath, methodName, parameters, contextSnippet, lineBefore, lineAfter, containerName, signatureEntry, renamedBase, cancellationToken);
         var methodDecl = target.MethodDecl;
         var declaredParameterList = target.DeclaredParameterList;
         var declaredSymbol = target.DeclaredSymbol;
 
-        var checkPhase = PreValidateParameters(target, methodName, parameters);
-        if (checkPhase.Refusal is { } checkRefusal)
-        {
-            return checkRefusal;
-        }
+        var parameterCheck = PreValidateParameters(target, methodName, parameters);
 
-        var parameterCheck = checkPhase.Value!;
-
-        var hierarchyPhase = await ResolveHierarchyAsync(target, parameterCheck, filePath, methodName, renamedBase, cancellationToken);
-        if (hierarchyPhase.Refusal is { } hierarchyRefusal)
-        {
-            return hierarchyRefusal;
-        }
-
-        var hierarchyContext = hierarchyPhase.Value!;
+        var hierarchyContext = await ResolveHierarchyAsync(target, parameterCheck, filePath, methodName, renamedBase, cancellationToken);
         var declPath = hierarchyContext.DeclPath;
         var changedDeclarations = hierarchyContext.ChangedDeclarations;
         var rootByPath = hierarchyContext.RootByPath;
         var documentByPath = hierarchyContext.DocumentByPath;
         var modelByPath = hierarchyContext.ModelByPath;
 
-        var gatePhase = GateWrapper(target, parameterCheck, hierarchyContext, parameters, methodName, oldSignature, keepRequested, autoRequested);
-        if (gatePhase.Refusal is { } gateRefusal)
-        {
-            return gateRefusal;
-        }
-
-        var wrapperGate = gatePhase.Value!;
+        var wrapperGate = GateWrapper(target, parameterCheck, hierarchyContext, parameters, methodName, oldSignature, keepRequested, autoRequested);
         var newSignatureText = wrapperGate.NewSignatureText;
 
         var defaults = AnalyzeDefaults(target, parameters);
@@ -312,28 +288,17 @@ public class ChangeSignatureEngine
         var findings = new Findings();
         await PlanReferencesAsync(context, files, findings);
 
-        var decisionPhase = DecideOldSignature(context, findings);
-        if (decisionPhase.Refusal is { } decisionRefusal)
-        {
-            return decisionRefusal;
-        }
-
-        var wrapperMode = decisionPhase.Value;
+        var wrapperMode = DecideOldSignature(context, findings);
 
         var newLists = BuildNewParameterLists(context, wrapperMode);
 
         // Apply every planned edit per document in one ReplaceNodes pass, then format. The two annotations find the new member and the wrapper again after the rewrite.
         var rewrite = new DeclarationRewrite(newLists, wrapperMode, newSignatureText, methodDecl, declaredParameterList, declaredSymbol, new SyntaxAnnotation(), new SyntaxAnnotation());
         var applied = await ApplyEditsAsync(context, files, findings, rewrite, cancellationToken);
-        if (applied.Error is { } applyError)
-        {
-            return Refuse(applyError);
-        }
-
         return await RunFinalGateAsync(context, findings, applied.Result, newLists, wrapperMode, applied.TrialChanges);
     }
 
-    /// <summary>Phase J of ChangeSignatureAsync: applies every planned edit per document in one ReplaceNodes pass, inserts the deprecated wrapper into the declaration file, then formats. Error is set when the wrapper cannot be generated or does not bind to the new member.</summary>
+    /// <summary>Phase J of ChangeSignatureAsync: applies every planned edit per document in one ReplaceNodes pass, inserts the deprecated wrapper into the declaration file, then formats. Throws when the wrapper cannot be generated or does not bind to the new member.</summary>
     private async Task<ApplyEditsOutcome> ApplyEditsAsync(ChangeContext ctx, FileSet files, Findings findings, DeclarationRewrite rewrite, CancellationToken ct)
     {
         var result = new DocumentChangeSet();
@@ -345,13 +310,7 @@ public class ChangeSignatureEngine
             var eol = await _workspaceManager.ResolveEolAsync(files.DocumentByPath[path], ct);
             if (rewrite.WrapperMode && path.Equals(files.DeclPath))
             {
-                var inserted = await InsertDeprecatedWrapperAsync(ctx, files.DocumentByPath[path], newRoot, eol, rewrite, ct);
-                if (inserted.Refusal is { } insertRefusal)
-                {
-                    return new ApplyEditsOutcome(result, trialChanges, insertRefusal.Error);
-                }
-
-                newRoot = inserted.Value!;
+                newRoot = await InsertDeprecatedWrapperAsync(ctx, files.DocumentByPath[path], newRoot, eol, rewrite, findings.Skipped, ct);
             }
 
             // Only the rewritten parameter list and call sites are formatted (C5c-3); the rest of the file keeps its text and
@@ -367,7 +326,7 @@ public class ChangeSignatureEngine
             trialChanges[path] = formattedText;
         }
 
-        return new ApplyEditsOutcome(result, trialChanges, null);
+        return new ApplyEditsOutcome(result, trialChanges);
     }
 
     /// <summary>Phase J, one file: rewrites the parameter lists, call sites, crefs and wrapper-bound calls of the path in one ReplaceNodes pass (synchronous).</summary>
@@ -410,8 +369,8 @@ public class ChangeSignatureEngine
         });
     }
 
-    /// <summary>Phase J, declaration file: inserts the deprecated wrapper right after the new member and proves it binds to the new member; the refusal's Error is the aborting text.</summary>
-    private static async Task<Phase<SyntaxNode>> InsertDeprecatedWrapperAsync(ChangeContext ctx, Document document, SyntaxNode newRoot, string eol, DeclarationRewrite rewrite, CancellationToken ct)
+    /// <summary>Phase J, declaration file: inserts the deprecated wrapper right after the new member and proves it binds to the new member; throws when it cannot.</summary>
+    private static async Task<SyntaxNode> InsertDeprecatedWrapperAsync(ChangeContext ctx, Document document, SyntaxNode newRoot, string eol, DeclarationRewrite rewrite, IReadOnlyList<SkippedCallSite> skipped, CancellationToken ct)
     {
         // The wrapper (old signature, [Obsolete], forwards to the new member) lands right after the member in the SAME edit set, so it is
         // applied, validated and rolled back together with the call-site edits. A blank line before it and a line end after it come from the text.
@@ -419,7 +378,7 @@ public class ChangeSignatureEngine
         var wrapperText = ChangeSignatureWrapper.BuildWrapperText(rewrite.MethodDecl!, rewrite.DeclaredSymbol, ctx.Parameters, ctx.Check.OriginalParams, rewrite.NewSignatureText, eol, ctx.RenamedBase?.OldNames);
         if (newMember == null || SyntaxFactory.ParseMemberDeclaration(eol + wrapperText + eol) is not BaseMethodDeclarationSyntax wrapperNode)
         {
-            return Phase<SyntaxNode>.Refused(Refuse($"Could not generate the deprecated wrapper for '{ctx.MethodName}'. Nothing was changed. Retry with {ToolCallHint.Call("ChangeSignature", ("oldSignature", "remove"))}."));
+            throw RefuseWrapperRewrite($"Could not generate the deprecated wrapper for '{ctx.MethodName}'.", skipped);
         }
 
         newRoot = newRoot.InsertNodesAfter(newMember, new[] { wrapperNode.WithAdditionalAnnotations(Formatter.Annotation, rewrite.WrapperAnnotation) });
@@ -428,14 +387,14 @@ public class ChangeSignatureEngine
         var bindingError = ChangeSignatureWrapper.VerifyBinding((await verifyDocument.GetSemanticModelAsync(ct))!, (await verifyDocument.GetSyntaxRootAsync(ct))!, rewrite.WrapperAnnotation, rewrite.MemberAnnotation, rewrite.NewSignatureText);
         if (bindingError is not null)
         {
-            return Phase<SyntaxNode>.Refused(Refuse(bindingError));
+            throw RefuseWrapperRewrite("oldSignature keepAsDeprecatedWrapper " + bindingError, skipped);
         }
 
-        return Phase<SyntaxNode>.Ok(newRoot);
+        return newRoot;
     }
 
     /// <summary>Phase H of ChangeSignatureAsync: the old-signature decision (wrapperMode, computed once here), made from the planned call sites and before any write; a method-group site in a hierarchy or skipped sites without a wrapper end the call.</summary>
-    private static Phase<bool> DecideOldSignature(ChangeContext context, Findings findings)
+    private static bool DecideOldSignature(ChangeContext context, Findings findings)
     {
         var wrapperRefusal = context.Gate.WrapperRefusal;
         var declarations = context.Hierarchy.Declarations;
@@ -447,15 +406,15 @@ public class ChangeSignatureEngine
         var wrapperMode = context.KeepRequested || (context.AutoRequested && findings.Skipped.Count > 0 && wrapperRefusal is null && declarations.Count == 1);
         if (context.AutoRequested && findings.Skipped is [var unmigrated, ..] && wrapperRefusal is null && declarations.Count > 1)
         {
-            return Phase<bool>.Refused(new ChangeSignatureResult(new DocumentChangeSet(), findings.Skipped, ChangeSignatureMessages.MethodGroupInHierarchy($"{Path.GetFileName(unmigrated.FilePath)}:{unmigrated.LineNumber} ({unmigrated.Reason})")));
+            throw new TargetIneligibleException(ChangeSignatureMessages.MethodGroupInHierarchy($"{Path.GetFileName(unmigrated.FilePath)}:{unmigrated.LineNumber} ({unmigrated.Reason})")) { StructuredDetail = findings.Skipped.Cast<object>().ToList() };
         }
 
         if (findings.Skipped.Count > 0 && !wrapperMode)
         {
-            return Phase<bool>.Refused(new ChangeSignatureResult(new DocumentChangeSet(), findings.Skipped, BuildSkippedSitesRefusal(findings.Skipped, wrapperRefusal)));
+            throw new TargetIneligibleException(BuildSkippedSitesRefusal(findings.Skipped, wrapperRefusal)) { StructuredDetail = findings.Skipped.Cast<object>().ToList() };
         }
 
-        return Phase<bool>.Ok(wrapperMode);
+        return wrapperMode;
     }
 
     /// <summary>Phase I of ChangeSignatureAsync: the new parameter list of every declaration, keyed by the original parameter-list node.</summary>
@@ -530,12 +489,12 @@ public class ChangeSignatureEngine
             : null;
 
         return wrapperMode
-            ? new ChangeSignatureResult(result, findings.Skipped, null, findings.Migrated, context.Gate.OldSignatureText, context.Gate.NewSignatureText, ChangeSignatureOldSignature.keepAsDeprecatedWrapper, reflectiveSites)
+            ? new ChangeSignatureResult(result, findings.Skipped, findings.Migrated, context.Gate.OldSignatureText, context.Gate.NewSignatureText, ChangeSignatureOldSignature.keepAsDeprecatedWrapper, reflectiveSites)
             : new ChangeSignatureResult(result, findings.Skipped, OldSignatureOutcome: ChangeSignatureOldSignature.remove, ReflectiveConstructionSites: reflectiveSites);
     }
 
-    /// <summary>Phases A and B of ChangeSignatureAsync: load the document and resolve the method or primary constructor and its symbol; a refusal ends the call.</summary>
-    private async Task<Phase<TargetResolution>> LoadTargetAsync(FilePathWrapper filePath, string methodName, IReadOnlyList<SignatureParameterSpec> parameters, string? contextSnippet, string? lineBefore, string? lineAfter, string? containerName, string? signatureEntry, RenamedSignatureRequest? renamedBase, CancellationToken cancellationToken)
+    /// <summary>Phases A and B of ChangeSignatureAsync: load the document and resolve the method or primary constructor and its symbol; throws when it cannot.</summary>
+    private async Task<TargetResolution> LoadTargetAsync(FilePathWrapper filePath, string methodName, IReadOnlyList<SignatureParameterSpec> parameters, string? contextSnippet, string? lineBefore, string? lineAfter, string? containerName, string? signatureEntry, RenamedSignatureRequest? renamedBase, CancellationToken cancellationToken)
     {
         var committed = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         // With renamedBase every text is read, planned from and checked on the solution the rename stage produced.
@@ -546,7 +505,7 @@ public class ChangeSignatureEngine
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
         if (root == null || semanticModel == null)
         {
-            return Phase<TargetResolution>.Refused(Refuse($"Could not load the syntax tree or semantic model for '{filePath}'. Nothing was changed."));
+            throw new TargetIneligibleException($"Could not load the syntax tree or semantic model for '{filePath}'. Nothing was changed.");
         }
 
         // No method or constructor declaration of that name: the target may be a type with a primary constructor, whose parameter list sits on the type. It is edited
@@ -562,7 +521,7 @@ public class ChangeSignatureEngine
             {
                 if (ChangeSignaturePrimaryConstructor.RecordPolicyRefusal(primaryType, parameters) is { } recordRefusal)
                 {
-                    return Phase<TargetResolution>.Refused(Refuse(ChangeSignatureRenamedBase.Restore(recordRefusal, renamedBase)));
+                    throw new TargetIneligibleException(ChangeSignatureRenamedBase.Restore(recordRefusal, renamedBase));
                 }
             }
             else
@@ -570,7 +529,7 @@ public class ChangeSignatureEngine
                 var fileMethodNames = root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(methodNode => methodNode.Identifier.Text);
                 var fileCtorNames = root.DescendantNodes().OfType<ConstructorDeclarationSyntax>().Select(ctorNode => ctorNode.Identifier.Text);
                 var detail = RoslynSentinel.Engines.Core.NotFound.DeclarationNotFound.Describe("method or constructor", nameof(methodName), methodName, fileMethodNames.Concat(fileCtorNames), filePath.ToString());
-                return Phase<TargetResolution>.Refused(Refuse($"Method or constructor '{methodName}' was not found in '{filePath}' (a constructor is matched by its class name). Nothing was changed. " + detail.Message) with { Facts = detail.Facts });
+                throw new NotFoundException($"Method or constructor '{methodName}' was not found in '{filePath}' (a constructor is matched by its class name). Nothing was changed. " + detail.Message, MissingTargetKinds.Method, methodName) { Facts = detail.Facts };
             }
         }
 
@@ -583,19 +542,19 @@ public class ChangeSignatureEngine
         if (declaredSymbol is null)
         {
             // Without the symbol no call site can be found, and editing only the declaration would break them.
-            return Phase<TargetResolution>.Refused(Refuse($"Could not resolve '{methodName}' to a method or constructor symbol, so its call sites cannot be found. Nothing was changed."));
+            throw new TargetIneligibleException($"Could not resolve '{methodName}' to a method or constructor symbol, so its call sites cannot be found. Nothing was changed.");
         }
 
-        return Phase<TargetResolution>.Ok(new TargetResolution(committed, solution, document, root, semanticModel, methodDecl, primaryType, declaredParameterList, declaredSymbol));
+        return new TargetResolution(committed, solution, document, root, semanticModel, methodDecl, primaryType, declaredParameterList, declaredSymbol);
     }
 
-    /// <summary>Phase C of ChangeSignatureAsync: pre-validate the request against the target's parameters. Two refusals of this target are thrown (TargetIneligible), the rest are returned.</summary>
-    private static Phase<ParameterCheck> PreValidateParameters(TargetResolution target, string methodName, IReadOnlyList<SignatureParameterSpec> parameters)
+    /// <summary>Phase C of ChangeSignatureAsync: pre-validate the request against the target's parameters; a refusal is thrown (TargetIneligible).</summary>
+    private static ParameterCheck PreValidateParameters(TargetResolution target, string methodName, IReadOnlyList<SignatureParameterSpec> parameters)
     {
         var originalParams = target.DeclaredParameterList.Parameters.ToList();
         if (target.MethodDecl is ConstructorDeclarationSyntax staticConstructor && staticConstructor.Modifiers.Any(SyntaxKind.StaticKeyword))
         {
-            return Phase<ParameterCheck>.Refused(Refuse($"'{methodName}' is a static constructor: it takes no parameters, so there is no signature to change. Nothing was changed. Narrow the target to an instance constructor with contextSnippet."));
+            throw new TargetIneligibleException($"'{methodName}' is a static constructor: it takes no parameters, so there is no signature to change. Nothing was changed. Narrow the target to an instance constructor with contextSnippet.");
         }
 
         if (originalParams.Count == 0)
@@ -613,20 +572,20 @@ public class ChangeSignatureEngine
         var existingIndexes = parameters.OfType<ExistingParameterSpec>().Select(e => e.OriginalIndex).ToList();
         if (existingIndexes.Any(i => i < 0 || i >= originalParams.Count) || existingIndexes.Distinct().Count() != existingIndexes.Count)
         {
-            return Phase<ParameterCheck>.Refused(Refuse($"parameters contains an originalIndex that is out of range or used more than once. '{methodName}' has {originalParams.Count} parameter(s), so valid originalIndex values are 0..{originalParams.Count - 1}, each used at most once. Nothing was changed."));
+            throw new TargetIneligibleException($"parameters contains an originalIndex that is out of range or used more than once. '{methodName}' has {originalParams.Count} parameter(s), so valid originalIndex values are 0..{originalParams.Count - 1}, each used at most once. Nothing was changed.");
         }
 
-        return Phase<ParameterCheck>.Ok(new ParameterCheck(originalParams, existingIndexes));
+        return new ParameterCheck(originalParams, existingIndexes);
     }
 
     /// <summary>Phase D of ChangeSignatureAsync: find every declaration of the hierarchy and load their roots; a removed parameter a body still uses is thrown (TargetIneligible).</summary>
-    private async Task<Phase<HierarchyContext>> ResolveHierarchyAsync(TargetResolution target, ParameterCheck check, FilePathWrapper filePath, string methodName, RenamedSignatureRequest? renamedBase, CancellationToken cancellationToken)
+    private async Task<HierarchyContext> ResolveHierarchyAsync(TargetResolution target, ParameterCheck check, FilePathWrapper filePath, string methodName, RenamedSignatureRequest? renamedBase, CancellationToken cancellationToken)
     {
         // Every declaration the new parameter list is written to: the target's own, plus its overrides, base declarations, interface members and implementations.
         var hierarchy = await ChangeSignatureHierarchy.FindAsync(target.Solution, target.DeclaredSymbol, cancellationToken);
         if (hierarchy.Refusal is not null)
         {
-            return Phase<HierarchyContext>.Refused(Refuse(hierarchy.Refusal));
+            throw new TargetIneligibleException(hierarchy.Refusal);
         }
 
         // Single pass: every edit in a file (parameter lists and call sites) is planned against ONE original root per file path and applied
@@ -641,7 +600,7 @@ public class ChangeSignatureEngine
         var declarations = await ChangeSignatureHierarchy.OntoRootsAsync(hierarchy.Declarations, rootByPath, documentByPath, modelByPath, cancellationToken);
         if (declarations is null)
         {
-            return Phase<HierarchyContext>.Refused(Refuse($"Could not load every declaration of '{methodName}', so its parameter list cannot be changed across them. Nothing was changed."));
+            throw new TargetIneligibleException($"Could not load every declaration of '{methodName}', so its parameter list cannot be changed across them. Nothing was changed.");
         }
 
         var changedDeclarations = new Dictionary<ISymbol, HierarchyDeclaration>(SymbolEqualityComparer.Default);
@@ -653,18 +612,15 @@ public class ChangeSignatureEngine
         // A removed parameter (an existing one absent from the new list) a body still uses would leave CS0103 behind: refuse before anything is planned, in every oldSignature mode.
         RequireRemovedParametersUnused(declarations, modelByPath, changedDeclarations, check.ExistingIndexes, methodName, renamedBase, cancellationToken);
 
-        return Phase<HierarchyContext>.Ok(new HierarchyContext(declPath, declarations, changedDeclarations, rootByPath, documentByPath, modelByPath));
+        return new HierarchyContext(declPath, declarations, changedDeclarations, rootByPath, documentByPath, modelByPath);
     }
 
     /// <summary>Phase E of ChangeSignatureAsync: the new-parameter default guard and the deprecated-wrapper gate, decided before any call site is planned.</summary>
-    private static Phase<WrapperGate> GateWrapper(TargetResolution target, ParameterCheck check, HierarchyContext hierarchy, IReadOnlyList<SignatureParameterSpec> parameters, string methodName, ChangeSignatureOldSignature oldSignature, bool keepRequested, bool autoRequested)
+    private static WrapperGate GateWrapper(TargetResolution target, ParameterCheck check, HierarchyContext hierarchy, IReadOnlyList<SignatureParameterSpec> parameters, string methodName, ChangeSignatureOldSignature oldSignature, bool keepRequested, bool autoRequested)
     {
         // A new parameter's defaultValue is its declaration default and, where the parameter ends up required, the fill-in argument of every call site, so a new parameter
         // without one is refused up front (keepAsDeprecatedWrapper refuses it in Prepare with the wrapper-specific text).
-        if (RefuseNewParameterWithoutDefault(parameters, keepRequested) is { } noDefaultRefusal)
-        {
-            return Phase<WrapperGate>.Refused(noDefaultRefusal);
-        }
+        RequireNewParameterDefaults(parameters, keepRequested);
 
         // keepAsDeprecatedWrapper and auto: every wrapper refusal (partial/extern constructor, virtual/override/abstract/interface member, a new parameter without a default
         // value, old and new signature colliding) is decided here, before any call site is planned or anything is written. An explicit keep refuses on it;
@@ -677,33 +633,33 @@ public class ChangeSignatureEngine
             wrapperRefusal = ChangeSignaturePrimaryConstructor.WrapperRefusal(methodName);
             if (keepRequested)
             {
-                return Phase<WrapperGate>.Refused(Refuse($"{wrapperRefusal}. Nothing was changed. Retry with {ToolCallHint.Call("ChangeSignature", ("oldSignature", "remove"))}."));
+                throw RefuseWrapper(wrapperRefusal + ".", parameters);
             }
         }
         else if (oldSignature != ChangeSignatureOldSignature.remove)
         {
-            var prepared = ChangeSignatureWrapper.Prepare(target.SemanticModel, target.MethodDecl!, target.DeclaredSymbol, parameters, check.OriginalParams, methodName, autoMode: autoRequested);
+            var prepared = ChangeSignatureWrapper.Prepare(target.SemanticModel, target.MethodDecl!, target.DeclaredSymbol, parameters, check.OriginalParams, methodName);
             if (prepared.Error is not null)
             {
                 if (keepRequested)
                 {
-                    return Phase<WrapperGate>.Refused(Refuse(prepared.Error));
+                    throw RefuseWrapper("oldSignature keepAsDeprecatedWrapper " + prepared.Error, parameters);
                 }
 
-                wrapperRefusal = prepared.Error;
+                wrapperRefusal = "a deprecated wrapper " + prepared.Error;
             }
             else
             {
                 if (keepRequested && hierarchy.Declarations.Count > 1)
                 {
-                    return Phase<WrapperGate>.Refused(Refuse(ChangeSignatureMessages.WrapperAcrossDeclarations(methodName, ToolCallHint.Call("ChangeSignature", ("oldSignature", "remove")))));
+                    throw RefuseWrapper(ChangeSignatureMessages.WrapperAcrossDeclarations(methodName), parameters);
                 }
 
                 (oldSignatureText, newSignatureText) = (prepared.OldSignature, prepared.NewSignature);
             }
         }
 
-        return Phase<WrapperGate>.Ok(new WrapperGate(oldSignatureText, newSignatureText, wrapperRefusal));
+        return new WrapperGate(oldSignatureText, newSignatureText, wrapperRefusal);
     }
 
     /// <summary>Phase F of ChangeSignatureAsync: analyse the new parameters' default values (it has no refusal, so it returns the analysis itself, not a Phase).</summary>
@@ -1609,14 +1565,6 @@ public class ChangeSignatureEngine
     /// <summary>File and 1-based line of a call site the change plans to rewrite.</summary>
     internal sealed record PlannedSite(string FilePath, int Line);
 
-    /// <summary>The output of one ChangeSignatureAsync phase, or the refusal that ends the call (exactly one is set).</summary>
-    private readonly record struct Phase<T>(T? Value, ChangeSignatureResult? Refusal)
-    {
-        public static Phase<T> Ok(T value) => new(value, null);
-
-        public static Phase<T> Refused(ChangeSignatureResult refusal) => new(default, refusal);
-    }
-
     /// <summary>Phases A and B: the loaded document and the resolved target. MethodDecl is null for a primary constructor (PrimaryType is then set).</summary>
     private sealed record TargetResolution(Solution Committed, Solution Solution, Document Document, CompilationUnitSyntax Root, SemanticModel SemanticModel, BaseMethodDeclarationSyntax? MethodDecl, TypeDeclarationSyntax? PrimaryType, ParameterListSyntax DeclaredParameterList, IMethodSymbol DeclaredSymbol);
 
@@ -1639,8 +1587,8 @@ public class ChangeSignatureEngine
     /// <summary>Phase J input: the new parameter lists keyed by the original list node, the old-signature decision, the target's declaration and the two annotations that find the new member and the wrapper again after the rewrite. MethodDecl is null for a primary constructor.</summary>
     private sealed record DeclarationRewrite(Dictionary<ParameterListSyntax, ParameterListSyntax> NewLists, bool WrapperMode, string NewSignatureText, BaseMethodDeclarationSyntax? MethodDecl, ParameterListSyntax DeclaredParameterList, IMethodSymbol DeclaredSymbol, SyntaxAnnotation WrapperAnnotation, SyntaxAnnotation MemberAnnotation);
 
-    /// <summary>Phase J output: the texts by caller path and by document path, or the Error that aborts the change (Result and TrialChanges are then partial and discarded).</summary>
-    private sealed record ApplyEditsOutcome(DocumentChangeSet Result, DocumentChangeSet TrialChanges, string? Error);
+    /// <summary>Phase J output: the texts by caller path and by document path.</summary>
+    private sealed record ApplyEditsOutcome(DocumentChangeSet Result, DocumentChangeSet TrialChanges);
 
     /// <summary>Phase G: the files the call sites are planned against. RootByPath, DocumentByPath and ModelByPath are the same instances as HierarchyContext's (never copied); PlansByPath is seeded from RootByPath.Keys (its insertion order fixes the order of the result). Register keeps PlansByPath.Keys == RootByPath.Keys == DocumentByPath.Keys; ModelByPath is a subset.</summary>
     private sealed class FileSet
@@ -1724,9 +1672,6 @@ public class ChangeSignatureEngine
     /// <summary>Phase G, MapCallArguments: the written arguments by original parameter index (null for an omitted one), the indexes of the extra expanded-params arguments, all written arguments, the params ordinal, and the reason the call cannot be mapped (null when it can).</summary>
     private sealed record CallArgumentMap(ArgumentSyntax?[] ByOriginalIndex, List<int> ParamsExtraIndexes, SeparatedSyntaxList<ArgumentSyntax> Arguments, int ParamsOrdinal, string? SkipReason);
 
-    // Every early exit of ChangeSignatureAsync names its reason: an empty result with no Error reads to the caller as a successful no-op.
-    private static ChangeSignatureResult Refuse(string error) => new(new DocumentChangeSet(), new List<SkippedCallSite>(), error);
-
     private static string BuildSkippedSitesRefusal(IReadOnlyList<SkippedCallSite> skippedCallSites, string? wrapperRefusal)
     {
         var lines = new List<string> { $"Nothing was changed. Could not rewrite {skippedCallSites.Count} call site(s)" };
@@ -1766,13 +1711,47 @@ public class ChangeSignatureEngine
         }
     }
 
-    private static ChangeSignatureResult? RefuseNewParameterWithoutDefault(IReadOnlyList<SignatureParameterSpec> parameters, bool keepRequested)
+
+    /// <summary>The retry that removes the old signature instead of keeping it as a wrapper.</summary>
+    private static RetryInputsHint RemoveOldSignatureRetry() =>
+        new(new Dictionary<string, string> { ["oldSignature"] = nameof(ChangeSignatureOldSignature.remove) }, []);
+
+    /// <summary>
+    /// A wrapper refusal decided before any call site is planned. The remove retry is offered only when every new parameter has a defaultValue:
+    /// without one the repeated call would be refused too.
+    /// </summary>
+    private static TargetIneligibleException RefuseWrapper(string reason, IReadOnlyList<SignatureParameterSpec> parameters)
+    {
+        if (parameters.OfType<NewParameterSpec>().Any(spec => string.IsNullOrWhiteSpace(spec.DefaultValueExpression)))
+        {
+            return new TargetIneligibleException(reason + " Nothing was changed. oldSignature remove needs a defaultValue for every new parameter too.");
+        }
+
+        return new TargetIneligibleException(reason + " Nothing was changed.") { Facts = [RemoveOldSignatureRetry()] };
+    }
+
+    /// <summary>
+    /// A refusal of the generated wrapper after the call sites are planned. The remove retry is offered only when every call site can be rewritten:
+    /// with skipped sites the repeated call would be refused too, so they are reported instead.
+    /// </summary>
+    private static TargetIneligibleException RefuseWrapperRewrite(string reason, IReadOnlyList<SkippedCallSite> skipped)
+    {
+        if (skipped.Count > 0)
+        {
+            return new TargetIneligibleException($"{reason} Nothing was changed. oldSignature remove is refused too: {skipped.Count} call site(s) cannot be rewritten.")
+            {
+                StructuredDetail = skipped.Cast<object>().ToList(),
+            };
+        }
+
+        return new TargetIneligibleException(reason + " Nothing was changed.") { Facts = [RemoveOldSignatureRetry()] };
+    }
+
+    private static void RequireNewParameterDefaults(IReadOnlyList<SignatureParameterSpec> parameters, bool keepRequested)
     {
         if (!keepRequested && parameters.OfType<NewParameterSpec>().FirstInOrderOrDefault(s => string.IsNullOrWhiteSpace(s.DefaultValueExpression)) is { } noDefault)
         {
-            return Refuse($"New parameter '{noDefault.Name}' has no defaultValue, and every migrated call site receives it as its fill-in argument. Nothing was changed. Pass defaultValue for '{noDefault.Name}'.");
+            throw new TargetIneligibleException($"New parameter '{noDefault.Name}' has no defaultValue, and every migrated call site receives it as its fill-in argument. Nothing was changed. Pass defaultValue for '{noDefault.Name}'.");
         }
-
-        return null;
     }
 }

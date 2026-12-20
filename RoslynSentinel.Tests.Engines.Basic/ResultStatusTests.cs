@@ -451,17 +451,13 @@ public class ResultStatusTests
     [Test]
     public void ChangeSignatureResult_StatusAgreesWithIsError_AndSerializationHasNoStatusFields()
     {
-        IOperationResult ok = new ChangeSignatureResult(new DocumentChangeSet(), [], null);
-        IOperationResult bad = new ChangeSignatureResult(new DocumentChangeSet(), [], "boom");
+        // A refusal is thrown, so the only result there is reports success.
+        IOperationResult ok = new ChangeSignatureResult(new DocumentChangeSet(), []);
 
         Assert.That(ok.IsError, Is.False);
         Assert.That(ok.Status, Is.EqualTo(ResultStatus.Success));
-        Assert.That(bad.IsError, Is.True);
-        // Every ChangeSignatureResult error is a refusal, so the code is TargetIneligible and the status NotApplicable.
-        Assert.That(bad.Status, Is.EqualTo(ResultStatus.NotApplicable));
-        Assert.That(((ChangeSignatureResult)bad).Code, Is.EqualTo(FailureCode.TargetIneligible));
 
-        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((ChangeSignatureResult)bad));
+        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((ChangeSignatureResult)ok));
         string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
         Assert.That(rootProperties, Does.Not.Contain("IsError"));
         Assert.That(rootProperties, Does.Not.Contain("Status"));

@@ -11,6 +11,8 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -412,11 +414,24 @@ public class ChangeSignatureWrapperTests
         AssertWrapperBindsToNewMember(compilation, "Lone.cs", "Add", "string", "int");
     }
 
-    private static void AssertRefused(ChangeSignatureResult result, string reason)
+    private static async Task AssertRefused(Func<Task<ChangeSignatureResult>> change, string reason, bool offersRemoveRetry = true)
     {
-        Assert.That(result.Error, Does.Contain("oldSignature keepAsDeprecatedWrapper"), "The refusal must name the mode");
-        Assert.That(result.Error, Does.Contain(reason), "The refusal must name the reason");
-        Assert.That(result.Changes, Is.Empty, "A refused change writes nothing");
+        var refusal = await Assert.ThrowsAsync<TargetIneligibleException>(() => change());
+
+        Assert.That(refusal!.Message, Does.Contain("oldSignature keepAsDeprecatedWrapper"), "The refusal must name the mode");
+        Assert.That(refusal.Message, Does.Contain(reason), "The refusal must name the reason");
+        AssertRemoveRetry(refusal, offersRemoveRetry);
+    }
+
+    private static void AssertRemoveRetry(TargetIneligibleException refusal, bool offered)
+    {
+        var retries = refusal.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().ToList();
+        Assert.That(retries, Has.Count.EqualTo(offered ? 1 : 0), "The oldSignature remove retry is offered only when it can succeed");
+        if (offered)
+        {
+            Assert.That(retries[0].Set, Is.EqualTo(new Dictionary<string, string> { ["oldSignature"] = "remove" }));
+            Assert.That(retries[0].Remove, Is.Empty);
+        }
     }
 
     [Test]
@@ -426,9 +441,8 @@ public class ChangeSignatureWrapperTests
     {
         // Keeping (int a, string b) in place: the old and new signature are the same overload, so the wrapper would collide.
         SetFiles(("Pair.cs", "public class Pair { public void Set(int a, string b) {} }"));
-        var result = await KeepWrapper("Pair.cs", "Set", new ExistingParameterSpec(0), new ExistingParameterSpec(1));
 
-        AssertRefused(result, "cannot keep 'Set'");
+        await AssertRefused(() => KeepWrapper("Pair.cs", "Set", new ExistingParameterSpec(0), new ExistingParameterSpec(1)), "cannot keep 'Set'");
     }
 
     [Test]
@@ -438,9 +452,8 @@ public class ChangeSignatureWrapperTests
     {
         // Swapping two int parameters changes names and positions only: the type list is the same, so the overloads collide.
         SetFiles(("Pair.cs", "public class Pair { public void Set(int a, int b) {} }"));
-        var result = await KeepWrapper("Pair.cs", "Set", new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        AssertRefused(result, "cannot keep 'Set'");
+        await AssertRefused(() => KeepWrapper("Pair.cs", "Set", new ExistingParameterSpec(1), new ExistingParameterSpec(0)), "cannot keep 'Set'");
     }
 
     [Test]
@@ -449,9 +462,8 @@ public class ChangeSignatureWrapperTests
     public async Task ChangeSignature_KeepAsDeprecatedWrapper_NewParameterWithoutDefault_IsRefused()
     {
         SetFiles(("Pair.cs", "public class Pair { public void Set(int a, int b) {} }"));
-        var result = await KeepWrapper("Pair.cs", "Set", new ExistingParameterSpec(0), new ExistingParameterSpec(1), new NewParameterSpec("c", "int", string.Empty));
 
-        AssertRefused(result, "needs a defaultValue for every new parameter");
+        await AssertRefused(() => KeepWrapper("Pair.cs", "Set", new ExistingParameterSpec(0), new ExistingParameterSpec(1), new NewParameterSpec("c", "int", string.Empty)), "needs a defaultValue for every new parameter", offersRemoveRetry: false);
     }
 
     [Test]
@@ -460,9 +472,8 @@ public class ChangeSignatureWrapperTests
     public async Task ChangeSignature_KeepAsDeprecatedWrapper_VirtualMethod_IsRefused()
     {
         SetFiles(("Base.cs", "public class Base { public virtual int Add(int a, int b) => a + b; }"));
-        var result = await KeepWrapper("Base.cs", "Add", new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        AssertRefused(result, "cannot wrap 'Add': it is virtual, abstract, override or an interface member");
+        await AssertRefused(() => KeepWrapper("Base.cs", "Add", new ExistingParameterSpec(1), new ExistingParameterSpec(0)), "cannot wrap 'Add': it is virtual, abstract, override or an interface member");
     }
 
     [Test]
@@ -473,9 +484,8 @@ public class ChangeSignatureWrapperTests
         SetFiles(
             ("Base.cs", "public class Base { public virtual int Add(int a, int b) => a + b; }"),
             ("Derived.cs", "public class Derived : Base { public override int Add(int a, int b) => a - b; }"));
-        var result = await KeepWrapper("Derived.cs", "Add", new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        AssertRefused(result, "cannot wrap 'Add': it is virtual, abstract, override or an interface member");
+        await AssertRefused(() => KeepWrapper("Derived.cs", "Add", new ExistingParameterSpec(1), new ExistingParameterSpec(0)), "cannot wrap 'Add': it is virtual, abstract, override or an interface member");
     }
 
     [Test]
@@ -484,9 +494,8 @@ public class ChangeSignatureWrapperTests
     public async Task ChangeSignature_KeepAsDeprecatedWrapper_AbstractMethod_IsRefused()
     {
         SetFiles(("Shape.cs", "public abstract class Shape { public abstract int Add(int a, int b); }"));
-        var result = await KeepWrapper("Shape.cs", "Add", new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        AssertRefused(result, "cannot wrap 'Add': it is virtual, abstract, override or an interface member");
+        await AssertRefused(() => KeepWrapper("Shape.cs", "Add", new ExistingParameterSpec(1), new ExistingParameterSpec(0)), "cannot wrap 'Add': it is virtual, abstract, override or an interface member");
     }
 
     [Test]
@@ -495,10 +504,9 @@ public class ChangeSignatureWrapperTests
     public async Task ChangeSignature_KeepAsDeprecatedWrapper_Constructor_IsRefused()
     {
         SetFiles(("Box.cs", "public class Box { public Box(int a, int b) { } }"));
-        var result = await KeepWrapper("Box.cs", "Box", new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
         // Constructors are wrapped now; swapping two same-typed parameters still leaves wrapper and constructor the same overload.
-        AssertRefused(result, "cannot keep 'Box': the old and the new signature both take (int, int)");
+        await AssertRefused(() => KeepWrapper("Box.cs", "Box", new ExistingParameterSpec(1), new ExistingParameterSpec(0)), "cannot keep 'Box': the old and the new signature both take (int, int)");
     }
 
     [Test]
@@ -509,10 +517,8 @@ public class ChangeSignatureWrapperTests
         SetFiles(
             ("IGreeter.cs", "public interface IGreeter { int Add(int a, int b); }"),
             ("Greeter.cs", "public class Greeter : IGreeter { public int Add(int a, int b) => a + b; }"));
-        var result = await KeepWrapper("IGreeter.cs", "Add", new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.Changes, Is.Empty);
+        await Assert.ThrowsAsync<TargetIneligibleException>(() => KeepWrapper("IGreeter.cs", "Add", new ExistingParameterSpec(1), new ExistingParameterSpec(0)));
     }
 
     [Test]
@@ -523,11 +529,10 @@ public class ChangeSignatureWrapperTests
         SetFiles(
             ("Saver.cs", "public class Saver { public int Save(int id, string name) => id; }"),
             ("Caller.cs", "public class Caller { public void Run(Saver s) { System.Func<int, string, int> f = s.Save; } }"));
-        var result = await _changeSignatureEngine.ChangeSignatureAsync("Saver.cs", "Save", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) }, oldSignature: ChangeSignatureOldSignature.remove);
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.Error, Does.Contain("Could not rewrite 1 call site(s)"));
-        Assert.That(result.Changes, Is.Empty);
+        var refusal = await Assert.ThrowsAsync<TargetIneligibleException>(() => _changeSignatureEngine.ChangeSignatureAsync("Saver.cs", "Save", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) }, oldSignature: ChangeSignatureOldSignature.remove));
+
+        Assert.That(refusal!.StructuredDetail!.Cast<SkippedCallSite>().Count(), Is.EqualTo(1));
     }
 
     [Test]
@@ -538,11 +543,10 @@ public class ChangeSignatureWrapperTests
         SetFiles(
             ("Saver.cs", "public class Saver { public int Save(int id, string name) => id; }"),
             ("Caller.cs", "public class Caller { public void Run(Saver s) { System.Func<int, string, int> f = s.Save; } }"));
-        var result = await _changeSignatureEngine.ChangeSignatureAsync("Saver.cs", "Save", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) }, oldSignature: ChangeSignatureOldSignature.remove);
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.Error, Does.Contain("Could not rewrite 1 call site(s)"));
-        Assert.That(result.Changes, Is.Empty);
+        var refusal = await Assert.ThrowsAsync<TargetIneligibleException>(() => _changeSignatureEngine.ChangeSignatureAsync("Saver.cs", "Save", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) }, oldSignature: ChangeSignatureOldSignature.remove));
+
+        Assert.That(refusal!.StructuredDetail!.Cast<SkippedCallSite>().Count(), Is.EqualTo(1));
     }
 
     [Test]
@@ -555,7 +559,6 @@ public class ChangeSignatureWrapperTests
             ("Caller.cs", "public class Caller { public void Run(Saver s) { s.Save(1, \"a\"); } }"));
         var result = await _changeSignatureEngine.ChangeSignatureAsync("Saver.cs", "Save", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) }, oldSignature: ChangeSignatureOldSignature.remove);
 
-        Assert.That(result.IsError, Is.False, result.Error);
         Assert.That(result.WrapperSignature, Is.Null);
         Assert.That(result.ReplacementSignature, Is.Null);
         Assert.That(result.MigratedCallSites, Is.Null);
@@ -582,7 +585,6 @@ public class ChangeSignatureWrapperTests
         // No oldSignature argument: auto is the default.
         var result = await _changeSignatureEngine.ChangeSignatureAsync("Saver.cs", "Save", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) });
 
-        Assert.That(result.IsError, Is.False, result.Error);
         Assert.That(result.OldSignatureOutcome, Is.EqualTo(ChangeSignatureOldSignature.remove), "Every caller migrates, so the old signature is removed");
         Assert.That(result.SkippedCallSites, Is.Empty);
         Assert.That(result.WrapperSignature, Is.Null);
@@ -608,7 +610,6 @@ public class ChangeSignatureWrapperTests
         SetFiles(("Saver.cs", saverSource), ("Caller.cs", callerSource));
         var result = await Auto("Saver.cs", "Save", new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.IsError, Is.False, result.Error);
         Assert.That(result.OldSignatureOutcome, Is.EqualTo(ChangeSignatureOldSignature.keepAsDeprecatedWrapper), "A method-group caller cannot migrate, so the eligible method keeps a wrapper");
         Assert.That(result.WrapperSignature, Is.EqualTo("Save(string, int)"));
         Assert.That(result.ReplacementSignature, Is.EqualTo("Save(int, string)"));
@@ -630,14 +631,14 @@ public class ChangeSignatureWrapperTests
         SetFiles(
             ("Base.cs", "public class Base { public virtual int Add(int a, int b) => a + b; }"),
             ("Caller.cs", "public class Caller { public void Run(Base b) { System.Func<int, int, int> f = b.Add; } }"));
-        var result = await Auto("Base.cs", "Add", new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.IsError, Is.True, "Auto must refuse: the caller cannot migrate and no wrapper is possible");
-        Assert.That(result.Error, Does.Contain("Nothing was changed. Could not rewrite 1 call site(s)"));
-        Assert.That(result.Error, Does.Contain("Caller.cs:1"), "The refusal names the caller file and line");
-        Assert.That(result.Error, Does.Contain("cannot wrap 'Add': it is virtual, abstract, override or an interface member"), "The refusal names why a wrapper is not possible");
-        Assert.That(result.Changes, Is.Empty, "A refused change writes nothing");
-        Assert.That(result.OldSignatureOutcome, Is.Null, "No outcome on an error");
+        // Auto must refuse: the caller cannot migrate and no wrapper is possible.
+        var refusal = await Assert.ThrowsAsync<TargetIneligibleException>(() => Auto("Base.cs", "Add", new ExistingParameterSpec(1), new ExistingParameterSpec(0)));
+
+        var site = refusal!.StructuredDetail!.Cast<SkippedCallSite>().Single();
+        Assert.That(Path.GetFileName(site.FilePath.ToString()), Is.EqualTo("Caller.cs"), "The refusal names the caller file");
+        Assert.That(site.LineNumber, Is.EqualTo(1), "The refusal names the caller line");
+        Assert.That(refusal.Message, Does.Contain("cannot wrap 'Add': it is virtual, abstract, override or an interface member"), "The refusal names why a wrapper is not possible");
     }
 
     [Test]
@@ -657,7 +658,6 @@ public class ChangeSignatureWrapperTests
         SetFiles(("Picker.cs", pickerSource), ("Consumer.cs", consumerSource));
         var result = await Auto("Picker.cs", "Pick", new ExistingParameterSpec(0), new ExistingParameterSpec(1), new NewParameterSpec("id", "int", "0"));
 
-        Assert.That(result.IsError, Is.False, result.Error);
         Assert.That(result.OldSignatureOutcome, Is.EqualTo(ChangeSignatureOldSignature.remove));
         Assert.That(result.SkippedCallSites, Is.Empty);
         Assert.That(result.Changes["Picker.cs"], Does.Contain("where T : class"), "The constraint is kept");
@@ -680,7 +680,6 @@ public class ChangeSignatureWrapperTests
         SetFiles(("Saver.cs", saverSource), ("Caller.cs", callerSource));
         var result = await KeepWrapper("Saver.cs", "Save", new ExistingParameterSpec(1), new ExistingParameterSpec(0), new NewParameterSpec("scale", "int", "2"));
 
-        Assert.That(result.IsError, Is.False, result.Error);
         Assert.That(result.OldSignatureOutcome, Is.EqualTo(ChangeSignatureOldSignature.keepAsDeprecatedWrapper));
         Assert.That(result.SkippedCallSites, Has.Count.EqualTo(1), "The method-group caller is left on the wrapper");
         Assert.That(result.Changes["Saver.cs"], Does.Contain("int id, string name, int scale)"), "The new member declares the added parameter");
@@ -709,7 +708,6 @@ public class ChangeSignatureWrapperTests
         SetFiles(("Totals.cs", totalsSource), ("Caller.cs", callerSource));
         var result = await Auto("Totals.cs", "Total", new NewParameterSpec("label", "string", "\"x\""), new ExistingParameterSpec(0));
 
-        Assert.That(result.IsError, Is.False, result.Error);
         Assert.That(result.OldSignatureOutcome, Is.EqualTo(ChangeSignatureOldSignature.remove), "Every call site migrates, so the old signature is removed");
         Assert.That(result.SkippedCallSites, Is.Empty);
         Assert.That(result.Changes["Totals.cs"], Does.Contain("Total(\"x\", 1, 2, 3)"), "The expanded call keeps all three params arguments after the new parameter");
@@ -736,7 +734,6 @@ public class ChangeSignatureWrapperTests
         SetFiles(("Pair.cs", pairSource), ("Caller.cs", callerSource));
         var result = await _changeSignatureEngine.ChangeSignatureAsync("Pair.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(0), new NewParameterSpec("c", "int", "0"), new ExistingParameterSpec(1) }, oldSignature: ChangeSignatureOldSignature.remove);
 
-        Assert.That(result.IsError, Is.False, result.Error);
         Assert.That(result.OldSignatureOutcome, Is.EqualTo(ChangeSignatureOldSignature.remove));
         Assert.That(result.Changes["Pair.cs"], Does.Contain("int a, int c, int b)"), "The added parameter is declared required, so the later required parameter is legal");
         Assert.That(result.Changes["Pair.cs"], Does.Not.Contain("int c = 0"), "No default on the added parameter in front of a required one");
