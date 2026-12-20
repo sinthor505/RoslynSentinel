@@ -1,6 +1,8 @@
 # Plan: Member, declaration and semantic edits report typed facts and typed exceptions
 
-**Status:** APPROVED 2026-12-19. Area plan 3: 16 steps, member, declaration and semantic edits report typed facts and typed exceptions; runs after area plan 2.
+**Status:** IN PROGRESS 2026-12-19. Steps 1-12 running in a worktree; steps 13-16 wait for area plan 2.
+
+**Worktree:** ..\RoslynSentinel-wt-plan_member_and_semantic_edits_typed_facts
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 3 (Member, declaration and semantic edits).
 
@@ -48,6 +50,10 @@ Owner:
 - 2026-12-19: the owner confirmed the designer defaults below ("the defaults are fine"), including that a successful
   `Member(remove)` loses its two `GetFileOutline` notes (no carrier on that response), an accepted difference from "the same
   information reaches the caller".
+
+- 2026-12-19, run start (owner away for the run, batched): steps 1-12 run in the worktree before area plan 2 is done; this
+  overrides the prerequisite in "Execution rules" for those steps. The branch lands once, after area plan 2 is done; then steps
+  13-16 run. Accepted: builds and test runs may overlap the area plan 2 session's.
 
 Designer defaults (2026-12-19):
 
