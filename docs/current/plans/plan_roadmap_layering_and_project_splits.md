@@ -31,7 +31,7 @@ commits are in each phase under "Steps". Read "Target state" before designing an
 | Phase 4.2b: Build/RunTest DTOs without the two envelope slots ([plan](closed/plan_build_runtest_result_dtos.md)) | done 2026-12-12 (commits cc33f949..896c6a91; Closes plan_build_runtest_result_dtos); scope widened to saved run files | L |
 | Phase 4.3: Build/RunTest move ([plan](closed/plan_isolate_build_test_area_into_own_project.md)) | done 2026-12-13 (commits 4f0e890d..c410751b) | M |
 | Phase 4.0b: Common family namespace sweep | done 2026-12-13 except the result-envelope and tool-layer families (Phase 4.1e step 7, Phase 6); hub [plan](closed/plan_common_hub_family_namespace_sweep.md) (commits 75dbe876..9ede3f6c) | L |
-| Phase 0.3: doc hygiene ([plan](plan_roadmap_phase_0_3_doc_cleanup.md)) | open; plan approved 2026-12-20 | S |
+| Phase 0.3: doc hygiene ([plan](plan_roadmap_phase_0_3_doc_cleanup.md)) | done 2026-12-20 (9bc65f4cc..fb04ce815 and the roadmap commit; Closes plan_roadmap_phase_0_3_doc_cleanup) | S |
 | Phase 5: shared text builders, engine areas by tier, services | open; first plan (shared text builders, [plan](closed/plan_shared_text_builders_typed_facts.md)) done 2026-12-16 (commits 7a18f40a1..e5e5bf7a1; Closes plan_shared_text_builders_typed_facts); nine area plans in order since 2026-12-18 (table in Phase 5): area plan 0, navigation, done 2026-12-19 ([plan](closed/plan_navigation_typed_facts.md), c6bf76e5c..516977d54); area plan 1, workspace and leftovers, done 2026-12-19 ([plan](closed/plan_workspace_leftovers_typed_facts.md), 7a55249c6..87f2c1672); area plan 2, edit validation and file edits, done 2026-12-19 ([plan](closed/plan_edit_validation_and_file_edits_typed_facts.md), 0b6971144..bdde24bff); area plan 3, member, declaration and semantic edits, done 2026-12-19 ([plan](closed/plan_member_and_semantic_edits_typed_facts.md), 23400e775..a9e51572d); area plan 4, move, signature, extraction and rename, done 2026-12-20 ([plan](closed/plan_move_signature_rename_typed_facts.md), 15ae220be..28561a000); area plan 5, type files and project structure, done 2026-12-20 ([plan](closed/plan_type_files_and_project_structure_typed_facts.md), 130c59ca2..819c58e9b); area plans [6 and 7](plan_lookup_helpers_and_advanced_typed_facts.md) and [8](plan_remove_engines_basic_references.md) approved 2026-12-20 | L (several plans) |
 | Phase 5.0: dead-end checks ([plan](closed/plan_dead_end_checks.md)) | done 2026-12-16 (commits 5f462dc39..dc87cbdf4 plus a step 10 docs commit; Closes dead_end_checks) | M |
 | Phase 5.2b: service tests into `*Service` test projects | partial: projects created, direct-call files moved 2026-12-10 | DS |
@@ -271,7 +271,9 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   on the agent-loop project. Both files are placed in Phase 6 (the LLM-client group and the error-policy group).
 
 ### Phase 0.3 - Doc hygiene
-- Doc: none (a `todo-review` session).
+- Doc: [plan_roadmap_phase_0_3_doc_cleanup.md](plan_roadmap_phase_0_3_doc_cleanup.md).
+- Done: 2026-12-20 (9bc65f4cc..fb04ce815 and the roadmap commit). The error-code leftovers are one line in the typed-exceptions
+  proposal plus a parked TODO.md entry; the unowned INBOX lines and the architecture-map line were already handled.
 - Depends on: none
 - Effect: text-neutral.
 - Change: close `plan_prebuild_and_idle_stale_server_restart.md` (built; one observation left); fold `plan_error_codes_follow_cause.md` into
@@ -738,13 +740,13 @@ The MCP SDK is used by 13 Common files: tool surface 9, result delivery 2, `Resp
 | plans/closed/plan_nightly_full_test_run.md | IMPLEMENTED 2026-11-27 | 1 | done; owner registers the task |
 | plans/plan_full_suite_nightly_and_tail_shard.md | PARKED (speed work, pending CPU/disk measurement) | 1 (related) | redesign as test-fixture changes in a fresh chat |
 | plans/closed/plan_shorten_verification_loop.md | CLOSED 2026-12-07 | 1 | done; no affected-test selection plan; sharding stays with the parked speed plan |
-| plans/plan_in_memory_test_tier_for_battery.md | dormant, untracked | 1 | finish or drop the Build/RunTest items |
-| plans/plan_prebuild_and_idle_stale_server_restart.md | built, untracked | 0.3 | close |
+| plans/closed/plan_in_memory_test_tier_for_battery.md | CLOSED 2026-12-20 | 1 | done; leftover candidates parked in TODO.md |
+| plans/closed/plan_prebuild_and_idle_stale_server_restart.md | IMPLEMENTED 2026-12-20 | 0.3 | done |
 | plans/closed/plan_error_codes_follow_cause.md | CLOSED 2026-12-13 | 0.3 | fold into the typed-exceptions proposal |
 | proposals/proposal_throw_typed_exceptions_not_failure_results.md | IN-PROGRESS, untracked | 3 | remaining S4, S5, Q4b, Q6d, Q9 (Q6b is decided, layering proposal C3); its `SuggestedTool` payload is reshaped |
 | plans/plan_shared_tool_execution_pipeline.md | DRAFT, parked | 3, then 5 | reshape: `FromException` needs a render hook; its Step 4 passes a callable check into an engine helper; its Step 16 deletes the catches |
 | plans/plan_central_engine_throw_and_lookup_helpers.md | DRAFT, parked | 3, then 5 | reshape: helpers throw facts, wording moves to the tool layer |
-| proposals/proposal_tool_role_attribute.md | PROPOSED | 3 | reshape: roles as the "kind of next step" vocabulary; attribute home not Common |
+| proposals/closed/proposal_tool_role_attribute.md | SUPERSEDED 2026-12-20 | 3 | done: tool roles dropped (Decision 2026-12-15) |
 | plans/closed/plan_json_toolset_definitions.md (+ proposal) | IMPLEMENTED 2026-12-01 (a34141c5) | no longer ordered against 4.2 | done |
 | plans/closed/plan_common_family_namespace_sweep.md | IMPLEMENTED 2026-12-01 (98df24d4..f2e87011, close e45803e1) | 4.0b | done; hub families go to a later plan |
 | plans/closed/plan_services_docs_engine_pilot.md | IMPLEMENTED 2026-12-02 | 4.1 | done; the first user of the Services layer |
@@ -759,8 +761,8 @@ The MCP SDK is used by 13 Common files: tool surface 9, result delivery 2, `Resp
 | proposals/proposal_runtest_tests_for_members.md | PROPOSED, gated | ordered against 4.3 (`TestRunEngine`) | none |
 | proposals/closed/proposal_tool_error_code_taxonomy.md | SUPERSEDED 2026-12-04 | 0.3 | done: folded into plan_render_hints_at_top_layer (Q24, D24, D25) |
 | findings/finding_core_change_cost_causes_and_non_split_remedies.md | OPEN | 3 | its "one owner per idiom" remedies need a layer |
-| proposals/proposal_result_status_and_code_on_the_wire.md | CLOSED 2026-12-06 (superseded by 4.1e D7) | 4.1e | folded in |
-| proposals/proposal_envelope_field_promotion.md | CLOSED 2026-12-06 (phases 1-2 built; rest superseded) | 4.1e | folded in |
+| proposals/closed/proposal_result_status_and_code_on_the_wire.md | CLOSED 2026-12-06 (superseded by 4.1e D7) | 4.1e | folded in |
+| proposals/closed/proposal_envelope_field_promotion.md | CLOSED 2026-12-06 (phases 1-2 built; rest superseded) | 4.1e | folded in |
 | proposals/proposal_csharp15_union_types_for_tool_payloads.md | PROPOSED 2026-11-26, needs .NET 11 / C# 15 | 4.1e | keep for multi-shape success payloads only; no success-versus-error union |
 | proposals/closed/proposal_structuredcontent_rollout.md | closed 2026-09-22 (no `outputSchema`, typed DTOs kept) | 4.1e | background: the declared result type does not reach the wire |
 
@@ -785,9 +787,9 @@ The MCP SDK is used by 13 Common files: tool surface 9, result delivery 2, `Resp
 | Two engines name tools unconditionally (own TODOs) | `NamedArgumentsEngine.cs:162`, `MsToolAugmentEngine.cs:1885` | 5 |
 | Tool-layer helpers in Engines.Basic | `RefactoringToolHelpers`, `RejectedContentClassifier`, `ViewResults` | 3, then 5 |
 | `SentinelCallToolResult.cs`, `BatchTypes.cs`, `ToolEnums.cs`, `ToolException.cs`, `ItemFailure.cs` each hold several concepts | Common survey | 6 (split before moving) |
-| Stale reference lines (architecture map "no MCP types"; splitting reference anchors) | INBOX 2026-11-27 | 0.3 |
+| Stale reference lines (architecture map "no MCP types"; splitting reference anchors) | INBOX 2026-11-27 | 0.3: done 2026-12-20 (anchors replaced by symbol names; the architecture-map line already states a target) |
 | `ChangeNamespace` limits (cref case, single pass), `MoveType` cannot move into an existing file, `MoveFile` namespace update unbuilt | INBOX and TODO.md lines | tool follow-ups; 0.1 reports what it meets |
-| Unowned INBOX lines in these themes (Git blob reads in Tools.Basic, rejected-filter hint and test, `RestoreState` text, runtime-toolset callability, hint goldens pinning git version, `suite: fast` hiding an `[Explicit]` test, closest-window score as text) | INBOX | 0.3 triage |
+| Unowned INBOX lines in these themes (Git blob reads in Tools.Basic, rejected-filter hint and test, `RestoreState` text, runtime-toolset callability, hint goldens pinning git version, `suite: fast` hiding an `[Explicit]` test, closest-window score as text) | INBOX | 0.3: done 2026-12-20 (no matching line left in `INBOX.md` or `TODO.md`) |
 | Lesson for the splitting reference: expect masked coupling; record each instance as a finding with its own step or proposal | Decision, 2026-11-26 | 4.3 closing step |
 | Build and RunTest set both `SuccessData` and `ErrorData`; the doc comments say exactly one is set | `WorkspaceBuildTestService.cs:481, 557`; `SentinelCallToolResult.cs:275, 391` | 4.2b: fixed 2026-12-12 (plan_build_runtest_result_dtos Steps 3 and 8); doc comments 4.1e |
 | A failed test run is `isError:false` with `outcome: TestsFailed`; a failed build is `isError:true` | `WorkspaceBuildTestService.cs:577`, `:481` | 4.1e step 5 plan |

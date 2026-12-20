@@ -124,6 +124,7 @@ change only what the step names; a claim that cannot be verified is left as it i
   from `TODO.md`.
 - Defaults: a doc already linked gets no second line. Lane: implementer.
 - Effort: S
+- Done: 1ee4c615e
 
 ### Step 6 - Stale TODO entries
 - Files: `TODO.md`, `CLOSED.md`
@@ -136,6 +137,7 @@ change only what the step names; a claim that cannot be verified is left as it i
 - Done when: neither text is in `TODO.md`.
 - Defaults: the plan's. Lane: implementer.
 - Effort: S
+- Done: fb04ce815
 
 ### Step 7 - Roadmap
 - Files: the roadmap, `CLOSED.md`
