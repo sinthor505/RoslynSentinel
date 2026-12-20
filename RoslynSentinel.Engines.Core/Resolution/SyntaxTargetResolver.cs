@@ -94,7 +94,7 @@ public static class SyntaxTargetResolver
     /// <see cref="NotFoundException"/> (<see cref="MissingTargetKinds.Class"/>) carrying the declarations found as rows.
     /// Returns otherwise. Read callers keep their fallback and do not call this.
     /// </summary>
-    public static void RequireTypeForExplicitClass(IReadOnlyList<SyntaxNodeCandidate> candidates, SourceText sourceText, string filePath, string targetName, string toolName, string operation, string nameParameter)
+    public static void RequireTypeForExplicitClass(IReadOnlyList<SyntaxNodeCandidate> candidates, SourceText sourceText, string filePath, string targetName)
     {
         if (candidates.Count == 0
             || candidates.Any(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum))
@@ -102,10 +102,13 @@ public static class SyntaxTargetResolver
             return;
         }
 
-        var next = RoslynSentinel.Services.Core.Hints.ToolCallHint.Call(toolName, ("operation", operation), (nameParameter, targetName));
         throw new NotFoundException(
-            $"No type named '{targetName}' exists here, but other declarations of that name do (listed as candidates). Omit preferredTarget or pick the member with containerName or contextSnippet: {next}.",
-            MissingTargetKinds.Class, targetName, candidates: BuildDeclarationCandidates(candidates, sourceText, filePath));
+            $"No type named '{targetName}' exists here, but other declarations of that name do (listed as candidates). Omit preferredTarget or pick the member with containerName or contextSnippet.",
+            MissingTargetKinds.Class, targetName, candidates: BuildDeclarationCandidates(candidates, sourceText, filePath))
+        {
+            // The caller already asked for class, so the retry drops preferredTarget.
+            Facts = [new RoslynSentinel.Common.EngineHints.RetryInputsHint(new Dictionary<string, string>(), ["preferredTarget"])],
+        };
     }
 
     /// <summary>

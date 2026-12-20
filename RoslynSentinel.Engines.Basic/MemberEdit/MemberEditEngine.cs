@@ -147,7 +147,8 @@ public class MemberEditEngine
         {
             var names = members.Select(SyntaxTargetResolver.GetMemberName).OfType<string>().Distinct().ToList();
             var unnamed = members.Count(m => SyntaxTargetResolver.GetMemberName(m) is null);
-            throw new NotFoundException(MemberRefactoringNotFound.BuildInsertAnchorNotFoundMessage(anchorParam, anchorName, "container", containerName, names, unnamed, newMemberNames), MissingTargetKinds.Member, anchorName);
+            var miss = MemberRefactoringNotFound.BuildInsertAnchorNotFoundMessage(filePath.ToString(), anchorParam, anchorName, "container", containerName, names, unnamed, newMemberNames);
+            throw new NotFoundException(miss.Message, MissingTargetKinds.Member, anchorName) { Facts = miss.Facts };
         }
 
         var candidates = new List<AmbiguousCandidate>();
@@ -163,12 +164,14 @@ public class MemberEditEngine
         }
 
         var described = string.Join("; ", candidates.Select(c => $"line {c.Line} `{c.Signature}`"));
-        // TODO: names Member outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)
         throw new AmbiguousTargetException(
             $"Cannot edit: member '{anchorName}' ({anchorParam}) matches {matches.Count} members of container '{containerName}': {described}. "
             + "An insert anchor must be a unique member name, and addMember cannot narrow an overloaded anchor (contextSnippet/lineBefore/lineAfter locate the container, not the anchor). "
-            + $"Next: pick a uniquely named neighbouring member as the anchor ({ToolCallHint.Call("Member", ("operation", "view"), ("containerName", containerName))} lists the members), or omit both anchors to append.",
-            candidates);
+            + "Next: pick a uniquely named neighbouring member as the anchor, or omit both anchors to append.",
+            candidates)
+        {
+            Facts = [new DeclarationNotFoundHint(DeclarationNotFoundHintKey.NoSimilarName, filePath.ToString())],
+        };
     }
 
     /// <summary>Guard for the typed callers AddFieldAsync/AddPropertyAsync, which keep accepting exactly one declaration.</summary>
@@ -1228,7 +1231,7 @@ public class MemberEditEngine
     /// throws <see cref="NotFoundException"/> (<see cref="MissingTargetKinds.Constructor"/>) naming the type. Any other
     /// preference, or no matching type, returns.
     /// </summary>
-    internal static void RequireDeclaredConstructor(List<SyntaxNodeCandidate> allNameCandidates, string memberName, string? containerName, PreferredTarget? preferredTarget, string toolName = "Member", string operation = "remove", string nameParameter = "memberName")
+    internal static void RequireDeclaredConstructor(List<SyntaxNodeCandidate> allNameCandidates, string memberName, string? containerName, PreferredTarget? preferredTarget)
     {
         if (preferredTarget != PreferredTarget.constructor)
         {
@@ -1251,10 +1254,12 @@ public class MemberEditEngine
         var why = declaresConstructor
             ? $"it declares a constructor, but containerName filtered it out (the constructor's container is the type name '{type.Name}')"
             : "it declares no constructor";
-        var next = ToolCallHint.Call(toolName, ("operation", operation), (nameParameter, memberName), ("preferredTarget", "class"));
         throw new NotFoundException(
-            $"No constructor '{memberName}' was found: type '{type.Name}' matches the name and container, but {why}. {next} targets the type.",
-            MissingTargetKinds.Constructor, memberName);
+            $"No constructor '{memberName}' was found: type '{type.Name}' matches the name and container, but {why}. preferredTarget: class targets the type.",
+            MissingTargetKinds.Constructor, memberName)
+        {
+            Facts = [new RoslynSentinel.Common.EngineHints.RetryInputsHint(new Dictionary<string, string> { ["preferredTarget"] = "class" }, [])],
+        };
     }
 
     /// <summary>
@@ -1390,7 +1395,7 @@ public class MemberEditEngine
         if (requireExplicitClassInFile is not null && preferredTarget == PreferredTarget.@class)
         {
             // Write paths only (the boolean-predicate callers leave requireExplicitClassInFile null): an explicit class is a filter, never a fallback.
-            SyntaxTargetResolver.RequireTypeForExplicitClass(filtered, sourceText, requireExplicitClassInFile, memberName, "Member", "remove", "memberName");
+            SyntaxTargetResolver.RequireTypeForExplicitClass(filtered, sourceText, requireExplicitClassInFile, memberName);
         }
 
         var shadowedHint = hasContextSnippet ? null : SyntaxTargetResolver.BuildShadowedLocalFunctionHint(memberMatches.Concat(typeMatches).ToList(), sourceText);

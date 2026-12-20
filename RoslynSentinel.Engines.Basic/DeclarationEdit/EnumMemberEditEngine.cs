@@ -210,7 +210,8 @@ public class EnumMemberEditEngine
             var idx = existing.FindIndex(m => m.Name == afterMemberName);
             if (idx < 0)
             {
-                throw new NotFoundException(MemberRefactoringNotFound.BuildInsertAnchorNotFoundMessage("insertAfterMemberName", afterMemberName, "enum", enumName, existing.Select(m => m.Name).OfType<string>().ToList(), 0), MissingTargetKinds.EnumMember, afterMemberName);
+                var miss = MemberRefactoringNotFound.BuildInsertAnchorNotFoundMessage(filePath.ToString(), "insertAfterMemberName", afterMemberName, "enum", enumName, existing.Select(m => m.Name).OfType<string>().ToList(), 0);
+                throw new NotFoundException(miss.Message, MissingTargetKinds.EnumMember, afterMemberName) { Facts = miss.Facts };
             }
 
             names.Insert(idx + 1, newToken);
@@ -220,7 +221,8 @@ public class EnumMemberEditEngine
             var idx = existing.FindIndex(m => m.Name == beforeMemberName);
             if (idx < 0)
             {
-                throw new NotFoundException(MemberRefactoringNotFound.BuildInsertAnchorNotFoundMessage("insertBeforeMemberName", beforeMemberName, "enum", enumName, existing.Select(m => m.Name).OfType<string>().ToList(), 0), MissingTargetKinds.EnumMember, beforeMemberName);
+                var miss = MemberRefactoringNotFound.BuildInsertAnchorNotFoundMessage(filePath.ToString(), "insertBeforeMemberName", beforeMemberName, "enum", enumName, existing.Select(m => m.Name).OfType<string>().ToList(), 0);
+                throw new NotFoundException(miss.Message, MissingTargetKinds.EnumMember, beforeMemberName) { Facts = miss.Facts };
             }
 
             names.Insert(idx, newToken);

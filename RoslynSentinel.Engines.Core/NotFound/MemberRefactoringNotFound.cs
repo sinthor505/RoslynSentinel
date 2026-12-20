@@ -320,10 +320,10 @@ public static class MemberRefactoringNotFound
 
     /// <summary>
     /// Not-found message for an addMember insert anchor (insertAfterMemberName / insertBeforeMemberName): names the anchor
-    /// and the container, states what was searched, lists the usable anchors and gives the listing call to make next.
+    /// and the container, states what was searched and lists the usable anchors; the fact carries the file to outline.
     /// An anchor is always a literal member name; a value such as "after:Foo" is looked up as that exact name.
     /// </summary>
-    public static string BuildInsertAnchorNotFoundMessage(string anchorParam, string anchorName, string containerKind, string containerName, IReadOnlyList<string> anchorNames, int unnamedMemberCount, IReadOnlyCollection<string>? newMemberNames = null)
+    public static NotFoundText BuildInsertAnchorNotFoundMessage(string filePath, string anchorParam, string anchorName, string containerKind, string containerName, IReadOnlyList<string> anchorNames, int unnamedMemberCount, IReadOnlyCollection<string>? newMemberNames = null)
     {
         const int listCap = 25;
         var ranked = NameCandidates.Rank(anchorName, anchorNames, n => n);
@@ -344,11 +344,11 @@ public static class MemberRefactoringNotFound
         var clashNote = newMemberNames is not null && newMemberNames.Contains(anchorName, StringComparer.Ordinal)
             ? $" '{anchorName}' is declared in newMemberSource; an anchor must name a member already in the container."
             : string.Empty;
-        return $"Cannot edit: member '{anchorName}' ({anchorParam}) not found in {containerKind} '{containerName}'. "
+        var message = $"Cannot edit: member '{anchorName}' ({anchorParam}) not found in {containerKind} '{containerName}'. "
             + $"Searched: the direct members of that {containerKind} by exact name ('{anchorName}' is taken as a literal member name, not a prefixed value such as 'after:Name'). "
             + $"Anchors available: {listed}.{unnamedNote} "
-            // TODO: names Member outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)
             + similarNote
-            + $"Next: {ToolCallHint.Call("Member", ("operation", "view"), ("containerName", containerName))} lists its members with signatures; retry with one of them as {anchorParam}, or omit both anchors to append.{notFoundNote}{clashNote}";
+            + $"Next: retry with one of them as {anchorParam}, or omit both anchors to append.{notFoundNote}{clashNote}";
+        return new NotFoundText(message, [new DeclarationNotFoundHint(DeclarationNotFoundHintKey.NoSimilarName, filePath)], null);
     }
 }

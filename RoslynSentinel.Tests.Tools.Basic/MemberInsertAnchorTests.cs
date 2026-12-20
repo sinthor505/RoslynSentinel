@@ -145,8 +145,8 @@ public class MemberInsertAnchorTests
             Assert.That(result.ErrorData?.Message, Does.Contain("'Missing'"), "the message must name the anchor");
             Assert.That(result.ErrorData?.Message, Does.Contain("'AnchorTarget'"), "the message must name the container");
             Assert.That(result.ErrorData?.Message, Does.Contain("cannot be an anchor"), "operators, indexers, events and delegates are named as non-anchors");
-            Assert.That(result.ErrorData?.Message, Does.Contain("Member("), "the message must give the next listing call");
         }
+        DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FixtureRelativePath));
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a not-found anchor must not write");
     }
 
@@ -199,9 +199,9 @@ public class MemberInsertAnchorTests
             Assert.That(result.ErrorData?.Message, Does.Not.Contain("Did you mean"), "no suggestion when nothing is similar");
             Assert.That(result.ErrorData?.Message, Does.Contain("'Archive' is not among those members, so it does not exist in 'AnchorTarget'."), "the message must state the anchor does not exist in the container");
             Assert.That(result.ErrorData?.Message, Does.Not.Contain("tell the user"), "the message must not carry policy");
-            Assert.That(result.ErrorData?.Message, Does.Contain("Member("), "the message must give the next listing call");
             Assert.That(result.ErrorData?.Message, Does.Not.Contain("You MUST"), "the message must not use mandatory wording");
         }
+        DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FixtureRelativePath));
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a not-found anchor must not write");
     }
 
@@ -300,6 +300,7 @@ public class MemberInsertAnchorTests
             Assert.That(result.ErrorData?.Message, Does.Contain("Save(int value)"), "the first overload must be listed");
             Assert.That(result.ErrorData?.Message, Does.Contain("Save(string value)"), "the second overload must be listed");
         }
+        DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FixtureRelativePath));
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "an ambiguous anchor must not write");
     }
 
@@ -325,6 +326,7 @@ public class MemberInsertAnchorTests
             Assert.That(result.ErrorData?.Message, Does.Contain("not found in enum"));
             Assert.That(result.ErrorData?.Message, Does.Contain("'OrderState'"));
         }
+        DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FixtureRelativePath));
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a not-found enum anchor must not write");
     }
 

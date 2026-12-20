@@ -374,6 +374,42 @@ public enum ToolScope
     }
 
     [Test]
+    [Category("MemberEditEngine")]
+    public async Task RemoveMember_ClassTargetWithoutType_RetryDropsPreferredTargetAsync()
+    {
+        SetSource("public class Holder { public void Run() { } }", "ClassRetry.cs");
+
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
+            await _memberEditEngine.RemoveMemberAsync("ClassRetry.cs", "Run", preferredTarget: PreferredTarget.@class));
+
+        var retry = ex!.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Class));
+            Assert.That(retry.Set, Is.Empty);
+            Assert.That(retry.Remove, Is.EqualTo(new[] { "preferredTarget" }));
+        }
+    }
+
+    [Test]
+    [Category("MemberEditEngine")]
+    public async Task RemoveMember_ConstructorTargetWithoutConstructor_RetrySetsClassAsync()
+    {
+        SetSource("public class Holder { }", "CtorRetry.cs");
+
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
+            await _memberEditEngine.RemoveMemberAsync("CtorRetry.cs", "Holder", preferredTarget: PreferredTarget.constructor));
+
+        var retry = ex!.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Constructor));
+            Assert.That(retry.Set["preferredTarget"], Is.EqualTo("class"));
+            Assert.That(retry.Remove, Is.Empty);
+        }
+    }
+
+    [Test]
     [Category("MemberSourceInfo")]
     [Category("SymbolNavigationEngine")]
     public async Task GetMemberSource_ClassTargetContainerNamesTheType_ReturnsTheTypeAsync()
@@ -1679,6 +1715,8 @@ public class Repo
 
         Assert.That(ex!.Message, Does.Contain("NonExistent"), "The message must name the missing anchor.");
         Assert.That(ex.Message, Does.Contain("Repo"), "The message must name the container.");
+        var hint = ex.Facts.OfType<DeclarationNotFoundHint>().Single();
+        Assert.That(hint.Key, Is.EqualTo(DeclarationNotFoundHintKey.NoSimilarName));
         Assert.That(await CurrentTextAsync("Repo.cs"), Is.EqualTo(source), "A missing anchor must write nothing.");
     }
 

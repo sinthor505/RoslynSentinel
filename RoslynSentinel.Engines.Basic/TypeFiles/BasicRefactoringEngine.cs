@@ -1596,10 +1596,10 @@ public class BasicRefactoringEngine
 
         if (operation != "view")
         {
-            MemberEditEngine.RequireDeclaredConstructor(all, targetName, containingTypeName, preferredTarget, "SummaryComment", operation, "targetName");
+            MemberEditEngine.RequireDeclaredConstructor(all, targetName, containingTypeName, preferredTarget);
         }
 
-        if (preferredTarget == PreferredTarget.@class) { SyntaxTargetResolver.RequireTypeForExplicitClass(candidates, sourceText, filePath, targetName, "SummaryComment", operation, "targetName"); }
+        if (preferredTarget == PreferredTarget.@class) { SyntaxTargetResolver.RequireTypeForExplicitClass(candidates, sourceText, filePath, targetName); }
         candidates = preferredTarget is { } preferred
             ? SyntaxTargetResolver.PreferKind(candidates, preferred)
             : candidates.OrderBy(c => MemberEditEngine.IsTypeKind(c.Kind) ? 1 : 0).ToList();
