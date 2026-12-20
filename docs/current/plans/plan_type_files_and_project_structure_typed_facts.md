@@ -175,6 +175,7 @@ Run mode: Batched - six steps.
 - Done when: `Build` 0 errors.
 - Defaults: unspecified behaviour is a RESCOPE.
 - Effort: S
+- Done: b58da9e0e (the `INBOX.md` line is held for the landing, as a worktree run does not edit it)
 
 ### Step 4 - SolutionStructureEngine reports facts
 - Files: `SolutionStructureEngine.cs`
