@@ -13,6 +13,7 @@ using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Engines.Basic.EditValidation;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -82,7 +83,7 @@ public class RejectedSnippetEditTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("This edit renames CalcDisc to CalculateDiscountedTotal"), message);
-            Assert.That(message, Does.Contain("RenameSymbol"));
+            Assert.That(result.ErrorData!.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.RenameBreaksUses));
             Assert.That(message, Does.Contain("OrderCheckout.cs"));
             Assert.That(message, Does.Not.Contain(UntouchedSentence), "the analyzer text already names the untouched caller");
             Assert.That(workspace.ReadText(PricingRelativePath), Is.EqualTo(originalPricing), "a rejected edit must not write the file");
@@ -107,7 +108,7 @@ public class RejectedSnippetEditTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("This edit renames CalcDisc to CalculateDiscountedTotal"), message);
-            Assert.That(message, Does.Contain("RenameSymbol"));
+            Assert.That(result.ErrorData!.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.RenameBreaksUses));
             Assert.That(message, Does.Not.Contain(UntouchedSentence));
         }
     }

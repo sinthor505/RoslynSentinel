@@ -5,16 +5,17 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic.EditValidation;
 
 /// <summary>
 /// Explains a rejected edit by what it did to the symbols it touched: diffs the declarations of the edited documents
 /// (baseline against candidate), links each new compiler error in a file the edit did not change to the removed, renamed
-/// or changed declaration it names, and picks one next step from the tools active in the current mode. Pure and
+/// or changed declaration it names, and reports what each change needs next: tool-free prose in the text and verdicts,
+/// and one <see cref="EditNextStep"/> fact per broken or unverified change for the rendering layer. Pure and
 /// deterministic, no MCP types. Returns null when no error in an unedited file can be attributed, so the caller keeps its
 /// existing text (<c>CompilerErrorLookupHelper</c>, <c>ValidateAndApplyHelper.DescribeUntouchedFileErrors</c>).
 /// </summary>
@@ -24,11 +25,6 @@ namespace RoslynSentinel.Engines.Basic.EditValidation;
 /// </remarks>
 public static class EditImpactAnalyzer
 {
-    /// <summary>
-    /// Tool names the next-step lines can mention. A guard test checks each is a real tool name, because they are plain
-    /// strings here (Engines cannot see the tool classes).
-    /// </summary>
-    public static readonly IReadOnlyList<string> NamedTools = ["RenameSymbol", "ChangeSignature", "MethodSignature", "ChangeAccessibility", "ReplaceSnippet", "DeleteFile"];
 
     private const int MaxChangesShown = 2;
     private const int MaxUsesShown = 2;
@@ -59,6 +55,7 @@ public static class EditImpactAnalyzer
         IReadOnlyDictionary<string, string?> candidateTexts)
         => EditImpactSymbolDiff.Diff(baselineTexts, candidateTexts);
 
+    // TODO: remove the unused isToolActive parameter of Analyze and AnalyzeAsync (plan_edit_validation_and_file_edits_typed_facts step 11)
     /// <summary>
     /// Solution-based entry the Tools layer calls: the baseline is the committed solution (still unchanged when the gate
     /// rejects), the candidate text is what the edit proposes to write.
@@ -66,7 +63,7 @@ public static class EditImpactAnalyzer
     /// <param name="baseline">The committed solution the edit was validated against.</param>
     /// <param name="changes">Edited and created files with their proposed text (the same dictionary the gate validated).</param>
     /// <param name="validation">The gate's report; only errors are read.</param>
-    /// <param name="isToolActive">Whether a tool can be named to the caller, for example <c>ActiveToolSurface.IsCallable</c>.</param>
+    /// <param name="isToolActive">Unused: the analyzer names no tool.</param>
     /// <param name="removedPaths">Files the edit removes or moves away; their declarations count as removed.</param>
     /// <param name="editedSpans">
     /// Per edited file, the model's replacements as spans of the BASELINE text (as the ReplaceSnippet paths resolved them). With them, a diagnostic in an
@@ -119,9 +116,9 @@ public static class EditImpactAnalyzer
             }
         }
 
-        // The next step may be a RenameSymbol call, whose projectName and docCommentId must be the real ones (placeholders were
+        // The next step may be a rename, whose projectName and docCommentId must be the real ones (placeholders were
         // pasted verbatim by a model, which then concluded its rejected edit had changed the file). The edit was rejected, so the
-        // OLD declaration is resolved in the unchanged baseline, which is where RenameSymbol resolves it.
+        // OLD declaration is resolved in the unchanged baseline, which is where a rename resolves it.
         var handles = new Dictionary<SymbolChange, SymbolHandle>();
         if (validation.Diagnostics.Any(d => d.Severity == "Error"))
         {
@@ -459,11 +456,12 @@ public static class EditImpactAnalyzer
             .ThenByDescending(kv => kv.Value.Count)
             .ToList();
         var primary = ordered[0];
-        var nextStep = NextStepOf(primary.Key, primary.Value.Select(u => u.Diagnostic).ToList(), changes, isToolActive, symbolHandleOf);
+        var nextStep = NextStepOf(primary.Key, primary.Value.Select(u => u.Diagnostic).ToList());
 
         // H2 R1: a model whose edit renamed two symbols looped 10 times on a redirect that named only the first. Name every other rename that
-        // the RenameSymbol redirect would also apply to (not locals, not renames onto a taken name), one copyable call each.
-        if (isToolActive("RenameSymbol") && primary.Key.Kind == SymbolChangeKind.Renamed && !EditImpactLocalDiff.IsLocal(primary.Key))
+        // a rename redirect would also apply to (not locals, not renames onto a taken name), in the text and in the primary fact.
+        List<EditRename>? alsoRenamedFacts = null;
+        if (primary.Key.Kind == SymbolChangeKind.Renamed && !EditImpactLocalDiff.IsLocal(primary.Key))
         {
             // Not only the renames with attributed uses: a member rename whose call sites sit behind a type renamed in the same edit has none attributed
             // (their receiver no longer binds, so no CS1061 names the method), yet the model must rename it too (eval run 20261112-151531-550 T6 vs T15).
@@ -477,19 +475,26 @@ public static class EditImpactAnalyzer
                 .ToList();
             if (alsoRenamed.Count > 0)
             {
-                nextStep += " The same edit also renames " + string.Join("; ", alsoRenamed.Select(c => $"{c.OldName} to {c.NewName}: use {RenameCallFor(c, symbolHandleOf)}"))
-                    + ". Send one RenameSymbol call per rename, then redo the rest of your edit.";
+                alsoRenamedFacts = alsoRenamed
+                    .Select(c =>
+                    {
+                        var handle = symbolHandleOf?.Invoke(c);
+                        return new EditRename(c.OldName, c.NewName!, handle?.ProjectName, handle?.DocCommentId);
+                    })
+                    .ToList();
+                nextStep += " The same edit also renames " + string.Join("; ", alsoRenamed.Select(c => $"{c.OldName} to {c.NewName}"))
+                    + ". Each is a separate rename; redo the rest of your edit after them.";
 
-                // A member's docCommentId contains its type's name, so renaming the type first leaves the member's id unresolvable.
+                // A member's documentation comment id contains its type's name, so renaming the type first leaves the member's id unresolvable.
                 if (IsTypeKind(primary.Key) && alsoRenamed.Any(c => !IsTypeKind(c)))
                 {
-                    nextStep += " Rename the members before the type " + primary.Key.OldName + " (their docCommentId names the current type).";
+                    nextStep += " Rename the members before the type " + primary.Key.OldName + " (their documentation comment id names the current type).";
                 }
             }
         }
 
         var text = new StringBuilder();
-        text.Append("Next step: ").AppendLine(nextStep);
+        text.AppendLine(nextStep);
         text.AppendLine("Edit impact (symbols this edit changed that code outside your edit still uses):");
         foreach (var (change, uses) in ordered.Take(MaxChangesShown))
         {
@@ -518,8 +523,43 @@ public static class EditImpactAnalyzer
         }
 
         var unattributed = outside.Where(d => !attributedDiagnostics.Contains(d)).ToList();
-        return new EditImpactResult(text.ToString().TrimEnd(), nextStep, changes, attributedDiagnostics, unattributed,
-            BuildVerdicts(changes, attributed, isToolActive, symbolHandleOf));
+        var (verdicts, facts) = BuildVerdicts(changes, attributed, primary.Key, alsoRenamedFacts,
+            change => DeclarationFileOf(change, baselineTexts, candidateTexts), symbolHandleOf);
+        return new EditImpactResult(text.ToString().TrimEnd(), changes, attributedDiagnostics, unattributed, verdicts)
+        {
+            Facts = facts,
+        };
+    }
+
+    /// <summary>
+    /// The full path of the edited document that declares <paramref name="change"/> (<see cref="SymbolChange.File"/> is only its file name);
+    /// null when no edited document, or more than one, fits.
+    /// </summary>
+    private static string? DeclarationFileOf(
+        SymbolChange change,
+        IReadOnlyDictionary<string, string?> baselineTexts,
+        IReadOnlyDictionary<string, string?> candidateTexts)
+    {
+        if (change.File is null || change.Kind == SymbolChangeKind.Unapplied)
+        {
+            return null;
+        }
+
+        var named = baselineTexts.Keys.Concat(candidateTexts.Keys)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Where(p => string.Equals(Path.GetFileName(p), change.File, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (named.Count > 1)
+        {
+            // Same file name in two folders: keep the one whose own diff holds this change.
+            named = named.Where(p => EditImpactSymbolDiff.Diff(
+                    new Dictionary<string, string?> { [p] = baselineTexts.GetValueOrDefault(p) },
+                    new Dictionary<string, string?> { [p] = candidateTexts.GetValueOrDefault(p) })
+                .Any(c => c.OldName == change.OldName && c.Container == change.Container && c.DeclarationKind == change.DeclarationKind))
+                .ToList();
+        }
+
+        return named.Count == 1 ? named[0] : null;
     }
 
     /// <summary>
@@ -607,14 +647,16 @@ public static class EditImpactAnalyzer
     /// "unverified" for a member of a type this edit renames or removes whose uses break (the members' own uses are masked by the unbound type),
     /// "valid" otherwise.
     /// </summary>
-    private static List<ImpactVerdict> BuildVerdicts(
+    private static (List<ImpactVerdict> Verdicts, List<IEngineHint> Facts) BuildVerdicts(
         IReadOnlyList<SymbolChange> changes,
         Dictionary<SymbolChange, List<(DiagnosticInfo Diagnostic, string? Line)>> attributed,
-        Func<string, bool> isToolActive,
+        SymbolChange primary,
+        IReadOnlyList<EditRename>? alsoRenamed,
+        Func<SymbolChange, string?> declarationFileOf,
         Func<SymbolChange, SymbolHandle?>? symbolHandleOf)
     {
-        // Rank 2 = breaks uses, 1 = unverified, 0 = valid.
-        var verdicts = new List<(int Rank, ImpactVerdict Verdict)>();
+        // Rank 2 = breaks uses, 1 = unverified, 0 = valid (no fact).
+        var verdicts = new List<(int Rank, ImpactVerdict Verdict, SymbolChange Change, EditNextStep? Fact)>();
 
         // F2 (eval run 20261112-151531-550 T6): a type renamed or removed in this edit that breaks uses. The call sites of its members then have an
         // unbound receiver type, so the compiler reports no CS1061 for a renamed member and its uses cannot be checked by the symbol diff.
@@ -637,46 +679,34 @@ public static class EditImpactAnalyzer
             {
                 var useDiagnostics = uses.Select(u => u.Diagnostic).ToList();
                 verdicts.Add((2, new ImpactVerdict(kind, change.DeclarationKind, change.Container, change.OldName, change.NewName, location, "breaksUses",
-                    useDiagnostics.Count, useDiagnostics.Take(MaxBrokenUsesOnTheWire).ToList(), SuggestedToolFor(change, isToolActive, useDiagnostics),
-                    NextStepOf(change, useDiagnostics, changes, isToolActive, symbolHandleOf))));
+                    useDiagnostics.Count, useDiagnostics.Take(MaxBrokenUsesOnTheWire).ToList(), NextStepOf(change, useDiagnostics)), change,
+                    NextStepFactOf(change, useDiagnostics, unverified: false, declarationFileOf(change), symbolHandleOf,
+                        change == primary ? alsoRenamed : null)));
             }
             else if (!IsTypeKind(change) && !EditImpactLocalDiff.IsLocal(change) && change.Kind != SymbolChangeKind.Unapplied
                 && OwningRenamedType(change, brokenTypes) is { } owner)
             {
                 var ownerNewName = owner.Kind == SymbolChangeKind.Renamed ? $" ({owner.OldName} -> {owner.NewName})" : string.Empty;
                 verdicts.Add((1, new ImpactVerdict(kind, change.DeclarationKind, change.Container, change.OldName, change.NewName, location, "unverified", 0, [],
-                    change.Kind == SymbolChangeKind.Renamed ? SuggestedToolFor(change, isToolActive) : null,
                     $"Uses of {change.OldName} could not be checked: the receiver type no longer binds because of another change in this edit{ownerNewName}. "
-                    + "Do not read this as valid; apply that change first, then check this one.")));
+                    + "Do not read this as valid; apply that change first, then check this one."), change,
+                    NextStepFactOf(change, [], unverified: true, declarationFileOf(change), symbolHandleOf, alsoRenamed: null)));
             }
             else
             {
-                verdicts.Add((0, new ImpactVerdict(kind, change.DeclarationKind, change.Container, change.OldName, change.NewName, location, "valid", 0, [], null, null)));
+                verdicts.Add((0, new ImpactVerdict(kind, change.DeclarationKind, change.Container, change.OldName, change.NewName, location, "valid", 0, [], null), change, null));
             }
         }
 
-        return verdicts.OrderByDescending(v => v.Rank).Select(v => v.Verdict).Take(MaxVerdicts).ToList();
-    }
-
-    /// <summary>
-    /// The tool the next step for this entry names (the first callable one of its row in the next-step table), or null when it names none.
-    /// <paramref name="uses"/> are the entry's broken uses, when known; for a signature change they decide whether ChangeSignature/MethodSignature fit.
-    /// </summary>
-    private static string? SuggestedToolFor(SymbolChange change, Func<string, bool> isToolActive, IReadOnlyList<DiagnosticInfo>? uses = null)
-    {
-        if (change.Kind == SymbolChangeKind.Unapplied || EditImpactLocalDiff.IsLocal(change))
-        {
-            return null;
-        }
-
-        var tools = change.Kind switch
-        {
-            SymbolChangeKind.Renamed => change.NewNameTakenIn is null ? new[] { "RenameSymbol" } : Array.Empty<string>(),
-            SymbolChangeKind.SignatureChanged => SignatureToolsFit(change, uses ?? []) ? ["ChangeSignature", "MethodSignature"] : Array.Empty<string>(),
-            SymbolChangeKind.AccessibilityChanged => ["ChangeAccessibility"],
-            _ => Array.Empty<string>(),
-        };
-        return tools.FirstInOrderOrDefault(isToolActive);
+        var ranked = verdicts.OrderByDescending(v => v.Rank).ToList();
+        // The primary change's fact leads, so the first rendered call is the redirect for it.
+        var facts = ranked
+            .Where(v => v.Fact is not null)
+            .OrderByDescending(v => v.Change == primary)
+            .Take(MaxVerdicts)
+            .Select(v => (IEngineHint)v.Fact!)
+            .ToList();
+        return (ranked.Select(v => v.Verdict).Take(MaxVerdicts).ToList(), facts);
     }
 
     /// <summary>
@@ -753,13 +783,11 @@ public static class EditImpactAnalyzer
         return null;
     }
 
-    private static string NextStepFor(SymbolChange change, List<DiagnosticInfo> uses, IReadOnlyList<SymbolChange> all, Func<string, bool> isToolActive, Func<SymbolChange, SymbolHandle?>? symbolHandleOf = null)
+    private static string NextStepFor(SymbolChange change, List<DiagnosticInfo> uses)
     {
         int files = uses.Select(u => Path.GetFileName(u.FilePath.ToString())).Distinct(StringComparer.OrdinalIgnoreCase).Count();
         var name = change.OldName;
-        var batch = isToolActive("ReplaceSnippet")
-            ? "one call can carry this edit and every affected use: ReplaceSnippet with batchEdits, one item per file (each item has its own filePath)."
-            : "one call that edits each affected file can carry this edit and every affected use.";
+        const string batch = "one call that edits each affected file can carry this edit and every affected use.";
         switch (change.Kind)
         {
             case SymbolChangeKind.Renamed:
@@ -772,25 +800,15 @@ public static class EditImpactAnalyzer
                     if (change.NewNameTakenIn is { } takenIn && change.NewNameTakenLine == 0)
                     {
                         var takenFile = Path.GetFileName(takenIn);
-                        var taken = $"This edit renames {name} to {change.NewName}, but {change.NewName} is already declared in {takenFile}, so the rename would create a duplicate type and {files} file(s) still use {name}: keep {name} in newContent, or pick a name no file declares";
-                        return isToolActive("DeleteFile")
-                            ? taken + $". If {takenFile} is the superseded copy, delete it with {ToolCallHint.Call("DeleteFile", ("filePath", takenIn))} and make this change in the same step."
-                            : taken + $". If {takenFile} is the superseded copy, remove its {change.NewName} declaration in the same call: " + batch;
+                        return $"This edit renames {name} to {change.NewName}, but {change.NewName} is already declared in {takenFile}, so the rename would create a duplicate type and {files} file(s) still use {name}: keep {name} in newContent, or pick a name no file declares. "
+                            + $"If {takenFile} is the superseded copy, delete that file, or remove its {change.NewName} declaration, in the same step as this change.";
                     }
 
-                    var lead = $"This edit renames {name} to {change.NewName} and {files} file(s) still use {name}: ";
-                    // Built only when active: ToolCallHint.Call records the tool as suggested guidance.
-                    if (!isToolActive("RenameSymbol"))
-                    {
-                        return lead + batch;
-                    }
+                    var rename = $"This edit renames {name} to {change.NewName} and {files} file(s) still use {name}: either rename the symbol together with all its uses and then redo the rest of your edit, or " + batch;
 
-                    var renameCall = RenameCallFor(change, symbolHandleOf);
-                    var rename = lead + $"use {renameCall} instead.";
-
-                    // The edit also changed the accessibility: the rename keeps the old one, so name the follow-up (only when callable).
-                    return change.NewAccessibility is not null && isToolActive("ChangeAccessibility")
-                        ? rename + $" The edit also makes it {change.NewAccessibility}; after the rename apply that with {ToolCallHint.Call("ChangeAccessibility", ("targetName", change.NewName!), ("accessibility", change.NewAccessibility))}."
+                    // The edit also changed the accessibility: a rename keeps the old one, so name the follow-up.
+                    return change.NewAccessibility is not null
+                        ? rename + $" The edit also makes it {change.NewAccessibility}; a rename keeps the old accessibility, so change that after the rename."
                         : rename;
                 }
 
@@ -799,12 +817,11 @@ public static class EditImpactAnalyzer
                     var lead = $"This edit changes the signature of {name} and {files} file(s) still use the old one: ";
                     if (SignatureToolsFit(change, uses))
                     {
-                        var tools = new[] { "ChangeSignature", "MethodSignature" }.Where(isToolActive).ToList();
-                        return tools.Count > 0 ? lead + $"use {string.Join(" or ", tools)} instead, which update the callers." : lead + batch;
+                        return lead + "either change the parameter list in a way that updates the callers, or " + batch;
                     }
 
-                    // A retyped parameter (or a changed return type) is outside what ChangeSignature and MethodSignature do, and a use inside the
-                    // edited file is not a caller they would reach as part of this edit: state where the use is and what it calls, then the options
+                    // A retyped parameter (or a changed return type) is more than a parameter-list change, and a use inside the edited file is
+                    // not a caller such a change would reach as part of this edit: state where the use is and what it calls, then the options
                     // (WidenToReadOnlyDictionary cap-35 runs: Validate(Dictionary) forwarding to the retyped sibling overload in the same file).
                     var shown = uses
                         .GroupBy(u => (File: Path.GetFileName(u.FilePath.ToString()), u.StartLine))
@@ -814,19 +831,11 @@ public static class EditImpactAnalyzer
                         .ToList();
                     var declaredAt = change.File is null ? string.Empty : $" at {change.File}:{change.Line}";
                     var facts = $"{name}{change.OldSignature} became {name}{change.NewSignature}{declaredAt}; the uses of {name} that still expect the old signature are at {string.Join(", ", shown)}. ";
-                    var oneCall = isToolActive("ReplaceSnippet")
-                        ? "send one ReplaceSnippet call with batchEdits that carries this declaration and the declaration containing each use, one item each (each item has its own filePath)."
-                        : "make one call that edits this declaration and the declaration containing each use.";
-                    return lead + facts + "Options: edit the declaration that contains each use first, or " + oneCall;
+                    return lead + facts + "Options: edit the declaration that contains each use first, or make one call that edits this declaration and the declaration containing each use.";
                 }
 
             case SymbolChangeKind.AccessibilityChanged:
-                {
-                    var lead = $"This edit makes {name} {change.NewSignature} and {files} file(s) still use it: ";
-                    return isToolActive("ChangeAccessibility")
-                        ? lead + $"use {ToolCallHint.Call("ChangeAccessibility", ("targetName", name), ("accessibility", change.OldSignature ?? "public"))} instead, which checks the callers."
-                        : lead + batch;
-                }
+                return $"This edit makes {name} {change.NewSignature} and {files} file(s) still use it: either set the accessibility with a change that checks the callers, or " + batch;
 
             default:
                 {
@@ -843,13 +852,12 @@ public static class EditImpactAnalyzer
     /// The next step for one attributed entry: a local or an unapplied sibling name gets its own wording (no tool renames a local, and a
     /// sibling's missing declaration is fixed in that sibling), every other entry goes to <see cref="NextStepFor"/>.
     /// </summary>
-    internal static string NextStepOf(SymbolChange change, List<DiagnosticInfo> uses, IReadOnlyList<SymbolChange> all, Func<string, bool> isToolActive, Func<SymbolChange, SymbolHandle?>? symbolHandleOf = null)
+    internal static string NextStepOf(SymbolChange change, List<DiagnosticInfo> uses)
     {
-        var batch = isToolActive("ReplaceSnippet") ? "ReplaceSnippet call with batchEdits (one item per file, each with its own filePath)" : "call that edits each affected file";
         if (change.Kind == SymbolChangeKind.Unapplied)
         {
             return $"{change.OldName} is declared nowhere in the solution as it is on disk now, and the only place your edits declare it is your other edit of {change.File}, which was rejected or was still being applied when this call was checked "
-                + $"(each call is checked on its own against the files as they are on disk, so parallel calls cannot see each other): wait for that edit to land (fix it first if it was rejected), then send this one, or put both files in one {batch}.";
+                + $"(each call is checked on its own against the files as they are on disk, so parallel calls cannot see each other): wait for that edit to land (fix it first if it was rejected), then send this one, or put both files in one call that edits each affected file.";
         }
 
         if (EditImpactLocalDiff.IsLocal(change))
@@ -863,7 +871,46 @@ public static class EditImpactAnalyzer
                     + $"keep {change.OldName} in newContent, or widen oldContent to cover every use and update them in the same call.";
         }
 
-        return NextStepFor(change, uses, all, isToolActive, symbolHandleOf);
+        return NextStepFor(change, uses);
+    }
+
+    /// <summary>The typed form of one broken or unverified change, which the rendering layer turns into calls.</summary>
+    private static EditNextStep NextStepFactOf(
+        SymbolChange change,
+        List<DiagnosticInfo> uses,
+        bool unverified,
+        string? declarationFile,
+        Func<SymbolChange, SymbolHandle?>? symbolHandleOf,
+        IReadOnlyList<EditRename>? alsoRenamed)
+    {
+        var handle = symbolHandleOf?.Invoke(change);
+        var signatureToolsFit = change.Kind == SymbolChangeKind.SignatureChanged && !EditImpactLocalDiff.IsLocal(change) && SignatureToolsFit(change, uses);
+        var key = unverified ? EditNextStepKey.Unverified : KeyOf(change, signatureToolsFit);
+        var useFileCount = uses.Select(u => u.FilePath.ToString()).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+        return new EditNextStep(key, change.Container, change.OldName, change.NewName, change.NewAccessibility, change.OldSignature, useFileCount,
+            handle?.ProjectName, handle?.DocCommentId, declarationFile, change.NewNameTakenIn, signatureToolsFit, alsoRenamed);
+    }
+
+    private static EditNextStepKey KeyOf(SymbolChange change, bool signatureToolsFit)
+    {
+        if (change.Kind == SymbolChangeKind.Unapplied)
+        {
+            return EditNextStepKey.Unapplied;
+        }
+
+        if (EditImpactLocalDiff.IsLocal(change))
+        {
+            return EditNextStepKey.Local;
+        }
+
+        return change.Kind switch
+        {
+            SymbolChangeKind.Renamed when change.NewNameTakenIn is null => EditNextStepKey.RenameBreaksUses,
+            SymbolChangeKind.Renamed => change.NewNameTakenLine > 0 ? EditNextStepKey.RenameOntoTakenMember : EditNextStepKey.RenameOntoTakenType,
+            SymbolChangeKind.SignatureChanged => signatureToolsFit ? EditNextStepKey.SignatureParametersChanged : EditNextStepKey.SignatureRetyped,
+            SymbolChangeKind.AccessibilityChanged => EditNextStepKey.AccessibilityChanged,
+            _ => EditNextStepKey.Removed,
+        };
     }
 
     private static string Describe(SymbolChange change, IReadOnlyList<SymbolChange> all)
@@ -973,15 +1020,6 @@ public static class EditImpactAnalyzer
 
         return null;
     }
-
-    /// <summary>
-    /// The copyable RenameSymbol call for one rename of the edit: the real project and docCommentId when the symbol resolved, else the
-    /// placeholders. Call only when RenameSymbol is active (ToolCallHint.Call records the tool as suggested guidance).
-    /// </summary>
-    private static string RenameCallFor(SymbolChange change, Func<SymbolChange, SymbolHandle?>? symbolHandleOf)
-        => symbolHandleOf?.Invoke(change) is { } h
-            ? ToolCallHint.Call("RenameSymbol", ("projectName", h.ProjectName), ("docCommentId", h.DocCommentId), ("newName", change.NewName!))
-            : ToolCallHint.Call("RenameSymbol", ("newName", change.NewName!));
 
     /// <summary>True when the entry declares a type (class, struct, record, interface, enum or delegate), not a member or a local.</summary>
     private static bool IsTypeKind(SymbolChange change)

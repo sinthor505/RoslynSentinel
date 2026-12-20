@@ -1,4 +1,7 @@
+using System.Text.Json.Serialization;
+
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Basic.EditValidation;
 
 namespace RoslynSentinel.Engines.Basic;
@@ -65,19 +68,22 @@ public sealed record SymbolChange(
 /// Produced only when at least one such diagnostic is attributed to a diff entry; callers fall back to the plain
 /// compiler-error text otherwise. Engine-internal: it is not an operation result and carries no status.
 /// </summary>
-/// <param name="Text">Short report (about 10 lines, next step first) ready to prepend to the error text.</param>
-/// <param name="NextStepLine">The first line of <paramref name="Text"/>, without its "Next step:" prefix.</param>
+/// <param name="Text">Short report (about 10 lines, the primary change's diagnosis and options first) ready to prepend to the error text.</param>
 /// <param name="Changes">The whole symbol diff of the edited files, attributed or not.</param>
 /// <param name="AttributedDiagnostics">Diagnostics in unedited files that were linked to a diff entry by the old identifier.</param>
 /// <param name="UnattributedDiagnostics">Diagnostics in unedited files with no matching diff entry; the caller lists these as it does today.</param>
 /// <param name="Verdicts">The machine-readable form of <paramref name="Changes"/> (added declarations left out, capped), for the wire.</param>
 public sealed record EditImpactResult(
     string Text,
-    string NextStepLine,
     IReadOnlyList<SymbolChange> Changes,
     IReadOnlyList<DiagnosticInfo> AttributedDiagnostics,
     IReadOnlyList<DiagnosticInfo> UnattributedDiagnostics,
-    IReadOnlyList<ImpactVerdict>? Verdicts = null);
+    IReadOnlyList<ImpactVerdict>? Verdicts = null)
+{
+    /// <summary>One <see cref="EditNextStep"/> per verdict except "valid", the primary change's first.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
+}
 
 /// <summary>
 /// What the compile gate concluded about one symbol change of an edit, as an item of <c>errorData.structuredDetail</c> on a rejected ReplaceSnippet (and as
@@ -92,8 +98,7 @@ public sealed record EditImpactResult(
 /// <param name="Verdict">"valid" (nothing outside the edit breaks), "unverified" (a member of a type this edit also renames or removes: its call sites cannot be checked because their receiver no longer binds; <paramref name="NextStep"/> carries the reason), "breaksUses" (<paramref name="BrokenUseCount"/> uses break), "lifted" (the rename was applied as RenameSymbol) or "liftRejected" (it was tried and the result still had errors).</param>
 /// <param name="BrokenUseCount">How many diagnostics outside the edit follow from this change (for "lifted": the call sites the rename rewrote).</param>
 /// <param name="BrokenUses">The first few of those diagnostics; <paramref name="BrokenUseCount"/> is the total.</param>
-/// <param name="SuggestedTool">The tool the next step names, when one fits and is callable; otherwise null.</param>
-/// <param name="NextStep">The next-step sentence for this change when it breaks uses, or the reason its uses could not be checked when "unverified"; otherwise null.</param>
+/// <param name="NextStep">The diagnosis and options for this change when it breaks uses (no tool or call), or the reason its uses could not be checked when "unverified"; otherwise null.</param>
 public sealed record ImpactVerdict(
     string Kind,
     string DeclarationKind,
@@ -104,7 +109,6 @@ public sealed record ImpactVerdict(
     string Verdict,
     int BrokenUseCount,
     IReadOnlyList<DiagnosticInfo> BrokenUses,
-    string? SuggestedTool,
     string? NextStep);
 
 /// <summary>

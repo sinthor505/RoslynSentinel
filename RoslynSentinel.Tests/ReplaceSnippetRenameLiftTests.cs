@@ -10,6 +10,7 @@ using RoslynSentinel.Engines.Basic.Rename;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Engines.Basic.EditValidation;
 
 namespace RoslynSentinel.Tests;
 
@@ -92,7 +93,7 @@ public class ReplaceSnippetRenameLiftTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("renamed CalcDisc -> CalculateDiscountedTotal"));
-            Assert.That(message, Does.Contain("RenameSymbol("));
+            Assert.That(result.ErrorData!.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.RenameBreaksUses));
             Assert.That(message, Does.Not.Contain("Applied as RenameSymbol"));
             Assert.That(workspace.ReadText(PricingRelativePath), Is.EqualTo(originalPricing));
             Assert.That(workspace.ReadText(CheckoutRelativePath), Does.Contain("c.CalcDisc(1m)"));
@@ -508,16 +509,19 @@ public class ReplaceSnippetRenameLiftTests
             newContent: "public decimal CalculateDiscountedTotal(decimal a) => a;\n    public decimal ComputeTax(decimal a, decimal rate) => a * rate;"));
 
         Assert.That(result.IsError, Is.True);
-        var message = result.ErrorData?.Message ?? string.Empty;
-        var start = message.IndexOf("Next step:", StringComparison.OrdinalIgnoreCase);
-        Assert.That(start, Is.GreaterThanOrEqualTo(0), message);
-        var nextStep = message[start..].Split('\n')[0];
+        var facts = result.ErrorData!.Facts.OfType<EditNextStep>().ToList();
+        var renames = facts
+            .Where(f => f.Key == EditNextStepKey.RenameBreaksUses)
+            .SelectMany(f => new[] { (f.OldName, f.NewName!) }
+                .Concat((f.AlsoRenamed ?? Array.Empty<EditRename>()).Select(r => (r.OldName, r.NewName))))
+            .ToList();
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(System.Text.RegularExpressions.Regex.Matches(nextStep, @"RenameSymbol\(").Count, Is.EqualTo(2), nextStep);
-            Assert.That(nextStep, Does.Contain("CalculateDiscountedTotal"));
-            Assert.That(nextStep, Does.Contain("ComputeTax"));
-            Assert.That(nextStep, Does.Contain("one RenameSymbol call per rename"));
+            Assert.That(facts, Is.Not.Empty);
+            Assert.That(facts[0].Key, Is.EqualTo(EditNextStepKey.RenameBreaksUses), "the primary rename leads");
+            // The rendering layer drops the identical call; EditImpactHintRenderingTests covers the one-call-per-rename rule.
+            Assert.That(renames.Distinct(), Is.EquivalentTo(new[] { ("CalcDisc", "CalculateDiscountedTotal"), ("CalcTax", "ComputeTax") }),
+                "each rename is named across the facts");
         }
     }
 

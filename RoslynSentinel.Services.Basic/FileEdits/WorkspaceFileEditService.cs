@@ -86,7 +86,7 @@ public class WorkspaceFileEditService
     // RenameSymbol; the identical message gave no sign that it was repeating itself.
     // LoopAssistTracker.RepeatNote (AgentLoop, which cannot see this class) matches this text; keep the two in step.
     private const string RepeatedRejectionNote = "You already sent this exact edit and it was rejected the same way.";
-    private const string RepeatedRejectionFollowNextStep = " The next step below lists the options.";
+    private const string RepeatedRejectionFollowNextStep = " The hints list the options.";
 
     // The one-call route a compile rejection names. A surface with no batch snippet tool (the ReplaceRange eval arm)
     // gets null, so the generic wording of DescribeUntouchedFileErrors is used instead.
@@ -1222,7 +1222,7 @@ public class WorkspaceFileEditService
     {
         var all = findings is null ? [] : findings.ToList();
         foreach (var v in (liftVerdicts ?? []).Where(v => v.Verdict == "lifted"))
-            all.Add(new OtherDataItem("EditImpact", $"edit-impact verdict={v.Verdict} kind={v.Kind} declaration={v.DeclarationKind} old={v.OldName} new={v.NewName} usesRewritten={v.BrokenUseCount} suggestedTool={v.SuggestedTool}"));
+            all.Add(new OtherDataItem("EditImpact", $"edit-impact verdict={v.Verdict} kind={v.Kind} declaration={v.DeclarationKind} old={v.OldName} new={v.NewName} usesRewritten={v.BrokenUseCount}"));
         return all;
     }
 
@@ -1356,7 +1356,7 @@ public class WorkspaceFileEditService
             lookup.Text,
             StructuredDetail: RejectionDetail(impact, liftVerdicts, validation.Diagnostics, nearMisses))
         {
-            Facts = lookup.Facts,
+            Facts = [.. impact?.Facts ?? [], .. lookup.Facts],
         };
     }
 

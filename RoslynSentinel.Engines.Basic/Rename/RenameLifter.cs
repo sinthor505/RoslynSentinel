@@ -58,7 +58,7 @@ public sealed record RenameLiftResult(
             r.File is null ? null : r.Line > 0 ? $"{r.File}:{r.Line}" : r.File,
             rejectedAfterLift ? "liftRejected" : "lifted",
             UsesPerRename is not null && i < UsesPerRename.Count ? UsesPerRename[i] : i == 0 ? CallSiteCount + EditedFileUseCount : 0,
-            [], "RenameSymbol", null)).ToList();
+            [], null)).ToList();
 }
 
 /// <summary>

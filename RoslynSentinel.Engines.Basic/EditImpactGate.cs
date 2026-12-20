@@ -40,7 +40,7 @@ public static class EditImpactGate
             var impact = await AnalyzeAsync(workspaceManager, changes, report, activeToolSurface, removePaths, deletePaths, ct);
             // The detail is built even when nothing is attributable, so the shape never varies (same as a rejected ReplaceSnippet).
             var nearMisses = await DetectNearMissesAsync(workspaceManager, changes, report.Diagnostics, ct);
-            return new ImpactDescription(impact?.Text, BuildDetail(impact, report.Diagnostics, nearMisses: nearMisses, solutionRoot: workspaceManager.GetSolutionRoot()), []);
+            return new ImpactDescription(impact?.Text, BuildDetail(impact, report.Diagnostics, nearMisses: nearMisses, solutionRoot: workspaceManager.GetSolutionRoot()), impact?.Facts ?? []);
         };
 
     /// <summary>
@@ -171,12 +171,12 @@ public static class EditImpactGate
         var nearMisses = await DetectNearMissesAsync(workspaceManager, changes, report.Diagnostics, cancellationToken);
         return new ResultError(FailureCode.ValidationFailed, messagePrefix + text, StructuredDetail: BuildDetail(impact, report.Diagnostics, nearMisses: nearMisses, solutionRoot: workspaceManager.GetSolutionRoot()))
         {
-            Facts = existingText.Facts,
+            Facts = [.. impact?.Facts ?? [], .. existingText.Facts],
         };
     }
 
     /// <summary>
-    /// The analyzer's structured result for a rejected edit (text, next step, diff, attributed diagnostics), or null when no error outside the edit can be
+    /// The analyzer's structured result for a rejected edit (text, facts, diff, attributed diagnostics), or null when no error outside the edit can be
     /// attributed or the analysis failed.
     /// </summary>
     /// <param name="editedSpans">Per edited file, the model's replacements as spans of the baseline text; lets errors outside them in an edited file be attributed (see <see cref="EditImpactAnalyzer.AnalyzeAsync"/>).</param>
