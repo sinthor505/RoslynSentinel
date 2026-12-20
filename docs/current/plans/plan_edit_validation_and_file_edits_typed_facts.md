@@ -1,6 +1,6 @@
 # Plan: Edit validation and file edits report typed facts and typed exceptions
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-1 done (0b6971144).
+**Status:** IN PROGRESS 2026-12-19. Steps 1-2 done (0b6971144, f8fe6c459).
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 2 (Edit validation and file edits).
 
@@ -328,6 +328,7 @@ design is the Decision log. Types marked (new) are created by the step.
   pass unchanged in wording.
 - Defaults: a caller that only needs the text uses `.Text`; do not add parameters.
 - Effort: M. Lane: implementer-senior (one batched `ReplaceSnippet` per file; 17 call sites, 5 projects).
+- Done: f8fe6c459
 
 ### Step 3 - Impact description type through the plumbing
 - Files: `RoslynSentinel.Engines.Basic/EditImpactGate.cs` (`Describer`, delete the dead `DescribeAsync`),
