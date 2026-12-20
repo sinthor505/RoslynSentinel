@@ -1,6 +1,7 @@
 #pragma warning disable CS8618
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 
 using RoslynSentinel.Engines.Basic.ProjectStructure;
@@ -32,12 +33,13 @@ public class SolutionManagementEngineTests
     [Test]
     public async Task CreateProject_NullSolutionPath_ThrowsMissingSolutionPath()
     {
-        // AdhocWorkspace has no FilePathWrapper; SolutionPath is also null -> "Solution path not found."
+        // AdhocWorkspace has no FilePathWrapper; SolutionPath is also null, so no solution file path is known.
         var ex = await Assert.ThrowsAsync<PreconditionNotMetException>(async () =>
             await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).CreateProjectAsync("NewProject", "classlib"));
 
-        Assert.That(ex!.Message, Does.Contain("Solution path not found"),
-            "Should fail when no solution file path is available.");
+        var hints = ex!.Facts.OfType<SolutionNotLoadedHint>().ToList();
+        Assert.That(hints, Has.Count.EqualTo(1), "Should carry the solution-not-loaded fact when no solution file path is available.");
+        Assert.That(hints[0].Key, Is.EqualTo(SolutionNotLoadedHintKey.NotLoaded));
     }
 
     [Test]

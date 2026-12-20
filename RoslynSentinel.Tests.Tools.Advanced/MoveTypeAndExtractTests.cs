@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
@@ -99,5 +100,19 @@ public sealed class MoveTypeAndExtractTests
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(AllText(workspace), Does.Contain("class Inner"));
         Assert.That(AllText(workspace), Does.Not.Match(@"class Outer\s*\{\s*public class Inner"));
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")] // sentinel:auto-category
+    public async Task MoveType_OuterScope_AlreadyAtNamespaceScope_ChangesNothing()
+    {
+        var source = "namespace TestProj; public class Outer { }".ReplaceLineEndings("\r\n");
+        using var workspace = InMemoryWorkspace.Create(("Outer.cs", source));
+        var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveTypeTool(reason: "test message", workspace.PathOf("Outer.cs"), "Outer", "outerScope"));
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var summary = (AppliedChangeSummary)result.SuccessData!;
+        Assert.That(summary.AffectedFiles, Is.Empty);
+        Assert.That(workspace.ReadText("Outer.cs"), Is.EqualTo(source));
     }
 }

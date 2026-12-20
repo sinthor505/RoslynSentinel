@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.LineEndings;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.TypeFiles;
@@ -187,6 +188,24 @@ public class Alpha { }
 
         await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _refactoringEngine.MoveAllTypesToFilesAsync("Missing.cs"));
+    }
+
+    [Test]
+    public async Task MoveTypeToFile_UnknownTypeName_ThrowsNotFound()
+    {
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("DummyApp", new[] {
+            ("MultiType.cs", @"
+namespace MyApp.Services;
+public class ServiceA { public void DoWork() { } }
+public class ServiceB { public string Name { get; set; } }
+")
+        });
+        _workspaceManager.SetTestSolution(solution);
+
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
+            await _refactoringEngine.MoveTypeToFileAsync("MultiType.cs", "NoSuchType"));
+
+        Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Type));
     }
 
     [Test]

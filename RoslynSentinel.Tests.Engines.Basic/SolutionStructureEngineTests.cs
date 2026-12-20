@@ -1,6 +1,7 @@
 #pragma warning disable CS8618
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 
 using RoslynSentinel.Engines.Basic.ProjectStructure;
@@ -68,5 +69,50 @@ public class NodeB
         // Both types should appear in the cycle
         Assert.That(cycle.Cycle.Any(n => n.Contains("NodeA")), Is.True);
         Assert.That(cycle.Cycle.Any(n => n.Contains("NodeB")), Is.True);
+    }
+
+    private const string MissingProject = "NoSuchProject";
+
+    private const string MissingFile = "Missing.cs";
+
+    private static IEnumerable<TestCaseData> UnknownProjectScans()
+    {
+        yield return new TestCaseData((Func<SolutionStructureEngine, Microsoft.CodeAnalysis.Solution, Task>)((engine, solution) => engine.FindStructuralSmellsAsync(projectName: MissingProject)))
+            .SetName("FindStructuralSmells");
+        yield return new TestCaseData((Func<SolutionStructureEngine, Microsoft.CodeAnalysis.Solution, Task>)((engine, solution) => engine.FindCircularDependenciesAsync(projectName: MissingProject)))
+            .SetName("FindCircularDependencies");
+        yield return new TestCaseData((Func<SolutionStructureEngine, Microsoft.CodeAnalysis.Solution, Task>)((engine, solution) => engine.FindCircularTypeReferencesAsync(projectName: MissingProject)))
+            .SetName("FindCircularTypeReferences");
+        yield return new TestCaseData((Func<SolutionStructureEngine, Microsoft.CodeAnalysis.Solution, Task>)((engine, solution) => engine.FindNamespacePathMismatchesAsync(solution, MissingProject)))
+            .SetName("FindNamespacePathMismatches");
+    }
+
+    private static IEnumerable<TestCaseData> UnknownFileScans()
+    {
+        yield return new TestCaseData((Func<SolutionStructureEngine, Task>)(engine => engine.GetPublicApiSurfaceAsync(filePath: MissingFile)))
+            .SetName("GetPublicApiSurface");
+        yield return new TestCaseData((Func<SolutionStructureEngine, Task>)(engine => engine.DetectLayerViolationsAsync(filePath: MissingFile)))
+            .SetName("DetectLayerViolations");
+    }
+
+    [TestCaseSource(nameof(UnknownProjectScans))]
+    public async Task ScanProjectFilter_UnknownProject_ThrowsNotFound(Func<SolutionStructureEngine, Microsoft.CodeAnalysis.Solution, Task> scan)
+    {
+        SetSource("public class Widget { }", "Widget.cs");
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, default);
+
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
+            await scan(_engine, solution));
+
+        Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Project));
+    }
+
+    [TestCaseSource(nameof(UnknownFileScans))]
+    public async Task ScanFileFilter_UnknownFile_ThrowsNotFound(Func<SolutionStructureEngine, Task> scan)
+    {
+        SetSource("public class Widget { }", "Widget.cs");
+
+        await Assert.ThrowsAsync<NotFoundException>(async () =>
+            await scan(_engine));
     }
 }
