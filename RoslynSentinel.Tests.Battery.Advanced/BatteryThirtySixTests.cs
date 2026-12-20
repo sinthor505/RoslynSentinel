@@ -173,8 +173,7 @@ class C { string p = ""C:\\Logs\\app.log""; }")]);
         Assert.That(results, Has.Count.EqualTo(1));
         Assert.That(results[0].IssueType, Is.EqualTo("HardcodedPath"));
 
-        var empty = await _securityEngine.FindHardcodedPathsAsync(projectName: "Ghost");
-        Assert.That(empty, Is.Empty);
+        await Assert.ThrowsAsync<NotFoundException>(() => _securityEngine.FindHardcodedPathsAsync(projectName: "Ghost"));
     }
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -214,8 +213,7 @@ class Repo {
         Assert.That(results, Has.Count.EqualTo(1));
         Assert.That(results[0].IssueType, Is.EqualTo("PossibleSqlInjection"));
 
-        var empty = await _securityEngine.CheckForSqlInjectionAsync(projectName: "NoSuchProj");
-        Assert.That(empty, Is.Empty);
+        await Assert.ThrowsAsync<NotFoundException>(() => _securityEngine.CheckForSqlInjectionAsync(projectName: "NoSuchProj"));
     }
 
     [Test]

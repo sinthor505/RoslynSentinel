@@ -8,6 +8,7 @@ using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced.Data;
+using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Engines.Advanced;
 
@@ -30,11 +31,7 @@ public class SecurityEngine
     public async Task<List<SecurityIssueReport>> AnalyzeSecurityAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = DocumentLookup.FindDocumentOrNull(solution, filePath);
-        if (document == null)
-        {
-            return new List<SecurityIssueReport>();
-        }
+        var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
@@ -184,22 +181,7 @@ public class SecurityEngine
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
 
-        IEnumerable<Document?> docs;
-        if (!string.IsNullOrEmpty(filePath))
-        {
-            var found = DocumentLookup.FindDocumentOrNull(solution, filePath);
-            docs = found is null ? Enumerable.Empty<Document?>() : new Document?[] { found };
-        }
-        else if (!string.IsNullOrEmpty(projectName))
-        {
-            docs = solution.Projects
-                .Where(p => p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase))
-                .SelectMany(p => p.Documents).Cast<Document?>();
-        }
-        else
-        {
-            docs = solution.Projects.SelectMany(p => p.Documents).Cast<Document?>();
-        }
+        IEnumerable<Document?> docs = ScopedDocumentLookup.RequireDocuments(solution, filePath ?? string.Empty, string.IsNullOrEmpty(filePath) ? projectName : null, ProjectNameMatch.Exact);
 
         var reports = new List<SecurityIssueReport>();
 
@@ -239,22 +221,7 @@ public class SecurityEngine
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
 
-        IEnumerable<Document?> docs;
-        if (!string.IsNullOrEmpty(filePath))
-        {
-            var found = DocumentLookup.FindDocumentOrNull(solution, filePath);
-            docs = found is null ? Enumerable.Empty<Document?>() : new Document?[] { found };
-        }
-        else if (!string.IsNullOrEmpty(projectName))
-        {
-            docs = solution.Projects
-                .Where(p => p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase))
-                .SelectMany(p => p.Documents).Cast<Document?>();
-        }
-        else
-        {
-            docs = solution.Projects.SelectMany(p => p.Documents).Cast<Document?>();
-        }
+        IEnumerable<Document?> docs = ScopedDocumentLookup.RequireDocuments(solution, filePath ?? string.Empty, string.IsNullOrEmpty(filePath) ? projectName : null, ProjectNameMatch.Exact);
 
         // Method names that take a SQL string as their first argument
         // Covers ADO.NET, Dapper, EF Core raw SQL, and similar ORMs
@@ -401,11 +368,7 @@ public class SecurityEngine
         FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = DocumentLookup.FindDocumentOrNull(solution, filePath);
-        if (document == null)
-        {
-            return [];
-        }
+        var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
@@ -510,8 +473,7 @@ public class SecurityEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var issues = new List<SecurityIssueReport>();
 
-        var found = DocumentLookup.FindDocumentOrNull(solution, filePath);
-        IEnumerable<Document?> docs = found is null ? Enumerable.Empty<Document?>() : new Document?[] { found };
+        IEnumerable<Document?> docs = new Document?[] { DocumentLookup.RequireDocument(solution, filePath) };
 
         foreach (var doc in docs)
         {
@@ -651,8 +613,7 @@ public class SecurityEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var issues = new List<SecurityIssueReport>();
 
-        var found = DocumentLookup.FindDocumentOrNull(solution, filePath);
-        IEnumerable<Document?> docs = found is null ? Enumerable.Empty<Document?>() : new Document?[] { found };
+        IEnumerable<Document?> docs = new Document?[] { DocumentLookup.RequireDocument(solution, filePath) };
 
         foreach (var doc in docs)
         {
@@ -711,11 +672,7 @@ public class SecurityEngine
         FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = DocumentLookup.FindDocumentOrNull(solution, filePath);
-        if (document == null)
-        {
-            return [];
-        }
+        var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
