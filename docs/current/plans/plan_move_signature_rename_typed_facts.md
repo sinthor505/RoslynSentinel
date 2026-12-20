@@ -254,6 +254,8 @@ close-out).
 - Done when: `Build` 0 errors.
 - Defaults: lower-risk option on a tie; unspecified behaviour is a RESCOPE.
 - Effort: S
+- Done: 15ae220be, a65e6d57d. "The namespace stays" did not hold: the Engines.Basic folder-namespace ratchet requires
+  `RoslynSentinel.Engines.Basic.SignatureEdit`, which the second commit sets.
 
 ### Step 2 - New facts, renderers and CallArgs
 - Files: new fact files (`AccessibilityChangeHint`, `TypeMoveHint` in `Engines.Basic/MemberMove`; `NameSearchHint` in
@@ -276,6 +278,7 @@ close-out).
 - Done when: `Build` 0 errors; `MoveSignatureFactRendererTests` and the existing gates pass.
 - Defaults: a renderer returns nothing when its tool is not callable.
 - Effort: M
+- Done: 4bd8095ac. `hint_gaps.md` did not change.
 
 ### Step 3 - Delete the `Error, Is.Null` success checks
 - Files: the 15 `ChangeSignature*Tests.cs` files that hold such a line.
@@ -290,6 +293,8 @@ close-out).
   over-indented next line shows as a changed line and is fixed; `Build` does not catch it).
 - Defaults: a test left with no assert keeps a `Changes` assert if it has one, else is reported.
 - Effort: S
+- Done: 282fa3e22 (116 lines; no test left without an assert). The 117th, `planned.Error` in the
+  `ChangeSignatureRenameStageTests.ChangeAsync` helper, goes with step 7.
 
 ### Step 4 - Move refusals
 - Files: `MemberMoveEngine.cs` and the tests listed for this step.
@@ -392,6 +397,9 @@ close-out).
 - Defaults: same `ErrorCode`. Fixtures below the server assert facts and candidate rows, not rendered calls; the server
   renders the call per candidate (`CallToolFailureHandler`), which step 11 checks.
 - Effort: M
+- Note (2026-12-20, from step 2): `TypeFileSyncHint(FilePath)` renders a call that `SyncTypeAndFilename` refuses when the
+  file declares several top-level types. Add the renamed type to the fact and pass it as `targetTypeName` (fact,
+  renderer, CallArgs, `MoveSignatureFactRendererTests`) in this step.
 
 ### Step 9 - Core refactoring service
 - Files: `CoreRefactoringService.cs`, `UnresolvedSitesMode.cs`, a new `MoveAllTypesPreview.cs` beside it,
