@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.SemanticReplace;
 using RoslynSentinel.Tests.Fakes;
@@ -290,20 +291,17 @@ public class NullForgivingRemoverTests
         Assert.That(ChangesByFileName(petOutcome)["Usage.cs"], Is.EqualTo(UsageSource.Replace("p.Name!", "p.Name")));
     }
 
-    [TestCase("P:Fx.Person.Nick", FailureCode.TargetIneligible, TestName = "Plan_NullableAnnotatedTarget_IsRefused")]
-    [TestCase("M:Fx.Person.Len", FailureCode.InvalidArgument, TestName = "Plan_MethodTarget_IsRefused")]
-    [TestCase("T:Fx.Person", FailureCode.InvalidArgument, TestName = "Plan_TypeTarget_IsRefused")]
-    [TestCase("P:Fx.Person.NoSuchProperty", FailureCode.NotFound, TestName = "Plan_UnknownDocCommentId_ReturnsNotFound")]
-    [TestCase("", FailureCode.InvalidArgument, TestName = "Plan_EmptySymbol_IsRefused")]
-    public async Task Plan_IneligibleTarget_ReturnsErrorAndWritesNothing(string symbol, string expectedCode)
+    [TestCase("P:Fx.Person.Nick", typeof(TargetIneligibleException), FailureCode.TargetIneligible, TestName = "Plan_NullableAnnotatedTarget_IsRefused")]
+    [TestCase("M:Fx.Person.Len", typeof(InvalidArgumentException), FailureCode.InvalidArgument, TestName = "Plan_MethodTarget_IsRefused")]
+    [TestCase("T:Fx.Person", typeof(InvalidArgumentException), FailureCode.InvalidArgument, TestName = "Plan_TypeTarget_IsRefused")]
+    [TestCase("P:Fx.Person.NoSuchProperty", typeof(NotFoundException), FailureCode.NotFound, TestName = "Plan_UnknownDocCommentId_ReturnsNotFound")]
+    [TestCase("", typeof(InvalidArgumentException), FailureCode.InvalidArgument, TestName = "Plan_EmptySymbol_IsRefused")]
+    public async Task Plan_IneligibleTarget_IsThrown(string symbol, Type expectedType, string expectedCode)
     {
-        var outcome = await RunAsync(CreateLibSolution(), symbol);
+        var ex = await Assert.CatchAsync<SentinelException>(() => RunAsync(CreateLibSolution(), symbol));
 
-        Assert.That(outcome.Error, Is.Not.Null);
-        Assert.That(outcome.Error!.Message, Is.Not.Empty);
-        Assert.That(outcome.Error.ErrorCode, Is.EqualTo(expectedCode), outcome.Error.Message);
-        Assert.That(outcome.Changes, Is.Empty, "A refused operation changes nothing");
-        Assert.That(outcome.Sites, Is.Empty);
+        Assert.That(ex, Is.InstanceOf(expectedType));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(expectedCode), ex.Message);
     }
 
     [Test]
@@ -351,12 +349,10 @@ public class NullForgivingRemoverTests
     [Test]
     public async Task Plan_ProjectFilter_UnknownProject_ReturnsInvalidArgumentNamingTheParameter()
     {
-        var outcome = await RunAsync(CreateLibAndAppSolution(), PersonName, projectFilter: "NoSuchProject");
+        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(() => RunAsync(CreateLibAndAppSolution(), PersonName, projectFilter: "NoSuchProject"));
 
-        Assert.That(outcome.Error, Is.Not.Null);
-        Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(outcome.Error.Message, Does.Contain("projectFilter"));
-        Assert.That(outcome.Changes, Is.Empty);
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(ex.Message, Does.Contain("projectFilter"));
     }
 
     [TestCase("Usage.cs", new[] { "Usage.cs" }, TestName = "Plan_FileFilter_BareFileName_MatchesOnlyThatName")]

@@ -6,11 +6,11 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.SemanticReplace;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic.SemanticReplace;
 
@@ -26,27 +26,27 @@ namespace RoslynSentinel.Engines.Basic.SemanticReplace;
 /// </remarks>
 internal static class NullForgivingRemover
 {
-    private static string SymbolHint => $"Pass a property or field id such as 'P:Ns.Type.Name' or 'F:Ns.Type.name' (from {ToolCallHint.Call("Search", ("mode", "symbol"))} or {ToolCallHint.Call("Search", ("mode", "property"))}); its declared type must not be nullable.";
+    private const string SymbolHint = "Pass a property or field id in the form 'P:Ns.Type.Name' or 'F:Ns.Type.name'; its declared type must not be nullable.";
 
-    /// <summary>Plans the removal. Zero matching sites is a valid outcome (empty Sites and Changes, no Error).</summary>
+    /// <summary>Plans the removal. Zero matching sites is a valid outcome (empty Sites and Changes); a refused operation throws.</summary>
     /// <param name="solution">Solution to walk.</param>
     /// <param name="symbolDocCommentId">docCommentId of the property or field whose null-forgiving uses are removed.</param>
     /// <param name="projectFilter">Optional project names (comma or semicolon separated); null or empty means all projects.</param>
     /// <param name="fileFilter">Optional glob ('*', '**', '?') on the solution-relative path with '/' separators; a glob without '/' matches the bare file name. Null or empty means all files.</param>
     /// <param name="ct">Cancellation token.</param>
-    /// <returns>Sites (Role NullForgiving), a per-file full new text dictionary, and an error for a refused operation.</returns>
+    /// <returns>Sites (Role NullForgiving) and a per-file full new text dictionary.</returns>
     public static async Task<SemanticReplaceOutcome> PlanAsync(Solution solution, string symbolDocCommentId, string? projectFilter, string? fileFilter, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(symbolDocCommentId))
         {
-            return Fail(FailureCode.InvalidArgument, $"symbol cannot be empty. {SymbolHint}");
+            throw new InvalidArgumentException($"symbol cannot be empty. {SymbolHint}");
         }
 
         var filter = ConstructionReplacer.ParseProjectFilter(projectFilter);
         var unknownFilter = ConstructionReplacer.UnknownProjectFilterMessage(solution, filter);
         if (unknownFilter is not null)
         {
-            return Fail(FailureCode.InvalidArgument, unknownFilter);
+            throw new InvalidArgumentException(unknownFilter);
         }
 
         // Several declarations of one id (two projects declaring the same name) throw AmbiguousTargetException unless projectFilter selects one.
@@ -55,7 +55,7 @@ internal static class NullForgivingRemover
         if (targetDecl is null || targetSymbol is null)
         {
             var unresolved = await SymbolWireResolver.DescribeUnresolvedAsync(solution, symbolDocCommentId, ct);
-            return Fail(FailureCode.NotFound, $"symbol: docCommentId '{symbolDocCommentId}' resolves to no symbol in any project of the loaded solution. {unresolved.Message}", unresolved.Facts);
+            throw new NotFoundException($"symbol: docCommentId '{symbolDocCommentId}' resolves to no symbol in any project of the loaded solution. {unresolved.Message}", MissingTargetKinds.Symbol) { Facts = unresolved.Facts };
         }
 
         var memberType = targetSymbol switch
@@ -66,13 +66,13 @@ internal static class NullForgivingRemover
         };
         if (memberType is null)
         {
-            return Fail(FailureCode.InvalidArgument, $"symbol: '{symbolDocCommentId}' resolves to a {targetSymbol.Kind.ToString().ToLowerInvariant()}, not a property or field. {SymbolHint}");
+            throw new InvalidArgumentException($"symbol: '{symbolDocCommentId}' resolves to a {targetSymbol.Kind.ToString().ToLowerInvariant()}, not a property or field. {SymbolHint}");
         }
 
         var refusal = GetRedundancyRefusal(targetSymbol, memberType);
         if (refusal is not null)
         {
-            return Fail(FailureCode.TargetIneligible, $"symbol: '{targetSymbol.ToDisplayString()}' {refusal} Nothing was changed. Pass a member whose declared type is non-nullable, or remove the '!' by hand where it really is redundant.");
+            throw new TargetIneligibleException($"symbol: '{targetSymbol.ToDisplayString()}' {refusal} Nothing was changed. Pass a member whose declared type is non-nullable, or remove the '!' by hand where it really is redundant.");
         }
 
         var targetId = targetSymbol.OriginalDefinition.GetDocumentationCommentId() ?? symbolDocCommentId;
@@ -89,7 +89,7 @@ internal static class NullForgivingRemover
             }
             catch (ArgumentException)
             {
-                return Fail(FailureCode.InvalidArgument, $"fileFilter: '{fileFilter}' is not a usable glob. Use '*', '**' and '?' on the solution-relative path, for example 'RoslynSentinel.Tests.Basic/Foo*.cs' or 'Foo.cs'.");
+                throw new InvalidArgumentException($"fileFilter: '{fileFilter}' is not a usable glob. Use '*', '**' and '?' on the solution-relative path, for example 'RoslynSentinel.Tests.Basic/Foo*.cs' or 'Foo.cs'.");
             }
         }
 
@@ -200,9 +200,6 @@ internal static class NullForgivingRemover
         sites = sites.OrderBy(s => s.FilePath, StringComparer.Ordinal).ThenBy(s => s.Line).ToList();
         return new SemanticReplaceOutcome(sites, changes, null);
     }
-
-    private static SemanticReplaceOutcome Fail(string code, string message, IReadOnlyList<IEngineHint>? facts = null) =>
-    new(new List<SemanticReplaceSite>(), new DocumentChangeSet(), new ResultError(code, $"SemanticFindReplace removeNullForgiving: {message}") { Facts = facts ?? [] });
 
     /// <summary>Translates a glob ('*' within a segment, '**' across segments, '?' one non-separator character) into an anchored, case-insensitive regex.</summary>
     private static Regex BuildGlobRegex(string glob)

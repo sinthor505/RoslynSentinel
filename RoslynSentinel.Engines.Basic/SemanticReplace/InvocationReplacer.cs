@@ -5,8 +5,9 @@ using Microsoft.CodeAnalysis.Operations;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Engines.Basic.SemanticReplace;
@@ -27,24 +28,14 @@ namespace RoslynSentinel.Engines.Basic.SemanticReplace;
 /// </remarks>
 public static class InvocationReplacer
 {
-    /// <summary>Plans the rewrite. Rewritten sites have Role Invocation; skipped sites have Role Unsupported and an UnsupportedReason.</summary>
-    /// <param name="methodHint">The caller's sentence saying what id to pass, appended to refusals about <paramref name="symbolId"/> or <paramref name="factoryId"/>.</param>
-        /// <returns>Sites, a per-file full new text dictionary (empty when nothing can be rewritten) and an error for a refused operation.</returns>
-    public static async Task<SemanticReplaceOutcome> PlanAsync(Solution solution, string symbolId, string factoryId, string? projectFilter, string methodHint, CancellationToken ct)
+    private const string MethodHint = "Pass the id of a static method in the form 'M:Ns.Type.Method(System.Int32)'.";
+
+    /// <summary>Plans the rewrite. Rewritten sites have Role Invocation; skipped sites have Role Unsupported and an UnsupportedReason. A refused operation throws.</summary>
+    /// <returns>Sites and a per-file full new text dictionary (empty when nothing can be rewritten).</returns>
+    public static async Task<SemanticReplaceOutcome> PlanAsync(Solution solution, string symbolId, string factoryId, string? projectFilter, CancellationToken ct)
     {
-        var argumentRefusal = CheckArguments(solution, symbolId, factoryId, projectFilter, methodHint, out var filter);
-        if (argumentRefusal is not null)
-        {
-            return argumentRefusal;
-        }
-
-        var resolution = await ResolveAsync(solution, symbolId, factoryId, filter, methodHint, ct);
-        if (resolution.Context is null)
-        {
-            return resolution.Refusal!;
-        }
-
-        var context = resolution.Context;
+        var filter = CheckArguments(solution, symbolId, factoryId, projectFilter);
+        var context = await ResolveAsync(solution, symbolId, factoryId, filter, ct);
         var state = new InvocationScanState();
 
         var targetTypeIds = ConstructionReplacer.ContainingTypeIds(context.Target.ContainingType);
@@ -54,53 +45,52 @@ public static class InvocationReplacer
 
         if (context.TypeDifference.Length > 0)
         {
-            return RefuseWithCallGroups(solution, context.Source, context.Target, context.TypeDifference, state.Calls);
+            throw RefuseWithCallGroups(solution, context.Source, context.Target, context.TypeDifference, state.Calls);
         }
 
         var changes = ApplyEdits(state);
         return new SemanticReplaceOutcome(ConstructionReplacer.OrderSites(state.Sites), changes, null);
     }
 
-    /// <summary>Phase 1: empty-id guards and the project filter. Returns the refusal, or null when the arguments are usable.</summary>
-    private static SemanticReplaceOutcome? CheckArguments(Solution solution, string symbolId, string factoryId, string? projectFilter, string methodHint, out List<string>? filter)
+    /// <summary>Phase 1: empty-id guards and the project filter. Returns the parsed filter.</summary>
+    private static List<string>? CheckArguments(Solution solution, string symbolId, string factoryId, string? projectFilter)
     {
-        filter = null;
         if (string.IsNullOrWhiteSpace(symbolId))
         {
-            return Fail(FailureCode.InvalidArgument, $"symbol cannot be empty. {methodHint}");
+            throw new InvalidArgumentException($"symbol cannot be empty. {MethodHint}");
         }
 
         if (string.IsNullOrWhiteSpace(factoryId))
         {
-            return Fail(FailureCode.InvalidArgument, $"factory cannot be empty for operation replaceInvocation. {methodHint}");
+            throw new InvalidArgumentException($"factory cannot be empty for operation replaceInvocation. {MethodHint}");
         }
 
-        filter = ConstructionReplacer.ParseProjectFilter(projectFilter);
+        var filter = ConstructionReplacer.ParseProjectFilter(projectFilter);
         var unknownFilter = ConstructionReplacer.UnknownProjectFilterMessage(solution, filter);
         if (unknownFilter is not null)
         {
-            return Fail(FailureCode.InvalidArgument, unknownFilter);
+            throw new InvalidArgumentException(unknownFilter);
         }
 
-        return null;
+        return filter;
     }
 
     /// <summary>Phase 2: resolves source and target and runs the kind, id, eligibility, signature and return/constraint checks.</summary>
-    private static async Task<InvocationResolution> ResolveAsync(Solution solution, string symbolId, string factoryId, List<string>? filter, string methodHint, CancellationToken ct)
+    private static async Task<InvocationContext> ResolveAsync(Solution solution, string symbolId, string factoryId, List<string>? filter, CancellationToken ct)
     {
         // Several declarations of one id (two projects declaring the same name) throw AmbiguousTargetException unless projectFilter selects one.
         var sourceDecl = await ConstructionReplacer.ResolveDeclarationAsync(solution, symbolId, filter, ct);
         if (sourceDecl is null)
         {
             var unresolvedSource = await ConstructionReplacer.UnresolvedAsync(solution, "symbol", symbolId, ct);
-            return Refused(Fail(FailureCode.NotFound, unresolvedSource.Message, unresolvedSource.Facts));
+            throw new NotFoundException(unresolvedSource.Message, MissingTargetKinds.Symbol) { Facts = unresolvedSource.Facts };
         }
 
         var targetDecl = await ConstructionReplacer.ResolveDeclarationAsync(solution, factoryId, filter, ct);
         if (targetDecl is null)
         {
             var unresolvedTarget = await ConstructionReplacer.UnresolvedAsync(solution, "factory", factoryId, ct);
-            return Refused(Fail(FailureCode.NotFound, unresolvedTarget.Message, unresolvedTarget.Facts));
+            throw new NotFoundException(unresolvedTarget.Message, MissingTargetKinds.Symbol) { Facts = unresolvedTarget.Facts };
         }
 
         var sourceSymbol = sourceDecl.Symbol;
@@ -108,31 +98,31 @@ public static class InvocationReplacer
 
         if (sourceSymbol is not IMethodSymbol { MethodKind: MethodKind.Ordinary } source)
         {
-            return Refused(Fail(FailureCode.InvalidArgument, $"symbol: '{symbolId}' resolves to a {ConstructionReplacer.DescribeKind(sourceSymbol)}, not a method. {methodHint}"));
+            throw new InvalidArgumentException($"symbol: '{symbolId}' resolves to a {ConstructionReplacer.DescribeKind(sourceSymbol)}, not a method. {MethodHint}");
         }
 
         if (targetSymbol is not IMethodSymbol { MethodKind: MethodKind.Ordinary } target)
         {
-            return Refused(Fail(FailureCode.InvalidArgument, $"factory: '{factoryId}' resolves to a {ConstructionReplacer.DescribeKind(targetSymbol)}, not a method. {methodHint}"));
+            throw new InvalidArgumentException($"factory: '{factoryId}' resolves to a {ConstructionReplacer.DescribeKind(targetSymbol)}, not a method. {MethodHint}");
         }
 
         var sourceId = source.OriginalDefinition.GetDocumentationCommentId();
         var targetId = target.OriginalDefinition.GetDocumentationCommentId();
         if (sourceId is null || targetId is null)
         {
-            return Refused(Fail(FailureCode.InvalidArgument, $"symbol and factory must both have a documentation comment id. {methodHint}"));
+            throw new InvalidArgumentException($"symbol and factory must both have a documentation comment id. {MethodHint}");
         }
 
         if (sourceId == targetId)
         {
-            return Refused(Fail(FailureCode.InvalidArgument, $"symbol and factory both name '{source.ToDisplayString()}', so there is nothing to replace."));
+            throw new InvalidArgumentException($"symbol and factory both name '{source.ToDisplayString()}', so there is nothing to replace.");
         }
 
         foreach (var (parameter, method) in new[] { ("symbol", source), ("factory", target) })
         {
             if (!method.IsStatic || ConstructionReplacer.IsGenericContainer(method.ContainingType))
             {
-                return Refused(Fail(FailureCode.TargetIneligible, $"{parameter}: '{method.ToDisplayString()}' must be a static method on a non-generic type. {methodHint}"));
+                throw new TargetIneligibleException($"{parameter}: '{method.ToDisplayString()}' must be a static method on a non-generic type. {MethodHint}");
             }
         }
 
@@ -140,17 +130,15 @@ public static class InvocationReplacer
         var difference = DescribeSignatureDifference(source, target);
         if (difference is not null)
         {
-            return Refused(Fail(FailureCode.TargetIneligible,
-                $"factory: '{target.ToDisplayString()}' does not match '{source.ToDisplayString()}': {difference}, so no call site was rewritten. Pass a static method whose parameter list matches."));
+            throw new TargetIneligibleException(
+                $"factory: '{target.ToDisplayString()}' does not match '{source.ToDisplayString()}': {difference}, so no call site was rewritten. Pass a static method whose parameter list matches.");
         }
 
         // A return type or constraint difference also refuses, but only after every call has been sorted into the two groups.
         var returnDifference = await DescribeReturnDifferenceAsync(solution, sourceDecl, targetDecl, sourceId, targetId, source, target, ct);
         var typeDifference = string.Join(" and ", new[] { DescribeConstraintDifference(source, target), returnDifference }.Where(d => d is not null));
-        return new InvocationResolution(null, new InvocationContext(sourceDecl, targetDecl, source, target, sourceId, targetId, returnDifference, typeDifference));
+        return new InvocationContext(sourceDecl, targetDecl, source, target, sourceId, targetId, returnDifference, typeDifference);
     }
-
-    private static InvocationResolution Refused(SemanticReplaceOutcome refusal) => new(refusal, null);
 
     /// <summary>Phase 3: walks every project that sees the source declaration and scans its documents.</summary>
     private static async Task ScanSolutionAsync(Solution solution, InvocationContext context, List<string>? filter, HashSet<string> targetTypeIds, HashSet<string> reachableFromTarget, InvocationScanState state, CancellationToken ct)
@@ -455,9 +443,6 @@ public static class InvocationReplacer
 
         return changes;
     }
-
-    /// <summary>Phase 2 result: a refusal, or the resolved methods and signature facts.</summary>
-    private sealed record InvocationResolution(SemanticReplaceOutcome? Refusal, InvocationContext? Context);
 
     /// <summary>The resolved source and target and the difference text, read by the scan phases.</summary>
     private sealed record InvocationContext(ResolvedDeclaration SourceDecl, ResolvedDeclaration TargetDecl, IMethodSymbol Source, IMethodSymbol Target, string SourceId, string TargetId, string? ReturnDifference, string TypeDifference);
@@ -1008,7 +993,7 @@ public static class InvocationReplacer
         _ => null,
     };
 
-    private static SemanticReplaceOutcome RefuseWithCallGroups(Solution solution, IMethodSymbol source, IMethodSymbol target, string difference, List<(SemanticReplaceSite Site, string Use)> calls)
+    private static TargetIneligibleException RefuseWithCallGroups(Solution solution, IMethodSymbol source, IMethodSymbol target, string difference, List<(SemanticReplaceSite Site, string Use)> calls)
     {
         const int MaxExamples = 3;
         const int MaxRows = 10;
@@ -1023,17 +1008,14 @@ public static class InvocationReplacer
             return group.Count == 0 ? "0" : $"{group.Count}, for example {string.Join("; ", examples)}";
         }
 
-        var message = $"SemanticFindReplace replaceInvocation: factory: '{target.ToDisplayString()}' does not match '{source.ToDisplayString()}': {difference}, so no call site was rewritten. "
+        var message = $"factory: '{target.ToDisplayString()}' does not match '{source.ToDisplayString()}': {difference}, so no call site was rewritten. "
             + $"Calls proven to compile and keep their meaning: {Group(true)}. Calls not proven: {Group(false)}. "
             + "Only discarded results and uses with a declared type are checked against a different return type, and a constraint that names a type parameter is not checked, so a call not proven may still compile. "
             + "Pass a static method whose return type and constraints match, or rewrite the calls by hand.";
         var rows = ordered.Where(c => c.Site.UnsupportedReason is null).Take(MaxRows)
             .Concat(ordered.Where(c => c.Site.UnsupportedReason is not null).Take(MaxRows))
             .Select(c => (object)c.Site).ToList();
-        return new SemanticReplaceOutcome(
-            new List<SemanticReplaceSite>(),
-            new DocumentChangeSet(),
-            new ResultError(FailureCode.TargetIneligible, message, StructuredDetail: rows.Count == 0 ? null : rows));
+        return new TargetIneligibleException(message) { StructuredDetail = rows.Count == 0 ? null : rows };
     }
 
     private static string? DescribeConstraintDifference(IMethodSymbol source, IMethodSymbol target)
@@ -1056,8 +1038,6 @@ public static class InvocationReplacer
         return null;
     }
 
-    private static SemanticReplaceOutcome Fail(string code, string message, IReadOnlyList<IEngineHint>? facts = null) =>
-        new(new List<SemanticReplaceSite>(), new DocumentChangeSet(), new ResultError(code, $"SemanticFindReplace replaceInvocation: {message}") { Facts = facts ?? [] });
 }
 /// <summary>The mutable collections one <see cref="InvocationReplacer"/> scan fills: sites, per-file edits and texts, visited names, recursion TODO positions and type-difference call groups.</summary>
 internal sealed class InvocationScanState

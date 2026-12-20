@@ -185,7 +185,7 @@ public sealed class ReplacerDuplicateIdTests
         var solution = CreateDuplicateFqnSolution();
 
         var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
-            () => InvocationReplacer.PlanAsync(solution, OldMethodId, NewMethodId, null, "Pass a method id.", CancellationToken.None));
+            () => InvocationReplacer.PlanAsync(solution, OldMethodId, NewMethodId, null, CancellationToken.None));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(CandidateProjects(ex), Is.EquivalentTo(new[] { ProjectA, ProjectB }));

@@ -141,8 +141,8 @@ public static class SharedMethodRemovalFinder
     {
         try
         {
-            var plan = await InvocationReplacer.PlanAsync(solution, sourceId, factoryId, null, string.Empty, cancellationToken);
-            if (plan.Error is not null || plan.Changes.Count == 0 || plan.Sites.Any(s => s.UnsupportedReason is not null))
+            var plan = await InvocationReplacer.PlanAsync(solution, sourceId, factoryId, null, cancellationToken);
+            if (plan.Changes.Count == 0 || plan.Sites.Any(s => s.UnsupportedReason is not null))
             {
                 return false;
             }
@@ -170,7 +170,7 @@ public static class SharedMethodRemovalFinder
         }
         catch (SentinelException)
         {
-            // An id several projects declare cannot be planned without a project filter: no offer.
+            // A refused plan (for example parameter lists that differ, or an id several projects declare): no offer.
             // NOTE: no using static removal offer when the method id is declared in several projects.
             return false;
         }

@@ -7,7 +7,6 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.SemanticReplace;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 
@@ -103,7 +102,7 @@ public class SemanticFindReplaceService
             SemanticReplaceOperation.invertBoolean => await _engine.InvertBooleanAndRenameAsync(symbol, newName!, InvertBooleanProjectFilter(projectFilter), cancellationToken),
             SemanticReplaceOperation.replaceConstruction => await _engine.ReplaceConstructionAsync(symbol, factory!, projectFilter, cancellationToken),
             SemanticReplaceOperation.replaceInvocation => await _engine.ReplaceInvocationAsync(
-                symbol, factory!, projectFilter, InvocationMethodHint(), cancellationToken),
+                symbol, factory!, projectFilter, cancellationToken),
             _ => await _engine.RemoveNullForgivingAsync(symbol, projectFilter, fileFilter, cancellationToken),
         };
 
@@ -253,9 +252,6 @@ public class SemanticFindReplaceService
 
         return (listed, notListed);
     }
-
-    private static string InvocationMethodHint() =>
-        $"Pass the id of a static method such as 'M:Ns.Type.Method(System.Int32)' (from {ToolCallHint.Call("Search", ("mode", "symbol"))}).";
 
         private static ResultErrorException InvalidArgument(string message) =>
         new(new ResultError(FailureCode.InvalidArgument, $"SemanticFindReplace: {message}"));

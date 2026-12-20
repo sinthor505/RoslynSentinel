@@ -1598,15 +1598,15 @@ public class SemanticReplaceEngine
     /// Plans the <c>replaceInvocation</c> operation: rewrites calls of the static method named by <paramref name="symbolId"/>
     /// into calls of the static method named by <paramref name="targetId"/>. See <see cref="InvocationReplacer"/>.
     /// </summary>
-    public async Task<SemanticReplaceOutcome> ReplaceInvocationAsync(string symbolId, string targetId, string? projectFilter, string methodHint, CancellationToken cancellationToken = default)
+    public async Task<SemanticReplaceOutcome> ReplaceInvocationAsync(string symbolId, string targetId, string? projectFilter, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        return await InvocationReplacer.PlanAsync(solution, symbolId, targetId, projectFilter, methodHint, cancellationToken);
+        return await InvocationReplacer.PlanAsync(solution, symbolId, targetId, projectFilter, cancellationToken);
     }
 
     /// <summary>
     /// Plans the <c>removeNullForgiving</c> operation: deletes the redundant postfix null-forgiving operator (!) from every use of the
-    /// non-nullable property or field named by <paramref name="symbol"/>. Zero sites is a valid outcome; a nullable, non-member or unknown symbol returns Error.
+    /// non-nullable property or field named by <paramref name="symbol"/>. Zero sites is a valid outcome; a nullable, non-member or unknown symbol throws.
     /// </summary>
     /// <param name="symbol">docCommentId of the property or field.</param>
     /// <param name="projectFilter">Optional project names (comma or semicolon separated); null or empty means all projects.</param>

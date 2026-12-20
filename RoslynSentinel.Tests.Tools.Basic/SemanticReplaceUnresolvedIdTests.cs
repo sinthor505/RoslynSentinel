@@ -134,11 +134,11 @@ public class SemanticReplaceUnresolvedIdTests
     [Test]
     public async Task RemoveNullForgiving_NearId_OffersTheCandidateIdAndTheRetryCall()
     {
-        var (message, fileText, _) = await RunAsync(SemanticReplaceOperation.removeNullForgiving, "P:Widget.Nam");
+        var (message, fileText, error) = await RunAsync(SemanticReplaceOperation.removeNullForgiving, "P:Widget.Nam");
 
         Assert.That(message, Does.Contain("symbol: docCommentId 'P:Widget.Nam' resolves to no symbol"));
         Assert.That(message, Does.Contain("docCommentId 'P:Widget.Name'"), "the candidate states its exact id");
-        Assert.That(message, Does.Contain("SemanticFindReplace"), "the retry is the tool's own call");
+        Assert.That(error.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)), Does.Contain(("Name", "P:Widget.Nam", "P:Widget.Name")), "the retry repeats the caller's call with the id corrected");
         Assert.That(fileText, Is.EqualTo(Source), "nothing was written");
     }
 

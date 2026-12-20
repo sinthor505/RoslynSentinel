@@ -24,7 +24,6 @@ public sealed record DocCommentIdResolveResult(string DocCommentId, IReadOnlyLis
     /// ProjectNames set) when there are several. The latter carries one <see cref="RetryInputsHint"/> per declaration that a single project selects.
     /// </summary>
     /// <param name="parameterName">Wire name of the filter the retry sets (for example "projectFilter").</param>
-    /// <param name="retryCall">Builds an example call from a project name (use ToolCallHint.Call so it names the tool's real parameter); null or a null result leaves the example out.</param>
     public ResolvedDeclaration RequireSingle(string parameterName)
     {
         if (Declarations.Count == 0)
