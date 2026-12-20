@@ -107,6 +107,7 @@ public class ScanService
         string? projectName = scope == ToolScope.project ? scopeName : null;
         try
         {
+            // TODO: scope=file with no filePath leaves resolvedFilePath empty, so detectors with an optional file scan the whole solution instead of refusing.
             FilePathWrapper resolvedFilePath = String.IsNullOrEmpty(filePath) && scope == ToolScope.file ? default : _workspaceManager.ResolveFromWire(filePath!);
             switch (detector)
             {

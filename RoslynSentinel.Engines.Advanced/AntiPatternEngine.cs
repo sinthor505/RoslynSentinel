@@ -2298,6 +2298,7 @@ public class AntiPatternEngine
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var results = new List<ObsoleteCallerFinding>();
+        projectName = string.IsNullOrEmpty(projectName) ? null : projectName;
         if (projectName != null && !solution.Projects.Any(p => p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase)))
         {
             throw ProjectLookup.NotFound(projectName, solution, "projectName");
