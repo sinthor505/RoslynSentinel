@@ -65,7 +65,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         {
             Assert.That(result.IsError, Is.True, "an edit that leaves a type-less file must be refused");
             Assert.That(result.ErrorData?.Message, Does.Contain("no type declaration"));
-        Assert.That(result.ErrorData?.Message, Does.Contain("memberName: "), "the Member remove hint must name memberName (eval run 20261111-061005-246)");
+            Assert.That(result.ErrorData?.Facts.OfType<NoTypeLeftHint>().Single().TypeNames, Is.EqualTo(new[] { "IOrderPricingCalculator" }), "the fact names the types the Member remove calls are built from");
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
             Assert.That(result.ErrorData?.Message, Does.Contain("IOrderPricingCalculator.cs"));
             Assert.That(result.ErrorData?.Message, Does.Contain("declares IOrderPricingCalculator"), "the refusal lists the declared type even when there is one");
@@ -94,8 +94,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
             Assert.That(result.IsError, Is.True, "an edit that leaves a type-less file must be refused");
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
             Assert.That(result.ErrorData?.Message, Does.Contain("declares First, Second"));
-            Assert.That(result.ErrorData?.Message, Does.Contain("memberName: \"First\""), "each declared type gets its own Member remove hint");
-            Assert.That(result.ErrorData?.Message, Does.Contain("memberName: \"Second\""), "each declared type gets its own Member remove hint");
+            Assert.That(result.ErrorData?.Facts.OfType<NoTypeLeftHint>().Single().TypeNames, Is.EqualTo(new[] { "First", "Second" }), "each declared type gets its own Member remove call");
             Assert.That(result.ErrorData?.Message, Does.Not.Contain("<TypeName>"));
         }
         Assert.That(workspace.ReadText(TwoTypesRelativePath), Is.EqualTo(originalTwoTypes), "a refused edit must not write the file");

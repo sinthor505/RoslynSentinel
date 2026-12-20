@@ -1410,7 +1410,7 @@ public class WholeFileWriteService
     }
 
     // A failed document lookup as the exception to throw: the lookup's own text and facts.
-    private static SentinelException LookupMiss(DocumentLookupResult lookup)
+    internal static SentinelException LookupMiss(DocumentLookupResult lookup)
     {
         var text = lookup.DescribeWithFacts();
         return lookup.Status == DocumentLookupStatus.Ambiguous

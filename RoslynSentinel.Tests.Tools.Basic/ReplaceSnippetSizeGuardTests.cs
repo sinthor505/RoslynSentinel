@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
@@ -128,7 +129,7 @@ public class ReplaceSnippetSizeGuardTests
         // configuration that scores 26/26 -> see project_wholefilewrite_gating_overnight_result_2026_09_08),
         // the size error must not send the agent to a tool it cannot call.
         using var workspace = CreateWorkspace();
-        var tools = BuildTools(workspace.Manager, new WriteToolAdviceHelper(name => name == "Member"));
+        var tools = BuildTools(workspace.Manager);
 
         var targetFile = workspace.PathOf(TargetRelativePath);
         var anchor = FirstLine(workspace.ReadText(TargetRelativePath));
@@ -140,9 +141,10 @@ public class ReplaceSnippetSizeGuardTests
         Assert.That(!result.IsError, Is.False);
         using (Assert.EnterMultipleScope())
         {
+            // The message names no other tool; the ways forward are a fact, rendered later against the callable tools.
             Assert.That(result.ErrorData!.Message, Does.Not.Contain("WriteFile"));
             Assert.That(result.ErrorData!.Message, Does.Not.Contain("ApplyUnifiedDiff"));
-            Assert.That(result.ErrorData!.Message, Does.Contain("ReplaceSnippet"), "must still state a way forward");
+            Assert.That(result.ErrorData!.Facts.OfType<OversizedEditHint>().Count(), Is.EqualTo(1), "must still carry a way forward");
         }
     }
 
@@ -168,8 +170,8 @@ public class ReplaceSnippetSizeGuardTests
         Assert.That(result.IsError, Is.True);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData!.Message, Does.Contain("several members"));
-            Assert.That(result.ErrorData!.Message, Does.Not.Contain("whole method/property/constructor"));
+            Assert.That(result.ErrorData!.Facts.OfType<OversizedEditHint>().Select(hint => hint.Shape),
+                Is.EqualTo(new[] { RejectedContentShape.MultipleMembers }));
         }
     }
 
@@ -194,8 +196,8 @@ public class ReplaceSnippetSizeGuardTests
         Assert.That(result.IsError, Is.True);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData!.Message, Does.Contain("whole method/property/constructor"));
-            Assert.That(result.ErrorData!.Message, Does.Not.Contain("several members"));
+            Assert.That(result.ErrorData!.Facts.OfType<OversizedEditHint>().Select(hint => hint.Shape),
+                Is.EqualTo(new[] { RejectedContentShape.SingleMember }));
         }
     }
 }

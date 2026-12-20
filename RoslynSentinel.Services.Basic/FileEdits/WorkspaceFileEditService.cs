@@ -49,7 +49,6 @@ namespace RoslynSentinel.Services.Basic.FileEdits;
 /// </summary>
 public class WorkspaceFileEditService
 {
-    private readonly WriteToolAdviceHelper _writeAdvice;
     private readonly SymbolNavigationEngine _symbolNavigationEngine;
     private readonly ValidationEngine _validationEngine;
     private readonly IWorkspaceManager _workspaceManager;
@@ -57,9 +56,6 @@ public class WorkspaceFileEditService
     private readonly WorkspaceReadNavigationService _readNav;
     private readonly IEditEffectIndexProvider? _editEffectIndexProvider;
     private readonly IEditAttributionLedgerProvider? _editAttributionLedgerProvider;
-
-    // Which tools this server can serve; null (unit tests, hosts without a surface) = treat every tool as callable.
-    private readonly ActiveToolSurface? _activeToolSurface;
 
     // One memory per process, shared by every instance. The MCP tool pipeline builds a fresh tool-class instance per call
     // (McpToolSchemaPatcher.CreateTarget uses ActivatorUtilities, not the registered singleton), and the legacy
@@ -88,34 +84,18 @@ public class WorkspaceFileEditService
     private const string RepeatedRejectionNote = "You already sent this exact edit and it was rejected the same way.";
     private const string RepeatedRejectionFollowNextStep = " The hints list the options.";
 
-    // The one-call route a compile rejection names. A surface with no batch snippet tool (the ReplaceRange eval arm)
-    // gets null, so the generic wording of DescribeUntouchedFileErrors is used instead.
-    private string? BatchRouteHint() =>
-        _activeToolSurface is null || _activeToolSurface.IsCallable("ReplaceSnippet") || _activeToolSurface.IsCallable("EditSnippets")
-            ? "one ReplaceSnippet call with batchEdits, one item per file, each with its own filePath"
-            : null;
     private const string RepeatedRejectionChangeApproach = " The errors below are the same as last time. Options: a changed edit that fixes them, or another route.";
 
     private const string RejectedOriginNote = "This oldContent comes from your rejected edit's newContent. That edit was not applied, so the file still has the old text: read it again before editing.";
 
-    /// <summary>
-    /// The edit tool a "split into smaller calls" or "use X instead" sentence may name: ReplaceSnippet when callable, else
-    /// EditSnippets (the eval arm that hides ReplaceSnippet but runs the same code), else ReplaceSnippet.
-    /// </summary>
-    private string CallableSnippetTool()
-        => _activeToolSurface is null || _activeToolSurface.IsCallable("ReplaceSnippet") || !_activeToolSurface.IsCallable("EditSnippets")
-            ? "ReplaceSnippet"
-            : "EditSnippets";
-
     public WorkspaceFileEditService(IWorkspaceManager workspaceManager, WorkspaceReadNavigationService readNav, ILogger logger, ValidationEngine validationEngine, SymbolNavigationEngine symbolNavigationEngine, WriteToolAdviceHelper writeAdvice, ActiveToolSurface? activeToolSurface = null, IEditEffectIndexProvider? editEffectIndexProvider = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
     {
-        _activeToolSurface = activeToolSurface;
+        // TODO: writeAdvice and activeToolSurface are unused; remove both constructor parameters (edit-validation plan Step 15)
         _workspaceManager = workspaceManager;
         _readNav = readNav;
         _logger = logger;
         _validationEngine = validationEngine;
         _symbolNavigationEngine = symbolNavigationEngine;
-        _writeAdvice = writeAdvice;
         _editEffectIndexProvider = editEffectIndexProvider;
         _editAttributionLedgerProvider = editAttributionLedgerProvider;
     }
@@ -1309,7 +1289,7 @@ public class WorkspaceFileEditService
     /// (and passes <paramref name="isRepeat"/>); a validate is a dry run and passes false. <paramref name="liftText"/> and <paramref name="liftVerdicts"/> are
     /// null for validate (no rename lifting without a write).
     /// </summary>
-    private async Task<ResultError> ComposeCompileRejectionAsync(
+    private async Task<EditRefusedException> ComposeCompileRejectionAsync(
         string headline, bool isRepeat, string? liftText, Dictionary<FilePathWrapper, string> changes, DiagnosticReport validation,
         IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>> editedSpans, IEnumerable<ImpactVerdict>? liftVerdicts, CancellationToken cancellationToken,
         IReadOnlyList<BatchItemSpan>? batchItemSpans = null)
@@ -1319,8 +1299,12 @@ public class WorkspaceFileEditService
             rejectedSiblingTexts: SiblingEditTexts(changedPaths));
         var impactNote = impact?.Text;
         // The edit-impact report, when it can attribute the errors to unedited files, replaces the generic untouched-file sentence (it already covers it).
-        var untouchedNote = impactNote
-            ?? ValidateAndApplyHelper.DescribeUntouchedFileErrors(changedPaths, validation.Diagnostics.Select(d => d.FilePath.ToString()), BatchRouteHint());
+        var untouchedFileNote = impactNote is null
+            ? ValidateAndApplyHelper.DescribeUntouchedFileErrors(changedPaths, validation.Diagnostics.Select(d => d.FilePath.ToString()))
+            : null;
+        var untouchedNote = impactNote ?? untouchedFileNote;
+        // Errors in unedited files: the one-call batch route is a fact, so it is named only where that tool is callable.
+        IReadOnlyList<IEngineHint> batchRoute = untouchedFileNote is null ? [] : [new BatchEditHint()];
         // A batch only: which batchEdits item each new error falls in, so a model can drop just the item that caused it (INBOX 2026-11-23 08:20).
         var batchNote = batchItemSpans is null ? null : DescribeBatchItemErrors(validation.Diagnostics, batchItemSpans);
         var repeatNote = isRepeat ? RepeatedRejectionNote + (impactNote is null ? RepeatedRejectionChangeApproach : RepeatedRejectionFollowNextStep) + " " : "";
@@ -1328,7 +1312,7 @@ public class WorkspaceFileEditService
         // A CS0103 for a name the edit renamed away is explained by the impact attribution, so the typo/closest-name text is dropped for it.
         var renamedAwayNames = impact?.Changes.Where(c => c.Kind == SymbolChangeKind.Renamed).Select(c => c.OldName).Distinct(StringComparer.Ordinal).ToList();
         var lookup = await CompilerErrorLookupHelper.DescribeAsync(validation, _symbolNavigationEngine, cancellationToken, changedPaths, renamedAwayNames: renamedAwayNames, isBatchEdit: batchItemSpans is not null);
-        return new ResultError(FailureCode.ValidationFailed,
+        return new EditRefusedException(FailureCode.ValidationFailed,
             headline +
             repeatNote +
             (liftText is null ? "" : liftText + " ") +
@@ -1336,10 +1320,10 @@ public class WorkspaceFileEditService
             (batchNote is null ? "" : batchNote + " ") +
             (impactNote is null ? "Fix the issue(s) below and retry:\n" : "Compiler errors caused by this edit:\n") +
             "[COMPILER ERROR]\n" +
-            lookup.Text,
-            StructuredDetail: RejectionDetail(impact, liftVerdicts, validation.Diagnostics, nearMisses))
+            lookup.Text)
         {
-            Facts = [.. impact?.Facts ?? [], .. lookup.Facts],
+            StructuredDetail = RejectionDetail(impact, liftVerdicts, validation.Diagnostics, nearMisses),
+            Facts = [.. impact?.Facts ?? [], .. batchRoute, .. lookup.Facts],
         };
     }
 
@@ -1422,14 +1406,14 @@ public class WorkspaceFileEditService
                 foreach (var rejectedKey in rejectedKeys)
                     _rejectedEdits.Remember(rejectedKey.Path, rejectedKey.OldContent, rejectedKey.NewContent);
             }
-            throw new ResultErrorException(await ComposeCompileRejectionAsync(
+            throw await ComposeCompileRejectionAsync(
                 compileRejectionHeadline,
                 isRepeat, liftText, snippetChanges, result.ValidationResult,
                 // Spans only for the model's own text: a lifted (merged) set was changed outside them.
                 // Batch H5 R5: after a lift the spans are the model's own line ranges mapped onto the merged text, so an error the rename left in the model's file but outside its edit is attributed.
                 liftNote is null ? liftSpans : await RenameLifter.MergedEditedSpansAsync(_workspaceManager, candidateChanges, snippetChanges, liftSpans, cancellationToken),
                 liftVerdicts, cancellationToken,
-                batchItemSpans: liftNote is null && nearMissFindings is null ? batchItemSpans : null));
+                batchItemSpans: liftNote is null && nearMissFindings is null ? batchItemSpans : null);
         }
         if (!result.IsError)
         {
@@ -1545,9 +1529,15 @@ public class WorkspaceFileEditService
         if (!filePathResolved.Validated
             && (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded || string.IsNullOrWhiteSpace(filePathResolved.Absolute)))
         {
-            throw new ResultErrorException(filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded
-                ? new ResultError(FailureCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("ReplaceSnippet", _workspaceManager.LoadState)) { Facts = SolutionNotLoadedMessage.FactsFor(_workspaceManager.LoadState) }
-                : new ResultError(FailureCode.InvalidArgument, "ReplaceSnippet: 'filePath' could not be resolved."));
+            if (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded)
+            {
+                throw new SolutionNotLoadedException(SolutionNotLoadedMessage.ForFilePath("ReplaceSnippet", _workspaceManager.LoadState))
+                {
+                    Facts = SolutionNotLoadedMessage.FactsFor(_workspaceManager.LoadState)
+                };
+            }
+
+            throw new InvalidArgumentException("ReplaceSnippet: 'filePath' could not be resolved.");
         }
 
         // 10-chain batch E run R2 (2026-11-10): after a file was emptied, ReplaceSnippet and CreateFile both refused and the model never recovered.
@@ -1576,130 +1566,121 @@ public class WorkspaceFileEditService
         var exceeded = DescribeExceededSnippetSizeBounds(oldContent, newContent);
         if (exceeded.Count > 0)
         {
-            // Escape-hatch advice comes from WriteToolAdviceHelper, never a hardcoded tool name:
-            // the old text here named WriteFileTool unconditionally, and in run 398 WriteFileTool was
-            // gated off, so the one instruction the model was given was unfollowable.
-            // The shape lets the advice stop recommending Member(replace) for content that holds several
-            // members or usings.
-            var advice = _writeAdvice.AdviseForOversizedEdit(CallableSnippetTool(), RejectedContentClassifier.Classify(newContent));
-            throw new InvalidArgumentException($"ReplaceSnippet: {string.Join("; ", exceeded)}. " + advice.Sentence);
+            // The ways left are a fact, rendered against the callable tools: run 398 named a gated-off tool in the text and
+            // the model was given an unfollowable instruction. The shape keeps it from recommending Member(replace) for
+            // content that holds several members or usings.
+            throw new InvalidArgumentException($"ReplaceSnippet: {string.Join("; ", exceeded)}.")
+            {
+                Facts = [new OversizedEditHint(RejectedContentClassifier.Classify(newContent))]
+            };
         }
 
         if (action == ProposedChangeAction.apply || action == ProposedChangeAction.validate)
         {
+            // One lookup, owned by the read chokepoint: case-insensitive exact path, then a unique
+            // bare name; a miss names the closest real paths (or the ambiguous candidates).
+            var (document, nonProjectText, lookup) = await ResolveEditTargetAsync(filePathResolved, cancellationToken);
+            if (document is null && nonProjectText is null)
+            {
+                throw WholeFileWriteService.LookupMiss(lookup);
+            }
+
+            // A non-project text file has no Document: its disk text is matched as plain text (no syntax root, no member names, no re-indent).
+            var oldText = nonProjectText ?? await document!.GetTextAsync(cancellationToken: cancellationToken);
+            var leakedMarkup = DescribeLeakedNewContentMarkup(newContent, () => oldText.ToString());
+            if (leakedMarkup is not null)
+            {
+                throw new InvalidArgumentException("ReplaceSnippet: " + leakedMarkup);
+            }
+
+            // ResolveEditMatch caps the tier at IgnoreLineEndings, so it never uses a
+            // whitespace-collapsing fallback and match.Length is always the real removable
+            // span. Using oldContent.Length instead of match.Length used to corrupt adjacent
+            // lines when a fallback match fired (see
+            // project_replacesnippet_silent_splice_corruption_adjacent_lines memory).
+            var root = document is null ? null : await document.GetSyntaxRootAsync(cancellationToken);
+            SnippetMatch match;
+            // Set when a wrong matchLine was ignored for a unique match; prefixed to the apply summary.
+            string? selectorNote = null;
             try
             {
-                // One lookup, owned by the read chokepoint: case-insensitive exact path, then a unique
-                // bare name; a miss names the closest real paths (or the ambiguous candidates).
-                var (document, nonProjectText, lookup) = await ResolveEditTargetAsync(filePathResolved, cancellationToken);
-                if (document is null && nonProjectText is null)
-                {
-                    throw new ResultErrorException(lookup.ToResultError());
-                }
-
-                // A non-project text file has no Document: its disk text is matched as plain text (no syntax root, no member names, no re-indent).
-                var oldText = nonProjectText ?? await document!.GetTextAsync(cancellationToken: cancellationToken);
-                var leakedMarkup = DescribeLeakedNewContentMarkup(newContent, () => oldText.ToString());
-                if (leakedMarkup is not null)
-                {
-                    throw new InvalidArgumentException("ReplaceSnippet: " + leakedMarkup);
-                }
-
-                // ResolveEditMatch caps the tier at IgnoreLineEndings, so it never uses a
-                // whitespace-collapsing fallback and match.Length is always the real removable
-                // span. Using oldContent.Length instead of match.Length used to corrupt adjacent
-                // lines when a fallback match fired (see
-                // project_replacesnippet_silent_splice_corruption_adjacent_lines memory).
-                var root = document is null ? null : await document.GetSyntaxRootAsync(cancellationToken);
-                SnippetMatch match;
-                // Set when a wrong matchLine was ignored for a unique match; prefixed to the apply summary.
-                string? selectorNote = null;
-                try
-                {
-                    (match, selectorNote) = ResolveEditMatch(
-                        oldText, root, oldContent, lineBefore, lineAfter, memberNameAt: MemberNameResolverFor(root),
-                        withinMember: withinMember, matchLine: matchLine);
-                }
-                // Batch H4 R1: an identical edit sent twice (e.g. action replace + apply in one turn) is a no-op success, not a not-found failure.
-                catch (NotFoundException) when (_appliedEdits.FindDuplicate((string)(document?.FilePath ?? filePathResolved), oldContent, newContent, oldText.ToString()) is not null)
-                {
-                    var duplicateOf = _appliedEdits.FindDuplicate((string)(document?.FilePath ?? filePathResolved), oldContent, newContent, oldText.ToString());
-                    return new ReplaceSnippetResult(
-                        new ApplyChangesResult(
-                            IsError: false,
-                            SucceededFiles: new List<string>(),
-                            FailedFiles: new Dictionary<FilePathWrapper, string>(),
-                            Summary: $"No change: this exact edit was already applied by an earlier ReplaceSnippet call (changeId {duplicateOf}), and the file already contains your newContent. Do not send it again; continue with the next step."),
-                        null, null, null);
-                }
-                catch (NotFoundException notFound) when (_rejectedEdits.Explains((string)(document?.FilePath ?? filePathResolved), oldContent, oldText.ToString()))
-                {
-                    // Same error and code; only the text grows, so callers branching on NotFound are unaffected.
-                    throw new NotFoundException(notFound.Message + " " + RejectedOriginNote, notFound.MissingTargetKind, notFound.MissingTargetName, notFound.Snippet, notFound.Candidates) { Facts = notFound.Facts };
-                }
-                catch (NotFoundException notFound) when (RewrittenLineMemory.Shared.Explain((string)(document?.FilePath ?? filePathResolved), oldContent, oldText.ToString()) is { } rewriteNote)
-                {
-                    // H3: the oldContent holds the old text of a line the server rewrote (a lifted rename or RenameSymbol) earlier.
-                    throw new NotFoundException(notFound.Message + " " + rewriteNote, notFound.MissingTargetKind, notFound.MissingTargetName, notFound.Snippet, notFound.Candidates) { Facts = notFound.Facts };
-                }
-                // The indent pass runs on every successful match, exact ones included, apply and validate alike.
-                IReadOnlyList<TextChange> spliceEdits = [new TextChange(new TextSpan(match.Start, match.Length), newContent)];
-                var reindent = document is null
-                    ? NewContentIndenter.SplicePlain(oldText, spliceEdits)
-                    : await NewContentIndenter.ReindentAsync(document, spliceEdits, cancellationToken);
-                var newFileContent = reindent.Text;
-                var targetPath = document?.FilePath ?? filePathResolved;
-                var targetEol = _workspaceManager.ResolveEol((string)targetPath, oldText.ToString());
-                var normalizedContent = EolUtilities.NormalizeEol(newFileContent, targetEol);
-                var noTypeLeft = TypeDeclarationEditGuard.DescribeNoTypeLeft(DisplayPath(filePathResolved), oldText.ToString(), normalizedContent, batch: false, "ReplaceSnippet", _activeToolSurface);
-                if (noTypeLeft is not null)
-                {
-                    throw new TargetIneligibleException(noTypeLeft);
-                }
-                IReadOnlyList<OtherDataItem> namespaceFindings = TypeDeclarationEditGuard.DescribeMovedToGlobalNamespace(DisplayPath(filePathResolved), oldText.ToString(), normalizedContent) is { } movedToGlobal ? [movedToGlobal] : [];
-
-                var snippetChanges = new DocumentChangeSet
-                {
-                    [targetPath] = normalizedContent
-                };
-                // The matched span in the baseline text and its replacement, for rename lifting (same key instance as snippetChanges).
-                IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>> liftSpans = new Dictionary<FilePathWrapper, IReadOnlyList<TextChange>>
-                {
-                    [snippetChanges.Keys.ExactlyOne()] = [new TextChange(new TextSpan(match.Start, match.Length), reindent.InsertedTexts[0])]
-                };
-                // Visible to parallel calls' impact analysis until this call ends (see InFlightEditMemory).
-                using var inFlight = _inFlightEdits.Register([((string)targetPath, newContent ?? string.Empty)]);
-
-                if (action == ProposedChangeAction.validate)
-                {
-                    // validate returns here, before the apply summary, so no selector note is reported on this path.
-                    var validationResult = await _validationEngine.ValidateChangesAsync(snippetChanges, cancellationToken: cancellationToken);
-                    if (!validationResult.IsError)
-                    {
-                        // A real apply gets the not-compile-checked warning from the write chokepoint; a validate never reaches it.
-                        List<OtherDataItem> findings = [.. namespaceFindings, .. ValidationEngine.BuildUncheckedFindings(await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken), snippetChanges.Keys)];
-                        return new ReplaceSnippetResult(null, validationResult, null) { OtherData = findings.Count > 0 ? findings : null };
-                    }
-
-                    // A dry run: same impact/redirect/hint body as apply, but no _rejectedEdits record or repeat check and no rename lifting (nothing is written).
-                    throw new ResultErrorException(await ComposeCompileRejectionAsync(
-                        "ReplaceSnippet validate: the edit matched the target file, but the resulting code introduces new compiler errors (nothing was written; the file is unchanged). ",
-                        isRepeat: false, liftText: null, snippetChanges, validationResult, liftSpans, liftVerdicts: null, cancellationToken));
-                }
-
-                var indentNote = reindent.LinesAdjusted > 0 ? $"newContent indentation was adjusted to the file's on {reindent.LinesAdjusted} line(s); returnDiff shows the written text." : null;
-                return await ApplyEditTailAsync(
-                    "ReplaceSnippet", "replace_snippet", (string)targetPath, snippetChanges, liftSpans,
-                    StandardCompileRejectionHeadline("ReplaceSnippet", "take the next oldContent from the file as it is now, not from the rejected newContent. "),
-                    [selectorNote, indentNote], validateOnApply, returnDiff,
-                    enableNearMissCorrection: true, enableRenameLift: true,
-                    [((string)targetPath, oldContent, newContent!, reindent.InsertedTexts[0])], cancellationToken, extraFindings: namespaceFindings);
+                (match, selectorNote) = ResolveEditMatch(
+                    oldText, root, oldContent, lineBefore, lineAfter, memberNameAt: MemberNameResolverFor(root),
+                    withinMember: withinMember, matchLine: matchLine);
             }
-            catch (Exception ex) when (ex is not SentinelException)
+            // Batch H4 R1: an identical edit sent twice (e.g. action replace + apply in one turn) is a no-op success, not a not-found failure.
+            catch (NotFoundException) when (_appliedEdits.FindDuplicate((string)(document?.FilePath ?? filePathResolved), oldContent, newContent, oldText.ToString()) is not null)
             {
-                _logger.LogError(ex, "ReplaceSnippet {Action} unexpected exception for '{FilePathWrapper}'", action, filePathResolved);
-                throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ReplaceSnippet {action} for '{filePathResolved}'"));
+                var duplicateOf = _appliedEdits.FindDuplicate((string)(document?.FilePath ?? filePathResolved), oldContent, newContent, oldText.ToString());
+                return new ReplaceSnippetResult(
+                    new ApplyChangesResult(
+                        IsError: false,
+                        SucceededFiles: new List<string>(),
+                        FailedFiles: new Dictionary<FilePathWrapper, string>(),
+                        Summary: $"No change: this exact edit was already applied by an earlier ReplaceSnippet call (changeId {duplicateOf}), and the file already contains your newContent. Do not send it again; continue with the next step."),
+                    null, null, null);
             }
+            catch (NotFoundException notFound) when (_rejectedEdits.Explains((string)(document?.FilePath ?? filePathResolved), oldContent, oldText.ToString()))
+            {
+                // Same error and code; only the text grows, so callers branching on NotFound are unaffected.
+                throw new NotFoundException(notFound.Message + " " + RejectedOriginNote, notFound.MissingTargetKind, notFound.MissingTargetName, notFound.Snippet, notFound.Candidates) { Facts = notFound.Facts };
+            }
+            catch (NotFoundException notFound) when (RewrittenLineMemory.Shared.Explain((string)(document?.FilePath ?? filePathResolved), oldContent, oldText.ToString()) is { } rewriteNote)
+            {
+                // H3: the oldContent holds the old text of a line the server rewrote (a lifted rename or RenameSymbol) earlier.
+                throw new NotFoundException(notFound.Message + " " + rewriteNote, notFound.MissingTargetKind, notFound.MissingTargetName, notFound.Snippet, notFound.Candidates) { Facts = notFound.Facts };
+            }
+            // The indent pass runs on every successful match, exact ones included, apply and validate alike.
+            IReadOnlyList<TextChange> spliceEdits = [new TextChange(new TextSpan(match.Start, match.Length), newContent)];
+            var reindent = document is null
+                ? NewContentIndenter.SplicePlain(oldText, spliceEdits)
+                : await NewContentIndenter.ReindentAsync(document, spliceEdits, cancellationToken);
+            var newFileContent = reindent.Text;
+            var targetPath = document?.FilePath ?? filePathResolved;
+            var targetEol = _workspaceManager.ResolveEol((string)targetPath, oldText.ToString());
+            var normalizedContent = EolUtilities.NormalizeEol(newFileContent, targetEol);
+            if (TypeDeclarationEditGuard.NoTypeLeft(DisplayPath(filePathResolved), oldText.ToString(), normalizedContent, batch: false, "ReplaceSnippet") is { } noTypeLeft)
+            {
+                throw noTypeLeft;
+            }
+            IReadOnlyList<OtherDataItem> namespaceFindings = TypeDeclarationEditGuard.DescribeMovedToGlobalNamespace(DisplayPath(filePathResolved), oldText.ToString(), normalizedContent) is { } movedToGlobal ? [movedToGlobal] : [];
+
+            var snippetChanges = new DocumentChangeSet
+            {
+                [targetPath] = normalizedContent
+            };
+            // The matched span in the baseline text and its replacement, for rename lifting (same key instance as snippetChanges).
+            IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>> liftSpans = new Dictionary<FilePathWrapper, IReadOnlyList<TextChange>>
+            {
+                [snippetChanges.Keys.ExactlyOne()] = [new TextChange(new TextSpan(match.Start, match.Length), reindent.InsertedTexts[0])]
+            };
+            // Visible to parallel calls' impact analysis until this call ends (see InFlightEditMemory).
+            using var inFlight = _inFlightEdits.Register([((string)targetPath, newContent ?? string.Empty)]);
+
+            if (action == ProposedChangeAction.validate)
+            {
+                // validate returns here, before the apply summary, so no selector note is reported on this path.
+                var validationResult = await _validationEngine.ValidateChangesAsync(snippetChanges, cancellationToken: cancellationToken);
+                if (!validationResult.IsError)
+                {
+                    // A real apply gets the not-compile-checked warning from the write chokepoint; a validate never reaches it.
+                    List<OtherDataItem> findings = [.. namespaceFindings, .. ValidationEngine.BuildUncheckedFindings(await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken), snippetChanges.Keys)];
+                    return new ReplaceSnippetResult(null, validationResult, null) { OtherData = findings.Count > 0 ? findings : null };
+                }
+
+                // A dry run: same impact/redirect/hint body as apply, but no _rejectedEdits record or repeat check and no rename lifting (nothing is written).
+                throw await ComposeCompileRejectionAsync(
+                    "ReplaceSnippet validate: the edit matched the target file, but the resulting code introduces new compiler errors (nothing was written; the file is unchanged). ",
+                    isRepeat: false, liftText: null, snippetChanges, validationResult, liftSpans, liftVerdicts: null, cancellationToken);
+            }
+
+            var indentNote = reindent.LinesAdjusted > 0 ? $"newContent indentation was adjusted to the file's on {reindent.LinesAdjusted} line(s); returnDiff shows the written text." : null;
+            return await ApplyEditTailAsync(
+                "ReplaceSnippet", "replace_snippet", (string)targetPath, snippetChanges, liftSpans,
+                StandardCompileRejectionHeadline("ReplaceSnippet", "take the next oldContent from the file as it is now, not from the rejected newContent. "),
+                [selectorNote, indentNote], validateOnApply, returnDiff,
+                enableNearMissCorrection: true, enableRenameLift: true,
+                [((string)targetPath, oldContent, newContent!, reindent.InsertedTexts[0])], cancellationToken, extraFindings: namespaceFindings);
         }
 
         throw new System.Diagnostics.UnreachableException($"Unhandled action '{action}'.");
@@ -1728,183 +1709,182 @@ public class WorkspaceFileEditService
         string newContent,
         CancellationToken cancellationToken = default)
     {
-        static ResultErrorException Refuse(string code, string message, IReadOnlyList<IEngineHint>? facts = null) => new(new ResultError(code, message) { Facts = facts ?? [] });
-
-        try
+        if (string.IsNullOrWhiteSpace(filePath))
         {
-            if (string.IsNullOrWhiteSpace(filePath))
-            {
-                throw Refuse(FailureCode.InvalidArgument, "ReplaceRange: 'filePath' is required.");
-            }
-
-            if (string.IsNullOrWhiteSpace(firstLineText) || string.IsNullOrWhiteSpace(lastLineText))
-            {
-                throw Refuse(FailureCode.InvalidArgument,
-                    "ReplaceRange: 'firstLineText' and 'lastLineText' are required and must not be blank (a blank line matches many lines).");
-            }
-
-            if (newContent is null)
-            {
-                throw Refuse(FailureCode.InvalidArgument, "ReplaceRange: 'newContent' is required (pass an empty string to delete the range).");
-            }
-
-            // Anchor comparison ignores leading/trailing whitespace of each line (so a model that drops indentation still matches) and the line ending.
-            // An anchor may be several lines: it matches a contiguous block of file lines.
-            var firstAnchorLines = SplitAnchorLines(firstLineText);
-            var lastAnchorLines = SplitAnchorLines(lastLineText);
-
-            FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
-            // Same front matter as ReplaceSnippet: only a blank path is 'could not be resolved'; a misspelt path falls through to the lookup's near-match text.
-            if (!filePathResolved.Validated
-                && (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded || string.IsNullOrWhiteSpace(filePathResolved.Absolute)))
-            {
-                throw filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded
-                    ? Refuse(FailureCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("ReplaceRange", _workspaceManager.LoadState), SolutionNotLoadedMessage.FactsFor(_workspaceManager.LoadState))
-                    : Refuse(FailureCode.InvalidArgument, "ReplaceRange: 'filePath' could not be resolved.");
-            }
-
-            var (document, nonProjectText, lookup) = await ResolveEditTargetAsync(filePathResolved, cancellationToken);
-            if (document is null && nonProjectText is null)
-            {
-                throw new ResultErrorException(lookup.ToResultError());
-            }
-
-            // A non-project text file has no Document: its disk text is edited as plain text and written through the same tail (no compile gate applies to it).
-            var oldText = nonProjectText ?? await document!.GetTextAsync(cancellationToken: cancellationToken);
-            if (string.IsNullOrWhiteSpace(oldText.ToString()))
-            {
-                throw Refuse(FailureCode.InvalidArgument, DescribeEmptyFile(DisplayPath(filePathResolved), "ReplaceRange"), [new EmptyFileHint(DisplayPath(filePathResolved))]);
-            }
-
-            var leakedMarkup = DescribeLeakedNewContentMarkup(newContent, () => oldText.ToString());
-            if (leakedMarkup is not null)
-            {
-                throw Refuse(FailureCode.InvalidArgument, "ReplaceRange: " + leakedMarkup);
-            }
-
-            // firstLineText must match exactly one line/block in the whole file (owner rule). A lastLineText that matches several places resolves to the
-            // first match that starts at or after the line where the first anchor ends; one that matches once is used as is (a match above the first anchor is refused below).
-            // Known remaining limit (owner note): widening does not always help - runs of '}' lines at the end of nested blocks, and several similar blocks whose first
-            // and last lines look alike, can resolve to a line the caller did not mean; ReplaceSnippet (whole-block match) is the usual route there.
-            var firstHits = FindAnchorBlocks(oldText, firstAnchorLines);
-            var lastHits = FindAnchorBlocks(oldText, lastAnchorLines);
-            string? lastResolvedNote = null;
-            if (firstHits.Count == 1 && lastHits.Count > 1)
-            {
-                var firstEnd = firstHits[0].End;
-                var lastCandidates = lastHits;
-                var lastSpans = string.Join(", ", lastCandidates.Select(hit => lastAnchorLines.Length > 1 ? $"{hit.Start + 1}-{hit.End + 1}" : $"{hit.Start + 1}"));
-                var firstAfterFirst = lastCandidates.FindIndex(hit => hit.Start >= firstEnd);
-                if (firstAfterFirst < 0)
-                {
-                    throw Refuse(FailureCode.InvalidArgument,
-                        $"ReplaceRange: lastLineText matches {lastCandidates.Count} places of '{DisplayPath(filePathResolved)}' (lines {lastSpans}); none starts at or after line {firstEnd + 1}, where firstLineText ends. Nothing was written.");
-                }
-
-                lastHits = [lastCandidates[firstAfterFirst]];
-                lastResolvedNote = $"lastLineText matched {lastCandidates.Count} places (lines {lastSpans}); the first starting at or after line {firstEnd + 1} (line {lastHits[0].Start + 1}) was used.";
-            }
-
-            var anchorProblems = new List<(string Code, string Message)>();
-            if (DescribeAnchorMatchCount("firstLineText", firstAnchorLines, firstHits, oldText, DisplayPath(filePathResolved)) is { } firstProblem)
-            {
-                anchorProblems.Add(firstProblem);
-            }
-
-            if (DescribeAnchorMatchCount("lastLineText", lastAnchorLines, lastHits, oldText, DisplayPath(filePathResolved)) is { } lastProblem)
-            {
-                anchorProblems.Add(lastProblem);
-            }
-
-            if (anchorProblems.Count > 0)
-            {
-                throw Refuse(anchorProblems[0].Code,
-                    "ReplaceRange: " + string.Join(" ", anchorProblems.Select(problem => problem.Message))
-                    + " An anchor matches one line or one contiguous block of lines (leading/trailing whitespace of each line ignored). Nothing was written.");
-            }
-
-            // The range starts at the first anchor's first line and ends at the last anchor's last line.
-            var firstLine = firstHits[0].Start;
-            var lastLine = lastHits[0].End;
-            if (lastLine < firstLine)
-            {
-                throw Refuse(FailureCode.InvalidArgument,
-                    $"ReplaceRange: lastLineText is on line {lastLine + 1} but firstLineText is on line {firstLine + 1}; the range runs from the first line down to the last. Nothing was written.");
-            }
-
-            // The range is whole lines, inclusive of both anchors, terminators included.
-            var rangeStart = oldText.Lines[firstLine].Start;
-            var rangeEnd = oldText.Lines[lastLine].EndIncludingLineBreak;
-            var rangeEndedWithTerminator = rangeEnd > oldText.Lines[lastLine].End;
-            var targetPath = document?.FilePath ?? filePathResolved;
-            var targetEol = _workspaceManager.ResolveEol((string)targetPath, oldText.ToString());
-
-            // Only the replacement is normalized to the file's line ending; the chokepoint keeps the untouched lines as they are.
-            var replacement = EolUtilities.NormalizeEol(newContent, targetEol);
-            if (replacement.Length > 0)
-            {
-                var endsWithTerminator = replacement.EndsWith('\n') || replacement.EndsWith('\r');
-                if (rangeEndedWithTerminator && !endsWithTerminator)
-                {
-                    // The range ended with a line terminator, so the replacement does too (the next line stays on its own line).
-                    replacement += targetEol;
-                }
-                else if (!rangeEndedWithTerminator && endsWithTerminator)
-                {
-                    // The range ended the file without a terminator; keep that (drop one trailing terminator).
-                    replacement = replacement.EndsWith("\r\n", StringComparison.Ordinal) ? replacement[..^2] : replacement[..^1];
-                }
-            }
-
-            // Same indent pass as ReplaceSnippet: the splice is the whole range (terminators included) with the adjusted replacement.
-            // A deletion has no inserted lines to indent, so it keeps the plain splice.
-            IReadOnlyList<TextChange> spliceEdits = [new TextChange(new TextSpan(rangeStart, rangeEnd - rangeStart), replacement)];
-            var reindent = document is null || replacement.Length == 0
-                ? NewContentIndenter.SplicePlain(oldText, spliceEdits)
-                : await NewContentIndenter.ReindentAsync(document, spliceEdits, cancellationToken);
-            var newFileContent = reindent.Text;
-            var oldTextString = oldText.ToString();
-            var noTypeLeft = TypeDeclarationEditGuard.DescribeNoTypeLeft(DisplayPath(filePathResolved), oldTextString, newFileContent, batch: false, "ReplaceRange", _activeToolSurface);
-            if (noTypeLeft is not null)
-            {
-                throw Refuse(FailureCode.TargetIneligible, noTypeLeft);
-            }
-            IReadOnlyList<OtherDataItem> namespaceFindings = TypeDeclarationEditGuard.DescribeMovedToGlobalNamespace(DisplayPath(filePathResolved), oldTextString, newFileContent) is { } movedToGlobal ? [movedToGlobal] : [];
-
-            var rangeChanges = new DocumentChangeSet
-            {
-                [targetPath] = newFileContent
-            };
-            // The replaced span in the baseline text and its replacement, for impact attribution (same key instance as rangeChanges).
-            IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>> editedSpans = new Dictionary<FilePathWrapper, IReadOnlyList<TextChange>>
-            {
-                [rangeChanges.Keys.ExactlyOne()] = [new TextChange(new TextSpan(rangeStart, rangeEnd - rangeStart), reindent.InsertedTexts[0])]
-            };
-            // Visible to parallel calls' impact analysis until this call ends (see InFlightEditMemory).
-            using var inFlight = _inFlightEdits.Register([((string)targetPath, reindent.InsertedTexts[0])]);
-
-            var lineCount = lastLine - firstLine + 1;
-            var rangeText = firstLine == lastLine ? $"line {firstLine + 1}" : $"lines {firstLine + 1}-{lastLine + 1}";
-            var replacementLines = replacement.Length == 0 ? 0 : replacement.Split('\n').Length - (replacement.EndsWith('\n') ? 1 : 0);
-            var rangeNote = replacement.Length == 0
-                ? $"ReplaceRange deleted {rangeText} ({lineCount} line(s))."
-                : $"ReplaceRange replaced {rangeText} ({lineCount} line(s)) with {replacementLines} line(s).";
-            // Same wording as ReplaceSnippet's note; ReplaceRange does not honour returnDiff, so that clause is left out.
-            var indentNote = reindent.LinesAdjusted > 0 ? $"newContent indentation was adjusted to the file's on {reindent.LinesAdjusted} line(s)." : null;
-            // A rejected range names the lines it resolved to (and how an ambiguous lastLineText was resolved), so the caller can see which lines the failing newContent would have replaced.
-            var resolvedRangeNote = $"the range was {rangeText}" + (lastResolvedNote is null ? "" : $"; {lastResolvedNote}");
-            // Near-miss correction and rename lift are tied to oldContent text and stay off; no edit memory (nothing to key on without oldContent).
-            return await ApplyEditTailAsync(
-                "ReplaceRange", "replace_range", (string)targetPath, rangeChanges, editedSpans,
-                StandardCompileRejectionHeadline("ReplaceRange", $"the anchors still match the file as it is now ({resolvedRangeNote}); fix newContent and send it again. "),
-                [rangeNote, lastResolvedNote, indentNote], validateOnApply: true, returnDiff: false,
-                enableNearMissCorrection: false, enableRenameLift: false, editMemory: null, cancellationToken, extraFindings: namespaceFindings);
+            throw new InvalidArgumentException("ReplaceRange: 'filePath' is required.");
         }
-        catch (Exception ex) when (ex is not SentinelException)
+
+        if (string.IsNullOrWhiteSpace(firstLineText) || string.IsNullOrWhiteSpace(lastLineText))
         {
-            _logger.LogError(ex, "ReplaceRange unexpected exception for '{FilePath}'", filePath);
-            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ReplaceRange for '{filePath}'"));
+            throw new InvalidArgumentException("ReplaceRange: 'firstLineText' and 'lastLineText' are required and must not be blank (a blank line matches many lines).");
         }
+
+        if (newContent is null)
+        {
+            throw new InvalidArgumentException("ReplaceRange: 'newContent' is required (pass an empty string to delete the range).");
+        }
+
+        // Anchor comparison ignores leading/trailing whitespace of each line (so a model that drops indentation still matches) and the line ending.
+        // An anchor may be several lines: it matches a contiguous block of file lines.
+        var firstAnchorLines = SplitAnchorLines(firstLineText);
+        var lastAnchorLines = SplitAnchorLines(lastLineText);
+
+        FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
+        // Same front matter as ReplaceSnippet: only a blank path is 'could not be resolved'; a misspelt path falls through to the lookup's near-match text.
+        if (!filePathResolved.Validated
+            && (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded || string.IsNullOrWhiteSpace(filePathResolved.Absolute)))
+        {
+            if (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded)
+            {
+                throw new SolutionNotLoadedException(SolutionNotLoadedMessage.ForFilePath("ReplaceRange", _workspaceManager.LoadState))
+                {
+                    Facts = SolutionNotLoadedMessage.FactsFor(_workspaceManager.LoadState)
+                };
+            }
+
+            throw new InvalidArgumentException("ReplaceRange: 'filePath' could not be resolved.");
+        }
+
+        var (document, nonProjectText, lookup) = await ResolveEditTargetAsync(filePathResolved, cancellationToken);
+        if (document is null && nonProjectText is null)
+        {
+            throw WholeFileWriteService.LookupMiss(lookup);
+        }
+
+        // A non-project text file has no Document: its disk text is edited as plain text and written through the same tail (no compile gate applies to it).
+        var oldText = nonProjectText ?? await document!.GetTextAsync(cancellationToken: cancellationToken);
+        if (string.IsNullOrWhiteSpace(oldText.ToString()))
+        {
+            throw new InvalidArgumentException(DescribeEmptyFile(DisplayPath(filePathResolved), "ReplaceRange")) { Facts = [new EmptyFileHint(DisplayPath(filePathResolved))] };
+        }
+
+        var leakedMarkup = DescribeLeakedNewContentMarkup(newContent, () => oldText.ToString());
+        if (leakedMarkup is not null)
+        {
+            throw new InvalidArgumentException("ReplaceRange: " + leakedMarkup);
+        }
+
+        // firstLineText must match exactly one line/block in the whole file (owner rule). A lastLineText that matches several places resolves to the
+        // first match that starts at or after the line where the first anchor ends; one that matches once is used as is (a match above the first anchor is refused below).
+        // Known remaining limit (owner note): widening does not always help - runs of '}' lines at the end of nested blocks, and several similar blocks whose first
+        // and last lines look alike, can resolve to a line the caller did not mean; ReplaceSnippet (whole-block match) is the usual route there.
+        var firstHits = FindAnchorBlocks(oldText, firstAnchorLines);
+        var lastHits = FindAnchorBlocks(oldText, lastAnchorLines);
+        string? lastResolvedNote = null;
+        if (firstHits.Count == 1 && lastHits.Count > 1)
+        {
+            var firstEnd = firstHits[0].End;
+            var lastCandidates = lastHits;
+            var lastSpans = string.Join(", ", lastCandidates.Select(hit => lastAnchorLines.Length > 1 ? $"{hit.Start + 1}-{hit.End + 1}" : $"{hit.Start + 1}"));
+            var firstAfterFirst = lastCandidates.FindIndex(hit => hit.Start >= firstEnd);
+            if (firstAfterFirst < 0)
+            {
+                throw new InvalidArgumentException(
+                    $"ReplaceRange: lastLineText matches {lastCandidates.Count} places of '{DisplayPath(filePathResolved)}' (lines {lastSpans}); none starts at or after line {firstEnd + 1}, where firstLineText ends. Nothing was written.");
+            }
+
+            lastHits = [lastCandidates[firstAfterFirst]];
+            lastResolvedNote = $"lastLineText matched {lastCandidates.Count} places (lines {lastSpans}); the first starting at or after line {firstEnd + 1} (line {lastHits[0].Start + 1}) was used.";
+        }
+
+        var anchorProblems = new List<(string Code, string Message)>();
+        if (DescribeAnchorMatchCount("firstLineText", firstAnchorLines, firstHits, oldText, DisplayPath(filePathResolved)) is { } firstProblem)
+        {
+            anchorProblems.Add(firstProblem);
+        }
+
+        if (DescribeAnchorMatchCount("lastLineText", lastAnchorLines, lastHits, oldText, DisplayPath(filePathResolved)) is { } lastProblem)
+        {
+            anchorProblems.Add(lastProblem);
+        }
+
+        if (anchorProblems.Count > 0)
+        {
+            var anchorMessage = "ReplaceRange: " + string.Join(" ", anchorProblems.Select(problem => problem.Message))
+                + " An anchor matches one line or one contiguous block of lines (leading/trailing whitespace of each line ignored). Nothing was written.";
+            if (anchorProblems[0].Code == FailureCode.Ambiguous)
+            {
+                throw new AmbiguousTargetException(anchorMessage);
+            }
+
+            throw new NotFoundException(anchorMessage, MissingTargetKinds.Snippet);
+        }
+
+        // The range starts at the first anchor's first line and ends at the last anchor's last line.
+        var firstLine = firstHits[0].Start;
+        var lastLine = lastHits[0].End;
+        if (lastLine < firstLine)
+        {
+            throw new InvalidArgumentException(
+                $"ReplaceRange: lastLineText is on line {lastLine + 1} but firstLineText is on line {firstLine + 1}; the range runs from the first line down to the last. Nothing was written.");
+        }
+
+        // The range is whole lines, inclusive of both anchors, terminators included.
+        var rangeStart = oldText.Lines[firstLine].Start;
+        var rangeEnd = oldText.Lines[lastLine].EndIncludingLineBreak;
+        var rangeEndedWithTerminator = rangeEnd > oldText.Lines[lastLine].End;
+        var targetPath = document?.FilePath ?? filePathResolved;
+        var targetEol = _workspaceManager.ResolveEol((string)targetPath, oldText.ToString());
+
+        // Only the replacement is normalized to the file's line ending; the chokepoint keeps the untouched lines as they are.
+        var replacement = EolUtilities.NormalizeEol(newContent, targetEol);
+        if (replacement.Length > 0)
+        {
+            var endsWithTerminator = replacement.EndsWith('\n') || replacement.EndsWith('\r');
+            if (rangeEndedWithTerminator && !endsWithTerminator)
+            {
+                // The range ended with a line terminator, so the replacement does too (the next line stays on its own line).
+                replacement += targetEol;
+            }
+            else if (!rangeEndedWithTerminator && endsWithTerminator)
+            {
+                // The range ended the file without a terminator; keep that (drop one trailing terminator).
+                replacement = replacement.EndsWith("\r\n", StringComparison.Ordinal) ? replacement[..^2] : replacement[..^1];
+            }
+        }
+
+        // Same indent pass as ReplaceSnippet: the splice is the whole range (terminators included) with the adjusted replacement.
+        // A deletion has no inserted lines to indent, so it keeps the plain splice.
+        IReadOnlyList<TextChange> spliceEdits = [new TextChange(new TextSpan(rangeStart, rangeEnd - rangeStart), replacement)];
+        var reindent = document is null || replacement.Length == 0
+            ? NewContentIndenter.SplicePlain(oldText, spliceEdits)
+            : await NewContentIndenter.ReindentAsync(document, spliceEdits, cancellationToken);
+        var newFileContent = reindent.Text;
+        var oldTextString = oldText.ToString();
+        if (TypeDeclarationEditGuard.NoTypeLeft(DisplayPath(filePathResolved), oldTextString, newFileContent, batch: false, "ReplaceRange") is { } noTypeLeft)
+        {
+            throw noTypeLeft;
+        }
+        IReadOnlyList<OtherDataItem> namespaceFindings = TypeDeclarationEditGuard.DescribeMovedToGlobalNamespace(DisplayPath(filePathResolved), oldTextString, newFileContent) is { } movedToGlobal ? [movedToGlobal] : [];
+
+        var rangeChanges = new DocumentChangeSet
+        {
+            [targetPath] = newFileContent
+        };
+        // The replaced span in the baseline text and its replacement, for impact attribution (same key instance as rangeChanges).
+        IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>> editedSpans = new Dictionary<FilePathWrapper, IReadOnlyList<TextChange>>
+        {
+            [rangeChanges.Keys.ExactlyOne()] = [new TextChange(new TextSpan(rangeStart, rangeEnd - rangeStart), reindent.InsertedTexts[0])]
+        };
+        // Visible to parallel calls' impact analysis until this call ends (see InFlightEditMemory).
+        using var inFlight = _inFlightEdits.Register([((string)targetPath, reindent.InsertedTexts[0])]);
+
+        var lineCount = lastLine - firstLine + 1;
+        var rangeText = firstLine == lastLine ? $"line {firstLine + 1}" : $"lines {firstLine + 1}-{lastLine + 1}";
+        var replacementLines = replacement.Length == 0 ? 0 : replacement.Split('\n').Length - (replacement.EndsWith('\n') ? 1 : 0);
+        var rangeNote = replacement.Length == 0
+            ? $"ReplaceRange deleted {rangeText} ({lineCount} line(s))."
+            : $"ReplaceRange replaced {rangeText} ({lineCount} line(s)) with {replacementLines} line(s).";
+        // Same wording as ReplaceSnippet's note; ReplaceRange does not honour returnDiff, so that clause is left out.
+        var indentNote = reindent.LinesAdjusted > 0 ? $"newContent indentation was adjusted to the file's on {reindent.LinesAdjusted} line(s)." : null;
+        // A rejected range names the lines it resolved to (and how an ambiguous lastLineText was resolved), so the caller can see which lines the failing newContent would have replaced.
+        var resolvedRangeNote = $"the range was {rangeText}" + (lastResolvedNote is null ? "" : $"; {lastResolvedNote}");
+        // Near-miss correction and rename lift are tied to oldContent text and stay off; no edit memory (nothing to key on without oldContent).
+        return await ApplyEditTailAsync(
+            "ReplaceRange", "replace_range", (string)targetPath, rangeChanges, editedSpans,
+            StandardCompileRejectionHeadline("ReplaceRange", $"the anchors still match the file as it is now ({resolvedRangeNote}); fix newContent and send it again. "),
+            [rangeNote, lastResolvedNote, indentNote], validateOnApply: true, returnDiff: false,
+            enableNearMissCorrection: false, enableRenameLift: false, editMemory: null, cancellationToken, extraFindings: namespaceFindings);
     }
 
     // An anchor's lines, each trimmed of leading/trailing whitespace (a multi-line anchor matches a contiguous block of file lines).
@@ -2076,12 +2056,14 @@ public class WorkspaceFileEditService
 
         if (perEditErrors.Count > 0)
         {
-            // Same escape-hatch advice as the single-edit path, appended once (not per edit) and only
+            // Same escape-hatch fact as the single-edit path, once (not per edit) for the combined shape and only
             // when a size bound tripped - it is noise for e.g. a missing newContent.
-            var sizeAdvice = anySizeBoundExceeded
-                ? "\n" + _writeAdvice.AdviseForOversizedEdit(CallableSnippetTool(), oversizedShape).Sentence
-                : "";
-            throw new InvalidArgumentException("ReplaceSnippet batch rejected before anchoring:\n" + string.Join("\n", perEditErrors) + sizeAdvice);
+            if (anySizeBoundExceeded)
+            {
+                batchFacts.Add(new OversizedEditHint(oversizedShape));
+            }
+
+            throw new InvalidArgumentException("ReplaceSnippet batch rejected before anchoring:\n" + string.Join("\n", perEditErrors)) { Facts = batchFacts };
         }
 
         var failureCodes = new List<string>();
@@ -2237,10 +2219,9 @@ public class WorkspaceFileEditService
 
             var targetEol = _workspaceManager.ResolveEol((string)canonicalPath, originalString);
             var normalizedSpliced = EolUtilities.NormalizeEol(spliced, targetEol);
-            var noTypeLeft = TypeDeclarationEditGuard.DescribeNoTypeLeft(DisplayPath(filePathResolved), originalString, normalizedSpliced, batch: true, "ReplaceSnippet", _activeToolSurface);
-            if (noTypeLeft is not null)
+            if (TypeDeclarationEditGuard.NoTypeLeft(DisplayPath(filePathResolved), originalString, normalizedSpliced, batch: true, "ReplaceSnippet") is { } noTypeLeft)
             {
-                throw new TargetIneligibleException(noTypeLeft);
+                throw noTypeLeft;
             }
             if (TypeDeclarationEditGuard.DescribeMovedToGlobalNamespace(DisplayPath(filePathResolved), originalString, normalizedSpliced) is { } movedToGlobal)
                 namespaceFindings.Add(movedToGlobal);
@@ -2271,11 +2252,11 @@ public class WorkspaceFileEditService
             var errorCode = failureCodes.Count > 0 && failureCodes.Count == perEditErrors.Count
                 ? (failureCodes.Distinct().Count() == 1 ? failureCodes[0] : failureCodes.All(c => c == FailureCode.Ambiguous || c == FailureCode.NotFound || c == FailureCode.MatchedLooserThanRequested) ? FailureCode.Ambiguous : FailureCode.InvalidArgument)
                 : FailureCode.InvalidArgument;
-            throw new ResultErrorException(new ResultError(errorCode, BatchFailureMessage.Compose("ReplaceSnippet batch rejected - nothing was changed; every file is exactly as you last read it:", perEditErrors),
-                StructuredDetail: snippetMisses.Count > 0 ? snippetMisses.Cast<object>().ToList() : null)
+            throw new EditRefusedException(errorCode, BatchFailureMessage.Compose("ReplaceSnippet batch rejected - nothing was changed; every file is exactly as you last read it:", perEditErrors))
             {
+                StructuredDetail = snippetMisses.Count > 0 ? snippetMisses.Cast<object>().ToList() : null,
                 Facts = batchFacts
-            });
+            };
         }
 
         // Visible to parallel calls' impact analysis until this call ends (see InFlightEditMemory).
@@ -2292,28 +2273,20 @@ public class WorkspaceFileEditService
             }
 
             // A dry run: same impact/redirect/hint body as apply, but no _rejectedEdits record or repeat check and no rename lifting (nothing is written).
-            throw new ResultErrorException(await ComposeCompileRejectionAsync(
+            throw await ComposeCompileRejectionAsync(
                 "ReplaceSnippet batch validate: every edit matched, but the resulting code introduces new compiler errors (nothing was written; every file is exactly as you last read it). ",
-                isRepeat: false, liftText: null, finalContents, validationResult, liftSpans, liftVerdicts: null, cancellationToken, batchItemSpans));
+                isRepeat: false, liftText: null, finalContents, validationResult, liftSpans, liftVerdicts: null, cancellationToken, batchItemSpans);
         }
 
-        try
-        {
-            // One key per edit for the rejected-edit and applied-edit memories.
-            var batchEditKeys = newContentsByFile
-                .SelectMany(kv => kv.Value.Select(c => (Path: kv.Key, c.OldContent, c.NewContent, InsertedText: (string?)c.InsertedText)))
-                .ToList();
-            return await ApplyEditTailAsync(
-                "ReplaceSnippet", "replace_snippet_batch", newContentsByFile.Keys.FirstInOrder(), finalContents, liftSpans,
-                "ReplaceSnippet batch: every edit matched, but the resulting code introduces new compiler errors, so nothing was changed; every file is exactly as you last read it. ",
-                selectorNotes, validateOnApply, returnDiff,
-                enableNearMissCorrection: true, enableRenameLift: true, batchEditKeys, cancellationToken, batchItemSpans, namespaceFindings);
-        }
-        catch (Exception ex) when (ex is not SentinelException)
-        {
-            _logger.LogError(ex, "ReplaceSnippet batch ({Action}) unexpected exception for {Count} file(s)", action, finalContents.Count);
-            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ReplaceSnippet batch {action} for {finalContents.Count} file(s)"));
-        }
+        // One key per edit for the rejected-edit and applied-edit memories.
+        var batchEditKeys = newContentsByFile
+            .SelectMany(kv => kv.Value.Select(c => (Path: kv.Key, c.OldContent, c.NewContent, InsertedText: (string?)c.InsertedText)))
+            .ToList();
+        return await ApplyEditTailAsync(
+            "ReplaceSnippet", "replace_snippet_batch", newContentsByFile.Keys.FirstInOrder(), finalContents, liftSpans,
+            "ReplaceSnippet batch: every edit matched, but the resulting code introduces new compiler errors, so nothing was changed; every file is exactly as you last read it. ",
+            selectorNotes, validateOnApply, returnDiff,
+            enableNearMissCorrection: true, enableRenameLift: true, batchEditKeys, cancellationToken, batchItemSpans, namespaceFindings);
     }
 
     public async Task<object> CreateFile(
