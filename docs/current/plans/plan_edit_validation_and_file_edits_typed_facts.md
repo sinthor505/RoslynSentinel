@@ -1,6 +1,6 @@
 # Plan: Edit validation and file edits report typed facts and typed exceptions
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-7 done (0b6971144, f8fe6c459, 6584356cb, 84865da7c, 95e703a55, bb8b02c75, d2c6c1683).
+**Status:** IN PROGRESS 2026-12-19. Steps 1-8 done (0b6971144, f8fe6c459, 6584356cb, 84865da7c, 95e703a55, bb8b02c75, d2c6c1683, ba87b92e7).
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 2 (Edit validation and file edits).
 
@@ -471,6 +471,9 @@ design is the Decision log. Types marked (new) are created by the step.
 - Done when: `Build` 0 errors; the named tests pass.
 - Defaults: the hint is read as serialized on the wire (`hints[]` items with `tool` and `arguments`); read an existing wire golden first.
 - Effort: M
+- Done: ba87b92e7 (latch wire goldens `Latch.miss3`, `Stale.latch3`: e6bcd924f)
+- Note: errors that already report hints only now get the quoted call in the latch refusal and the loop-assist note, so the step was
+  not fully text-neutral. A later step that changes error or hint text also runs `Tests.Server` `WireGoldenTests`.
 
 ### Step 9 - Analyzer, gate and rejection text
 - Files: `RoslynSentinel.Engines.Basic/EditValidation/EditImpactAnalyzer.cs`, `RoslynSentinel.Engines.Basic/EditImpactResult.cs`,
