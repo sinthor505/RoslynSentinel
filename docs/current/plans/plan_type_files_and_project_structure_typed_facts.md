@@ -197,6 +197,8 @@ Run mode: Batched - six steps.
 - Done when: `Build` 0 errors; no `ToolCallHint` in the file.
 - Defaults: unspecified behaviour is a RESCOPE.
 - Effort: S
+- Done: 866d5bc5f (also removed this file's line from `known-services-namespace-users.txt`, reported stale by this
+  step)
 
 ### Step 5 - Tests
 - Files: `MoveTypeToFileTests.cs`, `SolutionManagementEngineTests.cs`, `SolutionStructureEngineTests.cs`,
