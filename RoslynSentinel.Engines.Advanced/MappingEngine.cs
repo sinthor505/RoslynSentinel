@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.Formatting;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Lookup;
@@ -13,7 +14,6 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Advanced;
 
@@ -152,7 +152,7 @@ public class MappingEngine
         var toSymbol = ResolveType(compilation, toType, cancellationToken);
         if (document == null || fromSymbol == null || toSymbol == null)
         {
-            throw new NotFoundException($"Could not find the document or the types '{fromType}' and '{toType}' for '{filePath}'. Searched: the document in the loaded solution and both type symbols. Next: {ToolCallHint.Call("Search", ("mode", "class"), ("query", fromType))} and {ToolCallHint.Call("Search", ("mode", "class"), ("query", toType))} to confirm the names, and confirm the file is in the loaded solution.", document == null ? MissingTargetKinds.Document : MissingTargetKinds.Type, document == null ? (string)filePath : (fromSymbol == null ? fromType : toType));
+            throw new NotFoundException($"Could not find the document or the types '{fromType}' and '{toType}' for '{filePath}'. Searched: the document in the loaded solution and both type symbols.", document == null ? MissingTargetKinds.Document : MissingTargetKinds.Type, document == null ? (string)filePath : (fromSymbol == null ? fromType : toType)) { Facts = [new NameSearchHint(SearchMode.@class, fromType), new NameSearchHint(SearchMode.@class, toType)] };
         }
 
         var sourceTree = fromSymbol.DeclaringSyntaxReferences.AnyOneOrDefault()?.SyntaxTree;
@@ -251,7 +251,7 @@ public class MappingEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new InvalidArgumentException($"Syntax root or source text is unavailable for '{filePath}'. Next: confirm the file parses with {ToolCallHint.Call("GetFileOutline")}.");
+            throw new InvalidArgumentException($"Syntax root or source text is unavailable for '{filePath}'.") { Facts = [new SourceOutlineHint(filePath.ToString(), SourceOutlinePurpose.CheckParses)] };
         }
 
         // Find the snippet position

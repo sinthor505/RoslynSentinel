@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.Formatting;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Lookup;
@@ -15,7 +16,6 @@ using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Advanced;
 
@@ -150,7 +150,7 @@ public class AsyncOptimizationEngine
         var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(methodMatches, "Method", methodName);
         if (methodNode == null)
         {
-            throw new NotFoundException($"Method '{methodName}' not found. " + ToolCallHint.Next("GetFileOutline", "to list the methods in the file.", ("filePath", filePath.ToString())), MissingTargetKinds.Method, methodName);
+            throw new NotFoundException($"Method '{methodName}' not found in '{filePath}'.", MissingTargetKinds.Method, methodName) { Facts = [new SourceOutlineHint(filePath.ToString(), SourceOutlinePurpose.LocateMember)] };
         }
         if (methodNode.Body == null)
         {
@@ -502,11 +502,20 @@ public class AsyncOptimizationEngine
         }
 
         var asyncMethodName = methodName + "Async";
-        if (classNode.Members.OfType<MethodDeclarationSyntax>().Any(m => m.Identifier.Text == asyncMethodName))
+        var asyncOverloads = classNode.Members.OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == asyncMethodName).ToList();
+        if (asyncOverloads.Count > 0)
         {
+            var existingTakesToken = asyncOverloads.Any(m => m.ParameterList.Parameters.Any(p => p.Type?.ToString().Trim() is "CancellationToken" or "System.Threading.CancellationToken"));
+            if (existingTakesToken)
+            {
+                throw new AsyncBridgePreconditionException(AsyncBridgePreconditionKind.OverloadExists,
+                    $"An overload named '{asyncMethodName}' already exists in the class. The existing overload takes a CancellationToken, so removing it and repeating the call is the route to a bridge.");
+            }
             throw new AsyncBridgePreconditionException(AsyncBridgePreconditionKind.OverloadExists,
-                $"An overload named '{asyncMethodName}' already exists in the class. " +
-                "Remove it first, or use add_cancellation_token_to_method to add CT to the existing overload.");
+                $"An overload named '{asyncMethodName}' already exists in the class. Adding a CancellationToken parameter to that existing overload, or removing it, are the routes to a bridge.")
+            {
+                Facts = [new AsyncMigrationHint(AsyncMigrationHintKey.AddCancellationToken, FilePath: filePath.ToString(), MethodName: asyncMethodName)],
+            };
         }
 
         // ── Build the async overload ─────────────────────────────────────────
