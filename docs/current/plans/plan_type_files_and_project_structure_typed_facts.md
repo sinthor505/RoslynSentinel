@@ -131,6 +131,7 @@ Run mode: Batched - six steps.
 - Done when: `Build` 0 errors; no `ToolCallHint` or `ResultErrorException` in the two members.
 - Defaults: unspecified behaviour is a RESCOPE.
 - Effort: S
+- Done: 130c59ca2
 
 ### Step 2 - BasicRefactoringEngine reports facts
 - Files: `BasicRefactoringEngine.cs`, `docs/current/references/reference_removed_code.md`
