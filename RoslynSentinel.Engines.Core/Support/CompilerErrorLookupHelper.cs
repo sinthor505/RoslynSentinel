@@ -1,10 +1,11 @@
 using System.Text.RegularExpressions;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Core.Support;
 
@@ -188,7 +189,6 @@ public static class CompilerErrorLookupHelper
         }
     }
 
-    // isToolActive: whether a tool may be named to the caller (ActiveToolSurface.IsCallable); null names no tool, so existing callers keep today's text.
     // renamedAwayNames: names the edit renamed away; a CS0103 for one of them is explained by the edit-impact attribution, so DescribeCs0103Async drops the typo/closest-name text.
     // isBatchEdit: the report comes from a batchEdits call; a CS1501/CS7036 then gets the callee-declaration hint (DescribeCallArityAsync), which assumes no batch item edited that declaration.
     // solutionRoot: root the file list is made relative to; null takes it from the engine (SymbolNavigationEngine.SolutionRoot), and with no root known the files are listed by absolute path.
@@ -198,7 +198,6 @@ public static class CompilerErrorLookupHelper
         SymbolNavigationEngine symbolNavigationEngine,
         CancellationToken cancellationToken = default,
         IReadOnlyCollection<string>? editedFilePaths = null,
-        Func<string, bool>? isToolActive = null,
         IReadOnlyCollection<string>? renamedAwayNames = null,
         bool isBatchEdit = false,
         string? solutionRoot = null)
@@ -206,6 +205,8 @@ public static class CompilerErrorLookupHelper
         var root = solutionRoot ?? symbolNavigationEngine.SolutionRoot;
         var fileNumbers = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var fileList = new List<string>();
+        // The ready calls behind the hint text, in the order the hints are written.
+        var facts = new List<IEngineHint>();
 
         // The "[n]" reference of a diagnostic's file; the first use of a file adds its line to the Files list.
         string FileRef(DiagnosticInfo diagnostic)
@@ -247,7 +248,7 @@ public static class CompilerErrorLookupHelper
                 return $"  This follows from '{typeName}' being declared twice (see its CS0101); removing the extra '{typeName}' declaration fixes this too.";
             }
 
-            return await DescribeHintAsync(diagnostic, symbolNavigationEngine, cancellationToken, editedFilePaths, isToolActive, renamedAwayNames, isBatchEdit);
+            return await DescribeHintAsync(diagnostic, symbolNavigationEngine, facts, cancellationToken, editedFilePaths, renamedAwayNames, isBatchEdit);
         }
         foreach (var group in report.Diagnostics.GroupBy(d => (d.Id, d.Message)))
         {
@@ -271,9 +272,10 @@ public static class CompilerErrorLookupHelper
             parts.Add(hint == null ? header : header + "\n" + hint);
         }
 
-        return ValidationFailureText.TextOnly(fileList.Count == 0
+        var text = fileList.Count == 0
             ? string.Join("\n", parts)
-            : "Files:\n" + string.Join("\n", fileList) + "\n" + string.Join("\n", parts));
+            : "Files:\n" + string.Join("\n", fileList) + "\n" + string.Join("\n", parts);
+        return new ValidationFailureText(text, facts.Distinct().ToList());
     }
 
     /// <summary>
@@ -290,20 +292,20 @@ public static class CompilerErrorLookupHelper
     private static async Task<string?> DescribeHintAsync(
         DiagnosticInfo diagnostic,
         SymbolNavigationEngine symbolNavigationEngine,
+        List<IEngineHint> facts,
         CancellationToken cancellationToken,
         IReadOnlyCollection<string>? editedFilePaths,
-        Func<string, bool>? isToolActive,
         IReadOnlyCollection<string>? renamedAwayNames = null,
         bool isBatchEdit = false)
     {
         if (diagnostic.Id == "CS0103")
         {
-            return HideNameInHint(diagnostic, await DescribeCs0103Async(diagnostic, symbolNavigationEngine, cancellationToken, renamedAwayNames, isToolActive));
+            return HideNameInHint(diagnostic, await DescribeCs0103Async(diagnostic, symbolNavigationEngine, facts, cancellationToken, renamedAwayNames));
         }
 
         if (diagnostic.Id is "CS0117" or "CS1061")
         {
-            return HideNameInHint(diagnostic, await DescribeMissingMemberAsync(diagnostic, symbolNavigationEngine, cancellationToken, editedFilePaths, isToolActive));
+            return HideNameInHint(diagnostic, await DescribeMissingMemberAsync(diagnostic, symbolNavigationEngine, facts, cancellationToken, editedFilePaths));
         }
 
         if (diagnostic.Id == "CS0122")
@@ -313,12 +315,12 @@ public static class CompilerErrorLookupHelper
 
         if (diagnostic.Id is "CS0101" or "CS0102")
         {
-            return await DescribeDuplicateDeclarationAsync(diagnostic, symbolNavigationEngine, cancellationToken, editedFilePaths, isToolActive);
+            return await DescribeDuplicateDeclarationAsync(diagnostic, symbolNavigationEngine, facts, cancellationToken, editedFilePaths);
         }
 
         if (diagnostic.Id == "CS0111")
         {
-            return await DescribeDuplicateDefinitionAsync(diagnostic, symbolNavigationEngine, cancellationToken);
+            return await DescribeDuplicateDefinitionAsync(diagnostic, symbolNavigationEngine, facts, cancellationToken);
         }
 
         if (diagnostic.Id == "CS0266")
@@ -363,6 +365,7 @@ public static class CompilerErrorLookupHelper
         SymbolNavigationEngine symbolNavigationEngine,
         CancellationToken cancellationToken)
     {
+        // TODO: the arity hint names another tool's batchEdits parameter in engine text; reword it or move it to a fact
         const string Options = "  Options: add a batchEdits item that edits the declaration, or change the call sites to match the current signature.";
 
         // CS7036 names the overload as 'Ns.Type.Method(int, string)' (a constructor as 'Type.Type(int)'); CS1501 names the method only.
@@ -692,9 +695,9 @@ public static class CompilerErrorLookupHelper
     private static async Task<string> DescribeCs0103Async(
         DiagnosticInfo diagnostic,
         SymbolNavigationEngine symbolNavigationEngine,
+        List<IEngineHint> facts,
         CancellationToken cancellationToken,
-        IReadOnlyCollection<string>? renamedAwayNames = null,
-        Func<string, bool>? isToolActive = null)
+        IReadOnlyCollection<string>? renamedAwayNames = null)
     {
         var match = Cs0103NameRegex.Match(diagnostic.Message);
         if (!match.Success)
@@ -736,18 +739,10 @@ public static class CompilerErrorLookupHelper
                     // Fall through with the placeholder container name below.
                 }
 
-                var addCall = ToolCallHint.Call(
-                    "Member",
-                    ("operation", "addMember"),
-                    ("containerName", callerType ?? "<the type that contains the call>"),
-                    ("newMemberSource", $"<declaration of {name}>"));
-                // A surface that hides ReplaceSnippet (the ReplaceRange eval arm) must not be told to use it; null keeps today's text.
-                // hint-ok: names the owning tool of the newMemberSource parameter in prose; it is not a call to make
-                var sameEditTargets = isToolActive is null || isToolActive("ReplaceSnippet")
-                    ? "the same newContent for ReplaceSnippet, the same newMemberSource for Member"
-                    : "the same newMemberSource for Member";
-                // hint-ok: names the owning tool of the newMemberSource parameter in prose; it is not a call to make
-                return $"  No symbol named '{name}' was found anywhere in the solution, and it is called here, so the method itself is missing. Declare '{name}' in the same edit as the code that calls it ({sameEditTargets}), or add it first with {addCall} and then re-apply this edit." + closestNameSentence;
+                // The fact carries the name into a rendered call, so the Hide display applies here as well as to the text.
+                var factName = RoslynSentinel.Common.Snippets.NearMissOptions.NameDisplay == RoslynSentinel.Common.Snippets.NearMissNameDisplay.Hide ? HiddenName : name;
+                facts.Add(new MissingMethodHint(factName, callerType));
+                return $"  No symbol named '{name}' was found anywhere in the solution, and it is called here, so the method itself is missing. Declare '{name}' in the same edit as the code that calls it, or add it to the calling type first and then apply this edit again." + closestNameSentence;
             }
 
             return $"  No symbol named '{name}' was found anywhere in the solution. This is likely a typo, or the member genuinely doesn't exist yet and needs to be added." + closestNameSentence;
@@ -796,9 +791,9 @@ public static class CompilerErrorLookupHelper
     private static async Task<string> DescribeMissingMemberAsync(
         DiagnosticInfo diagnostic,
         SymbolNavigationEngine symbolNavigationEngine,
+        List<IEngineHint> facts,
         CancellationToken cancellationToken,
-        IReadOnlyCollection<string>? editedFilePaths,
-        Func<string, bool>? isToolActive)
+        IReadOnlyCollection<string>? editedFilePaths)
     {
         var match = MissingMemberRegex.Match(diagnostic.Message);
         if (!match.Success)
@@ -842,12 +837,10 @@ public static class CompilerErrorLookupHelper
         {
             if (isExtensionCandidate)
             {
-                var extensionLookup = isToolActive?.Invoke("QuerySymbolRelationships") == true
-                    ? $" - {ToolCallHint.Call("QuerySymbolRelationships", ("name", simpleTypeName), ("searchKind", "extensionsFor"))} lists the extension methods of the type."
-                    : ".";
+                facts.Add(new ExtensionLookupHint(simpleTypeName));
                 return (hide
-                    ? $"  No member or extension method with that name was found anywhere in the solution for type '{typeName}'. This is likely a typo, a member that needs to be added to '{typeName}', or an extension method whose defining namespace needs a `using`{extensionLookup}"
-                    : $"  No member or extension method named '{memberName}' was found anywhere in the solution for type '{typeName}'. This is likely a typo, a member that needs to be added to '{typeName}', or an extension method whose defining namespace needs a `using`{extensionLookup}")
+                    ? $"  No member or extension method with that name was found anywhere in the solution for type '{typeName}'. This is likely a typo, a member that needs to be added to '{typeName}', or an extension method whose defining namespace needs a `using`."
+                    : $"  No member or extension method named '{memberName}' was found anywhere in the solution for type '{typeName}'. This is likely a typo, a member that needs to be added to '{typeName}', or an extension method whose defining namespace needs a `using`.")
                     + (IsEdited(diagnostic.FilePath.ToString()) ? " If this edit renames a use of an existing member, change the member's declaration in the same call." : string.Empty);
             }
 
@@ -1028,7 +1021,7 @@ public static class CompilerErrorLookupHelper
             : $"matches declarations of different accessibility: {BoundedList(declarations.Select(c => $"{c.Accessibility.ToLowerInvariant()} at {c.FilePath}:{c.Line}"))}";
         var calledFrom = callerType != null ? $" from {callerType}" : string.Empty;
         return $"  '{qualifiedName}' {current}. It must be changed to a level accessible{calledFrom} ({diagnostic.FilePath}:{diagnostic.StartLine}).\n"
-            + $"  Note: accessibility is set per-member, not inherited from the containing type's accessibility - raising {simpleTypeName}'s own accessibility does not change {memberName}'s.\n" + $"  Fix: change {memberName}'s accessibility first with the ChangeAccessibility tool (in a lean tool list, the Declaration tool), then re-apply this edit; do not hand-edit the modifier with ApplyDiff."; // hint-ok: static advice text, tool name without arguments
+            + $"  Note: accessibility is set per-member, not inherited from the containing type's accessibility - raising {simpleTypeName}'s own accessibility does not change {memberName}'s.\n" + $"  Fix: change {memberName}'s accessibility first, as its own change, then apply this edit again.";
     }
 
     /// <summary>
@@ -1041,9 +1034,9 @@ public static class CompilerErrorLookupHelper
     private static async Task<string> DescribeDuplicateDeclarationAsync(
         DiagnosticInfo diagnostic,
         SymbolNavigationEngine symbolNavigationEngine,
+        List<IEngineHint> facts,
         CancellationToken cancellationToken,
-        IReadOnlyCollection<string>? editedFilePaths,
-        Func<string, bool>? isToolActive)
+        IReadOnlyCollection<string>? editedFilePaths)
     {
         string? containerName = null;
         string? name = null;
@@ -1111,12 +1104,18 @@ public static class CompilerErrorLookupHelper
         if (!diagnosticEdited && otherNote.Length > 0)
         {
             // The edit's file first, then the unedited file the compiler pointed at.
-            return $"  {what} is now declared twice: in {othersShown}{otherNote} and in {diagnosticShown}. Keep one declaration: {diagnosticShown} already declares it, so remove the '{name}' declaration from your edit.{(isToolActive?.Invoke("DeleteFile") == true ? $" Or, if {diagnosticShown} is the superseded copy, delete that file with {ToolCallHint.Call("DeleteFile", ("filePath", diagnosticFile))}." : string.Empty)}";
+            facts.Add(new SupersededFileHint(diagnosticFile));
+            return $"  {what} is now declared twice: in {othersShown}{otherNote} and in {diagnosticShown}. Keep one declaration: {diagnosticShown} already declares it, so remove the '{name}' declaration from your edit. Or, if {diagnosticShown} is the superseded copy, delete that file.";
         }
 
         var editedClause = diagnosticEdited ? " (changed by this edit)" : string.Empty;
+        if (diagnosticEdited)
+        {
+            facts.Add(new SupersededFileHint(others[0]));
+        }
+
         return $"  {what} is now declared twice: in {diagnosticShown}{editedClause} and in {othersShown}. Keep one declaration"
-            + (diagnosticEdited ? $": {othersShown} already declares it, so remove the '{name}' declaration from your edit." + (isToolActive?.Invoke("DeleteFile") == true ? $" Or, if {Show(others[0])} is the superseded copy, delete that file with {ToolCallHint.Call("DeleteFile", ("filePath", others[0]))}." : string.Empty) : ".");
+            + (diagnosticEdited ? $": {othersShown} already declares it, so remove the '{name}' declaration from your edit. Or, if {Show(others[0])} is the superseded copy, delete that file." : ".");
     }
 
     /// <summary>
@@ -1132,6 +1131,7 @@ public static class CompilerErrorLookupHelper
     private static async Task<string> DescribeDuplicateDefinitionAsync(
         DiagnosticInfo diagnostic,
         SymbolNavigationEngine symbolNavigationEngine,
+        List<IEngineHint> facts,
         CancellationToken cancellationToken)
     {
         string? typeName = null;
@@ -1208,9 +1208,10 @@ public static class CompilerErrorLookupHelper
 
         if (elsewhere is [var realLocation])
         {
+            facts.Add(new ReadTargetHint($"{realLocation.FilePath}"));
             return $"  A declaration of '{memberName}' already exists at {realLocation.FilePath}:{realLocation.Line}. " +
                 $"If '{diagnostic.FilePath}' was meant to be that same file, this path is likely wrong - " +
-                $"did you mean to ReadFile/ApplyDiff {realLocation.FilePath} instead of creating a new file here? " +
+                $"did you mean to edit {realLocation.FilePath} instead of creating a new file here? " +
                 "If this really is meant to be a new, separate declaration, rename it to avoid the collision.";
         }
 

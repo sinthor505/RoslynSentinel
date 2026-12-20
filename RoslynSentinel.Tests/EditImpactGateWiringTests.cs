@@ -14,6 +14,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Engines.Basic.EditValidation;
 
 namespace RoslynSentinel.Tests;
 
@@ -71,8 +72,10 @@ public class EditImpactGateWiringTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("This edit renames CalcDisc to CalculateDiscountedTotal"));
-            Assert.That(message, Does.Contain("RenameSymbol"));
+            Assert.That(result.ErrorData.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.RenameBreaksUses));
             Assert.That(message, Does.Contain("OrderCheckout.cs"));
+            var verdict = result.ErrorData.StructuredDetail!.OfType<EditImpactDetail>().Single().Verdicts.Single();
+            Assert.That(verdict.NextStep, Is.Not.Null.And.Not.Contains("RenameSymbol"));
         }
         Assert.That(workspace.ReadText(PricingRelativePath), Is.EqualTo(originalPricing), "a rejected edit must not write file A");
     }

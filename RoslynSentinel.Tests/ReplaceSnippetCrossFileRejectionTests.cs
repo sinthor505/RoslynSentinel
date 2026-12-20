@@ -9,6 +9,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Engines.Basic.EditValidation;
 
 namespace RoslynSentinel.Tests;
 
@@ -59,10 +60,11 @@ public class ReplaceSnippetCrossFileRejectionTests
         using (Assert.EnterMultipleScope())
         {
             // The edit-impact analyzer recognises the rename and replaces the generic
-            // untouched-file sentence with a RenameSymbol next step.
+            // untouched-file sentence with a rename next-step fact.
             Assert.That(message, Does.Contain("renamed CalcDisc -> CalculateDiscountedTotal"));
             Assert.That(message, Does.Contain("OrderCheckout.cs"));
-            Assert.That(message, Does.Contain("RenameSymbol("));
+            Assert.That(result.ErrorData!.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.RenameBreaksUses));
+            Assert.That(message, Does.Not.Contain("Next step:").And.Not.Contain("RenameSymbol"));
             Assert.That(message, Does.Contain("is declared in"));
             Assert.That(message, Does.Not.Contain("isn't accessible the way it was called"));
         }
@@ -91,8 +93,8 @@ public class ReplaceSnippetCrossFileRejectionTests
             Assert.That(first.IsError && second.IsError, Is.True);
             Assert.That(first.ErrorData?.Message, Does.Not.Contain("You already sent this exact edit"));
             Assert.That(second.ErrorData?.Message, Does.Contain("You already sent this exact edit and it was rejected the same way"));
-            Assert.That(second.ErrorData?.Message, Does.Contain("RenameSymbol("));
-            Assert.That(second.ErrorData?.Message, Does.Contain("next step below lists the"));
+            Assert.That(second.ErrorData!.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.RenameBreaksUses));
+            Assert.That(second.ErrorData?.Message, Does.Contain("The hints list the options"));
             Assert.That(second.ErrorData?.Message, Does.Not.Contain("Do what the next step below says"), "the note states facts and options, not an instruction");
         }
     }
@@ -147,7 +149,7 @@ public class ReplaceSnippetCrossFileRejectionTests
             Assert.That(second.ErrorData?.Message, Does.Contain("You already sent this exact edit"));
             Assert.That(second.ErrorData?.Message, Does.Contain("Options: a changed edit"));
             Assert.That(second.ErrorData?.Message, Does.Not.Contain("Change the edit"), "facts and options, not an instruction");
-            Assert.That(second.ErrorData?.Message, Does.Not.Contain("The next step below lists the options"), "there is no next step to point at");
+            Assert.That(second.ErrorData?.Message, Does.Not.Contain("The hints list the options"), "there is no next step to point at");
             Assert.That(second.ErrorData?.Message, Does.Not.Contain("cannot succeed"));
         }
     }

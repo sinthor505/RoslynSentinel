@@ -91,8 +91,7 @@ public static class EngineServiceCollectionExtensionsBasic
         services.AddSingleton<ThreadSafetyEngine>();
         services.AddSingleton<ValidationEngine>();
         services.AddSingleton<IValidationRejectionDescriber>(sp => new ValidationRejectionDescriber(
-            sp.GetRequiredService<SymbolNavigationEngine>(),
-            sp.GetService<ActiveToolSurface>()));
+            sp.GetRequiredService<SymbolNavigationEngine>()));
         services.AddSingleton(sp => new ValidateAndApplyService(
             sp.GetService<IEditAttributionLedgerProvider>(),
             sp.GetRequiredService<IValidationRejectionDescriber>()));

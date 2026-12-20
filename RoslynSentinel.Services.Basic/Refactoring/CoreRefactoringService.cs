@@ -43,6 +43,7 @@ public class CoreRefactoringService
     private readonly ValidationEngine _validationEngine;
     private readonly ILogger _logger;
     // Which tools this server can serve, for the edit-impact next step; null (unit tests, hosts without a surface) = every tool callable.
+    // TODO: unused since the surface parameters went; drop the field and the constructor parameter
     private readonly ActiveToolSurface? _activeToolSurface;
     private readonly ValidateAndApplyService _validateAndApply;
 
@@ -70,7 +71,7 @@ public class CoreRefactoringService
     /// intermediate staging step). Rolls back any already-written files if a multi-file change
     /// partially fails, so a change never lands half-applied.
     /// </summary>
-    private Task<ApplyOutcome> ValidateAndApplyAsync(Dictionary<FilePathWrapper, string> changes, string description, string operationName, bool dryRun = false, bool returnDiff = false, IProgress<EngineProgress>? progress = default, IReadOnlyCollection<FilePathWrapper>? removePaths = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>>? expectedEdits = null, Action? recordEffects = null, bool createsFiles = false) => _validateAndApply.ValidateAndApplyAsync(_validationEngine, _workspaceManager, _logger, changes, operationName, dryRun, returnDiff, progress, removePaths, cancellationToken: cancellationToken, deletePaths, describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable), expectedEdits: expectedEdits, describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, _activeToolSurface, removePaths, deletePaths), recordEffects: recordEffects, createsFiles: createsFiles);
+    private Task<ApplyOutcome> ValidateAndApplyAsync(Dictionary<FilePathWrapper, string> changes, string description, string operationName, bool dryRun = false, bool returnDiff = false, IProgress<EngineProgress>? progress = default, IReadOnlyCollection<FilePathWrapper>? removePaths = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>>? expectedEdits = null, Action? recordEffects = null, bool createsFiles = false) => _validateAndApply.ValidateAndApplyAsync(_validationEngine, _workspaceManager, _logger, changes, operationName, dryRun, returnDiff, progress, removePaths, cancellationToken: cancellationToken, deletePaths, describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList()), expectedEdits: expectedEdits, describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, removePaths, deletePaths), recordEffects: recordEffects, createsFiles: createsFiles);
 
     // Edit effect emitter for MoveMember (see EditEffect). Returns the hook ValidateAndApplyHelper runs just before the write chokepoint, so the
     // effects are recorded only for a real apply and committed only if the write stands. Facts are gathered before the write, while the committed
@@ -586,8 +587,8 @@ public class CoreRefactoringService
             dryRun: dryRun,
             cancellationToken: cancellationToken,
             verbatim: true,
-            describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable),
-            describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, _activeToolSurface));
+            describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList()),
+            describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes));
         if (apply.Error is { } error)
         {
             var failure = error.ErrorCode == FailureCode.ValidationFailed

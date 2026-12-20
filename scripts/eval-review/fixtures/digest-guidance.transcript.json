@@ -73,7 +73,7 @@
         {
           "ToolName": "ToolB",
           "ArgumentsJson": "{\"filePath\":\"x.cs\",\"reason\":\"first try\"}",
-          "ResultJson": "{\"isError\":true,\"errorData\":{\"errorCode\":\"NotFound\",\"message\":\"The file was not found. Next: call Search to find the file by name.\",\"structuredDetail\":[{\"verdicts\":[{\"suggestedTool\":\"Search\",\"nextStep\":\"Search for the file name.\"}],\"diagnostics\":[{\"id\":\"D1\",\"detail\":\"first\"},{\"id\":\"D2\",\"detail\":\"second\"}]}]}}",
+          "ResultJson": "{\"isError\":true,\"errorData\":{\"errorCode\":\"NotFound\",\"message\":\"The file was not found.\",\"structuredDetail\":[{\"verdicts\":[{\"nextStep\":\"Look the file up by name.\"}],\"diagnostics\":[{\"id\":\"D1\",\"detail\":\"first\"},{\"id\":\"D2\",\"detail\":\"second\"}]}]},\"hints\":[{\"kind\":\"NextCall\",\"text\":\"to find the file by name.\",\"tool\":\"Search\",\"arguments\":{\"mode\":\"text\",\"query\":\"x\"}}]}",
           "IsError": true,
           "TrailingText": null
         }
@@ -95,7 +95,7 @@
         {
           "ToolName": "ToolB",
           "ArgumentsJson": "{\"reason\":\"second try\",\"filePath\":\"x.cs\"}",
-          "ResultJson": "{\"isError\":true,\"errorData\":{\"errorCode\":\"NotFound\",\"message\":\"The file was not found again.\"}}",
+          "ResultJson": "{\"isError\":true,\"errorData\":{\"errorCode\":\"NotFound\",\"message\":\"The file was not found again. Next step: list the folder.\"}}",
           "IsError": true,
           "TrailingText": null
         }

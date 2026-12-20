@@ -99,7 +99,7 @@ public static class TestEngines
     public static ValidateAndApplyService ValidateAndApplyService(IWorkspaceManager workspaceManager) =>
         new ValidateAndApplyService(
             workspaceManager as IEditAttributionLedgerProvider,
-            new ValidationRejectionDescriber(SymbolNavigationEngine(workspaceManager), activeToolSurface: null));
+            new ValidationRejectionDescriber(SymbolNavigationEngine(workspaceManager)));
 
     public static StructuralRefinementEngine StructuralRefinementEngine(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<StructuralRefinementEngine>(CreateProvider(workspaceManager), workspaceManager);

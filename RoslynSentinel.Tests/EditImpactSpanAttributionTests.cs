@@ -9,6 +9,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Engines.Basic.EditValidation;
 
 namespace RoslynSentinel.Tests;
 
@@ -61,7 +62,7 @@ public class EditImpactSpanAttributionTests
         var message = result.ErrorData?.Message ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(message, Does.Contain("Next step:"));
+            Assert.That(result.ErrorData!.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.Local));
             Assert.That(message, Does.Contain("renames local discount to scaled"));
             Assert.That(message, Does.Contain("renamed local discount -> scaled"));
             Assert.That(message, Does.Contain("1 use(s) outside your edit"));
@@ -86,7 +87,7 @@ public class EditImpactSpanAttributionTests
         var message = result.ErrorData?.Message ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(message, Does.Contain("Next step:"));
+            Assert.That(result.ErrorData!.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.Local));
             Assert.That(message, Does.Contain("renames parameter rate to discountRate"));
             Assert.That(message, Does.Contain("renamed parameter rate -> discountRate"));
             Assert.That(message, Does.Contain("1 use(s) outside your edit"));
@@ -139,11 +140,12 @@ public class EditImpactSpanAttributionTests
         var verdict = verdicts.Single(v => v.Kind == "signatureChanged");
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(message, Does.Contain("Next step: This edit changes the signature of Validate"));
+            Assert.That(message, Does.Contain("This edit changes the signature of Validate"));
             Assert.That(verdict.NextStep, Does.Contain("ChangeValidator.cs:9 (in the edited file, outside your replaced text)"));
-            Assert.That(verdict.NextStep, Does.Contain("Options: edit the declaration that contains each use first, or send one ReplaceSnippet call with batchEdits"));
-            Assert.That(verdict.NextStep, Does.Not.Contain("ChangeSignature").And.Not.Contain("MethodSignature"));
-            Assert.That(verdict.SuggestedTool, Is.Null);
+            Assert.That(verdict.NextStep, Does.Contain("Options: edit the declaration").And.Contain("make one call that edits"));
+            Assert.That(verdict.NextStep, Does.Not.Contain("ChangeSignature").And.Not.Contain("MethodSignature").And.Not.Contain("ReplaceSnippet"));
+            var fact = result.ErrorData!.Facts.OfType<EditNextStep>().First();
+            Assert.That((fact.Key, fact.SignatureToolsFit), Is.EqualTo((EditNextStepKey.SignatureRetyped, false)));
             Assert.That(workspace.ReadText(ValidatorRelativePath), Does.Contain("Validate(Dictionary<string, int> changes, int limit)"), "nothing is written");
         }
     }
@@ -254,7 +256,7 @@ public class EditImpactSpanAttributionTests
         var message = result.ErrorData?.Message ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(message, Does.Not.Contain("Next step:"), "an error inside the edit with no unapplied sibling stays a plain compiler error");
+            Assert.That(result.ErrorData!.Facts.OfType<EditNextStep>(), Is.Empty, "an error inside the edit with no unapplied sibling stays a plain compiler error");
             Assert.That(message, Does.Not.Contain("Edit impact"));
             Assert.That(message, Does.Contain("missingName"));
         }
@@ -337,7 +339,7 @@ public class EditImpactSpanAttributionTests
         var message = caller.ErrorData?.Message ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(message, Does.Contain("Next step:"));
+            Assert.That(caller.ErrorData!.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.Unapplied));
             Assert.That(message, Does.Contain("IPricingPolicyContract is declared nowhere in the solution"));
             Assert.That(message, Does.Contain("your other edit of OrderPricingCalculator.cs"));
         }
@@ -404,14 +406,18 @@ public class EditImpactSpanAttributionTests
             Assert.That(verdict.Verdict, Is.EqualTo("breaksUses"));
             Assert.That(verdict.BrokenUseCount, Is.EqualTo(1));
             Assert.That(verdict.BrokenUses.Single().FilePath.ToString(), Does.EndWith("OrderCheckout.cs"));
-            Assert.That(verdict.SuggestedTool, Is.EqualTo("RenameSymbol"));
-            Assert.That(verdict.NextStep, Does.Contain("RenameSymbol("));
+            var fact = result.ErrorData!.Facts.OfType<EditNextStep>().Single();
+            Assert.That((fact.Key, fact.OldName, fact.NewName), Is.EqualTo((EditNextStepKey.RenameBreaksUses, "CalcDisc", "CalculateTotal")));
+            Assert.That(fact.DocCommentId, Does.StartWith("M:ContosoOrders.Core.OrderPricingCalculator.CalcDisc("));
+            Assert.That(fact.DeclarationFile, Is.EqualTo(new Common.Paths.FilePathWrapper(workspace.PathOf(PricingRelativePath)).ToString()));
+            Assert.That(verdict.NextStep, Does.Not.Contain("RenameSymbol"));
             Assert.That(verdict.Location, Does.StartWith("OrderPricingCalculator.cs:"));
         }
 
         // The wire form: camelCase properties, the verdict named in plain text. The compiler diagnostics ride in verdicts[].brokenUses;
         // the top-level diagnostics key is present but may be empty, since no diagnostic is sent twice.
         var json = System.Text.Json.JsonSerializer.Serialize(result.ErrorData, new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase });
+        Assert.That(json, Does.Not.Contain("suggestedTool").And.Contain("\"nextStep\":"));
         Assert.That(json, Does.Contain("\"verdicts\":[{").And.Contain("\"diagnostics\":[").And.Contain("\"brokenUses\":[{").And.Contain("\"verdict\":\"breaksUses\"").And.Contain("\"kind\":\"renamed\"").And.Contain("\"brokenUseCount\":1"));
     }
 

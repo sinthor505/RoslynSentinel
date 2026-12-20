@@ -1,12 +1,10 @@
-using System.Globalization;
-
 using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.Navigation;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Services.Basic.FileEdits;
 
@@ -54,23 +52,15 @@ internal static class MemberSourcePaging
     public static OtherDataItem LongLineItem(string filePath, int line, int? nextStartLine, int? endLine)
     {
         var message = $"Line {line} is longer than one response holds, so it is returned alone. "
-            + $"When the result carries a largeResult.resultId, that line is paged with {ToolCallHint.Call("GetLargeResult")}.";
+            + "When the result carries a largeResult.resultId, that line is paged under it.";
+        ReadTargetHint? continuation = null;
         if (nextStartLine is { } next)
         {
-            var arguments = new List<(string Name, string Value)>
-            {
-                ("filePath", filePath),
-                ("startLine", next.ToString(CultureInfo.InvariantCulture)),
-            };
-            if (endLine is { } end)
-            {
-                arguments.Add(("endLine", end.ToString(CultureInfo.InvariantCulture)));
-            }
-
-            message += $" To continue after it: {ToolCallHint.Call("ReadFile", [.. arguments])}.";
+            message += $" To continue after it, read from startLine {next}" + (endLine is { } end ? $" to endLine {end}." : ".");
+            continuation = new ReadTargetHint(filePath, StartLine: next, EndLine: endLine);
         }
 
-        return new OtherDataItem(nameof(ReadNotice.LineExceedsBudget), message);
+        return new OtherDataItem(nameof(ReadNotice.LineExceedsBudget), message) { Fact = continuation };
     }
 
     /// <summary><paramref name="source"/> cut at a whole line to fit the inline budget, with the number of lines kept

@@ -387,7 +387,6 @@ public class EditEffectUndoTests
         NullLogger.Instance,
         Support.Basic.TestEngines.ValidationEngine(_workspaceManager),
         Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager),
-        WriteToolAdviceHelper.WithAllToolsExposed(),
         editEffectIndexProvider: _workspaceManager,
         editAttributionLedgerProvider: _workspaceManager);
 

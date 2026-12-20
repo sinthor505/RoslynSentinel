@@ -98,7 +98,7 @@ public sealed class LoopAssistTracker(LoopAssistOptions options)
     // differ by it alone. Strip it before comparing or the 2nd call would never count as a repeat of the 1st.
     // The older wording ("; sending it again cannot succeed. Do what the next step below says instead.") stays recognised: transcripts and logs carry it.
     private static readonly Regex RepeatNote = new(
-        @"You already sent this exact (?:edit|call) and it was rejected the same way(?:; sending it again cannot succeed)?\.(?: Do what the next step below says instead\.| The next step below lists the options\.| Change the edit to fix the errors below, or take a different approach\.| The errors below are the same as last time\. Options: a changed edit that fixes them, or another route\.)?",
+        @"You already sent this exact (?:edit|call) and it was rejected the same way(?:; sending it again cannot succeed)?\.(?: Do what the next step below says instead\.| The next step below lists the options\.| The hints list the options\.| Change the edit to fix the errors below, or take a different approach\.| The errors below are the same as last time\. Options: a changed edit that fixes them, or another route\.)?",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     // The no-solution text ("freshly (re)started at HH:mm:ss UTC (12s ago)") carries the server process age, which
@@ -130,7 +130,7 @@ public sealed class LoopAssistTracker(LoopAssistOptions options)
             return null;
         }
 
-        var errorText = ExtractErrorText(resultJson);
+        var errorText = ExtractErrorText(call.Name, resultJson);
         var key = string.Join('\u0001', call.Name, CanonicalArguments(call.ArgumentsJson), NormalizeError(errorText));
         if (!_groups.TryGetValue(key, out var group))
         {
@@ -279,8 +279,12 @@ public sealed class LoopAssistTracker(LoopAssistOptions options)
             ? n + "th"
             : (n % 10) switch { 1 => n + "st", 2 => n + "nd", 3 => n + "rd", _ => n + "th" };
 
-    /// <summary>The server's error message, not the whole result: the result envelope carries a per-call toolCallId.</summary>
-    private static string ExtractErrorText(string resultJson)
+    /// <summary>
+    /// The server's error message, not the whole result: the result envelope carries a per-call toolCallId. A message
+    /// without a <see cref="NextStepText.Marker"/> line gets one appended from the first NextCall hint, unless that hint
+    /// names <paramref name="toolName"/>: the injected text tells the model to use a different tool.
+    /// </summary>
+    private static string ExtractErrorText(string toolName, string resultJson)
     {
         if (!string.IsNullOrWhiteSpace(resultJson))
         {
@@ -295,20 +299,20 @@ public sealed class LoopAssistTracker(LoopAssistOptions options)
                         && errorData.TryGetProperty("message", out var dataMessage)
                         && dataMessage.ValueKind == JsonValueKind.String)
                     {
-                        return dataMessage.GetString() ?? "";
+                        return WithHintStep(dataMessage.GetString() ?? "", toolName, resultJson);
                     }
 
                     foreach (var name in new[] { "error", "message" })
                     {
                         if (root.TryGetProperty(name, out var text) && text.ValueKind == JsonValueKind.String)
                         {
-                            return text.GetString() ?? "";
+                            return WithHintStep(text.GetString() ?? "", toolName, resultJson);
                         }
                     }
 
                     if (PayloadFailureText.Read(root) is { } payloadText)
                     {
-                        return payloadText;
+                        return WithHintStep(payloadText, toolName, resultJson);
                     }
                 }
             }
@@ -319,6 +323,19 @@ public sealed class LoopAssistTracker(LoopAssistOptions options)
         }
 
         return resultJson ?? "";
+    }
+
+    private static string WithHintStep(string message, string toolName, string body)
+    {
+        if (NextStepText.Extract(message) is not null)
+        {
+            return message;
+        }
+
+        var call = NextStepText.ReadHintCall(body);
+        return call is null || call.StartsWith(toolName + "(", StringComparison.Ordinal)
+            ? message
+            : message + "\n" + NextStepText.Marker + call;
     }
 
     private static string NormalizeError(string errorText) =>

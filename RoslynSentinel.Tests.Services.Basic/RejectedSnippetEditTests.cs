@@ -13,6 +13,7 @@ using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Engines.Basic.EditValidation;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -56,9 +57,7 @@ public class RejectedSnippetEditTests
             TestTools.WorkspaceReadNavigationService(workspace.Manager),
             NullLogger.Instance,
             new ValidationEngine(workspace.Manager),
-            TestTools.Create<SymbolNavigationEngine>(workspace.Manager),
-            WriteToolAdviceHelper.WithAllToolsExposed(),
-            surface);
+            TestTools.Create<SymbolNavigationEngine>(workspace.Manager));
 
     private static Task<SentinelCallToolResult<ReplaceSnippetResult>> ReplaceAsync(
         WorkspaceFileEditService impl, InMemoryWorkspace workspace, string oldContent, string newContent) =>
@@ -82,7 +81,7 @@ public class RejectedSnippetEditTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("This edit renames CalcDisc to CalculateDiscountedTotal"), message);
-            Assert.That(message, Does.Contain("RenameSymbol"));
+            Assert.That(result.ErrorData!.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.RenameBreaksUses));
             Assert.That(message, Does.Contain("OrderCheckout.cs"));
             Assert.That(message, Does.Not.Contain(UntouchedSentence), "the analyzer text already names the untouched caller");
             Assert.That(workspace.ReadText(PricingRelativePath), Is.EqualTo(originalPricing), "a rejected edit must not write the file");
@@ -107,46 +106,13 @@ public class RejectedSnippetEditTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("This edit renames CalcDisc to CalculateDiscountedTotal"), message);
-            Assert.That(message, Does.Contain("RenameSymbol"));
+            Assert.That(result.ErrorData!.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.RenameBreaksUses));
             Assert.That(message, Does.Not.Contain(UntouchedSentence));
         }
     }
 
     [Test]
-    public async Task CreateFile_AlreadyExistsWithOnlyEditSnippetsCallable_NamesEditSnippetsNotReplaceSnippetAsync()
-    {
-        using var workspace = CreateWorkspace();
-        // The EditSnippets eval arm: ReplaceSnippet is hidden, EditSnippets (same code behind it) and Member are active.
-        var surface = new ActiveToolSurface(
-            "test",
-            new HashSet<string>(),
-            new HashSet<string>(),
-            new HashSet<string>(),
-            new HashSet<string> { "EditSnippetsTools", "RefactoringStructuralTools" },
-            allowedToolNames: new HashSet<string> { "EditSnippets", "Member" });
-        var existing = Path.Combine(Path.GetTempPath(), "RoslynSentinelE2b-" + Guid.NewGuid().ToString("n") + ".txt");
-        await File.WriteAllTextAsync(existing, "x");
-        try
-        {
-            var result = await TestCall.Run(() => CreateService(workspace, surface).CreateFile(new ToolCallReason("create a file that already exists"), existing, content: "y"));
-
-            Assert.That(result.IsError, Is.True);
-            var message = result.ErrorData?.Message ?? string.Empty;
-            using (Assert.EnterMultipleScope())
-            {
-                Assert.That(message, Does.Contain("already exists"), message);
-                Assert.That(message, Does.Contain("EditSnippets"));
-                Assert.That(message, Does.Not.Contain("ReplaceSnippet"));
-            }
-        }
-        finally
-        {
-            File.Delete(existing);
-        }
-    }
-
-    [Test]
-    public async Task CreateFile_AlreadyExistsWithNoSurface_KeepsNamingReplaceSnippetAsync()
+    public async Task CreateFile_AlreadyExists_CarriesTheExistingFileFactAsync()
     {
         using var workspace = CreateWorkspace();
         var existing = Path.Combine(Path.GetTempPath(), "RoslynSentinelE2b-" + Guid.NewGuid().ToString("n") + ".txt");
@@ -156,7 +122,11 @@ public class RejectedSnippetEditTests
             var result = await TestCall.Run(() => CreateService(workspace).CreateFile(new ToolCallReason("create a file that already exists"), existing, content: "y"));
 
             Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.Message ?? string.Empty, Does.Contain("ReplaceSnippet"));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+                Assert.That(result.ErrorData.Facts.OfType<ExistingFileEditHint>().Count(), Is.EqualTo(1));
+            }
         }
         finally
         {

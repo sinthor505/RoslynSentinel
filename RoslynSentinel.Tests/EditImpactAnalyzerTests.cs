@@ -66,21 +66,35 @@ public class EditImpactAnalyzerTests
         }
         """;
 
-    private static Func<string, bool> Active(params string[] names) => name => names.Contains(name);
+    private static readonly string[] ToolNames = ["RenameSymbol", "ChangeSignature", "MethodSignature", "ChangeAccessibility", "ReplaceSnippet", "DeleteFile"];
+
+    /// <summary>The first line of the report: the primary change's diagnosis and options.</summary>
+    private static string Lead(EditImpactResult result) => result.Text.Split('\n')[0].TrimEnd('\r');
+
+    private static EditNextStep PrimaryFact(EditImpactResult result) => (EditNextStep)result.Facts[0];
+
+    private static void AssertNamesNoTool(EditImpactResult result)
+    {
+        var prose = result.Verdicts!.Select(v => v.NextStep ?? string.Empty).Append(result.Text).ToList();
+        foreach (var tool in ToolNames)
+        {
+            Assert.That(prose, Has.None.Contains(tool));
+        }
+    }
 
     private static Solution Baseline() => TestSolutionBuilder.CreateSolutionWithProject("TestProj",
         [(CalculatorFile, Calculator), (CheckoutFile, Checkout)]);
 
     /// <summary>Runs the real gate over the proposed texts, then the analyzer over its report.</summary>
     private static async Task<(EditImpactResult? Result, DiagnosticReport Report)> GateAndAnalyzeAsync(
-        Dictionary<string, string> edits, Func<string, bool> isToolActive, IEnumerable<(string Path, string Text)>? baselineFiles = null)
+        Dictionary<string, string> edits, IEnumerable<(string Path, string Text)>? baselineFiles = null)
     {
         var baseline = baselineFiles is null
             ? Baseline()
             : TestSolutionBuilder.CreateSolutionWithProject("TestProj", baselineFiles.ToArray());
         var changes = edits.ToDictionary(kv => (FilePathWrapper)kv.Key, kv => kv.Value);
         var report = await ValidationEngine.ValidateChangesAsync(baseline, changes);
-        var result = await EditImpactAnalyzer.AnalyzeAsync(baseline, changes, report, isToolActive);
+        var result = await EditImpactAnalyzer.AnalyzeAsync(baseline, changes, report);
         return (result, report);
     }
 
@@ -93,16 +107,19 @@ public class EditImpactAnalyzerTests
     // ---- the four cases from the first-slice spec ----
 
     [Test]
-    public async Task SingleFileRename_RenameSymbolActive_NamesRenameAndCallerFile_NextStepIsRenameSymbol()
+    public async Task SingleFileRename_LeadsWithTheDiagnosis_AndSetsTheRenameFact()
     {
         var renamed = Calculator.Replace("CalcDisc", "CalculateDiscountedTotal");
 
-        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, renamed)), Active("RenameSymbol", "ReplaceSnippet"));
+        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, renamed)));
 
         Assert.That(report.IsError, Is.True, "the untouched caller must break, otherwise the fixture proves nothing");
         Assert.That(result, Is.Not.Null);
-        Assert.That(result!.Text, Does.StartWith("Next step:"), "the action comes first");
-        Assert.That(result.NextStepLine, Does.Contain("use RenameSymbol"));
+        Assert.That(Lead(result!), Does.StartWith("This edit renames CalcDisc"), "the diagnosis comes first");
+        Assert.That(result!.Text, Does.Not.Contain("Next step:"));
+        var fact = PrimaryFact(result);
+        Assert.That((fact.Key, fact.OldName, fact.NewName, fact.UseFileCount), Is.EqualTo((EditNextStepKey.RenameBreaksUses, "CalcDisc", "CalculateDiscountedTotal", 1)));
+        AssertNamesNoTool(result);
         Assert.That(result.Text, Does.Contain("CalcDisc").And.Contain("CalculateDiscountedTotal"));
         Assert.That(result.Text, Does.Contain("renamed CalcDisc -> CalculateDiscountedTotal"));
         Assert.That(result.Text, Does.Contain($"{CheckoutFile}:9"), "the caller's file and line");
@@ -112,28 +129,16 @@ public class EditImpactAnalyzerTests
     }
 
     [Test]
-    public async Task SingleFileRename_RenameSymbolNotActive_NextStepIsTheBatchLine()
+    public async Task SingleFileRename_NextStepOffersOneCallForAllFiles_AndNamesNoTool()
     {
         var renamed = Calculator.Replace("CalcDisc", "CalculateDiscountedTotal");
 
-        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, renamed)), Active("ReplaceSnippet"));
+        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, renamed)));
 
         Assert.That(result, Is.Not.Null);
-        Assert.That(result!.NextStepLine, Does.Contain("batchEdits").And.Contain("one item per file"));
-        Assert.That(result.Text, Does.Not.Contain("RenameSymbol"), "a tool that is not active must never be named");
-        Assert.That(result.Text, Does.Contain("renames CalcDisc to CalculateDiscountedTotal"), "the diff still names the rename");
-    }
-
-    [Test]
-    public async Task SingleFileRename_NeitherToolActive_NextStepIsGenericAndNamesNoTool()
-    {
-        var renamed = Calculator.Replace("CalcDisc", "CalculateDiscountedTotal");
-
-        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, renamed)), Active());
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result!.NextStepLine, Does.Contain("one call that edits each affected file"));
-        Assert.That(result.Text, Does.Not.Contain("RenameSymbol").And.Not.Contain("ReplaceSnippet"));
+        Assert.That(Lead(result!), Does.Contain("one call that edits each affected file"));
+        Assert.That(result!.Text, Does.Contain("renames CalcDisc to CalculateDiscountedTotal"), "the diff still names the rename");
+        AssertNamesNoTool(result);
     }
 
     // Eval run 20261109-233953-684 T7: the next step pasted the placeholders `<projectName>` / `<docCommentId>`, the model
@@ -143,29 +148,14 @@ public class EditImpactAnalyzerTests
     {
         var renamed = Calculator.Replace("OrderPricingCalculator", "OrderCheckout");
 
-        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, renamed)), Active("RenameSymbol", "ReplaceSnippet", "DeleteFile"));
+        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, renamed)));
 
         Assert.That(report.IsError, Is.True, "the rename must be rejected, otherwise the fixture proves nothing");
         Assert.That(result, Is.Not.Null);
-        Assert.That(result!.NextStepLine, Does.Contain(CheckoutFile).And.Contain("already declared"));
-        Assert.That(result.NextStepLine, Does.Contain("DeleteFile"));
-        Assert.That(result.Text, Does.Not.Contain("RenameSymbol"));
-        Assert.That(result.NextStepLine, Does.Not.Contain("RenameSymbol"));
-        Assert.That(result.Verdicts, Is.Not.Null);
-        Assert.That(result.Verdicts!.Where(v => v.SuggestedTool == "RenameSymbol"), Is.Empty);
-    }
-
-    [Test]
-    public async Task RenameToNameAnotherFileDeclares_DeleteFileNotActive_NamesNoDeleteAndNoRename()
-    {
-        var renamed = Calculator.Replace("OrderPricingCalculator", "OrderCheckout");
-
-        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, renamed)), Active("RenameSymbol", "ReplaceSnippet"));
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result!.NextStepLine, Does.Contain("already declared"));
-        Assert.That(result.NextStepLine, Does.Not.Contain("DeleteFile"));
-        Assert.That(result.NextStepLine, Does.Not.Contain("RenameSymbol"));
+        Assert.That(Lead(result!), Does.Contain(CheckoutFile).And.Contain("already declared"));
+        var fact = PrimaryFact(result!);
+        Assert.That((fact.Key, fact.TakenInFile), Is.EqualTo((EditNextStepKey.RenameOntoTakenType, CheckoutFile)));
+        AssertNamesNoTool(result!);
     }
 
     [Test]
@@ -199,19 +189,18 @@ public class EditImpactAnalyzerTests
             .Select(x => x.number)
             .ToList();
 
-        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)), Active("RenameSymbol", "ReplaceSnippet", "DeleteFile"), baselineFiles);
+        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)), baselineFiles);
 
         Assert.That(report.IsError, Is.True, "the duplicate and the broken caller must be reported, otherwise the fixture proves nothing");
         Assert.That(result, Is.Not.Null);
         Assert.That(factorLines, Has.Count.EqualTo(2), "both Factor declarations must be in the edited text");
-        Assert.That(result!.NextStepLine, Does.Contain("already declared in TestProj.OrderPricingCalculator"));
+        Assert.That(Lead(result!), Does.Contain("already declared in TestProj.OrderPricingCalculator"));
         foreach (var factorLine in factorLines)
         {
-            Assert.That(result.NextStepLine, Does.Contain($"{CalculatorFile}:{factorLine}"));
+            Assert.That(Lead(result!), Does.Contain($"{CalculatorFile}:{factorLine}"));
         }
-        Assert.That(result.NextStepLine, Does.Not.Contain("RenameSymbol").And.Not.Contain("DeleteFile"));
-        Assert.That(result.Text, Does.Not.Contain("RenameSymbol").And.Not.Contain("DeleteFile"));
-        Assert.That(result.Verdicts?.Count(v => v.SuggestedTool == "RenameSymbol") ?? 0, Is.Zero);
+        Assert.That(PrimaryFact(result!).Key, Is.EqualTo(EditNextStepKey.RenameOntoTakenMember));
+        AssertNamesNoTool(result!);
     }
 
     [Test]
@@ -220,12 +209,12 @@ public class EditImpactAnalyzerTests
         var overloaded = Calculator.Replace("CalcDisc", "Calc")
             .Replace("public string DescribeOrder", "public decimal Calc(decimal amount) { return amount; }\n\n        public string DescribeOrder");
 
-        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, overloaded)), Active("RenameSymbol", "ReplaceSnippet"));
+        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, overloaded)));
 
         Assert.That(report.IsError, Is.True, "the untouched caller must break, otherwise the fixture proves nothing");
         Assert.That(result, Is.Not.Null);
-        Assert.That(result!.NextStepLine, Does.Not.Contain("already declared"), "a legal overload is not a duplicate member");
-        Assert.That(result.NextStepLine, Does.Contain("RenameSymbol"));
+        Assert.That(Lead(result!), Does.Not.Contain("already declared"), "a legal overload is not a duplicate member");
+        Assert.That(PrimaryFact(result!).Key, Is.EqualTo(EditNextStepKey.RenameBreaksUses));
     }
 
     [Test]
@@ -233,19 +222,17 @@ public class EditImpactAnalyzerTests
     {
         var renamed = Calculator.Replace("CalcDisc", "CalculateDiscountedTotal");
 
-        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, renamed)), Active("RenameSymbol", "ReplaceSnippet"));
+        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, renamed)));
 
         Assert.That(result, Is.Not.Null);
-        Assert.That(result!.NextStepLine, Does.Not.Contain("<projectName>").And.Not.Contain("<docCommentId>"), result.NextStepLine);
-        var call = Regex.Match(result.NextStepLine, "projectName: \"([^\"]+)\", docCommentId: \"([^\"]+)\"");
-        Assert.That(call.Success, Is.True, result.NextStepLine);
-        Assert.That(call.Groups[1].Value, Is.EqualTo("TestProj"));
-        Assert.That(call.Groups[2].Value, Is.EqualTo("M:TestProj.OrderPricingCalculator.CalcDisc(System.Decimal,System.Decimal,System.Boolean)"));
+        var fact = PrimaryFact(result!);
+        Assert.That(fact.ProjectName, Is.EqualTo("TestProj"));
+        Assert.That(fact.DocCommentId, Is.EqualTo("M:TestProj.OrderPricingCalculator.CalcDisc(System.Decimal,System.Decimal,System.Boolean)"));
 
         // The same path RenameSymbol uses: Symbols.ResolveFromWireAsync over the committed (unchanged) solution.
         using var workspaceManager = FakeWorkspaceManager.ReadWrite();
         workspaceManager.SetTestSolution(Baseline());
-        var resolution = await workspaceManager.Symbols.ResolveFromWireAsync(call.Groups[1].Value, call.Groups[2].Value, CancellationToken.None);
+        var resolution = await workspaceManager.Symbols.ResolveFromWireAsync(fact.ProjectName!, fact.DocCommentId!, CancellationToken.None);
         Assert.That(resolution.Symbol, Is.Not.Null);
         Assert.That(resolution.Symbol!.Name, Is.EqualTo("CalcDisc"));
     }
@@ -257,7 +244,7 @@ public class EditImpactAnalyzerTests
             (CalculatorFile, Calculator.Replace("CalcDisc", "CalculateDiscountedTotal")),
             (CheckoutFile, Checkout.Replace("CalcDisc", "CalculateDiscountedTotal")));
 
-        var (result, report) = await GateAndAnalyzeAsync(edits, Active("RenameSymbol", "ReplaceSnippet"));
+        var (result, report) = await GateAndAnalyzeAsync(edits);
 
         Assert.That(report.IsError, Is.False, "a rename applied to both files is a correct batch");
         Assert.That(result, Is.Null, "a correct batch must not be flagged for breaking its own callers");
@@ -280,15 +267,16 @@ public class EditImpactAnalyzerTests
             .Replace("var standardDiscount = amount * rate;", "var standardDiscount = (decimal)(amount * rate);")
             .Replace("return amount - standardDiscount;", "return (decimal)amount - standardDiscount;");
 
-        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)), Active("RenameSymbol", "ReplaceSnippet"));
+        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)));
 
         Assert.That(report.IsError, Is.True);
         Assert.That(result, Is.Not.Null);
         Assert.That(result!.Text, Does.Contain("removed CalcDisc").And.Contain("added CalculateDiscountedTotal"));
         Assert.That(result.Text.ToLowerInvariant(), Does.Not.Contain("renam"), "different parameter types: no rename claim");
         Assert.That(result.Changes.Select(c => c.Kind), Does.Not.Contain(SymbolChangeKind.Renamed));
-        Assert.That(result.NextStepLine, Does.Contain("removes CalcDisc"));
-        Assert.That(result.NextStepLine, Does.Not.Contain("RenameSymbol"), "RenameSymbol would not fix a removal");
+        Assert.That(Lead(result), Does.Contain("removes CalcDisc"));
+        var fact = PrimaryFact(result);
+        Assert.That((fact.Key, fact.OldName, fact.NewName), Is.EqualTo((EditNextStepKey.Removed, "CalcDisc", (string?)null)), "a rename would not fix a removal");
     }
 
     [Test]
@@ -299,30 +287,18 @@ public class EditImpactAnalyzerTests
             "public decimal CalcDisc(decimal amount, decimal rate, bool isPreferredCustomer)",
             "internal decimal CalculateDiscountedTotal(decimal amount, decimal rate, bool isPreferredCustomer)");
 
-        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)), Active("RenameSymbol", "ChangeAccessibility", "ReplaceSnippet"));
+        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)));
 
         Assert.That(report.IsError, Is.True);
         Assert.That(result, Is.Not.Null);
         var rename = result!.Changes.Single(c => c.Kind == SymbolChangeKind.Renamed);
         Assert.That((rename.OldName, rename.NewName, rename.NewAccessibility), Is.EqualTo(("CalcDisc", "CalculateDiscountedTotal", "internal")));
         Assert.That(result.Changes.Select(c => c.Kind), Does.Not.Contain(SymbolChangeKind.Removed));
-        Assert.That(result.NextStepLine, Does.Contain("use RenameSymbol"));
-        Assert.That(result.NextStepLine, Does.Contain("internal").And.Contain("ChangeAccessibility"), "the accessibility change follows the rename");
-        Assert.That(result.NextStepLine, Does.Not.Contain("removes CalcDisc"));
-    }
-
-    [Test]
-    public async Task NameAndAccessibilityChangedTogether_ChangeAccessibilityNotCallable_NamesOnlyRenameSymbol()
-    {
-        var edited = Calculator.Replace(
-            "public decimal CalcDisc(decimal amount, decimal rate, bool isPreferredCustomer)",
-            "internal decimal CalculateDiscountedTotal(decimal amount, decimal rate, bool isPreferredCustomer)");
-
-        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)), Active("RenameSymbol", "ReplaceSnippet"));
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result!.NextStepLine, Does.Contain("use RenameSymbol"));
-        Assert.That(result.Text, Does.Not.Contain("ChangeAccessibility"), "a tool that is not callable must never be named");
+        var fact = PrimaryFact(result);
+        Assert.That((fact.Key, fact.NewName, fact.NewAccessibility), Is.EqualTo((EditNextStepKey.RenameBreaksUses, "CalculateDiscountedTotal", "internal")));
+        Assert.That(Lead(result), Does.Contain("makes it internal"), "the accessibility change follows the rename");
+        Assert.That(Lead(result), Does.Not.Contain("removes CalcDisc"));
+        AssertNamesNoTool(result);
     }
 
     [Test]
@@ -359,10 +335,11 @@ public class EditImpactAnalyzerTests
     {
         var edited = Calculator.Replace("OrderPricingCalculator", "StandardOrderPricingCalculator");
 
-        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)), Active("RenameSymbol", "ReplaceSnippet"));
+        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)));
 
         Assert.That(result, Is.Not.Null);
-        Assert.That(result!.NextStepLine, Does.Contain("renames OrderPricingCalculator to StandardOrderPricingCalculator").And.Contain("use RenameSymbol"));
+        Assert.That(Lead(result!), Does.Contain("renames OrderPricingCalculator to StandardOrderPricingCalculator"));
+        Assert.That((PrimaryFact(result!).Key, PrimaryFact(result!).OldName), Is.EqualTo((EditNextStepKey.RenameBreaksUses, "OrderPricingCalculator")));
         var renamed = result.Changes.Where(c => c.Kind == SymbolChangeKind.Renamed).ToList();
         Assert.That(renamed, Has.Count.EqualTo(1));
         Assert.That(renamed[0].DeclarationKind, Is.EqualTo("class"));
@@ -378,26 +355,33 @@ public class EditImpactAnalyzerTests
     [Test]
     public async Task ClassAndMethodRenamedInOneEdit_RedirectNamesBothRenamesWithOneCallEach()
     {
-        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, ClassAndMethodRenamed())), Active("RenameSymbol", "ReplaceSnippet"));
+        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, ClassAndMethodRenamed())));
 
         Assert.That(report.Diagnostics.Where(d => d.Severity == "Error").Select(d => d.Id).Distinct(), Is.EquivalentTo(new[] { "CS0246" }),
             "the fixture only proves the case when the method rename is not reported by the compiler");
         Assert.That(result, Is.Not.Null);
-        var nextStep = result!.NextStepLine;
+        var nextStep = Lead(result!);
+        var fact = PrimaryFact(result!);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(nextStep, Does.Contain("renames OrderPricingCalculator to StandardOrderPricingCalculator"));
             Assert.That(nextStep, Does.Contain("also renames CalcDisc to CalculateDiscountedTotal"));
-            Assert.That(Regex.Matches(nextStep, @"RenameSymbol\(").Count, Is.EqualTo(2), nextStep);
-            Assert.That(nextStep, Does.Contain("one RenameSymbol call per rename"));
-            Assert.That(nextStep, Does.Contain("Rename the members before the type OrderPricingCalculator"));
+            Assert.That(nextStep, Does.Contain("members before the type OrderPricingCalculator"));
+            var also = fact.AlsoRenamed!.Single();
+            Assert.That((also.OldName, also.NewName, also.ProjectName), Is.EqualTo(("CalcDisc", "CalculateDiscountedTotal", "TestProj")));
+            Assert.That(also.DocCommentId, Does.StartWith("M:TestProj.OrderPricingCalculator.CalcDisc("));
+            Assert.That(result!.Facts.Cast<EditNextStep>().Select(f => (f.Key, f.OldName)), Is.EqualTo(new[]
+            {
+                (EditNextStepKey.RenameBreaksUses, "OrderPricingCalculator"), (EditNextStepKey.Unverified, "CalcDisc"),
+            }), "the primary change leads");
+            AssertNamesNoTool(result!);
         }
     }
 
     [Test]
     public async Task MethodRenameBehindAClassRenameInTheSameEdit_IsUnverifiedNotValid()
     {
-        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, ClassAndMethodRenamed())), Active("RenameSymbol", "ReplaceSnippet"));
+        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, ClassAndMethodRenamed())));
 
         Assert.That(result?.Verdicts, Is.Not.Null);
         var verdicts = result!.Verdicts!;
@@ -417,13 +401,13 @@ public class EditImpactAnalyzerTests
     {
         var renamed = Calculator.Replace("CalcDisc", "CalculateDiscountedTotal");
 
-        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, renamed)), Active("RenameSymbol", "ReplaceSnippet"));
+        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, renamed)));
 
         Assert.That(result, Is.Not.Null);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result!.NextStepLine, Does.Contain("use RenameSymbol(").And.EndWith("instead."));
-            Assert.That(result.NextStepLine, Does.Not.Contain("also renames"));
+            Assert.That(PrimaryFact(result!).AlsoRenamed, Is.Null);
+            Assert.That(Lead(result!), Does.Not.Contain("also renames"));
             Assert.That(result.Verdicts!.Single(v => v.OldName == "CalcDisc").Verdict, Is.EqualTo("breaksUses"));
             Assert.That(result.Verdicts!.Any(v => v.Verdict == "unverified"), Is.False);
         }
@@ -434,15 +418,14 @@ public class EditImpactAnalyzerTests
     {
         var edited = Calculator.Replace("bool isPreferredCustomer)", "bool isPreferredCustomer, int extra)");
 
-        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)), Active("ChangeSignature", "MethodSignature", "ReplaceSnippet"));
+        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)));
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result!.Changes.Single(c => c.Kind == SymbolChangeKind.SignatureChanged).OldName, Is.EqualTo("CalcDisc"));
-        Assert.That(result.NextStepLine, Does.Contain("ChangeSignature or MethodSignature"));
-
-        var (withoutTools, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)), Active("ReplaceSnippet"));
-        Assert.That(withoutTools!.NextStepLine, Does.Contain("batchEdits"));
-        Assert.That(withoutTools.NextStepLine, Does.Not.Contain("ChangeSignature"));
+        var fact = PrimaryFact(result);
+        Assert.That((fact.Key, fact.SignatureToolsFit, fact.OldName), Is.EqualTo((EditNextStepKey.SignatureParametersChanged, true, "CalcDisc")));
+        Assert.That(Lead(result), Does.Contain("updates the callers").And.Contain("one call that edits each affected file"));
+        AssertNamesNoTool(result);
     }
 
     // ChangeSignature only reorders/adds/removes and MethodSignature only adds/removes/views, so a retyped parameter gets facts and options instead.
@@ -451,26 +434,22 @@ public class EditImpactAnalyzerTests
     {
         var edited = Calculator.Replace("bool isPreferredCustomer", "int isPreferredCustomer");
 
-        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)), Active("ChangeSignature", "MethodSignature", "ReplaceSnippet"));
+        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)));
 
         Assert.That(result, Is.Not.Null);
         var verdict = result!.Verdicts!.Single(v => v.Kind == "signatureChanged");
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.NextStepLine, Does.StartWith("This edit changes the signature of CalcDisc and 1 file(s) still use the old one: "));
-            Assert.That(result.NextStepLine, Does.Contain("CalcDisc(decimal,decimal,bool"), "the old signature is stated");
-            Assert.That(result.NextStepLine, Does.Contain("CalcDisc(decimal,decimal,int"), "the new signature is stated");
-            Assert.That(result.NextStepLine, Does.Contain($"{CheckoutFile}:"), "the use is located");
-            Assert.That(result.NextStepLine, Does.Not.Contain("in the edited file"));
-            Assert.That(result.NextStepLine, Does.Contain("Options: edit the declaration that contains each use first, or send one ReplaceSnippet call with batchEdits"));
-            Assert.That(result.NextStepLine, Does.Not.Contain("ChangeSignature").And.Not.Contain("MethodSignature"));
-            Assert.That(verdict.SuggestedTool, Is.Null);
-            Assert.That(verdict.NextStep, Is.EqualTo(result.NextStepLine));
+            Assert.That(Lead(result), Does.StartWith("This edit changes the signature of CalcDisc"));
+            Assert.That(Lead(result), Does.Contain("CalcDisc(decimal,decimal,bool"), "the old signature is stated");
+            Assert.That(Lead(result), Does.Contain("CalcDisc(decimal,decimal,int"), "the new signature is stated");
+            Assert.That(Lead(result), Does.Contain($"{CheckoutFile}:"), "the use is located");
+            Assert.That(Lead(result), Does.Not.Contain("in the edited file"));
+            Assert.That(Lead(result), Does.Contain("Options: edit the declaration").And.Contain("make one call that edits"));
+            Assert.That((PrimaryFact(result).Key, PrimaryFact(result).SignatureToolsFit), Is.EqualTo((EditNextStepKey.SignatureRetyped, false)));
+            Assert.That(verdict.NextStep, Is.EqualTo(Lead(result)));
+            AssertNamesNoTool(result);
         }
-
-        var (withoutBatch, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)), Active());
-        Assert.That(withoutBatch!.NextStepLine, Does.Contain("Options: edit the declaration that contains each use first, or make one call that edits"));
-        Assert.That(withoutBatch.NextStepLine, Does.Not.Contain("ReplaceSnippet"));
     }
 
     [Test]
@@ -478,11 +457,31 @@ public class EditImpactAnalyzerTests
     {
         var edited = Calculator.Replace("decimal amount, decimal rate, bool isPreferredCustomer)", "bool isPreferredCustomer, decimal amount, decimal rate)");
 
-        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)), Active("ChangeSignature", "MethodSignature", "ReplaceSnippet"));
+        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)));
 
         Assert.That(result, Is.Not.Null);
-        Assert.That(result!.NextStepLine, Does.Contain("use ChangeSignature or MethodSignature instead, which update the callers."));
-        Assert.That(result.Verdicts!.Single(v => v.Kind == "signatureChanged").SuggestedTool, Is.EqualTo("ChangeSignature"));
+        var fact = PrimaryFact(result!);
+        Assert.That((fact.Key, fact.SignatureToolsFit), Is.EqualTo((EditNextStepKey.SignatureParametersChanged, true)));
+        AssertNamesNoTool(result!);
+    }
+
+    [Test]
+    public async Task SignatureFact_CarriesTheFullPathOfTheDeclaringDocument()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "EditImpactAnalyzerTests");
+        var calculatorPath = Path.Combine(directory, CalculatorFile);
+        var baseline = TestSolutionBuilder.CreateSolutionWithProject("TestProj", Path.Combine(directory, "TestProj.csproj"),
+            [(CalculatorFile, Calculator, calculatorPath), (CheckoutFile, Checkout, Path.Combine(directory, CheckoutFile))]);
+        var changes = new Dictionary<FilePathWrapper, string>
+        {
+            [calculatorPath] = Calculator.Replace("bool isPreferredCustomer)", "bool isPreferredCustomer, int extra)"),
+        };
+        var report = await ValidationEngine.ValidateChangesAsync(baseline, changes);
+
+        var result = await EditImpactAnalyzer.AnalyzeAsync(baseline, changes, report);
+
+        Assert.That(result, Is.Not.Null);
+        Assert.That(PrimaryFact(result!).DeclarationFile, Is.EqualTo(calculatorPath));
     }
 
     [Test]
@@ -490,12 +489,14 @@ public class EditImpactAnalyzerTests
     {
         var edited = Calculator.Replace("public decimal CalcDisc", "private decimal CalcDisc");
 
-        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)), Active("ChangeAccessibility", "ReplaceSnippet"));
+        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)));
 
         Assert.That(result, Is.Not.Null);
         var change = result!.Changes.Single(c => c.Kind == SymbolChangeKind.AccessibilityChanged);
         Assert.That(change.AccessibilityNarrowed, Is.True);
-        Assert.That(result.NextStepLine, Does.Contain("use ChangeAccessibility"));
+        var fact = PrimaryFact(result);
+        Assert.That((fact.Key, fact.OldAccessibilityOrSignature), Is.EqualTo((EditNextStepKey.AccessibilityChanged, "public")));
+        AssertNamesNoTool(result);
     }
 
     // ---- no report ----
@@ -505,7 +506,7 @@ public class EditImpactAnalyzerTests
     {
         var edited = Calculator.Replace("return amount - standardDiscount;", "return amount - missingName;");
 
-        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)), Active("RenameSymbol"));
+        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)));
 
         Assert.That(report.IsError, Is.True);
         Assert.That(result, Is.Null, "nothing in an unedited file to attribute; the caller keeps its existing text");
@@ -525,7 +526,7 @@ public class EditImpactAnalyzerTests
         var unrelated = new DiagnosticReport(true, [new DiagnosticInfo("CS1061", "Error",
             "'OrderPricingCalculator' does not contain a definition for 'SomethingElse'", CheckoutFile, 9, 1, 9, 5)]);
 
-        var result = await EditImpactAnalyzer.AnalyzeAsync(baseline, changes, unrelated, Active("RenameSymbol"));
+        var result = await EditImpactAnalyzer.AnalyzeAsync(baseline, changes, unrelated);
 
         Assert.That(result, Is.Null);
     }

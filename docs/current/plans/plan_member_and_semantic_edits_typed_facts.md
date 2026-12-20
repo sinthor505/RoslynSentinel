@@ -207,7 +207,7 @@ Existing gates for each new fact: `FactRendererCoverageTests`, `FactRendererSamp
 Run mode: Batched (orchestrator per batch); 16 steps in 3 batches (1-7 foundations and member edits, 8-13 replacers and the
 small services, 14-16 structural service and close-out).
 
-- **Prerequisite:** [area plan 2](plan_edit_validation_and_file_edits_typed_facts.md) is implemented. Do not start step 1 while it
+- **Prerequisite:** [area plan 2](closed/plan_edit_validation_and_file_edits_typed_facts.md) is implemented. Do not start step 1 while it
   is APPROVED or IN PROGRESS. It adds `EditRefusedException.Detail`/`OtherData`, `WriteRefusal.ToException` for those,
   `ReplaceSnippetCallArgs`, and removes the surface arguments of the edit gate and `CompilerErrorLookupHelper.DescribeAsync`.
 - `Build` 0 errors after every step. A code step updates the tests that stop compiling or assert the old text (same dispatch);

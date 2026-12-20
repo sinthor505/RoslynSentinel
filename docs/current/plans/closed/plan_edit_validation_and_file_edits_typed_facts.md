@@ -1,8 +1,8 @@
 # Plan: Edit validation and file edits report typed facts and typed exceptions
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-6 done (0b6971144, f8fe6c459, 6584356cb, 84865da7c, 95e703a55, bb8b02c75).
+**Status:** IMPLEMENTED 2026-12-19. 0b6971144, f8fe6c459, 6584356cb, 84865da7c, 95e703a55, bb8b02c75, d2c6c1683, ba87b92e7, 4cf13e634, 693978b47, 27ad4f6b7, e30ace662, a3ba79d0a, e0c52a67e, cc4653831, bdde24bff.
 
-**Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 2 (Edit validation and file edits).
+**Part of:** [roadmap: layering and project splits](../plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 2 (Edit validation and file edits).
 
 ## Problem
 
@@ -36,7 +36,7 @@ Confirmed by the owner 2026-12-19. Only the owner changes this section.
 - **Why:** Phase 6 waits for Phase 5.
 - **Done means:** the scope files have no `ToolCallHint`, no callable check and no `ResultErrorException`; the three ratchet
   baselines shrink; a new engine and `Common` tool-name ratchet holds what is left.
-- **Parent target state:** [roadmap "Target state"](plan_roadmap_layering_and_project_splits.md): engines and services are a library
+- **Parent target state:** [roadmap "Target state"](../plan_roadmap_layering_and_project_splits.md): engines and services are a library
   that knows nothing about tools; only `Rendering` turns facts into tool calls and advice.
 
 ## Decision
@@ -449,6 +449,10 @@ design is the Decision log. Types marked (new) are created by the step.
 - Done when: `Build` 0 errors; the four renderer gates, `FileEditFactRendererTests` and `OversizedEditHintRendererTests` pass.
 - Defaults: the fact-surface rule as in Step 5; an `internal` fact type is not visible to `Rendering`, so each new fact is `public`.
 - Effort: M
+- Done: d2c6c1683
+- Note: no fact has a `Key` enum. A fact whose tool is not callable renders nothing (except `OversizedEditHint`'s no-whole-file-write
+  caveat), so steps 12 to 14 must keep a block reason in the message. `BatchEditHint` renders only for `ReplaceSnippet` (`// TODO:`
+  for an `EditSnippets`-only surface).
 
 ### Step 8 - Hint readers: loop latch, loop assist, run digest
 - Files: `RoslynSentinel.Common/NextStepText.cs`, `RoslynSentinel.Server.Advanced/LoopLatchFilter.cs`, `RoslynSentinel.AgentLoop/LoopAssist.cs`,
@@ -467,6 +471,9 @@ design is the Decision log. Types marked (new) are created by the step.
 - Done when: `Build` 0 errors; the named tests pass.
 - Defaults: the hint is read as serialized on the wire (`hints[]` items with `tool` and `arguments`); read an existing wire golden first.
 - Effort: M
+- Done: ba87b92e7 (latch wire goldens `Latch.miss3`, `Stale.latch3`: e6bcd924f)
+- Note: errors that already report hints only now get the quoted call in the latch refusal and the loop-assist note, so the step was
+  not fully text-neutral. A later step that changes error or hint text also runs `Tests.Server` `WireGoldenTests`.
 
 ### Step 9 - Analyzer, gate and rejection text
 - Files: `RoslynSentinel.Engines.Basic/EditValidation/EditImpactAnalyzer.cs`, `RoslynSentinel.Engines.Basic/EditImpactResult.cs`,
@@ -500,6 +507,10 @@ design is the Decision log. Types marked (new) are created by the step.
 - Defaults: the primary verdict's fact is first. A verdict with no ready call still gets its fact, so the renderer can add the batch
   `Caveat`.
 - Effort: L
+- Done: 4cf13e634
+- Note: the message keeps the diagnosis and options prose (no `Next step:` marker). A second rename of one edit is carried both in
+  the primary fact's `AlsoRenamed` and in its own fact; the dispatcher drops the identical call. Without a symbol handle the two
+  calls differ (placeholder `filePath`) and both render (not handled, low likelihood).
 
 ### Step 10 - Lookup helper body, call-binding refusal, create-file hint
 - Files: `RoslynSentinel.Engines.Core/Support/CompilerErrorLookupHelper.cs`, `RoslynSentinel.Engines.Basic/EditValidation/CallBindingCheck.cs`,
@@ -528,6 +539,10 @@ design is the Decision log. Types marked (new) are created by the step.
 - Done when: `Build` 0 errors; the named tests and `LayeringRatchetTests` pass.
 - Defaults: `MissingMethodHint` takes `newMemberSource` as a placeholder (the engine cannot know it).
 - Effort: M
+- Done: 693978b47
+- Note: CS0122's accessibility advice carries no fact (the old text named tools without a ready call; block reason kept).
+  `ChangeSignatureEngine`'s re-throw now passes `ex.Facts` on. `RefusalException` puts only the first mismatched site in `Facts`
+  (INBOX).
 
 ### Step 11 - Remove the surface parameters
 - Files: `RoslynSentinel.Engines.Basic/EditValidation/EditImpactAnalyzer.cs`, `RoslynSentinel.Engines.Basic/EditImpactGate.cs`,
@@ -550,6 +565,10 @@ design is the Decision log. Types marked (new) are created by the step.
 - Defaults: `oldSignature: remove`; on a "body still uses it" refusal remove that last use first; any other refusal is a RESCOPE,
   not a wrapper. Probe record for removal across named arguments: the navigation plan's `ChangeSignature` probe (body uses deleted first).
 - Effort: M
+- Done: 27ad4f6b7
+- Note: `ChangeSignature` handled the primary constructor. Beyond the listed six, `CoreRefactoringService`,
+  `RefactoringExtractionDocsService`, `RefactoringSignatureService` and `MoveFileCopyAndObsolete.RunAsync` also keep a now-unused
+  surface member with a `// TODO:` (one INBOX line for the group).
 
 ### Step 12 - `WholeFileWriteService`
 - Files: `RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs` (about 1465 lines; only loses text).
@@ -573,6 +592,10 @@ design is the Decision log. Types marked (new) are created by the step.
   and `ResultErrorExceptionRatchetTests`, `ServiceToolNameRatchetTests` pass.
 - Defaults: a site that cannot be classified keeps its message and gets `InvalidArgumentException` with a `// TODO:`.
 - Effort: L
+- Done: e30ace662 (shape tests: 098d69420)
+- Note: the move-set `Search` sentence became the `TargetNotFoundHint` fact: a `MoveSetRefusedException` with a missing source is rebuilt
+  with the same message and offenders to carry it. `ApplyDiff`/`ApplyUnifiedDiff` file misses now also get the mapper's
+  `TargetNotFoundHint`.
 
 ### Step 13 - `WorkspaceFileEditService` part 1 (read, undo, retry, create, shared helpers)
 - Files: `RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs` (about 2417 lines; over 1500: this step only removes text and
@@ -593,6 +616,10 @@ design is the Decision log. Types marked (new) are created by the step.
 - Done when: `Build` 0 errors; the named tests pass; the file's rows in the ratchet baselines shrink (not yet to zero).
 - Defaults: as Step 12.
 - Effort: L
+- Done: a3ba79d0a (shape tests: 3135c3674)
+- Note: wire golden `A.ReplaceSnippet.success` changed (listed): the summary loses the `UndoChange` call, `replacementResult.otherData`
+  gains a note without the changeId (a random id in prose breaks golden and transcript normalization) and `hints` gains `UndoChange`.
+  `ReplaceSnippet`, `ReplaceRange`, their batch path, `ComposeCompileRejectionAsync` and `BatchRouteHint` are left for Step 14.
 
 ### Step 14 - `WorkspaceFileEditService` part 2 (`ReplaceSnippet`, `ReplaceRange`, batch)
 - Files: `RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs`.
@@ -616,6 +643,10 @@ design is the Decision log. Types marked (new) are created by the step.
   pass.
 - Defaults: as Step 12.
 - Effort: L
+- Done: e0c52a67e (tests: 75517f1c2)
+- Note: `WholeFileWriteService.LookupMiss` is now `internal` and shared. A batch gets one `OversizedEditHint` for the combined shape. A
+  file miss in single `ReplaceSnippet`/`ReplaceRange` and a `ReplaceRange` anchor miss now also get the mapper's `TargetNotFoundHint`.
+  No wire golden changed. Build warnings are 102. The constructor's `writeAdvice` and `activeToolSurface` are unused until Step 15.
 
 ### Step 15 - Constructors, adapters and deletions
 - Files: `RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs` (constructor), `.../WholeFileWriteService.cs` (constructor),
@@ -639,6 +670,8 @@ design is the Decision log. Types marked (new) are created by the step.
   `UndoChangeConcurrentEditTests`, `RejectedSnippetEditTests`, `ReplaceRangeTests` pass.
 - Defaults: a constructor parameter another area still passes stays with a `// TODO:`; only these services' parameters go.
 - Effort: M
+- Done: cc4653831
+- Note: the `WholeFileWriteTools` and `WorkspaceTools` facade parameters that fed these services went too.
 
 ### Step 16 - Ratchet, baselines and close-out
 - Files: new `RoslynSentinel.Tests.Ratchets/EngineToolNameRatchetTests.cs`, new `docs/known-engine-tool-names.txt`,
@@ -660,6 +693,10 @@ design is the Decision log. Types marked (new) are created by the step.
   finds no stub (this plan adds none).
 - Defaults: earlier steps remove their own stale rows by hand (shrink only); this step regenerates every baseline and adds no row by hand.
 - Effort: M
+- Done: bdde24bff
+- Note: the engine ratchet baseline is 144 uses; result-error baseline 126, service tool-name baseline 62 (171 and 91 at plan start).
+  Plan close: fast suite of 15 covering test projects at bdde24bff, 11289 passed, 0 failed. The three `Func<string, bool>` hits left
+  in `EditImpactAnalyzer` are the `isDeclared` predicate, not a callable-tool check.
 
 ## Out of scope
 

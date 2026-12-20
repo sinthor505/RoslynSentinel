@@ -2,7 +2,7 @@
 // 200-char cap rejected an ordinary 6-line insertion, the message named all four bounds at once so
 // the model kept guessing which it had hit, and the one escape hatch it named (WriteFileTool) was gated
 // off for that run. These tests pin all three fixes -> the raised caps, the per-bound message naming
-// the actual value, and advice sourced from WriteToolAdviceHelper rather than a hardcoded name.
+// the actual value, and advice carried as an OversizedEditHint fact rather than a hardcoded name.
 //
 // About the tool's code-correctness, so it runs on an InMemoryWorkspace (no temp directory, MSBuild load or disk
 // write). See ModifyAttributeBatchTests for the pattern.
@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
@@ -40,15 +41,13 @@ public class ReplaceSnippetSizeGuardTests
 
     private static string FirstLine(string text) => text.Split('\n')[0].TrimEnd('\r');
 
-    private static WorkspaceTools BuildTools(
-        IWorkspaceManager workspaceManager,
-        WriteToolAdviceHelper? writeAdvice = null)
+    private static WorkspaceTools BuildTools(IWorkspaceManager workspaceManager)
     {
         var config = TestEngines.SentinelConfiguration();
         var diffEngine = TestEngines.DiffEngine();
         var diagnosticEngine = TestEngines.DiagnosticEngine(workspaceManager);
         return TestTools.WorkspaceTools(
-            workspaceManager, TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance), diffEngine, diagnosticEngine, TestEngines.StructuralRefinementEngine(workspaceManager, config), config, NullLogger<WorkspaceTools>.Instance, TestEngines.BuildEngine(workspaceManager, diagnosticEngine), TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance), TestEngines.TestRunEngine(workspaceManager), TestTools.WorkspaceReadNavigationService(workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance), writeAdvice ?? WriteToolAdviceHelper.WithAllToolsExposed());
+            workspaceManager, TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance), diffEngine, diagnosticEngine, TestEngines.StructuralRefinementEngine(workspaceManager, config), config, NullLogger<WorkspaceTools>.Instance, TestEngines.BuildEngine(workspaceManager, diagnosticEngine), TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance), TestEngines.TestRunEngine(workspaceManager), TestTools.WorkspaceReadNavigationService(workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance));
     }
 
     [Test]
@@ -128,7 +127,7 @@ public class ReplaceSnippetSizeGuardTests
         // configuration that scores 26/26 -> see project_wholefilewrite_gating_overnight_result_2026_09_08),
         // the size error must not send the agent to a tool it cannot call.
         using var workspace = CreateWorkspace();
-        var tools = BuildTools(workspace.Manager, new WriteToolAdviceHelper(name => name == "Member"));
+        var tools = BuildTools(workspace.Manager);
 
         var targetFile = workspace.PathOf(TargetRelativePath);
         var anchor = FirstLine(workspace.ReadText(TargetRelativePath));
@@ -140,9 +139,10 @@ public class ReplaceSnippetSizeGuardTests
         Assert.That(!result.IsError, Is.False);
         using (Assert.EnterMultipleScope())
         {
+            // The message names no other tool; the ways forward are a fact, rendered later against the callable tools.
             Assert.That(result.ErrorData!.Message, Does.Not.Contain("WriteFile"));
             Assert.That(result.ErrorData!.Message, Does.Not.Contain("ApplyUnifiedDiff"));
-            Assert.That(result.ErrorData!.Message, Does.Contain("ReplaceSnippet"), "must still state a way forward");
+            Assert.That(result.ErrorData!.Facts.OfType<OversizedEditHint>().Count(), Is.EqualTo(1), "must still carry a way forward");
         }
     }
 
@@ -168,8 +168,8 @@ public class ReplaceSnippetSizeGuardTests
         Assert.That(result.IsError, Is.True);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData!.Message, Does.Contain("several members"));
-            Assert.That(result.ErrorData!.Message, Does.Not.Contain("whole method/property/constructor"));
+            Assert.That(result.ErrorData!.Facts.OfType<OversizedEditHint>().Select(hint => hint.Shape),
+                Is.EqualTo(new[] { RejectedContentShape.MultipleMembers }));
         }
     }
 
@@ -194,8 +194,8 @@ public class ReplaceSnippetSizeGuardTests
         Assert.That(result.IsError, Is.True);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData!.Message, Does.Contain("whole method/property/constructor"));
-            Assert.That(result.ErrorData!.Message, Does.Not.Contain("several members"));
+            Assert.That(result.ErrorData!.Facts.OfType<OversizedEditHint>().Select(hint => hint.Shape),
+                Is.EqualTo(new[] { RejectedContentShape.SingleMember }));
         }
     }
 }

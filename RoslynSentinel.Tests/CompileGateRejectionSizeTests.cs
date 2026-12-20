@@ -199,8 +199,8 @@ public class CompileGateRejectionSizeTests
         var carried = new DiagnosticInfo("CS1061", "Error", "no member", Absolute(1), 32, 33, 32, 40);
         var uncarried = new DiagnosticInfo("CS0103", "Error", "no name", Absolute(2), 11, 29, 11, 36);
         var outside = new DiagnosticInfo("CS0246", "Error", "no type", @"D:\other\B.cs", 3, 1, 3, 2);
-        var verdict = new ImpactVerdict("renamed", "method", "Planner", "PlanAdd", "PlanAddAll", "Planner.cs:6", "breaksUses", 1, [carried], "RenameSymbol", "next");
-        var impact = new EditImpactResult("text", "next", [], [], [], [verdict]);
+        var verdict = new ImpactVerdict("renamed", "method", "Planner", "PlanAdd", "PlanAddAll", "Planner.cs:6", "breaksUses", 1, [carried], "next");
+        var impact = new EditImpactResult("text", [], [], [], [verdict]);
         var nearMiss = new NearMissName("CS0117", Absolute(1), 33, 33, "Planner", "Planner.PlanAddAll", null, false,
             [new RoslynSentinel.Common.NotFound.SymbolCandidate("PlanAddAll", "method", "Planner", Absolute(0), 6, null, 3)]);
 

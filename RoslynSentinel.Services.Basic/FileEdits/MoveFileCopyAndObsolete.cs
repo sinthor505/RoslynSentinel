@@ -45,7 +45,6 @@ internal static class MoveFileCopyAndObsolete
         IWorkspaceManager workspaceManager,
         ValidationEngine validationEngine,
         SymbolNavigationEngine symbolNavigationEngine,
-        ActiveToolSurface? activeToolSurface,
         ILogger logger,
         Solution solution,
         FilePathWrapper source,
@@ -57,13 +56,13 @@ internal static class MoveFileCopyAndObsolete
         var check = await CopyAndObsoleteChecks.CheckAsync(solution, source, destination, cancellationToken);
         if (check.Refusal is { } checkRefusal)
         {
-            throw new ResultErrorException(checkRefusal);
+            throw WriteRefusal.ToException(checkRefusal);
         }
 
         var migration = await CopyAndObsoleteMigration.RunAsync(solution, source, destination, sourceText, check, cancellationToken);
         if (migration.Refusal is { } migrationRefusal)
         {
-            throw new ResultErrorException(migrationRefusal);
+            throw WriteRefusal.ToException(migrationRefusal);
         }
 
         var changes = await WithDiskBomsAsync(migration, cancellationToken);
@@ -85,8 +84,8 @@ internal static class MoveFileCopyAndObsolete
             verbatim: true,
             preValidatedAgainst: solution,
             createsFiles: true,
-            describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), isToolActive: activeToolSurface is null ? null : activeToolSurface.IsCallable),
-            describeEditImpact: EditImpactGate.Describer(workspaceManager, changes, activeToolSurface));
+            describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList()),
+            describeEditImpact: EditImpactGate.Describer(workspaceManager, changes));
 
         if (apply.Error is { } error)
         {
@@ -96,7 +95,7 @@ internal static class MoveFileCopyAndObsolete
                     Message = $"MoveFile: copying '{sourceDisplay}' to '{destinationDisplay}' (copyAndObsolete) would break the build; nothing was written. {error.Message}"
                 }
                 : error;
-            throw new ResultErrorException(refusal);
+            throw WriteRefusal.ToException(refusal);
         }
 
         var affected = new List<FilePathWrapper> { destination, source };

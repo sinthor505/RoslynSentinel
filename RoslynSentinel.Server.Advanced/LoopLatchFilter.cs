@@ -82,7 +82,9 @@ public static class LoopLatchFilter
     /// <summary>
     /// The error code (<see cref="ToolTelemetryRecorder.ExtractErrorCode"/>), the message, and the text to search for a
     /// diagnostic id (message plus <c>errorData.structuredDetail</c>) of a failed result. A body that is not a JSON failure
-    /// envelope (plain text; the server's refusals are coded envelopes) has the whole text as its message.
+    /// envelope (plain text; the server's refusals are coded envelopes) has the whole text as its message. A message without
+    /// a <see cref="NextStepText.Marker"/> line gets one appended from the body's first NextCall hint, if it has one; the
+    /// diagnostic text never includes it.
     /// </summary>
     public static (string Code, string? Message, string? DiagnosticText) ReadFailure(CallToolResult result)
     {
@@ -103,20 +105,20 @@ public static class LoopLatchFilter
                 {
                     var message = errorData.TryGetProperty(WireKeys.Message, out var m) && m.ValueKind == JsonValueKind.String ? m.GetString() : null;
                     var detail = errorData.TryGetProperty("structuredDetail", out var d) ? d.GetRawText() : null;
-                    return (code, message, detail is null ? message : message + " " + detail);
+                    return (code, WithHintStep(message, text), detail is null ? message : message + " " + detail);
                 }
 
                 foreach (var name in new[] { WireKeys.Message, "error" })
                 {
                     if (root.TryGetProperty(name, out var top) && top.ValueKind == JsonValueKind.String)
                     {
-                        return (code, top.GetString(), top.GetString());
+                        return (code, WithHintStep(top.GetString(), text), top.GetString());
                     }
                 }
 
                 if (PayloadFailureText.Read(root) is { } payloadText)
                 {
-                    return (code, payloadText, payloadText);
+                    return (code, WithHintStep(payloadText, text), payloadText);
                 }
             }
         }
@@ -126,5 +128,17 @@ public static class LoopLatchFilter
         }
 
         return (code, text, text);
+    }
+
+    // The latch reads the next step from the message line only, so a hint's call is added to the message as that line.
+    private static string? WithHintStep(string? message, string body)
+    {
+        if (message is not null && NextStepText.Extract(message) is not null)
+        {
+            return message;
+        }
+
+        var call = NextStepText.ReadHintCall(body);
+        return call is null ? message : message + "\n" + NextStepText.Marker + call;
     }
 }

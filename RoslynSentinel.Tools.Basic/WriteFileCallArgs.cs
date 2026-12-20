@@ -14,4 +14,7 @@ public sealed class WriteFileCallArgs : IToolCallArgs
 
     /// <summary>The <c>filePath</c> argument.</summary>
     public static CallArg<WriteFileCallArgs> FilePath(string value) => new("filePath", value);
+
+    /// <summary>The <c>content</c> argument.</summary>
+    public static CallArg<WriteFileCallArgs> Content(string value) => new("content", value);
 }

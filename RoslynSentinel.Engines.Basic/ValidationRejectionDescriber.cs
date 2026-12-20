@@ -11,8 +11,7 @@ namespace RoslynSentinel.Engines.Basic;
 /// <summary>
 /// <see cref="IValidationRejectionDescriber"/> over <see cref="CompilerErrorLookupHelper"/> and <see cref="EditImpactGate"/>.
 /// </summary>
-/// <param name="activeToolSurface">Decides which tools the text may name; null (unit tests, hosts without a surface) is passed on as "no surface".</param>
-public sealed class ValidationRejectionDescriber(SymbolNavigationEngine symbolNavigationEngine, ActiveToolSurface? activeToolSurface)
+public sealed class ValidationRejectionDescriber(SymbolNavigationEngine symbolNavigationEngine)
     : IValidationRejectionDescriber
 {
     public Task<ValidationFailureText> DescribeLookupAsync(
@@ -23,8 +22,7 @@ public sealed class ValidationRejectionDescriber(SymbolNavigationEngine symbolNa
             report,
             symbolNavigationEngine,
             cancellationToken,
-            changes.Keys.Select(k => (string)k).ToList(),
-            isToolActive: activeToolSurface is null ? null : activeToolSurface.IsCallable);
+            changes.Keys.Select(k => (string)k).ToList());
 
     public Task<ImpactDescription> DescribeImpactAsync(
         IWorkspaceManager workspaceManager,
@@ -33,5 +31,5 @@ public sealed class ValidationRejectionDescriber(SymbolNavigationEngine symbolNa
         IReadOnlyCollection<FilePathWrapper>? removePaths,
         IReadOnlyCollection<FilePathWrapper>? deletePaths,
         CancellationToken cancellationToken)
-        => EditImpactGate.Describer(workspaceManager, changes, activeToolSurface, removePaths, deletePaths)(report, cancellationToken);
+        => EditImpactGate.Describer(workspaceManager, changes, removePaths, deletePaths)(report, cancellationToken);
 }

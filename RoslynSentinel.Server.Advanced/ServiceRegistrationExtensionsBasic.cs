@@ -370,8 +370,8 @@ public static class RoslynSentinelServiceExtensionsBasic
 
         // The per-tool served and locked names come from the resolved surface (the legacy path computes them in
         // LegacyModeToolset.Build); ActiveToolSurface reads ToolSurfaceFilter.EnabledToolNames (resolved lazily, after
-        // the Basic and Advanced registrations have both fed the builder), and WriteToolAdviceHelper asks it, so advice
-        // and status are per-tool in every mode.
+        // the Basic and Advanced registrations have both fed the builder), so fact rendering and status are per-tool in
+        // every mode.
 
         // The default schema patches are registered as instances from DefaultToolSchemaPatches.All (the classes are
         // internal to Common, so the generic ServiceDescriptor.Singleton<IToolSchemaPatch, X>() form would be CS0122 here).
@@ -388,15 +388,11 @@ public static class RoslynSentinelServiceExtensionsBasic
         // controller resolves IOptions<McpServerOptions>, which builds every tool.
         services.TryAddSingleton(_ => ParameterSurface.FromStartup());
 
-        // Unconditional, mode-independent dependencies of the tool classes below (the *Service helpers, the plain ILogger,
-        // and a default WriteToolAdviceHelper). TryAdd-only, so the gated WriteToolAdviceHelper registered right after
-        // (plain AddSingleton, last wins) overrides the default. See Tools.Basic's ToolServiceCollectionExtensionsBasic.
+        // Unconditional, mode-independent dependencies of the tool classes below (the *Service helpers and the plain
+        // ILogger). See Tools.Basic's ToolServiceCollectionExtensionsBasic.
         services.AddRoslynSentinelToolServicesBasic();
         // Server-control dependency of LargeResultTools, which this assembly declares.
         services.TryAddSingleton<ServerControl.LargeResultReader>();
-
-        // Advice names only what ActiveToolSurface.IsCallable accepts, so error text never points at a gated-off tool.
-        services.AddSingleton(sp => new WriteToolAdviceHelper(sp.GetRequiredService<ActiveToolSurface>().IsCallable));
 
         // Captured once here (the same values ResolveActiveToolClasses/DescribeNoActiveToolsFailure
         // use to build the startup guidance message) so McpServerStatusTool can report today's actual

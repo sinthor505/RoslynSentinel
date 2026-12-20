@@ -442,7 +442,6 @@ public class ReplaceRangeTests
             NullLogger.Instance,
             validationEngine,
             provider.GetRequiredService<SymbolNavigationEngine>(),
-            WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: manager,
             editAttributionLedgerProvider: manager);
         string ReadDisk() => File.ReadAllText(Path.Combine(fixture.SolutionDirectory, relativePath));
@@ -452,7 +451,7 @@ public class ReplaceRangeTests
 
         Assert.That(apply.IsError, Is.False, apply.ErrorData?.Message);
         Assert.That(apply.SuccessData!.ChangeId, Is.Not.Null);
-        Assert.That(apply.SuccessData.ReplacementResult!.Summary, Does.Contain("UndoChange"));
+        Assert.That(apply.SuccessData.ReplacementResult!.OtherData!.Select(i => i.Fact), Does.Contain(new UndoChangeHint(apply.SuccessData.ChangeId!)));
         Assert.That(ReadDisk(), Does.Contain("New() => 3").And.Not.Contain("Old()"));
 
         var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo of replace range"), apply.SuccessData.ChangeId!));

@@ -31,6 +31,7 @@ public class MigrationMetaTools
     private readonly ILogger<MigrationMetaTools> _logger;
     private readonly ValidationEngine _validationEngine;
     private readonly ValidateAndApplyService _validateAndApply;
+    // TODO: unused since the surface parameters went; drop the field and the constructor parameter
     private readonly ActiveToolSurface? _activeToolSurface;
 
     public MigrationMetaTools(ResultUnwrapEngine resultUnwrapEngine, ToolForwarderUnwrapEngine toolForwarderUnwrapEngine, IWorkspaceManager workspaceManager, ILogger<MigrationMetaTools> logger, ValidationEngine validationEngine, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null)
@@ -75,7 +76,7 @@ public class MigrationMetaTools
         var apply = await _validateAndApply.ValidateAndApplyAsync(
             _validationEngine, _workspaceManager, _logger, changes, UnwrapResultEnvelopeToolName,
             dryRun: dryRun, returnDiff: returnDiff, cancellationToken: cancellationToken,
-            describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, _activeToolSurface));
+            describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes));
         if (apply.Error is not null)
         {
             throw new ResultErrorException(apply.Error);

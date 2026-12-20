@@ -22,6 +22,8 @@ using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
 
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Rendering;
+using RoslynSentinel.Services.Basic.FileEdits;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -324,44 +326,52 @@ public class ClaudeLeanModeTests
     public void WriteToolAdvice_UnderAllowList_NamesOnlyAllowedTools()
     {
         using var provider = BuildProvider(hideTools: null, "claude-lean");
-        var helper = provider.GetRequiredService<WriteToolAdviceHelper>();
+        var surface = provider.GetRequiredService<ActiveToolSurface>();
 
         // WriteFile is a claude-lean core tool (WholeFileWriteTools is active and allow-listed), so advice may name it.
-        Assert.That(helper.IsExposed("WriteFile"), Is.True);
+        Assert.That(surface.IsCallable("WriteFile"), Is.True);
         // ApplyDiff is on demand (not allow-listed), so claude-lean advice must not name it.
-        Assert.That(helper.IsExposed("ApplyDiff"), Is.False);
-        Assert.That(helper.IsExposed("ApplyUnifiedDiff"), Is.False);
-        var advice = helper.AdviseForOversizedEdit("ReplaceSnippet");
-        Assert.That(advice.ToolNames, Does.Not.Contain("ApplyDiff"));
+        Assert.That(surface.IsCallable("ApplyDiff"), Is.False);
+        Assert.That(surface.IsCallable("ApplyUnifiedDiff"), Is.False);
+        var advised = AdvisedTools(surface);
+        Assert.That(advised, Does.Not.Contain("ApplyDiff"));
         // WriteFile is the least surgical route, so the advice names it last.
-        Assert.That(advice.ToolNames, Does.Contain("WriteFile"));
-        Assert.That(advice.ToolNames.Last(), Is.EqualTo("WriteFile"));
+        Assert.That(advised, Does.Contain("WriteFile"));
+        Assert.That(advised.Last(), Is.EqualTo("WriteFile"));
     }
 
     [Test]
     public void WriteToolAdvice_WithoutAllowList_StillNamesWholeClass()
     {
         using var provider = BuildProvider(hideTools: null, "Claude");
-        var helper = provider.GetRequiredService<WriteToolAdviceHelper>();
+        var surface = provider.GetRequiredService<ActiveToolSurface>();
 
-        Assert.That(helper.IsExposed("ApplyDiff"), Is.True);
+        Assert.That(surface.IsCallable("ApplyDiff"), Is.True);
     }
 
     [Test]
-    public void WriteToolAdvice_HiddenMember_IsNotNamedByTheRegisteredHelper()
+    public void WriteToolAdvice_HiddenMember_IsNotNamedFromTheRegisteredSurface()
     {
-        // Resolve the DI-registered helper so the test covers the claude-lean hideTools wiring, not a hand-built set.
+        // Resolve the DI-registered surface so the test covers the claude-lean hideTools wiring, not a hand-built set.
         using var baselineProvider = BuildProvider(hideTools: null, "claude-lean");
-        var baseline = baselineProvider.GetRequiredService<WriteToolAdviceHelper>();
-        Assert.That(baseline.AdviseForOversizedEdit("ReplaceSnippet").ToolNames, Does.Contain("Member"), "baseline must name Member, or the test proves nothing");
+        var baseline = baselineProvider.GetRequiredService<ActiveToolSurface>();
+        Assert.That(AdvisedTools(baseline), Does.Contain("Member"), "baseline must name Member, or the test proves nothing");
 
         using var hiddenProvider = BuildProvider(new HashSet<string>(["Member"], StringComparer.OrdinalIgnoreCase), "claude-lean");
-        var hidden = hiddenProvider.GetRequiredService<WriteToolAdviceHelper>();
-        Assert.That(hidden.IsExposed("Member"), Is.False);
-        Assert.That(hidden.AdviseForOversizedEdit("ReplaceSnippet").ToolNames, Does.Not.Contain("Member"));
+        var hidden = hiddenProvider.GetRequiredService<ActiveToolSurface>();
+        Assert.That(hidden.IsCallable("Member"), Is.False);
+        Assert.That(AdvisedTools(hidden), Does.Not.Contain("Member"));
     }
 
-    // The caller owns the provider and must keep it alive while asking the advice helper: IsCallable reads the
+    // The tools the oversized-edit hints name on this surface, in hint order.
+    private static string[] AdvisedTools(ActiveToolSurface surface)
+    {
+        IFactRenderer renderer = new OversizedEditHintRenderer();
+        var hints = renderer.Render(new OversizedEditHint(RejectedContentShape.Unspecified), new RenderContext(null, surface.IsCallable));
+        return hints.Where(hint => hint.Tool is not null).Select(hint => hint.Tool!).ToArray();
+    }
+
+    // The caller owns the provider and must keep it alive while asking the surface: IsCallable reads the
     // live tool surface from the container.
     private static ServiceProvider BuildProvider(IReadOnlySet<string>? hideTools, params string[] modes)
     {
@@ -395,13 +405,13 @@ public class ClaudeLeanModeTests
         // WholeFileWrite is selected alongside Admin, so WriteFile is served and may be named (positive control).
         // Member lives in a class that is not selected, so the advice must not name it.
         using var provider = BuildProvider(hideTools: null, "Admin", "WholeFileWrite");
-        var helper = provider.GetRequiredService<WriteToolAdviceHelper>();
+        var surface = provider.GetRequiredService<ActiveToolSurface>();
 
-        Assert.That(helper.IsExposed("WriteFile"), Is.True, "positive control: WriteFile's class is selected");
-        Assert.That(helper.IsExposed("Member"), Is.False);
-        var advice = helper.AdviseForOversizedEdit("ReplaceSnippet");
-        Assert.That(advice.ToolNames, Does.Contain("WriteFile"));
-        Assert.That(advice.ToolNames, Does.Not.Contain("Member"));
+        Assert.That(surface.IsCallable("WriteFile"), Is.True, "positive control: WriteFile's class is selected");
+        Assert.That(surface.IsCallable("Member"), Is.False);
+        var advised = AdvisedTools(surface);
+        Assert.That(advised, Does.Contain("WriteFile"));
+        Assert.That(advised, Does.Not.Contain("Member"));
     }
 
     private static ActiveToolSurface ResolveActiveToolSurfaceForModes(params string[] modes)

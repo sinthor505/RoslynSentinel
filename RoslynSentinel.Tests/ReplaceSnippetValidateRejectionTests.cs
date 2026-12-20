@@ -10,6 +10,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Engines.Basic.EditValidation;
 
 namespace RoslynSentinel.Tests;
 
@@ -65,14 +66,15 @@ public class ReplaceSnippetValidateRejectionTests
                 },
             ]));
 
-    private static void AssertValidateRejectionBody(string message)
+    private static void AssertValidateRejectionBody(ResultError? error)
     {
+        var message = error?.Message ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("validate"), message);
             Assert.That(message, Does.Contain("nothing was written"), message);
             Assert.That(message, Does.Contain("renamed CalcDisc -> CalculateDiscountedTotal"), message);
-            Assert.That(message, Does.Contain("RenameSymbol("), message);
+            Assert.That(error?.Facts.OfType<EditNextStep>().FirstOrDefault()?.Key, Is.EqualTo(EditNextStepKey.RenameBreaksUses), message);
             Assert.That(message, Does.Contain("[COMPILER ERROR]"), message);
             // The broken use sits on line 5 of OrderCheckout.cs.
             Assert.That(message, Does.Match(@"OrderCheckout\.cs\W{1,3}5\b"), message);
@@ -91,7 +93,7 @@ public class ReplaceSnippetValidateRejectionTests
         var result = await RenameDeclarationOnly(workspace, ProposedChangeAction.validate);
 
         Assert.That(result.IsError, Is.True, "the rename leaves a broken call site, so validate must reject it");
-        AssertValidateRejectionBody(result.ErrorData?.Message ?? string.Empty);
+        AssertValidateRejectionBody(result.ErrorData);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData?.StructuredDetail, Is.Not.Null, "validate carries the same structured detail as apply");
@@ -111,7 +113,7 @@ public class ReplaceSnippetValidateRejectionTests
         var result = await RenameDeclarationOnlyAsBatch(workspace, ProposedChangeAction.validate);
 
         Assert.That(result.IsError, Is.True, "the rename leaves a broken call site, so validate must reject it");
-        AssertValidateRejectionBody(result.ErrorData?.Message ?? string.Empty);
+        AssertValidateRejectionBody(result.ErrorData);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData?.StructuredDetail, Is.Not.Null, "validate carries the same structured detail as apply");

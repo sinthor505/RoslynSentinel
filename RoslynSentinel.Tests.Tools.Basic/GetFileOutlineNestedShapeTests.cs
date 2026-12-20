@@ -44,7 +44,7 @@ public class GetFileOutlineNestedShapeTests
         var diagnosticEngine = TestEngines.DiagnosticEngine(_workspaceManager);
         var structuralRefinementEngine = TestEngines.StructuralRefinementEngine(_workspaceManager, config);
         _workspaceTools = TestTools.WorkspaceTools(
-            _workspaceManager, validationEngine, diffEngine, diagnosticEngine, structuralRefinementEngine, config, NullLogger<WorkspaceTools>.Instance, TestEngines.BuildEngine(_workspaceManager, diagnosticEngine), TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance), TestEngines.TestRunEngine(_workspaceManager), _impl, WriteToolAdviceHelper.WithAllToolsExposed());
+            _workspaceManager, validationEngine, diffEngine, diagnosticEngine, structuralRefinementEngine, config, NullLogger<WorkspaceTools>.Instance, TestEngines.BuildEngine(_workspaceManager, diagnosticEngine), TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance), TestEngines.TestRunEngine(_workspaceManager), _impl);
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject(
             "ShipProj",

@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Support;
@@ -83,7 +84,23 @@ public class CompilerErrorLookupHelperTests
             "the caller's enclosing type should be named so the sentence reads as a concrete instruction");
         Assert.That(description.ToLowerInvariant(), Does.Contain("containing type"),
             "must warn that raising the class's accessibility does not change the member's own accessibility");
-        Assert.That(description, Does.Contain("ChangeAccessibility"), "the hint must name the accessibility tool");
+        Assert.That(description, Does.Contain("accessibility first"), "the fix is stated");
+        Assert.That(description, Does.Not.Contain("ChangeAccessibility").And.Not.Contain("ApplyDiff"), "engine text names no tool");
+    }
+
+    [Test]
+    public async Task DescribeAsync_Cs0111AcrossPartialFiles_CarriesAReadTargetForTheOtherDeclarationAsync()
+    {
+        const string part = "namespace TestProj;\r\n\r\npublic static partial class Helpers\r\n{\r\n    public static void Run() { }\r\n}\r\n";
+        var report = await CompileAndGetErrorsAsync(("First.cs", part), ("Second.cs", part));
+        var cs0111 = report.Diagnostics.First(d => d.Id == "CS0111");
+        var otherFile = FileName(cs0111) == "First.cs" ? "Second.cs" : "First.cs";
+
+        var result = await CompilerErrorLookupHelper.DescribeAsync(new DiagnosticReport(true, [cs0111]), _symbolNavigationEngine);
+
+        var fact = result.Facts.OfType<ReadTargetHint>().Single();
+        Assert.That(Path.GetFileName(fact.FilePath), Is.EqualTo(otherFile));
+        Assert.That(result.Text, Does.Not.Contain("ReadFile"));
     }
 
     /// <summary>
@@ -426,23 +443,25 @@ public class CompilerErrorLookupHelperTests
         var cs0103 = report.Diagnostics.Single(d => d.Id == "CS0103");
         var withLine = new DiagnosticReport(true, [cs0103 with { SourceLine = "return ComputeTotal(5);" }]);
 
-        var description = await DescribeTextAsync(withLine, _symbolNavigationEngine);
+        var result = await CompilerErrorLookupHelper.DescribeAsync(withLine, _symbolNavigationEngine);
+        var description = result.Text;
 
         Assert.That(description, Does.Contain("No symbol named 'ComputeTotal' was found anywhere in the solution"));
         Assert.That(description, Does.Contain("is called here, so the method itself is missing"));
         Assert.That(description, Does.Contain("in the same edit as the code that calls it"));
-        Assert.That(description, Does.Contain("newContent"));
-        Assert.That(description, Does.Contain("newMemberSource"));
-        Assert.That(description, Does.Contain("addMember"));
+        Assert.That(description, Does.Not.Contain("addMember").And.Not.Contain("ReplaceSnippet"), "engine text names no tool");
         Assert.That(description, Does.Not.Contain("needs to be added"));
+        var fact = result.Facts.OfType<MissingMethodHint>().Single();
+        Assert.That(fact.Name, Is.EqualTo("ComputeTotal"));
+        Assert.That(fact.ContainerName, Does.EndWith("Calc"));
     }
 
     /// <summary>
     /// todo-punchlist #52: the missing-callee hint of CS0103 named ReplaceSnippet on the ReplaceRange eval arm, which hides it.
-    /// A predicate that rejects ReplaceSnippet drops that clause; a predicate that accepts it (and no predicate) keeps it.
+    /// The text names no tool.
     /// </summary>
     [Test]
-    public async Task DescribeAsync_Cs0103MissingCallee_NamesReplaceSnippetOnlyWhenItIsCallable()
+    public async Task DescribeAsync_Cs0103MissingCallee_TextNamesNoTool()
     {
         var report = await CompileAndGetErrorsAsync(
             ("Calc.cs", """
@@ -459,18 +478,9 @@ public class CompilerErrorLookupHelperTests
         var cs0103 = report.Diagnostics.Single(d => d.Id == "CS0103");
         var withLine = new DiagnosticReport(true, [cs0103 with { SourceLine = "return ComputeTotal(5);" }]);
 
-        var hidden = await DescribeTextAsync(withLine, _symbolNavigationEngine, isToolActive: name => name != "ReplaceSnippet");
-        var callable = await DescribeTextAsync(withLine, _symbolNavigationEngine, isToolActive: _ => true);
-        var noPredicate = await DescribeTextAsync(withLine, _symbolNavigationEngine);
+        var text = await DescribeTextAsync(withLine, _symbolNavigationEngine);
 
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(hidden, Does.Not.Contain("ReplaceSnippet"));
-            Assert.That(hidden, Does.Contain("(the same newMemberSource for Member)"));
-            Assert.That(hidden, Does.Contain("addMember"));
-            Assert.That(callable, Does.Contain("(the same newContent for ReplaceSnippet, the same newMemberSource for Member)"));
-            Assert.That(noPredicate, Is.EqualTo(callable));
-        }
+        Assert.That(text, Does.Not.Contain("ReplaceSnippet").And.Not.Contain("addMember"));
     }
 
     [Test]
@@ -853,10 +863,10 @@ public class CompilerErrorLookupHelperTests
     }
 
     /// <summary>
-    /// With DeleteFile callable, the CS0101 hint also offers deleting the unedited file when it is the superseded copy.
+    /// The CS0101 hint also offers deleting the unedited file when it is the superseded copy, with the file as a fact.
     /// </summary>
     [Test]
-    public async Task DescribeAsync_Cs0101_DeleteFileActive_OffersDeletingTheUneditedFileAsync()
+    public async Task DescribeAsync_Cs0101_OffersDeletingTheUneditedFileAsync()
     {
         var report = await CompileAndGetErrorsAsync(
             ("IOrderPricingCalculator.cs", InterfaceI),
@@ -865,19 +875,20 @@ public class CompilerErrorLookupHelperTests
         var diagnosticFile = FileName(cs0101);
         var editedFile = diagnosticFile == "OrderPricingCalculator.cs" ? "IOrderPricingCalculator.cs" : "OrderPricingCalculator.cs";
 
-        var description = await DescribeTextAsync(
-            new DiagnosticReport(true, [cs0101]), _symbolNavigationEngine, editedFilePaths: [editedFile], isToolActive: name => name == "DeleteFile");
+        var result = await CompilerErrorLookupHelper.DescribeAsync(
+            new DiagnosticReport(true, [cs0101]), _symbolNavigationEngine, editedFilePaths: [editedFile]);
+        var description = result.Text;
 
         Assert.That(description, Does.Contain($"Keep one declaration: {diagnosticFile} already declares it, so remove the 'IOrderPricingCalculator' declaration from your edit."));
-        Assert.That(description, Does.Contain($"Or, if {diagnosticFile} is the superseded copy, delete that file with "));
-        Assert.That(description, Does.Contain("DeleteFile"));
+        Assert.That(description, Does.Contain($"Or, if {diagnosticFile} is the superseded copy"));
+        Assert.That(result.Facts, Is.EqualTo(new[] { new SupersededFileHint(cs0101.FilePath.ToString()) }));
     }
 
     /// <summary>
-    /// With DeleteFile not callable (or the parameter omitted), the CS0101 hint names no tool.
+    /// The CS0101 hint names no tool.
     /// </summary>
     [Test]
-    public async Task DescribeAsync_Cs0101_DeleteFileNotActive_NamesNoToolAsync()
+    public async Task DescribeAsync_Cs0101_TextNamesNoToolAsync()
     {
         var report = await CompileAndGetErrorsAsync(
             ("IOrderPricingCalculator.cs", InterfaceI),
@@ -885,15 +896,11 @@ public class CompilerErrorLookupHelperTests
         var cs0101 = report.Diagnostics.First(d => d.Id == "CS0101");
         var diagnosticFile = FileName(cs0101);
         var editedFile = diagnosticFile == "OrderPricingCalculator.cs" ? "IOrderPricingCalculator.cs" : "OrderPricingCalculator.cs";
-        var diagnostics = new DiagnosticReport(true, [cs0101]);
 
-        var notActive = await DescribeTextAsync(
-            diagnostics, _symbolNavigationEngine, editedFilePaths: [editedFile], isToolActive: _ => false);
-        var omitted = await DescribeTextAsync(
-            diagnostics, _symbolNavigationEngine, editedFilePaths: [editedFile]);
+        var text = await DescribeTextAsync(
+            new DiagnosticReport(true, [cs0101]), _symbolNavigationEngine, editedFilePaths: [editedFile]);
 
-        Assert.That(notActive, Does.Not.Contain("DeleteFile"));
-        Assert.That(omitted, Does.Not.Contain("DeleteFile"));
+        Assert.That(text, Does.Not.Contain("DeleteFile"));
     }
 
     [Test]
@@ -906,11 +913,12 @@ public class CompilerErrorLookupHelperTests
         var diagnosticFile = FileName(cs0101);
         var otherFile = diagnosticFile == "Duplicate.cs" ? "IOrderPricingCalculator.cs" : "Duplicate.cs";
 
-        var description = await DescribeTextAsync(
+        var result = await CompilerErrorLookupHelper.DescribeAsync(
             new DiagnosticReport(true, [cs0101]), _symbolNavigationEngine, editedFilePaths: [diagnosticFile]);
 
-        Assert.That(description, Does.Contain(
+        Assert.That(result.Text, Does.Contain(
             $"'IOrderPricingCalculator' is now declared twice: in {diagnosticFile} (changed by this edit) and in {otherFile}. Keep one declaration: {otherFile} already declares it, so remove the 'IOrderPricingCalculator' declaration from your edit."));
+        Assert.That(Path.GetFileName(result.Facts.OfType<SupersededFileHint>().Single().FilePath), Is.EqualTo(otherFile));
     }
 
     [Test]
@@ -1265,7 +1273,7 @@ public class CompilerErrorLookupHelperTests
     }
 
     [Test]
-    public async Task DescribeAsync_Cs1061NoMember_NamesTheExtensionLookupOnlyWhenItIsCallable()
+    public async Task DescribeAsync_Cs1061NoMember_CarriesTheExtensionLookupAsAFactAsync()
     {
         var report = await CompileAndGetErrorsAsync(
             ("Calc.cs", """
@@ -1280,15 +1288,12 @@ public class CompilerErrorLookupHelperTests
             }
             """));
 
-        var callable = await DescribeTextAsync(report, _symbolNavigationEngine, isToolActive: _ => true);
-        var gated = await DescribeTextAsync(report, _symbolNavigationEngine, isToolActive: name => name != "QuerySymbolRelationships");
+        var result = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(callable, Does.Contain("QuerySymbolRelationships(").And.Contain("extensionsFor"));
-            Assert.That(gated, Does.Not.Contain("QuerySymbolRelationships"));
-            Assert.That(callable, Does.Not.Contain("FindExtensionMethods"));
-            Assert.That(gated, Does.Not.Contain("FindExtensionMethods"));
+            Assert.That(result.Facts, Is.EqualTo(new[] { new ExtensionLookupHint("Calc") }));
+            Assert.That(result.Text, Does.Not.Contain("QuerySymbolRelationships").And.Not.Contain("FindExtensionMethods"));
         }
     }
 
@@ -1297,9 +1302,8 @@ public class CompilerErrorLookupHelperTests
     SymbolNavigationEngine symbolNavigationEngine,
     CancellationToken cancellationToken = default,
     IReadOnlyCollection<string>? editedFilePaths = null,
-    Func<string, bool>? isToolActive = null,
     IReadOnlyCollection<string>? renamedAwayNames = null,
     bool isBatchEdit = false,
     string? solutionRoot = null)
-    => (await CompilerErrorLookupHelper.DescribeAsync(report, symbolNavigationEngine, cancellationToken, editedFilePaths, isToolActive, renamedAwayNames, isBatchEdit, solutionRoot)).Text;
+    => (await CompilerErrorLookupHelper.DescribeAsync(report, symbolNavigationEngine, cancellationToken, editedFilePaths, renamedAwayNames, isBatchEdit, solutionRoot)).Text;
 }

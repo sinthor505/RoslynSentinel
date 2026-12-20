@@ -3,16 +3,17 @@ using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
-// Miss text of DeleteFile (WholeFileWriteTools): with a solution loaded the target is compared with the loaded documents that exist on
-// disk (similar names, each with a prefilled DeleteFile retry, or the no-similar-name fact); with no solution loaded the path is never
-// resolved, which the text says. The Search option is named in both. A refused DeleteFile must leave every file on disk
+// Miss facts of DeleteFile (WholeFileWriteTools): with a solution loaded the target is compared with the loaded documents that exist on
+// disk (similar names, each with a RetryInputsHint, or none); with no solution loaded the path is never resolved. A refused
+// DeleteFile must leave every file on disk
 // (plan_not_found_error_orientation, Step 5e slice 5). Runs on the in-memory FakeWorkspaceManager over a temp directory.
 [TestFixture]
 [Category("WholeFileWriteTools")]
@@ -53,7 +54,8 @@ public sealed class DeleteFileMissTests
         Assert.That(message, Does.Not.Contain("does not exist. "), "The old sentence ended before any fact about what was searched.");
     }
 
-    private static string SearchOption() => ToolCallHint.Next("Search", "to find the right path.", ("mode", "text"));
+    private static IReadOnlyList<string> RetryPaths(IEnumerable<RoslynSentinel.Common.EngineHints.IEngineHint> facts) =>
+        facts.OfType<RetryInputsHint>().Select(fact => fact.Set["filePath"]).ToList();
 
     [Test]
     public async Task DeleteFile_MisspeltName_OffersTheNearExistingFileWithAPrefilledDeleteFileCallAndDeletesNothingAsync()
@@ -67,10 +69,7 @@ public sealed class DeleteFileMissTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData.Message;
-        Assert.That(message, Does.Contain($"DeleteFile: '{requested}' does not exist on disk."));
-        Assert.That(message, Does.Contain("Searched 1 loaded project(s) by exact path, bare file name and similar file name"));
-        Assert.That(message, Does.Contain($"Did you mean '{file}'? Retry with {ToolCallHint.Call("DeleteFile", ("filePath", file))}."));
-        Assert.That(message, Does.Contain(SearchOption()), "The Search option stays.");
+        Assert.That(RetryPaths(result.ErrorData.Facts), Is.EqualTo(new[] { file }));
         AssertFactsAndOptionsOnly(message);
         Assert.That(File.Exists(file), Is.True, "A refused DeleteFile must delete nothing.");
         Assert.That(Directory.GetFiles(_dir), Is.EqualTo(new[] { file }));
@@ -79,7 +78,7 @@ public sealed class DeleteFileMissTests
     }
 
     [Test]
-    public async Task DeleteFile_NoSimilarName_StatesTheNoCandidateFactAndKeepsTheSearchOptionAsync()
+    public async Task DeleteFile_NoSimilarName_OffersNoRetryAsync()
     {
         var file = Path.Combine(_dir, "OrderService.cs");
         using var manager = NewManagerWithDocument(file);
@@ -90,10 +89,7 @@ public sealed class DeleteFileMissTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData.Message;
-        Assert.That(message, Does.Contain($"DeleteFile: '{requested}' does not exist on disk."));
-        Assert.That(message, Does.Contain("No existing file in the solution has a similar name."));
-        Assert.That(message, Does.Not.Contain("Did you mean"));
-        Assert.That(message, Does.Contain(SearchOption()));
+        Assert.That(RetryPaths(result.ErrorData.Facts), Is.Empty);
         AssertFactsAndOptionsOnly(message);
         Assert.That(File.Exists(file), Is.True, "A refused DeleteFile must delete nothing.");
         Assert.That(manager.WorkspaceVersion, Is.EqualTo(0));
@@ -111,7 +107,8 @@ public sealed class DeleteFileMissTests
         var result = await TestCall.Run(() => BuildTools(manager).DeleteFileTool(reason: "test message", filePath: sub));
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.Message, Does.Contain($"DeleteFile: '{sub}' is a directory, not a file; this tool deletes single files."));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(RetryPaths(result.ErrorData.Facts), Is.Empty);
         AssertFactsAndOptionsOnly(result.ErrorData.Message);
         Assert.That(Directory.Exists(sub), Is.True, "A refused DeleteFile must delete nothing.");
         Assert.That(File.Exists(file), Is.True);
@@ -121,7 +118,7 @@ public sealed class DeleteFileMissTests
 
     // State-only miss: no solution is loaded, so the wire path is never resolved and no file is checked, even one that exists.
     [Test]
-    public async Task DeleteFile_NoSolutionLoaded_StatesNothingWasResolvedAndKeepsTheSearchOptionAsync()
+    public async Task DeleteFile_NoSolutionLoaded_CarriesTheNotLoadedFactAsync()
     {
         var existing = Path.Combine(_dir, "OrderService.cs");
         File.WriteAllText(existing, Source);
@@ -132,9 +129,7 @@ public sealed class DeleteFileMissTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
         var message = result.ErrorData.Message;
-        Assert.That(message, Does.Contain($"DeleteFile: no solution is loaded, so '{existing}' was not resolved to a path and no file was checked."));
-        Assert.That(message, Does.Not.Contain("Did you mean"));
-        Assert.That(message, Does.Contain(SearchOption()));
+        Assert.That(RetryPaths(result.ErrorData.Facts), Is.Empty);
         AssertFactsAndOptionsOnly(message);
         Assert.That(result.ErrorData.Facts, Does.Contain(NotLoaded()));
         Assert.That(File.Exists(existing), Is.True, "A refused DeleteFile must delete nothing.");

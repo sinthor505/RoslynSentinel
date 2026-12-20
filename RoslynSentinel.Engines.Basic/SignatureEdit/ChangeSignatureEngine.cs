@@ -516,7 +516,7 @@ public class ChangeSignatureEngine
         }
         catch (InvalidArgumentException ex) when (renamedBase is not null)
         {
-            throw new InvalidArgumentException(ChangeSignatureRenamedBase.Restore(ex.Message, renamedBase));
+            throw new InvalidArgumentException(ChangeSignatureRenamedBase.Restore(ex.Message, renamedBase)) { Facts = ex.Facts };
         }
 
         // A call as it was before this change can still carry a placeholder in an argument the change drops.
@@ -1473,7 +1473,7 @@ public class ChangeSignatureEngine
             var fix = check.Status == CallBindingCheckStatus.Discrepancies
                 ? " Fix for this change: pick a parameter list that does not make those calls applicable to another overload, rename or remove the competing overload first, or update those calls by hand before changing the signature."
                 : string.Empty;
-            throw new InvalidArgumentException(CallBindingCheck.FormatRefusal(check, $"change the signature of '{methodName}'", solutionRoot: Path.GetDirectoryName(solution.FilePath)) + fix);
+            throw CallBindingCheck.RefusalException(check, $"change the signature of '{methodName}'", solutionRoot: Path.GetDirectoryName(solution.FilePath), suffix: fix);
         }
     }
 

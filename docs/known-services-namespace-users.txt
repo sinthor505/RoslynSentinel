@@ -11,8 +11,6 @@ RoslynSentinel.Common/Lookup/DocumentLookup.cs
 RoslynSentinel.Common/LargeResultHints.cs
 RoslynSentinel.Common/Lifecycle/LaunchBuildMarker.cs
 RoslynSentinel.Common/ToolGuidanceCollector.cs
-RoslynSentinel.Common/EditApplication/ValidateAndApplyService.cs
-RoslynSentinel.Common/EditApplication/WriteToolAdviceHelper.cs
 RoslynSentinel.Engines.Advanced/AdvancedRefactoringEngine.cs
 RoslynSentinel.Engines.Advanced/AntiPatternEngine.cs
 RoslynSentinel.Engines.Advanced/ApiGenerationEngine.cs
@@ -26,10 +24,8 @@ RoslynSentinel.Engines.Advanced/ParameterObjectEngine.cs
 RoslynSentinel.Engines.Advanced/StructuralRefactoringEngine.cs
 RoslynSentinel.Engines.Advanced/TestingEngine.cs
 RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs
-RoslynSentinel.Engines.Basic/EditValidation/CallBindingCheck.cs
 RoslynSentinel.Engines.Basic/SignatureEdit/ChangeSignatureEngine.cs
 RoslynSentinel.Engines.Basic/SignatureEdit/ChangeSignatureWrapper.cs
-RoslynSentinel.Engines.Basic/EditValidation/EditImpactAnalyzer.cs
 RoslynSentinel.Engines.Basic/ImpactAnalyzer.cs
 RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs
 RoslynSentinel.Engines.Basic/MemberEdit/MemberSelection.cs
@@ -45,4 +41,3 @@ RoslynSentinel.Engines.Core/NotFound/MemberRefactoringNotFound.cs
 RoslynSentinel.Engines.Core/NotFound/SyntaxTargetMessages.cs
 RoslynSentinel.Engines.Core/SnippetMatching/SnippetErrorFormatter.cs
 RoslynSentinel.Engines.Core/Resolution/MultiVariableFieldGuard.cs
-RoslynSentinel.Engines.Core/Support/CompilerErrorLookupHelper.cs
