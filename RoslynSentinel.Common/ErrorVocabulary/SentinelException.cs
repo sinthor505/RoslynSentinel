@@ -312,6 +312,20 @@ public class EditRefusedException : SentinelException
     {
         _errorCode = errorCode;
     }
+
+    /// <summary>Caller-facing text for <c>errorData.detail</c>; null when there is none.</summary>
+    public string? Detail
+    {
+        get; init;
+    }
+
+    /// <summary>Non-fatal observations for <c>errorData.otherData</c>; null when there are none.</summary>
+    public IReadOnlyList<OtherDataItem>? OtherData
+    {
+        get; init;
+    }
+
+    public override string? ErrorDataDetail => Detail;
 }
 
 /// <summary>

@@ -39,11 +39,11 @@ public static class WriteRefusal
     }
 
     /// <summary>
-    /// The exception form of a mapped refusal, for a method that throws: same code, message, StructuredDetail and facts.
+    /// The exception form of a finished error, for a method that throws: same code, message, Detail, StructuredDetail, OtherData and facts.
     /// </summary>
-    /// <param name="error">The error <see cref="TryMap"/> returned; it has no <see cref="ResultError.Detail"/>.</param>
+    /// <param name="error">The error to rethrow, for example one <see cref="TryMap"/> returned.</param>
     public static EditRefusedException ToException(ResultError error) =>
-        new(error.ErrorCode, error.Message) { StructuredDetail = error.StructuredDetail, Facts = error.Facts };
+        new(error.ErrorCode, error.Message) { Detail = error.Detail, StructuredDetail = error.StructuredDetail, OtherData = error.OtherData, Facts = error.Facts };
 
     /// <summary>Lists at most this many failed files in the message; the rest go to StructuredDetail.</summary>
     private const int MaxListedFiles = 10;
