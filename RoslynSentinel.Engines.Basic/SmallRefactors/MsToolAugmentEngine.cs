@@ -93,7 +93,7 @@ public record AddUsingsPreview(
 /// Each method documents which MS tool it replaces and why.
 /// </summary>
 // TODO: grab-bag, the SwitchToPattern and ForeachToLinq analyses belong in Modernization
-public class MsToolAugmentEngine
+public class MsToolAugmentEngine : IMethodExtractor
 {
     private readonly IWorkspaceManager _workspaceManager;
 
