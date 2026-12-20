@@ -40,6 +40,15 @@ public sealed record ToolParameterSurfaceOptions(IReadOnlyList<ParameterVisibili
     /// <summary>Origin recorded on rules that come from the lean schema profile.</summary>
     public const string LeanProfileOrigin = "--schema-profile=lean";
 
+    /// <summary>Origin recorded on the always-on rules for deprecated parameters.</summary>
+    public const string DeprecatedOrigin = "deprecated parameter, still bound";
+
+    /// <summary>
+    /// Parameters stripped from the emitted schema in every profile but still bound at call time, as (tool, parameter).
+    /// A Show rule from a later layer wins over them. Remove an entry together with the C# parameter.
+    /// </summary>
+    public static IReadOnlyList<(string Tool, string Parameter)> DeprecatedHidden { get; } = [("McpServerStatus", "settings")];
+
     /// <summary>Origin recorded on rules that come from the hide list (flag or environment variable).</summary>
     public const string HideListOrigin = "--hide-params / ROSLYNSENTINEL_HIDE_PARAMS";
 
@@ -54,6 +63,11 @@ public sealed record ToolParameterSurfaceOptions(IReadOnlyList<ParameterVisibili
     public static ToolParameterSurfaceOptions From(SchemaProfile profile, IReadOnlyCollection<string> hiddenParameters)
     {
         var rules = new List<ParameterVisibilityRule>();
+        foreach (var (tool, parameter) in DeprecatedHidden)
+        {
+            rules.Add(new ParameterVisibilityRule(tool, parameter, ParameterVisibility.Hide, ParameterRuleSource.Profile, DeprecatedOrigin));
+        }
+
         if (profile == SchemaProfile.Lean)
         {
             foreach (var name in SchemaOptions.LeanHiddenParameters)

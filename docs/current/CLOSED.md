@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## McpServerStatus single view parameter - resolved (2026-12-20)
+
+McpServerStatus single `view` parameter (2026-11-25) - one `view` enum `status | summary | settings | allSettings`, default `status`; the tool listing views are dropped because plan_playbook_runner moves the listing to `McpToolSearch` (owner 2026-12-19), so run it after that plan; `settings` stays hidden but bound; re-check the schema budget; effort M - [proposal](proposals/proposal_mcpserverstatus_single_view_parameter.md)
+
+Evidence: McpServerStatus takes view = status | summary | settings | allSettings (default status); old settings parameter stays bound but hidden (ParameterRules DeprecatedHidden); goldens regenerated; no budget raise (claude-lean 54351 of 54499); tests ServerStatusSettingsTests, ToolArgumentCaseNormalizationTests (unknown view is InvalidArgument), ParameterSurfaceTests; leftover (non-status views still carry the non-nullable status fields) is a code TODO with an INBOX line
+
 ## GetFileOutline/ListAll/Search skip six member kinds - resolved (2026-12-20)
 
 GetFileOutline/ListAll/Search skip event, indexer, operator, conversion, destructor and delegate members (2026-11-29) - `OutlineWalker.ExtractDeclarations` (Engines.Basic/OutlineWalker.cs:43) has no case for the six kinds; add them and the ListAllKind values; no new Search modes; delegate stays out of the type-kind check; claude-lean budget headroom is 200 chars, raise it per convention; effort M

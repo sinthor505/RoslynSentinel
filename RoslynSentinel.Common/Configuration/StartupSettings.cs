@@ -25,7 +25,7 @@ public static class StartupSettings
     public static readonly bool HaltOnErrors = true;
 
     /// <summary>Q24 hint text, facts and options only.</summary>
-    public const string UndeclaredEnvHint = "Undeclared ROSLYNSENTINEL_* names are listed with settings: nonDefault or settings: all.";
+    public const string UndeclaredEnvHint = "Undeclared ROSLYNSENTINEL_* names are listed with view: settings or view: allSettings.";
 
     public static Func<string, string?> EnvironmentReader { get; set; } = Environment.GetEnvironmentVariable;
 

@@ -131,7 +131,12 @@ public class HiddenParametersParityTests
         var oracle = new Dictionary<string, (string Expected, List<string> Removed)>(StringComparer.Ordinal);
         foreach (var tool in hostB.Services.GetRequiredService<IOptions<McpServerOptions>>().Value.ToolCollection!)
         {
-            string expected = LegacyStrip(tool.ProtocolTool.InputSchema.Clone(), hidden, out List<string> removed);
+            // The always-on tool-scoped hides (deprecated parameters) join the name list for their tool only; LegacyStrip itself is unchanged.
+            IReadOnlyList<string> hiddenForTool = hidden
+                .Concat(ToolParameterSurfaceOptions.DeprecatedHidden.Where(d => d.Tool == tool.ProtocolTool.Name).Select(d => d.Parameter))
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+            string expected = LegacyStrip(tool.ProtocolTool.InputSchema.Clone(), hiddenForTool, out List<string> removed);
             oracle[tool.ProtocolTool.Name] = (expected, removed);
         }
 

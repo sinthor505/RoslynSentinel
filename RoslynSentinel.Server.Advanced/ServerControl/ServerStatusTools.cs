@@ -101,12 +101,25 @@ public class ServerStatusTools
         " toolSurface.surfaceVersion counts changes to the live tool surface (surfaceTrigger and schemaPatches say why).")]
     public SentinelCallToolResult<McpServerStatusResult> McpServerStatusTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
-        [Description("Startup settings to list with undeclared env names: nonDefault or all.")]
+        [Description("status = full diagnostics; summary = build identity and solutionPath only; settings = startup settings not at default plus undeclared env names; allSettings = every setting.")]
+        McpServerStatusView view = McpServerStatusView.status,
+        // Deprecated spelling of view settings/allSettings: hidden from the schema (ToolParameterSurfaceOptions.DeprecatedHidden) but still bound.
         McpServerStatusSettingsListing settings = McpServerStatusSettingsListing.none,
         CancellationToken cancellationToken = default,
         RequestContext<CallToolRequestParams>? requestContext = null)
     {
         _ = cancellationToken;
+
+        // Only the status view carries the full block; the other views keep the identity fields and drop the optional blocks
+        // (GitBackend.Report can wait about 2 s, so it is skipped rather than nulled afterwards).
+        // TODO: non-status views still carry the non-nullable status fields (breakers, toolSurface, counts); omitting them needs nullable McpServerStatusResult members.
+        var full = view == McpServerStatusView.status;
+        var listing = view switch
+        {
+            McpServerStatusView.settings => McpServerStatusSettingsListing.nonDefault,
+            McpServerStatusView.allSettings => McpServerStatusSettingsListing.all,
+            _ => settings,
+        };
 
         // One snapshot per response: activeForThisMode, the declared-tool rows and toolSurface all read the same build.
         var surfaceSnapshot = _surface?.Current;
@@ -161,7 +174,7 @@ public class ServerStatusTools
                 SchemaPatches: useSnapshot ? surfaceSnapshot!.SchemaPatches : null,
                 Toolset: _activeToolSurface.ToolsetName,
                 Source: _activeToolSurface.Source,
-                HintGaps: _hintGapRecorder?.Snapshot() is { Count: > 0 } gaps ? gaps : null
+                HintGaps: full && _hintGapRecorder?.Snapshot() is { Count: > 0 } gaps ? gaps : null
             ),
             StoppedByScript: new McpServerStatusStoppedByScript(
                 WasFound: _stoppedByScriptMarker.WasFound,
@@ -180,16 +193,16 @@ public class ServerStatusTools
             // Effective --respawn (auto | none): whether anything restarts this process after StopServer.
             Respawn: (_hostOptions?.Respawn ?? RespawnPolicy.Auto).ToString().ToLowerInvariant(),
             // The launcher's last build outcome (null when no marker: legacy layout, HTTP, no launcher).
-            LastLaunch: LaunchBuildMarker.Current,
+            LastLaunch: full ? LaunchBuildMarker.Current : null,
             // Only once a call has been recorded; the call that produces this status is not counted yet (the telemetry
             // filter records after the call completes), so the very first status of a process omits the field.
-            ToolTelemetry: _toolTelemetry is { HasCalls: true } ? _toolTelemetry.Snapshot() : null,
+            ToolTelemetry: full && _toolTelemetry is { HasCalls: true } ? _toolTelemetry.Snapshot() : null,
             // The mode is fixed per process (see AgentOperatingModeOptions), so the main session can read it here.
             OperatingMode: AgentOperatingModeOptions.Effective.ToString(),
             OperatingModeSource: AgentOperatingModeOptions.Source,
             CallerAgentId: ToolCallContext.Current?.AgentId,
             // The stdio server's own idle restart; LastUnmetGuard and LastCheckedUtc come from the monitor's last tick.
-            IdleRestart: new McpServerStatusIdleRestart(
+            IdleRestart: !full ? null : new McpServerStatusIdleRestart(
                 Enabled: IdleRestartOptions.Enabled,
                 Minutes: IdleRestartOptions.Minutes,
                 LastActivityUtc: ServerActivityTracker.Shared.LastActivityUtc,
@@ -197,9 +210,9 @@ public class ServerStatusTools
                 LastUnmetGuard: IdleRestartState.LastUnmetGuard,
                 LastCheckedUtc: IdleRestartState.LastCheckedUtc),
             // The only waiter on the git backend warmup: bounded (about 2 s), "warming" on timeout, never throws.
-            GitBackend: _gitBackend.Report(GitBackendWarmup.StatusWait),
+            GitBackend: full ? _gitBackend.Report(GitBackendWarmup.StatusWait) : null,
             // Beside the orientation breaker's state, but only while the latch is switched on (null = field omitted from the wire).
-            LoopLatch: LoopLatchOptions.Enabled && _loopLatch is not null ? _loopLatch.Snapshot() : null,
+            LoopLatch: full && LoopLatchOptions.Enabled && _loopLatch is not null ? _loopLatch.Snapshot() : null,
             // Process-wide policy; PersistentWorkspaceManager.EolModeOverride is a test seam and is not reported.
             EolMode: EolPolicyOptions.Mode.ToString().ToLowerInvariant(),
             // Negotiated MCP version of the calling session; null when the call carries no request context (tests, in-process callers).
@@ -209,9 +222,9 @@ public class ServerStatusTools
             // subscriptions/listen requests asking for tool-list notifications (2026-07-28 clients); null without ToolsetService.
             ToolListSubscriptionRequests: _toolsets?.ToolListSubscriptionRequests,
             // Always present: problems, halt state and the undeclared-env count; the lists ride with settings != none.
-            Configuration: BuildConfiguration(settings),
+            Configuration: BuildConfiguration(listing),
             // Background compilation warm-up state; null when no IWorkspaceWarmup was injected.
-            CompilationWarmup: _warmup?.Status
+            CompilationWarmup: full ? _warmup?.Status : null
         )
         {
             Facts = [.. _workspaceManager.Breakers.Manual.Facts, .. automatic.Facts, .. unrecoverable.Facts],
@@ -250,7 +263,19 @@ public class ServerStatusTools
             SettingGroups: groups);
     }
 }
-/// <summary>Whether McpServerStatusTool lists the effective startup settings (and undeclared env names) in <c>Configuration</c>.</summary>
+/// <summary>
+/// What McpServerStatusTool returns: <c>status</c> (default) the full block, <c>summary</c> the identity fields and solution without the
+/// optional blocks, <c>settings</c> and <c>allSettings</c> the same slim block plus the startup settings (non-default or all) and undeclared env names.
+/// </summary>
+public enum McpServerStatusView
+{
+    status,
+    summary,
+    settings,
+    allSettings
+}
+
+/// <summary>Whether McpServerStatusTool lists the effective startup settings (and undeclared env names) in <c>Configuration</c>. The deprecated <c>settings</c> parameter; <see cref="McpServerStatusView"/> replaces it.</summary>
 public enum McpServerStatusSettingsListing
 {
     none,

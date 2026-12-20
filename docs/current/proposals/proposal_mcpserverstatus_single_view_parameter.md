@@ -8,6 +8,11 @@ What is left here: `view` = `status | summary | settings | allSettings`, replaci
 `inactiveTools` and `allTools` values, `toolNameFilter` and the listing questions below no longer apply. Run
 after that plan.
 
+**Implemented 2026-12-20:** `view` = `status | summary | settings | allSettings` (default `status`). Non-status views
+drop the optional blocks (telemetry, git backend, idle restart, launch, loop latch, warm-up, hint gaps) but keep the
+non-nullable status fields; fully omitting them needs nullable result fields (TODO in `ServerStatusTools.cs`). The old
+`settings` parameter stays bound and is hidden from every schema by `ToolParameterSurfaceOptions.DeprecatedHidden`.
+
 ## Motivation
 
 `McpServerStatus` has two independent listing parameters that add sections to the same response:

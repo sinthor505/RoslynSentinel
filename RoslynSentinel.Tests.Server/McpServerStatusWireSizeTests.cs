@@ -73,7 +73,7 @@ public class McpServerStatusWireSizeTests
 
         var result = tools.McpServerStatusTool(
             "test reason",
-            settings: McpServerStatusSettingsListing.all);
+            view: McpServerStatusView.allSettings);
 
         // Pin binaryStaleness to the no-stale value so the measured length does not depend on build state.
         var sized = result with { SuccessData = result.SuccessData! with { BinaryStaleness = new ServerBinaryStalenessReport(false, [], null) } };

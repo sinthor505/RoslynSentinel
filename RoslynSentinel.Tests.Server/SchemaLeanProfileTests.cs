@@ -219,7 +219,9 @@ public class SchemaLeanProfileTests
 
         foreach (var row in snapshot.Tools)
         {
-            Assert.That(row.HiddenParameters, Is.Empty, $"Full must not hide any parameter on {row.Name}.");
+            // Only the always-on deprecated parameters (ToolParameterSurfaceOptions.DeprecatedHidden) are hidden under Full.
+            var expectedHidden = ToolParameterSurfaceOptions.DeprecatedHidden.Where(d => d.Tool == row.Name).Select(d => d.Parameter).ToArray();
+            Assert.That(row.HiddenParameters, Is.EquivalentTo(expectedHidden), $"Full must not hide any parameter on {row.Name} beyond the deprecated ones.");
         }
     }
 

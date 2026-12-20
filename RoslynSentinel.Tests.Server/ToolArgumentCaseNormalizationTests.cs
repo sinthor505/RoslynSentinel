@@ -383,6 +383,37 @@ public class ToolArgumentCaseNormalizationTests
         Assert.That(message, Does.Not.Contain("Meanings:"),
             $"When a suggestion applies, the meanings text must not also be appended. Got: {text}");
     }
+
+    [Test]
+    public async Task McpServerStatusView_UnknownValue_IsRejectedAsInvalidArgument_AndAValidViewRuns()
+    {
+        var rejected = await _client.CallToolAsync(
+            "McpServerStatus",
+            new Dictionary<string, object?>
+            {
+                ["reason"] = "test message",
+                ["view"] = "bogus",
+            }!,
+            cancellationToken: TestContext.CurrentContext.CancellationToken);
+
+        var rejectedText = string.Join(" ", rejected.Content.OfType<TextContentBlock>().Select(b => b.Text));
+        Assert.That(rejected.IsError, Is.True, $"An unknown view must be rejected. Got: {rejectedText}");
+        Assert.That(RejectionErrorCode(rejectedText), Is.EqualTo(FailureCode.InvalidArgument),
+            $"An unknown view must carry the InvalidArgument code. Got: {rejectedText}");
+
+        // The retry the rejection points at: a declared view value runs.
+        var ran = await _client.CallToolAsync(
+            "McpServerStatus",
+            new Dictionary<string, object?>
+            {
+                ["reason"] = "test message",
+                ["view"] = "status",
+            }!,
+            cancellationToken: TestContext.CurrentContext.CancellationToken);
+
+        var ranText = string.Join(" ", ran.Content.OfType<TextContentBlock>().Select(b => b.Text));
+        Assert.That(ran.IsError, Is.Not.True, $"A declared view value must run. Got: {ranText}");
+    }
 }
 
 /// <summary>

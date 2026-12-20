@@ -302,7 +302,7 @@ public class SchemaHiddenParametersTests
 
         Assert.That(
             ToolParameterSurfaceOptions.From(SchemaProfile.Lean, ["validateOnApply", "dryRun"]).Visibility
-                .Where(r => r.Action == ParameterVisibility.Hide)
+                .Where(r => r.Action == ParameterVisibility.Hide && r.Tool is null)
                 .Select(r => r.Parameter)
                 .Distinct()
                 .ToArray(),

@@ -243,4 +243,14 @@ public class ParameterSurfaceTests
         Assert.That(Surface(ShowRule(null, "p", ParameterRuleSource.Harness)).HidesAnything, Is.False);
         Assert.That(Surface(HideRule(null, "p", ParameterRuleSource.Profile)).HidesAnything, Is.True);
     }
+
+    [Test]
+    public void From_AlwaysHidesTheDeprecatedMcpServerStatusSettings_OnThatToolOnly()
+    {
+        var surface = new ParameterSurface(ToolParameterSurfaceOptions.From(SchemaProfile.Full, []));
+
+        Assert.That(surface.ResolveHidden("McpServerStatus", "settings"), Is.Not.Null);
+        Assert.That(surface.ResolveHidden("McpServerStatus", "view"), Is.Null);
+        Assert.That(surface.ResolveHidden("Search", "settings"), Is.Null);
+    }
 }

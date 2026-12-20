@@ -211,4 +211,74 @@ public class ServerStatusSettingsTests
         Assert.That(all.UndeclaredEnv, Is.Empty);
         Assert.That(all.UndeclaredEnvHint, Is.Null);
     }
+
+    private static McpServerStatusResult StatusView(McpServerStatusView? view)
+    {
+        using var manager = FakeWorkspaceManager.ReadWrite();
+        var tools = new ServerStatusTools(
+            manager,
+            new ActiveToolSurface("test", new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), null),
+            new StoppedByScriptMarker(WasFound: false, Details: null),
+            reloadFailureProvider: manager);
+
+        var result = (SentinelCallToolResult<McpServerStatusResult>)(view is null
+            ? tools.McpServerStatusTool("test reason")
+            : tools.McpServerStatusTool("test reason", view.Value));
+        Assert.That(result.IsError, Is.False);
+        return result.SuccessData!;
+    }
+
+    [Test]
+    public void ViewDefault_IsStatus_WithoutRowsAndWithTheHint()
+    {
+        var status = StatusView(null);
+
+        Assert.That(status.Configuration!.SettingGroups, Is.Null);
+        Assert.That(status.Configuration.UndeclaredEnv, Is.Null);
+        Assert.That(status.Configuration.UndeclaredEnvHint, Is.EqualTo(StartupSettings.UndeclaredEnvHint));
+        Assert.That(status.GitBackend, Is.Not.Null, "the status view carries the full block");
+        Assert.That(status.IdleRestart, Is.Not.Null);
+    }
+
+    [Test]
+    public void ViewSettings_ListsNonDefaultRowsAndUndeclaredNames_InTheSlimBlock()
+    {
+        var status = StatusView(McpServerStatusView.settings);
+
+        var rows = Rows(status.Configuration!).Select(r => r.Flag ?? r.Env!).ToList();
+        Assert.That(rows, Is.EquivalentTo(new[] { "--test-fixture-status-count", "TESTFIXTURE_STATUS_NAME", "TESTFIXTURE_STATUS_EXTERNAL" }));
+        Assert.That(status.Configuration!.UndeclaredEnv, Is.EqualTo(new[] { UndeclaredName }));
+        Assert.That(status.Configuration.UndeclaredEnvHint, Is.Null);
+        Assert.That(status.GitBackend, Is.Null);
+        Assert.That(status.IdleRestart, Is.Null);
+        Assert.That(status.ToolTelemetry, Is.Null);
+    }
+
+    [Test]
+    public void ViewAllSettings_ListsEveryRow_InTheSlimBlock()
+    {
+        var status = StatusView(McpServerStatusView.allSettings);
+
+        var rows = Rows(status.Configuration!).Select(r => r.Flag ?? r.Env!).ToList();
+        Assert.That(rows, Is.EquivalentTo(new[]
+        {
+            "--test-fixture-status-count", "--test-fixture-status-switch", "TESTFIXTURE_STATUS_NAME", "TESTFIXTURE_STATUS_EXTERNAL",
+        }));
+        Assert.That(status.Configuration!.UndeclaredEnv, Is.EqualTo(new[] { UndeclaredName }));
+        Assert.That(status.GitBackend, Is.Null);
+    }
+
+    [Test]
+    public void ViewSummary_KeepsIdentityAndSolution_WithoutRowsOrOptionalBlocks()
+    {
+        var status = StatusView(McpServerStatusView.summary);
+
+        Assert.That(status.ServerPid, Is.EqualTo(Environment.ProcessId));
+        Assert.That(status.ServerBinaryPath, Is.Not.Empty);
+        Assert.That(status.Configuration!.SettingGroups, Is.Null);
+        Assert.That(status.GitBackend, Is.Null);
+        Assert.That(status.IdleRestart, Is.Null);
+        Assert.That(status.ToolTelemetry, Is.Null);
+        Assert.That(status.LastLaunch, Is.Null);
+    }
 }
