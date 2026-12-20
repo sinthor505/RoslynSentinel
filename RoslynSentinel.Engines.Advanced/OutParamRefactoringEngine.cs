@@ -10,6 +10,7 @@ using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Core.NotFound;
 
 namespace RoslynSentinel.Engines.Advanced;
 
@@ -45,12 +46,7 @@ public class OutParamRefactoringEngine
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
 
-        var document = DocumentLookup.FindDocumentOrNull(solution, filePath);
-
-        if (document == null)
-        {
-            return new OutParamConversionResult(true, $"File not found: {filePath}", null, null, 0, [], ErrorCode: FailureCode.NotFound);
-        }
+        var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
         if (semanticModel == null)
@@ -85,7 +81,7 @@ public class OutParamRefactoringEngine
 
         if (methodDecl == null)
         {
-            return new OutParamConversionResult(true, $"Method '{methodName}' not found in {filePath}.", null, null, 0, [], ErrorCode: FailureCode.NotFound);
+            throw MemberRefactoringNotFound.Method(methodName, root, filePath);
         }
 
         var outParams = ParameterListOf(methodDecl).Parameters

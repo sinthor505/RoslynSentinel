@@ -822,32 +822,21 @@ public class Clean
     [Test]
     [Category("OutParamConversionResult")] // sentinel:auto-category
     [Category("OutParamRefactoringEngine")] // sentinel:auto-category
-    public async Task ConvertOutParams_ReturnsFailure_WhenFileNotFound()
+    public async Task ConvertOutParams_ThrowsNotFound_WhenFileNotFound()
     {
         SetSource("public class C { public void M(out int x, out int y) { x=1; y=2; } }", "C.cs");
 
-        var result = await _outParamEngine.ConvertOutParamsToValueTupleAsync("DoesNotExist.cs", "M");
-
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.Message, Does.Contain("not found").IgnoreCase);
-        IOperationResult status = result;
-        Assert.That(status.IsError, Is.True);
-        Assert.That(status.Status, Is.EqualTo(ResultStatus.NotFound));
-        Assert.That(result.Code, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(System.Text.Json.JsonSerializer.Serialize(result), Does.Not.Contain("\"Status\"").And.Not.Contain("\"Code\"").And.Not.Contain("\"ErrorCode\""));
+        await Assert.ThrowsAsync<NotFoundException>(() => _outParamEngine.ConvertOutParamsToValueTupleAsync("DoesNotExist.cs", "M"));
     }
 
     [Test]
     [Category("OutParamConversionResult")] // sentinel:auto-category
     [Category("OutParamRefactoringEngine")] // sentinel:auto-category
-    public async Task ConvertOutParams_ReturnsFailure_WhenMethodNotFound()
+    public async Task ConvertOutParams_ThrowsNotFound_WhenMethodNotFound()
     {
         SetSource("public class C { public void M(out int x, out int y) { x=1; y=2; } }", "C.cs");
 
-        var result = await _outParamEngine.ConvertOutParamsToValueTupleAsync("C.cs", "NonExistentMethod");
-
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.Message, Does.Contain("not found").IgnoreCase);
+        await Assert.ThrowsAsync<NotFoundException>(() => _outParamEngine.ConvertOutParamsToValueTupleAsync("C.cs", "NonExistentMethod"));
     }
 
     [Test]

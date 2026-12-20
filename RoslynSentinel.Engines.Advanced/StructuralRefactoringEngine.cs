@@ -138,11 +138,7 @@ public class StructuralRefactoringEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var changes = new DocumentChangeSet();
         var firstFile = filePaths[0];
-        var document = solution.GetDocumentIdsWithFilePath(firstFile).Select(solution.GetDocument).FirstInOrderOrDefault();
-        if (document == null)
-        {
-            return changes;
-        }
+        var document = DocumentLookup.RequireDocument(solution, firstFile);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == classNames[0]).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>(), "Class", classNames[0]);
@@ -1115,8 +1111,8 @@ public class StructuralRefactoringEngine
         }
 
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).AnyOneOrDefault();
-        var root = document == null ? null : await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
+        var document = DocumentLookup.RequireDocument(solution, filePath);
+        var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
         var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>(), "Class", className);
         if (root == null || classNode == null)
         {
