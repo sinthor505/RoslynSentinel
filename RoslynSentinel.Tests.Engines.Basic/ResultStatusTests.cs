@@ -523,17 +523,14 @@ public class ResultStatusTests
     }
 
     [Test]
-    public void NamedArgumentsOutcome_StatusAgreesWithIsError_AndSerializationHasNoStatusFields()
+    public void NamedArgumentsOutcome_IsSuccess_AndSerializationHasNoStatusFields()
     {
-        IOperationResult ok = new NamedArgumentsOutcome(new DocumentChangeSet(), [], null);
-        IOperationResult bad = new NamedArgumentsOutcome(new DocumentChangeSet(), [], new ResultError(FailureCode.NotFound, "gone"));
+        IOperationResult ok = new NamedArgumentsOutcome(new DocumentChangeSet(), []);
 
         Assert.That(ok.IsError, Is.False);
         Assert.That(ok.Status, Is.EqualTo(ResultStatus.Success));
-        Assert.That(bad.IsError, Is.True);
-        Assert.That(bad.Status, Is.EqualTo(ResultStatus.NotFound));
 
-        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((NamedArgumentsOutcome)bad));
+        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((NamedArgumentsOutcome)ok));
         string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
         Assert.That(rootProperties, Does.Not.Contain("IsError"));
         Assert.That(rootProperties, Does.Not.Contain("Status"));

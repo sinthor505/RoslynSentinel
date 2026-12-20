@@ -52,18 +52,19 @@ public class NamedArgumentsService
     {
         if (scope == NamedArgumentsScope.solution && !string.IsNullOrWhiteSpace(scopeName))
         {
-            throw new ResultErrorException(InvalidArgument("scopeName must be omitted when scope is solution. Pass scope: project or file to use a scopeName."));
+            throw new InvalidArgumentException("scopeName must be omitted when scope is solution. Pass scope: project or file to use a scopeName.");
         }
 
         if (scope != NamedArgumentsScope.solution && string.IsNullOrWhiteSpace(scopeName))
         {
-            throw new ResultErrorException(InvalidArgument($"scopeName is required when scope is {scope}. " +
-                (scope == NamedArgumentsScope.project ? "Pass the project name, e.g. RoslynSentinel.Common." : "Pass the file path.")));
+            // TODO: the example project name is this repo's own; a caller's solution may not have it
+            throw new InvalidArgumentException($"scopeName is required when scope is {scope}. " +
+                (scope == NamedArgumentsScope.project ? "Pass the project name, e.g. RoslynSentinel.Common." : "Pass the file path."));
         }
 
         if (minParameters is < 1)
         {
-            throw new ResultErrorException(InvalidArgument("minParameters must be 1 or greater."));
+            throw new InvalidArgumentException("minParameters must be 1 or greater.");
         }
 
         string? resolvedScopeName = scopeName;
@@ -86,11 +87,6 @@ public class NamedArgumentsService
             string.IsNullOrWhiteSpace(targetSymbol) ? null : targetSymbol,
             options,
             cancellationToken);
-
-        if (outcome.Error is not null)
-        {
-            throw new ResultErrorException(outcome.Error);
-        }
 
         var files = outcome.Files
             .Select(f => new NamedArgumentsFileEntry(f.FilePath, f.CallSites, f.Arguments))
@@ -132,7 +128,7 @@ public class NamedArgumentsService
 
         if (applyOutcome.Error is not null)
         {
-            throw new ResultErrorException(applyOutcome.Error);
+            throw WriteRefusal.ToException(applyOutcome.Error);
         }
 
         return WithFinding(new NamedArgumentsResult
@@ -145,7 +141,4 @@ public class NamedArgumentsService
             Files = files
         });
     }
-
-    private static ResultError InvalidArgument(string message) =>
-        new ResultError(FailureCode.InvalidArgument, $"NamedArguments: {message}");
 }

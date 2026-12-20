@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.Text;
 
 using NUnit.Framework;
 
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.NamedArguments;
 using RoslynSentinel.Tests.Fakes;
@@ -40,10 +41,9 @@ public class NamedArgumentsDuplicateIdTests
         _workspaceManager.SetTestSolution(solution);
         var engine = new NamedArgumentsEngine(_workspaceManager);
 
-        var outcome = await engine.ConvertAsync(NamedArgumentsScope.solution, null, TargetSymbol, new NamedArgumentsOptions(), CancellationToken.None);
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(() => engine.ConvertAsync(NamedArgumentsScope.solution, null, TargetSymbol, new NamedArgumentsOptions(), CancellationToken.None));
 
-        ErrorAssert.Is(outcome.Error, FailureCode.Ambiguous);
-        Assert.That(outcome.Changes, Has.Count.EqualTo(0));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
     }
 
     [Test]
@@ -57,7 +57,6 @@ public class NamedArgumentsDuplicateIdTests
 
         var outcome = await engine.ConvertAsync(NamedArgumentsScope.solution, null, TargetSymbol, new NamedArgumentsOptions(), CancellationToken.None);
 
-        Assert.That(outcome.Error, Is.Null);
         Assert.That(outcome.Changes, Has.Count.EqualTo(1));
         Assert.That(outcome.Changes.Values.Single(), Does.Contain("C.M(a: 1, b: 2)"));
     }
@@ -73,7 +72,6 @@ public class NamedArgumentsDuplicateIdTests
 
         var outcome = await engine.ConvertAsync(NamedArgumentsScope.solution, null, TargetSymbol, new NamedArgumentsOptions(), CancellationToken.None);
 
-        Assert.That(outcome.Error, Is.Null);
         Assert.That(outcome.Changes, Has.Count.EqualTo(1));
         Assert.That(outcome.Changes.Values.Single(), Does.Contain("C.M(a: 1, b: 2)"));
     }

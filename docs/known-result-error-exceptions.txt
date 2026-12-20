@@ -15,7 +15,6 @@ IntelligenceService.cs | 4
 LargeResultReader.cs | 1
 MigrationMetaTools.cs | 1
 MoveFileCopyAndObsolete.cs | 3
-NamedArgumentsService.cs | 5
 QualifyCrefsService.cs | 2
 RefactoringExtractionDocsService.cs | 5
 RefactoringSignatureService.cs | 6

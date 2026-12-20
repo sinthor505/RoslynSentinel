@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
@@ -22,24 +23,15 @@ public sealed record NamedArgumentsRewriteResult(SyntaxNode Root, int CallSitesC
 /// <summary>Per-file counts for one rewritten file.</summary>
 public sealed record NamedArgumentsFileSummary(string FilePath, int CallSites, int Arguments);
 
-/// <summary>New text for every changed file (keyed by path), per-file counts, or an error.</summary>
-public sealed record NamedArgumentsOutcome(DocumentChangeSet Changes, IReadOnlyList<NamedArgumentsFileSummary> Files, ResultError? Error) : IOperationResult
+/// <summary>New text for every changed file (keyed by path) and per-file counts. A failure throws.</summary>
+public sealed record NamedArgumentsOutcome(DocumentChangeSet Changes, IReadOnlyList<NamedArgumentsFileSummary> Files) : IOperationResult
 {
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsError => Error is not null;
+    public ResultStatus Status => ResultStatus.Success;
 
+    /// <summary>No error code: failures are thrown, never returned.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
-
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => Error?.ErrorCode;
-
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Message => Error?.Message;
-
-    /// <summary>Forwards the error's facts.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> Facts => Error?.Facts ?? [];
+    public string? Code => null;
 }
 
 /// <summary>
@@ -66,22 +58,12 @@ public sealed class NamedArgumentsEngine
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
 
-        var (documents, scopeError) = SelectDocuments(solution, scope, scopeName);
-        if (scopeError is not null)
-        {
-            return Failed(scopeError);
-        }
+        var documents = SelectDocuments(solution, scope, scopeName);
 
         string? targetDocCommentId = null;
         if (!string.IsNullOrWhiteSpace(targetSymbol))
         {
-            var (resolvedId, targetError) = await ResolveTargetAsync(solution, targetSymbol, cancellationToken);
-            if (targetError is not null)
-            {
-                return Failed(targetError);
-            }
-
-            targetDocCommentId = resolvedId;
+            targetDocCommentId = await ResolveTargetAsync(solution, targetSymbol, cancellationToken);
         }
 
         var changes = new DocumentChangeSet();
@@ -114,7 +96,7 @@ public sealed class NamedArgumentsEngine
             files.Add(new NamedArgumentsFileSummary(document.FilePath, result.CallSitesConverted, result.ArgumentsNamed));
         }
 
-        return new NamedArgumentsOutcome(changes, files, null);
+        return new NamedArgumentsOutcome(changes, files);
     }
 
     /// <summary>
@@ -129,70 +111,58 @@ public sealed class NamedArgumentsEngine
         return new NamedArgumentsRewriteResult(newRoot, rewriter.CallSitesConverted, rewriter.ArgumentsNamed);
     }
 
-    private static NamedArgumentsOutcome Failed(ResultError error)
-    {
-        return new NamedArgumentsOutcome(new DocumentChangeSet(), [], error);
-    }
-
-    private static (IReadOnlyList<Document> Documents, ResultError? Error) SelectDocuments(Solution solution, NamedArgumentsScope scope, string? scopeName)
+    private static IReadOnlyList<Document> SelectDocuments(Solution solution, NamedArgumentsScope scope, string? scopeName)
     {
         switch (scope)
         {
             case NamedArgumentsScope.solution:
-                return (solution.Projects.SelectMany(p => p.Documents).ToList(), null);
+                return solution.Projects.SelectMany(p => p.Documents).ToList();
 
             case NamedArgumentsScope.project:
             {
                 if (string.IsNullOrWhiteSpace(scopeName))
                 {
-                    return ([], new ResultError(FailureCode.InvalidArgument, "scope 'project' requires scopeName = the project name."));
+                        throw new InvalidArgumentException("scope 'project' requires scopeName = the project name.");
                 }
 
                 var projects = solution.Projects.Where(p => string.Equals(p.Name, scopeName, StringComparison.OrdinalIgnoreCase)).ToList();
                 if (projects.Count == 0)
                 {
                     // The retry names the parameter this tool takes the project in (scopeName), not the shared default.
-                    return ([], new ResultError(FailureCode.NotFound, ProjectNotFoundDetail.Build(scopeName, solution.Projects.Select(p => p.Name).ToList(), nameof(scopeName))));
-                }
+                        throw new NotFoundException(ProjectNotFoundDetail.Build(scopeName, solution.Projects.Select(p => p.Name).ToList(), nameof(scopeName)), MissingTargetKinds.Project, scopeName);
+                    }
 
-                return (projects.SelectMany(p => p.Documents).ToList(), null);
+                    return projects.SelectMany(p => p.Documents).ToList();
             }
 
             case NamedArgumentsScope.file:
             {
                 if (string.IsNullOrWhiteSpace(scopeName))
                 {
-                    return ([], new ResultError(FailureCode.InvalidArgument, "scope 'file' requires scopeName = the file path."));
+                        throw new InvalidArgumentException("scope 'file' requires scopeName = the file path.");
                 }
 
                 var wanted = new FilePathWrapper(scopeName);
-                // A bare name matching several files still throws AmbiguousTargetException (GetDocumentOrThrow), as FindDocumentOrNull did.
-                var lookup = DocumentLookup.TryGetDocument(solution, wanted);
-                if (lookup.Status == DocumentLookupStatus.NotFound)
-                {
-                        var missText = lookup.DescribeWithFacts();
-                        return ([], new ResultError(FailureCode.NotFound, missText.Message) { Facts = missText.Facts });
-                }
-
-                var found = lookup.GetDocumentOrThrow();
+                    // GetDocumentOrThrow throws the shared file miss, or AmbiguousTargetException for a bare name matching several files.
+                    var found = DocumentLookup.TryGetDocument(solution, wanted).GetDocumentOrThrow();
                 var matches = found.FilePath is null
                     ? new List<Document>()
                     : solution.Projects.SelectMany(p => p.Documents).Where(d => string.Equals(d.FilePath, found.FilePath, PathComparison.Comparison)).ToList();
                 // The document resolved but its path matches no document of any project: a state fact, no name to rank.
                 if (matches.Count == 0)
                 {
-                    return ([], new ResultError(FailureCode.NotFound, $"File '{scopeName}' resolved to a document that has no file path, so no document of the loaded solution has that path."));
+                        throw new NotFoundException($"File '{scopeName}' resolved to a document that has no file path, so no document of the loaded solution has that path.", MissingTargetKinds.Document, scopeName);
+                    }
+
+                    return matches;
                 }
 
-                return (matches, null);
-            }
-
             default:
-                return ([], new ResultError(FailureCode.InvalidArgument, $"Unknown scope '{scope}'. Use solution, project or file."));
+                throw new InvalidArgumentException($"Unknown scope '{scope}'. Use solution, project or file.");
         }
     }
 
-        private static async Task<(string? DocCommentId, ResultError? Error)> ResolveTargetAsync(Solution solution, string targetSymbol, CancellationToken cancellationToken)
+        private static async Task<string?> ResolveTargetAsync(Solution solution, string targetSymbol, CancellationToken cancellationToken)
     {
         // NOTE: converting one declaration's callers across a whole solution needs a declaring-project parameter (plan_resolver_write_residue Step 11, Q9); handle when it bites
         // Per project, GetFirstSymbolForDeclarationId supplies the one resolved symbol for the id; every project's source location set is compared below.
@@ -210,7 +180,7 @@ public sealed class NamedArgumentsEngine
 
             if (symbol is not IMethodSymbol resolved)
             {
-                return (null, new ResultError(FailureCode.InvalidArgument, $"targetSymbol must identify a method or constructor, but '{targetSymbol}' is a {symbol.Kind.ToString().ToLowerInvariant()}. Pass a docCommentId starting with 'M:'."));
+                throw new InvalidArgumentException($"targetSymbol must identify a method or constructor, but '{targetSymbol}' is a {symbol.Kind.ToString().ToLowerInvariant()}. Pass a docCommentId starting with 'M:'.");
             }
 
             // Distinct (path, span) pairs of the source locations; a metadata-only symbol yields an empty set.
@@ -231,15 +201,15 @@ public sealed class NamedArgumentsEngine
         if (method is null)
         {
             var unresolved = await SymbolWireResolver.DescribeUnresolvedAsync(solution, targetSymbol, cancellationToken);
-            return (null, new ResultError(FailureCode.NotFound, $"targetSymbol: docCommentId '{targetSymbol}' resolves to no symbol in any project of the loaded solution. " + unresolved.Message) { Facts = unresolved.Facts });
+            throw new NotFoundException($"targetSymbol: docCommentId '{targetSymbol}' resolves to no symbol in any project of the loaded solution. " + unresolved.Message, MissingTargetKinds.Symbol) { Facts = unresolved.Facts };
         }
 
         if (locationSets.Count > 1)
         {
-            return (null, new ResultError(FailureCode.Ambiguous, $"targetSymbol: docCommentId '{targetSymbol}' is declared at several distinct source locations (declaring projects: {string.Join(", ", declaringProjects)}). Nothing was converted."));
+            throw new AmbiguousTargetException($"targetSymbol: docCommentId '{targetSymbol}' is declared at several distinct source locations (declaring projects: {string.Join(", ", declaringProjects)}). Nothing was converted.");
         }
 
-        return (DocumentationCommentId.CreateDeclarationId(method.OriginalDefinition), null);
+        return DocumentationCommentId.CreateDeclarationId(method.OriginalDefinition);
     }
 
     private static bool HasAutoGeneratedHeader(SyntaxNode root)
