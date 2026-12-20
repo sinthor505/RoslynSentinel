@@ -31,7 +31,7 @@ commits are in each phase under "Steps". Read "Target state" before designing an
 | Phase 4.2b: Build/RunTest DTOs without the two envelope slots ([plan](closed/plan_build_runtest_result_dtos.md)) | done 2026-12-12 (commits cc33f949..896c6a91; Closes plan_build_runtest_result_dtos); scope widened to saved run files | L |
 | Phase 4.3: Build/RunTest move ([plan](closed/plan_isolate_build_test_area_into_own_project.md)) | done 2026-12-13 (commits 4f0e890d..c410751b) | M |
 | Phase 4.0b: Common family namespace sweep | done 2026-12-13 except the result-envelope and tool-layer families (Phase 4.1e step 7, Phase 6); hub [plan](closed/plan_common_hub_family_namespace_sweep.md) (commits 75dbe876..9ede3f6c) | L |
-| Phase 0.3: doc hygiene ([plan](plan_roadmap_phase_0_3_doc_cleanup.md)) | done 2026-12-20 (9bc65f4cc..fb04ce815 and the roadmap commit; Closes plan_roadmap_phase_0_3_doc_cleanup) | S |
+| Phase 0.3: doc hygiene ([plan](closed/plan_roadmap_phase_0_3_doc_cleanup.md)) | done 2026-12-20 (9bc65f4cc..c264de076) | S |
 | Phase 5: shared text builders, engine areas by tier, services | open; first plan (shared text builders, [plan](closed/plan_shared_text_builders_typed_facts.md)) done 2026-12-16 (commits 7a18f40a1..e5e5bf7a1; Closes plan_shared_text_builders_typed_facts); nine area plans in order since 2026-12-18 (table in Phase 5): area plan 0, navigation, done 2026-12-19 ([plan](closed/plan_navigation_typed_facts.md), c6bf76e5c..516977d54); area plan 1, workspace and leftovers, done 2026-12-19 ([plan](closed/plan_workspace_leftovers_typed_facts.md), 7a55249c6..87f2c1672); area plan 2, edit validation and file edits, done 2026-12-19 ([plan](closed/plan_edit_validation_and_file_edits_typed_facts.md), 0b6971144..bdde24bff); area plan 3, member, declaration and semantic edits, done 2026-12-19 ([plan](closed/plan_member_and_semantic_edits_typed_facts.md), 23400e775..a9e51572d); area plan 4, move, signature, extraction and rename, done 2026-12-20 ([plan](closed/plan_move_signature_rename_typed_facts.md), 15ae220be..28561a000); area plan 5, type files and project structure, done 2026-12-20 ([plan](closed/plan_type_files_and_project_structure_typed_facts.md), 130c59ca2..819c58e9b); area plans [6 and 7](plan_lookup_helpers_and_advanced_typed_facts.md) and [8](plan_remove_engines_basic_references.md) approved 2026-12-20 | L (several plans) |
 | Phase 5.0: dead-end checks ([plan](closed/plan_dead_end_checks.md)) | done 2026-12-16 (commits 5f462dc39..dc87cbdf4 plus a step 10 docs commit; Closes dead_end_checks) | M |
 | Phase 5.2b: service tests into `*Service` test projects | partial: projects created, direct-call files moved 2026-12-10 | DS |
@@ -271,8 +271,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   on the agent-loop project. Both files are placed in Phase 6 (the LLM-client group and the error-policy group).
 
 ### Phase 0.3 - Doc hygiene
-- Doc: [plan_roadmap_phase_0_3_doc_cleanup.md](plan_roadmap_phase_0_3_doc_cleanup.md).
-- Done: 2026-12-20 (9bc65f4cc..fb04ce815 and the roadmap commit). The error-code leftovers are one line in the typed-exceptions
+- Doc: [plan_roadmap_phase_0_3_doc_cleanup.md](closed/plan_roadmap_phase_0_3_doc_cleanup.md) (IMPLEMENTED 2026-12-20).
+- Done: 2026-12-20 (9bc65f4cc..c264de076). The error-code leftovers are one line in the typed-exceptions
   proposal plus a parked TODO.md entry; the unowned INBOX lines and the architecture-map line were already handled.
 - Depends on: none
 - Effect: text-neutral.

@@ -1,8 +1,8 @@
 # Plan: Roadmap Phase 0.3 doc cleanup
 
-**Status:** APPROVED 2026-12-20. Runs first; docs only, then the filler items after all plans.
+**Status:** IMPLEMENTED 2026-12-20. 9bc65f4cc, 9a21b707e, 426b4840e, 1ee4c615e, fb04ce815, c264de076. The filler items below are not part of the steps; TODO.md tracks them.
 
-**Part of:** [the roadmap](plan_roadmap_layering_and_project_splits.md), Phase 0.3 and Appendices C and D.
+**Part of:** [the roadmap](../plan_roadmap_layering_and_project_splits.md), Phase 0.3 and Appendices C and D.
 
 ## Problem
 Stale and missing doc bookkeeping listed by the roadmap.
@@ -148,6 +148,7 @@ change only what the step names; a claim that cannot be verified is left as it i
 - Done when: the roadmap's Progress table and Phase 0.3 text agree.
 - Defaults: the plan's. Lane: implementer.
 - Effort: S
+- Done: c264de076
 
 ## Filler after all plans
 Not plan steps. After the four plans, one `implementer-senior` dispatch per item, in this order. The brief is the item's

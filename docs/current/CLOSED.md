@@ -12,7 +12,7 @@ Entries moved here from TODO.md on 2026-10-17 carry their original text plus an 
 
 Close the finished docs, give the untracked docs a TODO line, fix stale anchors and mark Phase 0.3 done in the [roadmap](plans/plan_roadmap_layering_and_project_splits.md).
 
-Evidence: 9bc65f4cc (splitting reference anchors), 9a21b707e (idle-restart and in-memory test tier plans closed), 426b4840e (three proposals closed), 1ee4c615e (TODO lines), fb04ce815 (stale TODO entries) and the roadmap commit.
+Evidence: 9bc65f4cc (splitting reference anchors), 9a21b707e (idle-restart and in-memory test tier plans closed), 426b4840e (three proposals closed), 1ee4c615e (TODO lines), fb04ce815 (stale TODO entries), c264de076 (roadmap). Plan: [plan](plans/closed/plan_roadmap_phase_0_3_doc_cleanup.md).
 
 ## Red `EnvVarDeclarationGuardTests.Test_Literals_AreDeclared` - resolved (2026-12-20)
 
