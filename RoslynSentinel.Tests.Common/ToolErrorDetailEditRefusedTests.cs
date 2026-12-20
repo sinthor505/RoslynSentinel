@@ -11,6 +11,8 @@ namespace RoslynSentinel.Tests.Common;
 [TestFixture]
 public class ToolErrorDetailEditRefusedTests
 {
+    private const string CallerDetail = "caller-facing detail";
+
     [Test]
     public void ToResultError_EditRefused_CarriesDetailOtherDataStructuredDetailAndFacts()
     {
@@ -19,7 +21,7 @@ public class ToolErrorDetailEditRefusedTests
         var facts = new IEngineHint[] { new StubFact() };
         var exception = new EditRefusedException(FailureCode.InvalidArgument, "refused")
         {
-            Detail = "caller-facing detail",
+            Detail = CallerDetail,
             OtherData = otherData,
             StructuredDetail = structured,
             Facts = facts,
@@ -28,7 +30,7 @@ public class ToolErrorDetailEditRefusedTests
         var error = ToolErrorDetail.ToResultError(exception, "Op");
 
         Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(error.Detail, Is.EqualTo("caller-facing detail"));
+        Assert.That(error.Detail, Is.EqualTo(CallerDetail));
         Assert.That(error.OtherData, Is.EqualTo(otherData));
         Assert.That(error.StructuredDetail, Is.EqualTo(structured));
         Assert.That(error.Facts, Is.EqualTo(facts));
@@ -40,7 +42,7 @@ public class ToolErrorDetailEditRefusedTests
         var structured = new List<object> { "candidate-1" };
         var otherData = new List<OtherDataItem> { new(OtherDataItem.Sources.Search, "observation") };
         var facts = new IEngineHint[] { new StubFact() };
-        var error = new ResultError(FailureCode.InvalidArgument, "refused", "caller-facing detail", structured)
+        var error = new ResultError(FailureCode.InvalidArgument, "refused", CallerDetail, structured)
         {
             OtherData = otherData,
             Facts = facts,
@@ -51,7 +53,7 @@ public class ToolErrorDetailEditRefusedTests
         Assert.That(exception.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(exception.StructuredDetail, Is.EqualTo(structured));
         Assert.That(exception.Facts, Is.EqualTo(facts));
-        Assert.That(exception.Detail, Is.EqualTo("caller-facing detail"));
+        Assert.That(exception.Detail, Is.EqualTo(CallerDetail));
         Assert.That(exception.OtherData, Is.EqualTo(otherData));
     }
 
