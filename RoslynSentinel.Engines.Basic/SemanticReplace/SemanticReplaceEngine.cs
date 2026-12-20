@@ -61,7 +61,8 @@ public class SemanticReplaceEngine
             solution,
             docCommentId,
             projectFilter,
-            ct);
+            ct,
+            filterLimitsRewrite: false);
         var symbol = declaration?.Symbol;
 
         if (symbol is null)

@@ -24,7 +24,8 @@ public sealed record DocCommentIdResolveResult(string DocCommentId, IReadOnlyLis
     /// ProjectNames set) when there are several. The latter carries one <see cref="RetryInputsHint"/> per declaration that a single project selects.
     /// </summary>
     /// <param name="parameterName">Wire name of the filter the retry sets (for example "projectFilter").</param>
-    public ResolvedDeclaration RequireSingle(string parameterName)
+    /// <param name="retryEffect">A sentence on what else the filter changes for this caller, added when a retry exists; null when nothing.</param>
+    public ResolvedDeclaration RequireSingle(string parameterName, string? retryEffect = null)
     {
         if (Declarations.Count == 0)
         {
@@ -79,6 +80,7 @@ public sealed record DocCommentIdResolveResult(string DocCommentId, IReadOnlyLis
         var advice = retries.Count == 0
             ? $"every project that sees one of them also sees another, so no {parameterName} value selects one."
             : $"pass {parameterName} naming one project."
+                + (retryEffect is null ? "" : " " + retryEffect)
                 + (unselectable == 0 ? "" : $" No {parameterName} value selects {unselectable} of them alone: every project that sees it also sees another.");
         var message = $"docCommentId '{DocCommentId}' is declared in {Declarations.Count} places (projects: {projects}); {advice}";
         throw new AmbiguousTargetException(message, candidates) { Facts = retries };

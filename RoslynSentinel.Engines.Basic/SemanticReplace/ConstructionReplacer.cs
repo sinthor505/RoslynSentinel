@@ -579,8 +579,8 @@ public static class ConstructionReplacer
     // The one declaration the id resolves to, or null when no project resolves it. Several declarations (two projects declaring the same
     // name) throw AmbiguousTargetException listing their projects unless the filter selects one; a filter that selects none falls back to
     // the whole solution so a symbol or factory outside the filtered projects still resolves (the filter then only limits the rewritten projects).
-    // TODO: the ambiguity retry's one-project projectFilter also limits the rewritten projects (creation, invocation, null-forgiving), so consumers of the chosen declaration are left unrewritten.
-    internal static async Task<ResolvedDeclaration?> ResolveDeclarationAsync(Solution solution, string docCommentId, IReadOnlyCollection<string>? filter, CancellationToken ct)
+    // filterLimitsRewrite: the caller also rewrites only the filtered projects, so the refusal says so (the retry stays an apply call).
+    internal static async Task<ResolvedDeclaration?> ResolveDeclarationAsync(Solution solution, string docCommentId, IReadOnlyCollection<string>? filter, CancellationToken ct, bool filterLimitsRewrite = true)
     {
         var result = await DocCommentIdResolver.ResolveAsync(solution, docCommentId, filter, ct);
         if (result.Declarations.Count == 0 && filter is not null)
@@ -588,7 +588,9 @@ public static class ConstructionReplacer
             result = await DocCommentIdResolver.ResolveAsync(solution, docCommentId, null, ct);
         }
 
-        return result.Declarations.Count == 0 ? null : result.RequireSingle("projectFilter");
+        return result.Declarations.Count == 0
+            ? null
+            : result.RequireSingle("projectFilter", filterLimitsRewrite ? "The rewrite is then limited to that project." : null);
     }
 
     // The symbol the id resolves to in this compilation that is the given declaration (same declaring files, or same assembly for a symbol with no source).
