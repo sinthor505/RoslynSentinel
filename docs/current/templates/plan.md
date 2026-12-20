@@ -32,9 +32,9 @@ references/reference_autonomous_run_conventions.md, "Worktree runs".>
 | tool | `Search.mode` | parameter exists; on toolset X |
 | refs | `M:Namespace.Type.Member(System.String)` | 12 |
 | snippet | `src/Project/File.cs`: `exact text` | 1 match |
-| slice | Step 2: 3 files, 4 edits, 1 project | within tier D1 |
+| slice | Step 2: 3 files, 4 edits | within tier D1 |
 | probe | `MoveMember` on a static member | probe record: Decision 2026-12-19 |
-| number | 1700 lines in `File.cs` | `(Get-Content File.cs).Count` |
+| number | `(Get-Content src/Project/File.cs).Count` | <= 1700 |
 
 ## Execution rules
 <!-- Rules that apply to every step: build gates, test baselines, tooling constraints. Omit if none.

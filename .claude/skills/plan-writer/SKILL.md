@@ -41,8 +41,8 @@ The plan's `## Anchors` section (skeleton in `docs/current/templates/plan.md`) r
 section 1 that a step relies on, one row each. This is the single definition of the table; other skills
 and docs point here. `scripts/Verify-PlanAnchors.ps1 -Plan <plan path>` verifies every row at HEAD through a
 private server, writes a report under the scratch root, prints MATCH / MISS / CHANGED per row (with the
-server's candidates on a miss) and exits 0 when no row is MISS or CHANGED, 1 otherwise. A kind it does not
-automate yet is reported SKIP; the judgement reviewer checks SKIP rows.
+server's candidates on a miss) and exits 0 when no row is MISS or CHANGED, 1 otherwise. A row it cannot
+check (`probe`, for now) is reported SKIP; the judgement reviewer checks SKIP rows.
 
 Columns: `| Kind | Target | Expect |`. No line numbers in any row.
 
@@ -54,9 +54,9 @@ Columns: `| Kind | Target | Expect |`. No line numbers in any row.
 | `tool` | `Tool.param` | the tool has the parameter; on toolset X |
 | `refs` | symbol | reference count (distinct call sites) |
 | `snippet` | file + exact text | N matches; a snippet meant as an edit anchor expects 1 match (it pastes into `ReplaceSnippet`) |
-| `slice` | step, files, edits, projects | within the lane's actual row in `.claude/implementer-tiers.json`; tiers are not monotonic (sweep S3 `maxToolCalls` 30 < S2 60), so compare with that row, never assume |
-| `probe` | tool route | points at the plan's probe record; the script re-runs it with `dryRun` only when the tool supports `dryRun` |
-| `number` | value + producing command | the value the command produces at HEAD |
+| `slice` | step and its counts: "Step 2: 3 files, 4 edits" (files, edits, projects, call sites, operations, tool calls) | within tier D1 (or S0..); each count is compared with that row of `.claude/implementer-tiers.json`, and a tier above the lane's current one fails. Tiers are not monotonic (S3 `maxToolCalls` 30 < S2 60) |
+| `probe` | tool route | points at the plan's probe record |
+| `number` | PowerShell command that returns one number, run in the repo root; a pipe in the cell is `\|` | the value, or `<=` / `>=` a value. Only read-only cmdlets and property reads run (`(Get-Content X.cs).Count`); anything else is SKIP |
 
 Probe records (`plan-design` phase 4, "Tool probes") stay where they are and remain the authority.
 

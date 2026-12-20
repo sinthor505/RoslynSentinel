@@ -254,8 +254,8 @@ b. **Dispatch a fresh `explore-tier2` with `model: sonnet`** as the judgement re
    - check the plan against every checklist item, citing the step that fails;
    - direction: compare the Decision log and the steps with "Original intent" and the parent's target state, and
      list every difference the owner has not accepted in the Decision log;
-   - the probes and numbers the script cannot run: a probe record for every tool route a step relies on,
-     every number with a source, the schema-budget delta;
+   - what the script cannot check: its SKIP rows, a probe record for every tool route a step relies on,
+     a `number` row for every number a step depends on, the schema-budget delta;
    - for every eval scenario, prompt or grader the plan touches: does the prompt ask for what the grader
      asserts, and do the golden snapshots match?
    - run the checklist in `.claude/skills/implement-plan/SKILL.md`, phase 1 (status, well-formed, rules,

@@ -18,7 +18,11 @@
                Expect: on toolset <name> (checked against the Shipped toolset JSON files).
       refs     Target: symbol. Expect: a reference count (tests excluded unless Expect says "tests"). Different = CHANGED.
       snippet  Target: path: exact text (text may be backtick-quoted). Expect: N match(es), default 1.
-      slice, probe, number   Not automated yet: SKIP.
+      slice    Target: counts, for example "Step 2: 3 files, 4 edits". Expect: within tier D<n> | S<n>. Each count is compared
+               with that row of .claude\implementer-tiers.json; a tier above the lane's current one is CHANGED.
+      number   Target: a PowerShell command that returns one number, run in the repo root (write a pipe as \|).
+               Expect: the value, or <= / >= a value. Only read-only cmdlets and property reads run; anything else is SKIP.
+      probe    Not automated yet: SKIP.
     An unknown kind is SKIP.
 
     The server is a private one on the newest committed build (see scripts\roslynsentinel-playbook.ps1); it is started
@@ -119,6 +123,9 @@ function Join-Clauses($Clauses) {
 
 $script:Server = $null
 
+# The kinds Search takes as a query; a namespace ID (N:) is not a symbol lookup.
+$docIdPattern = '^[TMPFE]:[^\s\\/]'
+
 # Calls a tool and returns { Ok; Data (parsed response or $null); Message (error text) }.
 function Invoke-Tool([string]$Tool, [hashtable]$Arguments) {
     $r = Invoke-McpTool $script:Server $Tool $Arguments
@@ -139,11 +146,14 @@ function Get-NotFoundText($Call) {
     $text
 }
 
-# Resolves a doc comment ID or qualified name. Returns { Matches; Text (not-found text when no match); Name; Container }.
+# Resolves a doc comment ID (one exact declaration) or a qualified name. Returns { Matches; Text (not-found text when no match); Name }.
 function Resolve-Symbol([string]$Target, [string]$SymbolKind) {
     $t = Remove-Quote $Target
-    $docId = $null
-    if ($t -match '^[A-Z]:') { $docId = $t; $t = $t.Substring(2) }
+    if ($t -cmatch $docIdPattern) {
+        $call = Invoke-Tool 'Search' @{ reason = 'verify plan anchor symbol'; mode = 'symbol'; includeTests = $true; symbolKind = $SymbolKind; query = $t }
+        $found = @($call.Data.successData.matches | Where-Object { $_ })
+        return [pscustomobject]@{ Matches = $found; Text = $(if ($found) { '' } else { Get-NotFoundText $call }); Name = $t }
+    }
     $bare = $t -replace '\(.*$', ''
     $segments = $bare.Split('.')
     $attempts = [System.Collections.Generic.List[hashtable]]::new()
@@ -159,10 +169,6 @@ function Resolve-Symbol([string]$Target, [string]$SymbolKind) {
                 $fqn = ([string]$_.fullyQualifiedName) -replace '\(.*$', ''
                 $fqn -ceq $bare -or $fqn.EndsWith('.' + $bare, [StringComparison]::Ordinal)
             })
-        if ($docId -and $docId.Contains('(')) {
-            $exact = @($found | Where-Object { $_.docCommentId -ceq $docId })
-            if ($exact) { $found = $exact }
-        }
         if ($found.Count -gt 1) {
             $prod = @($found | Where-Object { $_.projectName -notmatch '\.Tests?(\.|$)' })
             if ($prod) { $found = $prod }
@@ -298,18 +304,16 @@ function Test-ToolRow($Row, $ServedTools) {
 }
 
 function Test-RefsRow($Row) {
-    $res = Resolve-Symbol $Row.Target 'any'
-    if (-not $res.Matches) { return New-Clause 'MISS' "symbol '$($res.Name)' not found. Server: $($res.Text)" }
-    if ($res.Matches.Count -gt 1) {
-        $ids = ($res.Matches | ForEach-Object { $_.docCommentId }) -join ' | '
-        return New-Clause 'MISS' "ambiguous: $($res.Matches.Count) declarations; retry with the Target set to one doc comment ID: $ids"
+    $id = Remove-Quote $Row.Target
+    if ($id -cnotmatch $docIdPattern) {
+        $res = Resolve-Symbol $Row.Target 'any'
+        if (-not $res.Matches) { return New-Clause 'MISS' "symbol '$($res.Name)' not found. Server: $($res.Text)" }
+        $ids = @($res.Matches | ForEach-Object docCommentId | Select-Object -Unique)
+        if ($ids.Count -ne 1) { return New-Clause 'MISS' "ambiguous: $($ids.Count) declarations; retry with the Target set to one doc comment ID: $($ids -join ' | ')" }
+        $id = $ids[0]
     }
-    $m = $res.Matches[0]
     $expectText = [string]$Row.Expect
-    $callArgs = @{ reason = 'verify plan anchor refs count'; mode = 'references'; query = $m.symbolName; filePath = $m.filePath; contextSnippet = $m.contextSnippet
-        includeTests = ($expectText -match 'test') }
-    if ($m.containingType) { $callArgs['containerName'] = $m.containingType }
-    $call = Invoke-Tool 'Search' $callArgs
+    $call = Invoke-Tool 'Search' @{ reason = 'verify plan anchor refs count'; mode = 'references'; query = $id; includeTests = ($expectText -match 'test') }
     $count = $call.Data.successData.summary.totalCount
     if ($null -eq $count) { return New-Clause 'MISS' "references lookup returned no count. Server: $(Get-NotFoundText $call)" }
     if ($expectText -notmatch '(\d+)') { return New-Clause 'SKIP' "Expect '$expectText' has no number; actual count is $count" }
@@ -333,6 +337,82 @@ function Test-SnippetRow($Row) {
     if ($count -eq $want) { New-Clause 'MATCH' "$count match(es) in $path" }
     elseif ($count -eq 0) { New-Clause 'MISS' "0 matches in $path (expected $want)" }
     else { New-Clause 'CHANGED' "expected $want, actual $count match(es) in $path" }
+}
+
+# Counts a slice row may state -> the limit key in implementer-tiers.json.
+$sliceUnits = [ordered]@{ 'files?' = 'maxFiles'; 'edits?' = 'maxEdits'; 'projects?' = 'maxProjects'; 'call[ -]?sites?' = 'maxCallSites'; 'operations?' = 'maxOperations'; 'tool ?calls?' = 'maxToolCalls' }
+
+function Test-SliceRow($Row) {
+    $expect = Remove-Quote $Row.Expect
+    if ($expect -notmatch '\b([DS])(\d+)\b') { return New-Clause 'SKIP' "Expect '$expect' names no tier (supported: within tier D<n> | S<n>); implementer-senior and test-writer slices have no tier limits" }
+    $tierLabel = $Matches[0]
+    $laneName = if ($Matches[1] -ceq 'D') { 'depth' } else { 'sweep' }
+    $index = [int]$Matches[2]
+    $lane = (Get-Content -LiteralPath (Join-Path $repoRoot '.claude\implementer-tiers.json') -Raw | ConvertFrom-Json).$laneName
+    $tiers = @($lane.tiers)
+    if ($index -ge $tiers.Count) { return New-Clause 'MISS' "tier $tierLabel does not exist; the $laneName lane has tiers 0..$($tiers.Count - 1)" }
+    $clauses = @()
+    if ($index -gt $lane.tier) { $clauses += New-Clause 'CHANGED' "tier $tierLabel is above the $laneName lane's current tier $($lane.tier)" }
+    $stated = 0
+    foreach ($unit in $sliceUnits.GetEnumerator()) {
+        if ([string]$Row.Target -notmatch "(\d+)\s+$($unit.Key)\b") { continue }
+        $stated++
+        $count = [int]$Matches[1]
+        $limit = $tiers[$index].($unit.Value)
+        $name = $unit.Value.Substring(3).ToLowerInvariant()
+        if ($null -eq $limit) { $clauses += New-Clause 'SKIP' "the $laneName lane has no $name limit" }
+        elseif ($count -gt $limit) { $clauses += New-Clause 'CHANGED' "$count $name, tier $tierLabel allows $limit" }
+        else { $clauses += New-Clause 'MATCH' "$count of $limit $name" }
+    }
+    if (-not $stated) { return New-Clause 'MISS' "Target '$($Row.Target)' states no count (for example: Step 2: 3 files, 4 edits)" }
+    Join-Clauses $clauses
+}
+
+# Read-only cmdlets a number row may run. ForEach-Object is left out on purpose: '% Delete' calls a method.
+$numberCommands = 'Get-Content', 'Get-ChildItem', 'Get-Item', 'Select-String', 'Select-Object', 'Where-Object', 'Sort-Object', 'Group-Object', 'Measure-Object', 'ConvertFrom-Json', 'Test-Path', 'Join-Path'
+
+# Why a number command may not run, or $null. A plan is data: it must not be able to write, so only cmdlets on the list,
+# property reads and operators pass; no method or type call, assignment, redirection, script file or native program.
+function Get-NumberCommandRefusal([string]$Command) {
+    $tokens = $null
+    $errors = $null
+    $ast = [System.Management.Automation.Language.Parser]::ParseInput($Command, [ref]$tokens, [ref]$errors)
+    if ($errors) { return "it does not parse: $($errors[0].Message)" }
+    foreach ($node in $ast.FindAll({ $true }, $true)) {
+        if ($node -is [System.Management.Automation.Language.CommandAst]) {
+            $name = $node.GetCommandName()
+            $alias = if ($name) { Get-Alias -Name ([WildcardPattern]::Escape($name)) -ErrorAction SilentlyContinue }
+            if ($alias) { $name = $alias.Definition }
+            if ($name -notin $numberCommands) { return "'$(if ($name) { $name } else { $node.Extent.Text })' is not one of: $($numberCommands -join ', ')" }
+        }
+        elseif ($node -is [System.Management.Automation.Language.InvokeMemberExpressionAst]) { return "it calls the method '$($node.Member)'" }
+        # A cast or -as can run a constructor ([IO.StreamWriter]'x' creates the file), so no type may be named at all.
+        elseif ($node -is [System.Management.Automation.Language.TypeExpressionAst] -or $node -is [System.Management.Automation.Language.TypeConstraintAst]) { return "it uses the type '$($node.TypeName)'" }
+        elseif ($node -is [System.Management.Automation.Language.BinaryExpressionAst] -and $node.Operator -eq 'As') { return 'it converts with -as' }
+        elseif ($node -is [System.Management.Automation.Language.AssignmentStatementAst] -or $node -is [System.Management.Automation.Language.RedirectionAst]) { return "it assigns or redirects ('$($node.Extent.Text)')" }
+    }
+    $null
+}
+
+function Test-NumberRow($Row) {
+    $command = Remove-Quote $Row.Target
+    $expect = Remove-Quote $Row.Expect
+    if ($expect -notmatch '(<=|>=)?\s*(-?\d[\d,]*(?:\.\d+)?)') { return New-Clause 'MISS' "Expect '$expect' has no number (Target is the command, Expect the value it produces)" }
+    $op = $Matches[1]
+    $want = [double]::Parse($Matches[2].Replace(',', ''), [cultureinfo]::InvariantCulture)
+    $refusal = Get-NumberCommandRefusal $command
+    # A command that does not parse is a mistake in the plan; one the list does not cover is left to the reviewer.
+    if ($refusal) { return New-Clause $(if ($refusal -like 'it does not parse*') { 'MISS' } else { 'SKIP' }) "command not run: $refusal" }
+    Push-Location -LiteralPath $repoRoot
+    try { $output = @(& ([scriptblock]::Create($command))) }
+    catch { return New-Clause 'MISS' "command failed: $($_.Exception.Message)" }
+    finally { Pop-Location }
+    if ($output.Count -ne 1 -or $output[0] -isnot [ValueType] -or $output[0] -is [bool]) {
+        return New-Clause 'MISS' "command returned $($output.Count) value(s)$(if ($output) { ", first of type $($output[0].GetType().Name)" }), need one number; end it with a property such as (...).Count"
+    }
+    $actual = [double]$output[0]
+    $ok = switch ($op) { '<=' { $actual -le $want } '>=' { $actual -ge $want } default { $actual -eq $want } }
+    if ($ok) { New-Clause 'MATCH' "$actual" } else { New-Clause 'CHANGED' "expected $op$want, actual $actual" }
 }
 
 # ---------- main ----------
@@ -369,12 +449,10 @@ try {
                 'tool' { Test-ToolRow $row $servedTools }
                 'refs' { Test-RefsRow $row }
                 'snippet' { Test-SnippetRow $row }
-                # TODO: slice: compare the lane's files/projects with its tier row in implementer-tiers.json.
-                'slice' { New-Clause 'SKIP' 'not automated yet' }
+                'slice' { Test-SliceRow $row }
                 # TODO: probe: check the probe record exists (re-run with dryRun only when the tool supports it).
                 'probe' { New-Clause 'SKIP' 'not automated yet' }
-                # TODO: number: recompute the value with its producing command and compare.
-                'number' { New-Clause 'SKIP' 'not automated yet' }
+                'number' { Test-NumberRow $row }
                 default { New-Clause 'SKIP' "unknown kind '$($row.Kind)'" }
             }
         }
