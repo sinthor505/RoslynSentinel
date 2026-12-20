@@ -7,5 +7,5 @@ namespace RoslynSentinel.Services.Basic.Refactoring;
 /// The Rendering layer renders it into that call; the fact itself carries no wording.
 /// </summary>
 /// <param name="FilePath">The file whose name can be synchronized.</param>
-// TODO: carries no type name, so SyncTypeAndFilename refuses the rendered call on a file with several top-level types.
-public sealed record TypeFileSyncHint(string FilePath) : IEngineHint;
+/// <param name="TypeName">The top-level type the file is to be named after; picks it when the file declares several.</param>
+public sealed record TypeFileSyncHint(string FilePath, string TypeName) : IEngineHint;

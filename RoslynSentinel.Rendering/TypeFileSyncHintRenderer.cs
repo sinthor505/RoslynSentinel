@@ -12,7 +12,7 @@ public sealed class TypeFileSyncHintRenderer : FactRenderer<TypeFileSyncHint>
     /// <summary>One sample: a file (a key-less fact takes exactly one sample).</summary>
     protected override IReadOnlyList<TypeFileSyncHint> SampleFacts =>
     [
-        new TypeFileSyncHint("Sample.cs"),
+        new TypeFileSyncHint("Sample.cs", "Sample"),
     ];
 
     /// <summary>Renders the SyncTypeAndFilename call; empty when the tool is not callable.</summary>
@@ -20,7 +20,9 @@ public sealed class TypeFileSyncHintRenderer : FactRenderer<TypeFileSyncHint>
     /// <param name="context">Per-call render inputs.</param>
     protected override IReadOnlyList<ResponseHint> Render(TypeFileSyncHint fact, RenderContext context)
     {
-        var hint = CallBuilder.Call(context, Purpose, SyncTypeAndFilenameCallArgs.FilePath(fact.FilePath));
+        var hint = CallBuilder.Call(context, Purpose,
+            SyncTypeAndFilenameCallArgs.FilePath(fact.FilePath),
+            SyncTypeAndFilenameCallArgs.TargetTypeName(fact.TypeName));
         return hint is null ? [] : [hint];
     }
 }

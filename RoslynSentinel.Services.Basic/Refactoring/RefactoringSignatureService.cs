@@ -25,7 +25,7 @@ using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Core;
-using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 
@@ -45,10 +45,6 @@ public class RefactoringSignatureService
     private readonly ILogger _logger;
     private readonly ValidateAndApplyService _validateAndApply;
 
-    // Which tools this server can serve, for the edit-impact next step; null (unit tests, hosts without a surface) = every tool callable.
-    // TODO: unused since the surface parameters went; drop the field and the constructor parameter
-    private readonly ActiveToolSurface? _activeToolSurface;
-
     public RefactoringSignatureService(
         BasicRefactoringEngine refactoringEngine,
         SignatureEditEngine signatureEditEngine,
@@ -56,10 +52,8 @@ public class RefactoringSignatureService
         ValidationEngine validationEngine,
         SymbolNavigationEngine symbolNavigationEngine,
         ILogger logger,
-        ValidateAndApplyService validateAndApply,
-        ActiveToolSurface? activeToolSurface = null)
+        ValidateAndApplyService validateAndApply)
     {
-        _activeToolSurface = activeToolSurface;
         _refactoringEngine = refactoringEngine;
         _signatureEditEngine = signatureEditEngine;
         _workspaceManager = workspaceManager;
@@ -121,7 +115,8 @@ public class RefactoringSignatureService
                 : null;
         if (selectorError is not null)
         {
-            throw new InvalidArgumentException(selectorError);
+            var needsProjectName = byDocCommentId && !bySnippet && string.IsNullOrEmpty(projectName);
+            throw new InvalidArgumentException(selectorError) { Facts = needsProjectName ? SymbolSearchFacts(docCommentId!) : [] };
         }
 
         ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
@@ -137,7 +132,6 @@ public class RefactoringSignatureService
                 projectName!, docCommentId!, cancellationToken);
             // The shared resolver also repairs a method id written without its parameter list (one method of that name is used and
             // the note says so; several overloads come back as an InvalidArgument error listing every full id).
-            // TODO: migrate to Hints (typed hints slot)
             docCommentIdNote = resolution.Note;
 
             symbol = resolution.Symbol!;
@@ -146,15 +140,8 @@ public class RefactoringSignatureService
         else
         {
             writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath!, cancellationToken);
-            var (found, foundHandle, snippetError) = await ResolveRenameTargetBySnippetAsync(
-                writeTarget.Path, filePath!, projectName, contextSnippet!, lineBefore, lineAfter, symbolName!, newName, renameCounterparts, dryRun, cancellationToken);
-            if (snippetError is not null)
-            {
-                throw new ResultErrorException(snippetError);
-            }
-
-            symbol = found!;
-            handle = foundHandle;
+            (symbol, handle) = await ResolveRenameTargetBySnippetAsync(
+                writeTarget.Path, filePath!, projectName, contextSnippet!, lineBefore, lineAfter, symbolName!, cancellationToken);
         }
 
         // A namespace rename replaces only the LAST segment of the namespace (IDE semantics); Roslyn's Renamer
@@ -183,7 +170,7 @@ public class RefactoringSignatureService
 
         if (result.IsError)
         {
-            throw new ResultErrorException(new ResultError(result.Code!, result.Error!));
+            throw new TargetIneligibleException(result.Error!);
         }
 
         // A rename to the current name is an idempotent no-op: succeed, write nothing, and say so. Keyed on the names, not the
@@ -198,7 +185,7 @@ public class RefactoringSignatureService
 
         if (result.PendingChanges.Count == 0)
         {
-            throw new TargetIneligibleException($"RenameSymbol produced no file changes for '{result.OldName}' -> '{result.NewName}'.");
+            throw new TargetIneligibleException($"Renaming '{result.OldName}' to '{result.NewName}' produced no file changes, so nothing was written.");
         }
 
         // KNOWN, INTENTIONALLY CORRECT REFUSAL: renaming a member to a name the type already has with the same signature
@@ -217,6 +204,8 @@ public class RefactoringSignatureService
         var fileMoves = new List<(FilePathWrapper From, FilePathWrapper To)>();
         var deletePaths = new List<FilePathWrapper>();
         var skippedMoveNotes = new List<string>();
+        // Files left in place only because the new name is taken: they can be synchronized once that file is out of the way.
+        var blockedMoves = new List<(FilePathWrapper From, FilePathWrapper To)>();
         var committedForMoves = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         foreach (var (from, to, skipReason) in TypeFileRename.FindMatchingFiles(committedForMoves, symbol, result.NewName, solutionRoot))
         {
@@ -230,7 +219,8 @@ public class RefactoringSignatureService
 
             if (TypeFileRename.TargetExists(to) || changes.ContainsKey(to))
             {
-                skippedMoveNotes.Add($"'{RelativeOrAbsolute(from)}' is named after '{result.OldName}' but was not renamed: '{RelativeOrAbsolute(to)}' already exists. Rename or delete that file first, then {ToolCallHint.Call("SyncTypeAndFilename")} to move this one.");
+                skippedMoveNotes.Add($"'{RelativeOrAbsolute(from)}' is named after '{result.OldName}' but was not renamed: '{RelativeOrAbsolute(to)}' already exists.");
+                blockedMoves.Add((from, to));
                 continue;
             }
 
@@ -272,7 +262,7 @@ public class RefactoringSignatureService
             recordEffects: RecordRenameEffect);
 
         if (apply.Error is not null)
-            throw new ResultErrorException(apply.Error);
+            throw WriteRefusal.ToException(apply.Error);
 
         // Remember the moves so a later read of the OLD path is told the new one (FileNotFoundMessage). A dry run moved nothing.
         if (!apply.DryRun)
@@ -284,7 +274,6 @@ public class RefactoringSignatureService
         // fileRenamed is the first move; any further moves (same-named partial files in different folders) are named in the note.
         var fileRenamed = fileMoves.Count == 0 ? null : new RenameSymbolFileRenamed(RelativeOrAbsolute(fileMoves[0].From), RelativeOrAbsolute(fileMoves[0].To));
         var fileRenameNotes = fileMoves.Skip(1).Select(m => $"Also renamed '{RelativeOrAbsolute(m.From)}' to '{RelativeOrAbsolute(m.To)}'.").Concat(skippedMoveNotes).ToList();
-        // TODO: migrate to Hints (typed hints slot)
         string? fileRenameNote = fileRenameNotes.Count == 0 ? null : string.Join(" ", fileRenameNotes);
 
         // Residual mentions: return only a small summary (owner ruling D2); the full rows are stored once as an Envelope
@@ -295,7 +284,6 @@ public class RefactoringSignatureService
         {
             string? detailResultId = await ResidualMentionDetailStore.StoreAsync(residualMentions, _workspaceManager.GetSolutionRoot(), cancellationToken);
             residualView = ResidualMentionSummarizer.Summarize(residualMentions, result.OldName, detailResultId);
-            // TODO: migrate to Hints (typed hints slot)
             residualNote = ResidualMentionSummarizer.Note(result.OldName, residualMentions.Count, detailResultId is not null);
         }
 
@@ -330,6 +318,16 @@ public class RefactoringSignatureService
         // already returns rich custom SuccessData (oldName/newName/residualMentions/updatedHandle) instead
         // of a bare AppliedChangeSummary, and newName is caller-supplied verbatim -> there is no
         // separate "new content" fragment the offload mechanism would add value for.
+        // Not for a dry run: the file does not declare the new name yet, so the sync would not find it.
+        var fileSyncItems = apply.DryRun ? [] : blockedMoves.Select(m => new OtherDataItem(
+            "RenameSymbol",
+            $"'{RelativeOrAbsolute(m.From)}' can be renamed to match '{result.NewName}' once '{RelativeOrAbsolute(m.To)}' is renamed or deleted.",
+            FindingSeverity.Info)
+        {
+            Fact = new TypeFileSyncHint(m.From.Absolute, result.NewName),
+        }).ToList();
+        var otherData = OtherDataItem.Merge(apply.OtherData?.ToList(), fileSyncItems);
+
         var view = new RenameSymbolView(
                 apply.ChangeId,
                 apply.DryRun,
@@ -345,7 +343,7 @@ public class RefactoringSignatureService
                 fileRenameNote,
                 callSites,
                 result.Counterparts.Count == 0 ? null : result.Counterparts,
-                apply.OtherData is { Count: > 0 } ? apply.OtherData : null)
+                otherData is { Count: > 0 } ? otherData : null)
         {
             ResponseHints = callSites is null ? null : [new ResponseHint(ResponseHintKind.DoNotRepeat, RenameLifter.AlreadyUpdatedSentence)]
         };
@@ -353,7 +351,7 @@ public class RefactoringSignatureService
     }
 
     // RenameSymbol's snippet route: the symbol that symbolName names inside contextSnippet, or the error to return.
-    private async Task<(Microsoft.CodeAnalysis.ISymbol? Symbol, SymbolHandle Handle, ResultError? Error)> ResolveRenameTargetBySnippetAsync(
+    private async Task<(Microsoft.CodeAnalysis.ISymbol Symbol, SymbolHandle Handle)> ResolveRenameTargetBySnippetAsync(
         FilePathWrapper resolvedPath,
         string filePath,
         string? projectName,
@@ -361,123 +359,64 @@ public class RefactoringSignatureService
         string? lineBefore,
         string? lineAfter,
         string symbolName,
-        string newName,
-        bool renameCounterparts,
-        bool dryRun,
         CancellationToken cancellationToken)
     {
-        try
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var document = DocumentLookup.RequireDocument(solution, resolvedPath);
+        // projectName only picks which copy of a file linked into several projects is read; otherwise the file decides.
+        if (!string.IsNullOrEmpty(projectName) && document.FilePath is { } documentPath)
         {
-            var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-            var document = DocumentLookup.RequireDocument(solution, resolvedPath);
-            // projectName only picks which copy of a file linked into several projects is read; otherwise the file decides.
-            if (!string.IsNullOrEmpty(projectName) && document.FilePath is { } documentPath)
+            var copies = solution.GetDocumentIdsWithFilePath(documentPath);
+            if (copies.Length > 1)
             {
-                var copies = solution.GetDocumentIdsWithFilePath(documentPath);
-                if (copies.Length > 1)
+                var project = ProjectLookup.RequireProject(solution, projectName, ignoreCase: false);
+                var copy = copies.FirstOrDefault(id => id.ProjectId == project.Id);
+                if (copy is null)
                 {
-                    var project = ProjectLookup.RequireProject(solution, projectName, ignoreCase: false);
-                    var copy = copies.FirstOrDefault(id => id.ProjectId == project.Id);
-                    if (copy is null)
+                    // The refusal names the projects that do contain the file, each with a retry that reads it through them.
+                    var containing = copies.Select(id => solution.GetProject(id.ProjectId)!.Name).ToList();
+                    throw new InvalidArgumentException(RenameSymbolMessages.ProjectDoesNotContainFile(filePath, projectName, string.Join(", ", containing)))
                     {
-                        // The refusal names the projects that do contain the file, each with the ready call that reads it through them.
-                        var containing = copies.Select(id => solution.GetProject(id.ProjectId)!.Name).ToList();
-                        var readyCalls = containing.Select(name => RenameSnippetCall(
-                            filePath, contextSnippet, symbolName, newName, name, lineBefore, lineAfter, renameCounterparts, dryRun));
-                        throw new InvalidArgumentException(
-                            $"{RenameSymbolMessages.ProjectDoesNotContainFile(filePath, projectName, string.Join(", ", containing))} {RenameSymbolMessages.ReadyCallsLead}\n{string.Join("\n", readyCalls)}");
-                    }
-
-                    document = solution.GetDocument(copy)!;
+                        Facts = [.. containing.Select(name => new RetryInputsHint(new Dictionary<string, string> { ["projectName"] = name }, []))],
+                    };
                 }
-            }
 
-            var symbol = await SnippetSymbolLocator.FindNamedSymbolInSnippetAsync(
-                document, contextSnippet, symbolName, lineBefore, lineAfter, cancellationToken);
-            if (symbol is null)
-            {
-                var root = await document.GetSyntaxRootAsync(cancellationToken);
-                var text = await document.GetTextAsync(cancellationToken);
-                var match = SnippetLookup.ResolveOrThrow(text, contextSnippet, lineBefore, lineAfter);
-                var names = root!.DescendantTokens(new Microsoft.CodeAnalysis.Text.TextSpan(match.Start, match.Length))
-                    .Where(t => t.RawKind == (int)Microsoft.CodeAnalysis.CSharp.SyntaxKind.IdentifierToken)
-                    .Select(t => t.ValueText)
-                    .Distinct(StringComparer.Ordinal)
-                    .ToList();
-                var identifiers = names.Count == 0 ? "none" : string.Join(", ", names);
-                var message = names.Contains(symbolName)
-                    ? RenameSymbolMessages.NameNotDeclaredInSource(filePath, contextSnippet, symbolName, identifiers)
-                    : RenameSymbolMessages.NameNotInSnippet(filePath, contextSnippet, symbolName, identifiers);
-                message += " " + ToolCallHint.Call("ReadFile", ("filePath", filePath));
-                return (null, default, ToolErrorDetail.ToResultError(new NotFoundException(message, MissingTargetKinds.Symbol, symbolName), "RenameSymbol"));
+                document = solution.GetDocument(copy)!;
             }
+        }
 
-            // The handle names the project that declares the symbol, which differs from the snippet's project when it is used across projects.
-            var declaringProjectName = solution.GetProject(symbol.ContainingAssembly, cancellationToken)?.Name ?? document.Project.Name;
-            return (symbol, new SymbolHandle(declaringProjectName, symbol.GetDocumentationCommentId() ?? string.Empty), null);
-        }
-        catch (AmbiguousTargetException ex) when (ex.Snippet is null && ex.Candidates is { Count: > 0 })
+        var symbol = await SnippetSymbolLocator.FindNamedSymbolInSnippetAsync(
+            document, contextSnippet, symbolName, lineBefore, lineAfter, cancellationToken);
+        if (symbol is null)
         {
-            // Several symbols share the name inside the snippet: keep the candidate rows and add one ready call per row.
-            var calls = ex.Candidates.Select(candidate => RenameSnippetCall(
-                candidate.FilePath, candidate.ContextSnippet, symbolName, newName, projectName: null,
-                candidate.LineBefore, lineAfter: null, renameCounterparts, dryRun));
-            var augmented = new AmbiguousTargetException(
-                $"{ex.Message} {RenameSymbolMessages.ReadyCallsLead}\n{string.Join("\n", calls)}", ex.Candidates);
-            return (null, default, ToolErrorDetail.ToResultError(augmented, "RenameSymbol"));
+            var root = await document.GetSyntaxRootAsync(cancellationToken);
+            var text = await document.GetTextAsync(cancellationToken);
+            var match = SnippetLookup.ResolveOrThrow(text, contextSnippet, lineBefore, lineAfter);
+            var names = root!.DescendantTokens(new Microsoft.CodeAnalysis.Text.TextSpan(match.Start, match.Length))
+                .Where(t => t.RawKind == (int)Microsoft.CodeAnalysis.CSharp.SyntaxKind.IdentifierToken)
+                .Select(t => t.ValueText)
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+            var identifiers = names.Count == 0 ? "none" : string.Join(", ", names);
+            var message = names.Contains(symbolName)
+                ? RenameSymbolMessages.NameNotDeclaredInSource(filePath, contextSnippet, symbolName, identifiers)
+                : RenameSymbolMessages.NameNotInSnippet(filePath, contextSnippet, symbolName, identifiers);
+            throw new NotFoundException(message, MissingTargetKinds.Symbol, symbolName) { Facts = [new ReadTargetHint(resolvedPath.ToString())] };
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            _logger.LogError(ex, "RenameSymbol failed to resolve '{SymbolName}' in '{FilePath}'", symbolName, filePath);
-            return (null, default, ToolErrorMapper.ToResultError(ex, _workspaceManager, "RenameSymbol"));
-        }
+
+        // The handle names the project that declares the symbol, which differs from the snippet's project when it is used across projects.
+        var declaringProjectName = solution.GetProject(symbol.ContainingAssembly, cancellationToken)?.Name ?? document.Project.Name;
+        return (symbol, new SymbolHandle(declaringProjectName, symbol.GetDocumentationCommentId() ?? string.Empty));
     }
 
-    // One ready RenameSymbol call on the snippet route, built from the request's own arguments so the retry is a single call.
-    private static string RenameSnippetCall(
-        string filePath,
-        string contextSnippet,
-        string symbolName,
-        string newName,
-        string? projectName,
-        string? lineBefore,
-        string? lineAfter,
-        bool renameCounterparts,
-        bool dryRun)
+    // The search that returns the project name a docCommentId call is missing.
+    private static IReadOnlyList<IEngineHint> SymbolSearchFacts(string docCommentId)
     {
-        var pairs = new List<(string Name, string Value)>
-        {
-            ("filePath", filePath),
-            ("contextSnippet", contextSnippet),
-            ("symbolName", symbolName),
-            ("newName", newName),
-        };
-        if (projectName is not null)
-        {
-            pairs.Add(("projectName", projectName));
-        }
-
-        if (lineBefore is not null)
-        {
-            pairs.Add(("lineBefore", lineBefore));
-        }
-
-        if (lineAfter is not null)
-        {
-            pairs.Add(("lineAfter", lineAfter));
-        }
-
-        if (!renameCounterparts)
-        {
-            pairs.Add(("renameCounterparts", "false"));
-        }
-
-        if (dryRun)
-        {
-            pairs.Add(("dryRun", "true"));
-        }
-
-        return ToolCallHint.Call("RenameSymbol", pairs.ToArray());
+        var id = docCommentId.Length > 1 && docCommentId[1] == ':' ? docCommentId[2..] : docCommentId;
+        // A constructor id names no searchable member: search for its type.
+        var constructor = id.IndexOf(".#", StringComparison.Ordinal);
+        var name = EditEffectNames.SimpleName(constructor < 0 ? id : id[..constructor]);
+        return name.Length == 0 ? [] : [new NameSearchHint(SearchMode.symbol, name)];
     }
 
     public async Task<object> MethodSignature(
@@ -507,11 +446,11 @@ public class RefactoringSignatureService
 
         var togglesParams = operation is MethodParameterAction.addParams or MethodParameterAction.removeParams;
         var argumentError = togglesParams
-            ? (paramType != null || defaultValue != null || nullDefault ? $"MethodSignature: operation '{operation}' does not take paramType, defaultValue or nullDefault." : null)
-            : string.IsNullOrEmpty(paramName) ? $"MethodSignature: paramName is required for operation '{operation}'."
-            : operation == MethodParameterAction.add && string.IsNullOrEmpty(paramType) ? "MethodSignature: paramType is required for operation 'add'."
-            : nullDefault && defaultValue != null ? "MethodSignature: nullDefault and defaultValue are mutually exclusive - pass only one."
-            : nullDefault && operation != MethodParameterAction.add ? $"MethodSignature: nullDefault is only valid for operation 'add', not '{operation}'."
+            ? (paramType != null || defaultValue != null || nullDefault ? $"Operation '{operation}' does not take paramType, defaultValue or nullDefault." : null)
+            : string.IsNullOrEmpty(paramName) ? $"paramName is required for operation '{operation}'."
+            : operation == MethodParameterAction.add && string.IsNullOrEmpty(paramType) ? "paramType is required for operation 'add'."
+            : nullDefault && defaultValue != null ? "nullDefault and defaultValue are mutually exclusive - pass only one."
+            : nullDefault && operation != MethodParameterAction.add ? $"nullDefault is only valid for operation 'add', not '{operation}'."
             : null;
         if (argumentError != null)
         {
@@ -557,7 +496,7 @@ public class RefactoringSignatureService
 
         var apply = await ValidateAndApplyAsync(changes, description, "MethodSignature", dryRun, returnDiff, cancellationToken: cancellationToken);
         if (apply.Error is not null)
-            throw new ResultErrorException(apply.Error);
+            throw WriteRefusal.ToException(apply.Error);
 
         return writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), description, changedContent: changes, validated: true));
     }
@@ -601,7 +540,7 @@ public class RefactoringSignatureService
         var changes = new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
         var apply = await ValidateAndApplyAsync(changes, $"Change accessibility of '{targetName}' to '{accessibilityKeyword}'.", "ChangeAccessibility", dryRun, returnDiff, cancellationToken: cancellationToken);
         if (apply.Error is not null)
-            throw new ResultErrorException(apply.Error);
+            throw WriteRefusal.ToException(apply.Error);
         // ChangedContent is dropped centrally by AppliedChangeSummary for a real apply; the new text is just the accessibility keyword the caller passed in.
         return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved], $"Changed accessibility of '{targetName}' to '{accessibilityKeyword}' in {Path.GetFileName(filePathResolved)}.", workspaceVersion: _workspaceManager.WorkspaceVersion, changedContent: changes, validated: true));
     }
@@ -624,7 +563,7 @@ public class RefactoringSignatureService
     {
         if (callSiteFixups is { Count: > 0 } && operation != AddRemoveViewAction.add)
         {
-            throw new InvalidArgumentException($"ConstructorParameter: callSiteFixups is only valid for operation 'add', not '{operation}'.");
+            throw new InvalidArgumentException($"callSiteFixups is only valid for operation 'add', not '{operation}'.");
         }
 
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
@@ -637,22 +576,22 @@ public class RefactoringSignatureService
 
         if (string.IsNullOrEmpty(paramName))
         {
-            throw new InvalidArgumentException($"ConstructorParameter: paramName is required for operation '{operation}'.");
+            throw new InvalidArgumentException($"paramName is required for operation '{operation}'.");
         }
 
         if (operation == AddRemoveViewAction.add && string.IsNullOrEmpty(paramType))
         {
-            throw new InvalidArgumentException("ConstructorParameter: paramType is required for operation 'add'.");
+            throw new InvalidArgumentException("paramType is required for operation 'add'.");
         }
 
         if (nullDefault && defaultValue != null)
         {
-            throw new InvalidArgumentException("ConstructorParameter: nullDefault and defaultValue are mutually exclusive - pass only one.");
+            throw new InvalidArgumentException("nullDefault and defaultValue are mutually exclusive - pass only one.");
         }
 
         if (nullDefault && operation != AddRemoveViewAction.add)
         {
-            throw new InvalidArgumentException($"ConstructorParameter: nullDefault is only valid for operation 'add', not '{operation}'.");
+            throw new InvalidArgumentException($"nullDefault is only valid for operation 'add', not '{operation}'.");
         }
 
         DocumentEditResult updated;
@@ -712,7 +651,7 @@ public class RefactoringSignatureService
         var changes = cascade?.Changes ?? new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
         var apply = await ValidateAndApplyAsync(changes, description, "ConstructorParameter", dryRun, returnDiff, cancellationToken: cancellationToken);
         if (apply.Error is not null)
-            throw new ResultErrorException(apply.Error);
+            throw WriteRefusal.ToException(apply.Error);
 
         return writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), description, changedContent: changes, validated: true));
     }
@@ -812,5 +751,5 @@ public class RefactoringSignatureService
         }
     }
 
-    private static InvalidArgumentException InvalidArgument(string message) => new($"ParameterEdit: {message}");
+    private static InvalidArgumentException InvalidArgument(string message) => new(message);
 }

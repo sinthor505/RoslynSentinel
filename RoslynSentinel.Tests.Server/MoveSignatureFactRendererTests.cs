@@ -14,7 +14,7 @@ public class MoveSignatureFactRendererTests
     private static readonly IEngineHint Accessibility = new AccessibilityChangeHint("Worker.cs", "Run");
     private static readonly IEngineHint TypeMove = new TypeMoveHint("Worker.cs", "Worker");
     private static readonly IEngineHint NameSearch = new NameSearchHint(SearchMode.enumMember, "Idle");
-    private static readonly IEngineHint FileSync = new TypeFileSyncHint("Worker.cs");
+    private static readonly IEngineHint FileSync = new TypeFileSyncHint("Worker.cs", "Worker");
     private static readonly IEngineHint Retarget = new ForwarderRetargetHint("Worker.cs", "Worker");
 
     private static IReadOnlyList<ResponseHint> Render(IEngineHint fact, RenderContext context)
@@ -53,6 +53,7 @@ public class MoveSignatureFactRendererTests
         yield return Row(FileSync, "SyncTypeAndFilename", new()
         {
             ["filePath"] = "Worker.cs",
+            ["targetTypeName"] = "Worker",
         });
         yield return Row(Retarget, "RetargetForwarderCallers", new()
         {

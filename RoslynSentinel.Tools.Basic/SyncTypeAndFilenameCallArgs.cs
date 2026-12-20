@@ -11,4 +11,7 @@ public sealed class SyncTypeAndFilenameCallArgs : IToolCallArgs
 
     /// <summary>The <c>filePath</c> argument.</summary>
     public static CallArg<SyncTypeAndFilenameCallArgs> FilePath(string value) => new("filePath", value);
+
+    /// <summary>The <c>targetTypeName</c> argument.</summary>
+    public static CallArg<SyncTypeAndFilenameCallArgs> TargetTypeName(string value) => new("targetTypeName", value);
 }

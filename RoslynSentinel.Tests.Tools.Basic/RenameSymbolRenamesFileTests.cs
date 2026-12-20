@@ -291,6 +291,8 @@ public class RenameSymbolRenamesFileTests
             Assert.That(await h.TextOfAsync("StandardCalc.cs"), Does.Contain("public class Other"), "the existing file is not overwritten");
             Assert.That(json.GetProperty("fileRenamed").ValueKind, Is.EqualTo(JsonValueKind.Null));
             Assert.That(json.GetProperty("fileRenameNote").GetString(), Does.Contain("already exists").And.Contain("Calc.cs"));
+            var sync = ((RenameSymbolView)result.SuccessData!).OtherData?.Select(item => item.Fact).OfType<TypeFileSyncHint>().ToList();
+            Assert.That(sync, Is.EqualTo(new[] { new TypeFileSyncHint(new FilePathWrapper(h.PathOf("Calc.cs")).Absolute, "StandardCalc") }));
         }
     }
 

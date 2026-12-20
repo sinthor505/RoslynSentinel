@@ -11,6 +11,8 @@ using RoslynSentinel.Tests.Support;
 using static RoslynSentinel.Tests.Support.Sources;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -311,6 +313,26 @@ public sealed class RenameSymbolSnippetRouteTests
 
         Assert.That(result.IsError, Is.True);
         ErrorAssert.Is(result.ErrorData, FailureCode.NotFound);
+        var read = result.ErrorData!.Facts.OfType<ReadTargetHint>().Single();
+        Assert.That(read.FilePath, Is.EqualTo(workspace.PathOf("Api.cs")));
+        Assert.That(workspace.ReadText("Api.cs"), Is.EqualTo(ApiText));
+    }
+
+    [Test]
+    [Category("RefactoringSignatureTools")]
+    public async Task DocCommentIdWithoutProjectName_CarriesTheSymbolSearchFact()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Api.cs", ApiText));
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
+
+        var result = await TestCall.Run(() => tools.RenameSymbolTool(
+            reason: "test message",
+            newName: "Scope",
+            docCommentId: "M:TestProj.Api.Find(System.String)"));
+
+        ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
+        var search = result.ErrorData!.Facts.OfType<NameSearchHint>().Single();
+        Assert.That((search.Mode, search.Query), Is.EqualTo((SearchMode.symbol, "Find")));
         Assert.That(workspace.ReadText("Api.cs"), Is.EqualTo(ApiText));
     }
 
@@ -359,9 +381,7 @@ public sealed class RenameSymbolSnippetRouteTests
 
     [Test]
     [Category("RefactoringSignatureTools")]
-    // MessageTextSubject: the ready call text in the refusal is the behaviour under test; no typed field carries it.
-    [Category("MessageTextSubject")]
-    public async Task ProjectNameWithoutTheLinkedFile_RefusesWithAReadyCallPerContainingProject()
+    public async Task ProjectNameWithoutTheLinkedFile_RefusesWithARetryFactPerContainingProject()
     {
         using var workspace = InMemoryWorkspace.Create();
         var sharedPath = workspace.PathOf("Shared.cs");
@@ -383,20 +403,11 @@ public sealed class RenameSymbolSnippetRouteTests
             symbolName: "containingType"));
 
         ErrorAssert.Is(refused.ErrorData, FailureCode.InvalidArgument);
-        var message = refused.ErrorData!.Message;
-        foreach (var project in new[] { "ProjectA", "ProjectB" })
-        {
-            var expectedCall = ToolCallHint.Call(
-                "RenameSymbol",
-                ("filePath", sharedPath),
-                ("contextSnippet", snippet),
-                ("symbolName", "containingType"),
-                ("newName", "Scope"),
-                ("projectName", project));
-            Assert.That(message, Does.Contain(expectedCall));
-        }
+        var retries = refused.ErrorData!.Facts.OfType<RetryInputsHint>().ToList();
+        Assert.That(retries.Select(r => r.Set["projectName"]).Order().ToList(), Is.EqualTo(new[] { "ProjectA", "ProjectB" }));
+        Assert.That(retries.Select(r => r.Remove.Count), Is.All.Zero);
 
-        // The ready call for ProjectA succeeds as one call: the projectName picks that copy of the linked file.
+        // The retry for ProjectA succeeds as one call: the projectName picks that copy of the linked file.
         var retry = await TestCall.Run(() => tools.RenameSymbolTool(
             reason: "test message",
             projectName: "ProjectA",
