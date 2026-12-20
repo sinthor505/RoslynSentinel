@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.BuildModel;
 
-namespace RoslynSentinel.Engines.Basic.Data;
+namespace RoslynSentinel.Engines.BuildTest;
 
 /// <summary>
 /// One bucket in a capped-list's full-population summary -> every item that groups under the same

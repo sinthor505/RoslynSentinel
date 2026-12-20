@@ -18,6 +18,7 @@ public class QualityService
     private readonly ISolutionProvider _workspaceManager;
     private readonly ILogger _logger;
 
+    // TODO: remove unused constructor parameters antiPatternEngine, codeStyleAnalysisEngine, stackOverflowEngine
     public QualityService(
         TestingEngine testingEngine,
         ControlFlowEngine controlFlowEngine,

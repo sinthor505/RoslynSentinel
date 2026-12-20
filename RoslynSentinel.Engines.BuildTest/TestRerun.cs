@@ -1,7 +1,6 @@
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Engines.Basic.Data;
 
 namespace RoslynSentinel.Engines.BuildTest;
 
