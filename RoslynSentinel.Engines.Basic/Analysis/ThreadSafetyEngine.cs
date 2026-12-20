@@ -13,6 +13,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Engines.Analysis;
 
@@ -281,19 +282,7 @@ public class ThreadSafetyEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var results = new List<string>();
 
-        IEnumerable<Document> docs;
-        if (!string.IsNullOrEmpty(filePath))
-        {
-            docs = solution.GetDocumentIdsWithFilePath(filePath!).Select(id => solution.GetDocument(id)!).Where(d => d != null);
-        }
-        else if (!string.IsNullOrEmpty(projectName))
-        {
-            docs = solution.Projects.Where(p => p.Name.Contains(projectName!, StringComparison.OrdinalIgnoreCase)).SelectMany(p => p.Documents);
-        }
-        else
-        {
-            docs = solution.Projects.SelectMany(p => p.Documents);
-        }
+        var docs = ScopedDocumentLookup.RequireDocuments(solution, filePath ?? string.Empty, string.IsNullOrEmpty(filePath) ? projectName : null, ProjectNameMatch.Contains);
 
         foreach (var doc in docs)
         {
@@ -410,19 +399,7 @@ public class ThreadSafetyEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var results = new List<string>();
 
-        IEnumerable<Document> docs;
-        if (!string.IsNullOrEmpty(filePath))
-        {
-            docs = solution.GetDocumentIdsWithFilePath(filePath!).Select(id => solution.GetDocument(id)!).Where(d => d != null);
-        }
-        else if (!string.IsNullOrEmpty(projectName))
-        {
-            docs = solution.Projects.Where(p => p.Name.Contains(projectName!, StringComparison.OrdinalIgnoreCase)).SelectMany(p => p.Documents);
-        }
-        else
-        {
-            docs = solution.Projects.SelectMany(p => p.Documents);
-        }
+        var docs = ScopedDocumentLookup.RequireDocuments(solution, filePath ?? string.Empty, string.IsNullOrEmpty(filePath) ? projectName : null, ProjectNameMatch.Contains);
 
         foreach (var doc in docs)
         {
@@ -500,19 +477,7 @@ public class ThreadSafetyEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var results = new List<string>();
 
-        IEnumerable<Document> docs;
-        if (!string.IsNullOrEmpty(filePath))
-        {
-            docs = solution.GetDocumentIdsWithFilePath(filePath!).Select(id => solution.GetDocument(id)!).Where(d => d != null);
-        }
-        else if (!string.IsNullOrEmpty(projectName))
-        {
-            docs = solution.Projects.Where(p => p.Name.Contains(projectName!, StringComparison.OrdinalIgnoreCase)).SelectMany(p => p.Documents);
-        }
-        else
-        {
-            docs = solution.Projects.SelectMany(p => p.Documents);
-        }
+        var docs = ScopedDocumentLookup.RequireDocuments(solution, filePath ?? string.Empty, string.IsNullOrEmpty(filePath) ? projectName : null, ProjectNameMatch.Contains);
 
         foreach (var doc in docs)
         {
@@ -614,19 +579,7 @@ public class ThreadSafetyEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var results = new List<string>();
 
-        IEnumerable<Document> docs;
-        if (!string.IsNullOrEmpty(filePath))
-        {
-            docs = solution.GetDocumentIdsWithFilePath(filePath!).Select(id => solution.GetDocument(id)!).Where(d => d != null);
-        }
-        else if (!string.IsNullOrEmpty(projectName))
-        {
-            docs = solution.Projects.Where(p => p.Name.Contains(projectName!, StringComparison.OrdinalIgnoreCase)).SelectMany(p => p.Documents);
-        }
-        else
-        {
-            docs = solution.Projects.SelectMany(p => p.Documents);
-        }
+        var docs = ScopedDocumentLookup.RequireDocuments(solution, filePath ?? string.Empty, string.IsNullOrEmpty(filePath) ? projectName : null, ProjectNameMatch.Contains);
 
         foreach (var doc in docs)
         {
