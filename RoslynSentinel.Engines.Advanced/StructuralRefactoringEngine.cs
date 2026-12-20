@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.Formatting;
 
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Lookup;
@@ -16,7 +17,6 @@ using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Advanced;
 
@@ -224,8 +224,11 @@ public class StructuralRefactoringEngine
             var typed = RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.BuildDeclarationCandidates(described, text, targetFilePath);
             throw new AmbiguousTargetException(
                 $"'{Path.GetFileName(targetFilePath)}' holds {distinctNames.Count} classes that '{className}' could merge into: {string.Join(", ", distinctNames)}. "
-                + $"Next: {ToolCallHint.Call("InlineClass", ("rawSourceFilePath", sourceFilePath), ("rawTargetFilePath", targetFilePath), ("className", className), ("targetClassName", distinctNames[0]))}",
-                typed);
+                + "targetClassName selects one of them.",
+                typed)
+            {
+                Facts = [new RetryInputsHint(new Dictionary<string, string> { ["targetClassName"] = distinctNames[0] }, [])]
+            };
         }
 
         return RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(candidates, "Class", distinctNames[0])!;
@@ -1957,7 +1960,7 @@ public class StructuralRefactoringEngine
         {
             // NOTE: several anonymous objects are refused because the tool has no parameter that selects one.
             var lines = string.Join(", ", anonTypes.Select(a => a.GetLocation().GetLineSpan().StartLinePosition.Line + 1));
-            throw new AmbiguousTargetException($"{Path.GetFileName(filePath)} holds {anonTypes.Count} anonymous object creations (lines {lines}); ConvertAnonymousToNamed takes no parameter that selects one, so nothing was changed.");
+            throw new AmbiguousTargetException($"{Path.GetFileName(filePath)} holds {anonTypes.Count} anonymous object creations (lines {lines}); no input selects one of them, so nothing was changed.");
         }
 
         var anonType = anonTypes.FirstInOrderOrDefault() ?? throw new NotFoundException("Anonymous type not found.", MissingTargetKinds.Expression);

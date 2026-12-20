@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Lookup;
@@ -12,7 +13,6 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Engines.Analysis;
@@ -55,8 +55,11 @@ public class ThreadSafetyEngine
         if (typeNode == null)
         {
             throw new NotFoundException(
-                $"Method '{methodName}' in '{filePath}' has no enclosing class, struct, interface or record declaration, so there is no type to add a lock field to. {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} shows where the method sits.",
-                MissingTargetKinds.Type, methodName);
+                $"Method '{methodName}' in '{filePath}' has no enclosing class, struct, interface or record declaration, so there is no type to add a lock field to.",
+                MissingTargetKinds.Type, methodName)
+            {
+                Facts = [new SourceOutlineHint(filePath.ToString(), SourceOutlinePurpose.LocateMember)],
+            };
         }
 
         // Check if a field with lockFieldName already exists
@@ -142,8 +145,11 @@ public class ThreadSafetyEngine
         }
 
         var typeNode = method.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault() ?? throw new NotFoundException(
-            $"Method '{methodName}' in '{filePath}' has no enclosing class, struct, interface or record declaration, so there is no type to add a semaphore field to. {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} shows where the method sits.",
-            MissingTargetKinds.Type, methodName);
+            $"Method '{methodName}' in '{filePath}' has no enclosing class, struct, interface or record declaration, so there is no type to add a semaphore field to.",
+            MissingTargetKinds.Type, methodName)
+        {
+            Facts = [new SourceOutlineHint(filePath.ToString(), SourceOutlinePurpose.LocateMember)],
+        };
 
         // Find the lock object being used in this method
         var lockStatements = method.Body.DescendantNodes().OfType<LockStatementSyntax>().ToList();

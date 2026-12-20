@@ -8,13 +8,13 @@ using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -185,6 +185,9 @@ public class StaticConversionEngine
             };
         }
 
-        throw new TargetIneligibleException($"Method accesses instance members and cannot be made static. Call {ToolCallHint.Call("GetMethodSource", ("filePath", filePath.ToString()), ("methodName", methodName))} to see which instance members it uses; move them or pass them as parameters first.");
+        throw new TargetIneligibleException("Method accesses instance members and cannot be made static. Moving those members or passing them as parameters removes the block.")
+        {
+            Facts = [new ReadTargetHint(filePath.ToString(), MemberName: methodName, ContainerName: methodNode.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault()?.Identifier.Text)],
+        };
     }
 }

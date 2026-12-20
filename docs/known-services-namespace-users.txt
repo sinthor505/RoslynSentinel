@@ -13,13 +13,10 @@ RoslynSentinel.Common/Lifecycle/LaunchBuildMarker.cs
 RoslynSentinel.Common/ToolGuidanceCollector.cs
 RoslynSentinel.Engines.Advanced/CodeGenerationEngine.cs
 RoslynSentinel.Engines.Advanced/LogicOptimizationEngine.cs
-RoslynSentinel.Engines.Advanced/StructuralRefactoringEngine.cs
 RoslynSentinel.Engines.Basic/ImpactAnalyzer.cs
 RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs
 RoslynSentinel.Engines.Basic/NamedArguments/NamedArgumentsEngine.cs
 RoslynSentinel.Engines.Basic/SmallRefactors/SemanticRefactoringEngine.cs
-RoslynSentinel.Engines.Basic/StaticConversionEngine.cs
-RoslynSentinel.Engines.Basic/Analysis/ThreadSafetyEngine.cs
 RoslynSentinel.Engines.Core/Navigation/SymbolNavigationEngine.cs
 RoslynSentinel.Engines.Core/NotFound/MemberNotFoundDetail.cs
 RoslynSentinel.Engines.Core/NotFound/MemberRefactoringNotFound.cs
