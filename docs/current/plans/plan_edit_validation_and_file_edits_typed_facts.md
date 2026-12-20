@@ -1,6 +1,6 @@
 # Plan: Edit validation and file edits report typed facts and typed exceptions
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-4 done (0b6971144, f8fe6c459, 6584356cb, 84865da7c).
+**Status:** IN PROGRESS 2026-12-19. Steps 1-5 done (0b6971144, f8fe6c459, 6584356cb, 84865da7c, 95e703a55).
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 2 (Edit validation and file edits).
 
@@ -383,6 +383,7 @@ design is the Decision log. Types marked (new) are created by the step.
   and `EngineFactRendererTests` pass.
 - Defaults: gap rows by the plan-wide rule; a renderer whose call needs an argument the fact lacks uses a placeholder, never a guess.
 - Effort: M
+- Done: 95e703a55
 
 ### Step 6 - `EditNextStep` fact and renderer
 - Files: new `RoslynSentinel.Engines.Basic/EditValidation/EditNextStep.cs`; new `RoslynSentinel.Rendering/EditNextStepRenderer.cs`;
