@@ -22,8 +22,6 @@ public class QualityService
         TestingEngine testingEngine,
         ControlFlowEngine controlFlowEngine,
         AntiPatternEngine antiPatternEngine,
-        ThreadSafetyEngine threadSafetyEngine,
-        DiagnosticEngine diagnosticEngine,
         CodeStyleAnalysisEngine codeStyleAnalysisEngine,
         StackOverflowEngine stackOverflowEngine,
         MsToolAugmentEngine toolAugmentEngine,

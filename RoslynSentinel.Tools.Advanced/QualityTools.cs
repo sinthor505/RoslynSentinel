@@ -18,8 +18,6 @@ namespace RoslynSentinel.Tools.Advanced;
 public class QualityTools
 {
     private readonly AntiPatternEngine _antiPatternEngine;
-    private readonly ThreadSafetyEngine _threadSafetyEngine;
-    private readonly DiagnosticEngine _diagnosticEngine;
     private readonly CodeStyleAnalysisEngine _codeStyleAnalysisEngine;
     private readonly StackOverflowEngine _stackOverflowEngine;
     private readonly ILogger<QualityTools> _logger;
@@ -28,8 +26,6 @@ public class QualityTools
         TestingEngine testingEngine,
         ControlFlowEngine controlFlowEngine,
         AntiPatternEngine antiPatternEngine,
-        ThreadSafetyEngine threadSafetyEngine,
-        DiagnosticEngine diagnosticEngine,
         CodeStyleAnalysisEngine codeStyleAnalysisEngine,
         StackOverflowEngine stackOverflowEngine,
         MsToolAugmentEngine toolAugmentEngine,
@@ -37,13 +33,11 @@ public class QualityTools
         ILogger<QualityTools> logger)
     {
         _antiPatternEngine = antiPatternEngine;
-        _threadSafetyEngine = threadSafetyEngine;
-        _diagnosticEngine = diagnosticEngine;
         _codeStyleAnalysisEngine = codeStyleAnalysisEngine;
         _stackOverflowEngine = stackOverflowEngine;
         _solutionProvider = workspaceManager;
         _logger = logger;
-        _qualityService = new QualityService(testingEngine, controlFlowEngine, antiPatternEngine, threadSafetyEngine, diagnosticEngine, codeStyleAnalysisEngine, stackOverflowEngine, toolAugmentEngine, workspaceManager, logger);
+        _qualityService = new QualityService(testingEngine, controlFlowEngine, antiPatternEngine, codeStyleAnalysisEngine, stackOverflowEngine, toolAugmentEngine, workspaceManager, logger);
     }
 
     // ── describe_advanced_tool_options ─────────────────────────────────────────────────
