@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Services.Basic.FileEdits;
@@ -22,25 +23,13 @@ internal static class TypeDeclarationEditGuard
     /// Refuses an edit that leaves a .cs file with no type declaration when it had one before (empty, whitespace or only
     /// usings/namespace/comments). Returns the refusal message, or null when the edit may proceed.
     /// </summary>
+    [Obsolete("Use NoTypeLeft")]
     public static string? DescribeNoTypeLeft(string path, string before, string after, bool batch, string toolName, ActiveToolSurface? activeToolSurface)
     {
-        static bool HasTypeContent(string text) =>
-            CSharpSyntaxTree.ParseText(text).GetRoot().DescendantNodes().Any(node =>
-                node is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax or GlobalStatementSyntax);
-
-        if (!path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) || !HasTypeContent(before) || HasTypeContent(after))
+        if (!LeavesNoType(path, before, after))
         {
             return null;
         }
-
-        // Top-level declared type names in source order; nested types are skipped (their parent is a type declaration).
-        static List<string> TopLevelTypeNames(string text) =>
-            CSharpSyntaxTree.ParseText(text).GetRoot().DescendantNodes()
-                .OfType<BaseTypeDeclarationSyntax>()
-                .Where(type => type.Parent is not BaseTypeDeclarationSyntax)
-                .Select(type => type.Identifier.Text)
-                .Distinct(StringComparer.Ordinal)
-                .ToList();
 
         bool Callable(string tool) => activeToolSurface is null || activeToolSurface.IsCallable(tool);
         var names = TopLevelTypeNames(before);
@@ -58,15 +47,56 @@ internal static class TypeDeclarationEditGuard
         }
         if (Callable("WriteFile")) steps.Add($"To replace the whole file, use {ToolCallHint.Call("WriteFile", ("operation", "ReplaceFile"))}.");
 
+        var message = ComposeNoTypeLeftMessage(path, names, batch, toolName);
+        return steps.Count == 0 ? message : message + " " + string.Join(" ", steps);
+    }
+
+    /// <summary>
+    /// Refuses an edit that leaves a .cs file with no type declaration when it had one before (empty, whitespace or only
+    /// usings/namespace/comments). Returns the refusal, carrying a <see cref="NoTypeLeftHint"/>, or null when the edit may proceed.
+    /// </summary>
+    public static TargetIneligibleException? NoTypeLeft(string path, string before, string after, bool batch, string toolName)
+    {
+        if (!LeavesNoType(path, before, after))
+        {
+            return null;
+        }
+
+        var names = TopLevelTypeNames(before);
+        return new TargetIneligibleException(ComposeNoTypeLeftMessage(path, names, batch, toolName))
+        {
+            Facts = [new NoTypeLeftHint(path, names)]
+        };
+    }
+
+    private static bool LeavesNoType(string path, string before, string after)
+    {
+        static bool HasTypeContent(string text) =>
+            CSharpSyntaxTree.ParseText(text).GetRoot().DescendantNodes().Any(node =>
+                node is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax or GlobalStatementSyntax);
+
+        return path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) && HasTypeContent(before) && !HasTypeContent(after);
+    }
+
+    // Top-level declared type names in source order; nested types are skipped (their parent is a type declaration).
+    private static List<string> TopLevelTypeNames(string text) =>
+        CSharpSyntaxTree.ParseText(text).GetRoot().DescendantNodes()
+            .OfType<BaseTypeDeclarationSyntax>()
+            .Where(type => type.Parent is not BaseTypeDeclarationSyntax)
+            .Select(type => type.Identifier.Text)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+    private static string ComposeNoTypeLeftMessage(string path, IReadOnlyList<string> names, bool batch, string toolName)
+    {
         var prefix = batch ? $"{toolName} batch: " : $"{toolName}: ";
         var suffix = batch ? "; nothing in the batch was written" : "";
-        var fact = names.Count == 0
+        var declared = names.Count == 0
             ? string.Empty
             : names.Count == 1
                 ? $" This file declares {names[0]}; the replaced text contains it."
                 : $" This file declares {string.Join(", ", names)}; the replaced text contains all of them.";
-        var message = $"{prefix}this edit would leave '{path}' with no type declaration (the result is empty or only usings/comments) - not applied{suffix}.{fact}";
-        return steps.Count == 0 ? message : message + " " + string.Join(" ", steps);
+        return $"{prefix}this edit would leave '{path}' with no type declaration (the result is empty or only usings/comments) - not applied{suffix}.{declared}";
     }
 
     /// <summary>

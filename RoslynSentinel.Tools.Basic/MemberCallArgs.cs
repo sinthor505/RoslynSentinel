@@ -23,4 +23,7 @@ public sealed class MemberCallArgs : IToolCallArgs
 
     /// <summary>The <c>newMemberSource</c> argument.</summary>
     public static CallArg<MemberCallArgs> NewMemberSource(string value) => new("newMemberSource", value);
+
+    /// <summary>The <c>preferredTarget</c> argument, spelled as the enum member name.</summary>
+    public static CallArg<MemberCallArgs> PreferredTarget(PreferredTarget value) => new("preferredTarget", value.ToString());
 }
