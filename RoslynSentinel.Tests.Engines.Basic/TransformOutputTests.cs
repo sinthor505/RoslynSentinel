@@ -40,24 +40,6 @@ public class TransformOutputTests
     }
 
     [Test]
-    public async Task ConvertStringFormat_AlignmentItem_KeepsArgumentAndAlignment()
-    {
-        SetSource("class C { string M(int x) => string.Format(\"[{0,5}|{0,-3:X}]\", x); }");
-        var engine = Support.Basic.TestEngines.MsToolAugmentEngine(_mgr);
-
-        var result = await engine.ConvertStringFormatToInterpolatedSmartAsync("Test.cs", "string.Format(");
-
-        var interpolations = CSharpSyntaxTree.ParseText(result.UpdatedContent!).GetRoot()
-            .DescendantNodes().OfType<InterpolationSyntax>().ToList();
-        Assert.Multiple(() =>
-        {
-            Assert.That(interpolations.Select(i => i.Expression.ToString()), Is.EqualTo(new[] { "x", "x" }));
-            Assert.That(interpolations.Select(i => i.AlignmentClause?.Value.ToString()), Is.EqualTo(new[] { "5", "-3" }));
-            Assert.That(interpolations.Select(i => i.FormatClause?.FormatStringToken.Text), Is.EqualTo(new[] { null, "X" }));
-        });
-    }
-
-    [Test]
     public async Task SortAndDeduplicateUsings_StaticAndAliasForms_AreNotDuplicates()
     {
         SetSource("using System;\nusing System;\nusing System.Math;\nusing static System.Math;\nusing M = System.Math;\n\nclass C { }\n");

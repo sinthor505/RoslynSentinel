@@ -40,24 +40,6 @@ public class BatteryEighteenTests
         _workspaceManager.SetTestSolution(solution);
     }
 
-    // --- EncapsulateFieldSafe ---
-
-    [Test]
-    public async Task EncapsulateFieldSafe_PublicField_ReturnsResult()
-    {
-        SetSource("namespace TestProj; public class Order { public int OrderId; }", "Test.cs");
-        var result = await _msEngine.EncapsulateFieldSafeAsync("Test.cs", "OrderId");
-        Assert.That(result.IsError, Is.False); Assert.That(result.UpdatedContent, Does.Contain("public int OrderId")); Assert.That(result.UpdatedContent, Does.Contain("_orderId"));
-    }
-
-    [Test]
-    public async Task EncapsulateFieldSafe_NonExistentFile_ThrowsNotFound()
-    {
-        SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _msEngine.EncapsulateFieldSafeAsync("NonExistent.cs", "OrderId"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-    }
-
     [Test]
     public async Task AnalyzeSwitchForPatternConversion_WithSwitchStatement_ReturnsAnalysis()
     {
@@ -71,42 +53,6 @@ public class BatteryEighteenTests
     {
         SetSource("public class C {}", "Test.cs");
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _msEngine.AnalyzeSwitchForPatternConversionAsync("NonExistent.cs", "switch (x)"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-    }
-
-    // --- ConvertSwitchToPatternSafe ---
-
-    [Test]
-    public async Task ConvertSwitchToPatternSafe_WithComplexCaseBody_ReturnsError()
-    {
-        SetSource(RichSource, "Test.cs");
-        var result = await _msEngine.ConvertSwitchToPatternSafeAsync("Test.cs", "switch (status)");
-        Assert.That(result.IsError, Is.True); Assert.That(result.Error, Does.Contain("has a complex body")); // Engine rejects case 1/2 (Console.WriteLine bodies) - not an assignment, return or throw
-    }
-
-    [Test]
-    public async Task ConvertSwitchToPatternSafe_NonExistentFile_ThrowsNotFound()
-    {
-        SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _msEngine.ConvertSwitchToPatternSafeAsync("NonExistent.cs", "switch (x)"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-    }
-
-    // --- ConvertStringFormatToInterpolatedSmart ---
-
-    [Test]
-    public async Task ConvertStringFormatToInterpolatedSmart_WithFormatCall_ReturnsResult()
-    {
-        SetSource(RichSource, "Test.cs");
-        var result = await _msEngine.ConvertStringFormatToInterpolatedSmartAsync("Test.cs", @"string.Format(""{0}: {1}""");
-        Assert.That(result.IsError, Is.False); Assert.That(result.UpdatedContent, Does.Contain("$\""));
-    }
-
-    [Test]
-    public async Task ConvertStringFormatToInterpolatedSmart_NonExistentFile_ThrowsNotFound()
-    {
-        SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _msEngine.ConvertStringFormatToInterpolatedSmartAsync("NonExistent.cs", "string.Format"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 

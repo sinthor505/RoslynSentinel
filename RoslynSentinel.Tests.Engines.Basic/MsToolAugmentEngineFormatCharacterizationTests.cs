@@ -12,9 +12,9 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// C5b-2c characterization tests (docs/current/proposals/closed/proposal_enforce_normalize_whole_subtree_whitespace_rule.md).
-/// Byte-exact pins for three span-scoped <c>Formatter.FormatAsync(doc, annotation)</c> sites in
+/// Byte-exact pins for two span-scoped <c>Formatter.FormatAsync(doc, annotation)</c> sites in
 /// <see cref="MsToolAugmentEngine"/> routed onto <c>RoslynFormattingHelper.FormatAnnotatedSpansAsync</c>:
-/// <c>EncapsulateFieldSafeAsync</c>, <c>SortAndDeduplicateUsingsAsync</c> (called with <c>writeToFile: false</c>)
+/// <c>SortAndDeduplicateUsingsAsync</c> (called with <c>writeToFile: false</c>)
 /// and <c>ExtractMethodSafeAsync</c>. The source carries irregular spacing, comments and blank lines in code the
 /// engine does not touch, so a regression that formats the whole document shows up as a diff. Written against
 /// the unmodified calls (plain <c>Formatter.FormatAsync(doc, annotation)</c>). The CRLF tests are byte-identical
@@ -23,7 +23,7 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 /// <para>
 /// Exception: the <c>ExtractMethod</c> CRLF pin is NOT byte-identical to the pre-routing behaviour. That engine
 /// hard-codes LF trivia on the call statement and on the new method, so a CRLF document came back with two bare
-/// LF terminators; the pin (and the no-bare-LF test) encode the corrected all-CRLF output. The Encapsulate and
+/// LF terminators; the pin (and the no-bare-LF test) encode the corrected all-CRLF output. The
 /// SortUsings CRLF pins are unchanged by the routing.
 /// </para>
 /// </summary>
@@ -56,95 +56,6 @@ public class MsToolAugmentEngineFormatCharacterizationTests
         var mixed = lfText.Replace(anchor, anchor.Substring(0, anchor.Length - 1) + "\r\n");
         Assert.That(mixed.Count(c => c == '\r'), Is.EqualTo(1), "Precondition: exactly one stray CRLF.");
         return mixed;
-    }
-
-    // ================================================================ EncapsulateFieldSafeAsync
-
-    private static string[] EncapsulateInput() =>
-    [
-        "public class C",
-        "{",
-        "    // keep   this   comment",
-        "    private   int _other;",
-        "",
-        "    public int   Count;",
-        "",
-        "    public int Use() { return  Count  +  1; }",
-        "",
-        "    private int   Helper( ) { return  1; }",
-        "}",
-        "",
-    ];
-
-    // Pre-existing quirk pinned as-is (not part of this slice): the backing field and the property are separated by
-    // two blank lines (the property carries two leading line breaks on top of the backing field's own).
-    private static string[] EncapsulateExpected() =>
-    [
-        "public class C",
-        "{",
-        "    // keep   this   comment",
-        "    private   int _other;",
-        "",
-        "    private int _count;",
-        "",
-        "",
-        "    public int Count { get => _count; set => _count = value; }",
-        "",
-        "    public int Use() { return  _count  +  1; }",
-        "",
-        "    private int   Helper( ) { return  1; }",
-        "}",
-        "",
-    ];
-
-    private async Task<string> EncapsulateAsync()
-    {
-        var result = await _engine.EncapsulateFieldSafeAsync("Test.cs", "Count");
-        Assert.That(result.IsError, Is.False, result.Error);
-        return result.UpdatedContent!;
-    }
-
-    [TestCase(false)]
-    [TestCase(true)]
-    public async Task EncapsulateField_UntouchedCodeKeepsIrregularSpacing_ByteExact(bool crlf)
-    {
-        SetFiles(("Test.cs", Src(crlf, EncapsulateInput())));
-
-        Assert.That(await EncapsulateAsync(), Is.EqualTo(Src(crlf, EncapsulateExpected())));
-    }
-
-    [Test]
-    public async Task EncapsulateField_LfDocument_ResultHasNoCarriageReturn()
-    {
-        SetFiles(("Test.cs", Src(false, EncapsulateInput())));
-
-        Assert.That(await EncapsulateAsync(), Does.Not.Contain("\r"));
-    }
-
-    [Test]
-    public async Task EncapsulateField_CrlfDocument_ResultHasNoBareLineFeed()
-    {
-        SetFiles(("Test.cs", Src(true, EncapsulateInput())));
-
-        Assert.That((await EncapsulateAsync()).Replace("\r\n", ""), Does.Not.Contain("\n"));
-    }
-
-    // Stray CRLF on: a comment line far from the edit, the line before the field (its break is formatter-owned),
-    // the blank line right before the field (leading trivia of the replaced node) and an untouched member. Not on
-    // the `Use` line: its text changes (`Count` becomes `_count`), so it counts as a changed line and takes the
-    // dominant ending by design (see FormatAnnotatedSpansAsync).
-    [TestCase("    // keep   this   comment\n")]
-    [TestCase("    private   int _other;\n")]
-    [TestCase("    private   int _other;\n\n")]
-    [TestCase("    private int   Helper( ) { return  1; }\n")]
-    public async Task EncapsulateField_MixedEol_StrayCrlfLineKeepsItsTerminator(string anchor)
-    {
-        // Changed lines take the resolved EOL, not the majority one; Lf keeps this LF-majority mixed source's pinned expectation.
-        _workspaceManager.EolModeOverride = EolMode.Lf;
-
-        SetFiles(("Test.cs", WithStrayCrlf(Src(false, EncapsulateInput()), anchor)));
-
-        Assert.That(await EncapsulateAsync(), Is.EqualTo(WithStrayCrlf(Src(false, EncapsulateExpected()), anchor)));
     }
 
     // ================================================================ SortAndDeduplicateUsingsAsync
@@ -330,19 +241,6 @@ public class MsToolAugmentEngineFormatCharacterizationTests
         var mixed = crlfText.Replace(anchor + "\r\n", anchor + "\n");
         Assert.That(mixed.Count(c => c == '\n') - mixed.Count(c => c == '\r'), Is.EqualTo(1), "Precondition: exactly one stray bare LF.");
         return mixed;
-    }
-
-    // Pinned as-is (known limitation): a stray bare LF on an unchanged comment line of a CRLF document survives; the
-    // rest of the document keeps CRLF.
-    [Test]
-    public async Task EncapsulateField_CrlfDocument_StrayBareLf_LineKeepsItsTerminator()
-    {
-        // Changed lines take the resolved EOL, not the majority one; Crlf keeps this CRLF-majority mixed source's pinned expectation.
-        _workspaceManager.EolModeOverride = EolMode.Crlf;
-
-        SetFiles(("Test.cs", WithStrayBareLf(Src(true, EncapsulateInput()), "    // keep   this   comment")));
-
-        Assert.That(await EncapsulateAsync(), Is.EqualTo(WithStrayBareLf(Src(true, EncapsulateExpected()), "    // keep   this   comment")));
     }
 
     // Pinned as-is (known limitation): a stray bare LF on an unchanged comment line of a CRLF document survives; the

@@ -981,26 +981,6 @@ public class C
     }
 
     [Test]
-    public async Task ConvertStringFormatToInterpolatedSmart_SnippetOnNonFormatCall_MessageNamesFoundKind()
-    {
-        const string source = @"
-public class C
-{
-    public void M()
-    {
-        int x = 1;
-    }
-}";
-        SetSource(source, "C.cs");
-
-        var result = await _engine.ConvertStringFormatToInterpolatedSmartAsync("C.cs", "int x = 1;", null, null);
-
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.Message, Does.Contain("no string.Format() call is there"));
-        Assert.That(result.Message, Does.Contain("LocalDeclarationStatement"));
-    }
-
-    [Test]
     public async Task AnalyzeForeachForLinqConversion_SnippetOnNonForeach_BlockingReasonNamesFoundKind()
     {
         const string source = @"

@@ -8,16 +8,14 @@ using RoslynSentinel.Tools.Core;
 namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
-/// Battery #3 -> Tests targeting the four tools rated 4-star in Battery #2:
+/// Battery #3 -> Tests targeting tools rated 4-star in Battery #2:
 ///   a) ExtractConstantSafe       -> strong disk-based tests for int/decimal/bool/char literals,
 ///                                   multi-occurrence replacement, error cases
-///   b) ConvertStringFormatToInterpolatedSmart -> 3-arg, format specifiers, escaped braces,
-///                                   error cases
 ///   c) PreviewAddMissingUsings   -> actual preview with a type in another namespace,
 ///                                   no-missing case, preview does not touch disk
 ///   d) FormatDocumentSafe        -> preview vs. apply, disk side-effects, error case
 ///
-/// Goal: all four tools reach 5-star quality with no gaps in coverage.
+/// Goal: these tools reach 5-star quality with no gaps in coverage.
 /// </summary>
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -294,7 +292,7 @@ public class ExtractConstantSafeStrongTests
             // (b) succeed if it finds an adjacent string piece
             // Either way: no throw, no null result, always has an error message when IsSuccess=false
             Assert.That(result.IsError, Is.True, "Interpolated string must fail cleanly");
-        Assert.That(result.Error, Does.Contain("no literal expression is there"));
+            Assert.That(result.Error, Does.Contain("no literal expression is there"));
             if (result.IsError)
             {
                 Assert.That(result.Error, Is.Not.Null.And.Not.Empty,
@@ -319,222 +317,6 @@ public class ExtractConstantSafeStrongTests
         int count = 0, pos = 0;
         while ((pos = text.IndexOf(value, pos, StringComparison.Ordinal)) >= 0) { count++; pos += value.Length; }
         return count;
-    }
-}
-
-// ══════════════════════════════════════════════════════════════════════════════
-// B. ConvertStringFormatToInterpolatedSmart -> additional tests
-// ══════════════════════════════════════════════════════════════════════════════
-
-[TestFixture]
-[Category("MsAugmentResult")] // sentinel:auto-category
-[Category("MsToolAugmentEngine")] // sentinel:auto-category
-public class ConvertStringFormatSmartTests
-{
-    private IWorkspaceManager _workspaceManager;
-    private MsToolAugmentEngine _engine;
-
-    [SetUp]
-    public void Setup()
-    {
-        _workspaceManager = FakeWorkspaceManager.ReadOnly();
-        _engine = Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
-    }
-
-    [TearDown]
-    public void TearDown() => _workspaceManager?.Dispose();
-
-    private void SetSource(string source, string fileName = "Test.cs")
-    {
-        var solution = TestSolutionBuilder.CreateSolutionWithProject(
-            "TestProj", [(fileName, source)]);
-        _workspaceManager.SetTestSolution(solution);
-    }
-
-    // ── Three-argument conversion ────────────────────────────────────────────
-
-    [Test]
-    [Description("Three-argument string.Format -> all three placeholders appear in the interpolated string")]
-    public async Task ConvertStringFormat_ThreeArgs_AllPlaceholdersConverted()
-    {
-        SetSource("""
-            public class Greeter
-            {
-                public string Build(string first, string last, int age)
-                {
-                    return string.Format("Hello {0} {1}, age {2}", first, last, age);
-                }
-            }
-            """);
-
-        var result = await _engine.ConvertStringFormatToInterpolatedSmartAsync(
-            "Test.cs", "string.Format(\"Hello");
-
-        Assert.That(!result.IsError, Is.True, $"Should succeed: {result.Error}");
-        Assert.That(result.UpdatedContent, Does.Contain("$\""),
-            "Result must be an interpolated string");
-        Assert.That(result.UpdatedContent, Does.Contain("first"),
-            "First argument must appear");
-        Assert.That(result.UpdatedContent, Does.Contain("last"),
-            "Second argument must appear");
-        Assert.That(result.UpdatedContent, Does.Contain("age"),
-            "Third argument must appear");
-        Assert.That(result.UpdatedContent, Does.Not.Contain("string.Format"),
-            "The original string.Format call must be replaced");
-    }
-
-    // ── Format specifier preservation ────────────────────────────────────────
-
-    [Test]
-    [Description("Format specifier ':yyyy-MM-dd' must survive conversion")]
-    public async Task ConvertStringFormat_WithFormatSpecifier_SpecifierPreserved()
-    {
-        SetSource("""
-            using System;
-            public class Reporter
-            {
-                public string FormatDate(DateTime dt)
-                {
-                    return string.Format("Report date: {0:yyyy-MM-dd}", dt);
-                }
-            }
-            """);
-
-        var result = await _engine.ConvertStringFormatToInterpolatedSmartAsync(
-            "Test.cs", "string.Format(\"Report");
-
-        Assert.That(!result.IsError, Is.True, $"Should succeed: {result.Error}");
-        Assert.That(result.UpdatedContent, Does.Contain("yyyy-MM-dd"),
-            "Format specifier must be preserved in the interpolated string");
-        Assert.That(result.UpdatedContent, Does.Contain("dt"),
-            "The DateTime argument must appear in the interpolated string");
-    }
-
-    // ── Escaped braces ───────────────────────────────────────────────────────
-
-    [Test]
-    [Description("Escaped {{ }} in the format string must remain as literal braces in the output")]
-    public async Task ConvertStringFormat_EscapedBraces_PreservedInOutput()
-    {
-        SetSource("""
-            public class JsonBuilder
-            {
-                public string Build(string val)
-                {
-                    return string.Format("{{\"key\":\"{0}\"}}", val);
-                }
-            }
-            """);
-
-        var result = await _engine.ConvertStringFormatToInterpolatedSmartAsync(
-            "Test.cs", "string.Format(\"{{");
-
-        Assert.That(!result.IsError, Is.True, $"Should succeed: {result.Error}");
-        Assert.That(result.UpdatedContent, Does.Contain("$\""),
-            "Result must be an interpolated string");
-        // The escaped {{ must appear as {{ in the interpolated string literal
-        Assert.That(result.UpdatedContent, Does.Contain("{{").Or.Contain("}}"),
-            "Escaped braces must survive as literal {{ or }} in output");
-    }
-
-    // ── ErrorData cases ──────────────────────────────────────────────────────────
-
-    [Test]
-    [Description("Snippet pointing to non-Format code -> clean error, not throw")]
-    public async Task ConvertStringFormat_SnippetNotOnFormatCall_ReturnsHelpfulError()
-    {
-        SetSource("""
-            public class X
-            {
-                public string Get() => "hello world";
-            }
-            """);
-
-        var result = await _engine.ConvertStringFormatToInterpolatedSmartAsync(
-            "Test.cs", "\"hello world\"");
-
-        Assert.That(!result.IsError, Is.False,
-            "Non-Format snippet must produce a failure result");
-        Assert.That(result.Error, Is.Not.Null.And.Not.Empty,
-            "ErrorData message must be non-empty");
-    }
-
-    [Test]
-    [Description("Dynamic (non-constant) format string -> clean failure, not throw")]
-    public async Task ConvertStringFormat_NonResolvableFormatArg_ReturnsHelpfulError()
-    {
-        SetSource("""
-            public class X
-            {
-                public string Build(string fmt, string val)
-                {
-                    return string.Format(fmt, val);
-                }
-            }
-            """);
-
-        var result = await _engine.ConvertStringFormatToInterpolatedSmartAsync(
-            "Test.cs", "string.Format(fmt");
-
-        Assert.That(!result.IsError, Is.False,
-            "Non-constant format argument must produce a failure result");
-        Assert.That(result.Error, Does.Contain("constant").Or.Contain("literal").Or.Contain("resolve"),
-            "ErrorData must explain WHY it failed");
-    }
-
-    [Test]
-    [Description("Single-argument string.Format (no args, just a literal) -> valid conversion")]
-    public async Task ConvertStringFormat_SingleArg_ConvertedToPlainInterpolatedString()
-    {
-        // string.Format with ONLY a format string and no arguments is unusual but valid.
-        // The result should be the literal wrapped in $"..."
-        SetSource("""
-            public class Banner
-            {
-                public string GetBanner()
-                {
-                    return string.Format("Welcome to ExpressRecipe");
-                }
-            }
-            """);
-
-        var result = await _engine.ConvertStringFormatToInterpolatedSmartAsync(
-            "Test.cs", "string.Format(\"Welcome");
-
-        Assert.That(!result.IsError, Is.True, $"Should succeed: {result.Error}");
-        Assert.That(result.UpdatedContent, Does.Contain("Welcome to ExpressRecipe"),
-            "Literal text must survive");
-    }
-
-    // ── Regression: named const + literal (covered in RegressionTests) ─────────
-
-    [Test]
-    [Description("Regression guard: named const format string - the core differentiator from standard tool")]
-    public async Task ConvertStringFormat_NamedConst_ResolvesAndConverts_Regression()
-    {
-        SetSource("""
-            public class AuditLogger
-            {
-                private const string EntryFmt = "Action={0} By={1}";
-
-                public string Format(string action, string user)
-                {
-                    return string.Format(EntryFmt, action, user);
-                }
-            }
-            """);
-
-        var result = await _engine.ConvertStringFormatToInterpolatedSmartAsync(
-            "Test.cs", "string.Format(EntryFmt");
-
-        Assert.That(!result.IsError, Is.True,
-            "Named const - this is the core bug fix; must succeed");
-        Assert.That(result.UpdatedContent, Does.Contain("action"),
-            "First arg must appear in output");
-        Assert.That(result.UpdatedContent, Does.Contain("user"),
-            "Second arg must appear in output");
-        Assert.That(result.UpdatedContent, Does.Not.Contain("string.Format"),
-            "Original call must be gone");
     }
 }
 
@@ -872,7 +654,7 @@ public class FormatDocumentSafeTests
 
             // We don't mandate success here -> just that it doesn't throw
             Assert.That(result.IsError, Is.False, "FormatDocumentSafe on syntax errors returns without error");
-        Assert.That(result.Error, Is.Null);
+            Assert.That(result.Error, Is.Null);
         }
         finally { SafeDelete(tempFile); }
     }

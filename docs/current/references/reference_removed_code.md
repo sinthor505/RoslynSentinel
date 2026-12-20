@@ -32,6 +32,20 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### MsToolAugmentEngine encapsulate-field, switch-to-pattern and string.Format converters
+- Removed: 2026-12-20
+- Was: `EncapsulateFieldSafeAsync`, `ConvertSwitchToPatternSafeAsync`, `ConvertStringFormatToInterpolatedSmartAsync`
+  and the helpers `EscapeForInterpolated` and `anyOf` in
+  `RoslynSentinel.Engines.Basic/SmallRefactors/MsToolAugmentEngine.cs`, with their tests
+  (`MsToolAugmentEncapsulateFieldMissTests.cs` deleted; the rest removed from fixtures in the Engines.Basic and
+  Battery.Basic test projects)
+- Did: encapsulated a field behind a `_camelCase` backing field, converted a switch statement to a switch
+  expression while refusing multi-assignment cases, and converted `string.Format` (literal or constant format) to
+  an interpolated string.
+- Why removed: no product caller, plan_remove_engines_basic_references Q8
+- Bring back if: a tool is added that exposes one of these conversions
+- Last commit containing it: 888440410
+
 ### UnwrapResultEnvelope tool and the two unwrap engines
 - Removed: 2026-12-20
 - Was: `RoslynSentinel.Engines.Advanced/ResultUnwrapEngine.cs`, `ToolForwarderUnwrapEngine.cs`, `EnvelopeShapes.cs`,

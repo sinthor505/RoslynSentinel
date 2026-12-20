@@ -279,73 +279,6 @@ public sealed class NutritionEstimateDto
     }
 
     // ══════════════════════════════════════════════════════════════════════════
-    // 3. EncapsulateFieldSafeAsync -> Public field -> private backing + property
-    //    Pattern: services use private readonly fields, but some older code has
-    //    public fields that need encapsulation without self-referential recursion.
-    // ══════════════════════════════════════════════════════════════════════════
-
-    [Test]
-    [Description("Standard service field encapsulation - public field becomes private + property")]
-    public async Task EncapsulateField_PublicField_GeneratesPropertyWithBackingField()
-    {
-        const string source = @"
-public class InventoryCache
-{
-    public int RefreshCount;
-    public string LastKey;
-}";
-        SetSource(source, "InventoryCache.cs");
-
-        var result = await _engine.EncapsulateFieldSafeAsync("InventoryCache.cs", "RefreshCount");
-
-        Assert.That(!result.IsError, Is.True, result.Error);
-        // Backing field must be _camelCase
-        Assert.That(result.UpdatedContent, Does.Contain("_refreshCount").Or.Contain("_RefreshCount"),
-            "Backing field must be _camelCase to avoid self-referential recursion (Bug #1 fix)");
-        // Property must be present
-        Assert.That(result.UpdatedContent, Does.Contain("RefreshCount"),
-            "Property name must be preserved");
-        // Must NOT have `get { return RefreshCount; }` (self-reference bug)
-        Assert.That(result.UpdatedContent, Does.Not.Contain("return RefreshCount;"),
-            "Property getter must return the backing field, not itself (infinite recursion guard)");
-    }
-
-    [Test]
-    [Description("Encapsulate already-private field succeeds")]
-    public async Task EncapsulateField_AlreadyPrivateField_Succeeds()
-    {
-        const string source = @"
-public class Service
-{
-    private int _count;
-}";
-        SetSource(source, "Service.cs");
-
-        var result = await _engine.EncapsulateFieldSafeAsync("Service.cs", "_count");
-
-        // Either the field is found and processed, or fail because it's private
-        // The important thing: no exception is thrown
-        // Engine returns success for an already-private field
-        Assert.That(result.IsError, Is.False);
-        Assert.That(result.Error, Is.Null);
-    }
-
-    [Test]
-    [Description("Encapsulate non-existent field returns Fail with clear error message")]
-    public async Task EncapsulateField_FieldNotFound_ReturnsFail()
-    {
-        const string source = @"public class C { public int Count; }";
-        SetSource(source, "C.cs");
-
-        var result = await _engine.EncapsulateFieldSafeAsync("C.cs", "NonExistentField");
-
-        Assert.That(!result.IsError, Is.False,
-            "Must fail for non-existent field");
-        Assert.That(result.Error, Does.Contain("NonExistentField"),
-            "ErrorData must reference the missing field name");
-    }
-
-    // ══════════════════════════════════════════════════════════════════════════
     // 4. AnalyzeForeachForLinqConversionAsync -> Patterns from AllergenDetectionService
     //    and ShoppingOptimizationService
     //    Real pattern: foreach + .Add() into a pre-initialized list
@@ -865,26 +798,6 @@ namespace Test; public class Worker { }";
         Assert.That(result.RemovedDuplicates, Is.EqualTo(1),
             "In-memory workspace file must be readable (workspace-first read)");
         Assert.That(result.OriginalCount, Is.EqualTo(3));
-    }
-
-    [Test]
-    [Description("Regression: EncapsulateField self-reference guard - generated getter must not call property by same name")]
-    public async Task EncapsulateField_NoSelfReferentialGetter_Bug1Guard()
-    {
-        const string source = @"
-public class Stats
-{
-    public int SuccessCount;
-}";
-        SetSource(source, "Stats.cs");
-
-        var result = await _engine.EncapsulateFieldSafeAsync("Stats.cs", "SuccessCount");
-
-        Assert.That(!result.IsError, Is.True, result.Error);
-        // Critical: getter must NOT return SuccessCount (the property itself) -> infinite recursion
-        // It should return _successCount (the backing field)
-        Assert.That(result.UpdatedContent, Does.Not.Match(@"return SuccessCount;"),
-            "BUG #1 REGRESSION: getter must not return the property by its own name (infinite recursion)");
     }
 
     [Test]

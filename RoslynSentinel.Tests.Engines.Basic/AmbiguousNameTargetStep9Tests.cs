@@ -27,7 +27,6 @@ public class AmbiguousNameTargetStep9Tests
     private StaticConversionEngine _staticConversionEngine;
     private BasicRefactoringEngine _basicRefactoringEngine;
     private SemanticRefactoringEngine _semanticRefactoringEngine;
-    private MsToolAugmentEngine _msToolAugmentEngine;
     private ThreadSafetyEngine _threadSafetyEngine;
 
     [SetUp]
@@ -39,7 +38,6 @@ public class AmbiguousNameTargetStep9Tests
         _staticConversionEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.StaticConversionEngine(_workspaceManager);
         _basicRefactoringEngine = Support.Basic.TestTools.Create<BasicRefactoringEngine>(_workspaceManager);
         _semanticRefactoringEngine = Support.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
-        _msToolAugmentEngine = Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
         _threadSafetyEngine = Support.Basic.TestEngines.ThreadSafetyEngine(_workspaceManager);
     }
 
@@ -129,27 +127,6 @@ public class Calculator
             async () => await _staticConversionEngine.MakeMethodStaticAsync("Test.cs", "Calc"));
 
         Assert.That(ex!.Message, Does.Contain("Calc"));
-        Assert.That(ex.Message, Does.Contain("matches 2 declarations"));
-    }
-
-    [Test]
-    public async Task EncapsulateFieldSafe_TwoClassesWithSameFieldName_ThrowsAmbiguousMatch()
-    {
-        SetSource(@"
-public class First
-{
-    private int _value;
-}
-
-public class Second
-{
-    private int _value;
-}", "Test.cs");
-
-        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
-            async () => await _msToolAugmentEngine.EncapsulateFieldSafeAsync("Test.cs", "_value"));
-
-        Assert.That(ex!.Message, Does.Contain("_value"));
         Assert.That(ex.Message, Does.Contain("matches 2 declarations"));
     }
 
