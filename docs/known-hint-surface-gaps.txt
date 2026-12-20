@@ -33,6 +33,7 @@ subagent-child|ExtensionLookupHint|ExtensionLookupHint
 subagent|ExistingFileNameHint|ExistingFileNameHint
 subagent|ExtensionLookupHint|ExtensionLookupHint
 subagent|MissingMethodHint|MissingMethodHint
+subagent|NameSearchHint|NameSearchHint
 subagent|SupersededFileHint|SupersededFileHint
 claude-lean|HaltHint|ListWorkspace
 claude-lean|HaltHint|ResetMutationBreaker
