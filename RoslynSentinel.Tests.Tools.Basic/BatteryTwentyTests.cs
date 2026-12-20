@@ -9,6 +9,7 @@ using RoslynSentinel.Common.AnalyzerRules;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.WorkspaceManagement;

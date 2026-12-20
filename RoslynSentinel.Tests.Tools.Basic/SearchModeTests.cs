@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Data;

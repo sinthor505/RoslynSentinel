@@ -1,13 +1,13 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Docs;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
-using RoslynSentinel.Services.Basic.Navigation;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 

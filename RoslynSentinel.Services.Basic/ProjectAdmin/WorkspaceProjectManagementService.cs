@@ -27,7 +27,6 @@ using RoslynSentinel.Services.Basic.Data;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Services.Basic.Docs;
-using RoslynSentinel.Services.Basic.Navigation;
 
 namespace RoslynSentinel.Services.Basic.ProjectAdmin;
 

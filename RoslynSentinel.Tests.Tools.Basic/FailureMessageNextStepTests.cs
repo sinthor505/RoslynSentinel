@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
@@ -6,7 +7,6 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
-using RoslynSentinel.Services.Basic.Navigation;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 

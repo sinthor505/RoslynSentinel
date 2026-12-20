@@ -1,8 +1,8 @@
 using RoslynSentinel.Common.AnalyzerRules;
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Tests.Fakes;
 

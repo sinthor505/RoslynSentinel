@@ -6,6 +6,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.AnalyzerRules;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
@@ -13,7 +14,6 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Services.Basic.BuildTest;
 using RoslynSentinel.Services.Core;
-using RoslynSentinel.Services.Basic.Navigation;
 
 namespace RoslynSentinel.Services.Basic.ProjectAdmin;
 

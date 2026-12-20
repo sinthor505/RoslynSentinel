@@ -1,4 +1,4 @@
-using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Rendering;
 

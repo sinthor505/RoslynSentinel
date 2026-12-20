@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.EngineHints;
 
-namespace RoslynSentinel.Services.Basic.Navigation;
+namespace RoslynSentinel.Common.EngineHints;
 
 /// <summary>
 /// A fact: the caller's own call with these inputs set or removed is the next step.
