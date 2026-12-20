@@ -6,7 +6,7 @@
 # Refresh after lowering checks: set ROSLYNSENTINEL_UPDATE_LONG_MESSAGE_BASELINE=1 and run
 # MessageTextRatchetTests.LongMessagePins_NeverExceedTheBaseline.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
-# Total: 2943
+# Total: 2909
 AddMemberCallBindingTests.cs | 25
 AddMemberManyCallBindingTests.cs | 14
 AddMembersAsyncTests.cs | 14
@@ -95,11 +95,11 @@ CopyAndObsoleteCallerRewriteTests.cs | 6
 CopyAndObsoleteChecksTests.cs | 22
 CopyAndObsoleteEditsTests.cs | 13
 CopyAndObsoleteMigrationTests.cs | 4
-CreateFileDeleteFileTests.cs | 8
+CreateFileDeleteFileTests.cs | 6
 CreateProjectOwnWritesTests.cs | 4
 CrossProcessWriteLockChokepointTests.cs | 2
 DeclarationToolTests.cs | 16
-DeleteFileMissTests.cs | 15
+DeleteFileMissTests.cs | 3
 DelimitedListParserTests.cs | 1
 DiagnosticMissTests.cs | 13
 DiffEngineTests.cs | 6
@@ -291,22 +291,22 @@ RefactoringTests.cs | 8
 RefactoringToolHelpersTests.cs | 10
 ReferenceRoleClassifierTests.cs | 11
 RegressionTests.cs | 4
-RejectedSnippetEditTests.cs | 17
+RejectedSnippetEditTests.cs | 14
 RemoveMethodParameterSinglePassTests.cs | 2
 RenameNamespaceTests.cs | 1
 RenameSymbolMissingParameterListTests.cs | 5
 RenameSymbolRenamesFileTests.cs | 6
 RenderSeamTests.cs | 2
-ReplaceRangeTests.cs | 39
-ReplaceSnippetBatchTests.cs | 40
+ReplaceRangeTests.cs | 38
+ReplaceSnippetBatchTests.cs | 37
 ReplaceSnippetCrossFileRejectionTests.cs | 18
 ReplaceSnippetErrorCodeTests.cs | 17
 ReplaceSnippetLooserTierTests.cs | 5
-ReplaceSnippetNoTypeLeftGuardTests.cs | 16
+ReplaceSnippetNoTypeLeftGuardTests.cs | 12
 ReplaceSnippetNonProjectFileTests.cs | 2
 ReplaceSnippetReindentTests.cs | 3
 ReplaceSnippetRenameLiftTests.cs | 32
-ReplaceSnippetSizeGuardTests.cs | 12
+ReplaceSnippetSizeGuardTests.cs | 7
 ReplaceSnippetValidateRejectionTests.cs | 13
 RepoPathWorktreeTests.cs | 12
 ResidualMentionDetailHintTests.cs | 1
@@ -395,7 +395,7 @@ ToolsBasicResultStatusTests.cs | 2
 TranscriptResumeTests.cs | 2
 TranscriptToolHostTests.cs | 8
 UmbrellaIncludeToolsTests.cs | 1
-UndoChangeConcurrentEditTests.cs | 13
+UndoChangeConcurrentEditTests.cs | 9
 UndoChangeCreatedAndValidationTests.cs | 10
 UndoChangeTests.cs | 15
 UndoLastOnlyGuardTests.cs | 2

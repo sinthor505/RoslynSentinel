@@ -1,0 +1,46 @@
+# Uses of ToolCallHint, ActiveToolSurface, isToolActive and isCallable per source file in RoslynSentinel.Engines.*,
+# RoslynSentinel.Common and RoslynSentinel.Git.
+# Counted by EngineToolNameRatchetTests: identifier uses in code, plus parameters named isToolActive or isCallable;
+# comments are not counted.
+# Growth fails: report a typed fact instead. A decrease passes with a warning.
+# Refresh after lowering counts: set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run
+# EngineToolNameRatchetTests.Uses_DoNotGrow.
+# Line format: <File.cs> | <count> (file name, not path; equal names are summed)
+# Total: 144
+ActiveToolSurface.cs | 2
+AdvancedRefactoringEngine.cs | 1
+AntiPatternEngine.cs | 3
+ApiGenerationEngine.cs | 1
+AppliedChangeSummary.cs | 6
+AsyncOptimizationEngine.cs | 1
+BasicRefactoringEngine.cs | 9
+ChangeSignatureEngine.cs | 6
+ChangeSignaturePrimaryConstructor.cs | 1
+ChangeSignatureWrapper.cs | 1
+ConstructionReplacer.cs | 4
+IDEStyleEngine.cs | 2
+InvocationReplacer.cs | 1
+LargeResultHints.cs | 1
+LaunchBuildMarker.cs | 1
+MappingEngine.cs | 3
+MemberEditEngine.cs | 26
+MemberMoveEngine.cs | 13
+MemberRefactoringNotFound.cs | 1
+MemberSelection.cs | 3
+MemberSnippetParser.cs | 4
+ModernizationEngine.cs | 3
+MultiVariableFieldGuard.cs | 1
+NullForgivingRemover.cs | 3
+ParameterObjectEngine.cs | 2
+SemanticRefactoringEngine.cs | 3
+SemanticReplaceEngine.cs | 2
+SignatureEditEngine.cs | 3
+SolutionStructureEngine.cs | 15
+StaticConversionEngine.cs | 1
+StructuralRefactoringEngine.cs | 1
+StructuralRefinementEngine.cs | 10
+SyntaxTargetResolver.cs | 1
+TestingEngine.cs | 1
+ThreadSafetyEngine.cs | 2
+ToolLoopLatch.cs | 5
+ToolSurfaceController.cs | 1
