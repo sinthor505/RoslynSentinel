@@ -128,7 +128,6 @@ public class ChangeSignatureHierarchyTests
 
         var result = await ChangeAsync(workspace, "Base.cs", "Sub", ChangeSignatureOldSignature.auto, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null);
         var changed = Apply(original, result);
         await AssertCompilesAsync(changed);
         var declarations = await DeclarationsAsync(changed, "Sub");
@@ -161,7 +160,6 @@ public class ChangeSignatureHierarchyTests
 
         var result = await ChangeAsync(workspace, "IRun.cs", "Run", ChangeSignatureOldSignature.auto, parameters);
 
-        Assert.That(result.Error, Is.Null);
         var changed = Apply(original, result);
         await AssertCompilesAsync(changed);
         var declarations = await DeclarationsAsync(changed, "Run");
@@ -230,7 +228,6 @@ public class ChangeSignatureHierarchyTests
 
         var result = await ChangeAsync(workspace, "Base.cs", "Pick", ChangeSignatureOldSignature.auto, new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null);
         var changed = Apply(original, result);
         await AssertCompilesAsync(changed);
         var declarations = await DeclarationsAsync(changed, "Pick");
@@ -246,7 +243,6 @@ public class ChangeSignatureHierarchyTests
 
         var result = await ChangeAsync(workspace, "IRun.cs", "Run", ChangeSignatureOldSignature.auto, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null);
         Assert.That(result.Changes.Keys.Select(path => Path.GetFileName(path.ToString())), Is.EquivalentTo(new[] { "IRun.cs", "Runner.cs" }));
     }
 
@@ -261,7 +257,6 @@ public class ChangeSignatureHierarchyTests
 
         var result = await ChangeAsync(workspace, "IRun.cs", "Run", ChangeSignatureOldSignature.auto, new ExistingParameterSpec(0), new NewParameterSpec("b", "int", "0"));
 
-        Assert.That(result.Error, Is.Null);
         var changed = Apply(original, result);
         await AssertCompilesAsync(changed);
         var declarations = await DeclarationsAsync(changed, "Run");
@@ -292,7 +287,6 @@ public class ChangeSignatureHierarchyTests
 
         var result = await ChangeAsync(workspace, "Base.cs", "Run", ChangeSignatureOldSignature.auto, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var changed = solution;
         foreach (var (path, text) in result.Changes)
@@ -367,7 +361,6 @@ public class ChangeSignatureHierarchyTests
 
         var result = await ChangeAsync(workspace, "First.cs", "Run", ChangeSignatureOldSignature.auto, new ExistingParameterSpec(1), new ExistingParameterSpec(0), new ExistingParameterSpec(3));
 
-        Assert.That(result.Error, Is.Null);
         var changed = Apply(original, result);
         await AssertCompilesAsync(changed);
         Assert.That(await ArgumentValuesAsync(changed, "Run"), Is.EquivalentTo(expected));

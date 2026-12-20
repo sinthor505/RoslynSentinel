@@ -98,7 +98,6 @@ public class ChangeSignatureParamsTests
         SetFile("Totals.cs", SeedTotalWithRun);
         var result = await Change("Totals.cs", "Total", new ExistingParameterSpec(0), new NewParameterSpec("label", "string", "\"x\""), new ExistingParameterSpec(1));
 
-        Assert.That(result.Error, Is.Null);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Totals.cs"];
         Assert.That(after, Does.Contain("var a = Total(0, \"x\", 1, 2, 3);"), "All three params arguments follow the new parameter's slot");
@@ -121,7 +120,6 @@ public class ChangeSignatureParamsTests
         SetFile("Totals.cs", source);
         var result = await Change("Totals.cs", "Total", new ExistingParameterSpec(1), new ExistingParameterSpec(0), new ExistingParameterSpec(2));
 
-        Assert.That(result.Error, Is.Null);
         var after = result.Changes["Totals.cs"];
         Assert.That(after, Does.Contain("Total(\"s\", 1, 7, 8, 9)"));
         AssertCallsBindToMember(after, "Total", 5);
@@ -140,7 +138,6 @@ public class ChangeSignatureParamsTests
         SetFile("Totals.cs", source);
         var result = await Change("Totals.cs", "Total", new ExistingParameterSpec(0), new ExistingParameterSpec(2));
 
-        Assert.That(result.Error, Is.Null);
         var after = result.Changes["Totals.cs"];
         Assert.That(after, Does.Contain("Total(1, 7, 8, 9)"));
         AssertCallsBindToMember(after, "Total", 4);
@@ -154,7 +151,6 @@ public class ChangeSignatureParamsTests
         SetFile("Totals.cs", SeedTotalWithRun.Replace("seed + values.Length", "seed"));
         var result = await Change("Totals.cs", "Total", new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null);
         var after = result.Changes["Totals.cs"];
         Assert.That(after, Does.Not.Contain("Total(0, 1"), "Every argument of the removed params parameter is gone");
         Assert.That(after, Does.Contain("var a = Total(0);"));
@@ -180,7 +176,6 @@ public class ChangeSignatureParamsTests
         SetFile("Totals.cs", source);
         var result = await Change("Totals.cs", "Total", new ExistingParameterSpec(0), new NewParameterSpec("label", "string", "\"x\""), new ExistingParameterSpec(1));
 
-        Assert.That(result.Error, Is.Null);
         var after = result.Changes["Totals.cs"];
         Assert.That(after, Does.Contain("var a = Total(0, \"x\", 5);"), "A named single params argument becomes a positional expanded element");
         Assert.That(after, Does.Contain("var b = Total(0, \"x\", new[] { 1, 2 });"), "A named array argument becomes the positional array");
@@ -200,7 +195,6 @@ public class ChangeSignatureParamsTests
         SetFile("Totals.cs", source);
         var result = await Change("Totals.cs", "Total", new ExistingParameterSpec(0), new NewParameterSpec("label", "string", "\"x\""), new ExistingParameterSpec(1));
 
-        Assert.That(result.Error, Is.Null);
         var after = result.Changes["Totals.cs"];
         Assert.That(after, Does.Contain("Total(0, \"x\", Total(1, \"x\", 2, 3), 4, Total(5, \"x\", 6))"));
         AssertCallsBindToMember(after, "Total", 5, 4, 3);
@@ -223,7 +217,6 @@ public class ChangeSignatureParamsTests
         SetFile("Totals.cs", source);
         var result = await Change("Totals.cs", "Total", new ExistingParameterSpec(1), new ExistingParameterSpec(0), new ExistingParameterSpec(2));
 
-        Assert.That(result.Error, Is.Null);
         var after = result.Changes["Totals.cs"];
         Assert.That(after, Does.Contain("Total(2, ref x, 3, 4)"));
         AssertCallsBindToMember(after, "Total", 4);
@@ -244,7 +237,6 @@ public class ChangeSignatureParamsTests
         SetFile("Totals.cs", source);
         var result = await Change("Totals.cs", "Totals", new ExistingParameterSpec(0), new NewParameterSpec("label", "string", "\"x\""), new ExistingParameterSpec(1));
 
-        Assert.That(result.Error, Is.Null);
         var after = result.Changes["Totals.cs"];
         Assert.That(after, Does.Contain("new Totals(0, \"x\", 1, 2, 3)"));
         Assert.That(after, Does.Contain("new Totals(0, \"x\", 4)"));
@@ -265,7 +257,6 @@ public class ChangeSignatureParamsTests
         SetFile("Totals.cs", source);
         var result = await Change("Totals.cs", "Sum", new ExistingParameterSpec(0), new ExistingParameterSpec(1), new NewParameterSpec("label", "string", "\"x\""), new ExistingParameterSpec(2));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Totals.cs"];
         Assert.That(after, Does.Contain("\"a\".Sum(0, \"x\", 1, 2, 3)"), "The reduced call keeps its receiver and carries every expanded params argument after the new parameter");

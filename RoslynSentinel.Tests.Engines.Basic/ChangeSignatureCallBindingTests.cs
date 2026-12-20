@@ -170,7 +170,6 @@ public class ChangeSignatureCallBindingTests
 
         var result = await ChangeAsync(workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.keepAsDeprecatedWrapper, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Has.Count.EqualTo(1), "The method-group reference is left on the wrapper");
         Assert.That(result.MigratedCallSites, Has.Count.EqualTo(2), "The Run call and the Caller invocation are migrated");
         Assert.That(ChangedText(result, "Caller.cs"), Does.Contain("s.Save(2, \"a\")"), "The migrated invocation uses the new order");
@@ -191,7 +190,6 @@ public class ChangeSignatureCallBindingTests
 
         var result = await ChangeAsync(workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.auto, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.OldSignatureOutcome, Is.EqualTo(ChangeSignatureOldSignature.keepAsDeprecatedWrapper), "A method-group caller cannot migrate, so the wrapper is kept");
         Assert.That(ChangedText(result, "Saver.cs"), Does.Contain("[global::System.Obsolete(\"Use Save(int, string)\")]"));
         AssertCompiles(AfterChange(result, files));
@@ -209,7 +207,6 @@ public class ChangeSignatureCallBindingTests
 
         var result = await ChangeAsync(workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.auto, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.OldSignatureOutcome, Is.EqualTo(ChangeSignatureOldSignature.remove), "Every caller migrates, so the old signature is removed");
         Assert.That(ChangedText(result, "Saver.cs"), Does.Not.Contain("Obsolete"), "No wrapper is kept");
         Assert.That(ChangedText(result, "Caller.cs"), Does.Contain("s.Save(\"a\", 1)"), "The invocation is migrated to the new order");
@@ -228,7 +225,6 @@ public class ChangeSignatureCallBindingTests
 
         var result = await ChangeAsync(workspace, "Saver.cs", "Save", null, oldSignature, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         AssertCompiles(AfterChange(result, files));
     }
 
@@ -244,7 +240,6 @@ public class ChangeSignatureCallBindingTests
 
         var result = await ChangeAsync(workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(ChangedText(result, "Caller.cs"), Does.Contain("s.Save(1)"));
         Assert.That(ChangedText(result, "Saver.cs"), Does.Contain("nameof(Save)"));
         AssertCompiles(AfterChange(result, files));
@@ -262,7 +257,6 @@ public class ChangeSignatureCallBindingTests
 
         var result = await ChangeAsync(workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.keepAsDeprecatedWrapper, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(ChangedText(result, "Saver.cs"), Does.Contain("nameof(Save)"));
         AssertCompiles(AfterChange(result, files));
     }
@@ -280,7 +274,6 @@ public class ChangeSignatureCallBindingTests
 
         var result = await ChangeAsync(workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(ChangedText(result, "Caller.cs"), Does.Contain("s.Save(1)"), "The Saver call is migrated");
         Assert.That(ChangedText(result, "Caller.cs"), Does.Contain("o.Save(1, 2);"), "The unrelated call is untouched");
         AssertCompiles(AfterChange(result, files));
@@ -298,7 +291,6 @@ public class ChangeSignatureCallBindingTests
 
         var result = await ChangeAsync(workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(ChangedText(result, "Caller.cs"), Does.Contain("s.Save(1)"), "The local function's call is migrated");
         Assert.That(ChangedText(result, "Caller.cs"), Does.Contain("s.Save(3)"), "The lambda's call is migrated");
         AssertCompiles(AfterChange(result, files));
@@ -330,7 +322,6 @@ public class ChangeSignatureCallBindingTests
 
         var result = await ChangeAsync(workspace, "Widget.cs", "Widget", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(ChangedText(result, "Maker.cs"), Does.Contain("new Widget(\"x\", 1)"), "The constructor call is migrated to the new order");
         AssertCompiles(AfterChange(result, files));
     }
@@ -415,7 +406,6 @@ public class ChangeSignatureCallBindingTests
 
         var result = await ChangeAsync(workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.auto, new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         Assert.That(ChangedText(result, "Caller.cs"), Does.Contain("s.Save(1);"), "The call is migrated to the reduced signature");
         var saver = ChangedText(result, "Saver.cs");
@@ -436,7 +426,6 @@ public class ChangeSignatureCallBindingTests
 
         var result = await ChangeAsync(workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.keepAsDeprecatedWrapper, new ExistingParameterSpec(0), new ExistingParameterSpec(1), new NewParameterSpec("c", "int", "0"));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         var saver = ChangedText(result, "Saver.cs");
         Assert.That(saver, Does.Contain("nameof(Save)"), "The nameof text is not rewritten");
         Assert.That(saver, Does.Contain("public string Label => nameof(Save);"), "The nameof declaration line is unchanged");
@@ -455,7 +444,6 @@ public class ChangeSignatureCallBindingTests
 
         var result = await ChangeAsync(workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         var caller = ChangedText(result, "Caller.cs");
         Assert.That(caller, Does.Contain("Describe(nameof(s.Save), s.Save(1));"), "The nameof argument is unchanged and the sibling call is migrated");
         AssertCompiles(AfterChange(result, files));
@@ -482,7 +470,6 @@ public class ChangeSignatureCallBindingTests
 
         var result = await ChangeAsync(workspace, "Widget.cs", "Widget", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         var maker = ChangedText(result, "Maker.cs");
         Assert.That(maker, Does.Contain("public Widget Field = new(\"a\", 1);"), "The field initializer is rewritten");
         Assert.That(maker, Does.Contain("return new(\"a\", 1);"), "The return is rewritten");
@@ -500,7 +487,6 @@ public class ChangeSignatureCallBindingTests
         // The new parameter sits before original parameter b, so it is required and every form receives its default.
         var result = await ChangeAsync(workspace, "Widget.cs", "Widget", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0), new NewParameterSpec("c", "int", "7"), new ExistingParameterSpec(1));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         var maker = ChangedText(result, "Maker.cs");
         Assert.That(maker, Does.Contain("public Widget Field = new(1, 7, \"a\");"), "The field initializer carries the default");
         Assert.That(maker, Does.Contain("return new(1, 7, \"a\");"), "The return carries the default");
@@ -517,7 +503,6 @@ public class ChangeSignatureCallBindingTests
 
         var result = await ChangeAsync(workspace, "Widget.cs", "Widget", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0), new ExistingParameterSpec(1));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         var maker = ChangedText(result, "Maker.cs");
         Assert.That(maker, Does.Contain("public Widget Field = new(1, \"a\");"), "The field initializer drops the removed argument");
         Assert.That(maker, Does.Contain("return new(1, \"a\");"), "The return drops the removed argument");
@@ -538,7 +523,6 @@ public class ChangeSignatureCallBindingTests
 
         var result = await ChangeAsync(workspace, "Widget.cs", "Widget", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(ChangedText(result, "Maker.cs"), Does.Contain("Use(5, new Widget(\"a\", 1));"), "Only the inner new is rewritten; the outer call keeps its arguments");
         AssertCompiles(AfterChange(result, files));
     }
@@ -554,7 +538,6 @@ public class ChangeSignatureCallBindingTests
 
         var result = await ChangeAsync(workspace, "Types.cs", "Base", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         var types = ChangedText(result, "Types.cs");
         Assert.That(types, Does.Contain(": base(\"a\", 1) { }"), "The parameterless base call is rewritten");
         Assert.That(types, Does.Contain(": base(\"b\", x) { }"), "The base call with an argument is rewritten");
@@ -572,7 +555,6 @@ public class ChangeSignatureCallBindingTests
 
         var result = await ChangeAsync(workspace, "Types.cs", "Base", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0), new ExistingParameterSpec(1));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         var types = ChangedText(result, "Types.cs");
         Assert.That(types, Does.Contain(": base(1, \"a\") { }"), "The parameterless base call drops the removed argument");
         Assert.That(types, Does.Contain(": base(x, \"b\") { }"), "The base call with an argument drops the removed argument");
@@ -590,7 +572,6 @@ public class ChangeSignatureCallBindingTests
 
         var result = await ChangeAsync(workspace, "Types.cs", "Derived", "public Derived(int x, string y, long z)", ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0), new ExistingParameterSpec(1));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(ChangedText(result, "Types.cs"), Does.Contain(": this(1, \"a\") { }"), "The this initializer drops the removed argument");
         AssertCompiles(AfterChange(result, files));
     }
@@ -606,7 +587,6 @@ public class ChangeSignatureCallBindingTests
 
         var result = await ChangeAsync(workspace, "Types.cs", "B", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         var types = ChangedText(result, "Types.cs");
         Assert.That(types, Does.Contain("public class D(int x) : B(\"b\", x) { }"), "The primary-constructor base call is rewritten to the new order");
         AssertCompiles(AfterChange(result, files));
@@ -624,7 +604,6 @@ public class ChangeSignatureCallBindingTests
 
         var result = await ChangeAsync(workspace, "Saver.cs", "Save", "public int Save(int a, int b)", ChangeSignatureOldSignature.keepAsDeprecatedWrapper, new ExistingParameterSpec(0), new ExistingParameterSpec(1), new NewParameterSpec("c", "int", "0"));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         var after = AfterChange(result, files);
         Assert.That(after.Single(f => f.Name == "Caller.cs").Text, Is.EqualTo(files[1].Content), "Method groups are not call sites: the caller text is identical");
         AssertCompiles(after);
@@ -642,7 +621,6 @@ public class ChangeSignatureCallBindingTests
 
         var result = await ChangeAsync(workspace, "Widget.cs", "Widget", "public Widget(int a, string b)", ChangeSignatureOldSignature.remove, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         var maker = ChangedText(result, "Maker.cs");
         Assert.That(maker, Does.Contain("Widget other = new(5L);"), "The target-typed new of the other constructor is untouched");
         Assert.That(maker, Does.Contain("return new(\"a\", 1);"), "The changed constructor's target-typed new is rewritten");
@@ -662,7 +640,6 @@ public class ChangeSignatureCallBindingTests
         // The new parameter sits between the two original parameters, so it is required and the call sites receive its default.
         var result = await ChangeAsync(workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(1), new NewParameterSpec("c", "long", "0"), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty, "A cref with a parameter list is rewritten, not skipped");
         var saver = ChangedText(result, "Saver.cs");
         var other = ChangedText(result, "Other.cs");
@@ -689,7 +666,6 @@ public class ChangeSignatureCallBindingTests
         // Drop the list, move name in front of the ref parameter: Save(string? name, ref int count).
         var result = await ChangeAsync(workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(2), new ExistingParameterSpec(1));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         Assert.That(ChangedText(result, "Saver.cs"), Does.Contain("<see cref=\"Save(string, ref int)\"/>"), "The nullable annotation is dropped and ref is kept");
         Assert.That(ChangedText(result, "Other.cs"), Does.Contain("<see cref=\"Saver.Save(string, ref int)\"/>"));

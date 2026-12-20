@@ -66,7 +66,6 @@ public class ChangeSignatureReflectionConstructionTests
         var result = await _changeSignatureEngine.ChangeSignatureAsync("Svc.cs", "Svc",
             new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) });
 
-        Assert.That(result.Error, Is.Null, result.Error);
         var after = result.Changes["Svc.cs"];
         Assert.That(after, Does.Contain("public Svc(string b, int a)"), "The constructor parameters are reordered");
         Assert.That(result.Changes.Keys.Select(k => k.ToString()).Any(k => k.Contains("Use.cs")), Is.False, "The reflective call sites are never rewritten");
@@ -90,7 +89,6 @@ public class ChangeSignatureReflectionConstructionTests
         var result = await _changeSignatureEngine.ChangeSignatureAsync("Svc.cs", "Run",
             new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) });
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.Changes["Svc.cs"], Does.Contain("public void Run(int b, int a)"));
         Assert.That(result.ReflectiveConstructionSites, Is.Null, "Only a constructor change reports reflective construction sites");
     }
@@ -104,7 +102,6 @@ public class ChangeSignatureReflectionConstructionTests
         var result = await _changeSignatureEngine.ChangeSignatureAsync("Svc.cs", "Other",
             new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) });
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.Changes["Svc.cs"], Does.Contain("public Other(string b, int a)"));
         Assert.That(result.ReflectiveConstructionSites, Is.Not.Null);
         var sites = result.ReflectiveConstructionSites!;

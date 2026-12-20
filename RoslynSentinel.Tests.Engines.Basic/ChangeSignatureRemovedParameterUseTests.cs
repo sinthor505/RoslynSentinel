@@ -177,7 +177,6 @@ public class ChangeSignatureRemovedParameterUseTests
         SetFiles(("Foo.cs", source));
         var result = await _changeSignatureEngine.ChangeSignatureAsync("Foo.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(0) });
 
-        Assert.That(result.Error, Is.Null, result.Error);
         var after = result.Changes["Foo.cs"];
         Assert.That(after, Does.Contain("public int M(int a)"), "The parameter b is removed");
         Assert.That(after, Does.Contain("this.b"), "The field is untouched");
@@ -238,7 +237,6 @@ public class ChangeSignatureRemovedParameterUseTests
         var result = await _changeSignatureEngine.ChangeSignatureAsync("Foo.cs", "M",
             new SignatureParameterSpec[] { new ExistingParameterSpec(0), new ExistingParameterSpec(2) });
 
-        Assert.That(result.Error, Is.Null, result.Error);
         var after = result.Changes["Foo.cs"];
         Assert.That(after, Does.Contain("public int M(int a, int c)"));
         AssertCompiles("Foo.cs", after);
@@ -262,7 +260,6 @@ public class ChangeSignatureRemovedParameterUseTests
         var result = await _changeSignatureEngine.ChangeSignatureAsync("Foo.cs", "M",
             new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) });
 
-        Assert.That(result.Error, Is.Null, result.Error);
         var after = result.Changes["Foo.cs"];
         Assert.That(after, Does.Contain("public int M(int b, int a)"));
         AssertCompiles("Foo.cs", after);

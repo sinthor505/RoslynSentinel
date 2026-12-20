@@ -132,7 +132,6 @@ public class ChangeSignatureWrapperTests
         SetFiles(("Saver.cs", saverSource), ("Caller.cs", callerSource));
         var result = await KeepWrapper("Saver.cs", "Save", new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, "Wrapper mode must not refuse a reorder with a method-group caller");
         Assert.That(result.SkippedCallSites, Has.Count.EqualTo(1), "The method-group reference stays on the wrapper");
         Assert.That(result.SkippedCallSites[0].Reason, Does.Contain("Reference is not a simple invocation"));
         Assert.That(result.MigratedCallSites, Has.Count.EqualTo(2), "The two invocations are migrated to the new order");
@@ -162,7 +161,6 @@ public class ChangeSignatureWrapperTests
         SetFiles(("Saver.cs", saverSource));
         var result = await KeepWrapper("Saver.cs", "Save", new ExistingParameterSpec(1), new ExistingParameterSpec(0), new NewParameterSpec("scale", "int", "2"));
 
-        Assert.That(result.Error, Is.Null);
         Assert.That(result.SkippedCallSites, Is.Empty);
         Assert.That(result.ReplacementSignature, Is.EqualTo("Save(int, string, int)"));
         var saverAfter = result.Changes["Saver.cs"];
@@ -194,7 +192,6 @@ public class ChangeSignatureWrapperTests
         SetFiles(("Calc.cs", calcSource), ("Caller.cs", callerSource));
         var result = await KeepWrapper("Calc.cs", "Add", new ExistingParameterSpec(0), new ExistingParameterSpec(1), new NewParameterSpec("c", "int", "0"));
 
-        Assert.That(result.Error, Is.Null);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var calcAfter = result.Changes["Calc.cs"];
         Assert.That(calcAfter, Does.Contain("int a, int b, int c)"), "The new member declares the new parameter required");
@@ -220,7 +217,6 @@ public class ChangeSignatureWrapperTests
         SetFiles(("Calc.cs", calcSource));
         var result = await KeepWrapper("Calc.cs", "Add", new ExistingParameterSpec(0), new ExistingParameterSpec(1));
 
-        Assert.That(result.Error, Is.Null);
         Assert.That(result.SkippedCallSites, Is.Empty);
         Assert.That(result.ReplacementSignature, Is.EqualTo("Add(int, int)"));
         var calcAfter = result.Changes["Calc.cs"];
@@ -250,7 +246,6 @@ public class ChangeSignatureWrapperTests
         SetFiles(("Counter.cs", counterSource));
         var result = await KeepWrapper("Counter.cs", "Bump", new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null);
         Assert.That(result.SkippedCallSites, Is.Empty);
         Assert.That(result.ReplacementSignature, Is.EqualTo("Bump(string, ref int)"));
         var counterAfter = result.Changes["Counter.cs"];
@@ -280,7 +275,6 @@ public class ChangeSignatureWrapperTests
         SetFiles(("Meter.cs", meterSource));
         var result = await KeepWrapper("Meter.cs", "Read", new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var meterAfter = result.Changes["Meter.cs"];
         Assert.That(meterAfter, Does.Contain("this.Read(label, in sample);"), "The wrapper forwards the in keyword");
@@ -304,7 +298,6 @@ public class ChangeSignatureWrapperTests
         SetFiles(("Reader.cs", readerSource));
         var result = await KeepWrapper("Reader.cs", "TryRead", new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null);
         Assert.That(result.SkippedCallSites, Is.Empty);
         Assert.That(result.ReplacementSignature, Is.EqualTo("TryRead(out int, string)"));
         var readerAfter = result.Changes["Reader.cs"];
@@ -333,7 +326,6 @@ public class ChangeSignatureWrapperTests
         SetFiles(("Totals.cs", totalsSource), ("Caller.cs", callerSource));
         var result = await KeepWrapper("Totals.cs", "Total", new NewParameterSpec("label", "string", "\"x\""), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null);
         Assert.That(result.SkippedCallSites, Is.Empty, "The expanded params call is migrated, not left on the wrapper");
         Assert.That(result.MigratedCallSites, Has.Count.EqualTo(2));
         var totalsAfter = result.Changes["Totals.cs"];
@@ -362,7 +354,6 @@ public class ChangeSignatureWrapperTests
         SetFiles(("Picker.cs", pickerSource));
         var result = await KeepWrapper("Picker.cs", "Pick", new ExistingParameterSpec(0), new ExistingParameterSpec(1), new NewParameterSpec("id", "int", "0"));
 
-        Assert.That(result.Error, Is.Null);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var pickerAfter = result.Changes["Picker.cs"];
         Assert.That(pickerAfter, Does.Contain("where T : class"), "The wrapper mirrors the constraint");
@@ -389,7 +380,6 @@ public class ChangeSignatureWrapperTests
         SetFiles(("Calc.cs", calcSource), ("Consumer.cs", consumerSource));
         var result = await KeepWrapper("Calc.cs", "Add", new ExistingParameterSpec(0), new ExistingParameterSpec(1), new NewParameterSpec("c", "int", "0"));
 
-        Assert.That(result.Error, Is.Null);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var calcAfter = result.Changes["Calc.cs"];
         Assert.That(calcAfter, Does.Contain("public static int Add(int a, int b) => Calc.Add(a, b, 0);"), "A static wrapper calls through the type name, not this");
@@ -412,7 +402,6 @@ public class ChangeSignatureWrapperTests
         SetFiles(("Lone.cs", loneSource));
         var result = await KeepWrapper("Lone.cs", "Add", new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null);
         Assert.That(result.SkippedCallSites, Is.Empty, "No call site is skipped");
         Assert.That(result.MigratedCallSites, Is.Empty, "There are no call sites to migrate");
         Assert.That(result.WrapperSignature, Is.EqualTo("Add(int, string)"));

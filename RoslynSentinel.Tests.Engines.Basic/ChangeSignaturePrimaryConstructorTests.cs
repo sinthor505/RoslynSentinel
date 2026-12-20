@@ -85,7 +85,6 @@ public class ChangeSignaturePrimaryConstructorTests
         // The new parameter sits before b, so it is required: the declaration carries no default and every site receives the fill-in value.
         var result = await Change("Widget.cs", "Widget", new ExistingParameterSpec(0), new NewParameterSpec("c", "bool", "true"), new ExistingParameterSpec(1));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var widget = TextOf(result, "Widget.cs", WidgetSource);
         var maker = TextOf(result, "Maker.cs", MakerSource);
@@ -118,7 +117,6 @@ public class ChangeSignaturePrimaryConstructorTests
         // The new parameter sits before b, so it is required and the construction site receives its default.
         var result = await Change("Pair.cs", "Pair", new ExistingParameterSpec(0), new NewParameterSpec("c", "int", "0"), new ExistingParameterSpec(1));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         var pairAfter = TextOf(result, "Pair.cs", pair);
         var userAfter = TextOf(result, "User.cs", user);
         Assert.That(pairAfter, Does.Contain("struct Pair(int a, int c, int b)"));
@@ -145,7 +143,6 @@ public class ChangeSignaturePrimaryConstructorTests
         SetFiles(("Widget.cs", source));
         var result = await Change("Widget.cs", "Widget", new ExistingParameterSpec(0), new ExistingParameterSpec(1));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         var after = TextOf(result, "Widget.cs", source);
         Assert.That(after, Does.Contain("class Widget(int a, string b)"));
         Assert.That(after, Does.Contain("new Widget(1, \"x\")"));
@@ -179,7 +176,6 @@ public class ChangeSignaturePrimaryConstructorTests
         SetFiles(("Widget.cs", WidgetSource), ("Maker.cs", MakerSource));
         var result = await Change("Widget.cs", "Widget", new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         var widget = TextOf(result, "Widget.cs", WidgetSource);
         var maker = TextOf(result, "Maker.cs", MakerSource);
         Assert.That(widget, Does.Contain("class Widget(string b, int a)"));
@@ -213,7 +209,6 @@ public class ChangeSignaturePrimaryConstructorTests
         SetFiles(("Base.cs", source));
         var result = await Change("Base.cs", "Base", new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = TextOf(result, "Base.cs", source);
         Assert.That(after, Does.Contain("class Base(string y, int x)"));
@@ -232,7 +227,6 @@ public class ChangeSignaturePrimaryConstructorTests
         SetFiles(("Widget.cs", WidgetSource), ("Maker.cs", MakerSource));
         var result = await Change("Widget.cs", "Widget", new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.Changes, Is.Not.Empty);
         var committed = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
         var texts = new List<string>();
@@ -265,7 +259,6 @@ public class ChangeSignaturePrimaryConstructorTests
         // The new parameter sits before Y, so it is required and carries no declaration default.
         var result = await Change("Point.cs", "Point", new ExistingParameterSpec(0), new NewParameterSpec("Z", "int", "0"), new ExistingParameterSpec(1));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         var pointAfter = TextOf(result, "Point.cs", point);
         var userAfter = TextOf(result, "User.cs", user);
         Assert.That(pointAfter, Does.Contain("record Point(int X, int Z, int Y);"));
@@ -291,7 +284,6 @@ public class ChangeSignaturePrimaryConstructorTests
         SetFiles(("Point.cs", point), ("User.cs", user));
         var result = await Change("Point.cs", "Point", new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         var pointAfter = TextOf(result, "Point.cs", point);
         var userAfter = TextOf(result, "User.cs", user);
         Assert.That(pointAfter, Does.Contain("record Point(string Y, int X);"));

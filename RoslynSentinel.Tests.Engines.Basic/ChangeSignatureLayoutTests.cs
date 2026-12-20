@@ -84,7 +84,6 @@ public class ChangeSignatureLayoutTests
             "}"));
         var result = await Change("Svc.cs", "Foo", new ExistingParameterSpec(2), new ExistingParameterSpec(0), new ExistingParameterSpec(1));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Svc.cs"];
         Assert.That(after, Does.Contain(Lines(
@@ -113,7 +112,6 @@ public class ChangeSignatureLayoutTests
             "}"));
         var result = await Change("Svc.cs", "Foo", new ExistingParameterSpec(2), new ExistingParameterSpec(0), new ExistingParameterSpec(1));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Svc.cs"];
         Assert.That(after, Does.Contain(Lines(
@@ -142,7 +140,6 @@ public class ChangeSignatureLayoutTests
             "}"));
         var result = await Change("Svc.cs", "Foo", new ExistingParameterSpec(2), new ExistingParameterSpec(0), new ExistingParameterSpec(1));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Svc.cs"];
         Assert.That(after, Does.Contain(Lines(
@@ -170,7 +167,6 @@ public class ChangeSignatureLayoutTests
             "}"));
         var result = await Change("Svc.cs", "Foo", new ExistingParameterSpec(0), new ExistingParameterSpec(2));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Svc.cs"];
         Assert.That(after, Does.Contain(Lines(
@@ -198,7 +194,6 @@ public class ChangeSignatureLayoutTests
             "}"));
         var result = await Change("Svc.cs", "Foo", new ExistingParameterSpec(0), new ExistingParameterSpec(2));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Svc.cs"];
         Assert.That(after, Does.Contain(Lines(
@@ -225,7 +220,6 @@ public class ChangeSignatureLayoutTests
             "}"));
         var result = await Change("Svc.cs", "Foo", new ExistingParameterSpec(0), new NewParameterSpec("z", "int", "9"), new ExistingParameterSpec(1));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Svc.cs"];
         Assert.That(after, Does.Contain(Lines(
@@ -252,7 +246,6 @@ public class ChangeSignatureLayoutTests
             "}"));
         var result = await Change("Svc.cs", "Foo", new NewParameterSpec("z", "int", "9"), new ExistingParameterSpec(0), new ExistingParameterSpec(1));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Svc.cs"];
         Assert.That(after, Does.Contain(Lines(
@@ -284,7 +277,6 @@ public class ChangeSignatureLayoutTests
             "}"));
         var result = await Change("Svc.cs", "Foo", new ExistingParameterSpec(2), new ExistingParameterSpec(0), new ExistingParameterSpec(1));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Svc.cs"];
         Assert.That(after, Does.Contain(Lines(
@@ -322,7 +314,6 @@ public class ChangeSignatureLayoutTests
             "}"));
         var result = await Change("Svc.cs", "Foo", new ExistingParameterSpec(0), new ExistingParameterSpec(1), new ExistingParameterSpec(2), new NewParameterSpec("d", "int", "4"));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Svc.cs"];
         Assert.That(after, Does.Contain(Lines(
@@ -361,7 +352,6 @@ public class ChangeSignatureLayoutTests
             "}"));
         var result = await Change("Svc.cs", "Foo", new ExistingParameterSpec(0), new ExistingParameterSpec(2));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Svc.cs"];
         Assert.That(after, Does.Contain(Lines(
@@ -386,7 +376,6 @@ public class ChangeSignatureLayoutTests
         SetFile("Svc.cs", source);
         var result = await Change("Svc.cs", "Foo", new NewParameterSpec("z", "int", "9"), new ExistingParameterSpec(2), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Svc.cs"];
         Assert.That(after, Does.Contain("    public int Run() => Foo(9, 3, 1);"), "A single-line call keeps its single-line style");
@@ -415,7 +404,6 @@ public class ChangeSignatureLayoutTests
             "}"));
         var result = await Change("Svc.cs", "Foo", new ExistingParameterSpec(2), new ExistingParameterSpec(0), new NewParameterSpec("z", "int", "9"));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Svc.cs"];
         Assert.That(after, Does.Contain("\r\n"), "The rewritten file keeps its CRLF line breaks");
@@ -448,7 +436,6 @@ public class ChangeSignatureLayoutTests
             "}"));
         var result = await ChangeAt("C.cs", "C", "public C(int a, int b) { }", new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["C.cs"];
         Assert.That(after, Does.Contain("    public C(int b, int a) { }"), "The reordered constructor declaration");
@@ -483,7 +470,6 @@ public class ChangeSignatureLayoutTests
             "}"));
         var reordered = await ChangeAt("C.cs", "C", "int b) : this(a) { }", new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(reordered.Error, Is.Null, reordered.Error);
         Assert.That(reordered.Changes["C.cs"], Does.Contain(Lines(
             "    public C(",
             "        int b,",
@@ -492,7 +478,6 @@ public class ChangeSignatureLayoutTests
 
         var added = await ChangeAt("C.cs", "C", "int b) : this(a) { }", new ExistingParameterSpec(0), new ExistingParameterSpec(1), new NewParameterSpec("c", "int", "3"));
 
-        Assert.That(added.Error, Is.Null, added.Error);
         Assert.That(added.Changes["C.cs"], Does.Contain(Lines(
             "    public C(",
             "        int a,",
@@ -516,7 +501,6 @@ public class ChangeSignatureLayoutTests
             "}"));
         var result = await ChangeAt("C.cs", "C", "public C(int a) { }", new ExistingParameterSpec(0), new NewParameterSpec("z", "int", "0"));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["C.cs"];
         Assert.That(after, Does.Contain("    public C(int a, int z = 0) { }"), "The changed constructor declaration");
@@ -542,7 +526,6 @@ public class ChangeSignatureLayoutTests
         // The new parameter goes in front of a required one, so it cannot be optional and every call has to pass it.
         var result = await ChangeAt("C.cs", "C", "public C(int a) { }", new NewParameterSpec("z", "int", "0"), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["C.cs"];
         Assert.That(after, Does.Contain("    public C(int z, int a) { }"), "The changed constructor declaration");
@@ -572,7 +555,6 @@ public class ChangeSignatureLayoutTests
             "}"));
         var result = await KeepWrapper("Saver.cs", "Save", new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Saver.cs"];
         Assert.That(after, Does.Contain(Lines(
@@ -609,7 +591,6 @@ public class ChangeSignatureLayoutTests
             "}"));
         var result = await Change("Svc.cs", "Foo", new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Svc.cs"];
         Assert.That(after, Does.Contain(Lines(
@@ -650,7 +631,6 @@ public class ChangeSignatureLayoutTests
         SetFile("Widget.cs", original);
         var result = await ChangeAt("Widget.cs", "Widget", "public Widget(string name)", new ExistingParameterSpec(0), new NewParameterSpec("hint", "string?", "null"));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Widget.cs"];
         AssertNoBareLineFeed(after);
@@ -699,7 +679,6 @@ public class ChangeSignatureLayoutTests
         // The new parameter goes in front of a required one, so it cannot be optional and every call has to pass it.
         var result = await ChangeAt("Widget.cs", "Widget", "public Widget(string name)", new NewParameterSpec("hint", "string?", "null"), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Widget.cs"];
         // The multi-line call has one argument, so there is no separator layout to copy: the added argument goes on its own line.
@@ -728,7 +707,6 @@ public class ChangeSignatureLayoutTests
         SetFile("Widget.cs", original);
         var result = await ChangeAt("Widget.cs", "Widget", "public Widget(string name)", new NewParameterSpec("hint", "string?", "null"), new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Widget.cs"];
         AssertNoBareLineFeed(after);

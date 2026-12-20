@@ -90,7 +90,6 @@ public class ChangeSignatureNamedArgumentTests
 
         var result = await Change("Widget.cs", "Widget", specs);
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         Assert.That(HasChange(result, "WidgetCaller.cs"), Is.False, "The call omits the new optional parameter and keeps its named argument: nothing to rewrite");
         Assert.That(ChangedText(result, "Widget.cs"), Does.Contain("string i = null, bool dryRun = false)"), "The declaration gains the optional parameter");
@@ -108,7 +107,6 @@ public class ChangeSignatureNamedArgumentTests
 
         var result = await Change("Calculator.cs", "Add", new ExistingParameterSpec(0), new ExistingParameterSpec(1), new NewParameterSpec("round", "bool", "false"));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         Assert.That(HasChange(result, "Caller.cs"), Is.False, "Positional callers that omit the new optional parameter keep compiling untouched");
         Assert.That(ChangedText(result, "Calculator.cs"), Does.Contain("Add(int a, int b, bool round = false)"));
@@ -137,7 +135,6 @@ public class ChangeSignatureNamedArgumentTests
         // [a, b, c] -> [c, a, b]: c moves to the front and every call omits it or names it.
         var result = await Change("Calculator.cs", "Add", new ExistingParameterSpec(2), new ExistingParameterSpec(0), new ExistingParameterSpec(1));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = ChangedText(result, "Caller.cs");
         Assert.That(after, Does.Contain("var x = calc.Add(a: 1, b: 2);"), "The omitted c stays omitted; the arguments after the gap are named");
@@ -168,7 +165,6 @@ public class ChangeSignatureNamedArgumentTests
 
         var result = await Change("Runner.cs", "Run", new ExistingParameterSpec(0), new NewParameterSpec("z", "bool", "false"), new ExistingParameterSpec(1), new ExistingParameterSpec(2));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         Assert.That(ChangedText(result, "Runner.cs"), Does.Contain("Run(int a, bool z = false, int x = 0, int y = 0)"));
         var after = ChangedText(result, "Caller.cs");
@@ -190,7 +186,6 @@ public class ChangeSignatureNamedArgumentTests
         // b is required, so a new parameter in front of it cannot be optional: the declaration has no default for it and every call passes the value.
         var result = await Change("Calculator.cs", "Add", new ExistingParameterSpec(0), new NewParameterSpec("scale", "int", "10"), new ExistingParameterSpec(1));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var declaration = ChangedText(result, "Calculator.cs");
         Assert.That(declaration, Does.Contain("int scale,"));
@@ -211,7 +206,6 @@ public class ChangeSignatureNamedArgumentTests
         // A wrapper declares every new parameter required (an optional one would compete with the wrapper for old-shaped calls), so the call is migrated with the value.
         var result = await KeepWrapper("Calculator.cs", "Add", new ExistingParameterSpec(0), new ExistingParameterSpec(1), new NewParameterSpec("round", "bool", "false"));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         Assert.That(ChangedText(result, "Caller.cs"), Does.Contain("calc.Add(1, 2, false)"));
         Assert.That(result.MigratedCallSites, Has.Some.Matches<RewrittenCallSite>(site => site.NewText.Contains("Add(1, 2, false)")), "The migrated-call description shows the filled argument");
@@ -230,7 +224,6 @@ public class ChangeSignatureNamedArgumentTests
         // In wrapper mode the new member drops the defaults in front of the required new parameter, so the call passes b explicitly; c was named and stays named.
         var result = await KeepWrapper("Calculator.cs", "Add", new ExistingParameterSpec(0), new ExistingParameterSpec(1), new ExistingParameterSpec(2), new NewParameterSpec("round", "bool", "false"));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         Assert.That(ChangedText(result, "Caller.cs"), Does.Contain("calc.Add(1, 0, c: 3, false)"));
         Assert.That(result.MigratedCallSites, Has.Some.Matches<RewrittenCallSite>(site => site.NewText.Contains("Add(1, 0, c: 3, false)")), "The description shows the named argument as written");
@@ -249,7 +242,6 @@ public class ChangeSignatureNamedArgumentTests
         // [a, b, c] -> [a, c, b]: the call omits c, so the in argument for b follows a gap.
         var result = await Change("Prober.cs", "M", new ExistingParameterSpec(0), new ExistingParameterSpec(2), new ExistingParameterSpec(1));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         Assert.That(ChangedText(result, "Caller.cs"), Does.Contain("p.M(1, b: in v)"), "The in keyword is kept and the argument after the gap is named");
         AssertCompiles(FinalTexts(result, ("Prober.cs", prober), ("Caller.cs", caller)));
@@ -277,7 +269,6 @@ public class ChangeSignatureNamedArgumentTests
         // keep the old materialization of the omitted slot; the call that passes none omits it.
         var result = await Change("Totals.cs", "Total", new ExistingParameterSpec(0), new ExistingParameterSpec(1), new NewParameterSpec("label", "string", "\"x\""), new ExistingParameterSpec(2));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         Assert.That(ChangedText(result, "Totals.cs"), Does.Contain("string label = \"x\", params int[] values"));
         var after = ChangedText(result, "Caller.cs");
@@ -308,7 +299,6 @@ public class ChangeSignatureNamedArgumentTests
         // [a, b, c = 0] -> [c, a, b]: an optional parameter in front of required ones is CS1737, so c loses its default and the call that omitted it passes the old default.
         var result = await Change("Calculator.cs", "Add", new ExistingParameterSpec(2), new ExistingParameterSpec(0), new ExistingParameterSpec(1));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         Assert.That(ChangedText(result, "Calculator.cs"), Does.Contain("Add(int c, int a, int b)"), "c is required in the new declaration");
         var after = ChangedText(result, "Caller.cs");

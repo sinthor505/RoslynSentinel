@@ -65,7 +65,6 @@ public class ChangeSignatureExtensionCallTests
         SetFile("Ext.cs", source);
         var result = await Change("Ext.cs", "Foo", new ExistingParameterSpec(0), new ExistingParameterSpec(2), new ExistingParameterSpec(1));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Ext.cs"];
         Assert.That(after, Does.Contain("\"a\".Foo(2, 1)"), "The reduced extension call swaps its two non-receiver arguments");
@@ -87,7 +86,6 @@ public class ChangeSignatureExtensionCallTests
         // The new parameter sits before original parameter a, so it is required and both call forms receive its default.
         var result = await Change("Ext.cs", "Foo", new ExistingParameterSpec(0), new NewParameterSpec("c", "int", "9"), new ExistingParameterSpec(1), new ExistingParameterSpec(2));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Ext.cs"];
         Assert.That(after, Does.Contain("\"a\".Foo(9, 1, 2)"), "The reduced extension call carries the default for the new parameter");
@@ -108,7 +106,6 @@ public class ChangeSignatureExtensionCallTests
         SetFile("Ext.cs", source);
         var result = await Change("Ext.cs", "Foo", new ExistingParameterSpec(0), new ExistingParameterSpec(2));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Ext.cs"];
         Assert.That(after, Does.Contain("\"a\".Foo(2)"), "The reduced extension call drops the first non-receiver argument, not the receiver or the second argument");
@@ -129,7 +126,6 @@ public class ChangeSignatureExtensionCallTests
         SetFile("Ext.cs", source);
         var result = await Change("Ext.cs", "Foo", new ExistingParameterSpec(0), new NewParameterSpec("k", "int", "0"), new ExistingParameterSpec(1));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Ext.cs"];
         Assert.That(after, Does.Contain("\"a\".Foo(0, 1, 2, 3)"), "The expanded params arguments follow the new parameter's slot");

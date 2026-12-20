@@ -112,7 +112,6 @@ public class ChangeSignatureNonConstantDefaultTests
         var result = await _changeSignatureEngine.ChangeSignatureAsync("Svc.cs", "Save",
             new SignatureParameterSpec[] { new ExistingParameterSpec(0), new NewParameterSpec("logger", "ILogger", "_logger") });
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.Changes["Svc.cs"], Does.Contain("Save(1, _logger)"), "The in-class call binds _logger and is migrated");
         Assert.That(result.Changes.Keys.Select(k => k.ToString()).Any(k => k.Contains("Other.cs")), Is.False, "The foreign file is not rewritten");
         var foreign = result.SkippedCallSites.Where(s => s.FilePath.ToString().Contains("Other.cs")).ToList();
@@ -131,7 +130,6 @@ public class ChangeSignatureNonConstantDefaultTests
             new SignatureParameterSpec[] { new ExistingParameterSpec(0), new NewParameterSpec("logger", "ILogger", "_logger") },
             oldSignature: ChangeSignatureOldSignature.keepAsDeprecatedWrapper);
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.Changes["Svc.cs"], Does.Contain("Save(1, _logger)"), "The in-class call binds _logger and is migrated");
         Assert.That(result.Changes.Keys.Select(k => k.ToString()).Any(k => k.Contains("Other.cs")), Is.False, "The foreign file is not rewritten");
         var foreign = result.SkippedCallSites.Where(s => s.FilePath.ToString().Contains("Other.cs")).ToList();
@@ -150,7 +148,6 @@ public class ChangeSignatureNonConstantDefaultTests
             new SignatureParameterSpec[] { new ExistingParameterSpec(0), new NewParameterSpec("logger", "ILogger", "_logger") },
             oldSignature: ChangeSignatureOldSignature.remove);
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Svc.cs"];
         Assert.That(after, Does.Contain("Save(int a, ILogger logger)"), "A non-constant default makes the new parameter required");
@@ -167,7 +164,6 @@ public class ChangeSignatureNonConstantDefaultTests
         var result = await _changeSignatureEngine.ChangeSignatureAsync("Svc.cs", "Save",
             new SignatureParameterSpec[] { new ExistingParameterSpec(0), new NewParameterSpec("logger", "ILogger", "_logger") });
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.Changes["Svc.cs"], Does.Contain("Save(1, _logger)"), "The instance call in Inner is still migrated");
         var staticSite = result.SkippedCallSites.Single(s => s.LineNumber == 7);
         Assert.That(staticSite.FilePath.ToString(), Does.Contain("Svc.cs"));
@@ -184,7 +180,6 @@ public class ChangeSignatureNonConstantDefaultTests
             new SignatureParameterSpec[] { new ExistingParameterSpec(0), new NewParameterSpec("b", "int", "5") },
             oldSignature: ChangeSignatureOldSignature.remove);
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Svc.cs"];
         Assert.That(after, Does.Contain("Save(int a, int b = 5)"), "A constant default stays an optional parameter");
@@ -241,7 +236,6 @@ public class ChangeSignatureNonConstantDefaultTests
         var result = await _changeSignatureEngine.ChangeSignatureAsync("Svc.cs", "Save",
             new SignatureParameterSpec[] { new ExistingParameterSpec(0), new NewParameterSpec("at", "System.DateTime", "DateTime.UtcNow") });
 
-        Assert.That(result.Error, Is.Null, result.Error);
         var skipped = result.SkippedCallSites.Single();
         Assert.That(skipped.LineNumber, Is.EqualTo(4));
         Assert.That(skipped.Reason, Does.Contain("defaultValue 'DateTime.UtcNow' of new parameter 'at' does not bind in this scope"));

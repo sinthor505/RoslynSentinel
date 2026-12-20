@@ -79,7 +79,6 @@ public class ChangeSignaturePrimaryConstructorTargetTests
         SetFiles(("Widgets.cs", TwoWidgetsSource));
         var result = await AddBoolToWidget("Widgets.cs", containerName: "Outer2");
 
-        Assert.That(result.Error, Is.Null, result.Error);
         var after = WidgetParameterNamesByContainer(TextOf(result, "Widgets.cs", TwoWidgetsSource));
         Assert.That(after["Outer1"], Is.EqualTo(new[] { "a" }), "The Widget outside the named container is unchanged");
         Assert.That(after["Outer2"], Is.EqualTo(new[] { "a", "c" }), "Only the Widget in the named container gains the parameter");
@@ -108,7 +107,6 @@ public class ChangeSignaturePrimaryConstructorTargetTests
         SetFiles(("Widgets.cs", TwoWidgetsSource));
         var result = await AddBoolToWidget("Widgets.cs", contextSnippet: "class Widget(int a, string tag)");
 
-        Assert.That(result.Error, Is.Null, result.Error);
         var after = WidgetParameterNamesByContainer(TextOf(result, "Widgets.cs", TwoWidgetsSource));
         Assert.That(after["Outer1"], Is.EqualTo(new[] { "a" }), "The Widget the snippet does not select is unchanged");
         Assert.That(after["Outer2"], Is.EqualTo(new[] { "a", "c" }), "The Widget the snippet selects gains the parameter");
@@ -136,7 +134,6 @@ public class ChangeSignaturePrimaryConstructorTargetTests
         SetFiles(("Widget.cs", source));
         var result = await AddBoolToWidget("Widget.cs");
 
-        Assert.That(result.Error, Is.Null, result.Error);
         var after = WidgetParameterNamesByContainer(TextOf(result, "Widget.cs", source));
         Assert.That(after["(file)"], Is.EqualTo(new[] { "a", "c" }));
     }

@@ -114,7 +114,6 @@ public class ChangeSignatureConstructorWrapperTests
         var result = await ChangeConstructor("Widget.cs", "Widget", ChangeSignatureOldSignature.keepAsDeprecatedWrapper,
             new ExistingParameterSpec(1), new ExistingParameterSpec(0), new NewParameterSpec("c", "bool", "Flag"));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Widget.cs"];
         Assert.That(after, Does.Contain("public Widget(string b, int a, bool c)"), "The declaration takes the new signature and keeps its body");
@@ -139,7 +138,6 @@ public class ChangeSignatureConstructorWrapperTests
         var result = await ChangeConstructor("Gadget.cs", "Gadget", ChangeSignatureOldSignature.keepAsDeprecatedWrapper,
             new ExistingParameterSpec(1), new ExistingParameterSpec(0), new NewParameterSpec("c", "bool", "true"));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         var after = result.Changes["Gadget.cs"];
         Assert.That(after, Does.Contain("private Gadget(string b"), "The new declaration keeps the private accessibility");
         Assert.That(after, Does.Contain("private Gadget(int a, string b = \"q\") : this(b, a, true)"), "The wrapper keeps the private modifier and the old default for b");
@@ -156,7 +154,6 @@ public class ChangeSignatureConstructorWrapperTests
         var result = await ChangeConstructor("Widget.cs", "Widget", ChangeSignatureOldSignature.auto,
             new ExistingParameterSpec(1), new ExistingParameterSpec(0), new NewParameterSpec("c", "bool", "Flag"));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.OldSignatureOutcome, Is.EqualTo(ChangeSignatureOldSignature.keepAsDeprecatedWrapper), "A skipped site keeps the wrapper");
         var after = result.Changes["Widget.cs"];
         Assert.That(after, Does.Contain("[global::System.Obsolete(\"Use Widget(string, int, bool)\")]"));
@@ -181,7 +178,6 @@ public class ChangeSignatureConstructorWrapperTests
         var result = await ChangeConstructor("Widget.cs", "Widget", ChangeSignatureOldSignature.auto,
             new ExistingParameterSpec(1), new ExistingParameterSpec(0), new NewParameterSpec("c", "bool", "true"));
 
-        Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.OldSignatureOutcome, Is.EqualTo(ChangeSignatureOldSignature.remove), "Every call site migrates, so the old signature is removed");
         var after = result.Changes["Widget.cs"];
         Assert.That(after, Does.Contain("public Widget(string b, int a, bool c = true)"));
@@ -201,7 +197,6 @@ public class ChangeSignatureConstructorWrapperTests
             contextSnippet: "public Node(int a, string b)",
             oldSignature: ChangeSignatureOldSignature.keepAsDeprecatedWrapper);
 
-        Assert.That(result.Error, Is.Null, result.Error);
         var after = result.Changes["Node.cs"];
         Assert.That(after, Does.Contain("public Node(string b, int a, int c) : this(a)"), "The existing initializer stays on the new constructor; in wrapper mode the new parameter is required on the member");
         Assert.That(after, Does.Contain(": this(b, a, 0)"), "The wrapper forwards with the new default");

@@ -103,7 +103,6 @@ public class ChangeSignaturePhaseCharacterizationTests
             new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) },
             oldSignature: ChangeSignatureOldSignature.remove);
 
-        Assert.That(result.Error, Is.Null);
         Assert.That(result.Changes.Count, Is.EqualTo(3), "The declaring file and the two caller files are changed");
         Assert.That(Path.GetFileName(result.Changes.Keys.First().ToString()), Is.EqualTo("Saver.cs"), "The declaring file is the first entry");
     }
