@@ -7,7 +7,7 @@ using RoslynSentinel.Common.Paths;
 namespace RoslynSentinel.Tests.Ratchets;
 
 // The area engine projects reference no Basic or Advanced project (plan_engines_analysis_modernization_projects.md).
-// Engines.BuildTest still references Engines.Basic, so it is not covered.
+// FlavorReferenceRatchetTests covers the Basic-flavor references of the Advanced and Experimental projects (and Engines.BuildTest).
 [TestFixture]
 [Category("Ratchet")]
 public class AreaEngineReferenceRatchetTests
