@@ -134,7 +134,6 @@ public class RunTestRerunAdapterProbeTests
         // CRASH-IS-RUNERROR when the testhost had time to report: the marker names the crashing test, so the engine classifies
         // RunError. A crash right after a result can lose that result and name the earlier test, and a crash in the only test
         // printed no marker at all (both observed 2026-12-14). The abort text was printed every time.
-        // TODO: TestRunEngine reports a FailFast crash as "per-test hang timeout" and can name the test before the crashing one.
         Assert.That(rows.Count(r => r.Outcome == "Failed"), Is.EqualTo(1), output);
         Assert.That(TestRunEngine.ParseHungTestName(output), Is.EqualTo("RerunProbe.Tests.CrashTests.CrashesOnRequest"), output);
         Assert.That(output, Does.Contain("The active test run was aborted"));
