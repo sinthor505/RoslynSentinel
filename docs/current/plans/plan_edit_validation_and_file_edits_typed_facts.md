@@ -1,6 +1,6 @@
 # Plan: Edit validation and file edits report typed facts and typed exceptions
 
-**Status:** APPROVED 2026-12-19. Area plan 2: 16 steps, edit validation and file edits report typed facts and typed exceptions.
+**Status:** IN PROGRESS 2026-12-19. Steps 1-1 done (0b6971144).
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 2 (Edit validation and file edits).
 
@@ -299,6 +299,7 @@ design is the Decision log. Types marked (new) are created by the step.
   tuple and a string across the `Common` -> `Engines` boundary" (dto-conventions). No `*Result` suffix: they are fragments composed
   into a `ResultError`, not operation output; reuse of `ResultError` is rejected because it carries a code the describers do not own.
 - Effort: S
+- Done: 0b6971144
 
 ### Step 2 - Lookup text type through the plumbing
 - Files: `RoslynSentinel.Engines.Core/Support/CompilerErrorLookupHelper.cs`, `RoslynSentinel.Common/EditApplication/IValidationRejectionDescriber.cs`,
