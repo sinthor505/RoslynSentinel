@@ -1,10 +1,8 @@
 # Plan: Member, declaration and semantic edits report typed facts and typed exceptions
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-12 done in the worktree (23400e775 to 23ca54756), not yet on master; 13-16 wait for area plan 2.
+**Status:** IMPLEMENTED 2026-12-19. 23400e775 to a9e51572d, run in a worktree and landed on master at d00d8760d.
 
-**Worktree:** ..\RoslynSentinel-wt-plan_member_and_semantic_edits_typed_facts
-
-**Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 3 (Member, declaration and semantic edits).
+**Part of:** [roadmap: layering and project splits](../plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 3 (Member, declaration and semantic edits).
 
 ## Problem
 
@@ -33,7 +31,7 @@ Confirmed by the owner 2026-12-19. Only the owner changes this section.
 - **Aim:** shrink the three existing ratchet baselines.
 - **Why:** Phase 6 (the rest of `Common`) waits for Phase 5.
 - **Done means:** the in-scope files have no `ToolCallHint`, no callable check and no `ResultErrorException`.
-- **Parent target state:** [roadmap "Target state"](plan_roadmap_layering_and_project_splits.md): engines and services are a
+- **Parent target state:** [roadmap "Target state"](../plan_roadmap_layering_and_project_splits.md): engines and services are a
   library that knows nothing about tools; only `Rendering` turns facts into tool calls and advice.
 
 ## Decision
@@ -207,7 +205,7 @@ Existing gates for each new fact: `FactRendererCoverageTests`, `FactRendererSamp
 Run mode: Batched (orchestrator per batch); 16 steps in 3 batches (1-7 foundations and member edits, 8-13 replacers and the
 small services, 14-16 structural service and close-out).
 
-- **Prerequisite:** [area plan 2](closed/plan_edit_validation_and_file_edits_typed_facts.md) is implemented. Do not start step 1 while it
+- **Prerequisite:** [area plan 2](plan_edit_validation_and_file_edits_typed_facts.md) is implemented. Do not start step 1 while it
   is APPROVED or IN PROGRESS. It adds `EditRefusedException.Detail`/`OtherData`, `WriteRefusal.ToException` for those,
   `ReplaceSnippetCallArgs`, and removes the surface arguments of the edit gate and `CompilerErrorLookupHelper.DescribeAsync`.
 - `Build` 0 errors after every step. A code step updates the tests that stop compiling or assert the old text (same dispatch);
@@ -461,6 +459,7 @@ small services, 14-16 structural service and close-out).
 - Done when: `Build` 0 errors; `ResultErrorException`, `ActiveToolSurface` and the three prefixes find nothing in the file.
 - Defaults: if a remaining use of the surface field exists, leave the field and report it.
 - Effort: S
+- Done: 962e75c97
 
 ### Step 14 - Structural service: rethrows, aggregates, catches
 - Files: `RefactoringStructuralService.cs` and the tests that stop compiling or assert the old text.
@@ -474,6 +473,7 @@ small services, 14-16 structural service and close-out).
   `MemberRemoveTests`, `MemberRemoveSetTests`, `MemberReplaceTypeToolTests`, `MemberInsertAnchorTests` pass.
 - Defaults: if the `ToException` route loses a field a test asserts (`Trace`, a hint), RESCOPE.
 - Effort: M
+- Done: 962e75c97 (failed enum member edits no longer carry `Trace`)
 
 ### Step 15 - Structural service: hints, removal offer, surface field
 - Files: `RefactoringStructuralService.cs`, `DeclarationService.cs`, `SharedMethodRemovalFinder.cs`, `MemberRemoveSetTests.cs`,
@@ -490,6 +490,7 @@ small services, 14-16 structural service and close-out).
   `MemberRemoveSetTests`, `MemberEditHintRenderingTests`, `DeclarationServiceTests`, `DeclarationToolTests` pass.
 - Defaults: a success-path note with no fact carrier is dropped and listed in the report.
 - Effort: M
+- Done: 962e75c97 (the `skipPrecheck` and `addMember` retries are offered only after an in-memory trial succeeds; `TypedMember` on an enum gives the route in words; two "call GetFileOutline" success notes dropped)
 
 ### Step 16 - Close-out
 - Files: the ratchet baselines, `plan_roadmap_layering_and_project_splits.md`, this plan.
@@ -504,6 +505,7 @@ small services, 14-16 structural service and close-out).
 - Done when: `Build` 0 errors; the ratchet classes and the gates listed under "Tests and measurement" pass.
 - Defaults: a leftover site is fixed if it is in a scope file, else listed for its area.
 - Effort: S
+- Done: a9e51572d (the `DeleteUnusedSymbol` hint on the type-declaration remove refusal is dropped, as that delete would fail too; from reading the code)
 
 ## Out of scope
 
