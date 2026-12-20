@@ -7,14 +7,12 @@ using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Basic.Data;
-using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Engines.Core.Support;
 
-namespace RoslynSentinel.Engines.Basic.Queries;
+namespace RoslynSentinel.Engines.Core.Support;
 public record RenameImpactPreview(string SymbolName, int TotalReferences, int FilesAffected, bool HasTestReferences, List<string> AffectedFiles,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult
 {

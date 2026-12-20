@@ -4,13 +4,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
 using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 
+using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Core;

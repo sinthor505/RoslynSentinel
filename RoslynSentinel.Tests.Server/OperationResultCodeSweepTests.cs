@@ -41,7 +41,7 @@ public class OperationResultCodeSweepTests
     private static readonly string[] SuccessOnlyTypes =
     {
         "RoslynSentinel.Engines.Basic.AddConstructorParameterCascadeResult",
-        "RoslynSentinel.Engines.Basic.DiagnosticSummary",
+        "RoslynSentinel.Engines.Core.Support.DiagnosticSummary",
 "RoslynSentinel.Engines.Basic.SignatureEdit.ChangeSignatureResult",
         "RoslynSentinel.Engines.Core.Navigation.InterfaceCoverageResult",
     };

@@ -10,9 +10,9 @@ using RoslynSentinel.Engines.Advanced.Data;
 using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.ProjectStructure;
-using RoslynSentinel.Engines.Basic.Queries;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Core;
 
 namespace RoslynSentinel.Services.Advanced.Scan;

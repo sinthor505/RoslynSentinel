@@ -18,6 +18,7 @@ using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Engines.Basic.SignatureEdit;

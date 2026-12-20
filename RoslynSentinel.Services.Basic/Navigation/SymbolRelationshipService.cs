@@ -10,8 +10,6 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Engines.Basic.Data;
-using RoslynSentinel.Engines.Basic.Queries;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Basic.Navigation;

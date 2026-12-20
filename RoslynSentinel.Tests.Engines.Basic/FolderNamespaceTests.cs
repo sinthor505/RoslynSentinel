@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis;
 
 using RoslynSentinel.Common.Paths;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

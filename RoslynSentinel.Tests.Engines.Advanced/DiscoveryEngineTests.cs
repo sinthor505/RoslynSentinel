@@ -6,8 +6,8 @@ using RoslynSentinel.Engines.Advanced;
 
 #pragma warning disable CS8618
 
-using RoslynSentinel.Engines.Basic.Queries;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 

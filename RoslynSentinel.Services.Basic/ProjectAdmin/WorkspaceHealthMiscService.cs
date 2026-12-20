@@ -10,8 +10,8 @@ using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.BuildTest;
+using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Basic.BuildTest;
 using RoslynSentinel.Services.Core;
 

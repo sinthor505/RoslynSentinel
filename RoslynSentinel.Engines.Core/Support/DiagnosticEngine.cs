@@ -9,9 +9,8 @@ using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Basic.ProjectStructure;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.Support;
 
 public record DiagnosticSummary(
     int Errors,

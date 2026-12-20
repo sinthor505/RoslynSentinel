@@ -1,8 +1,7 @@
 using Microsoft.CodeAnalysis;
 using RoslynSentinel.Common.Paths;
-using RoslynSentinel.Engines.Basic.ProjectStructure;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.Support;
 
 /// <summary>
 /// The folder-derived namespace convention: a root namespace plus the folder path of a file under its project directory,
