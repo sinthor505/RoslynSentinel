@@ -478,6 +478,10 @@ close-out).
 - Done when: `Build` 0 errors; the new test and the gates under "Tests and measurement" pass.
 - Defaults: a leftover site is fixed if it is in a file of this plan, else listed for its area.
 - Effort: S
+- Done: 45d88b64b. Not text-neutral: the render-route tests found two refused calls, fixed in `ChangeSignatureEngine`
+  (signature-miss rows name the plain method; a shared signature gets no retry) and `TypeFileSyncHintRenderer` (the
+  purpose states that the file holding the target name must go first). The RetargetForwarderCallers TODO.md line is
+  rewritten, not removed (step 9).
 
 ## Out of scope
 
