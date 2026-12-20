@@ -10,7 +10,6 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
-using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Engines.Modernization;

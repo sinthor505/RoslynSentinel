@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Library</OutputType>
@@ -12,7 +12,6 @@
   <ItemGroup>
     <ProjectReference Include="..\RoslynSentinel.Common\RoslynSentinel.Common.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Engines.Advanced\RoslynSentinel.Engines.Advanced.csproj" />
-    <ProjectReference Include="..\RoslynSentinel.Engines.Basic\RoslynSentinel.Engines.Basic.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Engines.RoslynFeatures\RoslynSentinel.Engines.RoslynFeatures.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Services.Core\RoslynSentinel.Services.Core.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Tools.Core\RoslynSentinel.Tools.Core.csproj" />

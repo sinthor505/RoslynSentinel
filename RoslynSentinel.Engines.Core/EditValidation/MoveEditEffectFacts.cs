@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.EditValidation;
 
 /// <summary>
 /// Gathers the one fact a MoveMember <see cref="EditEffect"/> needs that the tool's arguments do not give: the file the moved members now live in.

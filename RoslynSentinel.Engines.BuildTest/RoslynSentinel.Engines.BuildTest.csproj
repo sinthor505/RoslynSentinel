@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -16,13 +16,11 @@
     <ProjectReference Include="..\RoslynSentinel.Common\RoslynSentinel.Common.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Git\RoslynSentinel.Git.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Engines.Core\RoslynSentinel.Engines.Core.csproj" />
-    <ProjectReference Include="..\RoslynSentinel.Engines.Basic\RoslynSentinel.Engines.Basic.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <Using Include="RoslynSentinel.Common" />
     <Using Include="RoslynSentinel.Common.Utilities" />
-    <Using Include="RoslynSentinel.Engines.Basic" />
   </ItemGroup>
 
   <ItemGroup>
