@@ -3,7 +3,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.Support;
 
 /// <summary>
 /// Shared static helpers for the refactoring tool classes: file-content preview truncation, the

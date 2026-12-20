@@ -8,7 +8,7 @@ using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Common.EngineHints;
 
-namespace RoslynSentinel.Engines.Basic.MemberEdit;
+namespace RoslynSentinel.Engines.Core.Resolution;
 
 /// <summary>
 /// The one place MoveMember (and its dry-run preview) turns the caller's memberNames into class member declarations,

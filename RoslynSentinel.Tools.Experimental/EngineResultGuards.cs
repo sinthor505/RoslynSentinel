@@ -1,6 +1,6 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Tools.Experimental;
 
