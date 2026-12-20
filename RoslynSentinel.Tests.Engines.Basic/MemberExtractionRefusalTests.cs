@@ -3,6 +3,7 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.Extraction;
+using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 

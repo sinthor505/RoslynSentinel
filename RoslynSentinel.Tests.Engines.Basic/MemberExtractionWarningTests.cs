@@ -6,6 +6,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.Extraction;
+using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

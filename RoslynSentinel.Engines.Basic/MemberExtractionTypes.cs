@@ -7,13 +7,6 @@ using RoslynSentinel.Common.Paths;
 namespace RoslynSentinel.Engines.Basic;
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
-public enum ExtractionErrorPolicy
-{
-    rejectAll,
-    keepValid
-}
-
-[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum ExtractionWarningKind
 {
     HashIfRegion,
