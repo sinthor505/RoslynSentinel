@@ -8,6 +8,7 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
 
@@ -20,6 +21,8 @@ public class StartupToolsetRestoreTests
         [typeof(WorkspaceReadNavigationTools).Assembly, typeof(AdvancedRefactoringTools).Assembly, typeof(RoslynSentinel.Server.Advanced.DeclaredToolCatalog).Assembly];
 
     private string _dir = string.Empty;
+    private ToolSurfaceController _controller = null!;
+    private ToolRegistry _registry = null!;
 
     [SetUp]
     public void SetUp()
@@ -104,6 +107,56 @@ public class StartupToolsetRestoreTests
         Assert.That(service.DynamicToolNames, Is.Empty);
     }
 
+    [Test]
+    public void ToolsetEnabledTool_SurvivesRestart_ExposedByIsTheToolsetName()
+    {
+        // First run: a toolset name enables TagTestCategories and the state is saved.
+        var (firstService, _, firstProvider) = Build();
+        ServerStartupHelpers.ApplyStartupToolsets(firstProvider, Array.Empty<string>());
+        firstService.SetEnabled(["testcategories"], enabled: true);
+        var saved = new TabToolsetStateStore(_dir, null).Load();
+        Assert.That(saved!.ToolSetByTool, Is.EqualTo(new Dictionary<string, string> { ["TagTestCategories"] = "testcategories" }));
+
+        // Second run: a fresh server over the same state file restores the tool with its toolset.
+        var (secondService, _, secondProvider) = Build();
+        ServerStartupHelpers.ApplyStartupToolsets(secondProvider, Array.Empty<string>());
+
+        var row = ShowListRow(secondService, "TagTestCategories");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(row.ActiveForThisMode, Is.True);
+            Assert.That(row.ExposedBy, Is.EqualTo("toolset:testcategories"));
+        }
+    }
+
+    [Test]
+    public void OldStateFileWithoutToolSetField_StillLoads_AndToolRestoresAsRuntime()
+    {
+        File.WriteAllText(
+            Path.Combine(_dir, TabToolsetStateStore.FileName),
+            "{\"enabledToolSets\":[\"TagTestCategories\"],\"sessionId\":null,\"savedUtc\":\"2026-11-15T00:00:00Z\",\"disabledTools\":[]}");
+        Assert.That(new TabToolsetStateStore(_dir, null).Load()!.ToolSetByTool, Is.Null);
+        var (service, _, provider) = Build();
+
+        ServerStartupHelpers.ApplyStartupToolsets(provider, Array.Empty<string>());
+
+        var row = ShowListRow(service, "TagTestCategories");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(row.ActiveForThisMode, Is.True);
+            Assert.That(row.ExposedBy, Is.EqualTo("runtime"));
+        }
+    }
+
+    private McpDeclaredTool ShowListRow(ToolsetService service, string toolName)
+    {
+        var none = new HashSet<string>();
+        var surface = new ActiveToolSurface("test", none, none, new HashSet<string>(), new HashSet<string>(), null);
+        var result = new McpToolSearchTools(surface, _registry, service, _controller)
+            .McpToolSearchTool("test reason", McpToolSearchMode.showList, null, toolName);
+        return result.Tools!.Single(t => t.Name == toolName);
+    }
+
     private (ToolsetService Service, TabToolsetStateStore Store, IServiceProvider Provider) Build(ToolRegistry? registry = null)
     {
         var emptyServices = new ServiceCollection().BuildServiceProvider();
@@ -111,9 +164,9 @@ public class StartupToolsetRestoreTests
         var filter = new ToolSurfaceFilter(Array.Empty<string>(), Array.Empty<string>());
         var collection = new McpServerPrimitiveCollection<McpServerTool>();
         var options = Options.Create(new McpServerOptions { ToolCollection = collection });
-        var service = new ToolsetService(
-            new ToolSurfaceController(options, registry: toolRegistry, filter: filter),
-            DeclaredToolCatalog.Instance);
+        _registry = toolRegistry;
+        _controller = new ToolSurfaceController(options, registry: toolRegistry, filter: filter);
+        var service = new ToolsetService(_controller, DeclaredToolCatalog.Instance);
         var store = new TabToolsetStateStore(_dir, null);
 
         var services = new ServiceCollection();

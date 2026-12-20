@@ -20,7 +20,7 @@ public sealed class ToolsetService
     /// <summary>
     /// Raised after a real name-based enable or disable (not a no-op), outside the lock, with the tool names enabled and
     /// the tool names disabled relative to <see cref="ToolSurfaceFilter.StartupToolNames"/>. A subscriber that throws is
-    /// swallowed by <see cref="SetEnabled(IReadOnlyCollection{string}, bool)"/>.
+    /// swallowed by <see cref="SetEnabled(IReadOnlyCollection{string}, bool, IReadOnlyDictionary{string, string})"/>.
     /// </summary>
     public event Action<IReadOnlyList<string>, IReadOnlyList<string>>? RuntimeNamesChanged;
 
@@ -84,9 +84,16 @@ public sealed class ToolsetService
     /// The names are resolved with <see cref="ToolsetResolver.ResolveNames"/> and applied by
     /// <see cref="ToolSurfaceController.ApplyNames"/>; the returned change carries the requested names.
     /// </summary>
+    /// <param name="names">Tool, class or toolset names.</param>
+    /// <param name="enabled">True to enable, false to disable.</param>
+    /// <param name="restoredToolSets">
+    /// Tool name to the toolset name a saved run enabled it through; used for a tool that <paramref name="names"/> names
+    /// directly, when no requested toolset covers it. Null for none.
+    /// </param>
     /// <exception cref="ToolsetValidationException">An entry is not a tool, class or toolset name; nothing was changed. The problems carry candidates.</exception>
     /// <exception cref="InvalidOperationException">The service has no declared tool catalog, or the server has no tool collection or filter.</exception>
-    public ToolSurfaceChange SetEnabled(IReadOnlyCollection<string> names, bool enabled)
+    public ToolSurfaceChange SetEnabled(IReadOnlyCollection<string> names, bool enabled,
+        IReadOnlyDictionary<string, string>? restoredToolSets = null)
     {
         ArgumentNullException.ThrowIfNull(names);
         var catalog = _catalog
@@ -107,6 +114,17 @@ public sealed class ToolsetService
 
         var requestedToolSets = firstCover.Where(p => p.Value is not null)
             .ToDictionary(p => p.Key, p => p.Value!, StringComparer.Ordinal);
+        if (restoredToolSets is not null)
+        {
+            foreach (var (tool, toolSet) in restoredToolSets)
+            {
+                if (resolved.Contains(tool))
+                {
+                    requestedToolSets.TryAdd(tool, toolSet);
+                }
+            }
+        }
+
         var applied = _surface.ApplyNames(resolved.Order(StringComparer.Ordinal).ToArray(), enabled, requestedToolSets);
         var result = applied with { Names = names.ToArray() };
         lock (_gate)
@@ -144,6 +162,15 @@ public sealed class ToolsetService
             ?? throw new InvalidOperationException("This toolset service was built without a declared tool catalog, so tool names cannot be resolved.");
         return ToolsetResolver.ResolveNames(names, ToolsetFileLoader.TryLoadShipped, catalog);
     }
+
+    /// <summary>
+    /// The toolset name each runtime-enabled tool was requested through, from the live surface snapshot; a tool named by
+    /// itself or its class has no entry. Empty when the surface has no tool collection yet.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> GetRuntimeToolSets() =>
+        _surface.Current.Tools
+            .Where(t => t.Origin == ToolSurfaceOrigin.RuntimeToolset && t.ToolSet is not null)
+            .ToDictionary(t => t.Name, t => t.ToolSet!, StringComparer.Ordinal);
 
     /// <summary>
     /// The tool names enabled and the tool names disabled at runtime, relative to <see cref="ToolSurfaceFilter.StartupToolNames"/>;

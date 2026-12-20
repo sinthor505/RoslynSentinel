@@ -130,6 +130,31 @@ public class McpServerStatusToolsetCountTests
     }
 
     [Test]
+    public void StopServer_KeepToolsets_SavesToolsetNameForToolsetEnabledTool()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "rs-stop-toolset-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var (service, _) = CreateService();
+            var store = new RoslynSentinel.Common.TabToolsetStateStore(dir, sessionId: null);
+            service.SetEnabled(["testCategories"], true);
+
+            ServerControlTools.ApplyStopToolsets(store, service, keepToolsets: true, added: Array.Empty<string>());
+
+            var saved = store.Load();
+            Assert.That(saved!.ToolSetByTool, Is.Not.Null);
+            Assert.That(saved.ToolSetByTool!["TagTestCategories"], Is.EqualTo("testCategories"));
+        }
+        finally
+        {
+            if (Directory.Exists(dir))
+            {
+                Directory.Delete(dir, recursive: true);
+            }
+        }
+    }
+
+    [Test]
     public void GetRuntimeDelta_WithoutEnabledNameFilter_IsNull()
     {
         var options = Options.Create(new McpServerOptions { ToolCollection = new McpServerPrimitiveCollection<McpServerTool>() });

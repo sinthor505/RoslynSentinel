@@ -150,6 +150,7 @@ public static class ServerStartupHelpers
         var requested = ParseToolsetNames(args);
         var enable = requested.ToList();
         var disable = new List<string>();
+        IReadOnlyDictionary<string, string>? restoredToolSets = null;
         var warnings = new List<string>();
         var toolsetService = services.GetService<ToolsetService>();
         var store = services.GetService<TabToolsetStateStore>();
@@ -166,6 +167,7 @@ public static class ServerStartupHelpers
                     var dropped = new List<string>();
                     enable = KeepRegisteredNames(saved.EnabledToolSets, registry, dropped);
                     disable = KeepRegisteredNames(saved.DisabledTools ?? Array.Empty<string>(), registry, dropped);
+                    restoredToolSets = saved.ToolSetByTool;
                     store.RestoredAtStartup = true;
                     var restored = $"toolsets restored from tab state: enabled {string.Join(",", enable)}; disabled {string.Join(",", disable)}";
                     warnings.Add(dropped.Count == 0
@@ -209,14 +211,15 @@ public static class ServerStartupHelpers
             return warnings;
         }
 
-        // NOTE: tab state saves tool names only, so a restored tool reports ExposedBy "runtime" even if a toolset enabled it.
-        ApplyStartupNames(toolsetService, enable, enabled: true, warnings);
+        // The saved toolset attribution (null for a state file from an older server) keeps ExposedBy "toolset:<name>" across a restart.
+        ApplyStartupNames(toolsetService, enable, enabled: true, warnings, restoredToolSets);
         ApplyStartupNames(toolsetService, disable, enabled: false, warnings);
 
         // Subscribed after the apply on purpose: applying the startup names must not itself rewrite the file.
         if (store is not null)
         {
-            toolsetService.RuntimeNamesChanged += store.Save;
+            toolsetService.RuntimeNamesChanged += (enabledTools, disabledTools) =>
+                store.Save(enabledTools, disabledTools, toolsetService.GetRuntimeToolSets());
         }
 
         return warnings;
@@ -240,7 +243,8 @@ public static class ServerStartupHelpers
         return kept;
     }
 
-    private static void ApplyStartupNames(ToolsetService toolsetService, List<string> names, bool enabled, List<string> warnings)
+    private static void ApplyStartupNames(ToolsetService toolsetService, List<string> names, bool enabled, List<string> warnings,
+        IReadOnlyDictionary<string, string>? restoredToolSets = null)
     {
         if (names.Count == 0)
         {
@@ -249,7 +253,7 @@ public static class ServerStartupHelpers
 
         try
         {
-            var change = toolsetService.SetEnabled(names, enabled);
+            var change = toolsetService.SetEnabled(names, enabled, restoredToolSets);
             if (change.Refused.Count > 0)
             {
                 warnings.Add($"--toolsets: not applied (locked or always on): {string.Join(", ", change.Refused)}.");

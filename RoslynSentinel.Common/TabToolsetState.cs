@@ -5,10 +5,12 @@ namespace RoslynSentinel.Common;
 /// <summary>
 /// The tool names enabled and disabled at runtime for one tab (relative to the startup surface), as persisted by
 /// <see cref="TabToolsetStateStore"/>. <c>EnabledToolSets</c> keeps its JSON name <c>enabledToolSets</c> but holds enabled tool
-/// names; a file written by an older server holds group names, which restore drops.
+/// names; a file written by an older server holds group names, which restore drops. <c>ToolSetByTool</c> maps an enabled tool
+/// name to the toolset name it was requested through (tools named by themselves or their class have no entry); a file
+/// without the field loads with null, and its tools restore as runtime-enabled.
 /// </summary>
 public sealed record TabToolsetState(IReadOnlyList<string> EnabledToolSets, string? SessionId, DateTime SavedUtc,
-    IReadOnlyList<string>? DisabledTools = null);
+    IReadOnlyList<string>? DisabledTools = null, IReadOnlyDictionary<string, string>? ToolSetByTool = null);
 
 /// <summary>
 /// Reads and writes the per-tab toolset file (<see cref="FileName"/>) inside the tab state directory.
@@ -129,13 +131,15 @@ public sealed class TabToolsetStateStore
     /// <summary>
     /// Persists the runtime-enabled and runtime-disabled tool names via a temp file and File.Move(overwrite: true). Never throws.
     /// </summary>
-    public void Save(IReadOnlyList<string> enabledTools, IReadOnlyList<string> disabledTools)
+    public void Save(IReadOnlyList<string> enabledTools, IReadOnlyList<string> disabledTools,
+        IReadOnlyDictionary<string, string>? toolSetByTool = null)
     {
         string? tempPath = null;
         try
         {
             Directory.CreateDirectory(TabStateDir);
-            var state = new TabToolsetState(enabledTools.ToArray(), SessionId, DateTime.UtcNow, disabledTools.ToArray());
+            var state = new TabToolsetState(enabledTools.ToArray(), SessionId, DateTime.UtcNow, disabledTools.ToArray(),
+                toolSetByTool is { Count: > 0 } ? new Dictionary<string, string>(toolSetByTool, StringComparer.Ordinal) : null);
             tempPath = Path.Combine(TabStateDir, FileName + "." + Guid.NewGuid().ToString("N") + ".tmp");
             File.WriteAllText(tempPath, System.Text.Json.JsonSerializer.Serialize(state, JsonOptions));
             File.Move(tempPath, Path.Combine(TabStateDir, FileName), overwrite: true);

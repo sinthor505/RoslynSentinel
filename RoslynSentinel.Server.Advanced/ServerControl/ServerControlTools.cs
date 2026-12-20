@@ -445,7 +445,7 @@ public class ServerControlTools
 
         var enabled = baseEnabled.Union(addedTools, StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
         var disabled = baseDisabled.Where(name => !addedTools.Contains(name, StringComparer.Ordinal)).Order(StringComparer.Ordinal).ToList();
-        store.Save(enabled, disabled);
+        store.Save(enabled, disabled, keepToolsets ? toolsetService?.GetRuntimeToolSets() : null);
         var names = enabled.Count == 0 ? "none" : string.Join(", ", enabled);
         return $"Tools enabled beyond the startup surface after restart: {names}.";
     }

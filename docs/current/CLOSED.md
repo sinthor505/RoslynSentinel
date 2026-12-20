@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Tab state keeps the toolset name of a tool - resolved (2026-12-20)
+
+Tab state saves tool names only (2026-12-12) - after a restart `McpServerStatus` reports `ExposedBy` "runtime" for toolset-enabled tools; keep the toolset name in the saved tab state (needs a state-format change; code TODO in `ServerStartupHelpers.ApplyStartupToolsets`, `ServerStartupHelpers.cs:212`, `ServerStatusTools.cs:154`); the `FindCallersAsync`/`FindImplementationsForMemberAsync` test-coverage TODO moves to the code TODO markers entry; effort S - [finding W19](findings/finding_inbox_triage_2026-12-12.md)
+
+Evidence: TabToolsetState.ToolSetByTool (optional, old files load as runtime); saved by the RuntimeNamesChanged path and StopServer keepToolsets; ApplyStartupToolsets restores it through ToolsetService.SetEnabled(restoredToolSets); StartupToolsetRestoreTests (restart keeps ExposedBy toolset:name, old file stays runtime), McpServerStatusToolsetCountTests StopServer_KeepToolsets_SavesToolsetNameForToolsetEnabledTool; Tests.Server, Tests, Tests.Ratchets green
+
 ## TestInstanceLauncher unknown additionalTools test and text - resolved (2026-12-20)
 
 `TestInstanceLauncher`: no end-to-end test launches with an unknown `additionalTools` name, and its failure text ("serves only McpServerStatus") is wrong for the `--toolsets` path where the base surface still serves (2026-12-15) - add the test mirroring `TestInstanceLauncherTests.cs:571` and word the text per path; effort S
