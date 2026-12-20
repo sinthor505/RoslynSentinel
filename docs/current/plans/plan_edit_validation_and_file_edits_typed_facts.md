@@ -1,6 +1,6 @@
 # Plan: Edit validation and file edits report typed facts and typed exceptions
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-6 done (0b6971144, f8fe6c459, 6584356cb, 84865da7c, 95e703a55, bb8b02c75).
+**Status:** IN PROGRESS 2026-12-19. Steps 1-7 done (0b6971144, f8fe6c459, 6584356cb, 84865da7c, 95e703a55, bb8b02c75, d2c6c1683).
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 2 (Edit validation and file edits).
 
@@ -449,6 +449,10 @@ design is the Decision log. Types marked (new) are created by the step.
 - Done when: `Build` 0 errors; the four renderer gates, `FileEditFactRendererTests` and `OversizedEditHintRendererTests` pass.
 - Defaults: the fact-surface rule as in Step 5; an `internal` fact type is not visible to `Rendering`, so each new fact is `public`.
 - Effort: M
+- Done: d2c6c1683
+- Note: no fact has a `Key` enum. A fact whose tool is not callable renders nothing (except `OversizedEditHint`'s no-whole-file-write
+  caveat), so steps 12 to 14 must keep a block reason in the message. `BatchEditHint` renders only for `ReplaceSnippet` (`// TODO:`
+  for an `EditSnippets`-only surface).
 
 ### Step 8 - Hint readers: loop latch, loop assist, run digest
 - Files: `RoslynSentinel.Common/NextStepText.cs`, `RoslynSentinel.Server.Advanced/LoopLatchFilter.cs`, `RoslynSentinel.AgentLoop/LoopAssist.cs`,
