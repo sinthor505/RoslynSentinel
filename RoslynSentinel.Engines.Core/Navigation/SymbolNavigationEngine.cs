@@ -187,7 +187,7 @@ public class SymbolNavigationEngine
     /// can be passed directly to inspect_symbol, find_references, get_call_graph, rename_symbol,
     /// and all other filePath-gated tools -> eliminating the search_solution_text bootstrap step.
     ///
-    /// symbolName: simple or fully-qualified name (e.g. "GetById" or "Acme.SuccessData.Repo.GetById").
+    /// symbolName: simple or fully-qualified name (e.g. "GetById" or "Acme.SuccessData.Repo.GetById"), or a documentation-comment ID (e.g. "T:Acme.Box`1" or "M:Acme.Runner.Run(System.Int32)").
     /// symbolKind: optional filter -> "type", "method", "property", "field", "event", or "any" (default).
     /// projectName: optional -> restricts the search to a single project.
     /// exactMatch: true (default) for exact name match; false for prefix/contains (discovery failureMode).
@@ -254,6 +254,8 @@ public class SymbolNavigationEngine
         // Written from Parallel.ForEachAsync below, so it must be a concurrent collection.
         var seen = new ConcurrentDictionary<string, byte>();
 
+        // A documentation-comment ID names one declaration exactly, so it replaces the name lookup; the kind, container, namespace, project and file filters still apply. exactMatch has no meaning for it.
+        var byDocCommentId = SymbolWireResolver.IsDocCommentId(symbolName);
         var simpleName = symbolName.Contains('.')
             ? symbolName.Split('.').LastInOrder()
             : symbolName;
@@ -275,13 +277,22 @@ public class SymbolNavigationEngine
                 return;
             }
 
-            Func<string, bool> nameMatches = exactMatch
-                ? n => n == simpleName
-                : n => n.Contains(simpleName, StringComparison.OrdinalIgnoreCase);
-            var declared = exactMatch
-                ? compilation.GetSymbolsWithName(simpleName, filter, cancellationToken)
-                : compilation.GetSymbolsWithName(nameMatches, filter, cancellationToken);
-            var candidates = SyntaxTargetResolver.WithPositionalRecordProperties(compilation, declared, nameMatches, filter, cancellationToken);
+            IEnumerable<ISymbol> candidates;
+            if (byDocCommentId)
+            {
+                candidates = DocumentationCommentId.GetSymbolsForDeclarationId(symbolName, compilation)
+                    .Where(s => SymbolEqualityComparer.Default.Equals(s.ContainingAssembly, compilation.Assembly));
+            }
+            else
+            {
+                Func<string, bool> nameMatches = exactMatch
+                    ? n => n == simpleName
+                    : n => n.Contains(simpleName, StringComparison.OrdinalIgnoreCase);
+                var declared = exactMatch
+                    ? compilation.GetSymbolsWithName(simpleName, filter, cancellationToken)
+                    : compilation.GetSymbolsWithName(nameMatches, filter, cancellationToken);
+                candidates = SyntaxTargetResolver.WithPositionalRecordProperties(compilation, declared, nameMatches, filter, cancellationToken);
+            }
 
             foreach (var symbol in candidates)
             {
@@ -290,7 +301,7 @@ public class SymbolNavigationEngine
                     continue;
                 }
 
-                if (symbolName.Contains('.') &&
+                if (!byDocCommentId && symbolName.Contains('.') &&
                     !symbol.ToDisplayString().Contains(symbolName, StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
@@ -2209,6 +2220,11 @@ public class SymbolNavigationEngine
     /// </summary>
     private static async Task<NotFoundText> DescribeSymbolMissInSolutionAsync(Solution solution, string symbolName, CancellationToken cancellationToken, bool wholeSolutionMiss = true)
     {
+        if (SymbolWireResolver.IsDocCommentId(symbolName))
+        {
+            return await SymbolWireResolver.DescribeUnresolvedAsync(solution, symbolName, cancellationToken);
+        }
+
         // wholeSolutionMiss: false when the resolution that missed was scoped to a file (an implementations lookup with a filePath/contextSnippet); the candidates here are still solution-wide.
         var projects = solution.Projects.ToList();
         return await SymbolNotFoundDetail.DescribeAsync(

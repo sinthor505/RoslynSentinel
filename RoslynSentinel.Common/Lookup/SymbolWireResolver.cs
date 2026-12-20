@@ -40,7 +40,7 @@ public static class SymbolWireResolver
 
         // Batch H4 R4 T6.1: a changeId from an undo hint ('0cbca485@...') was passed as a docCommentId and got told the symbol
         // "may have been renamed". An ID without a kind prefix can never resolve, so say what the shape is instead.
-        if (!Regex.IsMatch(docCommentId ?? "", @"^[NTFPEM]:\S"))
+        if (!IsDocCommentId(docCommentId))
         {
             throw new NotFoundException(NotADocCommentIdText(docCommentId), MissingTargetKinds.Symbol, docCommentId) { Facts = NameFacts(docCommentId) };
         }
@@ -75,6 +75,10 @@ public static class SymbolWireResolver
         throw new NotFoundException(text.Message, MissingTargetKinds.Symbol, docCommentId, candidates: text.Candidates) { Facts = text.Facts };
     }
 
+    /// <summary>True when the text has the shape of a documentation-comment ID: a kind letter (N, T, F, P, E or M), a colon and a name. A drive path such as E:\src is not one.</summary>
+    public static bool IsDocCommentId([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? text)
+        => text is not null && Regex.IsMatch(text, @"^[NTFPEM]:[^\s\\/]");
+
     private static string NotADocCommentIdText(string? docCommentId)
         => $"'{docCommentId}' is not a documentation-comment ID: those start with a kind letter and a colon (T: type, M: method, P: property, F: field, E: event, N: namespace), for example 'T:MyApp.Orders.OrderService'. It is not a changeId from an undo hint.";
 
@@ -93,7 +97,7 @@ public static class SymbolWireResolver
     /// </summary>
     public static async Task<NotFoundText> DescribeUnresolvedAsync(Solution solution, string docCommentId, CancellationToken cancellationToken)
     {
-        if (!Regex.IsMatch(docCommentId ?? "", @"^[NTFPEM]:\S"))
+        if (!IsDocCommentId(docCommentId))
         {
             return new NotFoundText(NotADocCommentIdText(docCommentId), NameFacts(docCommentId));
         }
@@ -130,8 +134,8 @@ public static class SymbolWireResolver
         return await SymbolNotFoundDetail.DescribeAsync(searched, query, kind, scope, listAllProject, failedId: docCommentId, cancellationToken: cancellationToken);
     }
 
-    // "M:Ns.Type.Name(System.Int32)" -> ("Ns.Type.Name", "method"); generic arity markers are dropped; N and unknown kinds search any kind.
-    private static (string Query, string Kind) ParseId(string docCommentId)
+    /// <summary>"M:Ns.Type.Name(System.Int32)" -> ("Ns.Type.Name", "method"); generic arity markers are dropped; N and unknown kinds search any kind.</summary>
+    public static (string Query, string Kind) ParseId(string docCommentId)
     {
         var body = docCommentId.Length > 2 ? docCommentId[2..] : string.Empty;
         var paren = body.IndexOf('(');

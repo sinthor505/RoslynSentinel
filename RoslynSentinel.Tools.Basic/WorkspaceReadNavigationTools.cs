@@ -115,7 +115,7 @@ public class WorkspaceReadNavigationTools
     public Task<object> SearchSolutionTool(
     [Description(ToolParams.Reason)] ToolCallReason reason,
     SearchMode mode,
-    [Description("text: regex/literal (| alternates). Symbol modes: required name. Declaration-kind modes: optional name filter. references/callers/implementations: Run(int) selects an overload.")]
+    [Description("text: regex/literal (| alternates). Symbol modes: required name. Declaration-kind modes: optional name filter. references/callers/implementations: Run(int) selects an overload. symbol and usage modes also take a docCommentId.")]
         string? query = null,
     [Description("Path glob, e.g. 'MyProj/**/*.cs'. Modes text, symbol and declaration-kind (class, method, ...); not references, callers, implementations, attribute.")]
         [ExternalInputRequired(DataTag.SourceFilepath)] string? fileGlob = null,

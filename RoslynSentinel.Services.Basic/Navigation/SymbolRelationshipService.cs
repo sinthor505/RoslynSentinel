@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
@@ -340,7 +341,10 @@ public class SymbolRelationshipService
     public async Task<object> FindReferences(ToolCallReason reason, string symbolName, FindReferencesKind kind, string? filePath = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containingType = null, bool includeTests = true, CancellationToken cancellationToken = default, SymbolKindFilter symbolKind = SymbolKindFilter.any)
     {
         // Run(int) selects an overload: the engine gets the bare name and the entry. A name without '(' passes as written.
-        var signatureEntry = SignatureEntries.TrySplitSignature(symbolName, out var bareName);
+        // A documentation-comment ID carries its own parameter list, so it passes whole.
+        var isDocCommentId = SymbolWireResolver.IsDocCommentId(symbolName);
+        var bareName = symbolName;
+        var signatureEntry = isDocCommentId ? null : SignatureEntries.TrySplitSignature(symbolName, out bareName);
         var targetName = signatureEntry is null ? symbolName : bareName;
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
         var testDocProjects = includeTests
@@ -356,7 +360,7 @@ public class SymbolRelationshipService
             {
                 Selection = hits.Target.Selection,
                 ResolvedTargetDocCommentId = ZeroResultTargetId(summary, hits.Target),
-                Facts = HiddenFamilyFacts(hits, containingType, contextSnippet),
+                Facts = isDocCommentId ? [] : HiddenFamilyFacts(hits, containingType, contextSnippet),
                 OtherData = OtherDataItem.Merge(
                     Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests),
                         ResolvedTargetNote(summary, hits.Target), HiddenFamilyNote(hits)),
@@ -404,7 +408,7 @@ public class SymbolRelationshipService
             {
                 Selection = hits.Target.Selection,
                 ResolvedTargetDocCommentId = ZeroResultTargetId(summary, hits.Target),
-                Facts = HiddenFamilyFacts(hits, containingType, contextSnippet),
+                Facts = isDocCommentId ? [] : HiddenFamilyFacts(hits, containingType, contextSnippet),
                 OtherData = OtherDataItem.Merge(
                     Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests),
                         ResolvedTargetNote(summary, hits.Target), HiddenFamilyNote(hits),

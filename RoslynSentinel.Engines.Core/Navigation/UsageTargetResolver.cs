@@ -83,12 +83,56 @@ internal class UsageTargetResolver
     /// <summary>
     /// Resolves the target symbol for the query. A miss that has a message of its own (ambiguity, snippet or container
     /// mismatch) throws; otherwise Symbol is null and the caller reports it, with ScopedResolutionFailure when a
-    /// file-scoped lookup failed.
+    /// file-scoped lookup failed. A documentation-comment ID (T:, M:, P:, F:, E:) in symbolName names the declaration
+    /// itself and is resolved by ResolveDocCommentIdTargetAsync.
     /// </summary>
     public Task<UsageTarget> ResolveAsync(UsageTargetQuery query, CancellationToken cancellationToken)
-        => query.Purpose == UsageTargetPurpose.Callers
-            ? ResolveCallersTargetAsync(query, cancellationToken)
-            : ResolveImplementationsTargetAsync(query, cancellationToken);
+        => SymbolWireResolver.IsDocCommentId(query.SymbolName)
+            ? ResolveDocCommentIdTargetAsync(query, cancellationToken)
+            : query.Purpose == UsageTargetPurpose.Callers
+                ? ResolveCallersTargetAsync(query, cancellationToken)
+                : ResolveImplementationsTargetAsync(query, cancellationToken);
+
+    // A documentation-comment ID names the declaration itself: no name lookup, no family or own-constructor rule, and a
+    // contextSnippet has nothing left to select. filePath, containingType and symbolKind must still agree with it.
+    // Several projects declaring the same ID are refused as ambiguous; a declaration without a source file (a referenced
+    // assembly's symbol) does not count, like in a lookup by name.
+    private async Task<UsageTarget> ResolveDocCommentIdTargetAsync(UsageTargetQuery query, CancellationToken cancellationToken)
+    {
+        var resultNoun = query.Purpose == UsageTargetPurpose.Callers ? "references" : "implementations";
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var resolved = await DocCommentIdResolver.ResolveAsync(solution, query.SymbolName, null, cancellationToken);
+        var declarations = resolved.Declarations.Where(d => d.DeclaringFilePaths.Count > 0).ToList();
+        if (!string.IsNullOrWhiteSpace(query.FilePath) && declarations.Count > 0)
+        {
+            var path = _workspaceManager.ResolveFromWire(query.FilePath).Absolute;
+            var inFile = declarations.Where(d => d.DeclaringFilePaths.Contains(path, PathComparison.Comparer)).ToList();
+            if (inFile.Count == 0)
+            {
+                throw new NotFoundException(
+                    $"'{query.SymbolName}' is declared in {string.Join(", ", declarations.SelectMany(d => d.DeclaringFilePaths))}, not in '{query.FilePath}'. " +
+                    $"The lookup never ran, so this is not a zero-{resultNoun} result.", MissingTargetKinds.Symbol, missingTargetName: query.SymbolName,
+                    candidates: BuildAmbiguousCandidates(declarations.Select(d => CandidateOf(d.Symbol)).ToList()));
+            }
+
+            declarations = inFile;
+        }
+
+        var candidates = declarations.Select(d => CandidateOf(d.Symbol)).ToList();
+        if (!string.IsNullOrWhiteSpace(query.ContainingType))
+        {
+            candidates = FilterByContainer(candidates, query.SymbolName, query.ContainingType, resultNoun);
+        }
+
+        var matches = candidates;
+        candidates = ApplySelectors(query, matches, () => RetryRows(query, BuildAmbiguousCandidates(matches)));
+        if (candidates.Count > 1)
+        {
+            throw AmbiguousByName(query.SymbolName, candidates, []);
+        }
+
+        return new UsageTarget(candidates is [var only] ? only.Symbol : null, solution, null, false) { ExplicitlySelected = true };
+    }
 
     /// <summary>
     /// The symbols declared by the declaration that spans declarationSpan in the committed snapshot, for a caller that has

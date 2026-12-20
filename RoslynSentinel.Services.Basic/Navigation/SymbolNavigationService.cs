@@ -13,6 +13,7 @@ using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Common.Lookup;
 
 namespace RoslynSentinel.Services.Basic.Navigation;
 
@@ -109,13 +110,16 @@ public class SymbolNavigationService
             // Test exclusion does not narrow it when the solution has no test projects or the include-tests retry above also found nothing (plan_error_policy_pointer Step 11g).
             var testsCovered = !testsFiltered || excluded == 0 || testRetryFoundNothing;
             var wholeSolution = projectName == null && !pinnedToFile && testsCovered && string.IsNullOrEmpty(containingType) && string.IsNullOrEmpty(containingNamespace) && string.IsNullOrEmpty(fileGlob);
-            var described = await SymbolNotFoundDetail.DescribeAsync(searchedProjects, symbolName, symbolKind.ToString(), scope, projectName, wholeSolution: wholeSolution,
+            // The diagnosis searches by name: an ID gives its qualified name and kind, and failedId makes each candidate carry its own ID for the retry.
+            var byDocCommentId = SymbolWireResolver.IsDocCommentId(symbolName);
+            var (missQuery, missKind) = byDocCommentId ? SymbolWireResolver.ParseId(symbolName) : (symbolName, symbolKind.ToString());
+            var described = await SymbolNotFoundDetail.DescribeAsync(searchedProjects, missQuery, missKind, scope, projectName, failedId: byDocCommentId ? symbolName : null, wholeSolution: wholeSolution,
                 containingType: containingType, containerFilePath: pinnedToFile ? filePathResolved.Absolute : null, cancellationToken: cancellationToken); // arm I container arguments; ignored while the inventory switch is off
             var message = described.Message;
             List<IEngineHint> facts = [.. described.Facts];
 
             // Only for exactMatch=true: a wanted name that is a substring of a declared name gets the retry hint.
-            if (exactMatch)
+            if (exactMatch && !byDocCommentId)
             {
                 var substringMatches = (await _symbolNavigationEngine.LocateSymbolAsync(symbolName, symbolKind.ToString(), containingType, containingNamespace, projectName, filePathResolved, exactMatch: false, includeTests, cancellationToken)).Where(InGlob).ToList();
                 if (substringMatches.Count > 0)
@@ -129,7 +133,7 @@ public class SymbolNavigationService
 
             // Zero matches is an answer, not an error: the diagnosis is otherData, the next calls are facts for Rendering.
             var solutionRoot = _workspaceManager.GetSolutionRoot();
-            return new SymbolSearchResult(result, OtherDataItem.Merge([new OtherDataItem(OtherDataItem.Sources.Search, string.IsNullOrEmpty(solutionRoot) ? message + hiddenNote : RoslynSentinel.Common.WirePathRewriter.RelativizeInText(message + hiddenNote, solutionRoot.TrimEnd('\\', '/'), out _))], ZeroHitEvidence.For(SearchMode.symbol, symbolName, solutionRoot)))
+            return new SymbolSearchResult(result, OtherDataItem.Merge([new OtherDataItem(OtherDataItem.Sources.Search, string.IsNullOrEmpty(solutionRoot) ? message + hiddenNote : RoslynSentinel.Common.WirePathRewriter.RelativizeInText(message + hiddenNote, solutionRoot.TrimEnd('\\', '/'), out _))], ZeroHitEvidence.For(SearchMode.symbol, missQuery, solutionRoot)))
             {
                 Facts = facts,
             };

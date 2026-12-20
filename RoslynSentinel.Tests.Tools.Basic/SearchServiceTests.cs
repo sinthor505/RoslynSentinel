@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.Queries;
@@ -80,6 +81,98 @@ public class SearchServiceTests
             hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(payload, Is.InstanceOf(payloadType));
+    }
+
+    // AppA and AppB both declare Dup.Entry, so its ID alone is ambiguous; everything else is declared once.
+    private static FakeWorkspaceManager DocCommentIdWorkspace(out string root)
+    {
+        const string source =
+            "public interface IProbe { void Target(); }\n" +
+            "public class ProbeImpl : IProbe { public void Target() { } public void Over() { } public void Over(int count) { } }\n" +
+            "public class ProbeCaller {\n" +
+            "  public void Invoke(IProbe probe) { probe.Target(); }\n" +
+            "  public void Make() { var made = new ProbeImpl();\n" +
+            "    made.Over(1);\n" +
+            "    made.Over(2); } }\n";
+        const string duplicate = "namespace Dup { public static class Entry { public static void Go() { } public static void Start() { Go(); } } }\n";
+        root = Path.Combine(Path.GetPathRoot(Path.GetTempPath())!, "SearchServiceDocIdFixture");
+        var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadWrite);
+        workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolution(
+            root,
+            new TestProjectSpec("AppA", [], [new TestSourceFile("Probe.cs", source), new TestSourceFile("Entry.cs", duplicate)]),
+            new TestProjectSpec("AppB", [], [new TestSourceFile("Entry.cs", duplicate)])));
+        return workspaceManager;
+    }
+
+    private static Task<object> SearchById(FakeWorkspaceManager manager, SearchMode mode, string id, string? filePath = null, string? containerName = null)
+        => Build(manager).Search(
+            "id query", mode, id, fileGlob: null, maxResults: 200, symbolKind: SymbolKindFilter.any, containerName: containerName, containingNamespace: null,
+            projectName: null, exactMatch: true, filePath: filePath, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false,
+            hasAttribute: null, contextLines: 0, ct: default);
+
+    // The ID picks one overload and one member of an interface family; a type ID counts its construction sites.
+    [TestCase("M:ProbeImpl.Over(System.Int32)", 2)]
+    [TestCase("M:ProbeImpl.Over", 0)]
+    [TestCase("M:IProbe.Target", 1)]
+    [TestCase("M:ProbeImpl.Target", 0)]
+    [TestCase("T:ProbeImpl", 1)]
+    public async Task Search_UsageModes_DocCommentId_CountsOnlyThatDeclaration(string id, int expected)
+    {
+        using var workspaceManager = DocCommentIdWorkspace(out _);
+
+        var references = (ReferencesSearchResult)await SearchById(workspaceManager, SearchMode.references, id);
+        var callers = (CallersSearchResult)await SearchById(workspaceManager, SearchMode.callers, id);
+
+        Assert.That(references.Callers, Has.Count.EqualTo(expected));
+        Assert.That(callers.Callers, Has.Count.EqualTo(expected));
+    }
+
+    [Test]
+    public async Task Search_Implementations_DocCommentId_FindsTheImplementation()
+    {
+        using var workspaceManager = DocCommentIdWorkspace(out _);
+
+        var payload = (ImplementationsSearchResult)await SearchById(workspaceManager, SearchMode.implementations, "M:IProbe.Target");
+
+        Assert.That(payload.Implementations, Has.Count.EqualTo(1));
+    }
+
+    [TestCase(SearchMode.references)]
+    [TestCase(SearchMode.implementations)]
+    public async Task Search_UsageModes_UnknownDocCommentId_IsNotFoundWithTheRealIdAsRetry(SearchMode mode)
+    {
+        const string failedId = "M:ProbeImpl.Over(System.String)";
+        using var workspaceManager = DocCommentIdWorkspace(out _);
+
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => SearchById(workspaceManager, mode, failedId));
+
+        var corrected = ex!.Facts.OfType<RetryTargetHint>().Where(hint => hint.FailedValue == failedId).Select(hint => hint.CorrectedValue);
+        Assert.That(corrected, Has.Some.StartsWith("M:ProbeImpl.Over"));
+    }
+
+    [Test]
+    public async Task Search_References_DocCommentIdDeclaredInTwoProjects_IsAmbiguousUntilAFileIsNamed()
+    {
+        using var workspaceManager = DocCommentIdWorkspace(out var root);
+
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(() => SearchById(workspaceManager, SearchMode.references, "M:Dup.Entry.Go"));
+        var pinned = (ReferencesSearchResult)await SearchById(workspaceManager, SearchMode.references, "M:Dup.Entry.Go", filePath: Path.Combine(root, "AppB", "Entry.cs"));
+
+        Assert.That(ex!.Candidates, Has.Count.EqualTo(2));
+        Assert.That(pinned.Callers.Select(caller => caller.FilePath), Is.EqualTo(new[] { Path.Combine(root, "AppB", "Entry.cs") }));
+    }
+
+    // An input that contradicts the ID is refused, never ignored.
+    [Test]
+    public async Task Search_References_DocCommentIdWithContradictingInput_IsNotFoundWithTheDeclarationAsCandidate()
+    {
+        using var workspaceManager = DocCommentIdWorkspace(out var root);
+
+        var wrongFile = await Assert.ThrowsAsync<NotFoundException>(() => SearchById(workspaceManager, SearchMode.references, "M:IProbe.Target", filePath: Path.Combine(root, "AppB", "Entry.cs")));
+        var wrongContainer = await Assert.ThrowsAsync<NotFoundException>(() => SearchById(workspaceManager, SearchMode.references, "M:IProbe.Target", containerName: "ProbeImpl"));
+
+        Assert.That(wrongFile!.Candidates, Has.Count.EqualTo(1));
+        Assert.That(wrongContainer!.Candidates, Has.Count.EqualTo(1));
     }
 
     // With no solution loaded no retry can be verified, so the refusal reports the misplaced input for removal only.

@@ -4,6 +4,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Services.Basic.Data;
 
 namespace RoslynSentinel.Services.Basic.Navigation;
@@ -125,12 +127,19 @@ public class SearchService
         }
 
         var payload = await DispatchSearchCore(reason, mode, query, fileGlob, maxResults, symbolKind, containingType, containingNamespace, projectName, exactMatch, filePath, contextSnippet, lineBefore, lineAfter, includeTests, hasAttribute, contextLines, ct);
-        // A usage query may carry a signature, Run(int); the zero-hit evidence looks for the bare name.
+        // A usage query may carry a signature, Run(int), or a documentation-comment ID (M:Ns.T.Run(System.Int32)); the
+        // zero-hit evidence looks for the bare name: the last dotted segment of an ID's name, else the signature's name.
         var evidenceQuery = query;
-        if (mode is SearchMode.references or SearchMode.callers or SearchMode.implementations
-            && RoslynSentinel.Engines.Core.Resolution.SignatureEntries.TrySplitSignature(query!, out var bareName) is not null)
+        if (mode is SearchMode.references or SearchMode.callers or SearchMode.implementations)
         {
-            evidenceQuery = bareName;
+            if (SymbolWireResolver.IsDocCommentId(query))
+            {
+                evidenceQuery = SymbolWireResolver.ParseId(query).Query.Split('.').LastInOrder();
+            }
+            else if (RoslynSentinel.Engines.Core.Resolution.SignatureEntries.TrySplitSignature(query!, out var bareName) is not null)
+            {
+                evidenceQuery = bareName;
+            }
         }
 
         // LocateSymbol (symbol mode) adds the zero-hit notes itself, so they are not added a second time here.
