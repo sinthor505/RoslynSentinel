@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Engines.Basic.CopyAndObsolete;
-using RoslynSentinel.Engines.Basic.MemberMove;
+using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Engines.Basic;
 

@@ -17,6 +17,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.EditValidation;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
+using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic.MemberMove;

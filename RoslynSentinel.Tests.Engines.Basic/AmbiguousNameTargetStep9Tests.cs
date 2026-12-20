@@ -3,7 +3,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Analysis;
-using RoslynSentinel.Engines.Basic;
 
 #pragma warning disable CS8618
 
@@ -11,6 +10,7 @@ using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 

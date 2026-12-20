@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Engines.Basic.MemberMove;
+namespace RoslynSentinel.Engines.Core.Support;
 
 /// <summary>
 /// Text-edit building blocks for MoveMember. Every helper computes edits against a document's ORIGINAL
@@ -322,7 +322,7 @@ public static class MoveMemberTextEdits
         return text.ToString();
     }
 
-    internal static string FormatForwarderArgument(ParameterSyntax parameter)
+    public static string FormatForwarderArgument(ParameterSyntax parameter)
     {
         var name = parameter.Identifier.Text;
         var passMode = parameter.Modifiers.FirstInOrderOrDefault(m => m.IsKind(SyntaxKind.RefKeyword) || m.IsKind(SyntaxKind.OutKeyword) || m.IsKind(SyntaxKind.InKeyword));

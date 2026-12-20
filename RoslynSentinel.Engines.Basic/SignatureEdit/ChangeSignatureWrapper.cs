@@ -5,8 +5,8 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 using RoslynSentinel.Common.Paths;
-using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Engines.Basic.TypeFiles;
+using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Engines.Basic.SignatureEdit;
 

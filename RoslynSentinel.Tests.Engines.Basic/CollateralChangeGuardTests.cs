@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Engines.Basic.MemberMove;
+using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

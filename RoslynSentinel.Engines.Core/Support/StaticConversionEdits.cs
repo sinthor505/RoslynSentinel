@@ -5,10 +5,9 @@ using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
-using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Engines.Core.Resolution;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.Support;
 
 /// <summary>One member to turn into a static member (one entry of ModifyModifier add static).</summary>
 public sealed record StaticConversionRequest(int Index, FilePathWrapper FilePath, string TargetName, string? ContextSnippet, string? LineBefore, string? LineAfter);

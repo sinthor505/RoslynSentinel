@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 using NUnit.Framework;
-using RoslynSentinel.Engines.Basic.MemberMove;
+using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Tests.Battery.Basic;
 

@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic.MemberMove;
+using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
