@@ -1,10 +1,10 @@
 # Plan: type files and project structure report typed facts
 
-**Status:** APPROVED 2026-12-19. Six steps; no open question; start condition met.
+**Status:** IMPLEMENTED 2026-12-20. 130c59ca2, 5a887404c, b58da9e0e, 866d5bc5f, 43bed322b, 819c58e9b; landed a4d74d7de.
 
 **Worktree:** ..\RoslynSentinel-wt-type-files
 
-**Part of:** [roadmap for the layering fix and the project splits](plan_roadmap_layering_and_project_splits.md), Phase 5,
+**Part of:** [roadmap for the layering fix and the project splits](../plan_roadmap_layering_and_project_splits.md), Phase 5,
 area plan 5 (type files, project structure, project admin).
 
 ## Problem
@@ -28,7 +28,7 @@ Owner, 2026-12-19.
   the shrink-only baselines are lowered, `Build` reports 0 errors, the tests pass, and callers get the same
   information (wording free).
 - **Parent target state:** engines and services are a library; only `Rendering` names tools
-  ([Target state](plan_roadmap_layering_and_project_splits.md#target-state)).
+  ([Target state](../plan_roadmap_layering_and_project_splits.md#target-state)).
 
 ## Decision
 

@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Phase 5 area plan 5: type files and project structure report typed facts - resolved (2026-12-20)
+
+Roadmap Phase 5 area plan 5: type files and project structure report typed facts (2026-12-19) - APPROVED plan, six steps, no open question; effort M - [plan](plans/plan_type_files_and_project_structure_typed_facts.md)
+
+Evidence: 130c59ca2..819c58e9b, landed a4d74d7de
+
 ## ReplaceSnippet deletion doubled the next line indentation - resolved (2026-12-20)
 
 `ReplaceSnippet` deletion with `newContent: ""` can double the next line's indentation and reports success (2026-12-19) - inferred trigger: `oldContent` without leading indentation but with a trailing line break; widen the matched span to the line start on an empty replacement (as `SnippetTokenEquivalence.TryAccept` does), single and batch paths, with a test on the exact text; reproduce first; trace in `blockers/blocking_error_replacesnippet_deletion_doubles_next_line_indent.md`; effort S

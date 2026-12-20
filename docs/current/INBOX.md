@@ -80,3 +80,5 @@ close it with a reason in [CLOSED.md](./CLOSED.md), then delete the line here. C
 - 2026-12-19 23:25 FIXED, close at triage: the 23:15 old-path link in plan_member_and_semantic_edits_typed_facts.md (fixed in the merge a62d9c50d) - no code spot
 - 2026-12-19 23:55 FIXED, close at triage: the 23:25 NamedArgumentsService example-project line and the 23:15 old-path link line (plan_member_and_semantic_edits_typed_facts steps 13 and merge) - no code spot
 - 2026-12-19 23:55 Member(remove) of an enum's last member hints ModifyEnum, which can replace the list but not empty it - RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs RemoveMemberAsync - code TODO there
+- 2026-12-20 00:25 ProjectLookup refusal says "projectName" but the scan tools call the parameter scopeName - RoslynSentinel.Engines.Basic/ProjectStructure/SolutionStructureEngine.cs FindStructuralSmellsAsync (b58da9e0e) - code TODO there
+- 2026-12-20 00:35 a Tests.Services.Basic run leaves an orphaned BuildHost holding its log, so the next Invoke-WorktreeTests -RepoPath run fails on Remove-Item (seen twice) - aa605d737 - code TODO: scripts/Invoke-WorktreeTests.ps1 resultsDir
