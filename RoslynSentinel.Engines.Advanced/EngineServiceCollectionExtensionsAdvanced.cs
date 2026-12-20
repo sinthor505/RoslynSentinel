@@ -63,6 +63,7 @@ public static class EngineServiceCollectionExtensionsAdvanced
         services.AddSingleton<StackOverflowEngine>();
         services.AddSingleton<TestingEngine>();
         services.AddSingleton<ThreadSafetyEngine>();
+        services.AddSingleton<RoslynSentinel.Engines.Advanced.TypeStructureEngine>();
         services.AddSingleton<SolutionStructureEngine>();
 
         return services;

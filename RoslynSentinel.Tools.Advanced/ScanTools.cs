@@ -9,7 +9,6 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Analysis;
-using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Advanced.Scan;
@@ -24,11 +23,11 @@ public class ScanTools
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ScanService _scanService;
     private readonly ILogger<ScanTools> _logger;
-    public ScanTools(SecurityEngine securityEngine, AntiPatternEngine antiPatternEngine, AsyncAnalysisEngine asyncSafetyEngine, ThreadSafetyEngine threadSafetyEngine, ControlFlowEngine controlFlowEngine, PerformanceEngine performanceEngine, DeadCodeEngine deadCodeEngine, SolutionStructureEngine solutionStructureEngine, DependencyInjectionEngine dependencyInjectionEngine, MetricsEngine metricsEngine, CloneDetectionEngine cloneDetectionEngine, DiscoveryEngine discoveryEngine, UsageQueryEngine usageQueryEngine, StackOverflowEngine stackOverflowEngine, CodeStyleEngine codeStyleEngine, CodeStyleAnalysisEngine codeStyleAnalysisEngine, BasicRefactoringEngine refactoringEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ResourceSafetyEngine resourceSafetyEngine, ILogger<ScanTools> logger, SentinelConfiguration? config = null)
+    public ScanTools(SecurityEngine securityEngine, AntiPatternEngine antiPatternEngine, AsyncAnalysisEngine asyncSafetyEngine, ThreadSafetyEngine threadSafetyEngine, ControlFlowEngine controlFlowEngine, PerformanceEngine performanceEngine, DeadCodeEngine deadCodeEngine, SolutionStructureEngine solutionStructureEngine, DependencyInjectionEngine dependencyInjectionEngine, MetricsEngine metricsEngine, CloneDetectionEngine cloneDetectionEngine, DiscoveryEngine discoveryEngine, UsageQueryEngine usageQueryEngine, StackOverflowEngine stackOverflowEngine, CodeStyleEngine codeStyleEngine, CodeStyleAnalysisEngine codeStyleAnalysisEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ResourceSafetyEngine resourceSafetyEngine, ILogger<ScanTools> logger, SentinelConfiguration? config = null)
     {
         _workspaceManager = workspaceManager;
         _logger = logger;
-        _scanService = new ScanService(securityEngine, antiPatternEngine, asyncSafetyEngine, threadSafetyEngine, controlFlowEngine, performanceEngine, deadCodeEngine, solutionStructureEngine, dependencyInjectionEngine, metricsEngine, cloneDetectionEngine, discoveryEngine, usageQueryEngine, stackOverflowEngine, codeStyleEngine, codeStyleAnalysisEngine, refactoringEngine, symbolNavigationEngine, workspaceManager, resourceSafetyEngine, logger, config);
+        _scanService = new ScanService(securityEngine, antiPatternEngine, asyncSafetyEngine, threadSafetyEngine, controlFlowEngine, performanceEngine, deadCodeEngine, solutionStructureEngine, dependencyInjectionEngine, metricsEngine, cloneDetectionEngine, discoveryEngine, usageQueryEngine, stackOverflowEngine, codeStyleEngine, codeStyleAnalysisEngine, symbolNavigationEngine, workspaceManager, resourceSafetyEngine, logger, config);
     }
 
     [McpServerTool(Name = "RunScanDetector")]

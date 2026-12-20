@@ -18,7 +18,7 @@ AdvancedToolsTests.cs | 8
 AgentIdentityFilterTests.cs | 1
 AmbiguousNameTargetCoreToolTests.cs | 4
 AmbiguousNameTargetStep9AdvancedTests.cs | 12
-AmbiguousNameTargetStep9Tests.cs | 6
+AmbiguousNameTargetStep9Tests.cs | 4
 AmbiguousNameTargetTests.cs | 16
 AmbiguousNameTargetToolTests.cs | 8
 ApiGenerationEngineTests.cs | 1
@@ -391,6 +391,7 @@ ToolsAdvancedFileMissTests.cs | 14
 ToolsBasicResultStatusTests.cs | 2
 TranscriptResumeTests.cs | 2
 TranscriptToolHostTests.cs | 8
+TypeStructureEngineTests.cs | 2
 UmbrellaIncludeToolsTests.cs | 1
 UndoChangeConcurrentEditTests.cs | 9
 UndoChangeCreatedAndValidationTests.cs | 10

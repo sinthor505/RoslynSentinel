@@ -1087,30 +1087,6 @@ public class C
         """;
 
     [Test]
-    public async Task WrapInTryCatch_SnippetMatchesNothing_ThrowsNotFound()
-    {
-        SetSource(SnippetMissSource, "WrapTryCatchMiss.cs");
-
-        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
-            await _basicRefactoringEngine.WrapInTryCatchAsync("WrapTryCatchMiss.cs", "no such text anywhere", null, null));
-
-        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(ex.Message, Is.Not.Empty);
-    }
-
-    [Test]
-    public async Task WrapInRegion_SnippetMatchesNothing_ThrowsNotFound()
-    {
-        SetSource(SnippetMissSource, "WrapRegionMiss.cs");
-
-        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
-            await _basicRefactoringEngine.WrapInRegionAsync("WrapRegionMiss.cs", "no such text anywhere", null, null, "R"));
-
-        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(ex.Message, Is.Not.Empty);
-    }
-
-    [Test]
     public async Task SafeDeleteSymbol_ContextSnippetMatchesNothing_ThrowsNotFound()
     {
         SetSource(DuplicateTypeSource, "SafeDeleteMiss.cs");

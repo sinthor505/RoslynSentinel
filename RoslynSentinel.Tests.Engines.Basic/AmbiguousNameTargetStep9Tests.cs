@@ -98,31 +98,4 @@ public class Calculator
         Assert.That(ex!.Message, Does.Contain("Calc"));
         Assert.That(ex.Message, Does.Contain("matches 2 declarations"));
     }
-
-    [Test]
-    public async Task ExtractInterface_TwoClassesNamedServiceInDifferentNamespaces_ThrowsAmbiguousMatch()
-    {
-        SetSource(@"
-namespace A
-{
-    public class Service
-    {
-        public void Run() { }
-    }
-}
-
-namespace B
-{
-    public class Service
-    {
-        public void Stop() { }
-    }
-}", "Test.cs");
-
-        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
-            async () => await _basicRefactoringEngine.ExtractInterfaceAsync("Test.cs", "Service", "IService"));
-
-        Assert.That(ex!.Message, Does.Contain("Service"));
-        Assert.That(ex.Message, Does.Contain("matches 2 declarations"));
-    }
 }

@@ -31,7 +31,7 @@ public class WhitespaceRatchetTests
         ["RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs::ApplyProposedChangesCoreAsync"] = 1,
         // Legitimate format-document tools (whole-document format is their job).
         ["RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs::FormatDocumentAsync"] = 1,
-        ["RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs::FormatDocumentPreviewAsync"] = 1,
+        ["RoslynSentinel.Engines.Advanced/TypeStructureEngine.cs::FormatDocumentPreviewAsync"] = 1,
         // Format-document tool for a file read from disk with no Document: a sync Formatter.Format over the whole root is its
         // job (preview=true returns the text unwritten; preview=false writes through the ApplyProposedChangesAsync chokepoint).
         ["RoslynSentinel.Engines.Advanced/CodeAugmentEngine.cs::FormatDocumentSafeAsync"] = 1,

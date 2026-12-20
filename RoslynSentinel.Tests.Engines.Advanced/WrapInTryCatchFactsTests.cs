@@ -2,11 +2,11 @@
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Basic.TypeFiles;
+using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 // Typed facts on the refusals of BasicRefactoringEngine.WrapInTryCatchAsync. The model for the tool-level assert is
 // WrapRangeTryCatchMissAdvancedTests (Tools.Advanced); this fixture checks the engine's Facts directly.
@@ -15,13 +15,13 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 public class WrapInTryCatchFactsTests
 {
     private IWorkspaceManager _workspaceManager;
-    private BasicRefactoringEngine _engine;
+    private TypeStructureEngine _engine;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Support.Basic.TestTools.Create<BasicRefactoringEngine>(_workspaceManager);
+        _engine = Support.Advanced.TestEnginesAdvanced.TypeStructureEngine(_workspaceManager);
     }
 
     [TearDown]

@@ -200,37 +200,6 @@ public class MoveMemberStaticnessTests
     }
 
     [Test]
-    public async Task MoveType_NestedDelegate_IsNotSelectableSoTheDelegateRefusalDoesNotOfferItAsync()
-    {
-        var files = new (string Name, string Content)[]
-        {
-            ("Source.cs", Lines("namespace Example;", "", "public class Source", "{", "    public delegate int Op(int x);", "    internal static int Twice(int v) => v * 2;", "}")),
-        };
-        using var workspace = InMemoryWorkspace.Create(files);
-        var provider = Support.Basic.TestTools.ToolContainer(workspace.Manager);
-        var refactoring = provider.GetRequiredService<BasicRefactoringEngine>();
-
-        DocumentChangeSet? changes = null;
-        NotFoundException? notFound = null;
-        try
-        {
-            changes = await refactoring.MoveTypeToFileAsync(workspace.PathOf("Source.cs"), "Op");
-        }
-        catch (NotFoundException ex)
-        {
-            notFound = ex;
-        }
-
-        Assert.That(notFound != null || changes!.Count == 0, Is.True, "MoveType neither selects nor moves a delegate declaration");
-        AssertNothingWritten(workspace, files);
-
-        // The refusal for a delegate entry in MoveMember names no MoveType call; it is a TargetIneligible row naming the declaration line.
-        var (engine, _) = CreateEngine(workspace);
-        var error = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await MoveAsync(engine, workspace, ["Op", "Twice"], "Helpers"));
-        Assert.That(error!.StructuredDetail!.Cast<MoveMemberBlockedSite>().Single().Line, Is.EqualTo(5));
-    }
-
-    [Test]
     public async Task StatelessInstanceMethod_NewClassUnresolved_ButAnExistingStaticClassConvertsItAsync()
     {
         var files = new (string Name, string Content)[]

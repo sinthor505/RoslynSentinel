@@ -7,11 +7,12 @@ using RoslynSentinel.Common.Paths;
 using static RoslynSentinel.Tests.Support.FormatKit;
 
 #pragma warning disable CS8618
+using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 /// <summary>
 /// Whitespace initiative C5c-3 characterization tests for the raw format sites of <c>BasicRefactoringEngine</c>
@@ -27,6 +28,7 @@ public class BasicRefactoringEngineFormatCharacterizationTests
 {
     private FakeWorkspaceManager _workspaceManager;
     private BasicRefactoringEngine _engine;
+    private TypeStructureEngine _typeStructureEngine;
     private ChangeSignatureEngine _changeSignatureEngine;
 
     [SetUp]
@@ -34,6 +36,7 @@ public class BasicRefactoringEngineFormatCharacterizationTests
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Support.Basic.TestTools.Create<BasicRefactoringEngine>(_workspaceManager);
+        _typeStructureEngine = Support.Advanced.TestEnginesAdvanced.TypeStructureEngine(_workspaceManager);
         _changeSignatureEngine = global::RoslynSentinel.Tests.Support.Basic.TestTools.Create<ChangeSignatureEngine>(_workspaceManager);
     }
 
@@ -199,7 +202,7 @@ public class BasicRefactoringEngineFormatCharacterizationTests
     {
         SetSource(Src(crlf, SplitInput()));
 
-        var result = await _engine.MoveTypeToFileAsync("Test.cs", "Moved");
+        var result = await _typeStructureEngine.MoveTypeToFileAsync("Test.cs", "Moved");
 
         Assert.That(ValueOfKeyContaining(result, "Test.cs"), Is.EqualTo(Src(crlf, SplitOrigExpected())), "original file");
         Assert.That(ValueOfKeyContaining(result, "Moved.cs"), Is.EqualTo(Src(crlf, SplitNewExpected())), "new file");
@@ -212,7 +215,7 @@ public class BasicRefactoringEngineFormatCharacterizationTests
         const string irregular = "        public   int   Odd{get;set;}";
         SetSource(Src(false, SplitInput().Select(line => line == KeepStray ? irregular : line).ToArray()));
 
-        var result = allTypes ? await _engine.MoveAllTypesToFilesAsync("Test.cs") : await _engine.MoveTypeToFileAsync("Test.cs", "Moved");
+        var result = allTypes ? await _engine.MoveAllTypesToFilesAsync("Test.cs") : await _typeStructureEngine.MoveTypeToFileAsync("Test.cs", "Moved");
 
         var expected = SplitOrigExpected().Select(line => line == KeepStray ? irregular : line).ToArray();
         Assert.That(ValueOfKeyContaining(result, "Test.cs"), Is.EqualTo(Src(false, expected)));
@@ -249,7 +252,7 @@ public class BasicRefactoringEngineFormatCharacterizationTests
         ]);
         _workspaceManager.SetTestSolution(solution);
 
-        var result = allTypes ? await _engine.MoveAllTypesToFilesAsync("Test.cs") : await _engine.MoveTypeToFileAsync("Test.cs", "Moved");
+        var result = allTypes ? await _engine.MoveAllTypesToFilesAsync("Test.cs") : await _typeStructureEngine.MoveTypeToFileAsync("Test.cs", "Moved");
 
         var newText = ValueOfKeyContaining(result, "Moved.cs");
         Assert.That(newText, Does.Contain("using Marks;").And.Contain("using Kinds;"));
@@ -260,7 +263,7 @@ public class BasicRefactoringEngineFormatCharacterizationTests
     {
         SetSource(Src(false, SplitInput()));
 
-        var result = await _engine.MoveTypeToFileAsync("Test.cs", "Moved", @"C:\proj\Sub");
+        var result = await _typeStructureEngine.MoveTypeToFileAsync("Test.cs", "Moved", @"C:\proj\Sub");
 
         var newKeys = result.Keys.Select(k => (string)k).Where(k => k.Contains("Sub") && k.EndsWith("Moved.cs", StringComparison.Ordinal)).ToList();
         Assert.That(newKeys, Has.Count.EqualTo(1), "new file key under the target folder");
@@ -289,7 +292,7 @@ public class BasicRefactoringEngineFormatCharacterizationTests
             "",
         ]));
 
-        var result = await _engine.MoveTypeToFileAsync("Test.cs", "Moved");
+        var result = await _typeStructureEngine.MoveTypeToFileAsync("Test.cs", "Moved");
 
         Assert.That(ValueOfKeyContaining(result, "Moved.cs"), Does.Match(@"/// <summary>Moved type\.</summary>\r?\n\s*public class Moved"), "new file keeps doc comment");
         Assert.That(ValueOfKeyContaining(result, "Test.cs"), Does.Not.Contain("/// <summary>Moved type.</summary>"), "original file");
@@ -317,7 +320,7 @@ public class BasicRefactoringEngineFormatCharacterizationTests
             "",
         ]));
 
-        var result = await _engine.MoveTypeToFileAsync("Test.cs", "Moved");
+        var result = await _typeStructureEngine.MoveTypeToFileAsync("Test.cs", "Moved");
 
         var newText = ValueOfKeyContaining(result, "Moved.cs");
         Assert.That(newText, Does.Contain("using System;"), "used using is copied");
@@ -335,7 +338,7 @@ public class BasicRefactoringEngineFormatCharacterizationTests
 
         SetSource(WithStrayCrlf(Src(false, SplitInput()), KeepStray));
 
-        var result = await _engine.MoveTypeToFileAsync("Test.cs", "Moved");
+        var result = await _typeStructureEngine.MoveTypeToFileAsync("Test.cs", "Moved");
 
         Assert.That(ValueOfKeyContaining(result, "Test.cs"), Is.EqualTo(WithStrayCrlf(Src(false, SplitOrigExpected()), KeepStray)), "original file");
         Assert.That(ValueOfKeyContaining(result, "Moved.cs"), Is.EqualTo(Src(false, SplitNewExpected())), "new file");
@@ -417,7 +420,7 @@ public class BasicRefactoringEngineFormatCharacterizationTests
     {
         SetSource(Src(crlf, SvcInput()));
 
-        var result = await _engine.ExtractInterfaceAsync("Test.cs", "Svc", "ISvc");
+        var result = await _typeStructureEngine.ExtractInterfaceAsync("Test.cs", "Svc", "ISvc");
 
         Assert.That(ValueOfKeyContaining(result, "Test.cs"), Is.EqualTo(Src(crlf, SvcExpected())));
     }
@@ -430,7 +433,7 @@ public class BasicRefactoringEngineFormatCharacterizationTests
 
         SetSource(WithStrayCrlf(Src(false, SvcInput()), SvcStray));
 
-        var result = await _engine.ExtractInterfaceAsync("Test.cs", "Svc", "ISvc");
+        var result = await _typeStructureEngine.ExtractInterfaceAsync("Test.cs", "Svc", "ISvc");
 
         Assert.That(ValueOfKeyContaining(result, "Test.cs"), Is.EqualTo(WithStrayCrlf(Src(false, SvcExpected()), SvcStray)));
     }

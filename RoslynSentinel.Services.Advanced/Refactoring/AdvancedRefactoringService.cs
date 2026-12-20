@@ -13,7 +13,6 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.SmallRefactors;
-using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Resolution;
@@ -26,7 +25,7 @@ namespace RoslynSentinel.Services.Advanced.Refactoring;
 
 public class AdvancedRefactoringService
 {
-    private readonly BasicRefactoringEngine _refactoringEngine;
+    private readonly TypeStructureEngine _refactoringEngine;
     private readonly AdvancedRefactoringEngine _advancedRefactoringEngine;
     private readonly SemanticRefactoringEngine _semanticRefactoringEngine;
     private readonly StructuralRefactoringEngine _advancedStructuralEngine;
@@ -39,7 +38,7 @@ public class AdvancedRefactoringService
     private readonly ValidationEngine _validationEngine;
     private readonly ILogger _logger;
     private readonly ValidateAndApplyService _validateAndApply;
-    public AdvancedRefactoringService(BasicRefactoringEngine refactoringEngine, AdvancedRefactoringEngine advancedRefactoringEngine, StructuralRefactoringEngine advancedStructuralEngine, ParameterObjectEngine parameterObjectEngine, SemanticRefactoringEngine semanticRefactoringEngine, MappingEngine mappingEngine, SyntaxModernizationEngine modernizationEngine, CodeAugmentEngine augmentEngine, CodeGenerationEngine codeGenerationEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, SentinelConfiguration config, ILogger logger, ValidateAndApplyService validateAndApply)
+    public AdvancedRefactoringService(TypeStructureEngine refactoringEngine, AdvancedRefactoringEngine advancedRefactoringEngine, StructuralRefactoringEngine advancedStructuralEngine, ParameterObjectEngine parameterObjectEngine, SemanticRefactoringEngine semanticRefactoringEngine, MappingEngine mappingEngine, SyntaxModernizationEngine modernizationEngine, CodeAugmentEngine augmentEngine, CodeGenerationEngine codeGenerationEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, SentinelConfiguration config, ILogger logger, ValidateAndApplyService validateAndApply)
     {
         _refactoringEngine = refactoringEngine;
         _advancedRefactoringEngine = advancedRefactoringEngine;

@@ -5,13 +5,13 @@ using RoslynSentinel.Common.LineEndings;
 
 #pragma warning disable CS8618
 
-using RoslynSentinel.Engines.Basic.TypeFiles;
+using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 /// <summary>
-/// Engine-level tests for the generated interface file of <see cref="BasicRefactoringEngine.ExtractInterfaceAsync"/>
+/// Engine-level tests for the generated interface file of <see cref="TypeStructureEngine.ExtractInterfaceAsync"/>
 /// (slice C3-G3a of docs/current/proposals/closed/proposal_enforce_normalize_whole_subtree_whitespace_rule.md): the
 /// interface file root is built from scratch and formatted by RoslynFormattingHelper.FormatNewRootKeepingTriviaAsync
 /// (slice C8): the copied using directives stay byte-exact (header, trailing comments, own line endings) and the new
@@ -23,13 +23,13 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 public class ExtractInterfaceNewRootTests
 {
     private FakeWorkspaceManager _workspaceManager;
-    private BasicRefactoringEngine _engine;
+    private TypeStructureEngine _engine;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Support.Basic.TestTools.Create<BasicRefactoringEngine>(_workspaceManager);
+        _engine = Support.Advanced.TestEnginesAdvanced.TypeStructureEngine(_workspaceManager);
     }
 
     [TearDown]

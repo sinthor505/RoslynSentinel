@@ -16,8 +16,8 @@
 1	RoslynSentinel.Engines.Advanced/StructuralRefactoringEngine.cs::ConvertExpressionBodyAsync
 1	RoslynSentinel.Engines.Advanced/StructuralRefactoringEngine.cs::ConvertTupleToClassAsync
 1	RoslynSentinel.Engines.Advanced/ThreadSafetyEngine.cs::ConvertLockToSemaphoreSlimAsync
-1	RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs::AnalyzeControlFlowAsync
-1	RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs::AnalyzeDataFlowAsync
+1	RoslynSentinel.Engines.Analysis/ControlFlowEngine.cs::AnalyzeControlFlowAsync
+1	RoslynSentinel.Engines.Analysis/ControlFlowEngine.cs::AnalyzeDataFlowAsync
 1	RoslynSentinel.Engines.Basic/Docs/DocTrailerEngine.cs::CloseDocCore
 1	RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs::BuildRemovalCandidates
 1	RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs::IsDeclarationStillPresentAsync

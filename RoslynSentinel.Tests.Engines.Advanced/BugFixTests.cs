@@ -35,7 +35,7 @@ public class BugFixTests
 {
     private IWorkspaceManager _workspaceManager;
     private SentinelConfiguration _config;
-    private BasicRefactoringEngine _refactoringEngine;
+    private TypeStructureEngine _refactoringEngine;
     private ChangeSignatureEngine _changeSignatureEngine;
     private CodeGenerationEngine _codeGenerationEngine;
     private MappingEngine _mappingEngine;
@@ -52,7 +52,7 @@ public class BugFixTests
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
         _config = provider.GetRequiredService<SentinelConfiguration>();
-        _refactoringEngine = provider.GetRequiredService<BasicRefactoringEngine>();
+        _refactoringEngine = provider.GetRequiredService<TypeStructureEngine>();
         _changeSignatureEngine = provider.GetRequiredService<ChangeSignatureEngine>();
         _codeGenerationEngine = provider.GetRequiredService<CodeGenerationEngine>();
         _mappingEngine = provider.GetRequiredService<MappingEngine>();
@@ -835,7 +835,7 @@ public class Service
     {
         private IWorkspaceManager _workspaceManager;
         private AntiPatternEngine _antiPatternEngine;
-        private BasicRefactoringEngine _refactoringEngine;
+        private TypeStructureEngine _refactoringEngine;
         private CodeGenerationEngine _codeGenerationEngine;
         private TestingEngine _testingEngine;
         private SecurityEngine _securityEngine;
@@ -845,7 +845,7 @@ public class Service
             _workspaceManager = FakeWorkspaceManager.ReadWrite();
             var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
             _antiPatternEngine = provider.GetRequiredService<AntiPatternEngine>();
-            _refactoringEngine = provider.GetRequiredService<BasicRefactoringEngine>();
+            _refactoringEngine = provider.GetRequiredService<TypeStructureEngine>();
             _codeGenerationEngine = provider.GetRequiredService<CodeGenerationEngine>();
             _testingEngine = provider.GetRequiredService<TestingEngine>();
             _securityEngine = provider.GetRequiredService<SecurityEngine>();
@@ -1230,7 +1230,7 @@ public class MyTests
     {
         private IWorkspaceManager _workspaceManager;
         private SentinelConfiguration _config;
-        private BasicRefactoringEngine _refactoringEngine;
+        private TypeStructureEngine _refactoringEngine;
         private SyntaxUpgradeEngine _syntaxUpgradeEngine;
         private AntiPatternEngine _antiPatternEngine;
         private DependencyInjectionEngine _diEngine;
@@ -1241,7 +1241,7 @@ public class MyTests
             _workspaceManager = FakeWorkspaceManager.ReadWrite();
             var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
             _config = provider.GetRequiredService<SentinelConfiguration>();
-            _refactoringEngine = provider.GetRequiredService<BasicRefactoringEngine>();
+            _refactoringEngine = provider.GetRequiredService<TypeStructureEngine>();
             _syntaxUpgradeEngine = provider.GetRequiredService<SyntaxUpgradeEngine>();
             _antiPatternEngine = provider.GetRequiredService<AntiPatternEngine>();
             _diEngine = provider.GetRequiredService<DependencyInjectionEngine>();
@@ -3079,6 +3079,7 @@ public class Processor
             private IWorkspaceManager _workspaceManager;
             private SentinelConfiguration _config;
             private BasicRefactoringEngine _refactoringEngine;
+            private TypeStructureEngine _typeStructureEngine;
             private CodeGenerationEngine _codeGenerationEngine;
             [SetUp]
             public void Setup()
@@ -3087,6 +3088,7 @@ public class Processor
                 var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
                 _config = provider.GetRequiredService<SentinelConfiguration>();
                 _refactoringEngine = provider.GetRequiredService<BasicRefactoringEngine>();
+                _typeStructureEngine = provider.GetRequiredService<TypeStructureEngine>();
                 _codeGenerationEngine = provider.GetRequiredService<CodeGenerationEngine>();
             }
 
@@ -3241,7 +3243,7 @@ public class Processor
         }";
                 SetSource(source, "Source.cs");
                 // Just verify extraction doesn't throw an exception
-                var result = await _refactoringEngine.ExtractInterfaceAsync("Source.cs", "Source", "ISource");
+                var result = await _typeStructureEngine.ExtractInterfaceAsync("Source.cs", "Source", "ISource");
                 Assert.That(result.Count, Is.EqualTo(2), "Expected the source file and the new interface file");
                 Assert.That(result.Values.Any(v => v.Contains("public interface ISource")), Is.True, "Generated interface text missing");
                 Assert.That(result.Values.Any(v => v.Contains(": ISource")), Is.True, "Source class base list was not updated");

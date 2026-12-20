@@ -8,7 +8,6 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Advanced.Data;
 using RoslynSentinel.Engines.Analysis;
-using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Core;
@@ -34,14 +33,13 @@ public class ScanService
     private readonly StackOverflowEngine _stackOverflowEngine;
     private readonly CodeStyleEngine _codeStyleEngine;
     private readonly CodeStyleAnalysisEngine _codeStyleAnalysisEngine;
-    private readonly BasicRefactoringEngine _refactoringEngine;
     private readonly SymbolNavigationEngine _symbolNavigationEngine;
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ILogger _logger;
     // The shared singleton the engines read, so a rule update through AnalyzerRules is seen here too. The fallback only
     // applies to a hand-built ScanTools: a private default instance would ignore runtime updates, as in the engines' own ctors.
     private readonly SentinelConfiguration _config;
-    public ScanService(SecurityEngine securityEngine, AntiPatternEngine antiPatternEngine, AsyncAnalysisEngine asyncSafetyEngine, ThreadSafetyEngine threadSafetyEngine, ControlFlowEngine controlFlowEngine, PerformanceEngine performanceEngine, DeadCodeEngine deadCodeEngine, SolutionStructureEngine solutionStructureEngine, DependencyInjectionEngine dependencyInjectionEngine, MetricsEngine metricsEngine, CloneDetectionEngine cloneDetectionEngine, DiscoveryEngine discoveryEngine, UsageQueryEngine usageQueryEngine, StackOverflowEngine stackOverflowEngine, CodeStyleEngine codeStyleEngine, CodeStyleAnalysisEngine codeStyleAnalysisEngine, BasicRefactoringEngine refactoringEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ResourceSafetyEngine resourceSafetyEngine, ILogger logger, SentinelConfiguration? config = null)
+    public ScanService(SecurityEngine securityEngine, AntiPatternEngine antiPatternEngine, AsyncAnalysisEngine asyncSafetyEngine, ThreadSafetyEngine threadSafetyEngine, ControlFlowEngine controlFlowEngine, PerformanceEngine performanceEngine, DeadCodeEngine deadCodeEngine, SolutionStructureEngine solutionStructureEngine, DependencyInjectionEngine dependencyInjectionEngine, MetricsEngine metricsEngine, CloneDetectionEngine cloneDetectionEngine, DiscoveryEngine discoveryEngine, UsageQueryEngine usageQueryEngine, StackOverflowEngine stackOverflowEngine, CodeStyleEngine codeStyleEngine, CodeStyleAnalysisEngine codeStyleAnalysisEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ResourceSafetyEngine resourceSafetyEngine, ILogger logger, SentinelConfiguration? config = null)
     {
         _securityEngine = securityEngine;
         _antiPatternEngine = antiPatternEngine;
@@ -59,7 +57,6 @@ public class ScanService
         _stackOverflowEngine = stackOverflowEngine;
         _codeStyleEngine = codeStyleEngine;
         _codeStyleAnalysisEngine = codeStyleAnalysisEngine;
-        _refactoringEngine = refactoringEngine;
         _symbolNavigationEngine = symbolNavigationEngine;
         _workspaceManager = workspaceManager;
         _logger = logger;
@@ -460,10 +457,10 @@ public class ScanService
         switch (aspect)
         {
             case "controlFlow":
-                var resultControlFlow = await _refactoringEngine.AnalyzeControlFlowAsync(resolvedFilePath, methodName, null, null, null, cancellationToken: cancellationToken);
+                var resultControlFlow = await _controlFlowEngine.AnalyzeControlFlowAsync(resolvedFilePath, methodName, null, null, null, cancellationToken: cancellationToken);
                 return resultControlFlow;
             case "dataFlow":
-                var resultDataFlow = await _refactoringEngine.AnalyzeDataFlowAsync(resolvedFilePath, methodName, null, null, null, cancellationToken: cancellationToken);
+                var resultDataFlow = await _controlFlowEngine.AnalyzeDataFlowAsync(resolvedFilePath, methodName, null, null, null, cancellationToken: cancellationToken);
                 return resultDataFlow;
             case "pathCoverage":
                 var resultPathCoverage = await _controlFlowEngine.AnalyzePathCoverageAsync(resolvedFilePath, methodName, cancellationToken: cancellationToken);

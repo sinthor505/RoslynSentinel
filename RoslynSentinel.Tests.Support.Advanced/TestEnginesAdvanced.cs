@@ -168,4 +168,7 @@ public static class TestEnginesAdvanced
         PerformanceEngine performanceEngine, AntiPatternEngine antiPatternEngine) =>
         ActivatorUtilities.CreateInstance<HealthOrchestrationEngine>(
             CreateProvider(workspaceManager), workspaceManager, solutionStructureEngine, config, performanceEngine, antiPatternEngine);
+
+    public static RoslynSentinel.Engines.Advanced.TypeStructureEngine TypeStructureEngine(IWorkspaceManager workspaceManager) =>
+    new(workspaceManager);
 }

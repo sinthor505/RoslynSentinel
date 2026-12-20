@@ -5,7 +5,6 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 
 #pragma warning disable CS8618
-using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Engines.Modernization;
@@ -31,7 +30,7 @@ public class ToolGapsTests
     private AntiPatternEngine _antiPatternEngine;
     private CodeStyleEngine _codeStyleEngine;
     private SyntaxUpgradeEngine _syntaxUpgradeEngine;
-    private BasicRefactoringEngine _refactoringEngine;
+    private TypeStructureEngine _refactoringEngine;
 
     [SetUp]
     public void Setup()
@@ -46,7 +45,7 @@ public class ToolGapsTests
         _antiPatternEngine = provider.GetRequiredService<AntiPatternEngine>();
         _codeStyleEngine = provider.GetRequiredService<CodeStyleEngine>();
         _syntaxUpgradeEngine = provider.GetRequiredService<SyntaxUpgradeEngine>();
-        _refactoringEngine = provider.GetRequiredService<BasicRefactoringEngine>();
+        _refactoringEngine = provider.GetRequiredService<TypeStructureEngine>();
     }
 
     [TearDown]

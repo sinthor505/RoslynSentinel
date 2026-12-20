@@ -485,23 +485,6 @@ public class ResultStatusTests
         Assert.That(rootProperties, Does.Not.Contain("Message"));
     }
 
-    [TestCase(true, ResultStatus.Success)]
-    [TestCase(false, ResultStatus.AlreadyInState)]
-    public void FormatPreviewResult_ChangedMapsToSuccessOrAlreadyInState_AndSerializationHasNoStatusFields(bool changed, ResultStatus expected)
-    {
-        IOperationResult result = new FormatPreviewResult(changed, 0, []);
-
-        Assert.That(result.IsError, Is.False);
-        Assert.That(result.Status, Is.EqualTo(expected));
-
-        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((FormatPreviewResult)result));
-        string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
-        Assert.That(rootProperties, Does.Not.Contain("IsError"));
-        Assert.That(rootProperties, Does.Not.Contain("Status"));
-        Assert.That(rootProperties, Does.Not.Contain("Code"));
-        Assert.That(rootProperties, Does.Not.Contain("Message"));
-    }
-
     [Test]
     public void SymbolHoverInfo_IsSuccess_AndSerializationHasNoStatusFields()
     {

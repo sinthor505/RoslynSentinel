@@ -25,9 +25,6 @@ public class TransformOutputTests
     private void SetSource(string source) =>
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Test.cs", source)]));
 
-    private BasicRefactoringEngine RefactoringEngine() =>
-        Support.Basic.TestEngines.BasicRefactoringEngine(_mgr, NullLogger<BasicRefactoringEngine>.Instance, Support.Basic.TestEngines.SentinelConfiguration());
-
     [Test]
     public async Task PreviewRenameImpact_TextResolvesToALongerName_ThrowsNotFound()
     {
@@ -37,38 +34,5 @@ public class TransformOutputTests
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await engine.PreviewRenameImpactAsync("Test.cs", "Counter"));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-    }
-
-    [Test]
-    public async Task UpdateXmlDocs_NoDocComment_GeneratesDocCommentTrivia()
-    {
-        SetSource("class C\r\n{\r\n    // keep\r\n    int Add(int a, int b) => a + b;\r\n}\r\n");
-
-        var result = await RefactoringEngine().UpdateXmlDocsFromSignatureAsync("Test.cs", "Add");
-
-        Assert.That(ParamNames(result.UpdatedText!), Is.EqualTo(new[] { "a", "b" }));
-        Assert.That(CSharpSyntaxTree.ParseText(result.UpdatedText!).GetDiagnostics(), Is.Empty);
-    }
-
-    [Test]
-    public async Task UpdateXmlDocs_StaleAndMissingParams_RewritesDocCommentLines()
-    {
-        SetSource("class C\r\n{\r\n    /// <summary>Adds.</summary>\r\n    /// <param name=\"old\">Gone.</param>\r\n    int Add(int a) => a;\r\n}\r\n");
-
-        var result = await RefactoringEngine().UpdateXmlDocsFromSignatureAsync("Test.cs", "Add");
-
-        Assert.That(ParamNames(result.UpdatedText!), Is.EqualTo(new[] { "a" }));
-        Assert.That(CSharpSyntaxTree.ParseText(result.UpdatedText!).GetDiagnostics(), Is.Empty);
-    }
-
-    private static List<string> ParamNames(string source)
-    {
-        var method = CSharpSyntaxTree.ParseText(source).GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>().Single();
-        return method.GetLeadingTrivia()
-            .Select(t => t.GetStructure())
-            .OfType<DocumentationCommentTriviaSyntax>()
-            .SelectMany(d => d.DescendantNodes().OfType<XmlNameAttributeSyntax>())
-            .Select(a => a.Identifier.Identifier.Text)
-            .ToList();
     }
 }

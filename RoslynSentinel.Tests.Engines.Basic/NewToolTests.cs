@@ -142,43 +142,6 @@ public class NewToolTests
     }
 
     // ──────────────────────────────────────────────────────────────────────────
-    // FormatDocumentPreview
-    // ──────────────────────────────────────────────────────────────────────────
-
-    [Test]
-    [Category("BasicRefactoringEngine")] // sentinel:auto-category
-    [Category("FormatPreviewResult")] // sentinel:auto-category
-    public async Task FormatDocumentPreview_UnformattedFile_ReturnsHunks()
-    {
-        // Deliberately messy indentation
-        SetSource(
-"public class Messy{\npublic int X{get;set;}\npublic int Y{get;set;}\n}");
-
-        var preview = await _refactoringEngine.FormatDocumentPreviewAsync("Test.cs");
-
-        Assert.That(preview.Changed, Is.True, "Poorly-formatted file should show as changed");
-        Assert.That(preview.Hunks, Is.Not.Empty, "There should be at least one hunk");
-    }
-
-    [Test]
-    [Category("BasicRefactoringEngine")] // sentinel:auto-category
-    [Category("FormatPreviewResult")] // sentinel:auto-category
-    public async Task FormatDocumentPreview_AlreadyFormatted_ReturnsNoChanges()
-    {
-        SetSource("""
-            public class Clean
-            {
-                public int X { get; set; }
-            }
-            """);
-
-        var preview = await _refactoringEngine.FormatDocumentPreviewAsync("Test.cs");
-
-        // The formatter may or may not consider this already perfect, but at minimum it should not throw
-        Assert.That(preview.Hunks.Count(), Is.Zero, "Already-formatted file must produce no hunks");
-    }
-
-    // ──────────────────────────────────────────────────────────────────────────
     // GetDiagnosticsSummary
     // ──────────────────────────────────────────────────────────────────────────
 

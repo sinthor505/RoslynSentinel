@@ -231,7 +231,7 @@ public class RealWorkspaceManagerRatchetTests
         ("Disk state is the output: EOL/BOM bytes, undo, file moves, non-project files",
         [
 "RoslynSentinel.Tests.Common/EolChokepointConversionTests.cs",
-"RoslynSentinel.Tests.Engines.Basic/MoveTypeToFileTests.cs",
+"RoslynSentinel.Tests.Engines.Basic/MoveAllTypesToFilesTests.cs",
 "RoslynSentinel.Tests.Engines.Basic/WriteChokepointGuardrailTests.cs",
             "RoslynSentinel.Tests.Tools.Basic/ChangeNamespaceToolTests.cs",
             "RoslynSentinel.Tests.Tools.Basic/CreateFileDeleteFileTests.cs",

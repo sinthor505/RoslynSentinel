@@ -1,12 +1,12 @@
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Basic.TypeFiles;
+using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tests.Fakes;
 using static RoslynSentinel.Tests.Support.NotFoundTextAssert;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 // Not-found texts of the BasicRefactoringEngine producers that share DeclarationNotFound, engine-direct.
 // Each test builds its own workspace, so the fixture is safe under ParallelScope.All.
@@ -31,18 +31,9 @@ public class OrderPricingCalculator
         workspace = persistent;
     }
 
-    private static BasicRefactoringEngine EngineFor(IWorkspaceManager workspace)
+    private static TypeStructureEngine EngineFor(IWorkspaceManager workspace)
     {
-        return Support.Basic.TestTools.Create<BasicRefactoringEngine>(workspace);
-    }
-
-    [Test]
-    public async Task AnalyzeControlFlow_NoCandidateName_EngineThrowsToolNotFound()
-    {
-        LoadCalculator(out var workspace);
-        var engine = EngineFor(workspace);
-        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await engine.AnalyzeControlFlowAsync("Calc.cs", "ApplyLoyaltyBonus"));
-        AssertNoCandidateText(ex!.Message);
+        return Support.Advanced.TestEnginesAdvanced.TypeStructureEngine(workspace);
     }
 
     [Test]

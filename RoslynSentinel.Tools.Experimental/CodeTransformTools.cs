@@ -11,7 +11,6 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic.SmallRefactors;
-using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Engines.Modernization;
@@ -29,7 +28,7 @@ public class CodeTransformTools
     // ── shared engines ────────────────────────────────────────────────────────
     private readonly AntiPatternEngine _antiPatternEngine;
     private readonly ApiGenerationEngine _apiGenerationEngine;
-    private readonly BasicRefactoringEngine _refactoringEngine;
+    private readonly TypeStructureEngine _refactoringEngine;
     private readonly StaticConversionEngine _staticConversionEngine;
     private readonly MemberTransformEngine _memberTransformEngine;
     private readonly LogicSimplificationEngine _logicOptimizationEngine;
@@ -65,7 +64,7 @@ public class CodeTransformTools
     private readonly ActiveToolSurface? _activeToolSurface;
     private readonly RoslynFeatureRunner? _roslynFeatureRunner;
 
-    public CodeTransformTools(BasicRefactoringEngine refactoringEngine, StaticConversionEngine staticConversionEngine, MemberTransformEngine memberTransformEngine, LogicSimplificationEngine logicOptimizationEngine, AsyncOptimizationEngine asyncOptimizationEngine, SyntaxUpgradeEngine syntaxUpgradeEngine, CodeStyleEngine codeStyleEngine, LogicSimplificationEngine advancedLogicEngine, SyntaxModernizationEngine modernizationEngine, CodeGenerationEngine codeGenerationEngine, IDEStyleEngine ideStyleEngine, CodeHealingEngine codeHealingEngine, AdvancedRefactoringEngine advancedRefactoringEngine, CodeAugmentEngine augmentEngine, DocumentationEngine documentationEngine, SolutionStructureEngine solutionStructureEngine, BackgroundServiceModernizationEngine backgroundServiceModernizationEngine, ThreadSafetyEngine threadSafetyEngine, OutParamRefactoringEngine outParamRefactoringEngine, LogicSimplificationEngine codeFlowEngine, StructuralRefactoringEngine advancedStructuralEngine, TestingEngine testingEngine, PathDrivenTestEngine pathDrivenTestEngine, IWorkspaceManager workspaceManager, ILogger<CodeTransformTools> logger, ApiGenerationEngine apiGenerationEngine, AntiPatternEngine antiPatternEngine, ValidationEngine validationEngine, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null, RoslynFeatureRunner? roslynFeatureRunner = null)
+    public CodeTransformTools(TypeStructureEngine refactoringEngine, StaticConversionEngine staticConversionEngine, MemberTransformEngine memberTransformEngine, LogicSimplificationEngine logicOptimizationEngine, AsyncOptimizationEngine asyncOptimizationEngine, SyntaxUpgradeEngine syntaxUpgradeEngine, CodeStyleEngine codeStyleEngine, LogicSimplificationEngine advancedLogicEngine, SyntaxModernizationEngine modernizationEngine, CodeGenerationEngine codeGenerationEngine, IDEStyleEngine ideStyleEngine, CodeHealingEngine codeHealingEngine, AdvancedRefactoringEngine advancedRefactoringEngine, CodeAugmentEngine augmentEngine, DocumentationEngine documentationEngine, SolutionStructureEngine solutionStructureEngine, BackgroundServiceModernizationEngine backgroundServiceModernizationEngine, ThreadSafetyEngine threadSafetyEngine, OutParamRefactoringEngine outParamRefactoringEngine, LogicSimplificationEngine codeFlowEngine, StructuralRefactoringEngine advancedStructuralEngine, TestingEngine testingEngine, PathDrivenTestEngine pathDrivenTestEngine, IWorkspaceManager workspaceManager, ILogger<CodeTransformTools> logger, ApiGenerationEngine apiGenerationEngine, AntiPatternEngine antiPatternEngine, ValidationEngine validationEngine, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null, RoslynFeatureRunner? roslynFeatureRunner = null)
     {
         _roslynFeatureRunner = roslynFeatureRunner;
         _refactoringEngine = refactoringEngine;

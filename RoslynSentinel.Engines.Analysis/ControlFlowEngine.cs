@@ -1,11 +1,16 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using RoslynSentinel.Common;
+using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
+using RoslynSentinel.Engines.Core.SnippetMatching;
 
 namespace RoslynSentinel.Engines.Analysis;
 
@@ -53,6 +58,10 @@ public record DataFlowAnalysisResult(
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => Error;
 }
+
+// TODO: ControlFlowSummary/DataFlowSummary and their methods duplicate the RSDEAD001 AnalyzeMethodControlFlowAsync/AnalyzeMethodDataFlowAsync; keep one.
+public record ControlFlowSummary(string MethodName, bool AlwaysReturns, bool SometimesReturns, bool NeverReturns, List<string> ReturnPoints, List<string> ThrowPoints, int ExitPathCount);
+public record DataFlowSummary(string MethodName, List<string> ReadBeforeAssignment, List<string> WrittenInside, List<string> ReadInside, List<string> WrittenOutside, List<string> CapturedVariables, List<string> DataFlowWarnings);
 
 public record CoveringTest(string TestFile, string TestMethodName, int Line);
 
@@ -541,5 +550,100 @@ public class ControlFlowEngine
             || name.EndsWith("Specs", StringComparison.OrdinalIgnoreCase)
             || filePath.Contains(Path.DirectorySeparatorChar + "Tests" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
             || filePath.Contains(Path.DirectorySeparatorChar + "test" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+    }
+
+    public async Task<ControlFlowSummary> AnalyzeControlFlowAsync(FilePathWrapper filePath, string methodName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
+    {
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var document = DocumentLookup.RequireDocument(solution, filePath);
+
+        var root = (await document.GetSyntaxRootAsync(cancellationToken))!;
+        var text = await document.GetTextAsync(cancellationToken);
+        MethodDeclarationSyntax? method = null;
+        if (contextSnippet != null)
+        {
+            var pos = SnippetLookup.TryResolve(text, contextSnippet, lineBefore, lineAfter, out var lookup) ? lookup.Matches.ExactlyOne().Start : -1;
+            if (pos >= 0)
+            {
+                method = root.FindNode(new Microsoft.CodeAnalysis.Text.TextSpan(pos, 0)).AncestorsAndSelf().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
+            }
+        }
+
+        method ??= RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
+        if (method == null)
+        {
+            throw DeclarationNotFound.NotFound($"Method '{methodName}' not found in '{filePath}'. Searched: method declarations in the file by name.", "method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath, MissingTargetKinds.Method, methodName);
+        }
+
+        if (method.Body == null)
+        {
+            throw new TargetIneligibleException($"Method '{methodName}' in '{filePath}' has no body (abstract, extern or interface member), so control-flow analysis does not apply. Next: pick a method with a body.");
+        }
+
+        var model = await document.GetSemanticModelAsync(cancellationToken);
+        if (model == null)
+        {
+            throw new InvalidArgumentException($"Semantic model for '{filePath}' is unavailable.");
+        }
+
+        var flow = model.AnalyzeControlFlow(method.Body)!;
+
+        var returnPoints = flow.ReturnStatements.Select(r => r.ToString().Trim()).ToList();
+        var throwPoints = method.Body.DescendantNodes().OfType<ThrowStatementSyntax>().Select(t => t.ToString().Trim()).ToList();
+        return new ControlFlowSummary(methodName, flow.EndPointIsReachable == false, flow.ReturnStatements.Length > 0, flow.ReturnStatements.Length == 0, returnPoints, throwPoints, flow.ExitPoints.Length);
+    }
+
+    public async Task<DataFlowSummary> AnalyzeDataFlowAsync(FilePathWrapper filePath, string methodName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
+    {
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var document = DocumentLookup.RequireDocument(solution, filePath);
+
+        var root = (await document.GetSyntaxRootAsync(cancellationToken))!;
+        var text = await document.GetTextAsync(cancellationToken);
+        MethodDeclarationSyntax? method = null;
+        if (contextSnippet != null)
+        {
+            var pos = SnippetLookup.TryResolve(text, contextSnippet, lineBefore, lineAfter, out var lookup) ? lookup.Matches.ExactlyOne().Start : -1;
+            if (pos >= 0)
+            {
+                method = root.FindNode(new Microsoft.CodeAnalysis.Text.TextSpan(pos, 0)).AncestorsAndSelf().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
+            }
+        }
+
+        method ??= RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
+        if (method == null)
+        {
+            throw DeclarationNotFound.NotFound($"Method '{methodName}' not found in '{filePath}'. Searched: method declarations in the file by name.", "method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath, MissingTargetKinds.Method, methodName);
+        }
+
+        if (method.Body == null)
+        {
+            throw new TargetIneligibleException($"Method '{methodName}' in '{filePath}' has no body (abstract, extern or interface member), so data-flow analysis does not apply. Next: pick a method with a body.");
+        }
+
+        var model = await document.GetSemanticModelAsync(cancellationToken);
+        if (model == null)
+        {
+            throw new InvalidArgumentException($"Semantic model for '{filePath}' is unavailable.");
+        }
+
+        Microsoft.CodeAnalysis.DataFlowAnalysis flow;
+        try
+        {
+            flow = model.AnalyzeDataFlow(method.Body)!;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            throw new TargetIneligibleException($"Data-flow analysis of method '{methodName}' in '{filePath}' failed: the body may contain constructs the analysis does not support.");
+        }
+
+        var warnings = new List<string>();
+        var writtenOnly = flow.WrittenInside.Except(flow.ReadInside).ToList();
+        foreach (var v in writtenOnly)
+        {
+            warnings.Add($"'{v.Name}' is written but never read - possible dead assignment.");
+        }
+
+        return new DataFlowSummary(methodName, flow.ReadOutside.Select(s => s.Name).ToList(), flow.WrittenInside.Select(s => s.Name).ToList(), flow.ReadInside.Select(s => s.Name).ToList(), flow.WrittenOutside.Select(s => s.Name).ToList(), flow.Captured.Select(s => s.Name).ToList(), warnings);
     }
 }

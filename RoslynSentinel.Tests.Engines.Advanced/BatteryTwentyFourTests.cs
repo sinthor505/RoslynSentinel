@@ -6,7 +6,6 @@ using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
-using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
@@ -19,7 +18,7 @@ public class BatteryTwentyFourTests
 {
     private IWorkspaceManager _workspaceManager;
     private SentinelConfiguration _config;
-    private BasicRefactoringEngine _refactoringEngine;
+    private TypeStructureEngine _refactoringEngine;
     private StructuralRefactoringEngine _advancedStructuralEngine;
     private CodeStyleEngine _codeStyleEngine;
     private AdvancedRefactoringEngine _advancedRefactoringEngine;
@@ -32,7 +31,7 @@ public class BatteryTwentyFourTests
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _config = Support.Basic.TestEngines.SentinelConfiguration();
-        _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, _config);
+        _refactoringEngine = Support.Advanced.TestEnginesAdvanced.TypeStructureEngine(_workspaceManager);
         _advancedStructuralEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
         _codeStyleEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, _config);
         _advancedRefactoringEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager);
@@ -159,34 +158,6 @@ public class BatteryTwentyFourTests
         var result = await _advancedStructuralEngine.ConvertExpressionBodyAsync("Refactor.cs", "Sound", "ToBlockBody");
         Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("{"));
-    }
-
-    // --- AnalyzeControlFlow ---
-    [Test]
-    [Category("BasicRefactoringEngine")] // sentinel:auto-category
-    public async Task AnalyzeControlFlow_ValidMethod_ReturnsSummary()
-    {
-        SetSource(SimpleSource, "Order.cs");
-        var result = await _refactoringEngine.AnalyzeControlFlowAsync("Order.cs", "GetStatus");
-        Assert.That(result.MethodName, Is.EqualTo("GetStatus"));
-        Assert.That(result.AlwaysReturns, Is.True);
-        Assert.That(result.NeverReturns, Is.False);
-        Assert.That(result.ReturnPoints, Has.Count.EqualTo(3));
-        Assert.That(result.ThrowPoints, Is.Empty);
-    }
-
-    // --- AnalyzeDataFlow ---
-    [Test]
-    [Category("BasicRefactoringEngine")] // sentinel:auto-category
-    public async Task AnalyzeDataFlow_ValidMethod_ReturnsSummary()
-    {
-        var source = "namespace TestProj;\n\npublic class Order\n{\n    public int Sum(int a)\n    {\n        var total = a;\n        total += 1;\n        return total;\n    }\n}\n";
-        SetSource(source, "Order.cs");
-        var result = await _refactoringEngine.AnalyzeDataFlowAsync("Order.cs", "Sum");
-        Assert.That(result.MethodName, Is.EqualTo("Sum"));
-        Assert.That(result.WrittenInside, Does.Contain("total"));
-        Assert.That(result.ReadInside, Does.Contain("total"));
-        Assert.That(result.WrittenInside, Does.Not.Contain("a"));
     }
 
     // --- FormatDocumentPreview ---

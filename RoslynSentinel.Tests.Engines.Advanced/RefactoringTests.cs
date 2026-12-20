@@ -18,6 +18,7 @@ public class RefactoringTests
 {
     private IWorkspaceManager _workspaceManager;
     private BasicRefactoringEngine _refactoringEngine;
+    private TypeStructureEngine _typeStructureEngine;
     private LogicSimplificationEngine _advancedLogicEngine;
     private CodeHealingEngine _healingEngine;
 
@@ -29,6 +30,7 @@ public class RefactoringTests
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
         _refactoringEngine = provider.GetRequiredService<BasicRefactoringEngine>();
+        _typeStructureEngine = provider.GetRequiredService<TypeStructureEngine>();
         _advancedLogicEngine = provider.GetRequiredService<LogicSimplificationEngine>();
         _healingEngine = provider.GetRequiredService<CodeHealingEngine>();
     }
@@ -65,7 +67,7 @@ public class RefactoringTests
         var docId = DocumentId.CreateNewId(projectId);
         solution = solution.AddDocument(docId, "Mixed.cs", SourceText.From(sourceCode), filePath: filePath);
         _workspaceManager.SetTestSolution(solution);
-        var results = await _refactoringEngine.MoveTypeToFileAsync(filePath, "ClassTwo");
+        var results = await _typeStructureEngine.MoveTypeToFileAsync(filePath, "ClassTwo");
         Assert.That(results.Count, Is.EqualTo(2));
         Assert.That(results[filePath], Does.Not.Contain("class ClassTwo"));
         Assert.That(results["E:\\source\\repos\\ClassTwo.cs"], Contains.Substring("class ClassTwo"));

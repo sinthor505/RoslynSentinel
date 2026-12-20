@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.Text;
 
-namespace RoslynSentinel.Engines.Basic.TypeFiles;
+namespace RoslynSentinel.Engines.Advanced;
 
 /// <summary>
 /// Support for lifting a nested type to top level (MoveType destination ownFile): finds every qualified
@@ -12,7 +12,7 @@ namespace RoslynSentinel.Engines.Basic.TypeFiles;
 /// once <c>Nested</c> is a namespace-level type. Sites are plain tuples (document, span, kind, flags) so they can be
 /// re-located in any root of the same document.
 /// </summary>
-internal static class NestedTypeReferenceLifter
+public static class NestedTypeReferenceLifter
 {
     /// <summary>Name of the namespace the lifted type will live in, or null for the global namespace.</summary>
     public static string? NamespaceNameOrNull(INamedTypeSymbol nested) =>

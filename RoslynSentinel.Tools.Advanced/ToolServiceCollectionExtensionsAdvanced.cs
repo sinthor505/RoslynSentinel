@@ -31,6 +31,9 @@ public static class ToolServiceCollectionExtensionsAdvanced
     /// </summary>
     public static IServiceCollection AddRoslynSentinelToolServicesAdvanced(this IServiceCollection services)
     {
+        // ScanTools takes the flow and coverage engines.
+        services.AddRoslynSentinelEnginesAnalysis();
+
         // ToolGraph + FailureRouter -> pilot: scans AsyncifyTools for [Produces] attributes.
         services.TryAddSingleton(BuildToolGraph(new[] { typeof(AsyncifyTools) }));
         services.TryAddSingleton<FailureRouter>();
