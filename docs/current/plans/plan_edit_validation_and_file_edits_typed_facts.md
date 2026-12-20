@@ -1,6 +1,6 @@
 # Plan: Edit validation and file edits report typed facts and typed exceptions
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-11 done (0b6971144, f8fe6c459, 6584356cb, 84865da7c, 95e703a55, bb8b02c75, d2c6c1683, ba87b92e7, 4cf13e634, 693978b47, 27ad4f6b7).
+**Status:** IN PROGRESS 2026-12-19. Steps 1-12 done (0b6971144, f8fe6c459, 6584356cb, 84865da7c, 95e703a55, bb8b02c75, d2c6c1683, ba87b92e7, 4cf13e634, 693978b47, 27ad4f6b7, e30ace662).
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 2 (Edit validation and file edits).
 
@@ -592,6 +592,10 @@ design is the Decision log. Types marked (new) are created by the step.
   and `ResultErrorExceptionRatchetTests`, `ServiceToolNameRatchetTests` pass.
 - Defaults: a site that cannot be classified keeps its message and gets `InvalidArgumentException` with a `// TODO:`.
 - Effort: L
+- Done: e30ace662 (shape tests: 098d69420)
+- Note: the move-set `Search` sentence became the `TargetNotFoundHint` fact: a `MoveSetRefusedException` with a missing source is rebuilt
+  with the same message and offenders to carry it. `ApplyDiff`/`ApplyUnifiedDiff` file misses now also get the mapper's
+  `TargetNotFoundHint`.
 
 ### Step 13 - `WorkspaceFileEditService` part 1 (read, undo, retry, create, shared helpers)
 - Files: `RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs` (about 2417 lines; over 1500: this step only removes text and
