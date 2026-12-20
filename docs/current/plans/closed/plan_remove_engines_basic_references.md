@@ -1,10 +1,11 @@
 # Plan: Remove the Engines.Basic references (roadmap area plan 8)
 
-**Status:** IN PROGRESS 2026-12-20. Steps 1-25 done (5ab9af486, 5a048d95b, cfe811a46, e3ff46c4d, f4af25d23,
+**Status:** IMPLEMENTED 2026-12-20. 5ab9af486, 5a048d95b, cfe811a46, e3ff46c4d, f4af25d23,
 394970443, 5951612ad, e0ba2e01a, 6ff1b3625, 15eca2662, 11638e4f4, 002c4a69d, 70016abba, 726c934a2, 230b1cc63,
-0d017500c, d20822101, a3b4c5b04, 4241c71be, 722b19618, ea4bf30d3, 43460c354, 7d13374d6, 4e678b1f8, 904f825d1).
+0d017500c, d20822101, a3b4c5b04, 4241c71be, 722b19618, ea4bf30d3, 43460c354, 7d13374d6, 4e678b1f8, 904f825d1,
+038bdc1ae, c77ff6d87.
 
-**Part of:** [the roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 8.
+**Part of:** [the roadmap](../plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 8.
 
 ## Problem
 Five product projects reference `Engines.Basic` against the target state: `Engines.Advanced`, `Services.Advanced`,
@@ -365,6 +366,11 @@ Short names: "Basic/", "Core/", "Adv/" = `RoslynSentinel.Engines.Basic/`, `.Core
 - Defaults: a remaining use of a Basic type moves by the Q6 rule; if it is not obvious, RESCOPE. Lane:
   implementer-senior.
 - Effort: M
+- Done: 038bdc1ae. One `implementer-senior` did it. Only 9 stale `using` lines in 8 files (plan said up to 47 in 26).
+  `MoveEditEffectFacts` (used by `AdvancedRefactoringService` and Basic `CoreRefactoringService`) moved to
+  `Engines.Core/EditValidation` by the Q6 rule. `Services.Advanced` got an explicit `Microsoft.Extensions.Logging`
+  package reference (it came through Basic). No test project needed a new reference.
+  `docs/generated/architecture_projects.md` regenerated.
 
 ### Step 27 - Ratchet and docs
 - Files: a new flavor-reference ratchet in `Tests.Ratchets`; `AreaEngineReferenceRatchetTests` comment; architecture
@@ -378,6 +384,10 @@ Short names: "Basic/", "Core/", "Adv/" = `RoslynSentinel.Engines.Basic/`, `.Core
 - Done when: `Tests.Ratchets` passes.
 - Defaults: no allow-list. Lane: test-writer, then implementer.
 - Effort: S
+- Done: c77ff6d87. `FlavorReferenceRatchetTests` has two tests (no `*.Basic` ProjectReference; no `Basic` global
+  using) over the five csproj files; it fails when a csproj is missing. The roadmap's done-when was already reworded
+  (Q11), so no edit was needed there. The `AreaEngineReferenceRatchetTests` header comment was stale and now points at the
+  new class.
 
 ## Tests
 

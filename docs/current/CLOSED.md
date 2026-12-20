@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Roadmap Phase 5 area plan 8: remove the Engines.Basic references - resolved (2026-12-20)
+
+Roadmap Phase 5 area plan 8: remove the `Engines.Basic` references (2026-12-20) - approved plan, 27 steps, runs after area plans 6 and 7; effort L - [plan](plans/closed/plan_remove_engines_basic_references.md)
+
+Evidence: 5ab9af486..c77ff6d87 (Step 26 038bdc1ae, Step 27 c77ff6d87); FlavorReferenceRatchetTests
+
 ## INBOX: member-view container retry and unused lookup parameters - resolved (2026-12-20)
 
 Closed lines of 2026-12-19 06:55 and 07:50 (member-view container "Did you mean" retry was text with empty facts) and 23:25 (`NameTargetLookup.RequireSingleCore` 'next' and `retryCall` unused).
