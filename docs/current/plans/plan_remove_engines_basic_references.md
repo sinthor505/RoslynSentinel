@@ -1,6 +1,6 @@
 # Plan: Remove the Engines.Basic references (roadmap area plan 8)
 
-**Status:** APPROVED 2026-12-20. Starts after the area 6/7 plan is implemented; steps run strictly in order.
+**Status:** IN PROGRESS 2026-12-20. Steps 1-3 done (5ab9af486, 5a048d95b, cfe811a46).
 
 **Part of:** [the roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 8.
 
@@ -109,6 +109,7 @@ Short names: "Basic/", "Core/", "Adv/" = `RoslynSentinel.Engines.Basic/`, `.Core
 - Done when: Build 0 errors; touched test projects pass.
 - Defaults: a test that covers other behaviour too keeps that part. Lane: implementer-senior.
 - Effort: M
+- Done: 5ab9af486
 
 ### Step 2 - Dead constructor parameters, Intelligence
 - Files: `IntelligenceService.cs`, `IntelligenceTools.cs` (`impactAnalyzer`, `discoveryEngine` and fields)
@@ -118,6 +119,7 @@ Short names: "Basic/", "Core/", "Adv/" = `RoslynSentinel.Engines.Basic/`, `.Core
 - Done when: Build 0 errors.
 - Defaults: none beyond the plan's. Lane: implementer.
 - Effort: S
+- Done: 5a048d95b
 
 ### Step 3 - Dead constructor parameters, Quality
 - Files: `QualityService.cs`, `QualityTools.cs` (`threadSafetyEngine`, `diagnosticEngine` and fields)
@@ -127,6 +129,7 @@ Short names: "Basic/", "Core/", "Adv/" = `RoslynSentinel.Engines.Basic/`, `.Core
 - Done when: Build 0 errors.
 - Defaults: none beyond the plan's. Lane: implementer.
 - Effort: S
+- Done: cfe811a46
 
 ### Steps 4 to 13 - Move shared pieces down
 - Depends on: 2, 3 (Step 6), 1 (Step 13); else none
