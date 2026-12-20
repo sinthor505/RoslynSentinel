@@ -3,6 +3,7 @@
 using System.Text.Json;
 
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Tests.Fakes;
@@ -33,14 +34,13 @@ public class TestInstanceToolTests
         var (tools, workspace) = NewTools();
         using var _ = workspace;
 
-        var json = Parse(await tools.ControlTestInstancesAsync(
-            McpServerControlOperation.LaunchTestInstance, build: null, toolset: null, tools: null, pid: null, CancellationToken.None));
+        var result = await tools.ControlTestInstancesResultAsync(
+            McpServerControlOperation.LaunchTestInstance, build: null, toolset: null, tools: null, pid: null, CancellationToken.None);
 
-        Assert.That(json.GetProperty("isError").GetBoolean(), Is.True);
-        var error = json.GetProperty("errorData");
-        Assert.That(error.GetProperty("errorCode").GetString(), Is.EqualTo(FailureCode.SolutionNotLoaded));
-        Assert.That(error.GetProperty("message").GetString(), Does.Contain("LoadSolution"));
-        Assert.That(json.ToString(), Does.Not.Contain("   at "), "no stack trace on the wire");
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
+        Assert.That(result.ErrorData.Facts.OfType<SolutionNotLoadedHint>().Select(h => h.Key), Is.EqualTo(new[] { SolutionNotLoadedHintKey.NotLoaded }));
+        Assert.That(JsonSerializer.Serialize(result.ErrorData), Does.Not.Contain("   at "), "no stack trace on the wire");
     }
 
     [Test]
