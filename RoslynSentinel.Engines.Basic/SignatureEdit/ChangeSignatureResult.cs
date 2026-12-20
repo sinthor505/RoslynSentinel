@@ -1,7 +1,7 @@
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.EngineHints;
 
-namespace RoslynSentinel.Engines.Basic.TypeFiles;
+namespace RoslynSentinel.Engines.Basic.SignatureEdit;
 
 /// <summary>
 /// Outcome of ChangeSignatureAsync. In oldSignature keepAsDeprecatedWrapper mode, <paramref name="SkippedCallSites"/> are the call sites LEFT on the

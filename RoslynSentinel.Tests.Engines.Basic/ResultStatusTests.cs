@@ -20,6 +20,7 @@ using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Engines.Basic.SignatureEdit;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Engines.Basic.SignatureEdit;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
