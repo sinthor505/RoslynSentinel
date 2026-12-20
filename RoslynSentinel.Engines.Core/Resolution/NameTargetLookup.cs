@@ -89,4 +89,50 @@ public static class NameTargetLookup
     {
         return RequireSingleCore(matches, kind, name, true)?.Node;
     }
+
+    /// <summary>
+    /// Picks one declaration of type T named <paramref name="name"/> under <paramref name="root"/>: matches are the T nodes whose <paramref name="nameOf"/> equals the name (ordinal), then filtered by <paramref name="narrow"/>. One match (after collapsing copies and partial parts) is returned; several go through RequireSingleCore (AmbiguousTargetException with candidate rows). No match throws NotFoundException via MemberRefactoringNotFound.Declaration, listing the names of every T under root. <paramref name="kindLabel"/> is the lower-case kind word; its first letter is upper-cased for the ambiguity message.
+    /// </summary>
+    public static T RequireDeclared<T>(Microsoft.CodeAnalysis.SyntaxNode? root, string name, Func<T, string?> nameOf, string kindLabel, string paramName,
+        RoslynSentinel.Common.Paths.FilePathWrapper filePath, string missingTargetKind, Func<T, bool>? narrow = null, bool preferInterfacePair = false)
+        where T : Microsoft.CodeAnalysis.SyntaxNode
+    {
+        var all = root?.DescendantNodesAndSelf().OfType<T>().ToList() ?? new List<T>();
+        var matches = all.Where(n => nameOf(n) == name && (narrow is null || narrow(n))).ToList();
+        if (matches.Count == 0)
+        {
+            throw RoslynSentinel.Engines.Core.NotFound.MemberRefactoringNotFound.Declaration(kindLabel, name, paramName, all.Select(nameOf).OfType<string>(), filePath.ToString(), missingTargetKind);
+        }
+        return RequireSingleCore(matches, char.ToUpperInvariant(kindLabel[0]) + kindLabel[1..], name, preferInterfacePair)!.Node;
+    }
+
+    /// <summary>
+    /// Picks the class named <paramref name="className"/> under <paramref name="root"/> (matches filtered by <paramref name="narrow"/>). One match is returned; several throw AmbiguousTargetException with candidate rows; none throws NotFoundException via MemberRefactoringNotFound.Class.
+    /// </summary>
+    public static Microsoft.CodeAnalysis.CSharp.Syntax.ClassDeclarationSyntax RequireClass(Microsoft.CodeAnalysis.SyntaxNode? root, string className, RoslynSentinel.Common.Paths.FilePathWrapper filePath,
+        string paramName = "className", Func<Microsoft.CodeAnalysis.CSharp.Syntax.ClassDeclarationSyntax, bool>? narrow = null)
+    {
+        var all = root?.DescendantNodesAndSelf().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.ClassDeclarationSyntax>().ToList() ?? new List<Microsoft.CodeAnalysis.CSharp.Syntax.ClassDeclarationSyntax>();
+        var matches = all.Where(c => c.Identifier.Text == className && (narrow is null || narrow(c))).ToList();
+        if (matches.Count == 0)
+        {
+            throw RoslynSentinel.Engines.Core.NotFound.MemberRefactoringNotFound.Class(className, root, filePath.ToString(), paramName);
+        }
+        return RequireSingleCore(matches, "Class", className, false)!.Node;
+    }
+
+    /// <summary>
+    /// Picks the method named <paramref name="methodName"/> under <paramref name="scope"/> (matches filtered by <paramref name="narrow"/>). One match is returned; several go through RequireSingleCore, where <paramref name="preferInterfacePair"/> collapses an interface declaration plus its one implementation; none throws NotFoundException via MemberRefactoringNotFound.Method.
+    /// </summary>
+    public static Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax RequireMethod(Microsoft.CodeAnalysis.SyntaxNode? scope, string methodName, RoslynSentinel.Common.Paths.FilePathWrapper filePath,
+        string paramName = "methodName", Func<Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax, bool>? narrow = null, bool preferInterfacePair = false)
+    {
+        var all = scope?.DescendantNodesAndSelf().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax>().ToList() ?? new List<Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax>();
+        var matches = all.Where(m => m.Identifier.Text == methodName && (narrow is null || narrow(m))).ToList();
+        if (matches.Count == 0)
+        {
+            throw RoslynSentinel.Engines.Core.NotFound.MemberRefactoringNotFound.Method(methodName, scope, filePath.ToString(), paramName);
+        }
+        return RequireSingleCore(matches, "Method", methodName, preferInterfacePair)!.Node;
+    }
 }
