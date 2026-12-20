@@ -1,8 +1,8 @@
 # Plan: Remove the Engines.Basic references (roadmap area plan 8)
 
-**Status:** IN PROGRESS 2026-12-20. Steps 1-18 done (5ab9af486, 5a048d95b, cfe811a46, e3ff46c4d, f4af25d23,
+**Status:** IN PROGRESS 2026-12-20. Steps 1-20 done (5ab9af486, 5a048d95b, cfe811a46, e3ff46c4d, f4af25d23,
 394970443, 5951612ad, e0ba2e01a, 6ff1b3625, 15eca2662, 11638e4f4, 002c4a69d, 70016abba, 726c934a2, 230b1cc63,
-0d017500c, d20822101, a3b4c5b04).
+0d017500c, d20822101, a3b4c5b04, 4241c71be, 722b19618).
 
 **Part of:** [the roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 8.
 
@@ -237,6 +237,10 @@ Short names: "Basic/", "Core/", "Adv/" = `RoslynSentinel.Engines.Basic/`, `.Core
 - Done when: Build 0 errors; `Tests.Engines.Basic`, `Tests.Engines.Advanced`, `Tests.Ratchets` pass.
 - Defaults: none beyond the plan's. Lane: implementer (DI), implementer-sweep (move).
 - Effort: M
+- Done: 4241c71be. One `implementer-senior` did it. 57 test methods moved (10 whole files, 4 split); test totals
+  unchanged. Drift: `known-symbol-picks.txt` had 1 `ThreadSafetyEngine` entry, not 2, and
+  `known-services-namespace-users.txt` had none. `known-long-message-pins.txt` gained one re-keyed line
+  (`WrapInUsingMissTests.cs`), total unchanged.
 
 ### Step 20 - Split `MemberEditEngine`
 - Files: new `Adv/MemberTransformEngine.cs`; `CodeTransformTools` (2 sites); DI; 4 test files (14 sites)
@@ -248,6 +252,10 @@ Short names: "Basic/", "Core/", "Adv/" = `RoslynSentinel.Engines.Basic/`, `.Core
 - Done when: Build 0 errors; `Tests.Engines.Basic`, `Tests.Engines.Advanced`, `Tests.Ratchets` pass.
 - Defaults: about 5 `callSiteFixups` files. Lane: implementer (shell), implementer-sweep (move).
 - Effort: M
+- Done: 722b19618. One `implementer-senior` did it. The new engine takes only `IWorkspaceManager`;
+  `CodeTransformTools` no longer takes `MemberEditEngine`. Shared not-found asserts went to
+  `RoslynSentinel.Tests/Support/NotFoundMessageAssert.cs` (one re-keyed long-message line, total unchanged). One moved
+  test now loads a solution itself (its old fixture did it in `SetUp`).
 
 ### Step 21 - Split `SolutionStructureEngine`: the Basic members
 - Files: new `Basic/ProjectStructure/ProjectSetupEngine.cs`; `WorkspaceProjectManagementService` (6 sites);
