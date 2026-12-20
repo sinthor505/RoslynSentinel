@@ -222,8 +222,10 @@ public sealed class TestInstanceLauncher
             var url = await WaitForListeningAsync(handle, listening.Task, exited.Task, logPaths, cancellationToken);
             await WaitForInitializeAsync(handle, url, exited.Task, logPaths, cancellationToken);
 
-            // An unknown name in a tools list does not stop the child: it serves McpServerStatus only and prints the
-            // problem (a PostConfigure line) before it listens. Fail the launch instead of returning a useless instance.
+            // An unknown name does not stop the child; it prints the problem (a PostConfigure line) before it listens.
+            // --tools path: the child then serves McpServerStatus only. additionalTools (--toolsets) path: the base surface
+            // still serves and the whole --toolsets list is not applied. Fail the launch either way instead of returning
+            // an instance that lacks the requested tools; the failure text below is path-neutral and quotes the child's line.
             if (surface.Kind == TestInstanceSurfaceKind.Tools || !string.IsNullOrWhiteSpace(additionalTools))
             {
                 // The output events are delivered asynchronously; give the last lines a moment to arrive.

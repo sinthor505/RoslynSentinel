@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## TestInstanceLauncher unknown additionalTools test and text - resolved (2026-12-20)
+
+`TestInstanceLauncher`: no end-to-end test launches with an unknown `additionalTools` name, and its failure text ("serves only McpServerStatus") is wrong for the `--toolsets` path where the base surface still serves (2026-12-15) - add the test mirroring `TestInstanceLauncherTests.cs:571` and word the text per path; effort S
+
+Evidence: new explicit E2E TestInstanceLauncher_EndToEnd_UnknownAdditionalToolsName_LaunchFailsAndStopsChild (passed by name, asserts InvalidArgument and no tracked instance); the failure text itself was already path-neutral (f0e8d3482), only a code comment said "serves only McpServerStatus": reworded per path
+
 ## RunTest host abort text no longer claims a hang - resolved (2026-12-20)
 
 RunTest reports a test host crash (`FailFast`) as "per-test hang timeout" (2026-12-14) - `TestRunEngine.cs:954` says hang for every abort and the marker can name the test before the crashing one; reword neutrally and drop the TODO in `RunTestRerunAdapterProbeTests.HostCrash_AfterAFailure_KeepsTheFailedRowAndPrintsTheAbortText`; effort S

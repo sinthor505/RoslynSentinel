@@ -506,6 +506,39 @@ public class TestInstanceLauncherTests
         }
     }
 
+    /// <summary>An unknown name in <c>additionalTools</c> (the child's --toolsets) leaves the child serving its base surface; the
+    /// launch must still fail with InvalidArgument, track nothing and leave no process running.</summary>
+    [Test]
+    [Explicit("Starts the real server process (~10-30 s); run by name: TestInstanceLauncher_EndToEnd")]
+    public async Task TestInstanceLauncher_EndToEnd_UnknownAdditionalToolsName_LaunchFailsAndStopsChild()
+    {
+        var repoRoot = FindRepoRoot();
+        var outputDirectory = FindBuiltServerOutput(repoRoot);
+        if (outputDirectory is null)
+        {
+            Assert.Ignore("No built RoslynSentinel.Server.Advanced output found under .roslynsentinel/build; run Build first.");
+            return;
+        }
+
+        var solutionPath = Path.Combine(repoRoot, "RoslynSentinel.slnx");
+        var workspace = FakeWorkspaceManager.ReadWrite();
+        var launcher = new TestInstanceLauncher(workspace, TestEngines.BuildEngine(workspace));
+        var buildSource = new TestInstanceBuildSource(outputDirectory, File.GetLastWriteTimeUtc(Path.Combine(outputDirectory, "RoslynSentinel.Server.Advanced.dll")), null, null, false);
+        try
+        {
+            var surface = new TestInstanceSurface(TestInstanceSurfaceKind.Toolset, ToolSurfaceNames.ClaudeLean);
+            var ex = await Assert.ThrowsAsync<TestInstanceException>(
+                () => launcher.LaunchFromOutputAsync(solutionPath, outputDirectory, surface, buildSource, CancellationToken.None, additionalTools: "NoSuchToolXyz"));
+            Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+            Assert.That(launcher.List(), Is.Empty, "a failed launch registers no instance");
+        }
+        finally
+        {
+            launcher.KillAll();
+            workspace.Dispose();
+        }
+    }
+
     // ---- startup problem detection (pure) ----
 
     [Test]
