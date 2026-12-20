@@ -14,16 +14,14 @@ namespace Microsoft.Extensions.DependencyInjection;
 public static class EngineServiceCollectionExtensionsAdvanced
 {
     /// <summary>
-    /// Registers every engine Basic registers (via <c>AddRoslynSentinelEnginesBasic</c>, the shared base --
-    /// Advanced does not maintain its own separate copy of that list) plus the additional engines only
-    /// Advanced's tool classes need, and <see cref="MigrationLedger"/>. Does NOT register the LLM client
+    /// Registers only the additional engines Advanced's tool classes need, and <see cref="MigrationLedger"/>.
+    /// The shared base is not registered here: a caller must call <c>AddRoslynSentinelEnginesBasic</c> on the same
+    /// collection immediately before this method (never after: the last registration wins). Does NOT register the LLM client
     /// (<c>AddRoslynSentinelLlmClient</c>, Server project, needs Microsoft.Extensions.Http) or the tool graph
     /// (<c>AddRoslynSentinelToolServicesAdvanced</c>, Tools.Advanced).
     /// </summary>
     public static IServiceCollection AddRoslynSentinelEnginesAdvanced(this IServiceCollection services)
     {
-        services.AddRoslynSentinelEnginesBasic();
-
         // Advanced-only engines: not registered by Basic (either because Basic's tool classes
         // don't use them, or because they're deliberately gated to the fuller Advanced tool set).
         services.AddSingleton<AdvancedRefactoringEngine>();

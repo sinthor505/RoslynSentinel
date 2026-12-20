@@ -64,6 +64,7 @@ public class HiddenParametersParityTests
         services.AddSingleton(surface);
         if (advanced)
         {
+            services.AddRoslynSentinelEnginesBasic();
             services.AddRoslynSentinelEnginesAdvanced();
         }
         else

@@ -74,6 +74,7 @@ public class ClaudeLeanModeTests
         var serverToClient = new Pipe();
 
         var services = new ServiceCollection();
+        services.AddRoslynSentinelEnginesBasic();
         services.AddRoslynSentinelEnginesAdvanced();
 
         var mcpBuilder = services.AddMcpServer();
@@ -376,6 +377,7 @@ public class ClaudeLeanModeTests
     private static ServiceProvider BuildProvider(IReadOnlySet<string>? hideTools, params string[] modes)
     {
         var services = new ServiceCollection();
+        services.AddRoslynSentinelEnginesBasic();
         services.AddRoslynSentinelEnginesAdvanced();
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.AddRoslynSentinelToolsAdvanced(services, new HashSet<string>(modes, StringComparer.OrdinalIgnoreCase), hideTools: hideTools);

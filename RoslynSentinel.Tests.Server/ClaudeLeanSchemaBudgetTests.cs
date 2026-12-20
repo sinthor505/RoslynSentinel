@@ -84,6 +84,7 @@ public class ClaudeLeanSchemaBudgetTests
         var services = new ServiceCollection();
         if (advanced)
         {
+            services.AddRoslynSentinelEnginesBasic();
             services.AddRoslynSentinelEnginesAdvanced();
         }
         else

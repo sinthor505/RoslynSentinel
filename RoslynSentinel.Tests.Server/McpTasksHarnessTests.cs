@@ -45,6 +45,7 @@ public class McpTasksHarnessTests
         var serverToClient = new Pipe();
 
         var services = new ServiceCollection();
+        services.AddRoslynSentinelEnginesBasic();
         services.AddRoslynSentinelEnginesAdvanced();
 
         var mcpBuilder = services.AddMcpServer();

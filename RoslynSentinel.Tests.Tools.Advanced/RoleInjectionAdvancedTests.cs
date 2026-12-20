@@ -43,6 +43,7 @@ public class RoleInjectionAdvancedTests
     {
         _services = new ServiceCollection();
         _services.AddLogging();
+        _services.AddRoslynSentinelEnginesBasic();
         _services.AddRoslynSentinelEnginesAdvanced();
         _services.AddRoslynSentinelToolServicesBasic();
         _services.AddRoslynSentinelToolServicesAdvanced();

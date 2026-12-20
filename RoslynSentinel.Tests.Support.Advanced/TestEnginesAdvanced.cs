@@ -36,6 +36,7 @@ public static class TestEnginesAdvanced
     {
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddRoslynSentinelEnginesBasic();
         services.AddRoslynSentinelEnginesAdvanced();
         services.AddRoslynSentinelToolServicesBasic();
         services.AddRoslynSentinelToolServicesAdvanced();

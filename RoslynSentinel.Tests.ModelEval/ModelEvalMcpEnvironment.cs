@@ -121,6 +121,7 @@ internal sealed class ModelEvalMcpEnvironment : IAsyncDisposable
         var serverToClient = new Pipe();
 
         var services = new ServiceCollection();
+        services.AddRoslynSentinelEnginesBasic();
         services.AddRoslynSentinelEnginesAdvanced();
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());

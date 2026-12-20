@@ -73,6 +73,7 @@ public class ServerHttp
         builder.WebHost.ConfigureKestrel(opts => ServerStartupHelpers.ConfigureHttpListener(opts, bind, port));
 
         builder.Services.AddRoslynSentinelHostOptions(operatingMode, HostTransport.Http, respawn);
+        builder.Services.AddRoslynSentinelEnginesBasic();
         builder.Services.AddRoslynSentinelEnginesAdvanced();
         builder.Services.AddCompilationWarmup();
         builder.Services.AddRoslynSentinelLlmClient();

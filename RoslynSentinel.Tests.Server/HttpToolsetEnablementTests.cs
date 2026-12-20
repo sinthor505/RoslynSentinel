@@ -110,6 +110,7 @@ public class HttpToolsetEnablementTests
 
             // Host options first: AddRoslynSentinelEnginesBasic only TryAdds a Stdio default, so HTTP must be registered before it.
             builder.Services.AddRoslynSentinelHostOptions(OperatingMode.Production, HostTransport.Http, RespawnPolicy.None);
+            builder.Services.AddRoslynSentinelEnginesBasic();
             builder.Services.AddRoslynSentinelEnginesAdvanced();
             builder.Services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
             builder.Services.AddMcpServer()

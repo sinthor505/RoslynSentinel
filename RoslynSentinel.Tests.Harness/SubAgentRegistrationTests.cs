@@ -27,6 +27,7 @@ public class SubAgentRegistrationTests
     {
         var services = new ServiceCollection();
         services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
+        services.AddRoslynSentinelEnginesBasic();
         services.AddRoslynSentinelEnginesAdvanced();
         services.AddMcpServer().AddRoslynSentinelToolsAdvanced(
             services, new HashSet<string>(modes, StringComparer.OrdinalIgnoreCase));

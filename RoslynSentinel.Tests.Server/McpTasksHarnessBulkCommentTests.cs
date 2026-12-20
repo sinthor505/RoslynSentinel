@@ -57,6 +57,7 @@ public class McpTasksHarnessBulkCommentTests
         var serverToClient = new Pipe();
 
         var services = new ServiceCollection();
+        services.AddRoslynSentinelEnginesBasic();
         services.AddRoslynSentinelEnginesAdvanced();
         // Last registration wins for non-enumerable resolution -> overrides the real LmStudioClient
         // forwarding registered a few lines above inside AddRoslynSentinelEnginesAdvanced.

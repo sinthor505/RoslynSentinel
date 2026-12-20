@@ -229,6 +229,7 @@ public class McpToolsetControlTests
         var services = new ServiceCollection();
         if (advanced)
         {
+            services.AddRoslynSentinelEnginesBasic();
             services.AddRoslynSentinelEnginesAdvanced();
         }
         else

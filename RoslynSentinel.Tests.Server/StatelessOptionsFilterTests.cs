@@ -24,6 +24,7 @@ public class StatelessOptionsFilterTests
     public void FilterChange_VisibleInNextOptionsBuild()
     {
         var services = new ServiceCollection();
+        services.AddRoslynSentinelEnginesBasic();
         services.AddRoslynSentinelEnginesAdvanced();
 
         var mcpBuilder = services.AddMcpServer();

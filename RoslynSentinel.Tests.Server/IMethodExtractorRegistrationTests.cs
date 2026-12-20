@@ -4,9 +4,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using ModelContextProtocol.Server;
 
+using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Services.Advanced.Asyncify;
+using RoslynSentinel.Tests.Engines.Advanced;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
 
@@ -26,7 +28,11 @@ public class IMethodExtractorRegistrationTests
         // The workspace manager is replaced by a fake below, so the fixture never touches a real workspace.
         services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
         services.AddLogging();
+        services.AddRoslynSentinelEnginesBasic();
         services.AddRoslynSentinelEnginesAdvanced();
+        // CommentingEngine needs an ILlmClient, so CommentingTools resolves only with one. A fake stands in:
+        // the real LmStudioClient needs an LLM model name at construction.
+        services.AddSingleton<ILlmClient>(new FakeLlmClient());
 
         var allModes = new HashSet<string>(ToolClassRegistry.ModeToToolClasses.Keys, StringComparer.OrdinalIgnoreCase);
         var mcpBuilder = services.AddMcpServer();
@@ -53,6 +59,25 @@ public class IMethodExtractorRegistrationTests
         {
             Assert.That(_serviceProvider.GetService<IMethodExtractor>(), Is.Not.Null);
             Assert.That(_serviceProvider.GetService<AsyncifyService>(), Is.Not.Null);
+        });
+    }
+
+    [Test]
+    public void EveryAdvancedToolClass_ShouldBeResolvable()
+    {
+        var toolClasses = typeof(RoslynSentinel.Tools.Advanced.AsyncifyTools).Assembly.GetTypes()
+            .Where(t => t.IsClass && !t.IsAbstract && t.IsDefined(typeof(McpServerToolTypeAttribute), inherit: false))
+            .ToArray();
+
+        Assert.That(toolClasses, Does.Contain(typeof(RoslynSentinel.Tools.Advanced.AsyncifyTools)));
+        Assert.Multiple(() =>
+        {
+            foreach (var type in toolClasses)
+            {
+                object? instance = null;
+                Assert.DoesNotThrow(() => instance = _serviceProvider.GetService(type), $"Resolving {type.Name} threw.");
+                Assert.That(instance, Is.Not.Null, $"{type.Name} did not resolve.");
+            }
         });
     }
 }

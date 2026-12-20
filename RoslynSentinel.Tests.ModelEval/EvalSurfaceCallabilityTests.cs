@@ -69,6 +69,7 @@ public class EvalSurfaceCallabilityTests
         Action<IMcpServerBuilder, IServiceCollection> register)
     {
         var services = new ServiceCollection();
+        services.AddRoslynSentinelEnginesBasic();
         services.AddRoslynSentinelEnginesAdvanced();
 
         var mcpBuilder = services.AddMcpServer();

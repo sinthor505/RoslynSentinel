@@ -127,6 +127,7 @@ public class ToolSurfaceEmptyCollectionTests
 
         var services = new ServiceCollection();
         services.AddSingleton<ILlmClient, StubLlmClient>();
+        services.AddRoslynSentinelEnginesBasic();
         services.AddRoslynSentinelEnginesAdvanced();
 
         var mcpBuilder = services.AddMcpServer();

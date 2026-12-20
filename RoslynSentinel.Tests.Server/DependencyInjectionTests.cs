@@ -36,6 +36,7 @@ public class DependencyInjectionTests
         // engine set three times (see docs/TODO.md's "Registration duplication" entry / the
         // project_dependency_direction memory). This now exercises the same code path
         // Program.cs/the HTTP hosts actually run.
+        services.AddRoslynSentinelEnginesBasic();
         services.AddRoslynSentinelEnginesAdvanced();
 
         // 3. Register all tool classes the same way -> every class carrying [McpServerToolType],

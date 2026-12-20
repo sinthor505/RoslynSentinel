@@ -45,7 +45,7 @@ public static class EngineServiceCollectionExtensionsBasic
     /// </summary>
     /// <remarks>
     /// Engines that only the Advanced tool classes need are registered by
-    /// <c>AddRoslynSentinelEnginesAdvanced</c> (Engines.Advanced), which calls this method first.
+    /// <c>AddRoslynSentinelEnginesAdvanced</c> (Engines.Advanced); an Advanced caller calls this method first itself.
     /// Don't also register one of those here -- that would register the same engine type in both flavors.
     /// </remarks>
     public static IServiceCollection AddRoslynSentinelEnginesBasic(this IServiceCollection services)
