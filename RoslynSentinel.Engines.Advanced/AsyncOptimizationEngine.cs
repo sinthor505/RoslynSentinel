@@ -1460,13 +1460,7 @@ public class AsyncOptimizationEngine
         var skipped = new List<string>();
 
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = solution.GetDocumentIdsWithFilePath(filePath)
-                               .Select(solution.GetDocument)
-                               .FirstInOrderOrDefault();
-        if (document == null)
-        {
-            return ($"// ErrorDetails: File '{filePath}' not found in the loaded solution.", modified, skipped);
-        }
+        var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
@@ -2242,11 +2236,8 @@ internal sealed class MigrationCandidateAttribute : Attribute
         var findings = new List<MigrationCandidateFinding>();
 
         // Enumerate all documents, applying scope filters.
-        var projects = solution.Projects.AsEnumerable();
-        if (projectName != null)
-        {
-            projects = projects.Where(p => p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase));
-        }
+        // Unknown project names throw NotFoundException; null or empty means every project.
+        var projects = ProjectLookup.RequireProjects(solution, projectName).AsEnumerable();
 
         // Normalize filePath separator once -> avoids per-document allocation.
         var normalizedFilter = filePath?.Replace('\\', '/');
@@ -3725,9 +3716,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
         IEnumerable<Document> documents;
         if (!string.IsNullOrEmpty(filePath))
         {
-            documents = solution.GetDocumentIdsWithFilePath(filePath)
-                .Select(id => solution.GetDocument(id)!)
-                .Where(d => d != null);
+            documents = new[] { DocumentLookup.RequireDocument(solution, filePath) };
         }
         else if (!string.IsNullOrEmpty(projectName))
         {

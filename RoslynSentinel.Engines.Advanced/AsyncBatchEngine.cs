@@ -19,6 +19,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Common.Lookup;
 
 namespace RoslynSentinel.Engines.Advanced;
 
@@ -1097,6 +1098,13 @@ new List<DiagnosticInfo>(), AttemptedSource: bodyRewrite.UpdatedText) { Facts = 
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var results = new List<string>();
+
+        // Unknown project names throw NotFoundException; null or empty means every project.
+        if (!string.IsNullOrEmpty(projectName) &&
+            !solution.Projects.Any(p => p.Name.Contains(projectName, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw ProjectLookup.NotFound(projectName, solution, "projectName");
+        }
 
         foreach (var project in solution.Projects)
         {
