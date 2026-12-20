@@ -1,7 +1,8 @@
 # Plan: Remove the Engines.Basic references (roadmap area plan 8)
 
-**Status:** IN PROGRESS 2026-12-20. Steps 1-13 done (5ab9af486, 5a048d95b, cfe811a46, e3ff46c4d, f4af25d23,
-394970443, 5951612ad, e0ba2e01a, 6ff1b3625, 15eca2662, 11638e4f4, 002c4a69d, 70016abba).
+**Status:** IN PROGRESS 2026-12-20. Steps 1-18 done (5ab9af486, 5a048d95b, cfe811a46, e3ff46c4d, f4af25d23,
+394970443, 5951612ad, e0ba2e01a, 6ff1b3625, 15eca2662, 11638e4f4, 002c4a69d, 70016abba, 726c934a2, 230b1cc63,
+0d017500c, d20822101, a3b4c5b04).
 
 **Part of:** [the roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 8.
 
@@ -171,6 +172,7 @@ Short names: "Basic/", "Core/", "Adv/" = `RoslynSentinel.Engines.Basic/`, `.Core
 - Done when: Build 0 errors.
 - Defaults: none beyond the plan's. Lane: implementer-sweep.
 - Effort: S
+- Done: 726c934a2
 
 ### Step 15 - Edit helpers to `SyntaxTargetResolver`
 - Files: `Core/Resolution/SyntaxTargetResolver.cs`; `MemberEditEngine`, `BasicRefactoringEngine` (about 16 sites)
@@ -180,6 +182,7 @@ Short names: "Basic/", "Core/", "Adv/" = `RoslynSentinel.Engines.Basic/`, `.Core
 - Done when: Build 0 errors.
 - Defaults: none beyond the plan's. Lane: implementer-sweep.
 - Effort: S
+- Done: 230b1cc63 (both members made `public` first: `MoveMember` refused `internal` members across the assembly)
 
 ### Step 16 - Summary-comment editing to Core
 - Files: new `Core/Support/SummaryCommentEditor.cs`; `BasicRefactoringEngine`; `RefactoringExtractionDocsService`;
@@ -193,6 +196,9 @@ Short names: "Basic/", "Core/", "Adv/" = `RoslynSentinel.Engines.Basic/`, `.Core
 - Done when: Build 0 errors; `Tests.Engines.Basic`, `Tests.Engines.Core`, `Tests.Tools.Basic` pass.
 - Defaults: about 8 `callSiteFixups` files. Lane: implementer (shell), implementer-sweep (move).
 - Effort: M
+- Done: 0d017500c. One `implementer-senior` did it. `MoveMember` refused a shell in Core ("incompatible"
+  `IWorkspaceManager` fields, the INBOX `fieldMap` gap), so the shell was made in `Engines.Basic`, filled, then moved
+  with `MoveFile`. The editor takes only `IWorkspaceManager`; DI registration is in the Basic extension.
 
 ### Step 17 - Method-extractor interface
 - Files: new `Core/Support/IMethodExtractor.cs`; `MsToolAugmentEngine`; `EngineServiceCollectionExtensionsBasic`
@@ -206,6 +212,7 @@ Short names: "Basic/", "Core/", "Adv/" = `RoslynSentinel.Engines.Basic/`, `.Core
 - Done when: Build 0 errors.
 - Defaults: the signature is copied from source; if source differs, source wins. Lane: implementer.
 - Effort: S
+- Done: d20822101
 
 ### Step 18 - Asyncify takes the interface
 - Files: `AsyncifyService`; `ToolServiceCollectionExtensionsAdvanced`
@@ -215,6 +222,8 @@ Short names: "Basic/", "Core/", "Adv/" = `RoslynSentinel.Engines.Basic/`, `.Core
 - Done when: Build 0 errors; asyncify tests pass.
 - Defaults: `RefactoringExtractionDocsService` keeps the concrete engine. Lane: implementer.
 - Effort: S
+- Done: a3b4c5b04 (`IMethodExtractorRegistrationTests` registers a fake workspace manager last, so
+  `RealWorkspaceManagerRatchetTests` needs no new allow-list line)
 
 ### Step 19 - Move the Advanced-only classes whole
 - Files: `ThreadSafetyEngine`, `SemanticRefactoringEngine`, `SemanticTypeHelper`; both DI extension files;
