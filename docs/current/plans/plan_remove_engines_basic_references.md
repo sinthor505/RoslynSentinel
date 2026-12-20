@@ -1,8 +1,8 @@
 # Plan: Remove the Engines.Basic references (roadmap area plan 8)
 
-**Status:** IN PROGRESS 2026-12-20. Steps 1-23 done (5ab9af486, 5a048d95b, cfe811a46, e3ff46c4d, f4af25d23,
+**Status:** IN PROGRESS 2026-12-20. Steps 1-24 done (5ab9af486, 5a048d95b, cfe811a46, e3ff46c4d, f4af25d23,
 394970443, 5951612ad, e0ba2e01a, 6ff1b3625, 15eca2662, 11638e4f4, 002c4a69d, 70016abba, 726c934a2, 230b1cc63,
-0d017500c, d20822101, a3b4c5b04, 4241c71be, 722b19618, ea4bf30d3, 43460c354, 7d13374d6).
+0d017500c, d20822101, a3b4c5b04, 4241c71be, 722b19618, ea4bf30d3, 43460c354, 7d13374d6, 4e678b1f8).
 
 **Part of:** [the roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 8.
 
@@ -331,6 +331,12 @@ Short names: "Basic/", "Core/", "Adv/" = `RoslynSentinel.Engines.Basic/`, `.Core
 - Defaults: about 20 `callSiteFixups` files; if `ControlFlowEngine` already has an equivalent analysis, keep both and
   add a `// TODO:`. Lane: implementer-senior.
 - Effort: M
+- Done: 4e678b1f8. One `implementer-senior` did it. 10 flow tests to `Tests.Engines.Analysis`; test totals unchanged.
+  `ControlFlowEngine` already has similar method-level analyses: both kept, TODO and INBOX line added.
+  `TypeStructureEngine` takes only `IWorkspaceManager`; `NestedTypeReferenceLifter` moved to `Engines.Advanced` too.
+  A temporary base class replaced `callSiteFixups`. Drift: there was no `UpdateXmlDocsFromSignatureAsync` symbol-pick
+  line; path-comparison and newline-literal sites stayed in Basic; the mixed format-characterization test file moved
+  whole. `known-long-message-pins.txt` split (6 to 4, new `TypeStructureEngineTests.cs | 2`).
 
 ### Step 25 - Advanced registration stops registering Basic
 - Files: `EngineServiceCollectionExtensionsAdvanced`; its 38 callers in 37 files (`ServerStdio`, `ServerHttp`,
