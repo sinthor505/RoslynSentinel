@@ -101,7 +101,7 @@ public class HealthOrchestrationEngine
                 // 3. Performance (Respect Toggles)
                 if (targetEngines.Contains(HealthEngineType.Performance))
                 {
-                    if (_config.IsRuleEnabled("BoxingAllocation") && filePath is not null)
+                    if (_config.IsRuleEnabled("BoxingAllocation") && !string.IsNullOrEmpty(filePath))
                     {
                         engineTasks.Add(Task.Run(async () =>
                         {
@@ -110,7 +110,7 @@ public class HealthOrchestrationEngine
                         }, cts.Token));
                     }
 
-                    if (_config.IsRuleEnabled("InefficientStringComparison") && filePath is not null)
+                    if (_config.IsRuleEnabled("InefficientStringComparison") && !string.IsNullOrEmpty(filePath))
                     {
                         engineTasks.Add(Task.Run(async () =>
                         {

@@ -7,6 +7,8 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced.Data;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Engines.Advanced;
 
@@ -23,11 +25,7 @@ public class PerformanceEngine
     public async Task<List<PerformanceIssueReport>> AnalyzePerformanceAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrderOrDefault();
-        if (document == null)
-        {
-            return new List<PerformanceIssueReport>();
-        }
+        var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
@@ -894,11 +892,7 @@ public class PerformanceEngine
         }
 
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrderOrDefault();
-        if (document == null)
-        {
-            return new List<PerformanceIssueReport>();
-        }
+        var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
@@ -944,11 +938,7 @@ public class PerformanceEngine
         }
 
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrderOrDefault();
-        if (document == null)
-        {
-            return new List<PerformanceIssueReport>();
-        }
+        var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
@@ -986,11 +976,7 @@ public class PerformanceEngine
         }
 
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrderOrDefault();
-        if (document == null)
-        {
-            return new List<PerformanceIssueReport>();
-        }
+        var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
@@ -1079,11 +1065,7 @@ public class PerformanceEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var issues = new List<PerformanceIssueReport>();
 
-        IEnumerable<Document> docs = string.IsNullOrEmpty(filePath)
-            ? (string.IsNullOrEmpty(projectName)
-                ? solution.Projects.SelectMany(p => p.Documents)
-                : solution.Projects.Where(p => p.Name.Contains(projectName, StringComparison.OrdinalIgnoreCase)).SelectMany(p => p.Documents))
-            : solution.GetDocumentIdsWithFilePath(filePath!).Select(id => solution.GetDocument(id)!).Where(d => d != null);
+        IEnumerable<Document> docs = ScopedDocumentLookup.RequireDocuments(solution, filePath ?? string.Empty, string.IsNullOrEmpty(filePath) ? projectName : null, ProjectNameMatch.Contains);
 
         foreach (var doc in docs)
         {
@@ -1170,7 +1152,7 @@ public class PerformanceEngine
 
         IEnumerable<Document> docs = string.IsNullOrEmpty(filePath)
             ? solution.Projects.SelectMany(p => p.Documents)
-            : solution.GetDocumentIdsWithFilePath(filePath!).Select(id => solution.GetDocument(id)!).Where(d => d != null);
+            : ScopedDocumentLookup.RequireDocuments(solution, filePath ?? string.Empty, null, ProjectNameMatch.Exact);
 
         foreach (var doc in docs)
         {
@@ -1260,7 +1242,7 @@ public class PerformanceEngine
 
         IEnumerable<Document> docs = string.IsNullOrEmpty(filePath)
             ? solution.Projects.SelectMany(p => p.Documents)
-            : solution.GetDocumentIdsWithFilePath(filePath!).Select(id => solution.GetDocument(id)!).Where(d => d != null);
+            : ScopedDocumentLookup.RequireDocuments(solution, filePath ?? string.Empty, null, ProjectNameMatch.Exact);
 
         foreach (var doc in docs)
         {
@@ -1397,7 +1379,7 @@ public class PerformanceEngine
 
         IEnumerable<Document> docs = string.IsNullOrEmpty(filePath)
             ? solution.Projects.SelectMany(p => p.Documents)
-            : solution.GetDocumentIdsWithFilePath(filePath!).Select(id => solution.GetDocument(id)!).Where(d => d != null);
+            : ScopedDocumentLookup.RequireDocuments(solution, filePath ?? string.Empty, null, ProjectNameMatch.Exact);
 
         foreach (var doc in docs)
         {
@@ -1478,7 +1460,7 @@ public class PerformanceEngine
 
         IEnumerable<Document> docs = string.IsNullOrEmpty(filePath)
             ? solution.Projects.SelectMany(p => p.Documents)
-            : solution.GetDocumentIdsWithFilePath(filePath!).Select(id => solution.GetDocument(id)!).Where(d => d != null);
+            : ScopedDocumentLookup.RequireDocuments(solution, filePath ?? string.Empty, null, ProjectNameMatch.Exact);
 
         foreach (var doc in docs)
         {

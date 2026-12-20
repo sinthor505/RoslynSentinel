@@ -257,7 +257,7 @@ public class ScanService
                     var result47 = await _antiPatternEngine.CheckForRedundantCastAsync(resolvedFilePath, projectName, cancellationToken: cancellationToken);
                     return result47;
                 case DetectorId.resource_disposal:
-                    var result48 = await _performanceEngine.OptimizeResourceDisposalAsync(resolvedFilePath, cancellationToken: cancellationToken);
+                    var result48 = await _performanceEngine.OptimizeResourceDisposalAsync(RequireScanFile(DetectorId.resource_disposal, resolvedFilePath), cancellationToken: cancellationToken);
                     return result48;
                 case DetectorId.services_not_registered:
                     var result49 = await _dependencyInjectionEngine.FindServicesNotRegisteredAsync(projectName, cancellationToken: cancellationToken);
@@ -308,13 +308,13 @@ public class ScanService
                     return result63;
                 // ── performance ────────────────────────────────────────────────────
                 case DetectorId.boxing_allocations:
-                    var result64 = await _performanceEngine.FindBoxingAllocationsAsync(resolvedFilePath, cancellationToken: cancellationToken);
+                    var result64 = await _performanceEngine.FindBoxingAllocationsAsync(RequireScanFile(DetectorId.boxing_allocations, resolvedFilePath), cancellationToken: cancellationToken);
                     return result64;
                 case DetectorId.implicit_nullable_boxing:
                     var result65 = await _performanceEngine.FindImplicitNullableBoxingAsync(resolvedFilePath, cancellationToken: cancellationToken);
                     return result65;
                 case DetectorId.inefficient_string_comparisons:
-                    var result66 = await _performanceEngine.DetectInefficientStringComparisonsAsync(resolvedFilePath, cancellationToken: cancellationToken);
+                    var result66 = await _performanceEngine.DetectInefficientStringComparisonsAsync(RequireScanFile(DetectorId.inefficient_string_comparisons, resolvedFilePath), cancellationToken: cancellationToken);
                     return result66;
                 case DetectorId.linq_n1_patterns:
                     var result67 = await _performanceEngine.FindLinqN1PatternsAsync(resolvedFilePath, projectName, cancellationToken: cancellationToken);
@@ -497,6 +497,14 @@ public class ScanService
             throw new ArgumentException($"This detector requires scope=\"project\" with a valid projectName as scopeName. " + $"Received scope=\"{scope}\", scopeName={(scopeName == null ? "null" : $"\"{scopeName}\"")}.");
         return scopeName;
     }
+
+    private static FilePathWrapper RequireScanFile(DetectorId detector, FilePathWrapper resolvedFilePath)
+    {
+        if (string.IsNullOrEmpty(resolvedFilePath.Absolute))
+            throw new InvalidArgumentException($"The detector '{detector}' reads one file and no file was given: pass filePath with the .cs file to scan.");
+        return resolvedFilePath;
+    }
+
     [Produces(DataTag.ApiBaseline)]
     public async Task<object> ScanBreakingChangesTool(ToolCallReason reason, [ExternalInputRequired(DataTag.ApiBaseline)] List<PublicApiMember> baseline, [Consumes(DataTag.ProjectName)] string? projectName = null, [Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)

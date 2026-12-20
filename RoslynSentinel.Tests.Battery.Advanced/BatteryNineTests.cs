@@ -1,6 +1,7 @@
 #pragma warning disable CS8618
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
@@ -198,12 +199,18 @@ public class Clean
     }
 
     [Test]
-    public async Task AnalyzePerformance_UnknownFile_ReturnsEmptyNotThrows()
+    public async Task AnalyzePerformance_UnknownFile_ThrowsNotFound()
     {
         SetSource("public class C {}"); // workspace contains Test.cs, not Unknown.cs
 
-        var issues = await _engine.AnalyzePerformanceAsync("Unknown.cs");
+        await Assert.ThrowsAsync<NotFoundException>(() => _engine.AnalyzePerformanceAsync("Unknown.cs"));
+    }
 
-        Assert.That(issues, Is.Empty, "Unknown file should return empty list, not throw");
+    [Test]
+    public async Task FindLinqN1Patterns_UnknownProject_ThrowsNotFound()
+    {
+        SetSource("public class C {}");
+
+        await Assert.ThrowsAsync<NotFoundException>(() => _engine.FindLinqN1PatternsAsync(null, "NoSuchProject"));
     }
 }
