@@ -407,6 +407,8 @@ close-out).
 - Note (2026-12-20, from step 2): `TypeFileSyncHint(FilePath)` renders a call that `SyncTypeAndFilename` refuses when the
   file declares several top-level types. Add the renamed type to the fact and pass it as `targetTypeName` (fact,
   renderer, CallArgs, `MoveSignatureFactRendererTests`) in this step.
+- Done: a66b6bf3c. A dry run gets no file-sync item: the file does not declare the new name yet, so the call would be
+  refused; the note keeps the reason.
 
 ### Step 9 - Core refactoring service
 - Files: `CoreRefactoringService.cs`, `UnresolvedSitesMode.cs`, a new `MoveAllTypesPreview.cs` beside it,
