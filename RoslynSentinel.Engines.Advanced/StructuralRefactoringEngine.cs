@@ -45,8 +45,8 @@ public class StructuralRefactoringEngine
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>(), "Class", className);
-        if (classNode != null && classNode.Modifiers.Any(m => m.IsKind(SyntaxKind.AbstractKeyword)))
+        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireClass(root, className, filePath);
+        if (classNode.Modifiers.Any(m => m.IsKind(SyntaxKind.AbstractKeyword)))
         {
             // Each member keeps its own outer trivia (blank lines, comments, line break), which dropping the modifiers
             // would otherwise take with it. The interface is a new node: it takes the class's outer trivia and is
@@ -64,11 +64,6 @@ public class StructuralRefactoringEngine
             };
         }
 
-        if (classNode == null)
-        {
-            throw DeclarationNotFound.NotFound($"Class '{className}' not found in {Path.GetFileName(filePath)}.", "class", nameof(className), className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(classDecl => classDecl.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Class, className);
-        }
-
         throw new TargetIneligibleException($"Class '{className}' is not abstract; only an abstract class can be converted to an interface.");
     }
 
@@ -78,7 +73,7 @@ public class StructuralRefactoringEngine
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>(), "Class", className);
+        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireClass(root, className, filePath);
         // A static constructor cannot become a factory. Several instance constructors are ambiguous; contextSnippet picks one.
         var constructors = classNode?.Members.OfType<ConstructorDeclarationSyntax>().Where(c => !c.Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword))).ToList() ?? new System.Collections.Generic.List<ConstructorDeclarationSyntax>();
         if (contextSnippet != null && constructors.Count > 0)
@@ -116,11 +111,6 @@ public class StructuralRefactoringEngine
             };
         }
 
-        if (classNode == null)
-        {
-            throw DeclarationNotFound.NotFound($"Class '{className}' not found in {Path.GetFileName(filePath)}.", "class", nameof(className), className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(classDecl => classDecl.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Class, className);
-        }
-
         // The class is found; the miss is its missing constructor, so the hint lists the classes here that have one.
         var classesWithConstructor = root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Members.OfType<ConstructorDeclarationSyntax>().Any(k => !k.Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword)))).Select(c => c.Identifier.Text).Distinct().ToList() ?? new System.Collections.Generic.List<string>();
         var constructorHint = classesWithConstructor.Count > 0
@@ -141,11 +131,7 @@ public class StructuralRefactoringEngine
         var document = DocumentLookup.RequireDocument(solution, firstFile);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == classNames[0]).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>(), "Class", classNames[0]);
-        if (classNode == null)
-        {
-            return changes;
-        }
+        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireClass(root, classNames[0], firstFile, nameof(classNames));
 
         var properties = classNode.Members.OfType<PropertyDeclarationSyntax>().Where(p => p.Modifiers.Any(m => m.IsKind(SyntaxKind.PublicKeyword))).ToList();
         var baseClassNode = SyntaxFactory.ClassDeclaration(newBaseClassName).AddModifiers(SyntaxFactory.Token(SyntaxKind.PublicKeyword), SyntaxFactory.Token(SyntaxKind.AbstractKeyword)).AddMembers(properties.ToArray());
@@ -254,11 +240,7 @@ public class StructuralRefactoringEngine
             throw new InvalidArgumentException($"Could not parse '{sourceFilePath}' into a syntax tree, so the class cannot be inlined.");
         }
 
-        var sourceClass = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(sourceRoot.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList(), "Class", className);
-        if (sourceClass == null)
-        {
-            throw DeclarationNotFound.NotFound($"Class '{className}' not found in '{Path.GetFileName(sourceFilePath)}'.", "class", nameof(className), className, sourceRoot.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(classDecl => classDecl.Identifier.Text), sourceFilePath, MissingTargetKinds.Class, className);
-        }
+        var sourceClass = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireClass(sourceRoot, className, sourceFilePath);
 
         // Capture class symbol BEFORE modification so SymbolFinder can resolve all references
         var semanticModel = await sourceDoc.GetSemanticModelAsync(cancellationToken);
@@ -607,22 +589,14 @@ public class StructuralRefactoringEngine
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
-        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList() ?? new System.Collections.Generic.List<MethodDeclarationSyntax>(), "Method", methodName);
-        if (method == null)
-        {
-            throw DeclarationNotFound.NotFound($"Method '{methodName}' not found in {Path.GetFileName(filePath)}.", "method", nameof(methodName), methodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Method, methodName);
-        }
+        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireMethod(root, methodName, filePath, preferInterfacePair: true);
 
         if (semanticModel == null)
         {
             throw new InvalidArgumentException("Source invalid.");
         }
 
-        var parameter = method.ParameterList.Parameters.ExactlyOneOrDefault(p => p.Identifier.Text == parameterName);
-        if (parameter == null)
-        {
-            throw DeclarationNotFound.NotFound($"Parameter '{parameterName}' not found in method '{methodName}'.", "parameter", nameof(parameterName), parameterName, method.ParameterList.Parameters.Select(p => p.Identifier.Text), filePath.ToString(), MissingTargetKinds.Parameter, parameterName);
-        }
+        var parameter = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireDeclared<ParameterSyntax>(method.ParameterList, parameterName, p => p.Identifier.Text, "parameter", nameof(parameterName), filePath, MissingTargetKinds.Parameter);
 
         // NOTE: parameter inlining (bind the constant argument into the body and drop the parameter plus every call-site argument) is not implemented, so it is refused.
         throw new OperationNotImplementedException($"Inline/parameter is not implemented: parameter '{parameterName}' of '{methodName}' was found but the tool cannot inline it yet; the file was not changed.");
@@ -634,11 +608,7 @@ public class StructuralRefactoringEngine
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList() ?? new System.Collections.Generic.List<MethodDeclarationSyntax>(), "Method", methodName);
-        if (method == null)
-        {
-            throw DeclarationNotFound.NotFound($"Method '{methodName}' not found in {Path.GetFileName(filePath)}.", "method", nameof(methodName), methodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Method, methodName);
-        }
+        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireMethod(root, methodName, filePath, preferInterfacePair: true);
 
         if (method.ParameterList.Parameters is not [var parameter])
         {
@@ -950,12 +920,7 @@ public class StructuralRefactoringEngine
             DelegateDeclarationSyntax @delegate => @delegate.Identifier.Text,
             _ => null,
         };
-        var declaredTypes = root.DescendantNodes().OfType<MemberDeclarationSyntax>().Where(m => TypeName(m) != null).ToList();
-        var nestedType = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(declaredTypes.Where(m => TypeName(m) == nestedTypeName).ToList(), "Type", nestedTypeName);
-        if (nestedType == null)
-        {
-            throw DeclarationNotFound.NotFound($"Type '{nestedTypeName}' not found.", "type", nameof(nestedTypeName), nestedTypeName, declaredTypes.Select(m => TypeName(m)!), filePath.ToString(), MissingTargetKinds.Type, nestedTypeName);
-        }
+        var nestedType = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireDeclared<MemberDeclarationSyntax>(root, nestedTypeName, TypeName, "type", nameof(nestedTypeName), filePath, MissingTargetKinds.Type);
 
         // Check if type is actually nested (parent is a type, not namespace/file scope)
         var parentType = nestedType.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault();
@@ -1049,7 +1014,8 @@ public class StructuralRefactoringEngine
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
-        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>(), "Class", className);
+        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireClass(root, className, filePath);
+        // TODO: classNode is never null now (RequireClass throws); drop this check and the trailing return when this member is next rewritten.
         if (classNode != null)
         {
             var membersToMove = SelectMembersToMove(classNode, memberNames);
@@ -1116,8 +1082,8 @@ public class StructuralRefactoringEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
-        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>(), "Class", className);
-        if (root == null || classNode == null)
+        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireClass(root, className, filePath);
+        if (root == null)
         {
             return new DocumentChangeSet();
         }

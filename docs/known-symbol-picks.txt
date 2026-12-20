@@ -4,14 +4,8 @@
 1	RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs::RewriteCallerAsyncBodyAsync
 1	RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs::SemanticBridgeCallRewriteAsync
 2	RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs::TryTransformCallerAsync
-1	RoslynSentinel.Engines.Advanced/AsyncOptimizationEngine.cs::AddCancellationTokenToMethodAsync
 1	RoslynSentinel.Engines.Advanced/AsyncOptimizationEngine.cs::ConvertToAsyncBridgeAsync
-1	RoslynSentinel.Engines.Advanced/AsyncOptimizationEngine.cs::ConvertToAsyncEnumerableAsync
-1	RoslynSentinel.Engines.Advanced/AsyncOptimizationEngine.cs::FlagMigrationCandidateAsync
 1	RoslynSentinel.Engines.Advanced/AsyncOptimizationEngine.cs::FlagMultipleMigrationCandidatesAsync
-1	RoslynSentinel.Engines.Advanced/AsyncOptimizationEngine.cs::OptimizeIndependentAwaitsAsync
-1	RoslynSentinel.Engines.Advanced/AsyncOptimizationEngine.cs::OptimizeToValueTaskAsync
-1	RoslynSentinel.Engines.Advanced/AsyncOptimizationEngine.cs::PropagateCancellationTokenInMethodAsync
 1	RoslynSentinel.Engines.Advanced/AsyncOptimizationEngine.cs::PropagateCancellationTokenInSourceAsync
 1	RoslynSentinel.Engines.Advanced/AsyncOptimizationEngine.cs::ResolveMethodByNameAsync
 1	RoslynSentinel.Engines.Advanced/CodeGenerationEngine.cs::ConvertPropertySafeAsync
@@ -29,9 +23,7 @@
 1	RoslynSentinel.Engines.Advanced/OutParamRefactoringEngine.cs::ConvertOutParamsToValueTupleAsync
 1	RoslynSentinel.Engines.Advanced/ParameterObjectEngine.cs::ResolveMethodAsync
 1	RoslynSentinel.Engines.Advanced/StructuralRefactoringEngine.cs::ConvertExpressionBodyAsync
-1	RoslynSentinel.Engines.Advanced/StructuralRefactoringEngine.cs::ConvertMethodToIndexerAsync
 1	RoslynSentinel.Engines.Advanced/StructuralRefactoringEngine.cs::ConvertTupleToClassAsync
-1	RoslynSentinel.Engines.Advanced/StructuralRefactoringEngine.cs::InlineParameterAsync
 1	RoslynSentinel.Engines.Advanced/TestingEngine.cs::CalculateComplexityAsync
 1	RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs::AnalyzeControlFlowAsync
 1	RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs::AnalyzeDataFlowAsync

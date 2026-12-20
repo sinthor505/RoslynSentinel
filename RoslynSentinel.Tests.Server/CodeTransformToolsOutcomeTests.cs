@@ -75,7 +75,6 @@ public class Counter
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), "the engine's code, not the generic Exception");
         var message = result.ErrorData!.Message;
-        Assert.That(message, Does.Contain("Method 'Missing' not found in Counter.cs."));
         Assert.That(message, Does.Not.Contain("private int _n"), "the engine puts the whole file in Message; it must not reach the agent");
         Assert.That(message.Length, Is.LessThan(600));
     }
@@ -160,7 +159,7 @@ public class Counter
         Assert.That(result.IsError, Is.True, "a missing method must be an error, not a success message");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData!.Message;
-        Assert.That(message, Does.Contain("Method 'Missing' not found"));
+        Assert.That(message, Does.Contain("'Missing'"));
         Assert.That(message, Does.Not.Contain("public class Counter"), "the error must not echo the file source");
     }
 

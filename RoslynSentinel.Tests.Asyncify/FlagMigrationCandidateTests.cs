@@ -591,6 +591,68 @@ internal sealed class MigrationCandidateAttribute : System.Attribute
         Assert.That(result.TotalRemoved, Is.EqualTo(2),
             "Without callerContainingType every same-named method in the file should be stripped.");
     }
+
+    private const string TwoServicesSource = @"
+public class FirstService
+{
+    [MigrationCandidate(""AsyncBridgeCandidate"")]
+    public int GetTrips(int companyId) { return companyId; }
+}
+public class SecondService
+{
+    public int Other() { return 0; }
+}
+internal sealed class MigrationCandidateAttribute : System.Attribute
+{
+    public MigrationCandidateAttribute(string pattern) { }
+}";
+
+    [TestCase("SecondService")]
+    [TestCase("NoSuchService")]
+    [CancelAfter(5000)]
+    public async Task FlagMigrationCandidate_ContainingTypeMatchesNoMethod_ThrowsNotFound(string containingType)
+    {
+        SetSource(TwoServicesSource, "Svc.cs");
+
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.FlagMigrationCandidateAsync(
+            PathOf("Svc.cs"), "GetTrips", "AsyncBridge", callerContainingType: containingType));
+
+        AssertContainingTypeMiss(ex);
+    }
+
+    [Test, CancelAfter(5000)]
+    public async Task AddCancellationToken_ContainingTypeMatchesNoMethod_ThrowsNotFound()
+    {
+        SetSource(TwoServicesSource, "Svc.cs");
+
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.AddCancellationTokenToMethodAsync(
+            PathOf("Svc.cs"), "GetTrips", callerContainingType: "SecondService"));
+
+        AssertContainingTypeMiss(ex);
+    }
+
+    [Test, CancelAfter(5000)]
+    public async Task RemoveMigrationCandidates_ContainingTypeMatchesNoMethod_RemovesNothing()
+    {
+        SetSource(TwoServicesSource, "Svc.cs");
+
+        var result = await _engine.RemoveMigrationCandidatesAsync(
+            filePath: PathOf("Svc.cs"),
+            methodName: "GetTrips",
+            callerContainingType: "SecondService");
+
+        Assert.That(result.TotalRemoved, Is.Zero);
+        Assert.That(result.Changes, Is.Empty);
+    }
+
+    private static void AssertContainingTypeMiss(NotFoundException? ex)
+    {
+        Assert.That(ex, Is.Not.Null);
+        Assert.That(ex!.MissingTargetKind, Is.EqualTo(RoslynSentinel.Common.NotFound.MissingTargetKinds.Method));
+        Assert.That(ex.MissingTargetName, Is.EqualTo("GetTrips"));
+        Assert.That(ex.Facts.OfType<RoslynSentinel.Common.EngineHints.SourceOutlineHint>().Select(h => h.Purpose),
+            Has.Member(RoslynSentinel.Common.EngineHints.SourceOutlinePurpose.LocateMember));
+    }
 }
 
 /// <summary>

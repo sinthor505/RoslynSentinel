@@ -73,8 +73,7 @@ public class AsyncOptimizationEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
         var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var methodMatches = root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList() ?? new System.Collections.Generic.List<MethodDeclarationSyntax>();
-        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(methodMatches, "Method", methodName) ?? throw DeclarationNotFound.NotFound($"Method '{methodName}' not found in document.", "method", nameof(methodName), methodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Method, methodName);
+        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireMethod(root, methodName, filePath, nameof(methodName), preferInterfacePair: true);
 
         // Safety checks
         var awaitCount = methodNode.DescendantNodes().OfType<AwaitExpressionSyntax>().Count();
@@ -146,12 +145,7 @@ public class AsyncOptimizationEngine
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var methodMatches = root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList() ?? new System.Collections.Generic.List<MethodDeclarationSyntax>();
-        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(methodMatches, "Method", methodName);
-        if (methodNode == null)
-        {
-            throw new NotFoundException($"Method '{methodName}' not found in '{filePath}'.", MissingTargetKinds.Method, methodName) { Facts = [new SourceOutlineHint(filePath.ToString(), SourceOutlinePurpose.LocateMember)] };
-        }
+        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireMethod(root, methodName, filePath, nameof(methodName), preferInterfacePair: true);
         if (methodNode.Body == null)
         {
             throw new TargetIneligibleException($"Method '{methodName}' has no block body (expression-bodied methods are not supported).");
@@ -896,12 +890,8 @@ public class AsyncOptimizationEngine
             .OfType<MethodDeclarationSyntax>()
             .Where(m => m.Identifier.Text == asyncMethodName)
             .ToList();
-        var methodNode = await ResolveMethodByNameAsync(document, methodMatches, asyncMethodName, callerContainingType, cancellationToken);
-
-        if (methodNode == null)
-        {
-            throw DeclarationNotFound.NotFound($"Method '{asyncMethodName}' not found in document.", "method", nameof(asyncMethodName), asyncMethodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString(), MissingTargetKinds.Method, asyncMethodName);
-        }
+        var inCallerType = NarrowByContainingType(methodMatches, callerContainingType);
+        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireMethod(root, asyncMethodName, filePath, nameof(asyncMethodName), inCallerType.Contains, preferInterfacePair: true);
 
         var body = (SyntaxNode?)methodNode.Body ?? methodNode.ExpressionBody;
         if (body == null)
@@ -1127,13 +1117,7 @@ public class AsyncOptimizationEngine
             throw new InvalidArgumentException("Failed to get syntax root for the document.");
         }
 
-        var methodMatches = root.DescendantNodes().OfType<MethodDeclarationSyntax>()
-        .Where(m => m.Identifier.Text == methodName).ToList();
-        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(methodMatches, "Method", methodName);
-        if (methodNode == null)
-        {
-            throw DeclarationNotFound.NotFound($"Method '{methodName}' not found.", "method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString(), MissingTargetKinds.Method, methodName);
-        }
+        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireMethod(root, methodName, filePath, nameof(methodName), preferInterfacePair: true);
 
         var returnTypeStr = methodNode.ReturnType.ToString().Trim();
 
@@ -1295,11 +1279,8 @@ public class AsyncOptimizationEngine
 
         var methodMatches = root.DescendantNodes().OfType<MethodDeclarationSyntax>()
             .Where(m => m.Identifier.Text == methodName).ToList();
-        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(NarrowByContainingType(methodMatches, callerContainingType), "Method", methodName);
-        if (methodNode == null)
-        {
-            throw DeclarationNotFound.NotFound($"Method '{methodName}' not found in file. Method names are case-sensitive; use the exact name as declared in source.", "method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString(), MissingTargetKinds.Method, methodName);
-        }
+        ThrowIfDeclaredOnlyInOtherTypes(methodMatches, callerContainingType, methodName, filePath);
+        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireMethod(root, methodName, filePath, nameof(methodName), m => IsDeclaredIn(m, callerContainingType), preferInterfacePair: true);
 
         // Check if method already has a CancellationToken parameter
         if (methodNode.ParameterList.Parameters.Any(p =>
@@ -1737,6 +1718,7 @@ public class AsyncOptimizationEngine
     /// ambiguity handling still applies. Without a <paramref name="semanticModel"/> it binds a bare compilation of the
     /// tree: a source-declared type displays the same without references.
     /// </summary>
+    // TODO: a containing type matching no candidate is ignored here (AddCancellationToken and FlagMigrationCandidate refuse it)
     internal static List<MethodDeclarationSyntax> NarrowByContainingType(
         List<MethodDeclarationSyntax> matches,
         string? callerContainingType,
@@ -1753,6 +1735,28 @@ public class AsyncOptimizationEngine
             .Where(m => model.GetDeclaredSymbol(m)?.ContainingType?.ToDisplayString() == callerContainingType)
             .ToList();
         return sameType.Count > 0 ? sameType : matches;
+    }
+
+    private static bool IsDeclaredIn(MethodDeclarationSyntax method, string? containingType)
+        => containingType is null or "" or "<unknown>" || ContainingTypeDisplay(method) == containingType;
+
+    // The file declares the name, but only in other types: a plain not-found would suggest the name that just failed.
+    private static void ThrowIfDeclaredOnlyInOtherTypes(
+        List<MethodDeclarationSyntax> named,
+        string? containingType,
+        string methodName,
+        FilePathWrapper filePath)
+    {
+        if (named.Count == 0 || named.Any(m => IsDeclaredIn(m, containingType)))
+        {
+            return;
+        }
+
+        var declaringTypes = string.Join(", ", named.Select(m => $"'{ContainingTypeDisplay(m)}'").Distinct());
+        throw new NotFoundException(
+            $"Method '{methodName}' is not declared in type '{containingType}' in '{filePath}'. It is declared in {declaringTypes}: retry with one of these as the containing type.",
+            MissingTargetKinds.Method, methodName)
+        { Facts = [new SourceOutlineHint(filePath.ToString(), SourceOutlinePurpose.LocateMember)] };
     }
 
     // ── MigrationCandidate attribute name constants ─────────────────────────
@@ -1914,8 +1918,8 @@ internal sealed class MigrationCandidateAttribute : Attribute
         var methodMatches = root.DescendantNodes()
                              .OfType<MethodDeclarationSyntax>()
                              .Where(m => m.Identifier.Text == methodName).ToList();
-        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(NarrowByContainingType(methodMatches, callerContainingType), "Method", methodName) ?? throw DeclarationNotFound.NotFound(
-                $"Method '{methodName}' not found in '{filePath}'. Names are case-sensitive.", "method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString(), MissingTargetKinds.Method, methodName);
+        ThrowIfDeclaredOnlyInOtherTypes(methodMatches, callerContainingType, methodName, filePath);
+        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireMethod(root, methodName, filePath, nameof(methodName), m => IsDeclaredIn(m, callerContainingType), preferInterfacePair: true);
         var methodLine = methodNode.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 
         // Find any pre-existing MigrationCandidate for the audit trail.
@@ -3071,15 +3075,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
             throw new InvalidArgumentException("Failed to get syntax root.");
         }
 
-        var methodMatches = root.DescendantNodes()
-            .OfType<MethodDeclarationSyntax>()
-            .Where(m => m.Identifier.Text == methodName).ToList();
-        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(methodMatches, "Method", methodName);
-
-        if (methodNode == null)
-        {
-            throw DeclarationNotFound.NotFound($"Method '{methodName}' not found in file.", "method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString(), MissingTargetKinds.Method, methodName);
-        }
+        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireMethod(root, methodName, filePath, nameof(methodName), preferInterfacePair: true);
 
         result.MethodFound = true;
 
@@ -3753,18 +3749,13 @@ internal sealed class MigrationCandidateAttribute : Attribute
                 continue;
             }
 
-            // With a caller containing type, only the same-named method declared in that type is touched.
+            // With a caller containing type, only the same-named method declared in that type is touched (possibly none).
             HashSet<MethodDeclarationSyntax>? allowedOwners = null;
-            if (methodName != null && !string.IsNullOrEmpty(callerContainingType))
+            if (methodName != null && callerContainingType is not (null or "" or "<unknown>"))
             {
-                var named = root.DescendantNodes().OfType<MethodDeclarationSyntax>()
-                    .Where(m => m.Identifier.Text == methodName)
-                    .ToList();
-                var narrowed = NarrowByContainingType(named, callerContainingType);
-                if (narrowed.Count < named.Count)
-                {
-                    allowedOwners = new HashSet<MethodDeclarationSyntax>(narrowed);
-                }
+                allowedOwners = root.DescendantNodes().OfType<MethodDeclarationSyntax>()
+                    .Where(m => m.Identifier.Text == methodName && IsDeclaredIn(m, callerContainingType))
+                    .ToHashSet();
             }
 
             // Collect removal info before rewriting (node identity is stable at this point).
