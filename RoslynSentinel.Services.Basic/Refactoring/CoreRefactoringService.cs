@@ -8,6 +8,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
@@ -42,14 +43,10 @@ public class CoreRefactoringService
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ValidationEngine _validationEngine;
     private readonly ILogger _logger;
-    // Which tools this server can serve, for the edit-impact next step; null (unit tests, hosts without a surface) = every tool callable.
-    // TODO: unused since the surface parameters went; drop the field and the constructor parameter
-    private readonly ActiveToolSurface? _activeToolSurface;
     private readonly ValidateAndApplyService _validateAndApply;
 
-    public CoreRefactoringService(BasicRefactoringEngine refactoringEngine, MemberMoveEngine memberMoveEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger logger, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null, MemberExtractionEngine? extractionEngine = null, ForwarderRetargetEngine? forwarderRetargetEngine = null, ChangeSignatureEngine? changeSignatureEngine = null)
+    public CoreRefactoringService(BasicRefactoringEngine refactoringEngine, MemberMoveEngine memberMoveEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger logger, ValidateAndApplyService validateAndApply, MemberExtractionEngine? extractionEngine = null, ForwarderRetargetEngine? forwarderRetargetEngine = null, ChangeSignatureEngine? changeSignatureEngine = null)
     {
-        _activeToolSurface = activeToolSurface;
         _validateAndApply = validateAndApply;
         // Optional and trailing so existing construction sites stay unchanged; a host that does not pass the engine gets one built from the workspace manager.
         _extractionEngine = extractionEngine ?? new MemberExtractionEngine(workspaceManager);
@@ -111,29 +108,69 @@ public class CoreRefactoringService
     public static bool IsRefusalThatMustNotBeMasked(string errorCode) =>
         errorCode is FailureCode.CollateralChangeRefused or FailureCode.EolChangeRefused;
 
+    // The one statement every UnresolvedCallSites refusal and group carries; the ready retries are facts.
+    private const string UnresolvedCallSitesStatement = "Methods only can keep a forwarder; a new target class leaves callers on forwarders; callSiteFixups keys are \"FilePath:Line\" with the literal path listed.";
+
+    // At most this many sites get their own callSiteFixups key in the retry; above it the retry names "*".
+    private const int MaxFixupRetryKeys = 10;
+
+    /// <summary>
+    /// The retries of an UnresolvedCallSites refusal. The forwarding modes are offered only when a keep-mode move of the same members
+    /// passes in memory (nothing is written), so neither is offered where it would certainly be refused; the refusal then comes back as the note.
+    /// </summary>
+    private async Task<(IReadOnlyList<IEngineHint> Retries, string Note)> UnresolvedCallSiteRetriesAsync(IReadOnlyList<(string FilePath, int Line)> sites, FilePathWrapper sourceFilePath, string sourceClassName, string[] memberNames, string targetClassName, FilePathWrapper? targetFilePath, Dictionary<string, string>? callSiteFixups, Dictionary<string, string>? fieldMap, string? forwarderReceiver, bool createStaticTarget, CancellationToken cancellationToken)
+    {
+        var retries = new List<IEngineHint>();
+        var note = string.Empty;
+        try
+        {
+            await _memberMoveEngine.MoveMemberAsync(sourceFilePath, sourceClassName, memberNames, targetClassName, targetFilePath, cancellationToken, true, null, fieldMap, MoveMemberOldMember.keepAsDeprecatedWrapper, forwarderReceiver, createStaticTarget);
+            foreach (var mode in new[] { UnresolvedSitesMode.introduceThenForward, UnresolvedSitesMode.forwardUnresolved })
+            {
+                // A forwarding mode does not combine with a keep oldMember or with autoResolveCallSites false, so both go.
+                retries.Add(new RetryInputsHint(new Dictionary<string, string> { ["unresolvedSites"] = mode.ToString() }, ["oldMember", "autoResolveCallSites"]));
+            }
+        }
+        catch (SentinelException refusal)
+        {
+            note = $" A forwarding unresolvedSites mode would be refused for this move: {refusal.Message}";
+        }
+
+        var fixups = new Dictionary<string, string>(callSiteFixups ?? new Dictionary<string, string>());
+        if (sites.Count > MaxFixupRetryKeys)
+        {
+            fixups["*"] = "<receiver expression>";
+        }
+        else
+        {
+            foreach (var site in sites)
+            {
+                fixups[$"{site.FilePath}:{site.Line}"] = "<receiver expression>";
+            }
+        }
+
+        retries.Add(SetInput("callSiteFixups", System.Text.Json.JsonSerializer.Serialize(fixups, new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping })));
+        return (retries, note);
+    }
+
+    /// <summary>The caller's own call with one input set.</summary>
+    private static RetryInputsHint SetInput(string name, string value) => new(new Dictionary<string, string> { [name] = value }, []);
+
     /// <summary>
     /// Builds the UnresolvedCallSites refusal for a move whose call sites the engine could not rewrite.
     /// messagePrefix is prepended to the standard message (empty for the default refusal).
     /// </summary>
-    private static ResultError UnresolvedCallSitesError(IReadOnlyList<CallSiteLedgerEntry> unresolvedEntries, string messagePrefix)
+    private static ResultError UnresolvedCallSitesError(IReadOnlyList<CallSiteLedgerEntry> unresolvedEntries, string messagePrefix, IReadOnlyList<IEngineHint> retries, string forwardingNote)
     {
         // StructuredDetail groups the sites by file. Each group's FilePath is the full path, verbatim: it is the
         // literal callSiteFixups key MoveInstanceMembersAsync matches against ("{row.FilePath}:{row.Line}") - a bare
         // filename here would silently never match.
         var siteCount = unresolvedEntries.Count;
         var fileCount = unresolvedEntries.Select(e => e.FilePath).Distinct().Count();
-        var structuredDetail = UnresolvedCallSiteGroups.FromLedgerEntries(unresolvedEntries, UnresolvedCallSitesRetrySentence()).Cast<object>().ToList();
-        return new ResultError(FailureCode.UnresolvedCallSites, messagePrefix + $"{siteCount} call site(s) in {fileCount} file(s) could not be automatically rewritten, so the move was rejected. " + UnresolvedCallSitesRetrySentence(), $"{siteCount} call site(s) in {fileCount} file(s); see structuredDetail", structuredDetail);
+        var structuredDetail = UnresolvedCallSiteGroups.FromLedgerEntries(unresolvedEntries, UnresolvedCallSitesStatement).Cast<object>().ToList();
+        return new ResultError(FailureCode.UnresolvedCallSites, messagePrefix + $"{siteCount} call site(s) in {fileCount} file(s) could not be automatically rewritten, so the move was rejected. " + UnresolvedCallSitesStatement + forwardingNote, $"{siteCount} call site(s) in {fileCount} file(s); see structuredDetail", structuredDetail) { Facts = retries };
     }
 
-    /// <summary>
-    /// The one retry sentence shared by the UnresolvedCallSites refusals. Built from the enum names (no tool-call
-    /// syntax), so ToolHintRatchetTests and docs/known-handwritten-tool-hints.txt are not affected.
-    /// </summary>
-    private static string UnresolvedCallSitesRetrySentence()
-    {
-        return $"Retry with unresolvedSites: \"{nameof(UnresolvedSitesMode.introduceThenForward)}\" or \"{nameof(UnresolvedSitesMode.forwardUnresolved)}\" (methods only; a non-method member or a keep-ineligible method is refused with its reason, and a new target class leaves callers on forwarders), or callSiteFixups keyed \"FilePath:Line\" (FilePath is the literal path listed above).";
-    }
 
     /// <summary>
     /// When MoveMemberTool's compile gate rejects a change that included caller-supplied callSiteFixups,
@@ -238,7 +275,7 @@ public class CoreRefactoringService
     /// A refusal for an entry with originalIndex that carries a type differing from the existing parameter at that index (ChangeSignature keeps that parameter's type, so the
     /// request would be silently dropped), or null. A missing/empty type, or one equal to the existing (compared ignoring whitespace), is not a difference.
     /// </summary>
-    private static ResultError? RefuseTypeChange(IReadOnlyList<ChangeSignatureParameterInput> entries, IReadOnlyList<MethodParameterInfo> existing)
+    private static InvalidArgumentException? RefuseTypeChange(IReadOnlyList<ChangeSignatureParameterInput> entries, IReadOnlyList<MethodParameterInfo> existing)
     {
         static string WithoutWhitespace(string text) => string.Concat(text.Where(c => !char.IsWhiteSpace(c)));
         for (var i = 0; i < entries.Count; i++)
@@ -255,23 +292,26 @@ public class CoreRefactoringService
                 continue;
             }
 
-            return new ResultError(FailureCode.InvalidArgument, $"ChangeSignature keeps an existing parameter's type; entry {i} (0-based) has originalIndex {index} and asks for type {entry.Type}, the existing parameter is {current.ParamType} {current.ParamName}. Options: edit the declaration and its uses in one ReplaceSnippet batchEdits call (one item per declaration or use); Member replace edits a single declaration.");
+            return new InvalidArgumentException($"ChangeSignature keeps an existing parameter's type; entry {i} (0-based) has originalIndex {index} and asks for type {entry.Type}, the existing parameter is {current.ParamType} {current.ParamName}. A type change needs the declaration and every use edited together in one write; editing one declaration alone leaves the uses behind.")
+            {
+                Facts = [new BatchEditHint()]
+            };
         }
 
         return null;
     }
 
     /// <summary>A refusal for a list that equals the current parameters exactly (nothing would change), or null.</summary>
-    private static ResultError? RefuseIdentityList(IReadOnlyList<ChangeSignatureParameterInput> entries, int parameterCount)
+    private static InvalidArgumentException? RefuseIdentityList(IReadOnlyList<ChangeSignatureParameterInput> entries, int parameterCount)
     {
         var isIdentity = entries.Count == parameterCount && entries.Select((entry, position) => entry.OriginalIndex == position).All(same => same);
         return isIdentity
-            ? new ResultError(FailureCode.InvalidArgument, $"The requested parameter list equals the current one ({parameterCount} parameter(s), same order, none added or removed), so nothing would change. Option: pass the changed list - reorder the originalIndex entries, omit an originalIndex to remove that parameter, or add a {{name, type, defaultValue}} entry.")
+            ? new InvalidArgumentException($"The requested parameter list equals the current one ({parameterCount} parameter(s), same order, none added or removed), so nothing would change. Option: pass the changed list - reorder the originalIndex entries, omit an originalIndex to remove that parameter, or add a {{name, type, defaultValue}} entry.")
             : null;
     }
 
     /// <summary>A refusal for a kept entry whose name is not a C# identifier (a leading @ is allowed), or null.</summary>
-    private static ResultError? RefuseInvalidParameterName(IReadOnlyList<ChangeSignatureParameterInput> entries)
+    private static InvalidArgumentException? RefuseInvalidParameterName(IReadOnlyList<ChangeSignatureParameterInput> entries)
     {
         for (var i = 0; i < entries.Count; i++)
         {
@@ -283,7 +323,7 @@ public class CoreRefactoringService
             var trimmed = name.Trim();
             if (!SyntaxFacts.IsValidIdentifier(trimmed.StartsWith('@') ? trimmed[1..] : trimmed))
             {
-                return new ResultError(FailureCode.InvalidArgument, ChangeSignatureToolMessages.InvalidName(i, index, trimmed));
+                return new InvalidArgumentException(ChangeSignatureToolMessages.InvalidName(i, index, trimmed));
             }
         }
 
@@ -361,7 +401,7 @@ public class CoreRefactoringService
         {
             if ((RefuseTypeChange(parameters, target.Parameters) ?? RefuseInvalidParameterName(parameters)) is { } argumentRefusal)
             {
-                throw new ResultErrorException(argumentRefusal);
+                throw argumentRefusal;
             }
 
             renames = ReadParameterRenames(parameters, target.Parameters);
@@ -372,7 +412,10 @@ public class CoreRefactoringService
             renameOnly = specs.Count == target!.Parameters.Count && specs.Select((spec, position) => spec is ExistingParameterSpec kept && kept.OriginalIndex == position).All(same => same);
             if (renameOnly && oldSignature == ChangeSignatureOldSignature.keepAsDeprecatedWrapper)
             {
-                throw new TargetIneligibleException(ChangeSignatureToolMessages.WrapperOnRenameOnly(methodName));
+                throw new TargetIneligibleException(ChangeSignatureToolMessages.WrapperOnRenameOnly(methodName))
+                {
+                    Facts = [SetInput("oldSignature", nameof(ChangeSignatureOldSignature.remove))]
+                };
             }
 
             var removedIndexes = Enumerable.Range(0, target.Parameters.Count).Except(specs.OfType<ExistingParameterSpec>().Select(s => s.OriginalIndex)).ToHashSet();
@@ -405,7 +448,7 @@ public class CoreRefactoringService
             // Nothing is written yet: the engine only computed the change set, so a refusal here leaves every file as it was (dry run and apply alike).
             if (targetShape is { } shape && (RefuseTypeChange(parameters, shape.Parameters) ?? RefuseIdentityList(parameters, shape.ParameterCount)) is { } unchangeableRefusal)
             {
-                throw new ResultErrorException(unchangeableRefusal);
+                throw unchangeableRefusal;
             }
         }
 
@@ -432,7 +475,7 @@ public class CoreRefactoringService
             : null;
         var apply = await ValidateAndApplyAsync(changes, $"Change signature of method '{methodName}'.", "ChangeSignature", dryRun, returnDiff, cancellationToken: cancellationToken, recordEffects: recordSignatureChanged);
         if (apply.Error is not null)
-            throw new ResultErrorException(apply.Error);
+            throw WriteRefusal.ToException(apply.Error);
         var summaryNote = DescribeSignatureChange(methodName, specs, targetShape, Path.GetFileName(resolvedFilePath), renamed is not null);
         var wrapperFindings = new List<OtherDataItem>();
         if (result.OldSignatureOutcome == ChangeSignatureOldSignature.remove)
@@ -480,17 +523,18 @@ public class CoreRefactoringService
             return "No secondary types found to move.";
         var apply = await ValidateAndApplyAsync(changes, description, "MoveAllTypesToFiles", dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true);
         if (apply.Error is not null)
-            throw new ResultErrorException(apply.Error);
+            throw WriteRefusal.ToException(apply.Error);
         if (previewFiles)
         {
-            return new
+            return new MoveAllTypesPreview
             {
                 ChangeId = apply.ChangeId,
                 DryRun = apply.DryRun,
                 Diff = apply.Diff,
-                Description = apply.ChangeId is not null ? $"{description}. Call {ToolCallHint.Call("UndoChange", ("changeId", apply.ChangeId))} to revert if needed." : description,
-                AffectedFiles = changes.Keys.Select(kvp => Path.GetFileName(kvp)).ToList(),
-                ContentPreviews = changes.ToDictionary(kvp => Path.GetFileName(kvp.Key)!, kvp => RefactoringToolHelpers.PreviewFileContent(kvp.Value))
+                Description = description,
+                AffectedFiles = changes.Keys.Select(kvp => Path.GetFileName(kvp)!).ToList(),
+                ContentPreviews = changes.ToDictionary(kvp => Path.GetFileName(kvp.Key)!, kvp => RefactoringToolHelpers.PreviewFileContent(kvp.Value)),
+                Facts = apply.ChangeId is not null ? [new UndoChangeHint(apply.ChangeId)] : []
             };
         }
 
@@ -538,14 +582,14 @@ public class CoreRefactoringService
     {
         if (string.IsNullOrWhiteSpace(filePath))
         {
-            throw new InvalidArgumentException($"ChangeNamespace: {nameof(filePath)} is empty. Options: pass a .cs file path, or a folder path to change every .cs file under it. Nothing was changed.");
+            throw new InvalidArgumentException($"{nameof(filePath)} is empty. Options: pass a .cs file path, or a folder path to change every .cs file under it. Nothing was changed.");
         }
 
         var hasNamespace = !string.IsNullOrWhiteSpace(newNamespace);
         if (hasNamespace == matchFolder)
         {
             var given = hasNamespace ? $"both {nameof(newNamespace)} and {nameof(matchFolder)} were given" : $"neither {nameof(newNamespace)} nor {nameof(matchFolder)} was given";
-            throw new InvalidArgumentException($"ChangeNamespace: {given}, and exactly one names the target namespace. Options: pass {nameof(newNamespace)} for one namespace for every file, or {nameof(matchFolder)} true for the namespace each file's folder path gives. Nothing was changed.");
+            throw new InvalidArgumentException($"{char.ToUpperInvariant(given[0])}{given[1..]}, and exactly one names the target namespace. Options: pass {nameof(newNamespace)} for one namespace for every file, or {nameof(matchFolder)} true for the namespace each file's folder path gives. Nothing was changed.");
         }
 
         var committed = default(Microsoft.CodeAnalysis.Solution);
@@ -555,13 +599,13 @@ public class CoreRefactoringService
         }
         catch (SolutionNotLoadedException)
         {
-            throw new SolutionNotLoadedException("ChangeNamespace: no solution is loaded, so the files could not be resolved and nothing was changed.");
+            throw new SolutionNotLoadedException("No solution is loaded, so the files could not be resolved and nothing was changed.");
         }
 
         var plan = await ChangeNamespaceEngine.PlanAsync(_workspaceManager.ResolveFromWire(filePath), newNamespace, matchFolder, committed, cancellationToken);
         if (plan.Refusal is { } refusal)
         {
-            throw new ResultErrorException(refusal);
+            throw WriteRefusal.ToException(refusal);
         }
 
         var solutionRoot = _workspaceManager.GetSolutionRoot();
@@ -592,10 +636,10 @@ public class CoreRefactoringService
             var failure = error.ErrorCode == FailureCode.ValidationFailed
                 ? error with
                 {
-                    Message = $"ChangeNamespace: changing the namespace of '{filePath}' would break the build; nothing was written. {error.Message}"
+                    Message = $"Changing the namespace of '{filePath}' would break the build; nothing was written. {error.Message}"
                 }
                 : error;
-            throw new ResultErrorException(failure);
+            throw WriteRefusal.ToException(failure);
         }
 
         var description = DescribeNamespaceChange(plan, newNamespace, matchFolder, apply.DryRun, solutionRoot);
@@ -659,7 +703,8 @@ public class CoreRefactoringService
         // edit, so refuse before anything is written. dryRun is unchanged.
         if (!dryRun && AgentOperatingModeOptions.Effective == AgentOperatingMode.MultiAgent && result.PendingLedgerEntries is { Count: > 0 } multiAgentPending)
         {
-            throw new ResultErrorException(UnresolvedCallSitesError(multiAgentPending, "MultiAgent mode: a move that leaves call sites unresolved would leave a scoped ledger of unresolved call sites that another agent could edit around, so nothing was written. "));
+            var (multiAgentRetries, multiAgentNote) = await UnresolvedCallSiteRetriesAsync(multiAgentPending.Select(e => (e.FilePath, e.Line)).ToList(), resolvedSourceFilePath, sourceClassName, memberNames, targetClassName, resolvedTargetFilePath, callSiteFixups, fieldMap, forwarderReceiver, createStaticTarget, cancellationToken);
+            throw WriteRefusal.ToException(UnresolvedCallSitesError(multiAgentPending, "MultiAgent mode: a move that leaves call sites unresolved would leave a scoped ledger of unresolved call sites that another agent could edit around, so nothing was written. ", multiAgentRetries, multiAgentNote));
         }
 
         // Moved effects (see EditEffect) only for a real apply that removes the source member: a keep mode leaves a forwarder under the old name, so "moved" would be false for a later lookup.
@@ -674,7 +719,7 @@ public class CoreRefactoringService
             // let the unresolved-call-site hints below mask it.
             if (IsRefusalThatMustNotBeMasked(apply.Error.ErrorCode))
             {
-                throw new ResultErrorException(apply.Error);
+                throw WriteRefusal.ToException(apply.Error);
             }
 
             // The compile-gate rejection is often just a symptom: the engine already knows
@@ -683,21 +728,23 @@ public class CoreRefactoringService
             // caller can retry with a correct callSiteFixups entry rather than guessing.
             if (result.PendingLedgerEntries is { Count: > 0 } unresolvedEntries)
             {
-                throw new ResultErrorException(UnresolvedCallSitesError(unresolvedEntries, string.Empty) with { OtherData = apply.Error.OtherData });
+                var (ledgerRetries, ledgerNote) = await UnresolvedCallSiteRetriesAsync(unresolvedEntries.Select(e => (e.FilePath, e.Line)).ToList(), resolvedSourceFilePath, sourceClassName, memberNames, targetClassName, resolvedTargetFilePath, callSiteFixups, fieldMap, forwarderReceiver, createStaticTarget, cancellationToken);
+                throw WriteRefusal.ToException(UnresolvedCallSitesError(unresolvedEntries, string.Empty, ledgerRetries, ledgerNote) with { OtherData = apply.Error.OtherData });
             }
 
             if (result.SkippedCallSites.Count > 0)
             {
-                var groups = UnresolvedCallSiteGroups.FromSkipped(result.SkippedCallSites, UnresolvedCallSitesRetrySentence());
+                var groups = UnresolvedCallSiteGroups.FromSkipped(result.SkippedCallSites, UnresolvedCallSitesStatement);
                 var summary = $"{result.SkippedCallSites.Count} call site(s) in {groups.Count} file(s)";
-                throw new ResultErrorException(new ResultError(FailureCode.UnresolvedCallSites, $"{summary} could not be automatically rewritten, so the move was rejected. " + UnresolvedCallSitesRetrySentence(), $"{summary}; see structuredDetail", groups.Cast<object>().ToList()) { OtherData = apply.Error.OtherData });
+                var (skippedRetries, skippedNote) = await UnresolvedCallSiteRetriesAsync(result.SkippedCallSites.Select(s => (s.FilePath.Absolute, s.LineNumber)).ToList(), resolvedSourceFilePath, sourceClassName, memberNames, targetClassName, resolvedTargetFilePath, callSiteFixups, fieldMap, forwarderReceiver, createStaticTarget, cancellationToken);
+                throw WriteRefusal.ToException(new ResultError(FailureCode.UnresolvedCallSites, $"{summary} could not be automatically rewritten, so the move was rejected. " + UnresolvedCallSitesStatement + skippedNote, $"{summary}; see structuredDetail", groups.Cast<object>().ToList()) { OtherData = apply.Error.OtherData, Facts = skippedRetries });
             }
 
             // Raw compile-gate rejection. If caller-supplied fixups were applied and the errors sit
             // on the very lines those fixups rewrote, say so up front - otherwise the dump reads as
             // a compiler problem, not as "your fixup value is wrong".
             var rawError = callSiteFixups is { Count: > 0 } && apply.Error.ErrorCode != FailureCode.EolChangeRefused ? AttributeValidationErrorsToCallSiteFixups(apply.Error, apply.Validation, result.AppliedFixups, _workspaceManager.GetSolutionRoot()) : apply.Error;
-            throw new ResultErrorException(rawError);
+            throw WriteRefusal.ToException(rawError);
         }
 
         var summaryNote = $"Moved [{string.Join(", ", memberNames)}] from '{sourceClassName}' to '{targetClassName}'.";
@@ -713,7 +760,7 @@ public class CoreRefactoringService
         if (!dryRun && result.PendingLedgerEntries is { Count: > 0 } pendingEntries)
         {
             var opened = _workspaceManager.OperationLedger.TryOpen(result.PendingLedgerOperationName ?? "MoveMember", pendingEntries, out var rejectionReason, apply.ChangeId);
-            summaryNote += opened ? $" Opened a scoped operation ledger with {pendingEntries.Count} unresolved call site(s) - resolve them before making unrelated changes." : $" WARNING: {pendingEntries.Count} call site(s) could not be automatically rewritten, and a ledger could not be opened to track them ({rejectionReason}). Fix them manually: " + string.Join("; ", pendingEntries.Select(e => $"{Path.GetFileName(e.FilePath)}:{e.Line} ({e.BlockReason})"));
+            summaryNote += opened ? $" Opened a scoped operation ledger with {pendingEntries.Count} unresolved call site(s). While the ledger is open, writes to files with no unresolved entry are refused." : $" WARNING: {pendingEntries.Count} call site(s) could not be automatically rewritten, and a ledger could not be opened to track them ({rejectionReason}). Fix them manually: " + string.Join("; ", pendingEntries.Select(e => $"{Path.GetFileName(e.FilePath)}:{e.Line} ({e.BlockReason})"));
             if (!opened)
             {
                 conversionFindings.Add(new OtherDataItem("MoveMember", $"{pendingEntries.Count} call site(s) are not tracked because another scoped operation ledger is already open.", FindingSeverity.Caution) { Fact = new LedgerHint(LedgerHintKey.List) });
@@ -740,12 +787,26 @@ public class CoreRefactoringService
     {
         if (oldMember != MoveMemberOldMember.remove)
         {
-            throw new InvalidArgumentException($"unresolvedSites '{unresolvedSites}' runs the move with a kept forwarder itself, so oldMember '{oldMember}' does not combine with it. Retry with oldMember: remove, or with unresolvedSites: refuse to keep oldMember '{oldMember}'.");
+            // With autoResolveCallSites false the oldMember retry sets it too, or the next check would refuse the retry.
+            var removeSet = new Dictionary<string, string> { ["oldMember"] = nameof(MoveMemberOldMember.remove) };
+            if (!autoResolveCallSites)
+            {
+                removeSet["autoResolveCallSites"] = "true";
+            }
+
+            throw new InvalidArgumentException($"unresolvedSites '{unresolvedSites}' runs the move with a kept forwarder itself, so oldMember '{oldMember}' does not combine with it.")
+            {
+                Facts = [new RetryInputsHint(removeSet, []), SetInput("unresolvedSites", nameof(UnresolvedSitesMode.refuse))]
+            };
         }
 
         if (!autoResolveCallSites)
         {
-            throw new InvalidArgumentException($"unresolvedSites '{unresolvedSites}' resolves call sites itself, so autoResolveCallSites: false does not combine with it. Retry with autoResolveCallSites: true (the default), or with unresolvedSites: refuse.");
+            // A plain move with oldMember remove refuses a forwarderReceiver, so the refuse retry drops it.
+            throw new InvalidArgumentException($"unresolvedSites '{unresolvedSites}' resolves call sites itself, so autoResolveCallSites: false does not combine with it.")
+            {
+                Facts = [SetInput("autoResolveCallSites", "true"), new RetryInputsHint(new Dictionary<string, string> { ["unresolvedSites"] = nameof(UnresolvedSitesMode.refuse) }, ["forwarderReceiver"])]
+            };
         }
 
         // TODO: dryRun of a forwarding mode shows phase 1 only; which call sites stay on forwarders is unknown until the move applies.
@@ -759,7 +820,11 @@ public class CoreRefactoringService
         }
         catch (TargetIneligibleException ex)
         {
-            throw new TargetIneligibleException($"unresolvedSites '{unresolvedSites}' needs members that can keep a forwarder: {ex.Message} {UnresolvedSitesText.ForwardModeRefuseRetry}", ex);
+            // An engine retry that already drops unresolvedSites is the plain move; do not offer it twice.
+            IReadOnlyList<IEngineHint> facts = ex.Facts.OfType<RetryInputsHint>().Any(retry => retry.Remove.Contains("unresolvedSites"))
+                ? ex.Facts
+                : [.. ex.Facts, new RetryInputsHint(new Dictionary<string, string> { ["unresolvedSites"] = nameof(UnresolvedSitesMode.refuse) }, ["forwarderReceiver"])];
+            throw new TargetIneligibleException($"unresolvedSites '{unresolvedSites}' needs members that can keep a forwarder: {ex.Message}", ex) { Facts = facts };
         }
 
         if (dryRun)
@@ -772,21 +837,39 @@ public class CoreRefactoringService
         {
             retarget = await RetargetForwarderCallersTool(reason, sourceFilePath, sourceClassName, memberNames, callSiteFixups, introduceInitializers: null, removeForwarders: true, dryRun: false, returnDiff: returnDiff, deriveInitializers: unresolvedSites == UnresolvedSitesMode.introduceThenForward, cancellationToken: cancellationToken);
         }
-        catch (Exception ex) when (ex is ResultErrorException or TargetIneligibleException)
+        catch (SentinelException refusal)
         {
-            var refusal = (SentinelException)ex;
-            // OtherDataItem holds one fact: the refusal's first re-read target goes with the warning.
+            // OtherDataItem holds one fact: the refusal's first re-read target goes with the warning. A retry of the refusal's own
+            // inputs would repeat the MoveMember call, not the retarget, so it is not passed on.
             var refusalMessage = refusal.Message.Length > 600 ? refusal.Message[..600] + "..." : refusal.Message;
             var applied = moveSummary.ChangeId is null ? string.Empty : $" (change {moveSummary.ChangeId})";
-            var warning = new OtherDataItem(OtherDataItem.Sources.MoveMemberRetarget, $"Retarget phase refused ({refusal.ErrorCode}): {refusalMessage} The move stays applied{applied} and the forwarders remain [Obsolete], so callers still compile. The retarget can be retried alone with the RetargetForwarderCallers tool (className '{sourceClassName}', removeForwarders true; the tool is enabled on demand through McpToolsetControl) once the cause is fixed.", FindingSeverity.Warning) { Fact = refusal.Facts.FirstInOrderOrDefault() };
-            return moveSummary with { OtherData = OtherDataItem.Merge(moveSummary.OtherData, [warning]) };
+            // A missing, ambiguous or ineligible target refuses the same retarget again, so no later run is offered for those.
+            var canRunLater = refusal is not (TargetIneligibleException or NotFoundException or AmbiguousTargetException);
+            var next = canRunLater
+                ? "Once the cause is fixed the retarget can be run later as a separate step (on a lean toolset it is switched on on demand)."
+                : "Running the retarget again on its own would be refused for the same reason.";
+            var warnings = new List<OtherDataItem>
+            {
+                new(OtherDataItem.Sources.MoveMemberRetarget, $"Retarget phase refused ({refusal.ErrorCode}): {refusalMessage} The move stays applied{applied} and the forwarders remain [Obsolete], so callers still compile. {next}", FindingSeverity.Warning) { Fact = refusal.Facts.Where(fact => fact is not RetryInputsHint).FirstInOrderOrDefault() }
+            };
+            if (canRunLater)
+            {
+                var source = await WriteTargetResolver.ResolveAsync(_workspaceManager, sourceFilePath, cancellationToken);
+                warnings.Add(new OtherDataItem(OtherDataItem.Sources.MoveMemberRetarget, "The forwarders' callers are not retargeted yet.", FindingSeverity.Info) { Fact = new ForwarderRetargetHint(source.Path.Absolute, sourceClassName) });
+            }
+
+            return moveSummary with { OtherData = OtherDataItem.Merge(moveSummary.OtherData, warnings) };
         }
 
         var removedForwarders = retarget.Forwarders.Where(f => f.Kind == ForwarderDispositionKind.Removed).ToList();
         var items = new List<OtherDataItem>();
         if (retarget.Applied.ChangeId is { } secondChangeId)
         {
-            items.Add(new OtherDataItem(OtherDataItem.Sources.MoveMemberRetargetChangeId, secondChangeId, FindingSeverity.Info));
+            items.Add(new OtherDataItem(OtherDataItem.Sources.MoveMemberRetargetChangeId, secondChangeId, FindingSeverity.Info) { Fact = new UndoChangeHint(secondChangeId) });
+            if (moveSummary.ChangeId is { } moveChangeId)
+            {
+                items.Add(new OtherDataItem("MoveMember", $"The move itself is change {moveChangeId}.", FindingSeverity.Info) { Fact = new UndoChangeHint(moveChangeId) });
+            }
         }
 
         var undoOrder = retarget.Applied.ChangeId is { } second && moveSummary.ChangeId is { } first ? $" Undo change {second} first, then change {first}." : string.Empty;
@@ -838,7 +921,7 @@ public class CoreRefactoringService
         var apply = await ValidateAndApplyAsync(changes, note, ExtractClassWithForwardersToolName, dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true);
         if (apply.Error is not null)
         {
-            throw new ResultErrorException(apply.Error);
+            throw WriteRefusal.ToException(apply.Error);
         }
 
         return new ExtractClassWithForwardersResult
@@ -858,9 +941,10 @@ public class CoreRefactoringService
         var apply = await ValidateAndApplyAsync(changes, note, RetargetForwarderCallersToolName, dryRun, returnDiff, cancellationToken: cancellationToken);
         if (apply.Error is not null)
         {
-            throw new ResultErrorException(apply.Error);
+            throw WriteRefusal.ToException(apply.Error);
         }
 
+        // TODO: unresolved sites name no retry call: deriveInitializers is not a parameter of the RetargetForwarderCallers tool, so a retry setting it would be rejected
         return new RetargetForwarderCallersResult
         {
             Applied = AppliedChangeSummary.From(apply, changes.Keys.ToList(), note, changedContent: changes, validated: true, editSpans: null),

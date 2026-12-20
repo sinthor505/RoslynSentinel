@@ -19,9 +19,3 @@ public enum UnresolvedSitesMode
     /// <summary>As forwardUnresolved, and also add a receiver field of the new type to callers whose holder field has a creation initializer.</summary>
     introduceThenForward
 }
-
-/// <summary>Shared text for the MoveMember unresolvedSites modes.</summary>
-internal static class UnresolvedSitesText
-{
-    internal const string ForwardModeRefuseRetry = "Retry with unresolvedSites: refuse (oldMember stays remove there).";
-}

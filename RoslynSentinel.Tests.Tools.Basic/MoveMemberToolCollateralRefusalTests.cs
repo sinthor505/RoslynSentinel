@@ -260,11 +260,16 @@ public class MoveMemberToolCollateralRefusalTests
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.UnresolvedCallSites),
             $"{result.ErrorData?.Message} | Detail: {result.ErrorData?.Detail}");
         Assert.That(result.ErrorData?.Message, Does.Contain("callSiteFixups"), "The refusal must tell the caller to retry with callSiteFixups");
-        Assert.That(result.ErrorData?.Message, Does.Contain(nameof(UnresolvedSitesMode.introduceThenForward)), "The refusal must name the introduceThenForward retry mode");
+        var retries = result.ErrorData!.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().ToList();
+        Assert.That(retries.Select(retry => retry.Set.GetValueOrDefault("unresolvedSites")).Where(mode => mode is not null), Is.EqualTo(new[] { nameof(UnresolvedSitesMode.introduceThenForward), nameof(UnresolvedSitesMode.forwardUnresolved) }), "The refusal must carry both forwarding retries");
+        Assert.That(retries.Count(retry => retry.Set.ContainsKey("callSiteFixups")), Is.EqualTo(1), "The refusal must carry the callSiteFixups retry");
         Assert.That(result.ErrorData?.StructuredDetail, Has.Count.EqualTo(1), "The refusal must group the sites by file: one UnresolvedCallSiteGroup per caller file (Caller.cs)");
         Assert.That(result.ErrorData?.StructuredDetail, Is.All.InstanceOf<UnresolvedCallSiteGroup>(), "Each StructuredDetail item must be a per-file UnresolvedCallSiteGroup");
         Assert.That(await ReadCommittedText(FileName), Is.EqualTo(InstanceSourceText), "A refused move must not change the committed source text");
         Assert.That(await ReadCommittedText(CallerFileName), Is.EqualTo(CallerText), "A refused move must not change the committed caller text");
+
+        var replayed = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", System.IO.Path.Combine(_projectDir, FileName), "A", ["Count"], "Counter", unresolvedSites: UnresolvedSitesMode.introduceThenForward));
+        Assert.That(replayed.IsError, Is.False, $"The forwarding retry must be accepted: {replayed.ErrorData?.Message}");
     }
 
     [Test]

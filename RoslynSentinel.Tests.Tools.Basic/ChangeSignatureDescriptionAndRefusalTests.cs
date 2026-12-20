@@ -204,7 +204,8 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
         var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Add", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0, Type: "string"), new ChangeSignatureParameterInput(OriginalIndex: 1) }, dryRun: dryRun));
         Assert.That(result.IsError, Is.True);
         ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument, "asks for type string");
-        Assert.That(result.ErrorData?.Message, Does.Contain("is int a").And.Contain("ReplaceSnippet batchEdits"));
+        Assert.That(result.ErrorData?.Message, Does.Contain("is int a"));
+        Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Services.Basic.FileEdits.BatchEditHint>(), Is.Not.Empty, "The type change points at a batch edit.");
         Assert.That(workspace.ReadText("Calc.cs"), Is.EqualTo(TwoParameterCalc));
     }
 
