@@ -299,7 +299,7 @@ design is the Decision log. Types marked (new) are created by the step.
   tuple and a string across the `Common` -> `Engines` boundary" (dto-conventions). No `*Result` suffix: they are fragments composed
   into a `ResultError`, not operation output; reuse of `ResultError` is rejected because it carries a code the describers do not own.
 - Effort: S
-- Done: 0b6971144
+- Done: 0b6971144 (test fix for the long-message-pin ratchet: 28ffb6d75)
 
 ### Step 2 - Lookup text type through the plumbing
 - Files: `RoslynSentinel.Engines.Core/Support/CompilerErrorLookupHelper.cs`, `RoslynSentinel.Common/EditApplication/IValidationRejectionDescriber.cs`,
