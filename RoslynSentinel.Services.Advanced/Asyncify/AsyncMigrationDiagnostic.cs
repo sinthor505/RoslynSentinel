@@ -1,5 +1,6 @@
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.OperationLedger;
-using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Common.Utilities;
 
 namespace RoslynSentinel.Services.Advanced.Asyncify;
 
@@ -7,6 +8,7 @@ namespace RoslynSentinel.Services.Advanced.Asyncify;
 /// Analyses the item-level results of any async-migration batch tool and produces plain-English
 /// diagnostic suggestions. Intended to be called whenever succeeded==0 or failed>0 so that
 /// agents receive actionable guidance without having to reason over raw counts themselves.
+/// Each suggestion states what happened; the next step goes to the caller as an <see cref="AsyncMigrationHint"/>.
 ///
 /// Design: all batch tools write phase-prefixed Reason strings to their items list
 /// ("phase:flag - …", "phase:bridge -> …", "phase:uplift -> …", "phase:propagate_ct -> …").
@@ -17,35 +19,36 @@ public static class AsyncMigrationDiagnostic
 {
     /// <summary>
     /// Analyses operation items produced by an async-migration tool and returns a list of
-    /// actionable suggestions, or null when nothing noteworthy was detected.
+    /// suggestions, or null when nothing noteworthy was detected.
     /// </summary>
     /// <param name="succeeded">Succeeded count from the tool run.</param>
     /// <param name="failed">Failed count from the tool run.</param>
-    /// <param name="changeId">ChangeId for the operation blob (embedded in suggestions).</param>
+    /// <param name="changeId">ChangeId for the operation blob.</param>
     /// <param name="items">Full item list written to the blob -> may be large, scanning is cheap.</param>
+    /// <param name="facts">Receives the next step that goes with each suggestion.</param>
     public static List<string>? Analyse(
         int succeeded,
         int failed,
         string changeId,
-        IReadOnlyList<OperationItemRecord> items)
+        IReadOnlyList<OperationItemRecord> items,
+        List<IEngineHint> facts)
     {
         if (succeeded > 0 && failed == 0)
             return null;
 
         var suggestions = new List<string>();
 
-        AnalyseFlagPhase(items, suggestions);
-        AnalyseBridgePhase(items, changeId, suggestions);
-        AnalyseUpliftPhase(items, changeId, suggestions);
-        AnalyseCtPhase(items, changeId, suggestions);
+        AnalyseFlagPhase(items, suggestions, facts);
+        AnalyseBridgePhase(items, changeId, suggestions, facts);
+        AnalyseUpliftPhase(items, changeId, suggestions, facts);
+        AnalyseCtPhase(items, changeId, suggestions, facts);
 
         // Generic fallback: unclassified failures not already mentioned.
         if (failed > 0 && !suggestions.Exists(s => s.Contains("failure", StringComparison.OrdinalIgnoreCase)
                                                   || s.Contains("error", StringComparison.OrdinalIgnoreCase)))
         {
-            suggestions.Add(
-                $"{failed} failure(s) recorded. " +
-                $"Use {ToolCallHint.Call("GetOperationDetail", ("changeId", changeId), ("filter", "failures"))} for details.");
+            suggestions.Add($"{failed} failure(s) recorded. The blob of change {changeId} lists them.");
+            facts.Add(new AsyncMigrationHint(AsyncMigrationHintKey.FailureDetail, ChangeId: changeId));
         }
 
         return suggestions.Count > 0 ? suggestions : null;
@@ -53,7 +56,7 @@ public static class AsyncMigrationDiagnostic
 
     // ── Phase analysers ────────────────────────────────────────────────────────
 
-    private static void AnalyseFlagPhase(IReadOnlyList<OperationItemRecord> items, List<string> suggestions)
+    private static void AnalyseFlagPhase(IReadOnlyList<OperationItemRecord> items, List<string> suggestions, List<IEngineHint> facts)
     {
         var flagItems = items
             .Where(i => i.Reason?.StartsWith("phase:flag", StringComparison.OrdinalIgnoreCase) == true)
@@ -69,23 +72,24 @@ public static class AsyncMigrationDiagnostic
         if (belowThreshold > 0 && alreadyFlagged == 0)
         {
             suggestions.Add(
-                $"{belowThreshold} method(s) were scanned but scored below the minScore threshold - " +
-                $"they were not flagged. Lower minScore or run {ToolCallHint.Call("ScanAsyncMigrationCandidates")} with a " +
-                "higher minScore to find additional candidates.");
+                $"{belowThreshold} method(s) were scanned but scored below the minScore threshold - they were not flagged.");
+            facts.Add(new AsyncMigrationHint(AsyncMigrationHintKey.LowerMinScore));
         }
 
         if (alreadyFlagged > 0)
         {
             suggestions.Add(
                 $"{alreadyFlagged} method(s) were skipped in the flag phase because they already " +
-                $"carry a [MigrationCandidate] attribute. Run {ToolCallHint.Call("Asyncify")} to process them.");
+                "carry a [MigrationCandidate] attribute. They have not been processed.");
+            facts.Add(new AsyncMigrationHint(AsyncMigrationHintKey.ProcessFlagged));
         }
     }
 
     private static void AnalyseBridgePhase(
         IReadOnlyList<OperationItemRecord> items,
         string changeId,
-        List<string> suggestions)
+        List<string> suggestions,
+        List<IEngineHint> facts)
     {
         var bridgeItems = items
             .Where(i => i.Reason?.StartsWith("phase:bridge", StringComparison.OrdinalIgnoreCase) == true)
@@ -127,7 +131,8 @@ public static class AsyncMigrationDiagnostic
             suggestions.Add(
                 $"{alreadyBridged.Count} method(s) skipped - async overload already exists with CancellationToken. " +
                 "These sync wrappers have already been bridged and the [MigrationCandidate(\"AsyncBridgeCandidate\")] " +
-                $"attribute is stale. Run {ToolCallHint.Call("ScanAsyncMigrationCandidates")} to refresh the candidate list.");
+                "attribute is stale.");
+            facts.Add(new AsyncMigrationHint(AsyncMigrationHintKey.RescanCandidates));
         }
 
         if (priorManualReview.Count > 0)
@@ -135,10 +140,14 @@ public static class AsyncMigrationDiagnostic
             var sample = MethodSample(priorManualReview);
             suggestions.Add(
                 $"{priorManualReview.Count} method(s) were previously marked NeedsManualReview - " +
-                "a prior Asyncify run attempted bridging but encountered compiler errors, meaning no " +
+                "a prior run attempted bridging but encountered compiler errors, meaning no " +
                 $"async API equivalent was found. Sample: {sample}. " +
-                $"Use {ToolCallHint.Call("GetMethodSource")} on these methods to review the synchronous calls that block " +
-                "automatic conversion."); // hint-ok: prose about a prior run, not a call
+                "Their source holds the synchronous calls that block automatic conversion.");
+            if (priorManualReview.FirstInOrderOrDefault(i => i.MethodName is { Length: > 0 }) is { } first)
+            {
+                facts.Add(new AsyncMigrationHint(AsyncMigrationHintKey.ReviewMethodSource,
+                    FilePath: first.FilePath.ToString(), MethodName: first.MethodName));
+            }
         }
 
         if (newCompilerErrors.Count > 0)
@@ -148,8 +157,8 @@ public static class AsyncMigrationDiagnostic
                 $"{newCompilerErrors.Count} method(s) flagged NeedsManualReview this run - " +
                 "the bridge produced compiler errors (likely no async API equivalent for the sync " +
                 $"calls they make). Sample: {sample}. " +
-                $"Use {ToolCallHint.Call("GetOperationDetail", ("changeId", changeId), ("filter", "manual_review"))} for the full " +
-                "per-method compiler diagnostic list.");
+                $"The blob of change {changeId} holds the per-method compiler diagnostics.");
+            facts.Add(new AsyncMigrationHint(AsyncMigrationHintKey.ManualReviewDetail, ChangeId: changeId));
         }
 
         if (eventHandlers.Count > 0)
@@ -157,8 +166,8 @@ public static class AsyncMigrationDiagnostic
             suggestions.Add(
                 $"{eventHandlers.Count} event handler(s) skipped - event handlers cannot be converted " +
                 "automatically because their signature is fixed by the delegate contract. " +
-                $"Use {ToolCallHint.Call("ExtractEventHandlers")} to separate the business logic into an async method, " +
-                "then bridge that method instead.");
+                "Their logic can be moved into a separate async method, and that method bridged instead.");
+            facts.Add(new AsyncMigrationHint(AsyncMigrationHintKey.ExtractHandlerLogic));
         }
 
         if (unexpectedFailures.Count > 0)
@@ -167,14 +176,16 @@ public static class AsyncMigrationDiagnostic
             suggestions.Add(
                 $"{unexpectedFailures.Count} bridge item(s) failed with unexpected errors (pre-condition " +
                 $"or runtime exceptions). Sample: {sample}. " +
-                $"Use {ToolCallHint.Call("GetOperationDetail", ("changeId", changeId), ("filter", "failures"))} to see details.");
+                $"The blob of change {changeId} holds the details.");
+            facts.Add(new AsyncMigrationHint(AsyncMigrationHintKey.FailureDetail, ChangeId: changeId));
         }
     }
 
     private static void AnalyseUpliftPhase(
         IReadOnlyList<OperationItemRecord> items,
         string changeId,
-        List<string> suggestions)
+        List<string> suggestions,
+        List<IEngineHint> facts)
     {
         var upliftItems = items
             .Where(i => i.Reason?.StartsWith("phase:uplift", StringComparison.OrdinalIgnoreCase) == true)
@@ -197,7 +208,8 @@ public static class AsyncMigrationDiagnostic
             suggestions.Add(
                 $"{upliftErrors.Count} caller(s) could not be uplifted - compiler errors during " +
                 $"caller async conversion. Sample: {sample}. " +
-                $"Use {ToolCallHint.Call("GetOperationDetail", ("changeId", changeId), ("filter", "manual_review"))} for compiler diagnostics.");
+                $"The blob of change {changeId} holds the compiler diagnostics.");
+            facts.Add(new AsyncMigrationHint(AsyncMigrationHintKey.ManualReviewDetail, ChangeId: changeId));
         }
 
         if (noCallSites.Count > 0)
@@ -211,7 +223,8 @@ public static class AsyncMigrationDiagnostic
     private static void AnalyseCtPhase(
         IReadOnlyList<OperationItemRecord> items,
         string changeId,
-        List<string> suggestions)
+        List<string> suggestions,
+        List<IEngineHint> facts)
     {
         var ctItems = items
             .Where(i => i.Reason?.StartsWith("phase:propagate_ct", StringComparison.OrdinalIgnoreCase) == true)
@@ -226,8 +239,8 @@ public static class AsyncMigrationDiagnostic
         if (ctFailures.Count > 0)
         {
             suggestions.Add(
-                $"{ctFailures.Count} CancellationToken propagation failure(s). " +
-                $"Use {ToolCallHint.Call("GetOperationDetail", ("changeId", changeId), ("filter", "failures"))} for details.");
+                $"{ctFailures.Count} CancellationToken propagation failure(s). The blob of change {changeId} holds the details.");
+            facts.Add(new AsyncMigrationHint(AsyncMigrationHintKey.FailureDetail, ChangeId: changeId));
         }
     }
 

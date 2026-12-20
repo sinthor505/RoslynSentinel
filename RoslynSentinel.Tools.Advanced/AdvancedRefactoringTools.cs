@@ -32,13 +32,12 @@ public class AdvancedRefactoringTools
     private readonly IWorkspaceManager _workspaceManager;
    private readonly AdvancedRefactoringService _advancedRefactoringService;
    private readonly ILogger<AdvancedRefactoringTools> _logger;
-   // TODO: activeToolSurface only feeds the unused AdvancedRefactoringService field; drop the constructor parameter
-   public AdvancedRefactoringTools(BasicRefactoringEngine refactoringEngine, AdvancedRefactoringEngine advancedRefactoringEngine, StructuralRefactoringEngine advancedStructuralEngine, ParameterObjectEngine parameterObjectEngine, SemanticRefactoringEngine semanticRefactoringEngine, MappingEngine mappingEngine, SyntaxModernizationEngine modernizationEngine, MsToolAugmentEngine augmentEngine, CodeGenerationEngine codeGenerationEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, SentinelConfiguration config, ILogger<AdvancedRefactoringTools> logger, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null)
+   public AdvancedRefactoringTools(BasicRefactoringEngine refactoringEngine, AdvancedRefactoringEngine advancedRefactoringEngine, StructuralRefactoringEngine advancedStructuralEngine, ParameterObjectEngine parameterObjectEngine, SemanticRefactoringEngine semanticRefactoringEngine, MappingEngine mappingEngine, SyntaxModernizationEngine modernizationEngine, MsToolAugmentEngine augmentEngine, CodeGenerationEngine codeGenerationEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, SentinelConfiguration config, ILogger<AdvancedRefactoringTools> logger, ValidateAndApplyService validateAndApply)
     {
         _logger = logger;
       _config = config;
         _workspaceManager = workspaceManager;
-      _advancedRefactoringService = new AdvancedRefactoringService(refactoringEngine, advancedRefactoringEngine, advancedStructuralEngine, parameterObjectEngine, semanticRefactoringEngine, mappingEngine, modernizationEngine, augmentEngine, codeGenerationEngine, symbolNavigationEngine, workspaceManager, validationEngine, config, logger, validateAndApply, activeToolSurface);
+      _advancedRefactoringService = new AdvancedRefactoringService(refactoringEngine, advancedRefactoringEngine, advancedStructuralEngine, parameterObjectEngine, semanticRefactoringEngine, mappingEngine, modernizationEngine, augmentEngine, codeGenerationEngine, symbolNavigationEngine, workspaceManager, validationEngine, config, logger, validateAndApply);
     }
 
     [McpServerTool(Name = "ConvertAnonymousToNamed")]

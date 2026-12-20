@@ -14,4 +14,16 @@ public sealed class ScanAsyncMigrationCandidatesCallArgs : IToolCallArgs
 
     /// <summary>The <c>minScore</c> argument.</summary>
     public static CallArg<ScanAsyncMigrationCandidatesCallArgs> MinScore(string value) => new("minScore", value);
+
+    /// <summary>The <c>summarize</c> argument, passed as its wire string (<c>true</c> or <c>false</c>).</summary>
+    public static CallArg<ScanAsyncMigrationCandidatesCallArgs> Summarize(string value) => new("summarize", value);
+
+    /// <summary>The <c>pattern</c> argument, an <c>AsyncMigrationPattern</c> name.</summary>
+    public static CallArg<ScanAsyncMigrationCandidatesCallArgs> Pattern(string value) => new("pattern", value);
+
+    /// <summary>The <c>scope</c> argument.</summary>
+    public static CallArg<ScanAsyncMigrationCandidatesCallArgs> Scope(string value) => new("scope", value);
+
+    /// <summary>The <c>projectName</c> argument.</summary>
+    public static CallArg<ScanAsyncMigrationCandidatesCallArgs> ProjectName(string value) => new("projectName", value);
 }

@@ -443,11 +443,11 @@ public class Svc
     }
 
     // ══════════════════════════════════════════════════════════════════════════
-    // T9 – get_async_migration_progress, forced exception -> ErrorCode="Exception", Detail non-empty
+    // T9 - get_async_migration_progress, cancelled token -> OperationCanceledException propagates out of the tool to the server's failure filter, which maps it to Cancelled
     // ══════════════════════════════════════════════════════════════════════════
 
     [Test, CancelAfter(5000)]
-    public async Task T9_GetAsyncMigrationProgress_ForcedException_ReturnsException_DetailNonEmpty()
+    public async Task T9_GetAsyncMigrationProgress_CancelledToken_PropagatesCancellation()
     {
         // Provide a minimal solution so the SolutionNotLoaded guard passes,
         // then pass a pre-cancelled token to force an OperationCanceledException inside the engine.
@@ -477,15 +477,8 @@ public class Svc
         using var cts = new CancellationTokenSource();
         cts.Cancel(); // already cancelled
 
-        var result = await TestCall.Run(() => asyncifyTools.GetAsyncMigrationProgressTool(reason: "test message",
+        await Assert.CatchAsync<OperationCanceledException>(async () => await asyncifyTools.GetAsyncMigrationProgressTool(reason: "test message",
             cancellationToken: cts.Token));
-
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Cancelled),
-            "A cancelled call reports Cancelled, not the catch-all Exception code.");
-        Assert.That(result.ErrorData.Message, Is.Not.Null.And.Not.Empty,
-            "Message must carry the exception text; Detail is null when it would only repeat Message.");
     }
 
     // ══════════════════════════════════════════════════════════════════════════

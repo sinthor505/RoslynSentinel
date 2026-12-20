@@ -18,7 +18,6 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Services.Core;
-using RoslynSentinel.Services.Core.Hints;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
@@ -88,15 +87,8 @@ public class AsyncifyService
 
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
 
-        Microsoft.CodeAnalysis.Solution solution;
-        try
-        {
-            solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException ex)
-        {
-            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "ScanAsyncMigrationCandidates"));
-        }
+        // Refuses before any work when no solution is loaded.
+        await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
 
         // ── auto-flag phase (skipped for file scope or when forceRescan=false) ──
         var scopedProjectName = scope == ToolScope.project ? projectName : null;
@@ -235,15 +227,8 @@ public class AsyncifyService
         // RequestContext<CallToolRequestParams> requestParams = null,        
         CancellationToken cancellationToken = default)
     {
-        Microsoft.CodeAnalysis.Solution solution;
-        try
-        {
-            solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException ex)
-        {
-            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "GetAsyncMigrationProgress"));
-        }
+        // Refuses before any work when no solution is loaded.
+        await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
 
         var report = await _antiPatternEngine
             .GetAsyncMigrationProgressAsync(projectName, cancellationToken);
@@ -270,15 +255,8 @@ public class AsyncifyService
         ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
         IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
-        Microsoft.CodeAnalysis.Solution solution;
-        try
-        {
-            solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException ex)
-        {
-            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "FlagAsyncMigrationCandidates"));
-        }
+        // Refuses before any work when no solution is loaded.
+        await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
 
         if (scope == "targets" && (flagTargets == null || flagTargets.Count == 0))
             return new BatchResultSummary
@@ -319,15 +297,8 @@ public class AsyncifyService
         // RequestContext<CallToolRequestParams> requestParams = null,        
         CancellationToken cancellationToken = default)
     {
-        Microsoft.CodeAnalysis.Solution solution;
-        try
-        {
-            solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException ex)
-        {
-            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "ClearAsyncMigrationCandidateFlags"));
-        }
+        // Refuses before any work when no solution is loaded.
+        await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
 
         FilePathWrapper? resolvedFilePath = null;
         if (scope == ToolScope.file)
@@ -349,8 +320,8 @@ public class AsyncifyService
             var applyResult = await _workspaceManager.ApplyProposedChangesAsync(engineResult.Changes, validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
             if (applyResult.IsError)
             {
-                throw new ResultErrorException(new ResultError(applyResult.Code!,
-                              $"Flag removal was refused: {applyResult.Summary}") { Facts = applyResult.Facts });
+                throw WriteRefusal.ToException(new ResultError(applyResult.Code!,
+                    $"Flag removal was refused: {applyResult.Summary}") { Facts = applyResult.Facts });
             }
         }
 
@@ -377,7 +348,10 @@ public class AsyncifyService
             : dryRun
                 ? $"dry_run: {engineResult.TotalRemoved} attribute(s) would be removed from {engineResult.FilesModified} file(s). Re-run with dryRun=false to apply."
                 : $"Removed {engineResult.TotalRemoved} [MigrationCandidate] attribute(s) from {engineResult.FilesModified} file(s). " +
-                  $"Run flag_migration_candidates(scope=\"project\", forceRescan=true) to re-score all methods.";
+                  "Those methods stay unflagged until a forced rescan scores them again.";
+        IReadOnlyList<IEngineHint> rescanFacts = !dryRun && engineResult.TotalRemoved > 0
+            ? [new AsyncMigrationHint(AsyncMigrationHintKey.RescanCandidates)]
+            : [];
 
         return new BatchResultSummary
         {
@@ -389,6 +363,7 @@ public class AsyncifyService
             Attempted = engineResult.TotalRemoved,
             Severity = "ok",
             Directive = directive,
+            Facts = rescanFacts,
             DirectiveKind = BatchResultSummary.DeriveDirectiveKind(
                 succeeded: dryRun ? 0 : engineResult.TotalRemoved,
                 failed: 0,
@@ -413,20 +388,13 @@ public class AsyncifyService
         ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
         IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
-        Microsoft.CodeAnalysis.Solution solution;
-        try
-        {
-            solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException ex)
-        {
-            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "BridgeAsyncMethods"));
-        }
+        // Refuses before any work when no solution is loaded.
+        await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
 
         if (targets == null || targets.Count == 0)
             return new BridgeAsyncMethodsResult
             {
-                Summary = new BatchResultSummary { Directive = "targets was empty - no methods processed. Call scan_migration_candidates(summarize: true) first to discover and flag candidates.", DirectiveKind = DirectiveKind.ReviewRequired },
+                Summary = new BatchResultSummary { Directive = "targets was empty - no methods processed. A candidate scan lists the methods that qualify.", DirectiveKind = DirectiveKind.ReviewRequired, Facts = [new AsyncMigrationHint(AsyncMigrationHintKey.ScanForCandidates)] },
                 SuggestedUpliftTargets = new List<UpliftTarget>()
             };
 
@@ -458,20 +426,13 @@ public class AsyncifyService
         ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
         IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
-        Microsoft.CodeAnalysis.Solution solution;
-        try
-        {
-            solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException ex)
-        {
-            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "UpliftCallers"));
-        }
+        // Refuses before any work when no solution is loaded.
+        await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
 
         if (targets == null || targets.Count == 0)
             return new UpliftCallersResult
             {
-                Summary = new BatchResultSummary { Directive = "targets was empty - no callers uplifted. Pass SuggestedUpliftTargets from BridgeAsyncMethods as targets, or use the asyncify macro.", DirectiveKind = DirectiveKind.ReviewRequired },
+                Summary = new BatchResultSummary { Directive = "targets was empty - no callers uplifted. A bridge run returns the uplift targets as SuggestedUpliftTargets.", DirectiveKind = DirectiveKind.ReviewRequired, Facts = [new AsyncMigrationHint(AsyncMigrationHintKey.UpliftTargetsSource)] },
                 SuggestedPropagateTargets = new List<BatchTarget>()
             };
 
@@ -508,18 +469,11 @@ public class AsyncifyService
         ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
         IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
-        Microsoft.CodeAnalysis.Solution solution;
-        try
-        {
-            solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException ex)
-        {
-            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "PropagateCancellationToken"));
-        }
+        // Refuses before any work when no solution is loaded.
+        await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
 
         if (targets == null || targets.Count == 0)
-            return new BatchResultSummary { Directive = "targets was empty - no files processed. Pass SuggestedPropagateTargets from UpliftCallers as targets, or specify files explicitly. Prefer the asyncify macro.", DirectiveKind = DirectiveKind.ReviewRequired };
+            return new BatchResultSummary { Directive = "targets was empty - no files processed. An uplift run returns these targets as SuggestedPropagateTargets; targets entries take filePath and optional methodNames.", DirectiveKind = DirectiveKind.ReviewRequired, Facts = [new AsyncMigrationHint(AsyncMigrationHintKey.PropagateTargetsSource)] };
 
         var result = await PropagateCancellationTokenCore(
             new BatchTargetInput { Targets = targets, DryRun = dryRun, MaxItems = maxItems },
@@ -544,18 +498,11 @@ public class AsyncifyService
         ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
         IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
-        Microsoft.CodeAnalysis.Solution solution;
-        try
-        {
-            solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException ex)
-        {
-            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "AddCancellationToken"));
-        }
+        // Refuses before any work when no solution is loaded.
+        await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
 
         if (targets == null || targets.Count == 0)
-            return new BatchResultSummary { Directive = "targets was empty - no files processed. Specify the files (FilePathWrapper) where CancellationToken parameters should be added. Prefer the asyncify macro.", DirectiveKind = DirectiveKind.ReviewRequired };
+            return new BatchResultSummary { Directive = "targets was empty - no files processed. targets entries take the filePath of each file that gets CancellationToken parameters, and optional methodNames.", DirectiveKind = DirectiveKind.ReviewRequired };
 
         var result = await AddCancellationTokenCore(
             new BatchTargetInput { Targets = targets, DryRun = dryRun, MaxItems = maxItems },
@@ -578,18 +525,11 @@ public class AsyncifyService
         ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
         IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
-        Microsoft.CodeAnalysis.Solution solution;
-        try
-        {
-            solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException ex)
-        {
-            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "ExtractEventHandlers"));
-        }
+        // Refuses before any work when no solution is loaded.
+        await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
 
         if (targets == null || targets.Count == 0)
-            return new BatchResultSummary { Directive = "targets was empty - no handlers extracted. Call scan_migration_candidates(pattern: \"HandlerExtractCandidate\") to find candidates, then pass them as targets. Prefer the asyncify macro for auto-extraction.", DirectiveKind = DirectiveKind.ReviewRequired };
+            return new BatchResultSummary { Directive = "targets was empty - no handlers extracted. A candidate scan with pattern HandlerExtractCandidate lists the handlers to pass as targets.", DirectiveKind = DirectiveKind.ReviewRequired, Facts = [new AsyncMigrationHint(AsyncMigrationHintKey.ScanHandlerCandidates)] };
 
         var result = await HandlerExtractCore(targets, dryRun, progress.ToEngineProgress(), cancellationToken);
         return result;
@@ -611,15 +551,8 @@ public class AsyncifyService
         ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
         IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
-        Microsoft.CodeAnalysis.Solution solution;
-        try
-        {
-            solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException ex)
-        {
-            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "EventHandlersToAsync"));
-        }
+        // Refuses before any work when no solution is loaded.
+        await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
 
         var result = await HandlerToAsyncCore(
             projectName, dryRun, maxItems, propagateCancellationTokens, progress.ToEngineProgress(), cancellationToken);
@@ -649,15 +582,8 @@ public class AsyncifyService
         ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
         IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
-        Microsoft.CodeAnalysis.Solution solution;
-        try
-        {
-            solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException ex)
-        {
-            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "Asyncify"));
-        }
+        // Refuses before any work when no solution is loaded.
+        await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
 
         var result = await AsyncifyCore(
             new AsyncifyInput
@@ -697,15 +623,8 @@ public class AsyncifyService
         CancellationToken cancellationToken = default)
     {
         _workspaceManager.Breakers.Manual.ThrowIfOpen();
-        Microsoft.CodeAnalysis.Solution solution;
-        try
-        {
-            solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException ex)
-        {
-            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "AsyncifyLoop"));
-        }
+        // Refuses before any work when no solution is loaded.
+        await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
 
         var input = new AsyncifyInput
         {
@@ -739,58 +658,51 @@ public class AsyncifyService
         }
         catch { /* non-fatal */ }
 
-        try
+        for (int i = 0; i < maxLoops; i++)
         {
-            for (int i = 0; i < maxLoops; i++)
+            var result = await AsyncifyCore(input, progress: null, cancellationToken);
+            iterations.Add(result);
+            totalSucceeded += result.Succeeded;
+            totalFailed += result.Failed;
+
+            if (debugDir != null)
             {
-                var result = await AsyncifyCore(input, progress: null, cancellationToken);
-                iterations.Add(result);
-                totalSucceeded += result.Succeeded;
-                totalFailed += result.Failed;
-
-                if (debugDir != null)
+                try
                 {
-                    try
+                    var dumpPath = Path.Combine(debugDir, $"iteration_{i + 1:D2}.json");
+                    var payload = new
                     {
-                        var dumpPath = Path.Combine(debugDir, $"iteration_{i + 1:D2}.json");
-                        var payload = new
-                        {
-                            loopRunId,
-                            iteration = i + 1,
-                            succeeded = result.Succeeded,
-                            failed = result.Failed,
-                            skipped = result.Skipped,
-                            attempted = result.Attempted,
-                            convergedThisIteration = result.PhaseBreakdown!.Bridge.Succeeded == 0
-                                && result.PhaseBreakdown.Uplift.Succeeded == 0
-                                && result.PhaseBreakdown.PropagateCt.Succeeded == 0,
-                            breakerOpen = result.BreakerOpen,
-                            severity = result.Severity,
-                            directive = result.Directive,
-                            minCandidateScore = result.MinCandidateScore,
-                            phaseBreakdown = result.PhaseBreakdown,
-                            failures = result.Failures,
-                            blobName = result.BlobName,
-                        };
-                        await File.WriteAllTextAsync(dumpPath, JsonSerializer.Serialize(payload, _debugDumpOptions), cancellationToken);
-                    }
-                    catch { /* non-fatal */ }
+                        loopRunId,
+                        iteration = i + 1,
+                        succeeded = result.Succeeded,
+                        failed = result.Failed,
+                        skipped = result.Skipped,
+                        attempted = result.Attempted,
+                        convergedThisIteration = result.PhaseBreakdown!.Bridge.Succeeded == 0
+                            && result.PhaseBreakdown.Uplift.Succeeded == 0
+                            && result.PhaseBreakdown.PropagateCt.Succeeded == 0,
+                        breakerOpen = result.BreakerOpen,
+                        severity = result.Severity,
+                        directive = result.Directive,
+                        minCandidateScore = result.MinCandidateScore,
+                        phaseBreakdown = result.PhaseBreakdown,
+                        failures = result.Failures,
+                        blobName = result.BlobName,
+                    };
+                    await File.WriteAllTextAsync(dumpPath, JsonSerializer.Serialize(payload, _debugDumpOptions), cancellationToken);
                 }
-
-                if (result.BreakerOpen)
-                    break;
-
-                var pb = result.PhaseBreakdown!;
-                if (pb.Flag.Succeeded == 0 && pb.Bridge.Succeeded == 0 && pb.Uplift.Succeeded == 0 && pb.PropagateCt.Succeeded == 0)
-                {
-                    converged = true;
-                    break;
-                }
+                catch { /* non-fatal */ }
             }
-        }
-        catch (Exception ex) when (ex is not SentinelException)
-        {
-            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"AsyncifyLoop iteration {iterations.Count + 1}"));
+
+            if (result.BreakerOpen)
+                break;
+
+            var pb = result.PhaseBreakdown!;
+            if (pb.Flag.Succeeded == 0 && pb.Bridge.Succeeded == 0 && pb.Uplift.Succeeded == 0 && pb.PropagateCt.Succeeded == 0)
+            {
+                converged = true;
+                break;
+            }
         }
 
         if (debugDir != null)
@@ -3086,6 +2998,8 @@ public class AsyncifyService
         var status2 = _workspaceManager.Breakers.Manual.GetBreakerStatus();
 
         string directive;
+        // The next steps that go with the directive and the suggestions; rendered beside them.
+        var nextSteps = new List<IEngineHint>();
         if (state.StoppedEarly)
         {
             directive = $"stopped_early - {state.StopReason}. Phases completed are in blob: {blobName2}.";
@@ -3096,15 +3010,13 @@ public class AsyncifyService
             if (state.FlagPhaseScanned > 0 && state.FlagPhaseNewFlags == 0)
             {
                 directive = $"Phase 1 (flag) scanned {state.FlagPhaseScanned} methods but none qualified for async bridging " +
-                            $"— all scored below minScore={input.MinScore} or were already marked for manual review. " +
-                            $"Re-run {ToolCallHint.Call("Asyncify")} with a lower minScore (e.g., minScore=25), or run " +
-                            $"{ToolCallHint.Call("ScanAsyncMigrationCandidates", ("scope", "project"), ("minScore", "25"))} first to review the candidate pool.";
+                            $"- all scored below minScore={input.MinScore} or were already marked for manual review.";
+                nextSteps.Add(new AsyncMigrationHint(AsyncMigrationHintKey.LowerMinScore, MinScore: input.MinScore, ProjectName: input.ProjectName));
             }
             else
             {
-                directive = "No [MigrationCandidate] attributes found in the solution. " +
-                            $"Run {ToolCallHint.Call("ScanAsyncMigrationCandidates", ("scope", "project"), ("minScore", DefaultMinScore.ToString()))} first to identify " +
-                            $"and tag async migration candidates, then re-run {ToolCallHint.Call("Asyncify")}.";
+                directive = "No [MigrationCandidate] attributes found in the solution. A candidate scan identifies and flags them.";
+                nextSteps.Add(new AsyncMigrationHint(AsyncMigrationHintKey.ScanForCandidates, MinScore: DefaultMinScore, ProjectName: input.ProjectName));
             }
         }
         else if (state.Succeeded == 0 && !status2.Open && !state.StoppedEarly && state.BridgeMinScore.HasValue)
@@ -3120,14 +3032,16 @@ public class AsyncifyService
             {
                 directive = $"{state.BridgeBodyRewriteFailures} candidate(s) required manual review - " +
                             $"the async body rewrite produced compiler errors after replacing sync bridge calls with async equivalents. " +
-                            $"Call {ToolCallHint.Call("GetOperationDetail", ("changeId", changeId), ("filter", "manual_review"))} to see per-method compiler diagnostics.";
+                            $"The blob of change {changeId} holds the per-method compiler diagnostics.";
+                nextSteps.Add(new AsyncMigrationHint(AsyncMigrationHintKey.ManualReviewDetail, ChangeId: changeId));
             }
             else
             {
                 directive = $"{state.BridgeStaleFlagSkips} candidate(s) skipped - async overloads already exist with CancellationToken " +
-                            $"(stale [AsyncBridgeCandidate] flags from a prior Asyncify run). " +
-                            $"Run {ToolCallHint.Call("ScanAsyncMigrationCandidates")} to refresh the candidate list, or " +
-                            $"call {ToolCallHint.Call("GetOperationDetail", ("changeId", changeId), ("filter", "skipped"))} to inspect skip reasons."; // hint-ok: prose about a prior run, not a call
+                            $"(stale [AsyncBridgeCandidate] flags from a prior run). " +
+                            $"A forced rescan refreshes the candidate list; the blob of change {changeId} holds the skip reasons.";
+                nextSteps.Add(new AsyncMigrationHint(AsyncMigrationHintKey.RescanCandidates));
+                nextSteps.Add(new AsyncMigrationHint(AsyncMigrationHintKey.SkippedDetail, ChangeId: changeId));
             }
         }
         else
@@ -3146,6 +3060,8 @@ public class AsyncifyService
                 : $"{writeNote}{status2.Directive}".TrimEnd();
         }
 
+        var suggestions = AsyncMigrationDiagnostic.Analyse(state.Succeeded, state.Failed, changeId, state.Items, nextSteps);
+
         var summary = new BatchResultSummary
         {
             ChangeId = changeId,
@@ -3162,9 +3078,9 @@ public class AsyncifyService
             Directive = directive,
             DirectiveKind = BatchResultSummary.DeriveDirectiveKind(state.Succeeded, state.Failed, state.Skipped),
             BreakerOpen = status2.Open,
-            Facts = state.Facts.Distinct().ToList(),
+            Facts = state.Facts.Concat(nextSteps).Distinct().ToList(),
             MinCandidateScore = state.BridgeMinScore,
-            Suggestions = AsyncMigrationDiagnostic.Analyse(state.Succeeded, state.Failed, changeId, state.Items),
+            Suggestions = suggestions,
             PhaseBreakdown = new AsyncifyPhaseBreakdown
             {
                 HandlerExtract = new AsyncifyPhaseCount { Succeeded = state.P0Succeeded, Failed = state.P0Failed },
@@ -3369,7 +3285,7 @@ public class AsyncifyService
         {
             if (string.IsNullOrWhiteSpace(target.NewMethodName))
             {
-                var reason = $"NewMethodName is required for {ToolCallHint.Call("ExtractEventHandlers")} (file: {target.FilePath})";
+                var reason = $"NewMethodName is empty; each handler target needs one (file: {target.FilePath})";
                 items.Add(new OperationItemRecord
                 {
                     FilePath = target.FilePath,
@@ -3392,7 +3308,7 @@ public class AsyncifyService
 
             if (string.IsNullOrWhiteSpace(target.ContextSnippet) && !target.ExtractEntireBody)
             {
-                var reason = $"ContextSnippet is required for {ToolCallHint.Call("ExtractEventHandlers")} (file: {target.FilePath})";
+                var reason = $"ContextSnippet is empty; a handler target needs it unless ExtractEntireBody is true (file: {target.FilePath})";
                 items.Add(new OperationItemRecord
                 {
                     FilePath = target.FilePath,

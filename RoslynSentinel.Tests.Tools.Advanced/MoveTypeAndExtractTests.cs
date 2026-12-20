@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
@@ -42,7 +43,7 @@ public sealed class MoveTypeAndExtractTests
         var result = await TestCall.Run(() => tools.ExtractMembersTool(reason: "test message", workspace.PathOf("Dog.cs"), "Dog", ExtractAsType.superclass, "AnimalBase"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotImplemented));
-        Assert.That(result.ErrorData?.Message, Does.Contain("not implemented"));
+        Assert.That(result.ErrorData?.Facts, Does.Contain(new ExtractMembersAlternativeHint(ExtractMembersAlternativeKey.Superclass)));
         Assert.That(AllText(workspace), Does.Not.Contain("AnimalBase"));
     }
 
