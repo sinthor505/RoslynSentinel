@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 
@@ -121,8 +122,7 @@ class C {
         Assert.That(results, Has.Count.EqualTo(1), "projectName scope should return exactly one finding from that project");
         Assert.That(results[0].MethodName, Is.EqualTo("M"));
 
-        var empty = await _asyncSafetyEngine.FindUnawaitedFireAndForgetAsync(projectName: "NonExistent");
-        Assert.That(empty, Is.Empty, "Unknown project should return no findings");
+        await Assert.ThrowsAsync<NotFoundException>(() => _asyncSafetyEngine.FindUnawaitedFireAndForgetAsync(projectName: "NonExistent"));
     }
 
     // ══════════════════════════════════════════════════════════════════════════

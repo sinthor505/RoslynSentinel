@@ -16,4 +16,13 @@ internal class NamedLookupMissAsyncSafetyTests
         var engine = new AsyncAnalysisEngine(workspace);
         await Assert.ThrowsAsync<NotFoundException>(() => engine.DetectAsyncVoidMethodsAsync("DoesNotExist.cs"));
     }
+
+    [Test]
+    public async Task FindUnawaitedFireAndForget_MissingFile_ThrowsNotFound()
+    {
+        using var workspace = FakeWorkspaceManager.ReadWrite();
+        workspace.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", new[] { ("Test.cs", "public class C { }") }));
+        var engine = new AsyncAnalysisEngine(workspace);
+        await Assert.ThrowsAsync<NotFoundException>(() => engine.FindUnawaitedFireAndForgetAsync("DoesNotExist.cs"));
+    }
 }
