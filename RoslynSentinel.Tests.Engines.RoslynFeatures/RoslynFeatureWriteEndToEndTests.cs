@@ -5,7 +5,7 @@ using NUnit.Framework;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Engines.RoslynFeatures;
 using RoslynSentinel.Tests;
 

@@ -12,6 +12,7 @@ using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Git;
 
 namespace RoslynSentinel.Engines.BuildTest;

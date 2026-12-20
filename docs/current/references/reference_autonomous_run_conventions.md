@@ -205,7 +205,7 @@ The one statement of the test-run policy; skills and agents link here. `fast` sk
   blocked: `scripts/Invoke-WorktreeTests.ps1 -WorktreeRoot c:\tmp\rs-testtrees -Ref <commit> -Projects <test projects> -Suite fast`.
 - **Area projects, when the batch changed the area,** run at `suite: "full"`, project scope: <!-- full-run-ok -->
   - `RoslynSentinel.Git` -> `RoslynSentinel.Tests.Git` and `RoslynSentinel.Tests.Git.ProcessState`;
-  - the Build/RunTest area (`RoslynSentinel.Engines.BuildTest`, `MsBuildPins` in `Engines.Basic`,
+  - the Build/RunTest area (`RoslynSentinel.Engines.BuildTest`, `MsBuildPins` in `Engines.Core`,
     `ChildProcessCapture` in `Common`) -> `RoslynSentinel.Tests.Tools.Basic.BuildRunTest`.
 - **Nothing extra** before a commit, push, plan close or session end.
 - **Solution-wide unfiltered runs (either suite) are the nightly's job** (`RoslynSentinel-NightlyFullRun`, 06:00,

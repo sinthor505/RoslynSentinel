@@ -2,8 +2,8 @@ using System.Diagnostics;
 
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.Paths;
-using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.BuildTest;
+using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Tests.Support.Basic;
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Core;
@@ -91,7 +91,7 @@ public class BuildIsolationTests
     // ends with no output and no TRX (blocking_error_runtest_no_trx_in_git_worktree). Both engines that spawn dotnet must strip the pin.
     [TestCase("RoslynSentinel.Engines.BuildTest/TestRunEngine.cs")]
     [TestCase("RoslynSentinel.Engines.BuildTest/BuildEngine.cs")]
-    [TestCase("RoslynSentinel.Engines.Basic/SolutionRestore.cs")]
+    [TestCase("RoslynSentinel.Engines.Core/Support/SolutionRestore.cs")]
     [TestCase("RoslynSentinel.Engines.BuildTest/TestInstanceLauncher.cs")]
     [TestCase("RoslynSentinel.Tests/TestSolutionFixture.cs")]
     [TestCase("RoslynSentinel.Tests.Services.Basic/LoadSolutionForceReloadRestoreIntegrationTests.cs")]

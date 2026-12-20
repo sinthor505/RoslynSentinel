@@ -3,7 +3,7 @@ using System.Diagnostics;
 
 using RoslynSentinel.Common.ChildProcess;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.Support;
 
 /// <summary>
 /// What <see cref="SolutionRestore.RestoreAsync"/> observed. <paramref name="Started"/> is false when dotnet could not be

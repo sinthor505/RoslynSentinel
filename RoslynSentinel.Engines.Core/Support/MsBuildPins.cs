@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.Support;
 
 public static class MsBuildPins
 {

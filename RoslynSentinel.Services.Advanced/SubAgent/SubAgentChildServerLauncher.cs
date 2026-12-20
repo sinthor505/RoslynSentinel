@@ -10,7 +10,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.ChildProcess;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ToolSurface;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Git.Worktrees;
 
 namespace RoslynSentinel.Services.Advanced.SubAgent;
