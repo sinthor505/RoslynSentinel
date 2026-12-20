@@ -78,7 +78,7 @@ public class AntiPatternEngine
         IEnumerable<Document?> documents;
         if (!string.IsNullOrEmpty(filePath))
         {
-            documents = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument);
+            documents = new[] { DocumentLookup.RequireDocument(solution, filePath) };
         }
         else if (!string.IsNullOrEmpty(projectName))
         {
@@ -1011,7 +1011,7 @@ public class AntiPatternEngine
         IEnumerable<Document?> documents;
         if (!string.IsNullOrEmpty(filePath))
         {
-            documents = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument);
+            documents = new[] { DocumentLookup.RequireDocument(solution, filePath) };
         }
         else if (!string.IsNullOrEmpty(projectName))
         {
@@ -1091,7 +1091,7 @@ public class AntiPatternEngine
         IEnumerable<Document?> documents;
         if (!string.IsNullOrEmpty(filePath))
         {
-            documents = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument);
+            documents = new[] { DocumentLookup.RequireDocument(solution, filePath) };
         }
         else if (!string.IsNullOrEmpty(projectName))
         {
@@ -1267,7 +1267,7 @@ public class AntiPatternEngine
         IEnumerable<Document?> documents;
         if (!string.IsNullOrEmpty(filePath))
         {
-            documents = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument);
+            documents = new[] { DocumentLookup.RequireDocument(solution, filePath) };
         }
         else if (!string.IsNullOrEmpty(projectName))
         {
@@ -1366,7 +1366,7 @@ public class AntiPatternEngine
         IEnumerable<Document?> documents;
         if (!string.IsNullOrEmpty(filePath))
         {
-            documents = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument);
+            documents = new[] { DocumentLookup.RequireDocument(solution, filePath) };
         }
         else if (!string.IsNullOrEmpty(projectName))
         {
@@ -1477,7 +1477,7 @@ public class AntiPatternEngine
     public async Task<List<ExceptionHandlingFinding>> AnalyzeExceptionHandlingAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var documents = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument);
+        var documents = new[] { DocumentLookup.RequireDocument(solution, filePath) };
         var findings = new List<ExceptionHandlingFinding>();
         foreach (var document in documents)
         {
@@ -1808,7 +1808,7 @@ public class AntiPatternEngine
         IEnumerable<Document?> documents;
         if (!string.IsNullOrEmpty(filePath))
         {
-            documents = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument);
+            documents = new[] { DocumentLookup.RequireDocument(solution, filePath) };
         }
         else if (!string.IsNullOrEmpty(projectName))
         {
@@ -1880,8 +1880,7 @@ public class AntiPatternEngine
         IEnumerable<Document?> documents;
         if (!string.IsNullOrEmpty(filePath))
         {
-            var found = DocumentLookup.FindDocumentOrNull(solution, filePath);
-            documents = found is null ? Enumerable.Empty<Document>() : new[] { found };
+            documents = new[] { DocumentLookup.RequireDocument(solution, filePath) };
         }
         else if (!string.IsNullOrEmpty(projectName))
         {
@@ -1947,7 +1946,7 @@ public class AntiPatternEngine
         IEnumerable<Document?> documents;
         if (!string.IsNullOrEmpty(filePath))
         {
-            documents = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument);
+            documents = new[] { DocumentLookup.RequireDocument(solution, filePath) };
         }
         else if (!string.IsNullOrEmpty(projectName))
         {
@@ -2089,7 +2088,7 @@ public class AntiPatternEngine
         IEnumerable<Document?> documents;
         if (!string.IsNullOrEmpty(filePath))
         {
-            documents = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument);
+            documents = new[] { DocumentLookup.RequireDocument(solution, filePath) };
         }
         else if (!string.IsNullOrEmpty(projectName))
         {
@@ -2159,8 +2158,7 @@ public class AntiPatternEngine
         IEnumerable<Document?> documents;
         if (!string.IsNullOrEmpty(filePath))
         {
-            var found = DocumentLookup.FindDocumentOrNull(solution, filePath);
-            documents = found is null ? Enumerable.Empty<Document>() : new[] { found };
+            documents = new[] { DocumentLookup.RequireDocument(solution, filePath) };
         }
         else if (!string.IsNullOrEmpty(projectName))
         {
@@ -2300,6 +2298,11 @@ public class AntiPatternEngine
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var results = new List<ObsoleteCallerFinding>();
+        if (projectName != null && !solution.Projects.Any(p => p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw ProjectLookup.NotFound(projectName, solution, "projectName");
+        }
+        filePath = string.IsNullOrEmpty(filePath) ? null : DocumentLookup.RequireDocument(solution, filePath).FilePath ?? filePath;
         // Collect all [Obsolete]-decorated method symbols across the solution.
         foreach (var project in solution.Projects)
         {
@@ -2583,6 +2586,11 @@ public class AntiPatternEngine
         if (!string.IsNullOrEmpty(projectName))
         {
             projects = projects.Where(p => p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase) || p.Name.Contains(projectName, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (!string.IsNullOrEmpty(projectName) && !projects.Any())
+        {
+            throw ProjectLookup.NotFound(projectName, solution, "projectName");
         }
 
         // Strict lookup: the file is resolved once, before the project loop. A multi-targeted file

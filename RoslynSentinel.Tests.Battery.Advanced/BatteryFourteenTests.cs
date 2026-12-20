@@ -224,11 +224,36 @@ public class BigClass
     }
 
     [Test]
-    public async Task DetectAntiPatterns_UnknownFilePath_ReturnsEmpty()
+    public async Task DetectAntiPatterns_UnknownFilePath_ThrowsNotFound()
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class Other {}")]);
         _mgr.SetTestSolution(solution);
-        var findings = await _engine.DetectAntiPatternsAsync(filePath: "Ghost.cs");
-        Assert.That(findings, Is.Empty, "non-existent file path should yield no findings");
+        await Assert.ThrowsAsync<NotFoundException>(() => _engine.DetectAntiPatternsAsync(filePath: "Ghost.cs"));
+    }
+
+    [Test]
+    public async Task FindObsoleteCallers_UnknownProject_ThrowsNotFound()
+    {
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class Other {}")]);
+        _mgr.SetTestSolution(solution);
+        await Assert.ThrowsAsync<NotFoundException>(() => _engine.FindObsoleteCallersAsync(projectName: "NoSuchProject"));
+    }
+
+    [Test]
+    public async Task FindObsoleteCallers_UnknownFile_ThrowsNotFound()
+    {
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class Other {}")]);
+        _mgr.SetTestSolution(solution);
+        await Assert.ThrowsAsync<NotFoundException>(() => _engine.FindObsoleteCallersAsync(filePath: "DoesNotExist.cs"));
+    }
+
+    [Test]
+    public async Task FindObsoleteCallers_EmptyFilePath_ReturnsCallers()
+    {
+        var source = "public class Target { [System.Obsolete(\"x\")] public static void Old() {} public static void Caller() { Old(); } }";
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Target.cs", source)]);
+        _mgr.SetTestSolution(solution);
+        var results = await _engine.FindObsoleteCallersAsync(filePath: "");
+        Assert.That(results, Is.Not.Empty);
     }
 }
