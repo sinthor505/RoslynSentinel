@@ -48,6 +48,7 @@ public static class EngineServiceCollectionExtensionsAdvanced
         services.AddSingleton<InstrumentationEngine>();
         services.AddSingleton<LogicSimplificationEngine>();
         services.AddSingleton<MappingEngine>();
+        services.AddSingleton<RoslynSentinel.Engines.Advanced.MemberTransformEngine>();
         services.AddSingleton<MigrationLedger>();
         services.AddSingleton<SyntaxModernizationEngine>();
         services.AddSingleton<OutParamRefactoringEngine>();

@@ -216,7 +216,7 @@ MemberLocalFunctionRemoveTests.cs | 4
 MemberLocalFunctionReplaceTests.cs | 2
 MemberNotFoundDetailTests.cs | 5
 MemberRefactoringMissClassEnumTests.cs | 13
-MemberRefactoringMissMethodTypeTests.cs | 10
+MemberRefactoringMissMethodTypeTests.cs | 6
 MemberRefactoringMissMoveTests.cs | 7
 MemberRefactoringMissTargetTests.cs | 13
 MemberRefactoringTests.cs | 33
@@ -260,6 +260,7 @@ NewFeaturesTests.cs | 3
 NewImplementationsTests.cs | 6
 NoActiveToolsStartupTests.cs | 8
 NotFoundEvidenceTests.cs | 41
+NotFoundMessageAssert.cs | 4
 NotFoundTextAssert.cs | 9
 NotRunWireCodeTests.cs | 4
 NullForgivingRemoverTests.cs | 1

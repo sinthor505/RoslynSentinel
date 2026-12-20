@@ -45,39 +45,6 @@ public class MemberRefactoringEngineTests
     }
 
     [Test]
-    public async Task ConvertMethodToProperty_SingleReturnNoParams_ConvertsToExpressionProperty()
-    {
-        SetSource(@"
-public class Counter
-{
-    private int _count;
-    public int GetCount() { return _count; }
-}");
-        var result = await _memberEditEngine.ConvertMethodToPropertyAsync("Test.cs", "GetCount");
-        // Method becomes an expression-bodied property -> no parameter list
-        Assert.That(result.UpdatedText, Does.Contain("GetCount"), "Property name should be preserved");
-        Assert.That(result.UpdatedText, Does.Contain("=>"), "Should produce expression-bodied property");
-        Assert.That(result.UpdatedText, Does.Not.Contain("GetCount()"), "Should not have method parameter parens");
-    }
-
-    [Test]
-    public async Task ConvertMethodToProperty_MethodWithParameters_ThrowsTargetIneligible()
-    {
-        const string source = @"
-public class Calculator
-{
-    public int Add(int a, int b) { return a + b; }
-}";
-        SetSource(source);
-        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
-        {
-            await _memberEditEngine.ConvertMethodToPropertyAsync("Test.cs", "Add");
-        });
-        var read = ex!.Facts.OfType<RoslynSentinel.Common.NotFound.ReadTargetHint>().Single();
-        Assert.That((read.StartLine, read.EndLine), Is.EqualTo((4, 4)));
-    }
-
-    [Test]
     public async Task MakeMethodStatic_MethodWithNoInstanceAccess_AddsStaticKeyword()
     {
         SetSource(@"
@@ -106,23 +73,6 @@ public class MathHelper
         _workspaceManager.SetTestSolution(solution);
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _signatureEditEngine.AddRemoveParamsAsync("NoFile.cs", "Foo"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-    }
-
-    private static readonly string SimpleSource = Sources.Order;
-
-    // --- SortMembers ---
-    [Test]
-    public async Task SortMembers_AutoStageTrue_ReturnsNotNull()
-    {
-        SetSource(SimpleSource, "Order.cs");
-        var result = await _memberEditEngine.SortMembersAsync("Order.cs", "Order");
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.Modified));
-        // Sort key: member kind category, then static first, then name.
-        var positions = new[] { "public Order(", "public string CustomerName", "public int OrderId", "GetLabel()", "GetStatus()" }
-            .Select(member => result.UpdatedText!.IndexOf(member, StringComparison.Ordinal))
-            .ToArray();
-        Assert.That(positions, Has.All.GreaterThanOrEqualTo(0));
-        Assert.That(positions, Is.Ordered.Ascending);
     }
 
     [TestCase("public class S { public void Go(int a) {} }", null)]
@@ -184,58 +134,6 @@ public class MathHelper
         var result = await _signatureEditEngine.AddRemoveParamsAsync("B.cs", "Go", false);
         Assert.That(result.Changes, Has.Count.EqualTo(2));
         Assert.That(result.Changes.Values, Has.None.Contains("params"));
-    }
-
-    [Test]
-    public async Task ConvertMethodToProperty_CallSitesInSeveralFiles_RewritesThemAll()
-    {
-        SetSources(
-            ("Counter.cs", @"public class Counter
-{
-    private int _count;
-    /// <summary>Same as <see cref=""GetCount()""/>.</summary>
-    public int GetCount() => _count;
-    public int Twice() => GetCount() + this.GetCount();
-}"),
-            ("Use.cs", @"public class Use
-{
-    public string Run(Counter c, Counter other)
-    {
-        var n = nameof(c.GetCount);
-        var text = c?.GetCount().ToString();
-        return n + text + other.GetCount();
-    }
-}"));
-        var result = await _memberEditEngine.ConvertMethodToPropertyAsync("Counter.cs", "GetCount");
-        var texts = result.Changes.ToDictionary(c => Path.GetFileName(c.Key.ToString()), c => c.Value);
-        Assert.That(texts.Keys, Is.EquivalentTo(new[] { "Counter.cs", "Use.cs" }));
-        Assert.That(texts["Counter.cs"], Does.Contain("public int GetCount => _count;").And.Contain("GetCount + this.GetCount;").And.Contain("cref=\"GetCount\""));
-        Assert.That(texts["Use.cs"], Does.Contain("c?.GetCount.ToString()").And.Contain("other.GetCount;").And.Contain("nameof(c.GetCount)"));
-    }
-
-    [TestCase("public class S { public int Get(int a) => a; }", "")]
-    [TestCase("public class S { public int Get<T>() => 1; }", "")]
-    [TestCase("public class S { public void Get() => System.Console.WriteLine(); }", "")]
-    [TestCase("public class S { public async System.Threading.Tasks.Task<int> Get() => await System.Threading.Tasks.Task.FromResult(1); }", "")]
-    [TestCase("public class S { public virtual int Get() => 1; }", "")]
-    [TestCase("public class S : IGet { public int Get() => 1; }", "public interface IGet { int Get(); }")]
-    [TestCase("public class S { public int Get() => 1; }", "public interface IGet { int Get(); } public class D : S, IGet { }")]
-    [TestCase("public class S { public int Get() => 1; }", "public class D : S { public int Get(int a) => a; }")]
-    [TestCase("public class S : B { public int Get() => 1; }", "public class B { public int Get(int a) => a; }")]
-    [TestCase("public partial class S { public int Get() => 1; }", "public partial class S { public int Get(int a) => a; }")]
-    [TestCase("public class S { public int Get() => 1; }", "public class C { public System.Func<int> F(S s) => s.Get; }")]
-    [TestCase("public class S { public int Get() => 1; }", "public class C { public void Run(S s) { s.Get(); } }")]
-    [TestCase("public class S { public int Get() => 1; }", "public class C { public void Run(S s) { s?.Get(); } }")]
-    [TestCase("public class S { public int Get() => 1; }", "public class C { public void Run(S s) { System.Action a = () => s.Get(); } }")]
-    [TestCase("public class S { public int Get() { var x = 1; return x; } }", "")]
-    [TestCase("public class S { public int Get() { /* why */ return 1; } }", "")]
-    [TestCase("public class S { [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)] public int Get() => 1; }", "")]
-    public async Task ConvertMethodToProperty_CannotRewriteCorrectly_ThrowsTargetIneligible(string source, string other)
-    {
-        SetSources(("Test.cs", source), ("Other.cs", other));
-        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
-            await _memberEditEngine.ConvertMethodToPropertyAsync("Test.cs", "Get"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     private void SetSources(params (string, string)[] files) =>

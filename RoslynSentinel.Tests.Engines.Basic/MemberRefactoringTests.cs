@@ -874,17 +874,6 @@ public class C
     }
 
     [Test]
-    public async Task SortMembers_MissingFile_ThrowsNotFound()
-    {
-        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
-        {
-            await _memberEditEngine.SortMembersAsync("MissingFileForNotFoundPin.cs", "Holder");
-        });
-
-        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-    }
-
-    [Test]
     public async Task InsertMemberBefore_SnippetMatchesNothing_ThrowsNotFound()
     {
         const string holderSource = """
@@ -2778,65 +2767,6 @@ public class Zones { }
         Assert.That(result.UpdatedText, Does.Contain("private const int LocalZone = 1;"));
         Assert.That(result.UpdatedText, Does.Not.Contain("static"));
         Assert.That(result.UpdatedText, Does.Not.Contain("readonly"));
-    }
-
-    // ══════════════════════════════════════════════════════════════
-    // SortMembersAsync
-    // ══════════════════════════════════════════════════════════════
-
-    [Test]
-    public async Task SortMembers_FieldsBeforeMethods()
-    {
-        SetSource(@"
-public class Repo
-{
-    public void Save() { }
-    private string _name;
-}
-", "Repo.cs");
-
-        var result = await _memberEditEngine.SortMembersAsync("Repo.cs", "Repo");
-
-        var fieldIdx = result.UpdatedText.IndexOf("_name", StringComparison.Ordinal);
-        var methodIdx = result.UpdatedText.IndexOf("Save()", StringComparison.Ordinal);
-        Assert.That(fieldIdx, Is.LessThan(methodIdx), "Fields should appear before methods.");
-    }
-
-    [Test]
-    public async Task SortMembers_ConstructorBeforeProperties()
-    {
-        SetSource(@"
-public class Dto
-{
-    public string Name { get; set; }
-    public int Age { get; set; }
-    public Dto(string name) { Name = name; }
-}
-", "Dto.cs");
-
-        var result = await _memberEditEngine.SortMembersAsync("Dto.cs", "Dto");
-
-        var ctorIdx = result.UpdatedText.IndexOf("Dto(string name)", StringComparison.Ordinal);
-        var propIdx = result.UpdatedText.IndexOf("Name", StringComparison.Ordinal);
-        Assert.That(ctorIdx, Is.LessThan(propIdx), "Constructor should appear before properties.");
-    }
-
-    [Test]
-    public async Task SortMembers_StaticBeforeInstance()
-    {
-        SetSource(@"
-public class Utils
-{
-    public void InstanceMethod() { }
-    public static void StaticMethod() { }
-}
-", "Utils.cs");
-
-        var result = await _memberEditEngine.SortMembersAsync("Utils.cs", "Utils");
-
-        var staticIdx = result.UpdatedText.IndexOf("StaticMethod()", StringComparison.Ordinal);
-        var instanceIdx = result.UpdatedText.IndexOf("InstanceMethod()", StringComparison.Ordinal);
-        Assert.That(staticIdx, Is.LessThan(instanceIdx), "Static methods should come before instance methods.");
     }
 
     // ══════════════════════════════════════════════════════════════

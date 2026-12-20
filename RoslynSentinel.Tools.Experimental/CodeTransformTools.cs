@@ -10,7 +10,6 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
-using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Engines.Basic.TypeFiles;
@@ -33,7 +32,7 @@ public class CodeTransformTools
     private readonly ApiGenerationEngine _apiGenerationEngine;
     private readonly BasicRefactoringEngine _refactoringEngine;
     private readonly StaticConversionEngine _staticConversionEngine;
-    private readonly MemberEditEngine _memberEditEngine;
+    private readonly MemberTransformEngine _memberTransformEngine;
     private readonly LogicSimplificationEngine _logicOptimizationEngine;
     private readonly AsyncOptimizationEngine _asyncOptimizationEngine;
     private readonly SyntaxUpgradeEngine _syntaxUpgradeEngine;
@@ -67,12 +66,12 @@ public class CodeTransformTools
     private readonly ActiveToolSurface? _activeToolSurface;
     private readonly RoslynFeatureRunner? _roslynFeatureRunner;
 
-    public CodeTransformTools(BasicRefactoringEngine refactoringEngine, StaticConversionEngine staticConversionEngine, MemberEditEngine memberEditEngine, LogicSimplificationEngine logicOptimizationEngine, AsyncOptimizationEngine asyncOptimizationEngine, SyntaxUpgradeEngine syntaxUpgradeEngine, CodeStyleEngine codeStyleEngine, LogicSimplificationEngine advancedLogicEngine, SyntaxModernizationEngine modernizationEngine, CodeGenerationEngine codeGenerationEngine, IDEStyleEngine ideStyleEngine, CodeHealingEngine codeHealingEngine, AdvancedRefactoringEngine advancedRefactoringEngine, MsToolAugmentEngine augmentEngine, DocumentationEngine documentationEngine, SolutionStructureEngine solutionStructureEngine, BackgroundServiceModernizationEngine backgroundServiceModernizationEngine, ThreadSafetyEngine threadSafetyEngine, OutParamRefactoringEngine outParamRefactoringEngine, LogicSimplificationEngine codeFlowEngine, StructuralRefactoringEngine advancedStructuralEngine, TestingEngine testingEngine, PathDrivenTestEngine pathDrivenTestEngine, IWorkspaceManager workspaceManager, ILogger<CodeTransformTools> logger, ApiGenerationEngine apiGenerationEngine, AntiPatternEngine antiPatternEngine, ValidationEngine validationEngine, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null, RoslynFeatureRunner? roslynFeatureRunner = null)
+    public CodeTransformTools(BasicRefactoringEngine refactoringEngine, StaticConversionEngine staticConversionEngine, MemberTransformEngine memberTransformEngine, LogicSimplificationEngine logicOptimizationEngine, AsyncOptimizationEngine asyncOptimizationEngine, SyntaxUpgradeEngine syntaxUpgradeEngine, CodeStyleEngine codeStyleEngine, LogicSimplificationEngine advancedLogicEngine, SyntaxModernizationEngine modernizationEngine, CodeGenerationEngine codeGenerationEngine, IDEStyleEngine ideStyleEngine, CodeHealingEngine codeHealingEngine, AdvancedRefactoringEngine advancedRefactoringEngine, MsToolAugmentEngine augmentEngine, DocumentationEngine documentationEngine, SolutionStructureEngine solutionStructureEngine, BackgroundServiceModernizationEngine backgroundServiceModernizationEngine, ThreadSafetyEngine threadSafetyEngine, OutParamRefactoringEngine outParamRefactoringEngine, LogicSimplificationEngine codeFlowEngine, StructuralRefactoringEngine advancedStructuralEngine, TestingEngine testingEngine, PathDrivenTestEngine pathDrivenTestEngine, IWorkspaceManager workspaceManager, ILogger<CodeTransformTools> logger, ApiGenerationEngine apiGenerationEngine, AntiPatternEngine antiPatternEngine, ValidationEngine validationEngine, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null, RoslynFeatureRunner? roslynFeatureRunner = null)
     {
         _roslynFeatureRunner = roslynFeatureRunner;
         _refactoringEngine = refactoringEngine;
         _staticConversionEngine = staticConversionEngine;
-        _memberEditEngine = memberEditEngine;
+        _memberTransformEngine = memberTransformEngine;
         _logicOptimizationEngine = logicOptimizationEngine;
         _asyncOptimizationEngine = asyncOptimizationEngine;
         _syntaxUpgradeEngine = syntaxUpgradeEngine;
@@ -610,7 +609,7 @@ public class CodeTransformTools
                 // Unlike the other transforms this one writes: it rewrites call sites across files, so returning one file's text is not enough.
                 case "convert_method_to_property":
                     {
-                        var r = await _memberEditEngine.ConvertMethodToPropertyAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+                        var r = await _memberTransformEngine.ConvertMethodToPropertyAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken);
                         if (r.Changes is not { Count: > 0 } changes)
                         {
                             return new SentinelCallToolResult<object>
@@ -1131,7 +1130,7 @@ public class CodeTransformTools
 
                 case "sort_members":
                     {
-                        var r = await _memberEditEngine.SortMembersAsync(resolvedFilePath, className, cancellationToken: cancellationToken);
+                        var r = await _memberTransformEngine.SortMembersAsync(resolvedFilePath, className, cancellationToken: cancellationToken);
                         if (EngineResultGuards.GuardEngineResult(r, "sort_members", $"class '{className}' in '{resolvedFilePath}'", ClassLookupHint, NoOpHandling.Success($"Members of '{className}' in '{resolvedFilePath}' are already sorted; nothing to change.")) is { } outcomeGuard)
                         {
                             return outcomeGuard;

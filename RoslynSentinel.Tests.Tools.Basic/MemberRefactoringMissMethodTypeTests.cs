@@ -17,7 +17,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 // name gets the ranked "Did you mean" candidate with its retry, an unrelated name gets the no-similar-name fact, and a refused edit writes nothing. Facts and options only: no policy wording, no bare "not found.".
 // Engine-direct (the lookup miss is asserted at the engine):
 //  - AddRemoveParamsAsync (tool route: MethodSignature/ParameterEdit addParams/removeParams).
-//  - ConvertMethodToPropertyAsync (tool route: ApplyMethodCodeTransform, in Tools.Experimental).
+// ConvertMethodToPropertyAsync is in Tests.Engines.Advanced/MemberTransformMissMethodTests.cs.
 // MakeMethodStatic and SortMembers are reached only through CodeTransformTools (Tools.Experimental), which this project cannot
 // reference; their tool-level tests are in RoslynSentinel.Tests.Server/CodeTransformMissMethodTypeTests.cs.
 [TestFixture]
@@ -43,38 +43,21 @@ public sealed class MemberRefactoringMissMethodTypeTests
         }
         """;
 
-    private static void AssertFactsAndOptionsOnly(string message)
-    {
-        Assert.That(message, Does.Not.Contain("tell the user"));
-        Assert.That(message, Does.Not.Contain("You MUST"));
-        Assert.That(message, Does.Not.Contain("not found."), "No bare 'not found.' sentence.");
-    }
+    private static void AssertFactsAndOptionsOnly(string message) =>
+    RoslynSentinel.Tests.Support.NotFoundMessageAssert.FactsAndOptionsOnly(message);
 
     // The near name of a file-wide lookup is a RetryTargetHint fact: FailedValue is the name asked for, CorrectedValue the candidate.
-    private static void AssertRetryTarget(string message, IReadOnlyList<IEngineHint>? facts, string wanted, string candidate)
-    {
-        var retry = facts?.OfType<RetryTargetHint>().SingleOrDefault(hint => hint.CorrectedValue == candidate);
-        Assert.That(retry, Is.Not.Null, $"A RetryTargetHint offers '{candidate}'.");
-        Assert.That(retry!.FailedValue, Is.EqualTo(wanted));
-        Assert.That(retry.Selection.Name, Is.EqualTo(candidate));
-        AssertFactsAndOptionsOnly(message);
-    }
+    private static void AssertRetryTarget(string message, IReadOnlyList<IEngineHint>? facts, string wanted, string candidate) =>
+    RoslynSentinel.Tests.Support.NotFoundMessageAssert.RetryTarget(message, facts, wanted, candidate);
 
-    private static void AssertNoCandidate(string message, IReadOnlyList<IEngineHint> facts, string filePath)
-    {
-        DeclarationNotFoundAssert.HasHint(facts, DeclarationNotFoundHintKey.NoSimilarName, filePath);
-        Assert.That(message, Does.Not.Contain("Did you mean"));
-        AssertFactsAndOptionsOnly(message);
-    }
+    private static void AssertNoCandidate(string message, IReadOnlyList<IEngineHint> facts, string filePath) =>
+    RoslynSentinel.Tests.Support.NotFoundMessageAssert.NoCandidate(message, facts, filePath);
 
     private static RefactoringSignatureTools SignatureTools(InMemoryWorkspace workspace) =>
         new(Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager));
 
     private static SignatureEditEngine CreateSignatureEngine(InMemoryWorkspace workspace) =>
         Support.Basic.TestEngines.SignatureEditEngine(workspace.Manager);
-
-    private static MemberEditEngine CreateMemberEditEngine(InMemoryWorkspace workspace) =>
-        Support.Basic.TestEngines.MemberEditEngine(workspace.Manager);
 
     // ---- MethodSignature view: GetMethodParametersAsync ----
 
@@ -285,31 +268,6 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var ex = await Assert.ThrowsAsync<NotFoundException>(() => CreateSignatureEngine(workspace).AddRemoveParamsAsync(workspace.PathOf(FileName), AlienName));
-        AssertNoCandidate(ex!.Message, ex.Facts, workspace.PathOf(FileName));
-        Assert.That(ex.MissingTargetKind, Is.EqualTo("method"));
-    }
-
-    // ---- Engine-direct: ConvertMethodToPropertyAsync method lookup ----
-
-    [Test]
-    [Category("AdvancedRefactoringTools")]
-    public async Task ConvertMethodToProperty_MisspeltMethod_ThrowsNotFoundWithTheNearMethod()
-    {
-        using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var before = workspace.ReadText(FileName);
-        var ex = await Assert.ThrowsAsync<NotFoundException>(() => CreateMemberEditEngine(workspace).ConvertMethodToPropertyAsync(workspace.PathOf(FileName), "ApplyDiscont"));
-        AssertRetryTarget(ex!.Message, ex.Facts, "ApplyDiscont", "ApplyDiscount");
-        Assert.That(ex.MissingTargetKind, Is.EqualTo("method"));
-        Assert.That(ex.MissingTargetName, Is.EqualTo("ApplyDiscont"));
-        Assert.That(workspace.ReadText(FileName), Is.EqualTo(before));
-    }
-
-    [Test]
-    [Category("AdvancedRefactoringTools")]
-    public async Task ConvertMethodToProperty_NoSimilarMethod_ThrowsNotFoundWithTheNoCandidateFact()
-    {
-        using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var ex = await Assert.ThrowsAsync<NotFoundException>(() => CreateMemberEditEngine(workspace).ConvertMethodToPropertyAsync(workspace.PathOf(FileName), AlienName));
         AssertNoCandidate(ex!.Message, ex.Facts, workspace.PathOf(FileName));
         Assert.That(ex.MissingTargetKind, Is.EqualTo("method"));
     }
