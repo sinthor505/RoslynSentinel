@@ -100,9 +100,10 @@ public static class RefactoringToolHelpers
     /// <param name="subject">What was targeted, already quoted, e.g. <c>method 'Foo' in 'C:\x.cs'</c>.</param>
     /// <param name="hint">The tool's guidance for the agent (what to verify or do next), appended to failures.</param>
     /// <param name="noOp">What this tool says when the engine found nothing to do.</param>
+    /// <param name="fact">Optional typed fact, set on the thrown refusal's Facts for a layer above to render as a hint. Null attaches none.</param>
     /// <returns>The success message when nothing is to be written, or null to proceed.</returns>
     /// <exception cref="EditRefusedException">The outcome is an error.</exception>
-    public static string? CheckEngineResult(DocumentEditResult result, string operationName, string subject, string hint, NoOpHandling noOp)
+    public static string? CheckEngineResult(DocumentEditResult result, string operationName, string subject, string hint, NoOpHandling noOp, IEngineHint? fact = null)
     {
         var hasText = !string.IsNullOrEmpty(result.UpdatedText);
         switch (result.Outcome)
@@ -113,13 +114,13 @@ public static class RefactoringToolHelpers
                 return AlreadyInStateMessage(operationName, subject, result.Message);
             case EditOutcome.Modified:
             case EditOutcome.NoCandidatesFound:
-                return CheckNothingToDo(result, hint, noOp, hasText);
+                return CheckNothingToDo(result, hint, noOp, hasText, fact);
             default:
-                throw EngineFailure(result, operationName, subject, hint);
+                throw EngineFailure(result, operationName, subject, hint, fact);
         }
     }
 
-    private static string? CheckNothingToDo(DocumentEditResult result, string hint, NoOpHandling noOp, bool hasText)
+    private static string? CheckNothingToDo(DocumentEditResult result, string hint, NoOpHandling noOp, bool hasText, IEngineHint? fact)
     {
         if (noOp.ProceedWhenTextPresent && hasText)
         {
@@ -132,18 +133,25 @@ public static class RefactoringToolHelpers
         }
 
         var reason = EngineReason(result);
-        var message = reason.Length > 0 ? $"{noOp.Message} {hint} Engine detail: {reason}" : $"{noOp.Message} {hint}";
+        var lead = hint.Length > 0 ? $"{noOp.Message} {hint}" : noOp.Message;
+        var message = reason.Length > 0 ? $"{lead} Engine detail: {reason}" : lead;
         // error-policy: records no missing-target kind on purpose. Nothing-to-do / engine-failure does not say a code target is absent (one outcome also covers "not eligible"); a real miss throws NotFoundException, which ToolErrorMapper.ToResultError records.
-        throw WriteRefusal.ToException(new ResultError(result.Code ?? FailureCode.Exception, message.TrimEnd(), StructuredDetail: ToolErrorDetail.ToStructuredDetail(result.Candidates)));
+        throw WriteRefusal.ToException(new ResultError(result.Code ?? FailureCode.Exception, message.TrimEnd(), StructuredDetail: ToolErrorDetail.ToStructuredDetail(result.Candidates))
+        {
+            Facts = fact is null ? [] : [fact],
+        });
     }
 
-    private static EditRefusedException EngineFailure(DocumentEditResult result, string operationName, string subject, string hint)
+    private static EditRefusedException EngineFailure(DocumentEditResult result, string operationName, string subject, string hint, IEngineHint? fact)
     {
         var reason = EngineReason(result);
         var head = $"Failed for {subject} ({result.Outcome})";
         var detail = reason.Length > 0 ? $"{head}: {EndSentence(reason)}" : $"{head}.";
         // error-policy: records no missing-target kind on purpose; see CheckNothingToDo.
-        return WriteRefusal.ToException(new ResultError(result.Code ?? FailureCode.Exception, $"{detail} {hint}".TrimEnd(), StructuredDetail: ToolErrorDetail.ToStructuredDetail(result.Candidates)));
+        return WriteRefusal.ToException(new ResultError(result.Code ?? FailureCode.Exception, $"{detail} {hint}".TrimEnd(), StructuredDetail: ToolErrorDetail.ToStructuredDetail(result.Candidates))
+        {
+            Facts = fact is null ? [] : [fact],
+        });
     }
 
     private static string EndSentence(string text) => text.EndsWith('.') || text.EndsWith('!') || text.EndsWith('?') ? text : text + ".";

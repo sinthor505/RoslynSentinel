@@ -30,9 +30,6 @@ public class GenerationTools
     private readonly ILogger<GenerationTools> _logger;
     private readonly ValidateAndApplyService _validateAndApply;
 
-    // Which tools this server can serve, for the edit-impact next step; null (unit tests, hosts without a surface) = every tool callable.
-    // TODO: unused since the surface parameters went; drop the field (the constructor parameter only feeds the equally unused GenerationService one)
-    private readonly ActiveToolSurface? _activeToolSurface;
     private readonly GenerationService _generationService;
 
     public GenerationTools(
@@ -43,17 +40,15 @@ public class GenerationTools
         ValidationEngine validationEngine,
         IWorkspaceManager workspaceManager,
         ILogger<GenerationTools> logger,
-        ValidateAndApplyService validateAndApply,
-        ActiveToolSurface? activeToolSurface = null)
+        ValidateAndApplyService validateAndApply)
     {
-        _activeToolSurface = activeToolSurface;
         _mappingEngine = mappingEngine;
         _symbolNavigationEngine = symbolNavigationEngine;
         _validationEngine = validationEngine;
         _workspaceManager = workspaceManager;
         _logger = logger;
         _validateAndApply = validateAndApply;
-        _generationService = new GenerationService(codeGenerationEngine, apiGenerationEngine, mappingEngine, symbolNavigationEngine, validationEngine, workspaceManager, logger, validateAndApply, activeToolSurface);
+        _generationService = new GenerationService(codeGenerationEngine, apiGenerationEngine, mappingEngine, symbolNavigationEngine, validationEngine, workspaceManager, logger, validateAndApply);
     }
 
     /// <summary>

@@ -5,7 +5,6 @@ using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Services.Advanced.SubAgent;
 
@@ -193,9 +192,10 @@ public static class SubAgentModelRun
     /// Writes agent.log and transcript.json under <see cref="SubAgentChildServer.LogDirectory"/>.
     /// </summary>
     /// <param name="systemPrompt">System prompt for the dispatched model.</param>
+    /// <param name="promptPreamble">Text the caller puts in front of <paramref name="prompt"/>, including its own separator.</param>
     /// <param name="baseUrl">Model host /v1 root for this call, as returned by <see cref="ResolveAndCheckHostAsync"/>.</param>
     public static async Task<AgentRunResult> RunAsync(
-        SubAgentChildServer child, string systemPrompt, string prompt, string model, string baseUrl, int maxTokensPerTurn,
+        SubAgentChildServer child, string systemPrompt, string promptPreamble, string prompt, string model, string baseUrl, int maxTokensPerTurn,
         int? turnCap, int? wallClockCapMinutes, CancellationToken cancellationToken)
     {
         // A fresh HttpClient and LmStudioAgentClient per call: nothing about the model is shared
@@ -221,11 +221,9 @@ public static class SubAgentModelRun
             wallClockCap: TimeSpan.FromMinutes(wallClockCapMinutes ?? DefaultWallClockCapMinutes),
             logger: loggerFactory.CreateLogger<ModelAgentRunner>());
 
-        // Mirrors PlanStepRunner: the solution is already loaded by the launcher, and the task is
-        // inlined by value so the model has no reason to go looking for it on disk.
-        var userPrompt =
-            $"The solution is already loaded - do not call {ToolCallHint.Call("LoadSolution")} or {ToolCallHint.Call("ListWorkspaceSolutions")}, " +
-            "go straight to reading/editing.\n\n" + prompt;
+        // Mirrors PlanStepRunner: the task is inlined by value so the model has no reason to go
+        // looking for it on disk.
+        var userPrompt = promptPreamble + prompt;
 
         return await runner.RunAsync(systemPrompt, userPrompt, child.LogDirectory, cancellationToken, runId: child.RunId);
     }

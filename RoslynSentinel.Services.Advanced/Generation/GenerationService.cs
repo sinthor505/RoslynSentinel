@@ -20,10 +20,6 @@ public class GenerationService
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ILogger _logger;
 
-    // Which tools this server can serve, for the edit-impact next step; null (unit tests, hosts without a surface) = every tool callable.
-    // TODO: unused since the surface parameters went; drop the field and the constructor parameter
-    private readonly ActiveToolSurface? _activeToolSurface;
-
     public GenerationService(
         CodeGenerationEngine codeGenerationEngine,
         ApiGenerationEngine apiGenerationEngine,
@@ -32,10 +28,8 @@ public class GenerationService
         ValidationEngine validationEngine,
         IWorkspaceManager workspaceManager,
         ILogger logger,
-        ValidateAndApplyService validateAndApply,
-        ActiveToolSurface? activeToolSurface = null)
+        ValidateAndApplyService validateAndApply)
     {
-        _activeToolSurface = activeToolSurface;
         _codeGenerationEngine = codeGenerationEngine;
         _apiGenerationEngine = apiGenerationEngine;
         _workspaceManager = workspaceManager;
@@ -69,12 +63,7 @@ public class GenerationService
 
         // With no solution loaded this throws SolutionNotLoadedException, whose shared message names the next step.
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var lookup = DocumentLookup.TryGetDocument(solution, resolvedFilePath);
-        if (!lookup.IsFound)
-        {
-            var missText = lookup.DescribeWithFacts();
-            throw new ResultErrorException(new ResultError(FailureCode.NotFound, "GenerateHttpClient: " + missText.Message) { Facts = missText.Facts });
-        }
+        DocumentLookup.RequireDocument(solution, resolvedFilePath);
 
         var result = await _apiGenerationEngine.GenerateHttpClientForControllerAsync(resolvedFilePath, controllerName, cancellationToken);
         return result;
@@ -121,12 +110,7 @@ public class GenerationService
 
         // With no solution loaded this throws SolutionNotLoadedException, whose shared message names the next step.
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var lookup = DocumentLookup.TryGetDocument(solution, resolvedFilePath);
-        if (!lookup.IsFound)
-        {
-            var missText = lookup.DescribeWithFacts();
-            throw new ResultErrorException(new ResultError(FailureCode.NotFound, "InterpolateStringSafe: " + missText.Message) { Facts = missText.Facts });
-        }
+        DocumentLookup.RequireDocument(solution, resolvedFilePath);
 
         var result = await _codeGenerationEngine.InterpolateStringAsync(resolvedFilePath, contextSnippet, lineBefore, lineAfter, cancellationToken);
         return result;

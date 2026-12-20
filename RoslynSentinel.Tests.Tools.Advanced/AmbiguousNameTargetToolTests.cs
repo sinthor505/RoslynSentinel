@@ -8,6 +8,7 @@ using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
@@ -255,7 +256,7 @@ public sealed class AmbiguousNameTargetToolTests
 
     [Test]
     [Category("IntelligenceTools")]
-    public async Task TraceVariableLifetime_VariableNotFound_IsNotFoundErrorNamingGetFileOutline()
+    public async Task TraceVariableLifetime_VariableNotFound_IsNotFoundErrorWithOutlineFact()
     {
         var original = "public class Worker\r\n{\r\n    public int Run(int a)\r\n    {\r\n        int total = a + 1;\r\n        return total;\r\n    }\r\n}\r\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
@@ -264,7 +265,7 @@ public sealed class AmbiguousNameTargetToolTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData?.Message, Does.Contain("missing"));
-        Assert.That(result.ErrorData?.Message, Does.Contain("GetFileOutline"));
+        Assert.That(result.ErrorData!.Facts.OfType<SourceOutlineHint>().Select(hint => hint.Purpose), Is.EqualTo(new[] { SourceOutlinePurpose.LocateMember }));
     }
 
     [Test]
@@ -278,5 +279,6 @@ public sealed class AmbiguousNameTargetToolTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("999"));
+        Assert.That(result.ErrorData!.Facts.OfType<SourceOutlineHint>().Select(hint => hint.Purpose), Is.EqualTo(new[] { SourceOutlinePurpose.LocateLines }));
     }
 }

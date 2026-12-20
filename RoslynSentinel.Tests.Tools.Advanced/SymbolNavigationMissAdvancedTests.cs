@@ -4,6 +4,7 @@ using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
@@ -12,7 +13,7 @@ namespace RoslynSentinel.Tests.Tools.Advanced;
 // (where the engine can offer one) a GetFileOutline option, and a refused call writes nothing (these tools are read-only, so the file text is
 // compared before and after).
 // Producers covered: GetCallGraphAsync and GetReverseCallGraphAsync (method lookup, through GetCallGraph direction forward and reverse),
-// TraceVariableLifetimeAsync (variable lookup, through TraceVariableLifetime; the tool appends its own GetFileOutline option for NotFound).
+// TraceVariableLifetimeAsync (variable lookup, through TraceVariableLifetime; the tool adds a SourceOutlineHint fact for NotFound).
 // The Tools.Basic hosts of SymbolNavigationEngine are covered in Tests.Tools.Basic (SymbolNavigationMissTests).
 [TestFixture]
 [Parallelizable(ParallelScope.All)]
@@ -101,10 +102,11 @@ public sealed class SymbolNavigationMissAdvancedTests
     public async Task TraceVariableLifetime_MisspeltVariable_OffersTheNearVariableWithItsDeclarationLineAsync()
     {
         var line = LineOf("var subtotal");
-        var message = await RunMissAsync((t, w) => TestCall.Run(() => t.TraceVariableLifetimeTool(reason: "test message", w.PathOf(FileName), "subtotl", line)));
+        var result = await RunMissResultAsync((t, w) => TestCall.Run(() => t.TraceVariableLifetimeTool(reason: "test message", w.PathOf(FileName), "subtotl", line)));
+        var message = result.ErrorData!.Message ?? string.Empty;
         Assert.That(message, Does.Contain($"Did you mean 'subtotal'? Retry with variableName: 'subtotal'. It is declared at line {line}; lineNumber: {line} selects it."));
         Assert.That(message, Does.Contain("searched variable declarations and parameters on that line"));
-        Assert.That(message, Does.Contain("GetFileOutline"), "The tool appends its own outline option for a NotFound result.");
+        Assert.That(result.ErrorData!.Facts.OfType<SourceOutlineHint>().Count(), Is.EqualTo(1), "The tool adds its outline fact to a NotFound result.");
         AssertFactsAndOptionsOnly(message);
     }
 
@@ -112,11 +114,12 @@ public sealed class SymbolNavigationMissAdvancedTests
     public async Task TraceVariableLifetime_NoSimilarVariable_StatesTheNoCandidateFactAndListsTheDeclaredNamesAsync()
     {
         var line = LineOf("var subtotal");
-        var message = await RunMissAsync((t, w) => TestCall.Run(() => t.TraceVariableLifetimeTool(reason: "test message", w.PathOf(FileName), "zzzqqq", line)));
+        var result = await RunMissResultAsync((t, w) => TestCall.Run(() => t.TraceVariableLifetimeTool(reason: "test message", w.PathOf(FileName), "zzzqqq", line)));
+        var message = result.ErrorData!.Message ?? string.Empty;
         Assert.That(message, Does.Contain($"No variable or parameter declared in the member that contains line {line} has a similar name to 'zzzqqq'. Declared there: "));
         Assert.That(message, Does.Contain("subtotal"));
         Assert.That(message, Does.Not.Contain("Did you mean"));
-        Assert.That(message, Does.Contain("GetFileOutline"), "The tool appends its own outline option for a NotFound result.");
+        Assert.That(result.ErrorData!.Facts.OfType<SourceOutlineHint>().Count(), Is.EqualTo(1), "The tool adds its outline fact to a NotFound result.");
         AssertFactsAndOptionsOnly(message);
     }
 

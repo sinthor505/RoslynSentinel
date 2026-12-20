@@ -4,6 +4,7 @@ using ModelContextProtocol.Client;
 
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Common.ErrorVocabulary;
@@ -18,18 +19,18 @@ public sealed class SubAgentEvalService(IWorkspaceManager workspaceManager, ILog
 {
     public async Task<SubAgentEvalResult> SubAgentEval(
         ToolCallReason reason, string prompt, string model, int maxTokensPerTurn,
-        string? baseBranch, int? turnCap, int? wallClockCapMinutes, bool disposeWorktree, string? hostAlias, CancellationToken cancellationToken)
+        string? baseBranch, int? turnCap, int? wallClockCapMinutes, bool disposeWorktree, string? hostAlias, string promptPreamble, CancellationToken cancellationToken)
     {
         var validationError = SubAgentModelRun.Validate(prompt, model, maxTokensPerTurn, turnCap, wallClockCapMinutes);
         if (validationError is not null)
         {
-            throw new ResultErrorException(validationError);
+            throw WriteRefusal.ToException(validationError);
         }
 
         var loadError = await SubAgentModelRun.AwaitSolutionLoadAsync(workspaceManager, cancellationToken, backgroundReloadSource);
         if (loadError is not null)
         {
-            throw new ResultErrorException(loadError);
+            throw WriteRefusal.ToException(loadError);
         }
 
         var solutionPath = workspaceManager.SolutionPath;
@@ -42,7 +43,7 @@ public sealed class SubAgentEvalService(IWorkspaceManager workspaceManager, ILog
         var (baseUrl, hostError) = await SubAgentModelRun.ResolveAndCheckHostAsync(hostAlias, model, cancellationToken);
         if (hostError is not null)
         {
-            throw new ResultErrorException(hostError);
+            throw WriteRefusal.ToException(hostError);
         }
 
         var runId = SubAgentRunNaming.NewRunId();
@@ -56,7 +57,7 @@ public sealed class SubAgentEvalService(IWorkspaceManager workspaceManager, ILog
             logDirectory = child.LogDirectory;
 
             var run = await SubAgentModelRun.RunAsync(
-                child, AgentSystemPrompts.CodingAgent, prompt, model, baseUrl, maxTokensPerTurn, turnCap, wallClockCapMinutes, cancellationToken);
+                child, AgentSystemPrompts.CodingAgent, promptPreamble, prompt, model, baseUrl, maxTokensPerTurn, turnCap, wallClockCapMinutes, cancellationToken);
 
             // Read what the model touched before the post-run Build/RunTest snapshots, so the
             // snapshots' own side effects can never be mistaken for the model's edits.
@@ -98,6 +99,8 @@ public sealed class SubAgentEvalService(IWorkspaceManager workspaceManager, ILog
             // The caller cancelled; the await-using above has already torn the child server down.
             throw;
         }
+        // Kept although it catches everything: see the same wrapper in SubAgentService.
+        // TODO: report run id and log folder as a typed fact, then delete this wrapper (it puts a local path and the unsanitised exception text on the wire).
         catch (Exception ex) when (ex is not SentinelException)
         {
             // Never surface the raw exception or stack trace. The type name plus the capped message goes

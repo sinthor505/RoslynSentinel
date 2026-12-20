@@ -7,6 +7,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Advanced.SubAgent;
+using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tools.Advanced;
@@ -51,5 +52,13 @@ public class SubAgentTools
         [Description(SubAgentModelRun.HostAliasDescription)]
         string? hostAlias = null,
         CancellationToken cancellationToken = default)
-        => _service.SubAgent(reason, prompt, model, maxTokensPerTurn, turnCap, wallClockCapMinutes, responseFormat, disposeWorktree, hostAlias, cancellationToken);
+        => _service.SubAgent(reason, prompt, model, maxTokensPerTurn, turnCap, wallClockCapMinutes, responseFormat, disposeWorktree, hostAlias, ChildPromptPreamble(), cancellationToken);
+
+    /// <summary>
+    /// Goes in front of the task text both SubAgent tools send to the dispatched model; the child server
+    /// launcher has already loaded the solution.
+    /// </summary>
+    internal static string ChildPromptPreamble() =>
+        $"The solution is already loaded - do not call {ToolCallHint.Call("LoadSolution")} or {ToolCallHint.Call("ListWorkspaceSolutions")}, " +
+        "go straight to reading/editing.\n\n";
 }

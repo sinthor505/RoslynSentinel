@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
@@ -13,7 +14,6 @@ using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Engines.Basic.Queries;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Core;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Services.Advanced.Analysis;
 
@@ -98,7 +98,7 @@ public class IntelligenceService
         if (direction == "tree")
         {
             var result = await _antiPatternEngine.GenerateCallTreeAsync(resolvedFilePath, methodName, maxDepth, contextSnippet, lineBefore, lineAfter, cancellationToken);
-            if (RefactoringToolHelpers.CheckEngineResult(result, "GetCallGraph", $"method '{methodName}' in '{resolvedFilePath}'", ToolCallHint.Call("GetFileOutline"), NoOpHandling.Error($"No call tree could be built for '{methodName}' in '{resolvedFilePath}'.")) is { } noOpMessage)
+            if (RefactoringToolHelpers.CheckEngineResult(result, "GetCallGraph", $"method '{methodName}' in '{resolvedFilePath}'", string.Empty, NoOpHandling.Error($"No call tree could be built for '{methodName}' in '{resolvedFilePath}'."), new SourceOutlineHint(resolvedFilePath.ToString(), SourceOutlinePurpose.LocateMember)) is { } noOpMessage)
             {
                 return noOpMessage;
             }
@@ -129,23 +129,22 @@ public class IntelligenceService
             var result = await _symbolNavigationEngine.TraceVariableLifetimeAsync(resolvedFilePath, variableName, lineNumber, contextSnippet, cancellationToken);
             if (result.IsError)
             {
-                var hint = result.Code == FailureCode.InvalidArgument
-                    ? $" lineNumber is 1-based; {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} shows the line ranges in the file."
-                    : string.Empty;
-                throw new ResultErrorException(new ResultError(result.Code!, result.Error! + hint));
+                if (result.Code == FailureCode.InvalidArgument)
+                {
+                    throw new InvalidArgumentException(result.Error!)
+                    {
+                        Facts = [new SourceOutlineHint(resolvedFilePath.ToString(), SourceOutlinePurpose.LocateLines)],
+                    };
+                }
+
+                throw WriteRefusal.ToException(new ResultError(result.Code!, result.Error!));
             }
+
             return result;
         }
         catch (NotFoundException ex) when (ex.MissingTargetKind == MissingTargetKinds.Variable)
         {
-            var error = ToolErrorMapper.ToResultError(ex, _workspaceManager, "TraceVariableLifetime");
-            error = error with { Message = $"{error.Message} {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} on the file shows each member's line range; lineNumber is the line that declares the name." };
-            throw new ResultErrorException(error);
-        }
-        catch (Exception ex) when (ex is not SentinelException)
-        {
-            _logger.LogError(ex, "TraceVariableLifetime failed for '{VariableName}' in '{FilePathWrapper}'", variableName, resolvedFilePath);
-            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "TraceVariableLifetime"));
+            throw ex.WithFacts([new SourceOutlineHint(resolvedFilePath.ToString(), SourceOutlinePurpose.LocateMember)]);
         }
     }
 }

@@ -16,6 +16,7 @@ using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
@@ -117,12 +118,6 @@ public class ScanDetectorRuleNoteToolLevelTests
         _workspaceManager.SetTestSolution(solution);
     }
 
-    private static string ReEnableCall(params string[] rules)
-    {
-        var updates = "[" + string.Join(", ", rules.Select(rule => "{\"Key\": \"" + rule + "\", \"Value\": true}")) + "]";
-        return ToolCallHint.Call("AnalyzerRules", ("action", "update"), ("enabled", updates));
-    }
-
     private Task<SentinelCallToolResult<object>> RunFileScan(DetectorId detector) =>
         TestCall.Run(() => _scanTools.RunScanDetectorTool(reason: "test message", detector: detector, scope: ToolScope.file, filePath: "Test.cs"));
 
@@ -139,10 +134,8 @@ public class ScanDetectorRuleNoteToolLevelTests
         var note = payload.OtherData!.Single();
         Assert.That(note.Source, Is.EqualTo(OtherDataItem.Sources.RunScanDetector));
         Assert.That(note.Severity, Is.EqualTo(FindingSeverity.Caution));
-        // TODO SIGNAL-GAP: no typed field lists the disabled rules or carries the re-enable call; only the note text does.
-        Assert.That(note.Message, Is.EqualTo(
-            "Disabled analyzer rule: LongParameterLists. Its findings are absent from this result. Re-enable with " + ReEnableCall("LongParameterLists") + "."),
-            "rule disabled: note names the rule, says findings are absent and carries the re-enable call (honoured)");
+        Assert.That(((AnalyzerRulesHint)note.Fact!).Rules, Is.EqualTo(new[] { "LongParameterLists" }),
+            "rule disabled: the note's fact names the rule, so the re-enable step can be rendered (honoured)");
     }
 
     [Test]
@@ -167,10 +160,8 @@ public class ScanDetectorRuleNoteToolLevelTests
         Assert.That(result.IsError, Is.False, "rules disabled: scan call failed");
         var note = ((ScanDetectorResult)result.SuccessData!).OtherData!.Single();
         Assert.That(note.Source, Is.EqualTo(OtherDataItem.Sources.RunScanDetector));
-        // TODO SIGNAL-GAP: no typed field lists the disabled rules; only the note text does.
-        Assert.That(note.Message, Does.StartWith("Disabled analyzer rules: MultiTypeFile, TimeAbstraction. Their findings are absent from this result. Re-enable with "),
+        Assert.That(((AnalyzerRulesHint)note.Fact!).Rules, Is.EqualTo(new[] { "MultiTypeFile", "TimeAbstraction" }),
             "two of the eight structural_smells rules disabled: only those two are named");
-        Assert.That(note.Message, Does.Not.Contain("NameMismatch"), "enabled rule is not named");
     }
 
     [Test]

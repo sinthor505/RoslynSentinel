@@ -5,13 +5,8 @@
 # ResultErrorExceptionRatchetTests.Uses_DoNotGrow.
 # Remaining after plan_exception_taxonomy (Phase 5.3): converts inside Phase 5 with each engine area
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
-# Total: 19
-GenerationService.cs | 2
+# Total: 7
 GenerationTools.cs | 1
-IntelligenceService.cs | 3
 LargeResultReader.cs | 1
 MigrationMetaTools.cs | 1
-ScanService.cs | 1
 ServerControlTools.cs | 4
-SubAgentEvalService.cs | 3
-SubAgentService.cs | 3

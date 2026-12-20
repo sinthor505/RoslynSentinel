@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
@@ -13,7 +14,6 @@ using RoslynSentinel.Engines.Basic.Queries;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Core;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Services.Advanced.Scan;
 
@@ -85,20 +85,18 @@ public class ScanService
         var disabledRules = ScanDetectorRuleMap.RulesFor(detector).Where(rule => !_config.IsRuleEnabled(rule)).ToList();
         if (disabledRules.Count > 0 && payload is IOtherDataResult annotatable)
         {
-            payload = annotatable.WithOtherData([new OtherDataItem(OtherDataItem.Sources.RunScanDetector, DisabledRulesNote(disabledRules), FindingSeverity.Caution)]);
+            payload = annotatable.WithOtherData([new OtherDataItem(OtherDataItem.Sources.RunScanDetector, DisabledRulesNote(disabledRules), FindingSeverity.Caution) { Fact = new AnalyzerRulesHint(disabledRules) }]);
         }
 
         return payload;
     }
 
-    // Facts and options only: which rules are disabled, that their findings are absent, and the call that re-enables them.
+    // Facts only: which rules are disabled and that their findings are absent. The item's fact carries the re-enable step.
     private static string DisabledRulesNote(IReadOnlyList<string> disabledRules)
     {
-        var enabledUpdates = "[" + string.Join(", ", disabledRules.Select(rule => "{\"Key\": \"" + rule + "\", \"Value\": true}")) + "]";
-        var reEnable = ToolCallHint.Call("AnalyzerRules", ("action", "update"), ("enabled", enabledUpdates));
         var subject = disabledRules.Count == 1 ? "Disabled analyzer rule" : "Disabled analyzer rules";
         var findings = disabledRules.Count == 1 ? "Its findings are" : "Their findings are";
-        return $"{subject}: {string.Join(", ", disabledRules)}. {findings} absent from this result. Re-enable with {reEnable}.";
+        return $"{subject}: {string.Join(", ", disabledRules)}. {findings} absent from this result.";
     }
 
     private async Task<object> RunScanDetectorCoreAsync(DetectorId detector, ToolScope scope, string? filePath, string? scopeName, CancellationToken cancellationToken)
@@ -416,17 +414,12 @@ public class ScanService
                     var result94 = await _metricsEngine.AnalyzeTypeCohesionAsync(RequireFile(scope, scopeName), null, cancellationToken: cancellationToken);
                     return result94;
                 default:
-                    throw new InvalidArgumentException($"Unknown detector '{detector}'. Call {ToolCallHint.Call("DescribeScanDetectors")} for the full list.");
+                    throw new InvalidArgumentException($"Unknown detector '{detector}'.") { Facts = [new DetectorListHint()] };
             }
         }
         catch (ArgumentException aex)
         {
             throw new InvalidArgumentException(aex.Message);
-        }
-        catch (Exception ex) when (ex is not SentinelException)
-        {
-            _logger.LogError(ex, "Scan ({Detector}) failed", detector);
-            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"Scan ({detector})"));
         }
     }
 
@@ -446,7 +439,7 @@ public class ScanService
         {
             if (!Enum.TryParse<DetectorId>(detector, ignoreCase: true, out var detectorEnum))
             {
-                throw new InvalidArgumentException($"Unknown detector '{detector}'.");
+                throw new InvalidArgumentException($"Unknown detector '{detector}'.") { Facts = [new DetectorListHint()] };
             }
 
             entries = entries.Where(e => e.Id == detectorEnum);
