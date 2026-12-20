@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Engines.Analysis;
@@ -218,11 +219,15 @@ public class UsageQueryEngine
     {
         if (!string.IsNullOrEmpty(filePath))
         {
-            var found = DocumentLookup.FindDocumentOrNull(solution, filePath);
-            return found is null ? Enumerable.Empty<Document>() : new[] { found };
+            return new[] { DocumentLookup.RequireDocument(solution, filePath) };
         }
 
-        return solution.Projects.Where(p => projectName == null || string.Equals(p.Name, projectName, StringComparison.OrdinalIgnoreCase)).SelectMany(p => p.Documents);
+        if (!string.IsNullOrEmpty(projectName) && !solution.Projects.Any(p => string.Equals(p.Name, projectName, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw ProjectLookup.NotFound(projectName, solution);
+        }
+
+        return solution.Projects.Where(p => string.IsNullOrEmpty(projectName) || string.Equals(p.Name, projectName, StringComparison.OrdinalIgnoreCase)).SelectMany(p => p.Documents);
     }
 
     private static string GetContainingMemberName(SyntaxNode node)
@@ -365,7 +370,7 @@ public class UsageQueryEngine
         IEnumerable<Document?> documents;
         if (!string.IsNullOrEmpty(filePath))
         {
-            documents = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument);
+            documents = ScopedDocumentLookup.RequireDocuments(solution, filePath, null, ProjectNameMatch.Exact);
         }
         else if (!string.IsNullOrEmpty(projectName))
         {
@@ -570,6 +575,11 @@ public class UsageQueryEngine
         var full = bare + "Attribute";
         // Scope: projects whose compilations are used to resolve the attribute AND whose documents
         // may contribute reference locations (the attribute may live in a referenced assembly).
+        if (!string.IsNullOrEmpty(projectName) && !solution.Projects.Any(p => string.Equals(p.Name, projectName, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw ProjectLookup.NotFound(projectName, solution);
+        }
+
         var scopeProjects = solution.Projects.Where(p => (includeTests || !TestProjectDetector.IsTestProject(p)) && (string.IsNullOrEmpty(projectName) || string.Equals(p.Name, projectName, StringComparison.OrdinalIgnoreCase))).ToList();
         var scopeIds = scopeProjects.Select(p => p.Id).ToHashSet();
         // Resolve every matching attribute type (source or metadata, any namespace unless the query was

@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Tests.Fakes;
@@ -45,14 +46,12 @@ public class MetricsEngineTests
     }
 
     [Test]
-    public async Task AnalyzeTypeCohesion_UnknownFile_ReturnsEmptyList()
+    public async Task AnalyzeTypeCohesion_UnknownFile_ThrowsNotFound()
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("Core", [("Foo.cs", "public class Foo {}")]);
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _engine.AnalyzeTypeCohesionAsync("DoesNotExist.cs");
-
-        Assert.That(result, Is.Empty, "Unknown file path should return empty cohesion list");
+        await Assert.ThrowsAsync<NotFoundException>(() => _engine.AnalyzeTypeCohesionAsync("DoesNotExist.cs"));
     }
 
     [Test]

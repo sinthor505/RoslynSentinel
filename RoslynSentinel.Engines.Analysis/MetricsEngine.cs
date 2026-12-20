@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Core.NotFound;
 
 namespace RoslynSentinel.Engines.Analysis;
 
@@ -64,6 +65,10 @@ public class MetricsEngine
         if (!string.IsNullOrEmpty(projectName))
         {
             projects = projects.Where(p => p.Name.Contains(projectName, StringComparison.OrdinalIgnoreCase));
+            if (!projects.Any())
+            {
+                throw ProjectLookup.NotFound(projectName, solution);
+            }
         }
 
         foreach (var project in projects)
@@ -109,11 +114,7 @@ public class MetricsEngine
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
 
-        var document = DocumentLookup.FindDocumentOrNull(solution, filePath);
-        if (document == null)
-        {
-            return new List<CohesionAnalysis>();
-        }
+        var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
         if (semanticModel == null)
@@ -133,6 +134,10 @@ public class MetricsEngine
         if (!string.IsNullOrEmpty(className))
         {
             classDecls = classDecls.Where(c => c.Identifier.Text == className);
+            if (!classDecls.Any())
+            {
+                throw MemberRefactoringNotFound.Class(className, root, filePath);
+            }
         }
 
         foreach (var classDecl in classDecls)

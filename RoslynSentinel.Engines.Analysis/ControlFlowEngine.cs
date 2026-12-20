@@ -4,6 +4,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Core.NotFound;
+using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Engines.Analysis;
 
@@ -82,17 +84,17 @@ public class ControlFlowEngine
     public async Task<PathCoverageReport> AnalyzePathCoverageAsync(FilePathWrapper filePath, string methodName, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrderOrDefault();
-        if (document == null)
-        {
-            return new PathCoverageReport(methodName, new List<string>());
-        }
+        var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         // Get ALL overloads, not just the first one
         var methods = root?.DescendantNodes().OfType<MethodDeclarationSyntax>()
             .Where(m => m.Identifier.Text == methodName)
             .ToList() ?? [];
+        if (methods.Count == 0)
+        {
+            throw MemberRefactoringNotFound.Method(methodName, root, filePath);
+        }
 
         var branches = new List<string>();
 
@@ -336,7 +338,7 @@ public class ControlFlowEngine
         IEnumerable<Document?> documents;
         if (!string.IsNullOrEmpty(filePath))
         {
-            documents = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument);
+            documents = ScopedDocumentLookup.RequireDocuments(solution, filePath, null, ProjectNameMatch.Exact);
         }
         else if (!string.IsNullOrEmpty(projectName))
         {
