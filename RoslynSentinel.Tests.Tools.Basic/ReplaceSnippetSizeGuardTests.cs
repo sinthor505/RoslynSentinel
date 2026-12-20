@@ -2,7 +2,7 @@
 // 200-char cap rejected an ordinary 6-line insertion, the message named all four bounds at once so
 // the model kept guessing which it had hit, and the one escape hatch it named (WriteFileTool) was gated
 // off for that run. These tests pin all three fixes -> the raised caps, the per-bound message naming
-// the actual value, and advice sourced from WriteToolAdviceHelper rather than a hardcoded name.
+// the actual value, and advice carried as an OversizedEditHint fact rather than a hardcoded name.
 //
 // About the tool's code-correctness, so it runs on an InMemoryWorkspace (no temp directory, MSBuild load or disk
 // write). See ModifyAttributeBatchTests for the pattern.
@@ -41,15 +41,13 @@ public class ReplaceSnippetSizeGuardTests
 
     private static string FirstLine(string text) => text.Split('\n')[0].TrimEnd('\r');
 
-    private static WorkspaceTools BuildTools(
-        IWorkspaceManager workspaceManager,
-        WriteToolAdviceHelper? writeAdvice = null)
+    private static WorkspaceTools BuildTools(IWorkspaceManager workspaceManager)
     {
         var config = TestEngines.SentinelConfiguration();
         var diffEngine = TestEngines.DiffEngine();
         var diagnosticEngine = TestEngines.DiagnosticEngine(workspaceManager);
         return TestTools.WorkspaceTools(
-            workspaceManager, TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance), diffEngine, diagnosticEngine, TestEngines.StructuralRefinementEngine(workspaceManager, config), config, NullLogger<WorkspaceTools>.Instance, TestEngines.BuildEngine(workspaceManager, diagnosticEngine), TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance), TestEngines.TestRunEngine(workspaceManager), TestTools.WorkspaceReadNavigationService(workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance), writeAdvice ?? WriteToolAdviceHelper.WithAllToolsExposed());
+            workspaceManager, TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance), diffEngine, diagnosticEngine, TestEngines.StructuralRefinementEngine(workspaceManager, config), config, NullLogger<WorkspaceTools>.Instance, TestEngines.BuildEngine(workspaceManager, diagnosticEngine), TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance), TestEngines.TestRunEngine(workspaceManager), TestTools.WorkspaceReadNavigationService(workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance));
     }
 
     [Test]

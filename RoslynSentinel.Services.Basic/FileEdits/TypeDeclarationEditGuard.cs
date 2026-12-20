@@ -4,7 +4,6 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Services.Basic.FileEdits;
 
@@ -16,40 +15,6 @@ internal static class TypeDeclarationEditGuard
 {
     /// <summary>Source of the warning <see cref="DescribeMovedToGlobalNamespace"/> returns.</summary>
     public const string NamespaceRemovedFindingSource = "NamespaceRemoved";
-
-    // 10-chain batch E run R2 (2026-11-10): a whole-file oldContent with empty newContent emptied an interface file and no tool could recover it.
-    // NOTE: a type that already exists in another file is not pre-checked here; compile validation is what catches the duplicate.
-    /// <summary>
-    /// Refuses an edit that leaves a .cs file with no type declaration when it had one before (empty, whitespace or only
-    /// usings/namespace/comments). Returns the refusal message, or null when the edit may proceed.
-    /// </summary>
-    [Obsolete("Use NoTypeLeft")]
-    public static string? DescribeNoTypeLeft(string path, string before, string after, bool batch, string toolName, ActiveToolSurface? activeToolSurface)
-    {
-        if (!LeavesNoType(path, before, after))
-        {
-            return null;
-        }
-
-        bool Callable(string tool) => activeToolSurface is null || activeToolSurface.IsCallable(tool);
-        var names = TopLevelTypeNames(before);
-        var steps = new List<string>();
-        var including = names.Count == 1 ? "that type" : "those types";
-        if (Callable("DeleteFile")) steps.Add($"To delete the file (this removes the whole file including {including}), use {ToolCallHint.Call("DeleteFile")}.");
-        // memberName is optional in Member's schema, so Call adds no placeholder for it: name it explicitly (eval run
-        // 20261111-061005-246 followed this hint without memberName twice).
-        if (Callable("Member"))
-        {
-            foreach (var name in names)
-            {
-                steps.Add($"To remove {name} only, use {ToolCallHint.Call("Member", ("operation", "remove"), ("memberName", name))}.");
-            }
-        }
-        if (Callable("WriteFile")) steps.Add($"To replace the whole file, use {ToolCallHint.Call("WriteFile", ("operation", "ReplaceFile"))}.");
-
-        var message = ComposeNoTypeLeftMessage(path, names, batch, toolName);
-        return steps.Count == 0 ? message : message + " " + string.Join(" ", steps);
-    }
 
     /// <summary>
     /// Refuses an edit that leaves a .cs file with no type declaration when it had one before (empty, whitespace or only

@@ -32,6 +32,15 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### WriteToolAdviceHelper, WriteAdvice and WriteEscapeRoute
+- Removed: 2026-12-19
+- Was: `RoslynSentinel.Common/EditApplication/WriteToolAdviceHelper.cs`, `RoslynSentinel.Tests/WriteToolAdviceHelperTests.cs`
+- Did: built the advice sentences for a rejected oversized edit, naming the escape-hatch tools that were callable.
+- Why removed: the services report an `OversizedEditHint` fact and `OversizedEditHintRenderer` writes the ready calls
+  (plan_edit_validation_and_file_edits_typed_facts Steps 7, 14, 15); the name-only clauses were dropped.
+- Bring back if: a layer without Rendering must write oversized-edit advice as text.
+- Last commit containing it: 015ef487e
+
 ### SymbolValidator and SymbolValidationResult
 - Removed: 2026-12-19
 - Was: `RoslynSentinel.Common/Lookup/SymbolValidator.cs`

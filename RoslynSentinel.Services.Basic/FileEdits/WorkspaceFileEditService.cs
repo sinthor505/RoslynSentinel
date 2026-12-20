@@ -88,9 +88,8 @@ public class WorkspaceFileEditService
 
     private const string RejectedOriginNote = "This oldContent comes from your rejected edit's newContent. That edit was not applied, so the file still has the old text: read it again before editing.";
 
-    public WorkspaceFileEditService(IWorkspaceManager workspaceManager, WorkspaceReadNavigationService readNav, ILogger logger, ValidationEngine validationEngine, SymbolNavigationEngine symbolNavigationEngine, WriteToolAdviceHelper writeAdvice, ActiveToolSurface? activeToolSurface = null, IEditEffectIndexProvider? editEffectIndexProvider = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
+    public WorkspaceFileEditService(IWorkspaceManager workspaceManager, WorkspaceReadNavigationService readNav, ILogger logger, ValidationEngine validationEngine, SymbolNavigationEngine symbolNavigationEngine, IEditEffectIndexProvider? editEffectIndexProvider = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
     {
-        // TODO: writeAdvice and activeToolSurface are unused; remove both constructor parameters (edit-validation plan Step 15)
         _workspaceManager = workspaceManager;
         _readNav = readNav;
         _logger = logger;

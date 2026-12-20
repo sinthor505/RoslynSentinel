@@ -41,12 +41,10 @@ internal static class MoveFileCopyAndObsolete
     /// Runs the checks and the migration for <paramref name="source"/> to <paramref name="destination"/> against <paramref name="solution"/> (the committed
     /// solution) and applies the result. <paramref name="sourceText"/> is the source file decoded from its bytes, a leading BOM kept as U+FEFF.
     /// </summary>
-    // TODO: activeToolSurface is unused since the surface parameters went; remove it
     internal static async Task<AppliedChangeSummary> RunAsync(
         IWorkspaceManager workspaceManager,
         ValidationEngine validationEngine,
         SymbolNavigationEngine symbolNavigationEngine,
-        ActiveToolSurface? activeToolSurface,
         ILogger logger,
         Solution solution,
         FilePathWrapper source,
@@ -58,13 +56,13 @@ internal static class MoveFileCopyAndObsolete
         var check = await CopyAndObsoleteChecks.CheckAsync(solution, source, destination, cancellationToken);
         if (check.Refusal is { } checkRefusal)
         {
-            throw new ResultErrorException(checkRefusal);
+            throw WriteRefusal.ToException(checkRefusal);
         }
 
         var migration = await CopyAndObsoleteMigration.RunAsync(solution, source, destination, sourceText, check, cancellationToken);
         if (migration.Refusal is { } migrationRefusal)
         {
-            throw new ResultErrorException(migrationRefusal);
+            throw WriteRefusal.ToException(migrationRefusal);
         }
 
         var changes = await WithDiskBomsAsync(migration, cancellationToken);
@@ -97,7 +95,7 @@ internal static class MoveFileCopyAndObsolete
                     Message = $"MoveFile: copying '{sourceDisplay}' to '{destinationDisplay}' (copyAndObsolete) would break the build; nothing was written. {error.Message}"
                 }
                 : error;
-            throw new ResultErrorException(refusal);
+            throw WriteRefusal.ToException(refusal);
         }
 
         var affected = new List<FilePathWrapper> { destination, source };

@@ -442,7 +442,6 @@ public class ReplaceRangeTests
             NullLogger.Instance,
             validationEngine,
             provider.GetRequiredService<SymbolNavigationEngine>(),
-            WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: manager,
             editAttributionLedgerProvider: manager);
         string ReadDisk() => File.ReadAllText(Path.Combine(fixture.SolutionDirectory, relativePath));

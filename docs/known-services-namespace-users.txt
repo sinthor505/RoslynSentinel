@@ -11,7 +11,6 @@ RoslynSentinel.Common/Lookup/DocumentLookup.cs
 RoslynSentinel.Common/LargeResultHints.cs
 RoslynSentinel.Common/Lifecycle/LaunchBuildMarker.cs
 RoslynSentinel.Common/ToolGuidanceCollector.cs
-RoslynSentinel.Common/EditApplication/WriteToolAdviceHelper.cs
 RoslynSentinel.Engines.Advanced/AdvancedRefactoringEngine.cs
 RoslynSentinel.Engines.Advanced/AntiPatternEngine.cs
 RoslynSentinel.Engines.Advanced/ApiGenerationEngine.cs

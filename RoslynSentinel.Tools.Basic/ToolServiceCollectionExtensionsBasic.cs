@@ -26,9 +26,7 @@ public static class ToolServiceCollectionExtensionsBasic
 {
     /// <summary>
     /// Registers the dependencies of the Basic tool classes: the <c>*Service</c> helpers (shared between several
-    /// classes, hence unconditional), the plain <see cref="ILogger"/> they take, and a default
-    /// <see cref="WriteToolAdviceHelper"/> that treats every tool as exposed. A host replaces the helper with a
-    /// gated one (plain <c>AddSingleton</c> after this call). Requires <c>AddLogging</c> (an
+    /// classes, hence unconditional) and the plain <see cref="ILogger"/> they take. Requires <c>AddLogging</c> (an
     /// <see cref="ILoggerFactory"/>) and the engines (<c>AddRoslynSentinelEnginesBasic</c>).
     /// </summary>
     public static IServiceCollection AddRoslynSentinelToolServicesBasic(this IServiceCollection services)
@@ -36,9 +34,6 @@ public static class ToolServiceCollectionExtensionsBasic
         // The *Service classes take a plain (non-generic) ILogger, not ILogger<T>; nothing else
         // (including AddLogging) registers it, so without this every one of them throws at first resolution.
         services.TryAddSingleton(sp => sp.GetRequiredService<ILoggerFactory>().CreateLogger("RoslynSentinel"));
-
-        // The real ctor takes activeToolClasses / allowedToolNames and is not DI-constructible.
-        services.TryAddSingleton(WriteToolAdviceHelper.WithAllToolsExposed());
 
         services.AddRoslynSentinelEnginesBuildTest();
         services.AddRoslynSentinelEnginesAnalysis();

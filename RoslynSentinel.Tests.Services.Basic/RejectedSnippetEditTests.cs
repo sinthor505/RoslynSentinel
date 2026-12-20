@@ -57,9 +57,7 @@ public class RejectedSnippetEditTests
             TestTools.WorkspaceReadNavigationService(workspace.Manager),
             NullLogger.Instance,
             new ValidationEngine(workspace.Manager),
-            TestTools.Create<SymbolNavigationEngine>(workspace.Manager),
-            WriteToolAdviceHelper.WithAllToolsExposed(),
-            surface);
+            TestTools.Create<SymbolNavigationEngine>(workspace.Manager));
 
     private static Task<SentinelCallToolResult<ReplaceSnippetResult>> ReplaceAsync(
         WorkspaceFileEditService impl, InMemoryWorkspace workspace, string oldContent, string newContent) =>

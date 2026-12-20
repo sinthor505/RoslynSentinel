@@ -494,7 +494,6 @@ public class EditEffectSeedAtLoadTests
             NullLogger.Instance,
             provider.GetRequiredService<ValidationEngine>(),
             provider.GetRequiredService<SymbolNavigationEngine>(),
-            WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: _workspaceManager,
             editAttributionLedgerProvider: _workspaceManager);
         var undo = await TestCall.Run(() => edit.UndoChange(new ToolCallReason("undo the rename"), changeId));

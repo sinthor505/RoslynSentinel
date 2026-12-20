@@ -98,8 +98,7 @@ public class WorkspaceFileEditExceptionShapeTests
             provider.GetRequiredService<WorkspaceReadNavigationService>(),
             NullLogger.Instance,
             _validationEngine,
-            provider.GetRequiredService<SymbolNavigationEngine>(),
-            WriteToolAdviceHelper.WithAllToolsExposed());
+            provider.GetRequiredService<SymbolNavigationEngine>());
 
     [Test]
     public async Task ReadFile_InvertedRangeWithLoadedSolution_ThrowsInvalidArgument()

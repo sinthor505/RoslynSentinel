@@ -50,7 +50,6 @@ public class WorkspaceTools
     private readonly SentinelConfiguration _config;
     private readonly ILogger<WorkspaceTools> _logger;
     private readonly WorkspaceReadNavigationService _readNav;
-    private readonly WriteToolAdviceHelper _writeAdvice;
 
     private readonly WorkspaceProjectManagementService _projectManagement;
 
@@ -62,7 +61,7 @@ public class WorkspaceTools
 
     private readonly WorkspaceReadNavigationTools _readNavTools;
 
-    public WorkspaceTools(IWorkspaceManager workspaceManager, ValidationEngine validationEngine, DiffEngine diffEngine, DiagnosticEngine diagnosticEngine, StructuralRefinementEngine structuralRefinementEngine, SentinelConfiguration config, ILogger<WorkspaceTools> logger, BuildEngine buildEngine, SymbolNavigationEngine symbolNavigationEngine, TestRunEngine testRunEngine, WorkspaceReadNavigationService readNav, WriteToolAdviceHelper writeAdvice, ActiveToolSurface? activeToolSurface = null, IEditEffectIndexProvider? editEffectIndexProvider = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null, IBackgroundReloadSource? backgroundReloadSource = null, ILogger<WorkspaceReadNavigationTools>? readNavLogger = null)
+    public WorkspaceTools(IWorkspaceManager workspaceManager, ValidationEngine validationEngine, DiffEngine diffEngine, DiagnosticEngine diagnosticEngine, StructuralRefinementEngine structuralRefinementEngine, SentinelConfiguration config, ILogger<WorkspaceTools> logger, BuildEngine buildEngine, SymbolNavigationEngine symbolNavigationEngine, TestRunEngine testRunEngine, WorkspaceReadNavigationService readNav, IEditEffectIndexProvider? editEffectIndexProvider = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null, IBackgroundReloadSource? backgroundReloadSource = null, ILogger<WorkspaceReadNavigationTools>? readNavLogger = null)
     {
         _workspaceManager = workspaceManager;
         _validationEngine = validationEngine;
@@ -74,7 +73,6 @@ public class WorkspaceTools
         _symbolNavigationEngine = symbolNavigationEngine;
         _testRunEngine = testRunEngine;
         _readNav = readNav;
-        _writeAdvice = writeAdvice;
 
         // The Service classes carry the tool bodies; the tool methods below call them directly. Built here
         // (not taken as ctor params) so the many `new WorkspaceTools(...)` call sites need no update.
@@ -83,8 +81,7 @@ public class WorkspaceTools
             new SolutionStructureEngine(workspaceManager, config),
             backgroundReloadSource: backgroundReloadSource, editAttributionLedgerProvider: editAttributionLedgerProvider);
         _buildTest = new WorkspaceBuildTestService(workspaceManager, diagnosticEngine, buildEngine, testRunEngine, logger, editAttributionLedgerProvider: editAttributionLedgerProvider);
-        _fileEdit = new WorkspaceFileEditService(workspaceManager, readNav, logger, validationEngine, symbolNavigationEngine, writeAdvice, activeToolSurface,
-            editEffectIndexProvider: editEffectIndexProvider, editAttributionLedgerProvider: editAttributionLedgerProvider);
+        _fileEdit = new WorkspaceFileEditService(workspaceManager, readNav, logger, validationEngine, symbolNavigationEngine, editEffectIndexProvider: editEffectIndexProvider, editAttributionLedgerProvider: editAttributionLedgerProvider);
         _healthMisc = new WorkspaceHealthMiscService(workspaceManager, config, buildEngine, logger);
 
         // Search's mode:symbol/references dispatch targets. Built internally (not taken as ctor
@@ -167,7 +164,7 @@ public class WorkspaceTools
     [Produces(DataTag.ChangeId)]
     // Deliberately names no whole-file-write tool. Attribute arguments must be compile-time
     // constants, so this text can't be generated per-session from the tool registry the way the
-    // over-cap error can (see WriteToolAdviceHelper) -> and a hardcoded name here would be shown to
+    // over-cap error's hints can (see OversizedEditHint) -> and a hardcoded name here would be shown to
     // the model on every single call even when that tool is gated off, which is the run-398 failure
     // in its most persistent form. The error path is where the redirect is actually needed.
     [Description("Replaces one text block with another in a file, for small localized edits. Prefer a structural Roslyn tool for structural changes. By default the edited project(s) and their dependents are delta-compiled BEFORE writing, and the change is rejected if it introduces a new compiler error. For edits larger than the size limit or whole-member rewrites, use Member(operation: replace) instead.")]

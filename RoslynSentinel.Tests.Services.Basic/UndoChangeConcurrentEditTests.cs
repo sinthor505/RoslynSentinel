@@ -136,7 +136,6 @@ public class UndoChangeConcurrentEditTests
             NullLogger.Instance,
             _validationEngine,
             provider.GetRequiredService<SymbolNavigationEngine>(),
-            WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
             editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
         var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo refusal under concurrent edit"), changeId));
@@ -165,7 +164,6 @@ public class UndoChangeConcurrentEditTests
             NullLogger.Instance,
             _validationEngine,
             provider.GetRequiredService<SymbolNavigationEngine>(),
-            WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
             editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
         var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo with no intervening write"), changeId));
@@ -191,7 +189,6 @@ public class UndoChangeConcurrentEditTests
             NullLogger.Instance,
             _validationEngine,
             provider.GetRequiredService<SymbolNavigationEngine>(),
-            WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
             editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
         var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo line-delta summary"), changeId));
@@ -215,7 +212,6 @@ public class UndoChangeConcurrentEditTests
             NullLogger.Instance,
             _validationEngine,
             provider.GetRequiredService<SymbolNavigationEngine>(),
-            WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
             editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
         var apply = await TestCall.Run(() => editImpl.ReplaceSnippet(
@@ -284,7 +280,6 @@ public class UndoChangeConcurrentEditTests
             NullLogger.Instance,
             _validationEngine,
             provider.GetRequiredService<SymbolNavigationEngine>(),
-            WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
             editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
         var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo refused by open ledger"), changeId));
@@ -324,7 +319,6 @@ public class UndoChangeConcurrentEditTests
             NullLogger.Instance,
             _validationEngine,
             provider.GetRequiredService<SymbolNavigationEngine>(),
-            WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
             editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
         var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo without agent id"), changeId));
@@ -343,7 +337,6 @@ public class UndoChangeConcurrentEditTests
         NullLogger.Instance,
         _validationEngine,
         Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager),
-        WriteToolAdviceHelper.WithAllToolsExposed(),
         editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
         editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
 

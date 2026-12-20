@@ -253,7 +253,7 @@ public class TestFactoryResolveTests
     }
 
     [Test]
-    public void WorkspaceTools_AllFifteenArgumentsExplicit()
+    public void WorkspaceTools_AllElevenArgumentsExplicit()
     {
         var config = TestEngines.SentinelConfiguration();
         var diff = TestEngines.DiffEngine();
@@ -263,7 +263,7 @@ public class TestFactoryResolveTests
         var readNav = TestTools.WorkspaceReadNavigationService(_wm, NullLogger<WorkspaceReadNavigationService>.Instance);
 
         var tools = TestTools.WorkspaceTools(
-            _wm, validation, diff, diagnostic, TestEngines.StructuralRefinementEngine(_wm, config), config, NullLogger<WorkspaceTools>.Instance, TestEngines.BuildEngine(_wm, diagnostic), navigation, TestEngines.TestRunEngine(_wm), readNav, WriteToolAdviceHelper.WithAllToolsExposed());
+            _wm, validation, diff, diagnostic, TestEngines.StructuralRefinementEngine(_wm, config), config, NullLogger<WorkspaceTools>.Instance, TestEngines.BuildEngine(_wm, diagnostic), navigation, TestEngines.TestRunEngine(_wm), readNav);
 
         Assert.That(tools, Is.TypeOf<WorkspaceTools>());
         Assert.That(Holds(tools, validation), Is.True, "explicit engines must be the ones the tool class holds");
