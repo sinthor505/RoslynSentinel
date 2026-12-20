@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Tools.Core;
@@ -15,6 +16,9 @@ public sealed class DocCommentIdResolverTests
 
     private static TestProjectSpec Project(string name, string[]? references = null, string? source = WidgetSource, string? pathOverride = null) =>
         new(name, references ?? [], source is null ? [] : [new TestSourceFile("Widget.cs", source, pathOverride)]);
+
+    private static IEnumerable<string> RetryProjects(AmbiguousTargetException ex) =>
+        ex.Facts.Cast<RetryInputsHint>().Select(retry => retry.Set["projectFilter"]);
 
     [Test]
     public async Task SameFqnInTwoUnrelatedProjects_ReturnsTwoDeclarationsWithProjectNames()
@@ -76,12 +80,13 @@ public sealed class DocCommentIdResolverTests
         var solution = TestSolutionBuilder.CreateSolution(Root, Project("A"), Project("B"));
         var result = await DocCommentIdResolver.ResolveAsync(solution, WidgetId, null, CancellationToken.None);
 
-        var ex = Assert.Throws<AmbiguousTargetException>(() => result.RequireSingle("projectFilter", name => $"X(projectFilter: \"{name}\")"))!;
+        var ex = Assert.Throws<AmbiguousTargetException>(() => result.RequireSingle("projectFilter"))!;
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates!.Count, Is.EqualTo(2));
         Assert.That(ex.Candidates[0].ProjectNames, Is.EqualTo(new[] { "A" }));
         Assert.That(ex.Candidates[1].ProjectNames, Is.EqualTo(new[] { "B" }));
+        Assert.That(RetryProjects(ex), Is.EqualTo(new[] { "A", "B" }));
     }
 
     [Test]
@@ -89,15 +94,9 @@ public sealed class DocCommentIdResolverTests
     {
         var solution = TestSolutionBuilder.CreateSolution(Root, Project("Consumer", ["A", "B"], source: null), Project("A"), Project("B"));
         var result = await DocCommentIdResolver.ResolveAsync(solution, WidgetId, null, CancellationToken.None);
-        var named = new List<string>();
+        var ex = Assert.Throws<AmbiguousTargetException>(() => result.RequireSingle("projectFilter"))!;
 
-        Assert.Throws<AmbiguousTargetException>(() => result.RequireSingle("projectFilter", name =>
-        {
-            named.Add(name);
-            return null;
-        }));
-
-        Assert.That(named, Is.EquivalentTo(new[] { "A", "B" }));
+        Assert.That(RetryProjects(ex), Is.EquivalentTo(new[] { "A", "B" }));
     }
 
     [Test]
@@ -106,7 +105,7 @@ public sealed class DocCommentIdResolverTests
         var solution = TestSolutionBuilder.CreateSolution(Root, Project("A", source: null));
         var result = await DocCommentIdResolver.ResolveAsync(solution, WidgetId, null, CancellationToken.None);
 
-        var ex = Assert.Throws<NotFoundException>(() => result.RequireSingle("projectFilter", null))!;
+        var ex = Assert.Throws<NotFoundException>(() => result.RequireSingle("projectFilter"))!;
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.Declarations.Count, Is.EqualTo(0));

@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
@@ -18,10 +19,13 @@ public sealed record DocCommentIdResolveResult(string DocCommentId, IReadOnlyLis
     /// <summary>The only declaration, or null when there are none or several.</summary>
     public ResolvedDeclaration? Single => Declarations.Count == 1 ? Declarations[0] : null;
 
-    /// <summary>Returns the only declaration; throws NotFoundException when there is none and AmbiguousTargetException (one candidate per declaration, ProjectNames set) when there are several.</summary>
-    /// <param name="parameterName">Wire name of the filter the hint tells the caller to pass (for example "projectFilter").</param>
+    /// <summary>
+    /// Returns the only declaration; throws NotFoundException when there is none and AmbiguousTargetException (one candidate per declaration,
+    /// ProjectNames set) when there are several. The latter carries one <see cref="RetryInputsHint"/> per declaration that a single project selects.
+    /// </summary>
+    /// <param name="parameterName">Wire name of the filter the retry sets (for example "projectFilter").</param>
     /// <param name="retryCall">Builds an example call from a project name (use ToolCallHint.Call so it names the tool's real parameter); null or a null result leaves the example out.</param>
-    public ResolvedDeclaration RequireSingle(string parameterName, Func<string, string?>? retryCall)
+    public ResolvedDeclaration RequireSingle(string parameterName)
     {
         if (Declarations.Count == 0)
         {
@@ -34,7 +38,7 @@ public sealed record DocCommentIdResolveResult(string DocCommentId, IReadOnlyLis
         }
 
         var candidates = new List<AmbiguousCandidate>(Declarations.Count);
-        var examples = new List<string>();
+        var retries = new List<IEngineHint>();
         foreach (var declaration in Declarations)
         {
             var filePath = "";
@@ -62,20 +66,23 @@ public sealed record DocCommentIdResolveResult(string DocCommentId, IReadOnlyLis
                 ProjectNames = declaration.SeenFromProjects,
             });
 
-            // The example must select this declaration alone, so it names a project that sees no other one; with none there is no example.
+            // The retry must select this declaration alone, so it names a project that sees no other one; with none there is no retry.
             var ownProject = declaration.SeenFromProjects.FirstInOrderOrDefault(name =>
                 Declarations.Count(other => other.SeenFromProjects.Contains(name, StringComparer.OrdinalIgnoreCase)) == 1);
-            var example = ownProject is null ? null : retryCall?.Invoke(ownProject);
-            if (!string.IsNullOrEmpty(example))
+            if (ownProject is not null)
             {
-                examples.Add(example);
+                retries.Add(new RetryInputsHint(new Dictionary<string, string> { [parameterName] = ownProject }, []));
             }
         }
 
         var projects = string.Join(", ", candidates.SelectMany(candidate => candidate.ProjectNames ?? []).Distinct(StringComparer.Ordinal));
-        var message = $"docCommentId '{DocCommentId}' is declared in {Declarations.Count} places (projects: {projects}); pass {parameterName} naming one project."
-            + (examples.Count == 0 ? "" : " Next: " + string.Join(" or ", examples));
-        throw new AmbiguousTargetException(message, candidates);
+        var unselectable = Declarations.Count - retries.Count;
+        var advice = retries.Count == 0
+            ? $"every project that sees one of them also sees another, so no {parameterName} value selects one."
+            : $"pass {parameterName} naming one project."
+                + (unselectable == 0 ? "" : $" No {parameterName} value selects {unselectable} of them alone: every project that sees it also sees another.");
+        var message = $"docCommentId '{DocCommentId}' is declared in {Declarations.Count} places (projects: {projects}); {advice}";
+        throw new AmbiguousTargetException(message, candidates) { Facts = retries };
     }
 }
 

@@ -144,6 +144,9 @@ public sealed class ReplacerDuplicateIdTests
     private static IEnumerable<string> CandidateProjects(AmbiguousTargetException ex) =>
         (ex.Candidates ?? []).SelectMany(candidate => candidate.ProjectNames ?? []);
 
+    private static IEnumerable<string> RetryProjects(AmbiguousTargetException ex) =>
+        ex.Facts.Cast<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Select(retry => retry.Set["projectFilter"]);
+
     [Test]
     [Description("An id declared in two projects is Ambiguous without projectFilter, and the candidates name both projects")]
     public async Task ReplaceConstruction_DuplicateId_NoFilter_IsAmbiguousWithProjectNames()
@@ -156,6 +159,7 @@ public sealed class ReplacerDuplicateIdTests
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates, Has.Count.EqualTo(2));
         Assert.That(CandidateProjects(ex), Is.EquivalentTo(new[] { ProjectA, ProjectB }));
+        Assert.That(RetryProjects(ex), Is.EquivalentTo(new[] { ProjectA, ProjectB }));
     }
 
     [Test]
@@ -185,6 +189,7 @@ public sealed class ReplacerDuplicateIdTests
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(CandidateProjects(ex), Is.EquivalentTo(new[] { ProjectA, ProjectB }));
+        Assert.That(RetryProjects(ex), Is.EquivalentTo(new[] { ProjectA, ProjectB }));
     }
 
     [Test]
@@ -198,6 +203,7 @@ public sealed class ReplacerDuplicateIdTests
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(CandidateProjects(ex), Is.EquivalentTo(new[] { ProjectA, ProjectB }));
+        Assert.That(RetryProjects(ex), Is.EquivalentTo(new[] { ProjectA, ProjectB }));
     }
 
     [Test]
@@ -226,6 +232,7 @@ public sealed class ReplacerDuplicateIdTests
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(CandidateProjects(ex), Is.EquivalentTo(new[] { ProjectA, ProjectB }));
+        Assert.That(RetryProjects(ex), Is.EquivalentTo(new[] { ProjectA, ProjectB }));
     }
 
     [Test]

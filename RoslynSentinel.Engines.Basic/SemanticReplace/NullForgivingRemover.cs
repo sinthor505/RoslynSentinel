@@ -50,7 +50,7 @@ internal static class NullForgivingRemover
         }
 
         // Several declarations of one id (two projects declaring the same name) throw AmbiguousTargetException unless projectFilter selects one.
-        var targetDecl = await ConstructionReplacer.ResolveDeclarationAsync(solution, symbolDocCommentId, filter, name => RetryCall(symbolDocCommentId, name, fileFilter), ct);
+        var targetDecl = await ConstructionReplacer.ResolveDeclarationAsync(solution, symbolDocCommentId, filter, ct);
         var targetSymbol = targetDecl?.Symbol;
         if (targetDecl is null || targetSymbol is null)
         {
@@ -199,23 +199,6 @@ internal static class NullForgivingRemover
 
         sites = sites.OrderBy(s => s.FilePath, StringComparer.Ordinal).ThenBy(s => s.Line).ToList();
         return new SemanticReplaceOutcome(sites, changes, null);
-    }
-
-    // The calling tool's own call with only the symbol id corrected; preview so the retry writes nothing.
-    private static string RetryCall(string symbolId, string? projectFilter, string? fileFilter)
-    {
-        var pairs = new List<(string Name, string Value)> { ("operation", "removeNullForgiving"), ("symbol", symbolId), ("mode", "preview") };
-        if (!string.IsNullOrWhiteSpace(projectFilter))
-        {
-            pairs.Add(("projectFilter", projectFilter));
-        }
-
-        if (!string.IsNullOrWhiteSpace(fileFilter))
-        {
-            pairs.Add(("fileFilter", fileFilter));
-        }
-
-        return ToolCallHint.Call("SemanticFindReplace", pairs.ToArray());
     }
 
     private static SemanticReplaceOutcome Fail(string code, string message, IReadOnlyList<IEngineHint>? facts = null) =>

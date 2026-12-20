@@ -8,7 +8,6 @@ using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Engines.Core.Resolution;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic.SemanticReplace;
 
@@ -90,15 +89,14 @@ public static class InvocationReplacer
     private static async Task<InvocationResolution> ResolveAsync(Solution solution, string symbolId, string factoryId, List<string>? filter, string methodHint, CancellationToken ct)
     {
         // Several declarations of one id (two projects declaring the same name) throw AmbiguousTargetException unless projectFilter selects one.
-        string? ProjectRetry(string name) => ToolCallHint.Call("SemanticFindReplace", ("operation", "replaceInvocation"), ("symbol", symbolId), ("factory", factoryId), ("mode", "preview"), ("projectFilter", name));
-        var sourceDecl = await ConstructionReplacer.ResolveDeclarationAsync(solution, symbolId, filter, ProjectRetry, ct);
+        var sourceDecl = await ConstructionReplacer.ResolveDeclarationAsync(solution, symbolId, filter, ct);
         if (sourceDecl is null)
         {
             var unresolvedSource = await ConstructionReplacer.UnresolvedAsync(solution, "symbol", symbolId, ct);
             return Refused(Fail(FailureCode.NotFound, unresolvedSource.Message, unresolvedSource.Facts));
         }
 
-        var targetDecl = await ConstructionReplacer.ResolveDeclarationAsync(solution, factoryId, filter, ProjectRetry, ct);
+        var targetDecl = await ConstructionReplacer.ResolveDeclarationAsync(solution, factoryId, filter, ct);
         if (targetDecl is null)
         {
             var unresolvedTarget = await ConstructionReplacer.UnresolvedAsync(solution, "factory", factoryId, ct);

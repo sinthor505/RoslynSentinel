@@ -50,13 +50,13 @@ public static class ConstructionReplacer
             return Fail(FailureCode.InvalidArgument, unknownFilter);
         }
 
-        var targetPhase = await ResolveTargetAsync(solution, symbolId, factoryId, filter, ct);
+        var targetPhase = await ResolveTargetAsync(solution, symbolId, filter, ct);
         if (targetPhase.Refusal is not null)
         {
             return targetPhase.Refusal;
         }
 
-        var factoryPhase = await ResolveFactoryAsync(solution, symbolId, factoryId, filter, targetPhase.Target!, ct);
+        var factoryPhase = await ResolveFactoryAsync(solution, factoryId, filter, targetPhase.Target!, ct);
         if (factoryPhase.Refusal is not null)
         {
             return factoryPhase.Refusal;
@@ -93,10 +93,10 @@ public static class ConstructionReplacer
         return null;
     }
 
-    private static async Task<TargetResolution> ResolveTargetAsync(Solution solution, string symbolId, string factoryId, List<string>? filter, CancellationToken ct)
+    private static async Task<TargetResolution> ResolveTargetAsync(Solution solution, string symbolId, List<string>? filter, CancellationToken ct)
     {
         // Several declarations of one id (two projects declaring the same name) throw AmbiguousTargetException unless projectFilter selects one.
-        var targetDecl = await ResolveDeclarationAsync(solution, symbolId, filter, name => RetryCall(symbolId, factoryId, name), ct);
+        var targetDecl = await ResolveDeclarationAsync(solution, symbolId, filter, ct);
         if (targetDecl is null)
         {
             var unresolved = await UnresolvedAsync(solution, "symbol", symbolId, ct);
@@ -135,9 +135,9 @@ public static class ConstructionReplacer
         return new TargetResolution(new ConstructionTarget(targetDecl, targetType, targetTypeId, targetCtorId), null);
     }
 
-    private static async Task<FactoryResolution> ResolveFactoryAsync(Solution solution, string symbolId, string factoryId, List<string>? filter, ConstructionTarget target, CancellationToken ct)
+    private static async Task<FactoryResolution> ResolveFactoryAsync(Solution solution, string factoryId, List<string>? filter, ConstructionTarget target, CancellationToken ct)
     {
-        var factoryDecl = await ResolveDeclarationAsync(solution, factoryId, filter, name => RetryCall(symbolId, factoryId, name), ct);
+        var factoryDecl = await ResolveDeclarationAsync(solution, factoryId, filter, ct);
         if (factoryDecl is null)
         {
             var unresolved = await UnresolvedAsync(solution, "factory", factoryId, ct);
@@ -599,7 +599,8 @@ public static class ConstructionReplacer
     // The one declaration the id resolves to, or null when no project resolves it. Several declarations (two projects declaring the same
     // name) throw AmbiguousTargetException listing their projects unless the filter selects one; a filter that selects none falls back to
     // the whole solution so a symbol or factory outside the filtered projects still resolves (the filter then only limits the rewritten projects).
-    internal static async Task<ResolvedDeclaration?> ResolveDeclarationAsync(Solution solution, string docCommentId, IReadOnlyCollection<string>? filter, Func<string, string?> retryCall, CancellationToken ct)
+    // TODO: the ambiguity retry's one-project projectFilter also limits the rewritten projects (creation, invocation, null-forgiving), so consumers of the chosen declaration are left unrewritten.
+    internal static async Task<ResolvedDeclaration?> ResolveDeclarationAsync(Solution solution, string docCommentId, IReadOnlyCollection<string>? filter, CancellationToken ct)
     {
         var result = await DocCommentIdResolver.ResolveAsync(solution, docCommentId, filter, ct);
         if (result.Declarations.Count == 0 && filter is not null)
@@ -607,7 +608,7 @@ public static class ConstructionReplacer
             result = await DocCommentIdResolver.ResolveAsync(solution, docCommentId, null, ct);
         }
 
-        return result.Declarations.Count == 0 ? null : result.RequireSingle("projectFilter", retryCall);
+        return result.Declarations.Count == 0 ? null : result.RequireSingle("projectFilter");
     }
 
     // The symbol the id resolves to in this compilation that is the given declaration (same declaring files, or same assembly for a symbol with no source).
@@ -673,18 +674,6 @@ public static class ConstructionReplacer
     {
         var text = await SymbolWireResolver.DescribeUnresolvedAsync(solution, id, ct);
         return new NotFoundText($"{parameter}: docCommentId '{id}' resolves to no symbol in any project of the loaded solution. " + text.Message, text.Facts, text.Candidates);
-    }
-
-    // The calling tool's own call with only the one id corrected; preview so the retry writes nothing.
-    private static string RetryCall(string symbolId, string factoryId, string? projectFilter)
-    {
-        var pairs = new List<(string Name, string Value)> { ("operation", "replaceConstruction"), ("symbol", symbolId), ("factory", factoryId), ("mode", "preview") };
-        if (!string.IsNullOrWhiteSpace(projectFilter))
-        {
-            pairs.Add(("projectFilter", projectFilter));
-        }
-
-        return ToolCallHint.Call("SemanticFindReplace", pairs.ToArray());
     }
 
     private static SemanticReplaceOutcome Fail(string code, string message, IReadOnlyList<IEngineHint>? facts = null) =>

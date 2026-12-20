@@ -55,12 +55,10 @@ public class SemanticReplaceEngine
         }
 
         // Several declarations of one id (two projects declaring the same name) throw AmbiguousTargetException unless projectFilter selects one.
-        // The retry call needs newName (invertBoolean requires it); the overload without one has none.
         var declaration = await ConstructionReplacer.ResolveDeclarationAsync(
             solution,
             docCommentId,
             projectFilter,
-            name => newName is null ? null : ToolCallHint.Call("SemanticFindReplace", ("operation", "invertBoolean"), ("symbol", docCommentId), ("newName", newName), ("mode", "preview"), ("projectFilter", name)),
             ct);
         var symbol = declaration?.Symbol;
 
