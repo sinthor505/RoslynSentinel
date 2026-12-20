@@ -11,4 +11,7 @@ public sealed class GetOperationDetailCallArgs : IToolCallArgs
 
     /// <summary>The <c>changeId</c> argument.</summary>
     public static CallArg<GetOperationDetailCallArgs> ChangeId(string value) => new("changeId", value);
+
+    /// <summary>The <c>filter</c> argument.</summary>
+    public static CallArg<GetOperationDetailCallArgs> Filter(string value) => new("filter", value);
 }
