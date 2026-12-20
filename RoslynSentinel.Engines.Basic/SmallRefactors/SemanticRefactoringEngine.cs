@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Formatting;
 
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Lookup;
@@ -14,7 +15,6 @@ using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic.SmallRefactors;
 
@@ -58,7 +58,7 @@ public class SemanticRefactoringEngine
         var localDeclarators = sameNameDeclarators.Where(v => v.Parent?.Parent is not (FieldDeclarationSyntax or EventFieldDeclarationSyntax)).ToList();
         if (localDeclarators.Count == 0 && sameNameDeclarators.Count > 0)
         {
-            throw new TargetIneligibleException($"'{variableName}' in '{Path.GetFileName(filePath)}' is a field, not a local variable. Inline a field with {ToolCallHint.Call("Inline", ("filePath", filePath.ToString()), ("targetName", variableName), ("kind", "field"))}.");
+            throw new TargetIneligibleException($"'{variableName}' in '{Path.GetFileName(filePath)}' is a field, not a local variable. kind=field inlines a field.") { Facts = [new RetryInputsHint(new Dictionary<string, string> { ["kind"] = "field" }, [])] };
         }
 
         var sourceText = await document.GetTextAsync(cancellationToken);
@@ -268,7 +268,7 @@ public class SemanticRefactoringEngine
         var nodes = root?.DescendantNodes(span).Where(n => n is StatementSyntax && n.Parent is BlockSyntax).Cast<StatementSyntax>().ToList();
         if (nodes == null || nodes.Count == 0)
         {
-            throw new NotFoundException($"No statements were found in lines {startLine}-{endLine} of '{filePath}', which has {sourceText.Lines.Count} line(s): no statement inside a block body has its span within that range. A constructor header, a field or an attribute list is not a statement of a block body. To see the line range of each member, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath.ToString()))}.", MissingTargetKinds.Statements);
+            throw new NotFoundException($"No statements were found in lines {startLine}-{endLine} of '{filePath}', which has {sourceText.Lines.Count} line(s): no statement inside a block body has its span within that range. A constructor header, a field or an attribute list is not a statement of a block body.", MissingTargetKinds.Statements) { Facts = [new SourceOutlineHint(filePath.ToString(), SourceOutlinePurpose.LocateLines)] };
         }
 
         return await WrapStatementsInUsingAsync(filePath, document, root!, nodes, disposalName, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken);
@@ -312,7 +312,7 @@ public class SemanticRefactoringEngine
 
         if (nodes.Count == 0)
         {
-            throw new NotFoundException(SnippetNodeKindError.Describe(sourceText, root, snippetMatch, "statement", "directly contains the statement(s) to wrap") + $" Searched: statements containing the snippet match and statements on the snippet's line. Choose a range that covers complete statements inside a method body (not a constructor header, field or attribute list); use {ToolCallHint.Call("GetFileOutline")} to find the lines.", MissingTargetKinds.Statements);
+            throw new NotFoundException(SnippetNodeKindError.Describe(sourceText, root, snippetMatch, "statement", "directly contains the statement(s) to wrap") + $" Searched: statements containing the snippet match and statements on the snippet's line. Choose a range that covers complete statements inside a method body (not a constructor header, field or attribute list).", MissingTargetKinds.Statements) { Facts = [new SourceOutlineHint(filePath.ToString(), SourceOutlinePurpose.LocateLines)] };
         }
 
         // NOTE: this snippet form selects only the statement(s) containing the snippet, so it cannot cover a multi-statement range (the using block is empty, and a later use of the variable fails the compile check); a range takes startLine/endLine
@@ -329,7 +329,7 @@ public class SemanticRefactoringEngine
     /// </summary>
     private static async Task<DocumentEditResult> WrapStatementsInUsingAsync(FilePathWrapper filePath, Document document, SyntaxNode root, IReadOnlyList<StatementSyntax> selected, string disposalName, string eol, CancellationToken cancellationToken)
     {
-        const string Requirement = "WrapRange wrapper=using requires the range to start with a local declaration of an IDisposable (for example `var s = new MemoryStream();`), and name must be that variable's name";
+        const string Requirement = "a using block requires the range to start with a local declaration of an IDisposable (for example `var s = new MemoryStream();`), and name must be that variable's name";
 
         var parentBlock = (BlockSyntax)selected[0].Parent!;
 

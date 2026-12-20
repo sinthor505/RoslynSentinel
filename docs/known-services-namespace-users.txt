@@ -16,7 +16,6 @@ RoslynSentinel.Engines.Advanced/LogicOptimizationEngine.cs
 RoslynSentinel.Engines.Basic/ImpactAnalyzer.cs
 RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs
 RoslynSentinel.Engines.Basic/NamedArguments/NamedArgumentsEngine.cs
-RoslynSentinel.Engines.Basic/SmallRefactors/SemanticRefactoringEngine.cs
 RoslynSentinel.Engines.Core/Navigation/SymbolNavigationEngine.cs
 RoslynSentinel.Engines.Core/NotFound/MemberNotFoundDetail.cs
 RoslynSentinel.Engines.Core/NotFound/MemberRefactoringNotFound.cs

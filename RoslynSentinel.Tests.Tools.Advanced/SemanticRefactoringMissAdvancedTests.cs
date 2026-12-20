@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
@@ -52,7 +53,9 @@ public sealed class SemanticRefactoringMissAdvancedTests
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain("No statements were found in lines 5-6 of"));
         Assert.That(message, Does.Match(@"which has \d+ line\(s\)"));
-        Assert.That(message, Does.Contain("GetFileOutline"));
+        var outline = result.ErrorData.Facts.OfType<SourceOutlineHint>().Single();
+        Assert.That(outline.Purpose, Is.EqualTo(SourceOutlinePurpose.LocateLines));
+        Assert.That(outline.FilePath, Is.EqualTo(workspace.PathOf(InvoiceFile)));
         AssertFactsAndOptionsOnly(message);
         Assert.That(workspace.ReadText(InvoiceFile), Is.EqualTo(before), "A refused range must not write the file.");
     }
