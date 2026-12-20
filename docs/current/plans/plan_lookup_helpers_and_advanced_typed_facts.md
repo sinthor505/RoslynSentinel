@@ -1,6 +1,6 @@
 # Plan: Shared lookup helpers and Advanced engines report typed facts (roadmap area plans 6 and 7)
 
-**Status:** IN PROGRESS 2026-12-20. Steps 1-5 done (ae5d6c68c, a9892bb59, da5c1aff1).
+**Status:** IN PROGRESS 2026-12-20. Steps 1-8 done (ae5d6c68c, a9892bb59, da5c1aff1, 023a5d12c, b641128e4, 913cc6830).
 
 **Part of:** [the roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5, area plans 6 and 7.
 
@@ -168,6 +168,7 @@ TX = `Tools.Experimental`. "D1" is the current implementer limit: 3 files, 15 ed
   `projectName: null` when it has a file; suffix or exact-path file matching becomes the helper's. Lane: implementer
   and test-writer.
 - Effort: S
+- Done: 023a5d12c. Run note: the helper is `ScopedDocumentLookup` in EC `Resolution/`.
 
 ### Step 7 - Move `MoveTypeCallArgs` beside its tool
 - Files: delete `Tools.Basic/MoveTypeCallArgs.cs`; add `Tools.Advanced/MoveTypeCallArgs.cs`; `Rendering.csproj` (add
@@ -179,6 +180,7 @@ TX = `Tools.Experimental`. "D1" is the current implementer limit: 3 files, 15 ed
 - Defaults: if a ratchet fails on the reference, revert and keep all CallArgs in `Tools.Basic`. Lane:
   implementer-senior.
 - Effort: S
+- Done: b641128e4. Run note: `docs/generated/architecture_projects.md` regenerated for the new reference.
 
 ### Step 8 - Facts, renderers and CallArgs for Advanced hints
 - Files: new facts in `Common/EngineHints` (`SourceOutlineHint(FilePath, Purpose {CheckParses, LocateLines,
@@ -199,6 +201,9 @@ TX = `Tools.Experimental`. "D1" is the current implementer limit: 3 files, 15 ed
 - Done when: Build 0 errors; `CallArgsCatalogTests` passes.
 - Defaults: a hint that names no tool stays plain text. Lane: implementer-senior (over 3 files).
 - Effort: M
+- Done: 913cc6830. Run notes: `AsyncMigrationHint` also has optional `FilePath` and `MethodName`, which the
+  `AddCancellationToken` call needs (Step 22 fills them). Its renderer, like the other call renderers, returns no hint
+  where the tool is not callable, so producers keep the fact itself in their message.
 
 ### Steps 9 to 20 - Named lookups that returned nothing now throw
 - Depends on: 6
