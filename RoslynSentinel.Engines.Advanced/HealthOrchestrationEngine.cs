@@ -7,6 +7,7 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced.Data;
 using RoslynSentinel.Engines.Basic.ProjectStructure;
+using RoslynSentinel.Common.Lookup;
 
 namespace RoslynSentinel.Engines.Advanced;
 
@@ -54,6 +55,14 @@ public class HealthOrchestrationEngine
         if (!string.IsNullOrEmpty(projectName))
         {
             allProjects = allProjects.Where(p => p.Name.Contains(projectName, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (allProjects.Count == 0)
+            {
+                throw ProjectLookup.NotFound(projectName, solution, "projectName");
+            }
+        }
+        if (!string.IsNullOrEmpty(filePath))
+        {
+            DocumentLookup.RequireDocument(solution, filePath);
         }
 
         var pagedProjects = allProjects.Skip(offset).Take(limit).ToList();

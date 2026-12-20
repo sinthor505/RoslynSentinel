@@ -11,6 +11,7 @@ using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.TypeFiles;
+using RoslynSentinel.Common.Lookup;
 
 namespace RoslynSentinel.Engines.Advanced;
 
@@ -457,6 +458,10 @@ public class CommentingEngine
             if (!string.IsNullOrEmpty(projectName))
             {
                 projects = projects.Where(p => p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase));
+                if (!projects.Any())
+                {
+                    throw ProjectLookup.NotFound(projectName, solution, "projectName");
+                }
             }
         }
 
@@ -464,6 +469,8 @@ public class CommentingEngine
 
         if (scope == ToolScope.file && !string.IsNullOrEmpty(filePath))
         {
+            // A named file must exist in the solution; the suffix match below would otherwise return nothing silently.
+            DocumentLookup.RequireDocument(solution, filePath);
             var normalizedFilter = filePath.Replace('\\', '/');
             documents = documents.Where(d => d.FilePath != null &&
                 d.FilePath.Replace('\\', '/').EndsWith(normalizedFilter, StringComparison.OrdinalIgnoreCase));

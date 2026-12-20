@@ -14,6 +14,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced.Data;
 using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Engines.Advanced;
 
@@ -265,7 +266,7 @@ public class CodeStyleEngine
         IEnumerable<Document?> documents;
         if (!string.IsNullOrEmpty(filePath))
         {
-            documents = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument);
+            documents = ScopedDocumentLookup.RequireDocuments(solution, filePath, null, ProjectNameMatch.Exact);
         }
         else if (!string.IsNullOrEmpty(projectName))
         {
@@ -505,19 +506,8 @@ public class CodeStyleAnalysisEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var results = new List<string>();
 
-        IEnumerable<Document> docs;
-        if (!string.IsNullOrEmpty(filePath))
-        {
-            docs = solution.GetDocumentIdsWithFilePath(filePath!).Select(id => solution.GetDocument(id)!).Where(d => d != null);
-        }
-        else if (!string.IsNullOrEmpty(projectName))
-        {
-            docs = solution.Projects.Where(p => p.Name.Contains(projectName!, StringComparison.OrdinalIgnoreCase)).SelectMany(p => p.Documents);
-        }
-        else
-        {
-            docs = solution.Projects.SelectMany(p => p.Documents);
-        }
+        // File wins over project (as before); a missing file or an unknown project name throws NotFound.
+        IEnumerable<Document> docs = ScopedDocumentLookup.RequireDocuments(solution, filePath ?? string.Empty, string.IsNullOrEmpty(filePath) ? projectName : null, ProjectNameMatch.Contains);
 
         foreach (var doc in docs)
         {
