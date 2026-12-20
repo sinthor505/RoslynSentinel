@@ -1,8 +1,8 @@
 # Plan: Shared lookup helpers and Advanced engines report typed facts (roadmap area plans 6 and 7)
 
-**Status:** IN PROGRESS 2026-12-20. Steps 1-41 done (ae5d6c68c, a9892bb59, da5c1aff1, 023a5d12c, b641128e4, 913cc6830, da6c67184, 1c07181a0, 807528bb8, 9c181047a, dfac2ce94, 117be19f5, 503a24019, 3f341a762, 7a4351c0d, 1d3affe7c, 26509399c, ff2492276, 069d23a5c, 2e2d3f4b5, 39f27ee16, 941def818, 92b5f6f61, a543dff37, 3f92036a9, bae29c6ea, 5bcc6d25f, 756fcefec, 074f4ec00, 25a8756b8, 1f442bc2b, d6dbcf195, 373ed000e, d97f88307, e444ccae0, 607702ab6, b5f9d74fe, 911ac0e0d).
+**Status:** IMPLEMENTED 2026-12-20. Steps 1-42 done; Step 42 is the close commit (ae5d6c68c, a9892bb59, da5c1aff1, 023a5d12c, b641128e4, 913cc6830, da6c67184, 1c07181a0, 807528bb8, 9c181047a, dfac2ce94, 117be19f5, 503a24019, 3f341a762, 7a4351c0d, 1d3affe7c, 26509399c, ff2492276, 069d23a5c, 2e2d3f4b5, 39f27ee16, 941def818, 92b5f6f61, a543dff37, 3f92036a9, bae29c6ea, 5bcc6d25f, 756fcefec, 074f4ec00, 25a8756b8, 1f442bc2b, d6dbcf195, 373ed000e, d97f88307, e444ccae0, 607702ab6, b5f9d74fe, 911ac0e0d).
 
-**Part of:** [the roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5, area plans 6 and 7.
+**Part of:** [the roadmap](../plan_roadmap_layering_and_project_splits.md), Phase 5, area plans 6 and 7.
 
 ## Problem
 The shared lookup helpers and the Advanced engines and services still name tools and throw `ResultErrorException`, and
@@ -412,6 +412,19 @@ TX = `Tools.Experimental`. "D1" is the current implementer limit: 3 files, 15 ed
   run report with its reason (the roadmap's Phase 5 done-when needs them empty).
 - Defaults: leftovers get a TODO line. Lane: implementer.
 - Effort: S
+- Done: the close commit. Baselines left: result-error 6 (`ServerControlTools` 4 and `LargeResultReader` 1 in the server's
+  control tools, `GenerationTools` 1 rethrows a carried write error); engine tool-name 16, all tool-layer code in `Common`
+  that Phase 6 moves (`ActiveToolSurface`, `AppliedChangeSummary`, `LargeResultHints`, `LaunchBuildMarker`,
+  `ToolLoopLatch`, `ToolSurfaceController`); service tool-name 0.
+
+## Direction check (2026-12-20)
+Built as intended: engines and services report facts, none throws `ResultErrorException`, and a named target that does
+not exist throws. Differences:
+- Four hand-written picks stay: `MemberEdit.AddTopLevelType`, `MemberMove.MoveMember` and
+  `.PreviewInstanceMoveCallSites`, `CodeGeneration.FluentBuilder` (run note under Steps 32 to 41).
+- `SubAgentService` and `SubAgentEvalService` keep a catch-all, the only carrier of the run id and log folder.
+- The two `[Obsolete]` `ControlFlowEngine` analyses and the per-item batch lookups do not throw on a missing target.
+- No ratchet for hand-written picks (Q10, owner).
 
 ## Appendix A - pick sites to convert (census 2026-12-20, HEAD d052503b1)
 RC = `RequireClass`, RM = `RequireMethod`, RD = `RequireDeclared<T>`, P = `preferInterfacePair: true`, (b) = `narrow`

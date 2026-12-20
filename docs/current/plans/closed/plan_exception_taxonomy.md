@@ -11,7 +11,7 @@ Failures below the tool layer travel on exceptions whose family is named after t
 `ResultErrorException` carries a ready-made tool error out of services and a few engines. Both contradict the roadmap's
 target state. Source docs:
 [proposal_throw_typed_exceptions_not_failure_results.md](../../proposals/proposal_throw_typed_exceptions_not_failure_results.md)
-and [plan_central_engine_throw_and_lookup_helpers.md](../plan_central_engine_throw_and_lookup_helpers.md).
+and [plan_central_engine_throw_and_lookup_helpers.md](plan_central_engine_throw_and_lookup_helpers.md).
 
 ### Scope review numbers (2026-12-15, at 15b443ade)
 

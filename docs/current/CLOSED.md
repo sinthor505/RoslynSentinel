@@ -8,6 +8,24 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## INBOX: member-view container retry and unused lookup parameters - resolved (2026-12-20)
+
+Closed lines of 2026-12-19 06:55 and 07:50 (member-view container "Did you mean" retry was text with empty facts) and 23:25 (`NameTargetLookup.RequireSingleCore` 'next' and `retryCall` unused).
+
+Evidence: da5c1aff1 (`DeclarationNotFound.Describe` returns one `RetryTargetHint` per candidate; `SymbolNavigationMissTests.MemberView_MisspeltContainer_*` asserts it), ae5d6c68c (parameters removed).
+
+## Central engine throw and lookup helpers (superseded) - resolved (2026-12-20)
+
+Central engine throw and lookup helpers (2026-11-21) - DRAFT plan for engine error kinds and bare "not found." messages, stale against the resolver plans (2026-12-10 note); to be redesigned on the `Engines.Core` lookups under roadmap Phase 5; unpark when that redesign is started - [plan](plans/closed/plan_central_engine_throw_and_lookup_helpers.md)
+
+Evidence: Superseded, never run as written: redesigned and built as area plans 6 and 7. Plan: [plan](plans/closed/plan_central_engine_throw_and_lookup_helpers.md).
+
+## Roadmap Phase 5 area plans 6 and 7: shared lookup helpers and Advanced typed facts - resolved (2026-12-20)
+
+Roadmap Phase 5 area plans 6 and 7: shared lookup helpers and Advanced typed facts (2026-12-20) - approved plan, 42 steps; effort L - [plan](plans/closed/plan_lookup_helpers_and_advanced_typed_facts.md)
+
+Evidence: ae5d6c68c..32c6ee508 (41 steps) plus the close commit (Closes: plan_lookup_helpers_and_advanced_typed_facts). Plan: [plan](plans/closed/plan_lookup_helpers_and_advanced_typed_facts.md).
+
 ## Roadmap Phase 0.3: doc hygiene - resolved (2026-12-20)
 
 Close the finished docs, give the untracked docs a TODO line, fix stale anchors and mark Phase 0.3 done in the [roadmap](plans/plan_roadmap_layering_and_project_splits.md).

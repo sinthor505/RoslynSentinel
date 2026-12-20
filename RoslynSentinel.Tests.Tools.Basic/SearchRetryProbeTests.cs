@@ -155,6 +155,7 @@ public class SearchRetryProbeTests
         Assert.That(hints[0].Remove, Does.Contain("contextLines"));
     }
 
+    // TODO: flaky on parallel runs - failed once with "Assert.That(zeroBudget, Is.Empty)" and passed alone on rerun.
     [Test]
     public async Task ProbeAsync_WithZeroBudget_ReturnsNoRetries()
     {

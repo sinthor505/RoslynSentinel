@@ -93,7 +93,7 @@ Owner decisions of 2026-12-10 (dialog), on the recovery audit (every refusal pat
   [proposal_throw_typed_exceptions_not_failure_results](../../proposals/proposal_throw_typed_exceptions_not_failure_results.md).
 - **Q27: plan 4 is the last resolver plan; general follow-ups go to roadmap Phase 5.** Phase 5 absorbs the ~60 silent-empty lookups
   (typed-throws proposal S2 survey), a redesign of
-  [plan_central_engine_throw_and_lookup_helpers](../plan_central_engine_throw_and_lookup_helpers.md) on plan 4's shared lookups, and
+  [plan_central_engine_throw_and_lookup_helpers](plan_central_engine_throw_and_lookup_helpers.md) on plan 4's shared lookups, and
   ready-call rendering. Owner: these were waiting on the roadmap, which this resolver work has delayed.
 
 Owner answers of 2026-12-10 (dialog 2):

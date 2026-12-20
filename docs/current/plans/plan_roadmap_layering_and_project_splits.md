@@ -32,7 +32,7 @@ commits are in each phase under "Steps". Read "Target state" before designing an
 | Phase 4.3: Build/RunTest move ([plan](closed/plan_isolate_build_test_area_into_own_project.md)) | done 2026-12-13 (commits 4f0e890d..c410751b) | M |
 | Phase 4.0b: Common family namespace sweep | done 2026-12-13 except the result-envelope and tool-layer families (Phase 4.1e step 7, Phase 6); hub [plan](closed/plan_common_hub_family_namespace_sweep.md) (commits 75dbe876..9ede3f6c) | L |
 | Phase 0.3: doc hygiene ([plan](closed/plan_roadmap_phase_0_3_doc_cleanup.md)) | done 2026-12-20 (9bc65f4cc..c264de076) | S |
-| Phase 5: shared text builders, engine areas by tier, services | open; first plan (shared text builders, [plan](closed/plan_shared_text_builders_typed_facts.md)) done 2026-12-16 (commits 7a18f40a1..e5e5bf7a1; Closes plan_shared_text_builders_typed_facts); nine area plans in order since 2026-12-18 (table in Phase 5): area plan 0, navigation, done 2026-12-19 ([plan](closed/plan_navigation_typed_facts.md), c6bf76e5c..516977d54); area plan 1, workspace and leftovers, done 2026-12-19 ([plan](closed/plan_workspace_leftovers_typed_facts.md), 7a55249c6..87f2c1672); area plan 2, edit validation and file edits, done 2026-12-19 ([plan](closed/plan_edit_validation_and_file_edits_typed_facts.md), 0b6971144..bdde24bff); area plan 3, member, declaration and semantic edits, done 2026-12-19 ([plan](closed/plan_member_and_semantic_edits_typed_facts.md), 23400e775..a9e51572d); area plan 4, move, signature, extraction and rename, done 2026-12-20 ([plan](closed/plan_move_signature_rename_typed_facts.md), 15ae220be..28561a000); area plan 5, type files and project structure, done 2026-12-20 ([plan](closed/plan_type_files_and_project_structure_typed_facts.md), 130c59ca2..819c58e9b); area plans [6 and 7](plan_lookup_helpers_and_advanced_typed_facts.md) and [8](plan_remove_engines_basic_references.md) approved 2026-12-20 | L (several plans) |
+| Phase 5: shared text builders, engine areas by tier, services | open; first plan (shared text builders, [plan](closed/plan_shared_text_builders_typed_facts.md)) done 2026-12-16 (commits 7a18f40a1..e5e5bf7a1; Closes plan_shared_text_builders_typed_facts); nine area plans in order since 2026-12-18 (table in Phase 5): area plan 0, navigation, done 2026-12-19 ([plan](closed/plan_navigation_typed_facts.md), c6bf76e5c..516977d54); area plan 1, workspace and leftovers, done 2026-12-19 ([plan](closed/plan_workspace_leftovers_typed_facts.md), 7a55249c6..87f2c1672); area plan 2, edit validation and file edits, done 2026-12-19 ([plan](closed/plan_edit_validation_and_file_edits_typed_facts.md), 0b6971144..bdde24bff); area plan 3, member, declaration and semantic edits, done 2026-12-19 ([plan](closed/plan_member_and_semantic_edits_typed_facts.md), 23400e775..a9e51572d); area plan 4, move, signature, extraction and rename, done 2026-12-20 ([plan](closed/plan_move_signature_rename_typed_facts.md), 15ae220be..28561a000); area plan 5, type files and project structure, done 2026-12-20 ([plan](closed/plan_type_files_and_project_structure_typed_facts.md), 130c59ca2..819c58e9b); area plans 6 and 7, shared lookup helpers and Advanced typed facts, done 2026-12-20 ([plan](closed/plan_lookup_helpers_and_advanced_typed_facts.md), ae5d6c68c..32c6ee508); area plan [8](plan_remove_engines_basic_references.md) approved 2026-12-20, next | L (several plans) |
 | Phase 5.0: dead-end checks ([plan](closed/plan_dead_end_checks.md)) | done 2026-12-16 (commits 5f462dc39..dc87cbdf4 plus a step 10 docs commit; Closes dead_end_checks) | M |
 | Phase 5.2b: service tests into `*Service` test projects | partial: projects created, direct-call files moved 2026-12-10 | DS |
 | `Services.Advanced` extraction (outside the phase order): [part 1](closed/plan_extract_advanced_services.md), [rewrite tool](closed/plan_envelope_unwrap_tool.md), [part 2](closed/plan_move_advanced_services_into_services_advanced.md) | done 2026-12-13: part 1 (5788357a), tool (6f11374b), part 2 (32858838) | L |
@@ -480,7 +480,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   the about 60 silent-empty lookups that return `[]` or null for an unresolved target
   ([proposal_throw_typed_exceptions_not_failure_results](../proposals/proposal_throw_typed_exceptions_not_failure_results.md), S2
   survey; rule: not found throws, found may be empty), and a redesign of
-  [plan_central_engine_throw_and_lookup_helpers](./plan_central_engine_throw_and_lookup_helpers.md) on the shared lookups plan 4
+  [plan_central_engine_throw_and_lookup_helpers](./closed/plan_central_engine_throw_and_lookup_helpers.md) on the shared lookups plan 4
   leaves in `Engines.Core` (`SyntaxTargetResolver`, `NameTargetLookup`, `TypeNameLookup`).
 - Done when: no `ToolCallHint` use and no callable check in `Engines.*`, `Git` and `Services.*`; in `Common` only the tool-layer code that
   Phase 6 moves still names tools (for example `AppliedChangeSummary.Note`, D-Q54); candidate retry calls render in `Rendering`; the strict
@@ -508,8 +508,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   | 3 | Member, declaration and semantic edits (with `MemberRefactoringNotFound`) ([plan](closed/plan_member_and_semantic_edits_typed_facts.md), 16 steps; its file list replaced the counts here: `RefactoringSignatureService`, `SignatureEditEngine` and `MemberSelection` move to area 4, `RefactoringToolHelpers`, `MultiVariableFieldGuard` and the shared lookups to area 6) | done 2026-12-19 | done | L | 2 |
   | 4 | Move, signature, extraction, rename ([plan](closed/plan_move_signature_rename_typed_facts.md), 11 steps; its file list replaced the counts here: `MemberMoveEngine`, `ChangeSignatureEngine`, `ChangeSignatureWrapper`, `SignatureEditEngine`, `MemberSelection`, `ChangeSignaturePrimaryConstructor`, `CoreRefactoringService`, `RefactoringSignatureService`, `RenameSymbolMessages`; `QualifyCrefsService` and `TestCategoryTaggingService` with their reports moved here and are converted); the `SemanticRefactoringEngine`, `StaticConversionEngine` and `ThreadSafetyEngine` hint lines go to area 7 | done 2026-12-20 | done | M | 2, 3 (met) |
   | 5 | Type files, project structure, project admin ([plan](closed/plan_type_files_and_project_structure_typed_facts.md), 6 steps): all of `BasicRefactoringEngine` (owner, 2026-12-19, so row 4 does not take its lines) and `SolutionStructureEngine`, plus the `MoveType` and move-preview members in `Services.Advanced`; `SemanticRefactoringEngine`, `StaticConversionEngine` and `ThreadSafetyEngine` hold no line of this area; counts re-measured 2026-12-19 | done 2026-12-20 | done | M | 2, 3 |
-  | 6 | Shared lookup and throw helpers (redesign of `plan_central_engine_throw_and_lookup_helpers`; from area 3: `RefactoringToolHelpers`, `DeclarationNotFound` with its member-view container retry, `MultiVariableFieldGuard`, the narrowing sentence in `NameTargetLookup`). APPROVED, one plan with area plan 7: [plan](plan_lookup_helpers_and_advanced_typed_facts.md) | 0 | 0 | M | 2 to 5 |
-  | 7 | Advanced engines and services (plus the hint lines of `SemanticRefactoringEngine`, `StaticConversionEngine` and `ThreadSafetyEngine`). APPROVED: the plan in row 6 | 49 | 56 | L | 2, 6 |
+  | 6 | Shared lookup and throw helpers (redesign of `plan_central_engine_throw_and_lookup_helpers`; from area 3: `RefactoringToolHelpers`, `DeclarationNotFound` with its member-view container retry, `MultiVariableFieldGuard`, the narrowing sentence in `NameTargetLookup`), one plan with area plan 7: [plan](closed/plan_lookup_helpers_and_advanced_typed_facts.md) | done 2026-12-20 | done | M | 2 to 5 |
+  | 7 | Advanced engines and services (plus the hint lines of `SemanticRefactoringEngine`, `StaticConversionEngine` and `ThreadSafetyEngine`): the plan in row 6 | done 2026-12-20 | done | L | 2, 6 |
   | 8 | Remove the `Engines.Basic` references (with `Engines.BuildTest`). APPROVED: [plan](plan_remove_engines_basic_references.md) | 0 | 0 | M | 2 to 5, the planned Analysis project |
 
   Re-measured 2026-12-19 after area plan 0 (text search, all lines, `bin`/`obj` excluded): `ToolCallHint` lines are 138 in `Engines.*` (Basic 102,
@@ -528,6 +528,12 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 
   After area plan 4 (2026-12-20): the result-error baseline is 63 sites, the service tool-name baseline 35 uses and the engine
   tool-name baseline 41 uses.
+
+  After area plans 6 and 7 (2026-12-20): the result-error baseline is 6 sites (`ServerControlTools` 4, `LargeResultReader` 1,
+  `GenerationTools` 1; none in `Engines.*` or `Services.*`), the service tool-name baseline 0 and the engine tool-name baseline 16,
+  all tool-layer code in `Common` that Phase 6 moves. Still open for this phase's "Done when": the `Engines.Basic` references
+  (area plan 8) and the strict dead-end test of Phase 5.0. Typed-data gaps are the SIGNAL-GAP lines in
+  [INBOX.md](../INBOX.md); other leftovers are one line in [TODO.md](../TODO.md).
 
   Counts: text survey of 2026-12-18, non-comment lines; efforts are estimates. `BatchFailureMessage` has no hint left. `Engines.BuildTest` also
   references `Engines.Basic` (area plan 8). Follow the contract of the navigation plan: facts with renderers first, then one area per step, then the ratchet.
@@ -591,7 +597,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 ### Phase 5.3 - Exception taxonomy: scope review, then design (owner, 2026-12-15)
 - Doc: [plan_exception_taxonomy.md](closed/plan_exception_taxonomy.md) (scope review and design done 2026-12-15); it started from
   [proposal_throw_typed_exceptions_not_failure_results.md](../proposals/proposal_throw_typed_exceptions_not_failure_results.md) and
-  [plan_central_engine_throw_and_lookup_helpers.md](plan_central_engine_throw_and_lookup_helpers.md).
+  [plan_central_engine_throw_and_lookup_helpers.md](closed/plan_central_engine_throw_and_lookup_helpers.md).
 - Depends on: the shared text builders plan of Phase 5 (closed).
 - Effect: five error codes fold into their kind, typed errors lose the "<tool> failed: " prefix; the full list is in the plan.
 - Change: (a) scope review: inventory exceptions and throw sites per layer, with an effort estimate; the owner then decides the order
@@ -745,7 +751,7 @@ The MCP SDK is used by 13 Common files: tool surface 9, result delivery 2, `Resp
 | plans/closed/plan_error_codes_follow_cause.md | CLOSED 2026-12-13 | 0.3 | fold into the typed-exceptions proposal |
 | proposals/proposal_throw_typed_exceptions_not_failure_results.md | IN-PROGRESS, untracked | 3 | remaining S4, S5, Q4b, Q6d, Q9 (Q6b is decided, layering proposal C3); its `SuggestedTool` payload is reshaped |
 | plans/plan_shared_tool_execution_pipeline.md | DRAFT, parked | 3, then 5 | reshape: `FromException` needs a render hook; its Step 4 passes a callable check into an engine helper; its Step 16 deletes the catches |
-| plans/plan_central_engine_throw_and_lookup_helpers.md | DRAFT, parked | 3, then 5 | reshape: helpers throw facts, wording moves to the tool layer |
+| plans/closed/plan_central_engine_throw_and_lookup_helpers.md | SUPERSEDED 2026-12-20 (area plans 6 and 7) | 3, then 5 | reshape: helpers throw facts, wording moves to the tool layer |
 | proposals/closed/proposal_tool_role_attribute.md | SUPERSEDED 2026-12-20 | 3 | done: tool roles dropped (Decision 2026-12-15) |
 | plans/closed/plan_json_toolset_definitions.md (+ proposal) | IMPLEMENTED 2026-12-01 (a34141c5) | no longer ordered against 4.2 | done |
 | plans/closed/plan_common_family_namespace_sweep.md | IMPLEMENTED 2026-12-01 (98df24d4..f2e87011, close e45803e1) | 4.0b | done; hub families go to a later plan |

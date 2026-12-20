@@ -184,7 +184,7 @@ Nothing is decided. Ranked by measured leverage:
 2. **One tool pipeline** - [plan_shared_tool_execution_pipeline.md](../plans/closed/plan_shared_tool_execution_pipeline.md).
    One apply entry point with an options record and `recordEffects`, factories for
    `SentinelCallToolResult`, error mapping owned by the server catch-all.
-3. **Central engine helpers** - [plan_central_engine_throw_and_lookup_helpers.md](../plans/plan_central_engine_throw_and_lookup_helpers.md).
+3. **Central engine helpers** - [plan_central_engine_throw_and_lookup_helpers.md](../plans/closed/plan_central_engine_throw_and_lookup_helpers.md).
    One helper family for typed throws that reuses `MemberRefactoringNotFound`, with a ratchet; name
    matches only where the census shows a real bypass.
 4. **Tests** - [plan_test_placement_guardrail_and_shared_test_helpers.md](../plans/closed/plan_test_placement_guardrail_and_shared_test_helpers.md).
