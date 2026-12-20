@@ -460,13 +460,11 @@ public class Calc {
     }
 
     [Test]
-    public async Task DetectUnusedLocalVariablesAsync_UnknownFile_ReturnsEmpty()
+    public async Task DetectUnusedLocalVariablesAsync_UnknownFile_ThrowsNotFound()
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class X {}")]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await _engine.DetectUnusedLocalVariablesAsync("NoFile.cs");
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result, Is.Empty);
+        await Assert.ThrowsAsync<NotFoundException>(() => _engine.DetectUnusedLocalVariablesAsync("NoFile.cs"));
     }
 }
 

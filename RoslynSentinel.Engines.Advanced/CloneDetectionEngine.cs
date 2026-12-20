@@ -61,11 +61,7 @@ public class CloneDetectionEngine
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
 
-        var document = DocumentLookup.FindDocumentOrNull(solution, filePath);
-        if (document == null)
-        {
-            return [];
-        }
+        var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
         if (semanticModel == null)

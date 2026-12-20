@@ -98,13 +98,20 @@ public class DependencyInjectionEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var results = new List<DiRegistration>();
 
-        IEnumerable<Document> documents = solution.Projects
-            .Where(p => projectName == null || p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase))
-            .SelectMany(p => p.Documents);
-
-        if (filePath != null)
+        var matchedProjects = solution.Projects
+            .Where(p => string.IsNullOrEmpty(projectName) || p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (!string.IsNullOrEmpty(projectName) && matchedProjects.Count == 0)
         {
-            documents = documents.Where(d => string.Equals(d.FilePath, filePath, StringComparison.OrdinalIgnoreCase));
+            throw ProjectLookup.NotFound(projectName, solution);
+        }
+
+        IEnumerable<Document> documents = matchedProjects.SelectMany(p => p.Documents);
+
+        if (!string.IsNullOrEmpty(filePath))
+        {
+            var target = DocumentLookup.RequireDocument(solution, filePath);
+            documents = documents.Where(d => string.Equals(d.FilePath, target.FilePath, StringComparison.OrdinalIgnoreCase));
         }
 
         foreach (var doc in documents)
@@ -426,9 +433,15 @@ public class DependencyInjectionEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var results = new List<UnregisteredServiceFinding>();
 
-        var documents = solution.Projects
-            .Where(p => projectName == null || p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase))
-            .SelectMany(p => p.Documents);
+        var matchedProjects = solution.Projects
+            .Where(p => string.IsNullOrEmpty(projectName) || p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (!string.IsNullOrEmpty(projectName) && matchedProjects.Count == 0)
+        {
+            throw ProjectLookup.NotFound(projectName, solution);
+        }
+
+        var documents = matchedProjects.SelectMany(p => p.Documents);
 
         foreach (var doc in documents)
         {
@@ -538,9 +551,15 @@ public class DependencyInjectionEngine
         // Also scan for lambda factory registrations:
         // services.AddSingleton(sp => new Foo(sp.GetRequiredService<IBar>()))
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var docs = solution.Projects
-            .Where(p => projectName == null || p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase))
-            .SelectMany(p => p.Documents);
+        var matchedProjects = solution.Projects
+            .Where(p => string.IsNullOrEmpty(projectName) || p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (!string.IsNullOrEmpty(projectName) && matchedProjects.Count == 0)
+        {
+            throw ProjectLookup.NotFound(projectName, solution);
+        }
+
+        var docs = matchedProjects.SelectMany(p => p.Documents);
 
         foreach (var doc in docs)
         {

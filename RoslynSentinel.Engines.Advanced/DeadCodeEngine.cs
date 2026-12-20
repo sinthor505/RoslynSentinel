@@ -74,11 +74,7 @@ public class DeadCodeEngine
     public async Task<List<DeadCodeReport>> DetectUnusedPrivateFieldsAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrderOrDefault();
-        if (document == null)
-        {
-            return new List<DeadCodeReport>();
-        }
+        var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
@@ -118,11 +114,7 @@ public class DeadCodeEngine
     public async Task<List<DeadCodeReport>> DetectUnusedLocalVariablesAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrderOrDefault();
-        if (document == null)
-        {
-            return new List<DeadCodeReport>();
-        }
+        var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
@@ -169,11 +161,7 @@ public class DeadCodeEngine
     public async Task<List<DeadCodeReport>> FindUnusedConstructorsAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrderOrDefault();
-        if (document == null)
-        {
-            return new List<DeadCodeReport>();
-        }
+        var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
@@ -215,11 +203,7 @@ public class DeadCodeEngine
     public async Task<List<DeadCodeReport>> CheckForUnusedEventSubscriptionsAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrderOrDefault();
-        if (document == null)
-        {
-            return new List<DeadCodeReport>();
-        }
+        var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
@@ -263,6 +247,16 @@ public class DeadCodeEngine
         if (!string.IsNullOrEmpty(projectName))
         {
             projects = projects.Where(p => p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase) || p.Name.Contains(projectName, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (!string.IsNullOrEmpty(projectName) && !projects.Any())
+        {
+            throw ProjectLookup.NotFound(projectName, solution, "projectName");
+        }
+
+        if (!string.IsNullOrEmpty(filePath))
+        {
+            DocumentLookup.RequireDocument(solution, filePath);
         }
 
         var documentList = new List<(Document, SyntaxNode, SemanticModel?)>();
@@ -376,6 +370,11 @@ public class DeadCodeEngine
         if (!string.IsNullOrEmpty(projectName))
         {
             projects = projects.Where(p => p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase) || p.Name.Contains(projectName, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (!string.IsNullOrEmpty(projectName) && !projects.Any())
+        {
+            throw ProjectLookup.NotFound(projectName, solution, "projectName");
         }
 
         foreach (var project in projects)

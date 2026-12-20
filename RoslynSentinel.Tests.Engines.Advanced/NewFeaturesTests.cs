@@ -235,13 +235,11 @@ public class MyService
 
     [Test]
     [Category("CloneDetectionEngine")] // sentinel:auto-category
-    public async Task CloneInClass_ReturnsEmpty_WhenFileNotFound()
+    public async Task CloneInClass_ThrowsNotFound_WhenFileNotFound()
     {
         SetSource("public class C { public void M() { int x = 1; } }", "C.cs");
 
-        var groups = await _cloneEngine.FindDuplicateBlocksInClassAsync("DoesNotExist.cs", "C", minStatements: 2);
-
-        Assert.That(groups, Is.Empty);
+        await Assert.ThrowsAsync<NotFoundException>(() => _cloneEngine.FindDuplicateBlocksInClassAsync("DoesNotExist.cs", "C", minStatements: 2));
     }
 
     [Test]

@@ -60,10 +60,15 @@ public class DependencyInjectionEngineTests
     }
 
     [Test]
-    public async Task FindDiRegistrations_UnknownFile_ReturnsEmptyList()
+    public async Task FindDiRegistrations_UnknownFile_ThrowsNotFound()
     {
-        var registrations = await _engine.FindDiRegistrationsAsync("NoSuchFile.cs");
-        Assert.That(registrations, Is.Empty, "unknown file should yield empty registrations list");
+        await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.FindDiRegistrationsAsync(filePath: "NoSuchFile.cs"));
+    }
+
+    [Test]
+    public async Task FindDiRegistrations_UnknownProject_ThrowsNotFound()
+    {
+        await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.FindDiRegistrationsAsync(projectName: "NoSuchProject"));
     }
 
     [Test]
@@ -86,6 +91,23 @@ public static class ServiceExtensions
         Assert.That(registrations[0].Lifetime.ToString(), Does.Contain("Singleton"), "AddSingleton should map to Singleton lifetime");
         Assert.That(registrations[1].ServiceType.ToString(), Does.Contain("IOrderService"), "second registration should be IOrderService");
         Assert.That(registrations[1].Lifetime.ToString(), Does.Contain("Scoped"), "AddScoped should map to Scoped lifetime");
+    }
+
+    [Test]
+    public async Task FindDiRegistrations_EmptyFilePath_ReturnsRegistrations()
+    {
+        const string source = @"
+using Microsoft.Extensions.DependencyInjection;
+public static class ServiceExtensions
+{
+    public static void Register(IServiceCollection services)
+    {
+        services.AddSingleton<IFoo, Foo>();
+    }
+}";
+        _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("ServiceExtensions.cs", source)]));
+        var registrations = await _engine.FindDiRegistrationsAsync(filePath: "");
+        Assert.That(registrations, Is.Not.Empty, "an empty filePath should mean no file filter and keep the registrations");
     }
 }
 
