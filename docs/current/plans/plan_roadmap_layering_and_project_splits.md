@@ -504,7 +504,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   | 2 | Edit validation and file edits ([plan](closed/plan_edit_validation_and_file_edits_typed_facts.md); scope files now hold 0 hint lines and 0 `ResultErrorException`, from 32 and 45) | done 2026-12-19 | done | L | navigation, PWM follow-up |
   | 3 | Member, declaration and semantic edits (with `MemberRefactoringNotFound`) ([plan](closed/plan_member_and_semantic_edits_typed_facts.md), 16 steps; its file list replaced the counts here: `RefactoringSignatureService`, `SignatureEditEngine` and `MemberSelection` move to area 4, `RefactoringToolHelpers`, `MultiVariableFieldGuard` and the shared lookups to area 6) | done 2026-12-19 | done | L | 2 |
   | 4 | Move, signature, extraction, rename ([plan](plan_move_signature_rename_typed_facts.md), APPROVED 2026-12-19; 11 steps; its file list replaces the counts here; also takes `QualifyCrefsService` and `TestCategoryTaggingService`); the `SemanticRefactoringEngine`, `StaticConversionEngine` and `ThreadSafetyEngine` hint lines go to area 7 | 30 | 24 | M | 2, 3 (met) |
-  | 5 | Type files, project structure, project admin ([plan](plan_type_files_and_project_structure_typed_facts.md), APPROVED 2026-12-19; 6 steps): all of `BasicRefactoringEngine` (owner, 2026-12-19, so row 4 does not take its lines) and `SolutionStructureEngine`, plus the `MoveType` and move-preview members in `Services.Advanced`; `SemanticRefactoringEngine`, `StaticConversionEngine` and `ThreadSafetyEngine` hold no line of this area; counts re-measured 2026-12-19 | 20 | 3 | M | 2, 3 |
+  | 5 | Type files, project structure, project admin ([plan](plan_type_files_and_project_structure_typed_facts.md), APPROVED 2026-12-19; 6 steps): all of `BasicRefactoringEngine` (owner, 2026-12-19, so row 4 does not take its lines) and `SolutionStructureEngine`, plus the `MoveType` and move-preview members in `Services.Advanced`; `SemanticRefactoringEngine`, `StaticConversionEngine` and `ThreadSafetyEngine` hold no line of this area; counts re-measured 2026-12-19 | done 2026-12-20 | done | M | 2, 3 |
   | 6 | Shared lookup and throw helpers (redesign of `plan_central_engine_throw_and_lookup_helpers`; from area 3: `RefactoringToolHelpers`, `DeclarationNotFound` with its member-view container retry, `MultiVariableFieldGuard`, the narrowing sentence in `NameTargetLookup`) | 0 | 0 | M | 2 to 5 |
   | 7 | Advanced engines and services (plus the hint lines of `SemanticRefactoringEngine`, `StaticConversionEngine` and `ThreadSafetyEngine`) | 49 | 56 | L | 2, 6 |
   | 8 | Remove the `Engines.Basic` references (with `Engines.BuildTest`) | 0 | 0 | M | 2 to 5, the planned Analysis project |
@@ -519,6 +519,9 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   `EngineToolNameRatchetTests` holds 144 uses in `Engines.*`, `Common` and `Git` (`docs/known-engine-tool-names.txt`; shrink-only).
 
   After area plan 3 (2026-12-19): the result-error baseline is 90 sites and the service tool-name baseline 47 uses.
+
+  After area plan 5 (2026-12-20): the result-error baseline is 87 sites, the service tool-name baseline 46 uses and the engine
+  tool-name baseline 68 uses.
 
   Counts: text survey of 2026-12-18, non-comment lines; efforts are estimates. `BatchFailureMessage` has no hint left. `Engines.BuildTest` also
   references `Engines.Basic` (area plan 8). Follow the contract of the navigation plan: facts with renderers first, then one area per step, then the ratchet.
