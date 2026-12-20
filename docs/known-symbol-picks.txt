@@ -52,6 +52,4 @@
 1	RoslynSentinel.Engines.Core/Resolution/SyntaxTargetResolver.cs::PreferKind
 1	RoslynSentinel.Engines.Core/Resolution/SyntaxTargetResolver.cs::SelectForRead
 1	RoslynSentinel.Engines.Core/Resolution/TypeNameLookup.cs::BuildRowsAsync
-1	RoslynSentinel.Engines.Modernization/SyntaxUpgradeEngine.cs::ConvertSwitchToExpressionAsync
-1	RoslynSentinel.Engines.Modernization/SyntaxUpgradeEngine.cs::UseExceptionExpressionsAsync
 1	RoslynSentinel.Git/GitProcess.cs::ResolveGitExecutablePath

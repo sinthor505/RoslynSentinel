@@ -131,11 +131,7 @@ public class SyntaxUpgradeEngine
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
 
-        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList() ?? [], "Method", methodName);
-        if (method == null)
-        {
-            throw MemberRefactoringNotFound.Method(methodName, root, filePath);
-        }
+        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireMethod(root, methodName, filePath, preferInterfacePair: true);
 
         var switchStmt = method.DescendantNodes().OfType<SwitchStatementSyntax>().FirstInOrderOrDefault();
         if (switchStmt == null)
@@ -469,12 +465,7 @@ public class SyntaxUpgradeEngine
             throw new InvalidArgumentException("Syntax root not found for '" + filePath + "'.");
         }
 
-        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<ClassDeclarationSyntax>()
-            .Where(c => c.Identifier.Text == className).ToList(), "Class", className);
-        if (classNode == null)
-        {
-            throw MemberRefactoringNotFound.Class(className, root, filePath);
-        }
+        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireClass(root, className, filePath);
 
         // Find the constructor that consists entirely of field assignments
         var ctors = classNode.Members.OfType<ConstructorDeclarationSyntax>().ToList();
@@ -696,12 +687,7 @@ public class SyntaxUpgradeEngine
             throw new InvalidArgumentException("Syntax root not found for '" + filePath + "'.");
         }
 
-        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root.DescendantNodes().OfType<MethodDeclarationSyntax>()
-            .Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
-        if (method == null)
-        {
-            throw MemberRefactoringNotFound.Method(methodName, root, filePath);
-        }
+        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireMethod(root, methodName, filePath, preferInterfacePair: true);
 
         var throwStmts = method.DescendantNodes().OfType<ThrowStatementSyntax>()
             .Where(t => t.Expression != null)
