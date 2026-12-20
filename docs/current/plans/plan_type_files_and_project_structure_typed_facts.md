@@ -154,6 +154,9 @@ Run mode: Batched - six steps.
 - Done when: `Build` 0 errors; no `ToolCallHint` and no tool name in a string literal of the file.
 - Defaults: unspecified behaviour is a RESCOPE.
 - Effort: S
+- Done: 5a887404c (took Step 5's `WrapRangeTryCatchMissAdvancedTests` assert change and one more in
+  `WrapRangeAndGenerationTests`, and removed this file's line from `known-services-namespace-users.txt`, both broken
+  by this step; the other stale counts stay for Step 6)
 
 ### Step 3 - SolutionStructureEngine lookups throw for a missing target
 - Files: `SolutionStructureEngine.cs`, `docs/current/INBOX.md`
