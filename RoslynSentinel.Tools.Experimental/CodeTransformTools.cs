@@ -63,6 +63,7 @@ public class CodeTransformTools
     // ── write path (only the transforms that write to disk) ──────────────────
     private readonly ValidationEngine _validationEngine;
     private readonly ValidateAndApplyService _validateAndApply;
+    // TODO: unused since the surface parameters went; drop the field and the constructor parameter
     private readonly ActiveToolSurface? _activeToolSurface;
     private readonly RoslynFeatureRunner? _roslynFeatureRunner;
 
@@ -623,7 +624,7 @@ public class CodeTransformTools
                         var apply = await _validateAndApply.ValidateAndApplyAsync(
                             _validationEngine, _workspaceManager, _logger, changes, "ApplyMethodCodeTransform",
                             dryRun: dryRun, cancellationToken: cancellationToken,
-                            describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, _activeToolSurface));
+                            describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes));
                         if (apply.Error is not null)
                         {
                             return new SentinelCallToolResult<object> { IsError = true, ErrorData = apply.Error };

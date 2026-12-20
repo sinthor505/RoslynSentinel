@@ -55,7 +55,6 @@ public static class EditImpactAnalyzer
         IReadOnlyDictionary<string, string?> candidateTexts)
         => EditImpactSymbolDiff.Diff(baselineTexts, candidateTexts);
 
-    // TODO: remove the unused isToolActive parameter of Analyze and AnalyzeAsync (plan_edit_validation_and_file_edits_typed_facts step 11)
     /// <summary>
     /// Solution-based entry the Tools layer calls: the baseline is the committed solution (still unchanged when the gate
     /// rejects), the candidate text is what the edit proposes to write.
@@ -63,7 +62,6 @@ public static class EditImpactAnalyzer
     /// <param name="baseline">The committed solution the edit was validated against.</param>
     /// <param name="changes">Edited and created files with their proposed text (the same dictionary the gate validated).</param>
     /// <param name="validation">The gate's report; only errors are read.</param>
-    /// <param name="isToolActive">Unused: the analyzer names no tool.</param>
     /// <param name="removedPaths">Files the edit removes or moves away; their declarations count as removed.</param>
     /// <param name="editedSpans">
     /// Per edited file, the model's replacements as spans of the BASELINE text (as the ReplaceSnippet paths resolved them). With them, a diagnostic in an
@@ -78,7 +76,6 @@ public static class EditImpactAnalyzer
         Solution baseline,
         IReadOnlyDictionary<FilePathWrapper, string> changes,
         DiagnosticReport validation,
-        Func<string, bool> isToolActive,
         IReadOnlyCollection<FilePathWrapper>? removedPaths = null,
         CancellationToken cancellationToken = default,
         IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>>? editedSpans = null,
@@ -211,10 +208,9 @@ public static class EditImpactAnalyzer
             declaringFileOf = name => declaredElsewhere.GetValueOrDefault(name);
         }
 
-        return Analyze(baselineTexts, candidateTexts, validation.Diagnostics, isToolActive, unchanged,
-            symbolHandleOf: change => handles.TryGetValue(change, out var handle) ? handle : null,
-            editedRegions: editedRegions, rejectedSiblingTexts: siblings, isDeclared: isDeclared,
-            declaringFileOf: declaringFileOf);
+        return Analyze(baselineTexts, candidateTexts, validation.Diagnostics, unchanged, symbolHandleOf: change => handles.TryGetValue(change, out var handle) ? handle : null,
+            editedRegions: editedRegions,
+            rejectedSiblingTexts: siblings, isDeclared: isDeclared, declaringFileOf: declaringFileOf);
     }
 
     /// <summary>
@@ -334,7 +330,6 @@ public static class EditImpactAnalyzer
         IReadOnlyDictionary<string, string?> baselineTexts,
         IReadOnlyDictionary<string, string?> candidateTexts,
         IReadOnlyList<DiagnosticInfo> diagnostics,
-        Func<string, bool> isToolActive,
         IReadOnlyDictionary<string, string>? unchangedTexts = null,
         Func<SymbolChange, SymbolHandle?>? symbolHandleOf = null,
         IReadOnlyDictionary<string, IReadOnlyList<TextSpan>>? editedRegions = null,

@@ -189,7 +189,6 @@ public static class CompilerErrorLookupHelper
         }
     }
 
-    // TODO: isToolActive is unused (the text names no tool; calls are returned as facts); step 11 of the edit-validation typed-facts plan removes it
     // renamedAwayNames: names the edit renamed away; a CS0103 for one of them is explained by the edit-impact attribution, so DescribeCs0103Async drops the typo/closest-name text.
     // isBatchEdit: the report comes from a batchEdits call; a CS1501/CS7036 then gets the callee-declaration hint (DescribeCallArityAsync), which assumes no batch item edited that declaration.
     // solutionRoot: root the file list is made relative to; null takes it from the engine (SymbolNavigationEngine.SolutionRoot), and with no root known the files are listed by absolute path.
@@ -199,7 +198,6 @@ public static class CompilerErrorLookupHelper
         SymbolNavigationEngine symbolNavigationEngine,
         CancellationToken cancellationToken = default,
         IReadOnlyCollection<string>? editedFilePaths = null,
-        Func<string, bool>? isToolActive = null,
         IReadOnlyCollection<string>? renamedAwayNames = null,
         bool isBatchEdit = false,
         string? solutionRoot = null)

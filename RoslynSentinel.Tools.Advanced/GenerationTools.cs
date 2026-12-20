@@ -31,6 +31,7 @@ public class GenerationTools
     private readonly ValidateAndApplyService _validateAndApply;
 
     // Which tools this server can serve, for the edit-impact next step; null (unit tests, hosts without a surface) = every tool callable.
+    // TODO: unused since the surface parameters went; drop the field (the constructor parameter only feeds the equally unused GenerationService one)
     private readonly ActiveToolSurface? _activeToolSurface;
     private readonly GenerationService _generationService;
 
@@ -74,8 +75,8 @@ public class GenerationTools
         _validateAndApply.ValidateAndApplyAsync(
             _validationEngine, _workspaceManager, _logger, changes, operationName,
             dryRun, returnDiff, progress, removePaths, cancellationToken, deletePaths,
-            describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable),
-            describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, _activeToolSurface, removePaths, deletePaths),
+            describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList()),
+            describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, removePaths, deletePaths),
             // The wrapper's only caller, GenerateMapping, writes the mapper into a new file beside the source type.
             createsFiles: true);
 

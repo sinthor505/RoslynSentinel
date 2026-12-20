@@ -41,6 +41,7 @@ internal static class MoveFileCopyAndObsolete
     /// Runs the checks and the migration for <paramref name="source"/> to <paramref name="destination"/> against <paramref name="solution"/> (the committed
     /// solution) and applies the result. <paramref name="sourceText"/> is the source file decoded from its bytes, a leading BOM kept as U+FEFF.
     /// </summary>
+    // TODO: activeToolSurface is unused since the surface parameters went; remove it
     internal static async Task<AppliedChangeSummary> RunAsync(
         IWorkspaceManager workspaceManager,
         ValidationEngine validationEngine,
@@ -85,8 +86,8 @@ internal static class MoveFileCopyAndObsolete
             verbatim: true,
             preValidatedAgainst: solution,
             createsFiles: true,
-            describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), isToolActive: activeToolSurface is null ? null : activeToolSurface.IsCallable),
-            describeEditImpact: EditImpactGate.Describer(workspaceManager, changes, activeToolSurface));
+            describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList()),
+            describeEditImpact: EditImpactGate.Describer(workspaceManager, changes));
 
         if (apply.Error is { } error)
         {

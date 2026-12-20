@@ -554,12 +554,12 @@ public class WorkspaceFileEditService
         string changeId, IReadOnlyDictionary<FilePathWrapper, string> restored, DiagnosticReport validation, IReadOnlyCollection<FilePathWrapper> deletePaths, CancellationToken cancellationToken)
     {
         var errorCount = validation.Diagnostics.Count(d => d.Severity == "Error");
-        var errors = await CompilerErrorLookupHelper.DescribeAsync(validation, _symbolNavigationEngine, cancellationToken, editedFilePaths: restored.Keys.Concat(deletePaths).Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable);
-        return await EditImpactGate.RejectionAsync(_workspaceManager, restored, validation, _activeToolSurface,
-            $"Undo refused: restoring changeId '{changeId}' would introduce {errorCount} new compiler error(s); nothing was written. ",
+        var errors = await CompilerErrorLookupHelper.DescribeAsync(validation, _symbolNavigationEngine, cancellationToken, editedFilePaths: restored.Keys.Concat(deletePaths).Select(k => (string)k).ToList());
+        return await EditImpactGate.RejectionAsync(_workspaceManager, restored, validation, $"Undo refused: restoring changeId '{changeId}' would introduce {errorCount} new compiler error(s); nothing was written. ",
             new ValidationFailureText("Compiler errors the undo would introduce:\n[COMPILER ERROR]\n" + errors.Text +
             "\nOptions: the dependent code can be edited by hand first, or the dependent change undone first (newest first).", errors.Facts),
-            cancellationToken, deletePaths: deletePaths);
+            cancellationToken,
+            deletePaths: deletePaths);
     }
 
     /// <summary>
@@ -1331,8 +1331,7 @@ public class WorkspaceFileEditService
         IReadOnlyList<BatchItemSpan>? batchItemSpans = null)
     {
         var changedPaths = changes.Keys.Select(k => (string)k).ToList();
-        var impact = await EditImpactGate.AnalyzeAsync(_workspaceManager, changes, validation, _activeToolSurface, cancellationToken: cancellationToken,
-            editedSpans: editedSpans,
+        var impact = await EditImpactGate.AnalyzeAsync(_workspaceManager, changes, validation, cancellationToken: cancellationToken, editedSpans: editedSpans,
             rejectedSiblingTexts: SiblingEditTexts(changedPaths));
         var impactNote = impact?.Text;
         // The edit-impact report, when it can attribute the errors to unedited files, replaces the generic untouched-file sentence (it already covers it).
@@ -1344,7 +1343,7 @@ public class WorkspaceFileEditService
         var nearMisses = await EditImpactGate.DetectNearMissesAsync(_workspaceManager, changes, validation.Diagnostics, cancellationToken);
         // A CS0103 for a name the edit renamed away is explained by the impact attribution, so the typo/closest-name text is dropped for it.
         var renamedAwayNames = impact?.Changes.Where(c => c.Kind == SymbolChangeKind.Renamed).Select(c => c.OldName).Distinct(StringComparer.Ordinal).ToList();
-        var lookup = await CompilerErrorLookupHelper.DescribeAsync(validation, _symbolNavigationEngine, cancellationToken, changedPaths, isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, renamedAwayNames: renamedAwayNames, isBatchEdit: batchItemSpans is not null);
+        var lookup = await CompilerErrorLookupHelper.DescribeAsync(validation, _symbolNavigationEngine, cancellationToken, changedPaths, renamedAwayNames: renamedAwayNames, isBatchEdit: batchItemSpans is not null);
         return new ResultError(FailureCode.ValidationFailed,
             headline +
             repeatNote +
@@ -2398,10 +2397,10 @@ public class WorkspaceFileEditService
             throw new ResultErrorException(refusal);
         if (result.IsError && result.ValidationResult != null)
         {
-            throw new ResultErrorException(await EditImpactGate.RejectionAsync(_workspaceManager, changes, result.ValidationResult, _activeToolSurface,
-                "CreateFile: this content would introduce new compiler errors - not written to disk. Fix the issue(s) below and retry:\n" +
+            throw new ResultErrorException(await EditImpactGate.RejectionAsync(_workspaceManager, changes, result.ValidationResult, "CreateFile: this content would introduce new compiler errors - not written to disk. Fix the issue(s) below and retry:\n" +
                 "[COMPILER ERROR]\n",
-                renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, renamedAwayNames: renamedAway), cancellationToken));
+                renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), renamedAwayNames: renamedAway),
+                cancellationToken));
         }
 
         var changeId = Guid.NewGuid().ToString("n")[..8];

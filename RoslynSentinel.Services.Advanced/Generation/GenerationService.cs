@@ -21,6 +21,7 @@ public class GenerationService
     private readonly ILogger _logger;
 
     // Which tools this server can serve, for the edit-impact next step; null (unit tests, hosts without a surface) = every tool callable.
+    // TODO: unused since the surface parameters went; drop the field and the constructor parameter
     private readonly ActiveToolSurface? _activeToolSurface;
 
     public GenerationService(

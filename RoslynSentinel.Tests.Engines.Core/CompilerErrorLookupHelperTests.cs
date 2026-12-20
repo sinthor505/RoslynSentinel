@@ -458,10 +458,10 @@ public class CompilerErrorLookupHelperTests
 
     /// <summary>
     /// todo-punchlist #52: the missing-callee hint of CS0103 named ReplaceSnippet on the ReplaceRange eval arm, which hides it.
-    /// The text now names no tool, so it is the same for every predicate.
+    /// The text names no tool.
     /// </summary>
     [Test]
-    public async Task DescribeAsync_Cs0103MissingCallee_TextIsTheSameForEveryToolSurface()
+    public async Task DescribeAsync_Cs0103MissingCallee_TextNamesNoTool()
     {
         var report = await CompileAndGetErrorsAsync(
             ("Calc.cs", """
@@ -478,16 +478,9 @@ public class CompilerErrorLookupHelperTests
         var cs0103 = report.Diagnostics.Single(d => d.Id == "CS0103");
         var withLine = new DiagnosticReport(true, [cs0103 with { SourceLine = "return ComputeTotal(5);" }]);
 
-        var hidden = await DescribeTextAsync(withLine, _symbolNavigationEngine, isToolActive: name => name != "ReplaceSnippet");
-        var callable = await DescribeTextAsync(withLine, _symbolNavigationEngine, isToolActive: _ => true);
-        var noPredicate = await DescribeTextAsync(withLine, _symbolNavigationEngine);
+        var text = await DescribeTextAsync(withLine, _symbolNavigationEngine);
 
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(callable, Does.Not.Contain("ReplaceSnippet").And.Not.Contain("addMember"));
-            Assert.That(hidden, Is.EqualTo(callable));
-            Assert.That(noPredicate, Is.EqualTo(callable));
-        }
+        Assert.That(text, Does.Not.Contain("ReplaceSnippet").And.Not.Contain("addMember"));
     }
 
     [Test]
@@ -892,7 +885,7 @@ public class CompilerErrorLookupHelperTests
     }
 
     /// <summary>
-    /// The CS0101 hint names no tool, whatever the surface says.
+    /// The CS0101 hint names no tool.
     /// </summary>
     [Test]
     public async Task DescribeAsync_Cs0101_TextNamesNoToolAsync()
@@ -903,15 +896,11 @@ public class CompilerErrorLookupHelperTests
         var cs0101 = report.Diagnostics.First(d => d.Id == "CS0101");
         var diagnosticFile = FileName(cs0101);
         var editedFile = diagnosticFile == "OrderPricingCalculator.cs" ? "IOrderPricingCalculator.cs" : "OrderPricingCalculator.cs";
-        var diagnostics = new DiagnosticReport(true, [cs0101]);
 
-        var notActive = await DescribeTextAsync(
-            diagnostics, _symbolNavigationEngine, editedFilePaths: [editedFile], isToolActive: _ => false);
-        var omitted = await DescribeTextAsync(
-            diagnostics, _symbolNavigationEngine, editedFilePaths: [editedFile]);
+        var text = await DescribeTextAsync(
+            new DiagnosticReport(true, [cs0101]), _symbolNavigationEngine, editedFilePaths: [editedFile]);
 
-        Assert.That(notActive, Does.Not.Contain("DeleteFile"));
-        Assert.That(omitted, Does.Not.Contain("DeleteFile"));
+        Assert.That(text, Does.Not.Contain("DeleteFile"));
     }
 
     [Test]
@@ -1313,9 +1302,8 @@ public class CompilerErrorLookupHelperTests
     SymbolNavigationEngine symbolNavigationEngine,
     CancellationToken cancellationToken = default,
     IReadOnlyCollection<string>? editedFilePaths = null,
-    Func<string, bool>? isToolActive = null,
     IReadOnlyCollection<string>? renamedAwayNames = null,
     bool isBatchEdit = false,
     string? solutionRoot = null)
-    => (await CompilerErrorLookupHelper.DescribeAsync(report, symbolNavigationEngine, cancellationToken, editedFilePaths, isToolActive, renamedAwayNames, isBatchEdit, solutionRoot)).Text;
+    => (await CompilerErrorLookupHelper.DescribeAsync(report, symbolNavigationEngine, cancellationToken, editedFilePaths, renamedAwayNames, isBatchEdit, solutionRoot)).Text;
 }

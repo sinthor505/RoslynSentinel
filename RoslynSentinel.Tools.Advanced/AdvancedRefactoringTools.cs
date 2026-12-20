@@ -32,6 +32,7 @@ public class AdvancedRefactoringTools
     private readonly IWorkspaceManager _workspaceManager;
    private readonly AdvancedRefactoringService _advancedRefactoringService;
    private readonly ILogger<AdvancedRefactoringTools> _logger;
+   // TODO: activeToolSurface only feeds the unused AdvancedRefactoringService field; drop the constructor parameter
    public AdvancedRefactoringTools(BasicRefactoringEngine refactoringEngine, AdvancedRefactoringEngine advancedRefactoringEngine, StructuralRefactoringEngine advancedStructuralEngine, ParameterObjectEngine parameterObjectEngine, SemanticRefactoringEngine semanticRefactoringEngine, MappingEngine mappingEngine, SyntaxModernizationEngine modernizationEngine, MsToolAugmentEngine augmentEngine, CodeGenerationEngine codeGenerationEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, SentinelConfiguration config, ILogger<AdvancedRefactoringTools> logger, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null)
     {
         _logger = logger;

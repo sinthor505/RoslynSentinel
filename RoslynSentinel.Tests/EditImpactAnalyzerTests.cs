@@ -66,9 +66,6 @@ public class EditImpactAnalyzerTests
         }
         """;
 
-    // The analyzer ignores this predicate; it names no tool (the surface gating is EditNextStepRendererTests).
-    private static Func<string, bool> Active(params string[] names) => name => names.Contains(name);
-
     private static readonly string[] ToolNames = ["RenameSymbol", "ChangeSignature", "MethodSignature", "ChangeAccessibility", "ReplaceSnippet", "DeleteFile"];
 
     /// <summary>The first line of the report: the primary change's diagnosis and options.</summary>
@@ -90,14 +87,14 @@ public class EditImpactAnalyzerTests
 
     /// <summary>Runs the real gate over the proposed texts, then the analyzer over its report.</summary>
     private static async Task<(EditImpactResult? Result, DiagnosticReport Report)> GateAndAnalyzeAsync(
-        Dictionary<string, string> edits, Func<string, bool> isToolActive, IEnumerable<(string Path, string Text)>? baselineFiles = null)
+        Dictionary<string, string> edits, IEnumerable<(string Path, string Text)>? baselineFiles = null)
     {
         var baseline = baselineFiles is null
             ? Baseline()
             : TestSolutionBuilder.CreateSolutionWithProject("TestProj", baselineFiles.ToArray());
         var changes = edits.ToDictionary(kv => (FilePathWrapper)kv.Key, kv => kv.Value);
         var report = await ValidationEngine.ValidateChangesAsync(baseline, changes);
-        var result = await EditImpactAnalyzer.AnalyzeAsync(baseline, changes, report, isToolActive);
+        var result = await EditImpactAnalyzer.AnalyzeAsync(baseline, changes, report);
         return (result, report);
     }
 
@@ -114,7 +111,7 @@ public class EditImpactAnalyzerTests
     {
         var renamed = Calculator.Replace("CalcDisc", "CalculateDiscountedTotal");
 
-        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, renamed)), Active("RenameSymbol", "ReplaceSnippet"));
+        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, renamed)));
 
         Assert.That(report.IsError, Is.True, "the untouched caller must break, otherwise the fixture proves nothing");
         Assert.That(result, Is.Not.Null);
@@ -136,7 +133,7 @@ public class EditImpactAnalyzerTests
     {
         var renamed = Calculator.Replace("CalcDisc", "CalculateDiscountedTotal");
 
-        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, renamed)), Active());
+        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, renamed)));
 
         Assert.That(result, Is.Not.Null);
         Assert.That(Lead(result!), Does.Contain("one call that edits each affected file"));
@@ -151,7 +148,7 @@ public class EditImpactAnalyzerTests
     {
         var renamed = Calculator.Replace("OrderPricingCalculator", "OrderCheckout");
 
-        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, renamed)), Active("RenameSymbol", "ReplaceSnippet", "DeleteFile"));
+        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, renamed)));
 
         Assert.That(report.IsError, Is.True, "the rename must be rejected, otherwise the fixture proves nothing");
         Assert.That(result, Is.Not.Null);
@@ -192,7 +189,7 @@ public class EditImpactAnalyzerTests
             .Select(x => x.number)
             .ToList();
 
-        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)), Active("RenameSymbol", "ReplaceSnippet", "DeleteFile"), baselineFiles);
+        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)), baselineFiles);
 
         Assert.That(report.IsError, Is.True, "the duplicate and the broken caller must be reported, otherwise the fixture proves nothing");
         Assert.That(result, Is.Not.Null);
@@ -212,7 +209,7 @@ public class EditImpactAnalyzerTests
         var overloaded = Calculator.Replace("CalcDisc", "Calc")
             .Replace("public string DescribeOrder", "public decimal Calc(decimal amount) { return amount; }\n\n        public string DescribeOrder");
 
-        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, overloaded)), Active("RenameSymbol", "ReplaceSnippet"));
+        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, overloaded)));
 
         Assert.That(report.IsError, Is.True, "the untouched caller must break, otherwise the fixture proves nothing");
         Assert.That(result, Is.Not.Null);
@@ -225,7 +222,7 @@ public class EditImpactAnalyzerTests
     {
         var renamed = Calculator.Replace("CalcDisc", "CalculateDiscountedTotal");
 
-        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, renamed)), Active("RenameSymbol", "ReplaceSnippet"));
+        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, renamed)));
 
         Assert.That(result, Is.Not.Null);
         var fact = PrimaryFact(result!);
@@ -247,7 +244,7 @@ public class EditImpactAnalyzerTests
             (CalculatorFile, Calculator.Replace("CalcDisc", "CalculateDiscountedTotal")),
             (CheckoutFile, Checkout.Replace("CalcDisc", "CalculateDiscountedTotal")));
 
-        var (result, report) = await GateAndAnalyzeAsync(edits, Active("RenameSymbol", "ReplaceSnippet"));
+        var (result, report) = await GateAndAnalyzeAsync(edits);
 
         Assert.That(report.IsError, Is.False, "a rename applied to both files is a correct batch");
         Assert.That(result, Is.Null, "a correct batch must not be flagged for breaking its own callers");
@@ -270,7 +267,7 @@ public class EditImpactAnalyzerTests
             .Replace("var standardDiscount = amount * rate;", "var standardDiscount = (decimal)(amount * rate);")
             .Replace("return amount - standardDiscount;", "return (decimal)amount - standardDiscount;");
 
-        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)), Active("RenameSymbol", "ReplaceSnippet"));
+        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)));
 
         Assert.That(report.IsError, Is.True);
         Assert.That(result, Is.Not.Null);
@@ -290,7 +287,7 @@ public class EditImpactAnalyzerTests
             "public decimal CalcDisc(decimal amount, decimal rate, bool isPreferredCustomer)",
             "internal decimal CalculateDiscountedTotal(decimal amount, decimal rate, bool isPreferredCustomer)");
 
-        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)), Active("RenameSymbol", "ChangeAccessibility", "ReplaceSnippet"));
+        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)));
 
         Assert.That(report.IsError, Is.True);
         Assert.That(result, Is.Not.Null);
@@ -338,7 +335,7 @@ public class EditImpactAnalyzerTests
     {
         var edited = Calculator.Replace("OrderPricingCalculator", "StandardOrderPricingCalculator");
 
-        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)), Active("RenameSymbol", "ReplaceSnippet"));
+        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)));
 
         Assert.That(result, Is.Not.Null);
         Assert.That(Lead(result!), Does.Contain("renames OrderPricingCalculator to StandardOrderPricingCalculator"));
@@ -358,7 +355,7 @@ public class EditImpactAnalyzerTests
     [Test]
     public async Task ClassAndMethodRenamedInOneEdit_RedirectNamesBothRenamesWithOneCallEach()
     {
-        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, ClassAndMethodRenamed())), Active("RenameSymbol", "ReplaceSnippet"));
+        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, ClassAndMethodRenamed())));
 
         Assert.That(report.Diagnostics.Where(d => d.Severity == "Error").Select(d => d.Id).Distinct(), Is.EquivalentTo(new[] { "CS0246" }),
             "the fixture only proves the case when the method rename is not reported by the compiler");
@@ -384,7 +381,7 @@ public class EditImpactAnalyzerTests
     [Test]
     public async Task MethodRenameBehindAClassRenameInTheSameEdit_IsUnverifiedNotValid()
     {
-        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, ClassAndMethodRenamed())), Active("RenameSymbol", "ReplaceSnippet"));
+        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, ClassAndMethodRenamed())));
 
         Assert.That(result?.Verdicts, Is.Not.Null);
         var verdicts = result!.Verdicts!;
@@ -404,7 +401,7 @@ public class EditImpactAnalyzerTests
     {
         var renamed = Calculator.Replace("CalcDisc", "CalculateDiscountedTotal");
 
-        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, renamed)), Active("RenameSymbol", "ReplaceSnippet"));
+        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, renamed)));
 
         Assert.That(result, Is.Not.Null);
         using (Assert.EnterMultipleScope())
@@ -421,7 +418,7 @@ public class EditImpactAnalyzerTests
     {
         var edited = Calculator.Replace("bool isPreferredCustomer)", "bool isPreferredCustomer, int extra)");
 
-        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)), Active("ChangeSignature", "MethodSignature", "ReplaceSnippet"));
+        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)));
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result!.Changes.Single(c => c.Kind == SymbolChangeKind.SignatureChanged).OldName, Is.EqualTo("CalcDisc"));
@@ -437,7 +434,7 @@ public class EditImpactAnalyzerTests
     {
         var edited = Calculator.Replace("bool isPreferredCustomer", "int isPreferredCustomer");
 
-        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)), Active("ChangeSignature", "MethodSignature", "ReplaceSnippet"));
+        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)));
 
         Assert.That(result, Is.Not.Null);
         var verdict = result!.Verdicts!.Single(v => v.Kind == "signatureChanged");
@@ -460,7 +457,7 @@ public class EditImpactAnalyzerTests
     {
         var edited = Calculator.Replace("decimal amount, decimal rate, bool isPreferredCustomer)", "bool isPreferredCustomer, decimal amount, decimal rate)");
 
-        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)), Active("ChangeSignature", "MethodSignature", "ReplaceSnippet"));
+        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)));
 
         Assert.That(result, Is.Not.Null);
         var fact = PrimaryFact(result!);
@@ -481,7 +478,7 @@ public class EditImpactAnalyzerTests
         };
         var report = await ValidationEngine.ValidateChangesAsync(baseline, changes);
 
-        var result = await EditImpactAnalyzer.AnalyzeAsync(baseline, changes, report, Active());
+        var result = await EditImpactAnalyzer.AnalyzeAsync(baseline, changes, report);
 
         Assert.That(result, Is.Not.Null);
         Assert.That(PrimaryFact(result!).DeclarationFile, Is.EqualTo(calculatorPath));
@@ -492,7 +489,7 @@ public class EditImpactAnalyzerTests
     {
         var edited = Calculator.Replace("public decimal CalcDisc", "private decimal CalcDisc");
 
-        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)), Active("ChangeAccessibility", "ReplaceSnippet"));
+        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)));
 
         Assert.That(result, Is.Not.Null);
         var change = result!.Changes.Single(c => c.Kind == SymbolChangeKind.AccessibilityChanged);
@@ -509,7 +506,7 @@ public class EditImpactAnalyzerTests
     {
         var edited = Calculator.Replace("return amount - standardDiscount;", "return amount - missingName;");
 
-        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)), Active("RenameSymbol"));
+        var (result, report) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)));
 
         Assert.That(report.IsError, Is.True);
         Assert.That(result, Is.Null, "nothing in an unedited file to attribute; the caller keeps its existing text");
@@ -529,7 +526,7 @@ public class EditImpactAnalyzerTests
         var unrelated = new DiagnosticReport(true, [new DiagnosticInfo("CS1061", "Error",
             "'OrderPricingCalculator' does not contain a definition for 'SomethingElse'", CheckoutFile, 9, 1, 9, 5)]);
 
-        var result = await EditImpactAnalyzer.AnalyzeAsync(baseline, changes, unrelated, Active("RenameSymbol"));
+        var result = await EditImpactAnalyzer.AnalyzeAsync(baseline, changes, unrelated);
 
         Assert.That(result, Is.Null);
     }

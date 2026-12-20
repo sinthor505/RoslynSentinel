@@ -14,7 +14,7 @@ namespace RoslynSentinel.Engines.Basic;
 
 /// <summary>
 /// Glue between a Tools-layer compile-gate site and <see cref="EditImpactAnalyzer"/>: fetches the committed solution (still the
-/// baseline when the gate rejects), picks the active-tool check, and returns the analyzer's text or null. Static and
+/// baseline when the gate rejects) and returns the analyzer's text or null. Static and
 /// stateless, no MCP types, so the Basic and Advanced tool classes share one wiring. A null result means "nothing attributable":
 /// the caller keeps its existing text (<c>CompilerErrorLookupHelper</c>, <c>ValidateAndApplyHelper.DescribeUntouchedFileErrors</c>).
 /// </summary>
@@ -26,18 +26,16 @@ public static class EditImpactGate
     /// </summary>
     /// <param name="workspaceManager">Supplies the committed (baseline) solution.</param>
     /// <param name="changes">Edited and created files with their proposed text.</param>
-    /// <param name="activeToolSurface">Decides which tools the next step may name; null (unit tests, hosts without a surface) treats every tool as callable.</param>
     /// <param name="removePaths">Files the edit moves away (a rename's old path); their declarations count as removed.</param>
     /// <param name="deletePaths">Files the edit deletes; their declarations count as removed.</param>
     public static Func<DiagnosticReport, CancellationToken, Task<ImpactDescription>> Describer(
         IWorkspaceManager workspaceManager,
         IReadOnlyDictionary<FilePathWrapper, string> changes,
-        ActiveToolSurface? activeToolSurface,
         IReadOnlyCollection<FilePathWrapper>? removePaths = null,
         IReadOnlyCollection<FilePathWrapper>? deletePaths = null)
         => async (report, ct) =>
         {
-            var impact = await AnalyzeAsync(workspaceManager, changes, report, activeToolSurface, removePaths, deletePaths, ct);
+            var impact = await AnalyzeAsync(workspaceManager, changes, report, removePaths, deletePaths, ct);
             // The detail is built even when nothing is attributable, so the shape never varies (same as a rejected ReplaceSnippet).
             var nearMisses = await DetectNearMissesAsync(workspaceManager, changes, report.Diagnostics, ct);
             return new ImpactDescription(impact?.Text, BuildDetail(impact, report.Diagnostics, nearMisses: nearMisses, solutionRoot: workspaceManager.GetSolutionRoot()), impact?.Facts ?? []);
@@ -140,12 +138,11 @@ public static class EditImpactGate
         IWorkspaceManager workspaceManager,
         IReadOnlyDictionary<FilePathWrapper, string> changes,
         DiagnosticReport report,
-        ActiveToolSurface? activeToolSurface,
         string messagePrefix,
         ValidationFailureText existingText,
         CancellationToken cancellationToken = default,
         IReadOnlyCollection<FilePathWrapper>? deletePaths = null)
-        => RejectionAsync(workspaceManager, changes, report, activeToolSurface, messagePrefix, _ => Task.FromResult(existingText), cancellationToken, deletePaths);
+        => RejectionAsync(workspaceManager, changes, report, messagePrefix, _ => Task.FromResult(existingText), cancellationToken, deletePaths);
 
     /// <summary>
     /// Same as the <c>ValidationFailureText existingText</c> overload, but the caller's text is produced by <paramref name="describeExistingText"/> after the analyzer runs.
@@ -158,13 +155,12 @@ public static class EditImpactGate
         IWorkspaceManager workspaceManager,
         IReadOnlyDictionary<FilePathWrapper, string> changes,
         DiagnosticReport report,
-        ActiveToolSurface? activeToolSurface,
         string messagePrefix,
         Func<IReadOnlyCollection<string>?, Task<ValidationFailureText>> describeExistingText,
         CancellationToken cancellationToken = default,
         IReadOnlyCollection<FilePathWrapper>? deletePaths = null)
     {
-        var impact = await AnalyzeAsync(workspaceManager, changes, report, activeToolSurface, deletePaths: deletePaths, cancellationToken: cancellationToken);
+        var impact = await AnalyzeAsync(workspaceManager, changes, report, deletePaths: deletePaths, cancellationToken: cancellationToken);
         var renamedAwayNames = impact?.Changes.Where(c => c.Kind == SymbolChangeKind.Renamed).Select(c => c.OldName).Distinct(StringComparer.Ordinal).ToList();
         var existingText = await describeExistingText(renamedAwayNames);
         var text = impact is null ? existingText.Text : impact.Text + "\n" + existingText.Text;
@@ -185,7 +181,6 @@ public static class EditImpactGate
         IWorkspaceManager workspaceManager,
         IReadOnlyDictionary<FilePathWrapper, string> changes,
         DiagnosticReport report,
-        ActiveToolSurface? activeToolSurface,
         IReadOnlyCollection<FilePathWrapper>? removePaths = null,
         IReadOnlyCollection<FilePathWrapper>? deletePaths = null,
         CancellationToken cancellationToken = default,
@@ -195,9 +190,8 @@ public static class EditImpactGate
         try
         {
             var baseline = await workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-            Func<string, bool> isToolActive = activeToolSurface is null ? _ => true : activeToolSurface.IsCallable;
             var removed = (removePaths ?? []).Concat(deletePaths ?? []).ToList();
-            return await EditImpactAnalyzer.AnalyzeAsync(baseline, changes, report, isToolActive, removed, cancellationToken, editedSpans, rejectedSiblingTexts);
+            return await EditImpactAnalyzer.AnalyzeAsync(baseline, changes, report, removed, cancellationToken, editedSpans, rejectedSiblingTexts);
         }
         // The impact text is an optional extra on a rejection that is already being reported: any analyzer or workspace
         // failure falls back to the existing text instead of masking the real compiler errors with a second error.
