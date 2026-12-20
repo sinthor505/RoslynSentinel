@@ -13,7 +13,6 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.Data;
 using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic.ProjectStructure;
 // TODO: grab-bag, analysis members belong in Analysis
@@ -37,7 +36,7 @@ public class SolutionStructureEngine
         var fileDir = Path.GetDirectoryName(filePath);
         if (projectDir == null || fileDir == null || !fileDir.StartsWith(projectDir))
         {
-            throw new TargetIneligibleException($"File '{filePath}' is outside the project directory, so its namespace cannot be checked. Next: {ToolCallHint.Call("ListAll")} to confirm the owning project of this file.");
+            throw new TargetIneligibleException($"File '{filePath}' is outside the project directory, so its namespace cannot be checked.");
         }
 
         var relativePath = fileDir.Substring(projectDir.Length).Trim(Path.DirectorySeparatorChar);
@@ -75,7 +74,7 @@ public class SolutionStructureEngine
         var nsNode = root?.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault();
         if (nsNode == null)
         {
-            throw new TargetIneligibleException($"No namespace declaration found in '{filePath}', so its target folder cannot be derived. Next: {ToolCallHint.Call("ReadFile")} the file to confirm it declares a namespace.");
+            throw new TargetIneligibleException($"No namespace declaration found in '{filePath}', so its target folder cannot be derived.") { Facts = [new ReadTargetHint(filePath.ToString())] };
         }
 
         var ns = nsNode.Name.ToString();
@@ -84,8 +83,7 @@ public class SolutionStructureEngine
         var defaultNamespace = project.DefaultNamespace ?? project.Name;
         if (projectDir == null)
         {
-            // NOTE: names ListAll unconditionally: the only caller is the PreviewMoveFileToNamespaceFolder tool, which is not on the lean ModelEval surface.
-            throw new TargetIneligibleException($"Project directory not found for '{filePath}'. Next: {ToolCallHint.Call("ListAll")} to confirm the owning project.");
+            throw new TargetIneligibleException($"Project directory not found for '{filePath}'.");
         }
 
         // Strip the default namespace from the beginning of the file's namespace
@@ -1699,9 +1697,9 @@ public class SolutionStructureEngine
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var slnPath = _workspaceManager.SolutionPath ?? solution.FilePath
-            ?? throw new PreconditionNotMetException($"Solution path not found: no solution file path is known for the loaded workspace (SolutionPath and the solution's FilePath are both null), so a project cannot be placed next to the solution file. Call {ToolCallHint.Call("LoadSolution", ("solutionPath", "<path to a .sln or .slnx>"))} to load a solution from disk, then call again.");
+            ?? throw new PreconditionNotMetException($"Solution path not found: no solution file path is known for the loaded workspace (SolutionPath and the solution's FilePath are both null), so a project cannot be placed next to the solution file.") { Facts = [new SolutionNotLoadedHint(SolutionNotLoadedHintKey.NotLoaded)] };
         var slnDir = Path.GetDirectoryName(slnPath)
-            ?? throw new PreconditionNotMetException($"Solution path not found: '{slnPath}' has no parent directory, so a project cannot be placed next to the solution file. Call {ToolCallHint.Call("LoadSolution", ("solutionPath", "<path to a .sln or .slnx>"))} to load a solution from disk, then call again.");
+            ?? throw new PreconditionNotMetException($"Solution path not found: '{slnPath}' has no parent directory, so a project cannot be placed next to the solution file.") { Facts = [new SolutionNotLoadedHint(SolutionNotLoadedHintKey.NotLoaded)] };
         var projectDir = Path.Combine(slnDir, projectName);
         Directory.CreateDirectory(projectDir);
 
@@ -1721,12 +1719,12 @@ public class SolutionStructureEngine
 
         if (createResult.TimedOut)
         {
-            throw new InvalidArgumentException($"Project {projectName} was not created or not added to the solution (the dotnet CLI timed out after {createTimeout.TotalMinutes:0} minutes and was stopped). Check that projectName is a valid project name and projectType is a valid dotnet template short name (for example console, classlib), then {ToolCallHint.Call("Build")} to see the solution state before retrying {ToolCallHint.Call("CreateProject")}.");
+            throw new InvalidArgumentException($"Project {projectName} was not created or not added to the solution (the dotnet CLI timed out after {createTimeout.TotalMinutes:0} minutes and was stopped). Check that projectName is a valid project name and projectType is a valid dotnet template short name (for example console, classlib).");
         }
 
         if (createResult.ExitCode != 0)
         {
-            throw new InvalidArgumentException($"Project {projectName} was not created or not added to the solution (dotnet exited with code {createResult.ExitCode}). Check that projectName is a valid project name and projectType is a valid dotnet template short name (for example console, classlib), then {ToolCallHint.Call("Build")} to see the solution state before retrying {ToolCallHint.Call("CreateProject")}.");
+            throw new InvalidArgumentException($"Project {projectName} was not created or not added to the solution (dotnet exited with code {createResult.ExitCode}). Check that projectName is a valid project name and projectType is a valid dotnet template short name (for example console, classlib).");
         }
 
         var addTimeout = TimeSpan.FromMinutes(5);
@@ -1738,12 +1736,12 @@ public class SolutionStructureEngine
 
         if (addResult.TimedOut)
         {
-            throw new InvalidArgumentException($"Project {projectName} was not created or not added to the solution (the dotnet CLI timed out after {addTimeout.TotalMinutes:0} minutes and was stopped). Check that projectName is a valid project name and projectType is a valid dotnet template short name (for example console, classlib), then {ToolCallHint.Call("Build")} to see the solution state before retrying {ToolCallHint.Call("CreateProject")}.");
+            throw new InvalidArgumentException($"Project {projectName} was not created or not added to the solution (the dotnet CLI timed out after {addTimeout.TotalMinutes:0} minutes and was stopped). Check that projectName is a valid project name and projectType is a valid dotnet template short name (for example console, classlib).");
         }
 
         if (addResult.ExitCode != 0)
         {
-            throw new InvalidArgumentException($"Project {projectName} was not created or not added to the solution (dotnet sln add exited with code {addResult.ExitCode}). Check that projectName is a valid project name and projectType is a valid dotnet template short name (for example console, classlib), then {ToolCallHint.Call("Build")} to see the solution state before retrying {ToolCallHint.Call("CreateProject")}.");
+            throw new InvalidArgumentException($"Project {projectName} was not created or not added to the solution (dotnet sln add exited with code {addResult.ExitCode}). Check that projectName is a valid project name and projectType is a valid dotnet template short name (for example console, classlib).");
         }
 
         // The template .cs files dotnet new writes bypass the chokepoint, so they get the resolved EOL here.
@@ -1805,12 +1803,12 @@ public class SolutionStructureEngine
         // 2. The move itself is not implemented. The former body created the target project and reported "Moved N files"
         // without moving any file, a false success; it now fails before creating anything.
         // Option for later (owner decision D10): keep this stub, and consider turning it into a thin wrapper that composes CreateProject + MoveFile (folder pair in 'moves') + ChangeNamespace.
+        // Manual route until then, in this order: create the target project (CreateProject, or its .csproj by hand), move the folder with one MoveFile folder pair in 'moves', then ChangeNamespace.
+        // MoveFile has refused a just-created project (OutsideLoadedProject) until a forced reload (see docs/current/INBOX.md).
         // TODO: implement SplitProjectByFolderAsync: create the target project, move the folder's documents with references, IVT and package references
         var fileCount = sourceProject.Documents.Count(d => d.Folders.Contains(folderName));
         throw new OperationNotImplementedException(
-            $"SplitProjectByFolder is not implemented: it cannot move files between projects yet. Nothing was created or moved " +
-            $"({fileCount} file(s) under {sourceProjectName}/{folderName}). " +
-            ToolCallHint.Next("CreateProject", $"to create '{targetProjectName}' (or write its .csproj by hand),") + " " +
-            ToolCallHint.Next("MoveFile", "to move the folder's files into it in one call (a folder pair in 'moves')."));
+            $"Splitting a project by folder is not implemented: it cannot move files between projects yet. Nothing was created or moved " +
+            $"({fileCount} file(s) under {sourceProjectName}/{folderName}).");
     }
 }
