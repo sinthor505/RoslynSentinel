@@ -2017,9 +2017,9 @@ public class MemberMoveEngine
         {
             if (row.Status == CallSiteStatus.Valid)
             {
-                if (row.SuggestedFix != null)
+                if (row.Receiver != null)
                 {
-                    resolvedReceivers[(row.FilePath, row.Line)] = row.SuggestedFix;
+                    resolvedReceivers[(row.FilePath, row.Line)] = row.Receiver;
                 }
 
                 continue;
@@ -2122,7 +2122,7 @@ public class MemberMoveEngine
             // actually succeeded -> opening it here would make IsBlocked refuse the move's own
             // source/target file write in the same apply, since neither necessarily has an
             // unresolved ledger entry for itself (see Decision 5 plan notes).
-            pendingLedgerEntries = unresolvedRows.Select(r => new CallSiteLedgerEntry { EntryId = Guid.NewGuid().ToString("n")[..8], FilePath = r.FilePath, Line = r.Line, BrokenExpression = r.CallExpression, OldStaticType = className, Status = r.Status, BlockReason = r.BlockReason, SuggestedFix = r.SuggestedFix, CandidatesInScope = r.Candidates, }).ToList();
+            pendingLedgerEntries = unresolvedRows.Select(r => new CallSiteLedgerEntry { EntryId = Guid.NewGuid().ToString("n")[..8], FilePath = r.FilePath, Line = r.Line, BrokenExpression = r.CallExpression, OldStaticType = className, Status = r.Status, BlockReason = r.BlockReason, CandidatesInScope = r.Candidates, }).ToList();
             pendingLedgerOperationName = $"MoveMember [{string.Join(", ", memberNames)}] '{className}' -> '{targetClassName}'";
             skippedCallSites = pendingLedgerEntries.Select(e => new SkippedCallSite(e.FilePath, e.Line, $"{e.Status}: {e.BlockReason} (ledger entry {e.EntryId})")).ToList();
         }
@@ -2696,18 +2696,6 @@ public class MemberMoveEngine
             }
         }
 
-        // Whether the batch's instance members could move into a static class (an existing one, or a new one with createStaticTarget): the same check
-        // that route runs, used here as a yes/no fact for the destination-not-created rows below.
-        var convertibleToStatic = true;
-        try
-        {
-            RequireInstanceMembersConvertibleToStatic(semanticModel, membersToMove, targetClassName, cancellationToken);
-        }
-        catch (TargetIneligibleException)
-        {
-            convertibleToStatic = false;
-        }
-
         var results = new List<PreviewCallSite>();
         var movingMemberDeclarationSpans = new HashSet<TextSpan>(membersToMove.Select(m => m.Span));
         foreach (var symbol in memberSymbols)
@@ -2829,16 +2817,8 @@ public class MemberMoveEngine
 
                 if (destinationType == null)
                 {
-                    // The destination is a class this very call would create, so nothing of its type can be in scope at the site. The
-                    // suggested fix is human-facing prose (not a receiver) and names only retries that work: callSiteFixups rewrites the
-                    // receiver of `x.Member` only ("new" emits `new Target()`, valid for a synthesized class), so a bare reference or
-                    // nameof site is routed to the other two ways forward.
-                    var siteLine = lineSpan.StartLinePosition.Line + 1;
-                    var staticTargetFact = convertibleToStatic ? $" The moved member(s) use no instance state, so they can become static members of a NEW static class: repeat this call with createStaticTarget added, {ToolCallHint.Call("MoveMember", ("createStaticTarget", "true"))} (the placeholders stand for the arguments already passed; '{targetClassName}' is emitted as a static class, the members are made static and every caller is rewritten to '{targetClassName}.Member'). An existing static class as targetClassName does the same." : string.Empty;
-                    var newDestinationFix = memberAccess != null
-                        ? $"Retry {ToolCallHint.Call("MoveMember", ("callSiteFixups", $"{{\"{refDoc.FilePath}:{siteLine}\": \"new\"}}"))} (the placeholders stand for the arguments already passed; a new '{targetClassName}' instance at this site; pass a receiver expression of type '{targetClassName}' instead to use another), or {ToolCallHint.Call("MoveMember", ("targetClassName", "<existing class>"))} naming a class that already exists (its type then resolves a receiver for each site).{staticTargetFact}"
-                        : $"This is a bare reference, not 'receiver.{symbol.Name}', so callSiteFixups cannot rewrite it. With an existing non-static targetClassName it is rewritten only when exactly one field or property of the source class has that type.{staticTargetFact}";
-                    results.Add(new PreviewCallSite(refDoc.FilePath!, siteLine, callExpression, CallSiteStatus.DestinationNotCreatedYet, $"Destination class '{targetClassName}' does not exist yet (this call creates it), so an instance member's call site cannot be bound to a receiver of that type.{fallbackNote}", newDestinationFix, []));
+                    // The destination is a class this very call would create, so nothing of its type can be in scope at the site.
+                    results.Add(new PreviewCallSite(refDoc.FilePath!, lineSpan.StartLinePosition.Line + 1, callExpression, CallSiteStatus.DestinationNotCreatedYet, $"Destination class '{targetClassName}' does not exist yet (this call creates it), so an instance member's call site cannot be bound to a receiver of that type.{fallbackNote}", null, []));
                     continue;
                 }
 
@@ -2869,16 +2849,13 @@ public class MemberMoveEngine
                 var candidates = refSemanticModel == null || lookupPosition == null ? new List<string>() : ReceiverCandidateLookup.FindCandidates(refSemanticModel, lookupPosition.Value, destinationType, cancellationToken).Select(s => s.Name).Distinct().ToList();
                 if (candidates.Count == 0)
                 {
-                    // SuggestedFix on a non-Valid row is human-facing prep-step prose, never a receiver
-                    // expression: MoveInstanceMembersAsync only reads SuggestedFix as a receiver for
-                    // Valid rows, and ledger entries merely echo it back to the caller.
-                    results.Add(new PreviewCallSite(refDoc.FilePath!, lineSpan.StartLinePosition.Line + 1, callExpression, CallSiteStatus.NoCandidateIntroducible, $"No in-scope reference of type '{targetClassName}' found at this call site. Add a 'using' directive or introduce a field/parameter of that type.{fallbackNote}", BuildIntroduceFieldSuggestion(targetClassName, refNode, memberAccess), []));
+                    results.Add(new PreviewCallSite(refDoc.FilePath!, lineSpan.StartLinePosition.Line + 1, callExpression, CallSiteStatus.NoCandidateIntroducible, $"No in-scope reference of type '{targetClassName}' found at this call site. Add a 'using' directive or introduce a field/parameter of that type.{fallbackNote} {PreviewCallSite.InitializeNewFieldSentence}", null, []));
                     continue;
                 }
 
                 if (candidates is [var onlyCandidate])
                 {
-                    // SuggestedFix (like callSiteFixups) is a receiver-only expression: the rewrite in
+                    // Receiver (like a callSiteFixups value) is a receiver-only expression: the rewrite in
                     // MoveInstanceMembersAsync calls original.WithExpression(...) on the existing
                     // member-access node, which keeps its own .Name segment. A value that already
                     // includes ".{symbol.Name}" here produced a doubled method name on apply (e.g.
@@ -2894,19 +2871,6 @@ public class MemberMoveEngine
         return results;
     }
     private static string CallerFixupSiteKey(string filePath, int line) => $"{filePath}|{line}";
-    /// <summary>
-    /// Prep-step prose for a NoCandidateIntroducible call site: names the destination type, the type
-    /// that needs the new field, and the receiver whose construction it should mirror. It points the
-    /// caller at the current receiver's constructor arguments on purpose - a bare "new" or an inferred
-    /// argument list can compile while silently dropping configuration that receiver was built with.
-    /// </summary>
-    private static string BuildIntroduceFieldSuggestion(string targetClassName, SyntaxNode? refNode, MemberAccessExpressionSyntax? memberAccess)
-    {
-        var containingType = refNode?.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault()?.Identifier.Text ?? "the calling type";
-        var receiver = memberAccess?.Expression;
-        var initialization = receiver == null || receiver is ThisExpressionSyntax ? "initialize it with the same constructor arguments the current instance was created with" : $"initialize it where the current receiver '{receiver}' is initialized, with the same constructor arguments";
-        return $"Add a field of type {targetClassName} to {containingType} ({initialization}), then retry {ToolCallHint.Call("MoveMember")} - the call site will then auto-resolve.";
-    }
 
     /// <summary>
     /// Enforces the documented "new" contract (docs/current/plans/closed/plan_scoped_operation_ledger.md

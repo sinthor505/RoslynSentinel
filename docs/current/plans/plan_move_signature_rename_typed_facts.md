@@ -316,6 +316,8 @@ close-out).
   `BuildIntroduceFieldSuggestion`; the listed tests pass.
 - Defaults: retry purposes are one sentence, tool-free.
 - Effort: M
+- Done: 5faf11ef2. An extension method whose file is already named after its class gets no `TypeMoveHint` (the move
+  would change nothing); the refusal lists the call sites.
 
 ### Step 5 - Call-site rows and ledger
 - Files: `PreviewCallSite.cs`, `MemberMoveEngine.cs`, `Common/OperationLedger/LedgerEntryBase.cs`, and the tests that read

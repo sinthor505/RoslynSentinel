@@ -315,7 +315,7 @@ public class MoveMemberOverloadFallbackTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(row.Status, Is.EqualTo(CallSiteStatus.Valid), "The dry-run row is resolvable, as the move treats it.");
-            Assert.That(row.SuggestedFix, Is.EqualTo("_target"));
+            Assert.That(row.Receiver, Is.EqualTo("_target"));
             Assert.That(row.Line, Is.EqualTo(LineOf(callerText, "return a.Save(1);")));
             Assert.That(TextOf(result, "Caller.cs", callerText), Does.Contain("return _target.Save(1);"));
         }

@@ -290,7 +290,8 @@ public class MoveMemberStaticnessTests
         Assert.That((member.MemberName, member.IsStatic, member.Route), Is.EqualTo(("Twice", false, MoveMemberRoute.InstanceCallSiteRewrite)));
         var entry = result.PendingLedgerEntries!.Single();
         Assert.That(entry.Status, Is.EqualTo(CallSiteStatus.DestinationNotCreatedYet), "The call site is blocked because its destination class does not exist yet");
-        Assert.That(entry.SuggestedFix, Is.Not.Null.And.Contain("Caller.cs:5"), "The retry names the concrete callSiteFixups key");
+        Assert.That((System.IO.Path.GetFileName(entry.FilePath), entry.Line), Is.EqualTo(("Caller.cs", 5)));
+        Assert.That(entry.BlockReason, Is.Not.Null.And.Not.Empty);
     }
 
     [Test]
@@ -569,27 +570,21 @@ public class MoveMemberStaticnessTests
     }
 
     [Test]
-    public async Task DestinationNotCreatedYetRow_NamesCreateStaticTarget_AndReplayingThatCallSucceedsAsync()
+    public async Task DestinationNotCreatedYetRow_CarriesABlockReasonAsync()
     {
         var files = new (string Name, string Content)[]
         {
-            ("Source.cs", Lines("namespace Example;", "", "public class Source", "{", "    public int Twice(int v) => v * 2;", "}")),
-            ("Caller.cs", Lines("namespace Example;", "", "public static class Caller", "{", "    public static int Run(Source s) => s.Twice(2);", "}")),
+        ("Source.cs", Lines("namespace Example;", "", "public class Source", "{", "    public int Twice(int v) => v * 2;", "}")),
+        ("Caller.cs", Lines("namespace Example;", "", "public static class Caller", "{", "    public static int Run(Source s) => s.Twice(2);", "}")),
         };
         using var workspace = InMemoryWorkspace.Create(files);
-        var (engine, validation) = CreateEngine(workspace);
+        var (engine, _) = CreateEngine(workspace);
 
         var refused = await MoveWithStaticTargetAsync(engine, workspace, ["Twice"], "Fresh", createStaticTarget: false);
+
         var row = refused.PendingLedgerEntries!.Single();
         Assert.That(row.Status, Is.EqualTo(CallSiteStatus.DestinationNotCreatedYet));
-        // The call text comes from ToolCallHint, whose parameter list depends on the tool catalog loaded in this process, so only the tool name is asserted here; the replay below is the behavioural check.
-        Assert.That(row.SuggestedFix, Does.Contain("MoveMember"), "The row names the MoveMember retry");
-
-        // The named retry: the same call with createStaticTarget true.
-        var replay = await MoveWithStaticTargetAsync(engine, workspace, ["Twice"], "Fresh", createStaticTarget: true);
-        Assert.That(replay.PendingLedgerEntries, Is.Null.Or.Empty);
-        Assert.That(replay.MovedMembers!.Single().Route, Is.EqualTo(MoveMemberRoute.StaticTargetConversion));
-        await AssertAppliesCleanlyAsync(workspace, validation, files.Append(("Fresh.cs", string.Empty)).ToArray(), replay);
+        Assert.That(row.BlockReason, Is.Not.Null.And.Not.Empty);
     }
 
     [Test]

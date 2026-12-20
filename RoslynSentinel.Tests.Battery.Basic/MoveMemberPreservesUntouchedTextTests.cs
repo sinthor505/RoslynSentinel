@@ -809,7 +809,7 @@ public class MoveMemberPreservesUntouchedTextTests
         var rows = await engine.PreviewInstanceMoveCallSitesAsync(workspace.PathOf("Source.cs"), "A", new[] { "Count" }, "B", null, CancellationToken.None);
         var callSite = rows.Single(r => r.CallExpression == "a.Count");
         Assert.That(callSite.Status, Is.EqualTo(CallSiteStatus.Valid));
-        Assert.That(callSite.SuggestedFix, Is.EqualTo("_b"));
+        Assert.That(callSite.Receiver, Is.EqualTo("_b"));
 
         // The preview's trial compile text is built by the same helpers (and the same arguments) the apply path
         // uses, so for the documents the preview touches it must equal what apply writes, byte for byte.

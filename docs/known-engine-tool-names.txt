@@ -20,7 +20,6 @@ IDEStyleEngine.cs | 2
 LargeResultHints.cs | 1
 LaunchBuildMarker.cs | 1
 MappingEngine.cs | 3
-MemberMoveEngine.cs | 4
 MemberSelection.cs | 3
 ModernizationEngine.cs | 3
 MultiVariableFieldGuard.cs | 1

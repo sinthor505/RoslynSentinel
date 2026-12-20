@@ -62,9 +62,5 @@ public sealed record CallSiteLedgerEntry : LedgerEntryBase
     {
         get; init;
     }
-    public string? SuggestedFix
-    {
-        get; init;
-    }
     public IReadOnlyList<string> CandidatesInScope { get; init; } = [];
 }

@@ -15,6 +15,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Engines.Basic;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Battery.Basic;
@@ -59,7 +60,7 @@ public class PreviewInstanceMoveCallSitesTests
         """;
 
     [Test]
-    public async Task UnambiguousSingleCandidate_ClassifiesAsValidWithSuggestedFixAsync()
+    public async Task UnambiguousSingleCandidate_ClassifiesAsValidWithReceiverAsync()
     {
         var (workspace, engine) = CreateInMemoryTestFixture(
             ("ContosoOrders.Core/PreviewMoveClassA.cs", """
@@ -106,11 +107,11 @@ public class PreviewInstanceMoveCallSitesTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(fooSite.Status, Is.EqualTo(CallSiteStatus.Valid));
-            // SuggestedFix is receiver-only: MoveInstanceMembersAsync's rewrite calls
+            // Receiver is receiver-only: MoveInstanceMembersAsync's rewrite calls
             // original.WithExpression(...) on the existing member-access node, which keeps its
             // own .Name segment - a value that already included ".Foo" here produced a doubled
             // method name on apply (e.g. "_classB.Foo.Foo").
-            Assert.That(fooSite.SuggestedFix, Is.EqualTo("_classB"));
+            Assert.That(fooSite.Receiver, Is.EqualTo("_classB"));
             Assert.That(fooSite.Candidates, Does.Contain("_classB"));
         }
     }
@@ -171,14 +172,14 @@ public class PreviewInstanceMoveCallSitesTests
 
 
     [Test]
-    public async Task ExistingNonEmptyDestinationClass_ClassifiesAsValidWithSuggestedFixAsync()
+    public async Task ExistingNonEmptyDestinationClass_ClassifiesAsValidWithReceiverAsync()
     {
         // Regression test for docs/current/blockers/blocking_error_movemember_instance_callsite_not_rewritten.md:
         // PreviewInstanceMoveCallSitesAsync built its trial changeset from the source-file edit only
         // (member removed), never including the destination-side edit (member added). Against an
         // EXISTING destination class with real pre-existing members (not a fresh near-empty class),
         // that incomplete changeset let every genuinely-unambiguous call site get misclassified as
-        // already-Valid with no SuggestedFix, so autoResolveCallSites silently skipped rewriting it.
+        // already-Valid with no Receiver, so autoResolveCallSites silently skipped rewriting it.
         var (workspace, engine) = CreateInMemoryTestFixture(
             ("ContosoOrders.Core/PreviewMoveClassExistingA.cs", """
                 namespace ContosoOrders.Core;
@@ -233,11 +234,11 @@ public class PreviewInstanceMoveCallSitesTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(fooSite.Status, Is.EqualTo(CallSiteStatus.Valid));
-            // SuggestedFix is receiver-only: MoveInstanceMembersAsync's rewrite calls
+            // Receiver is receiver-only: MoveInstanceMembersAsync's rewrite calls
             // original.WithExpression(...) on the existing member-access node, which keeps its
             // own .Name segment - a value that already included ".Foo" here produced a doubled
             // method name on apply (e.g. "_classB.Foo.Foo").
-            Assert.That(fooSite.SuggestedFix, Is.EqualTo("_classB"));
+            Assert.That(fooSite.Receiver, Is.EqualTo("_classB"));
             Assert.That(fooSite.Candidates, Does.Contain("_classB"));
         }
     }
@@ -291,10 +292,9 @@ public class PreviewInstanceMoveCallSitesTests
             Assert.That(fooSite.Status, Is.EqualTo(CallSiteStatus.NoCandidateIntroducible));
             Assert.That(fooSite.Candidates, Is.Empty);
             Assert.That(fooSite.BlockReason, Does.Contain("PreviewMoveClassB"));
-            // Prep-step prose, not a receiver expression: names the field to add, where, and which
-            // existing receiver's construction to mirror (so configuration isn't silently dropped).
-            Assert.That(fooSite.SuggestedFix, Does.Contain("Add a field of type PreviewMoveClassB to PreviewMoveCallerNoCandidate"));
-            Assert.That(fooSite.SuggestedFix, Does.Contain("'a'"));
+            Assert.That(fooSite.Receiver, Is.Null);
+            // The new field must mirror the current receiver's construction, so configuration isn't silently dropped.
+            Assert.That(fooSite.BlockReason, Does.Contain(PreviewCallSite.InitializeNewFieldSentence));
         }
     }
 
@@ -357,11 +357,12 @@ public class PreviewInstanceMoveCallSitesTests
         var fooSite = results.Single(r => r.CallExpression.Contains("Foo"));
         using (Assert.EnterMultipleScope())
         {
-            // Must NOT be Valid with the outer field as SuggestedFix - that would be the defect
+            // Must NOT be Valid with the outer field as Receiver - that would be the defect
             // (a receiver unreachable from the nested call site, producing CS0120 on apply).
             Assert.That(fooSite.Status, Is.EqualTo(CallSiteStatus.NoCandidateIntroducible));
             Assert.That(fooSite.Candidates, Is.Empty);
-            Assert.That(fooSite.SuggestedFix, Does.Not.Contain("_outerFieldOfDestinationType"));
+            Assert.That(fooSite.Receiver, Is.Null);
+            Assert.That(fooSite.BlockReason, Does.Contain(PreviewCallSite.InitializeNewFieldSentence));
         }
     }
 
@@ -1204,7 +1205,7 @@ public class PreviewInstanceMoveCallSitesTests
         Assert.That(callerRows, Has.Count.EqualTo(2));
         Assert.That(callerRows.Select(r => r.Line).Distinct().Count(), Is.EqualTo(1), "Both call sites must be on one line.");
         Assert.That(callerRows[0].Status, Is.EqualTo(CallSiteStatus.Valid));
-        Assert.That(callerRows[0].SuggestedFix, Is.EqualTo("_target"));
+        Assert.That(callerRows[0].Receiver, Is.EqualTo("_target"));
         Assert.That(callerRows[1].Status, Is.EqualTo(CallSiteStatus.Ambiguous));
 
         var result = await engine.MoveMemberAsync(
@@ -1269,7 +1270,7 @@ public class PreviewInstanceMoveCallSitesTests
             "WrapSource", ["Foo"], "WrapTarget");
         var row = rows.Single(r => r.FilePath.ToString().Contains("WrapCaller"));
         Assert.That(row.Status, Is.EqualTo(CallSiteStatus.Valid));
-        Assert.That(row.SuggestedFix, Is.EqualTo("_target"));
+        Assert.That(row.Receiver, Is.EqualTo("_target"));
 
         var result = await engine.MoveMemberAsync(
             workspace.PathOf("ContosoOrders.Core/WrapSource.cs"),
@@ -1367,11 +1368,11 @@ public class PreviewInstanceMoveCallSitesTests
         Assert.That(rows, Has.Count.EqualTo(2));
         var crefRow = rows.Single(r => r.Line == 7);
         Assert.That(crefRow.Status, Is.EqualTo(CallSiteStatus.Valid));
-        Assert.That(crefRow.SuggestedFix, Is.Null, "A cref is never rewritten.");
+        Assert.That(crefRow.Receiver, Is.Null, "A cref is never rewritten.");
         Assert.That(crefRow.BlockReason, Does.Contain("cref"));
         var callRow = rows.Single(r => r.Line == 10);
         Assert.That(callRow.Status, Is.EqualTo(CallSiteStatus.Valid));
-        Assert.That(callRow.SuggestedFix, Is.EqualTo("_target"));
+        Assert.That(callRow.Receiver, Is.EqualTo("_target"));
     }
 
     [Test]
@@ -1416,7 +1417,8 @@ public class PreviewInstanceMoveCallSitesTests
             "WrapNamedSource", ["Foo"], "WrapNamedTarget");
         var row = rows.Single(r => r.FilePath.ToString().Contains("WrapNamedCaller"));
         Assert.That(row.Status, Is.EqualTo(CallSiteStatus.NoCandidateIntroducible));
-        Assert.That(row.SuggestedFix, Does.Contain("Add a field of type WrapNamedTarget"));
+        Assert.That(row.Receiver, Is.Null);
+        Assert.That(row.BlockReason, Does.Contain(PreviewCallSite.InitializeNewFieldSentence));
     }
 
     [Test]
@@ -1462,7 +1464,7 @@ public class PreviewInstanceMoveCallSitesTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(row.Status, Is.EqualTo(CallSiteStatus.Valid));
-            Assert.That(row.SuggestedFix, Is.EqualTo("_target"));
+            Assert.That(row.Receiver, Is.EqualTo("_target"));
             Assert.That(row.Line, Is.EqualTo(17));
         }
     }
