@@ -95,6 +95,10 @@ check and add the Server-owned server-control tools (Q3, Q10) and the four-then-
   payloads, so the spike's exclusion of declared `object`/`string` is dropped); `TestCall` wraps tool call sites; the 8 `AsyncifyTools`
   `ThrowIfOpen` pre-checks are duplicates of the service's and are deleted; `GenerateMapping` is not a tool; `ToolCall` stays for
   `CodeTransformTools` and `EditSnippets`.
+- 2026-12-20, tests to services (owner; changes Q7): retarget the calls and move the files, keeping `TestCall` and the
+  assertions. The assertion rewrite to DTO reads and `Assert.ThrowsAsync` stays a possible follow-up, because it needs
+  a complex one-off tool and risks weaker assertions.
+- 2026-12-20, layout flip (owner): plan 5 runs at the end of the roadmap, not before the remaining phases.
 - 2026-12-17, meta-tools (owner suggestion, adopted by the designer as an enabling step of plan 2): tools that rewrite this repository's own
   conventions (`UnwrapResultEnvelope` and its new forwarder mode) are meta-tools: commented as such, in `*.Meta` namespaces
   (`RoslynSentinel.Tools.Experimental.Meta`, `RoslynSentinel.Engines.Advanced.Meta`), one convention line in `reference_architecture_map.md`.
