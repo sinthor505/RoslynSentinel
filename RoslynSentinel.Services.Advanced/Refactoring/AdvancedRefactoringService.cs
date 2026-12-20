@@ -32,14 +32,14 @@ public class AdvancedRefactoringService
     private readonly StructuralRefactoringEngine _advancedStructuralEngine;
     private readonly ParameterObjectEngine _parameterObjectEngine;
     private readonly MappingEngine _mappingEngine;
-    private readonly MsToolAugmentEngine _augmentEngine;
+    private readonly CodeAugmentEngine _augmentEngine;
     private readonly CodeGenerationEngine _codeGenerationEngine;
     private readonly SymbolNavigationEngine _symbolNavigationEngine;
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ValidationEngine _validationEngine;
     private readonly ILogger _logger;
     private readonly ValidateAndApplyService _validateAndApply;
-    public AdvancedRefactoringService(BasicRefactoringEngine refactoringEngine, AdvancedRefactoringEngine advancedRefactoringEngine, StructuralRefactoringEngine advancedStructuralEngine, ParameterObjectEngine parameterObjectEngine, SemanticRefactoringEngine semanticRefactoringEngine, MappingEngine mappingEngine, SyntaxModernizationEngine modernizationEngine, MsToolAugmentEngine augmentEngine, CodeGenerationEngine codeGenerationEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, SentinelConfiguration config, ILogger logger, ValidateAndApplyService validateAndApply)
+    public AdvancedRefactoringService(BasicRefactoringEngine refactoringEngine, AdvancedRefactoringEngine advancedRefactoringEngine, StructuralRefactoringEngine advancedStructuralEngine, ParameterObjectEngine parameterObjectEngine, SemanticRefactoringEngine semanticRefactoringEngine, MappingEngine mappingEngine, SyntaxModernizationEngine modernizationEngine, CodeAugmentEngine augmentEngine, CodeGenerationEngine codeGenerationEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, SentinelConfiguration config, ILogger logger, ValidateAndApplyService validateAndApply)
     {
         _refactoringEngine = refactoringEngine;
         _advancedRefactoringEngine = advancedRefactoringEngine;

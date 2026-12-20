@@ -1134,24 +1134,6 @@ public class C
     }
 
     [Test]
-    public async Task ExtractConstantSafe_SnippetMatchesNothing_ThrowsNotFound()
-    {
-        var path = Path.Combine(Path.GetTempPath(), $"extract-constant-miss-{Guid.NewGuid():N}.cs");
-        await File.WriteAllTextAsync(path, SnippetMissSource);
-        try
-        {
-            var augmentEngine = Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
-
-            var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await augmentEngine.ExtractConstantSafeAsync(path, "no such text anywhere", "MyConst"));
-            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        }
-        finally
-        {
-            File.Delete(path);
-        }
-    }
-
-    [Test]
     [Category("SymbolNavigationEngine")] // sentinel:auto-category
     public async Task GetMemberSource_SnippetMatchesNothing_ThrowsNotFound()
     {

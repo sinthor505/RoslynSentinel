@@ -5,11 +5,11 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 
 #pragma warning disable CS8618
-using RoslynSentinel.Engines.Basic.SmallRefactors;
+using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 // ExtractConstantSafeAsync when the snippet node holds several literals, and when the file holds two same-named types.
 [TestFixture]
@@ -17,13 +17,13 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 public class ExtractConstantMultiLiteralTests
 {
     private IWorkspaceManager _workspaceManager;
-    private MsToolAugmentEngine _engine;
+    private CodeAugmentEngine _engine;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadOnly();
-        _engine = Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
+        _engine = Support.Advanced.TestEnginesAdvanced.CodeAugmentEngine(_workspaceManager);
     }
 
     [TearDown]

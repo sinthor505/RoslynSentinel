@@ -4,7 +4,6 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Analysis;
-using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Services.Core;
 
@@ -14,7 +13,7 @@ public class QualityService
 {
     private readonly TestingEngine _testingEngine;
     private readonly ControlFlowEngine _controlFlowEngine;
-    private readonly MsToolAugmentEngine _msToolAugmentEngine;
+    private readonly CodeAugmentEngine _msToolAugmentEngine;
     private readonly ISolutionProvider _workspaceManager;
     private readonly ILogger _logger;
 
@@ -25,7 +24,7 @@ public class QualityService
         AntiPatternEngine antiPatternEngine,
         CodeStyleAnalysisEngine codeStyleAnalysisEngine,
         StackOverflowEngine stackOverflowEngine,
-        MsToolAugmentEngine toolAugmentEngine,
+        CodeAugmentEngine toolAugmentEngine,
         ISolutionProvider workspaceManager,
         ILogger logger)
     {

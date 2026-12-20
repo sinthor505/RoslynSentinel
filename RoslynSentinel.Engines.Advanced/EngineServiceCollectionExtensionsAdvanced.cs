@@ -35,6 +35,7 @@ public static class EngineServiceCollectionExtensionsAdvanced
         services.AddSingleton<AsyncOptimizationEngine>();
         services.AddSingleton<AsyncAnalysisEngine>();
         services.AddSingleton<CloneDetectionEngine>();
+        services.AddSingleton<CodeAugmentEngine>();
         services.AddSingleton<CodeGenerationEngine>();
         services.AddSingleton<CodeHealingEngine>();
         services.AddSingleton<CodeStyleAnalysisEngine>();

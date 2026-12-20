@@ -7,6 +7,7 @@
 # Total: 50
 AdvancedRefactoringService.cs | 1
 AsyncBatchEngine.cs | 3
+CodeAugmentEngine.cs | 2
 CodeGenerationEngine.cs | 1
 CodeTransformTools.cs | 4
 CommentingEngine.cs | 1
@@ -19,7 +20,7 @@ DocumentationService.cs | 2
 EditOutcomeExtensions.cs | 2
 LargeResultReader.cs | 1
 MsAugmentResult.cs | 1
-MsToolAugmentEngine.cs | 6
+MsToolAugmentEngine.cs | 4
 OutParamRefactoringEngine.cs | 1
 QualifyCrefsReport.cs | 1
 QualifyCrefsService.cs | 1

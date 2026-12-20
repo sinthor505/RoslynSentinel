@@ -50,10 +50,10 @@ public class NewlineLiteralRatchetTests
         ["RoslynSentinel.Engines.Basic/Extraction/ExtractionSolutionOps.cs::AppendImplAssignment"] = 1, // EndOfLine(eol) takes the caller-resolved eol parameter (the source document's detected EOL); a pure Solution-in engine has no line-ending resolver
         ["RoslynSentinel.Engines.Basic/Extraction/ExtractionSolutionOps.cs::ForwardMethodsAsync"] = 3, // EndOfLine(eol) takes the caller-resolved eol parameter (the source document's detected EOL); a pure Solution-in engine has no line-ending resolver
         ["RoslynSentinel.Engines.Basic/Extraction/MemberExtractionEngine.cs::AddObsolete"] = 2, // EndOfLine(eol) takes the caller-resolved eol parameter (the engine's ResolveEolAsync result); a pure Solution-in engine has no line-ending resolver
-        ["RoslynSentinel.Engines.Basic/SmallRefactors/MsToolAugmentEngine.cs::ExtractConstantSafeAsync"] = 1,
+        ["RoslynSentinel.Engines.Advanced/CodeAugmentEngine.cs::ExtractConstantSafeAsync"] = 1,
         ["RoslynSentinel.Engines.Basic/SmallRefactors/MsToolAugmentEngine.cs::ExtractMethodSafeAsync"] = 4,
-        ["RoslynSentinel.Engines.Basic/SmallRefactors/MsToolAugmentEngine.cs::KeepTrailingComment"] = 1,
-        ["RoslynSentinel.Engines.Basic/SmallRefactors/MsToolAugmentEngine.cs::PreviewAddMissingUsingsAsync"] = 1,
+        ["RoslynSentinel.Engines.Advanced/CodeAugmentEngine.cs::KeepTrailingComment"] = 1,
+        ["RoslynSentinel.Engines.Advanced/CodeAugmentEngine.cs::PreviewAddMissingUsingsAsync"] = 1,
         ["RoslynSentinel.Engines.Modernization/BackgroundServiceModernizationEngine.cs::ModernizeToBackgroundServiceAsync"] = 3,
     };
 

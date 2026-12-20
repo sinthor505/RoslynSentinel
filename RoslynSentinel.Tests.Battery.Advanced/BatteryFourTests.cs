@@ -2,12 +2,12 @@
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 
-using RoslynSentinel.Engines.Basic.SmallRefactors;
+using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Battery.Advanced;
 
 // ════════════════════════════════════════════════════════════════════════════════
 // B. AnalyzeForeachForLinqConversion -> advanced edge cases
@@ -18,13 +18,13 @@ namespace RoslynSentinel.Tests.Battery.Basic;
 public class AnalyzeForeachAdvancedTests
 {
     private IWorkspaceManager _workspaceManager;
-    private MsToolAugmentEngine _engine;
+    private CodeAugmentEngine _engine;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = TestEngines.MsToolAugmentEngine(_workspaceManager);
+        _engine = Support.Advanced.TestEnginesAdvanced.CodeAugmentEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -154,13 +154,13 @@ public class AnalyzeForeachAdvancedTests
 public class SwitchConversionAdvancedTests
 {
     private IWorkspaceManager _workspaceManager;
-    private MsToolAugmentEngine _engine;
+    private CodeAugmentEngine _engine;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = TestEngines.MsToolAugmentEngine(_workspaceManager);
+        _engine = Support.Advanced.TestEnginesAdvanced.CodeAugmentEngine(_workspaceManager);
     }
 
     [TearDown]

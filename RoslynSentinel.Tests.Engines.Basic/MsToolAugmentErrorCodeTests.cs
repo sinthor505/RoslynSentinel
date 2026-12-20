@@ -39,17 +39,6 @@ public class MsToolAugmentErrorCodeTests
     }
 
     [Test]
-    public async Task ExtractConstantSafe_InvalidIdentifier_ReturnsInvalidArgument()
-    {
-        SetSource("public class Entity\n{\n    public string Name() { return \"hello\"; }\n}\n");
-
-        var result = await _engine.ExtractConstantSafeAsync("Entity.cs", "\"hello\"", "1bad");
-
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-    }
-
-    [Test]
     public async Task ExtractMethodSafe_MissingMethodName_ReturnsNotFound()
     {
         SetSource("public class Entity\n{\n    public void Run() { int a = 1; }\n}\n");

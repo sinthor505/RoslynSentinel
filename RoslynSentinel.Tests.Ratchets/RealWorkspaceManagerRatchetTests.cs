@@ -189,6 +189,7 @@ public class RealWorkspaceManagerRatchetTests
         ("File watcher, drift, fold or stale-read against disk",
         [
             "RoslynSentinel.Tests.Engines.Advanced/StaleReadCommentingTests.cs",
+            "RoslynSentinel.Tests.Engines.Advanced/StaleReadCodeAugmentEngineTests.cs",
             "RoslynSentinel.Tests.Asyncify/StaleReadAsyncifyTests.cs",
             "RoslynSentinel.Tests.Asyncify/StaleReadBatchEngineTests.cs",
 "RoslynSentinel.Tests.Common/FoldOnReadTests.cs",

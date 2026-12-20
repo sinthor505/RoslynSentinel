@@ -58,85 +58,6 @@ public class MsToolAugmentEngineFormatCharacterizationTests
         return mixed;
     }
 
-    // ================================================================ SortAndDeduplicateUsingsAsync
-
-    private static string[] UsingsInput() =>
-    [
-        "// header   comment",
-        "using System.Text;",
-        "using   System;",
-        "using System.Linq;",
-        "using System;",
-        "",
-        "namespace   N",
-        "{",
-        "    public class   C { }",
-        "}",
-        "",
-    ];
-
-    private static string[] UsingsExpected() =>
-    [
-        "// header   comment",
-        "using System;",
-        "using System.Linq;",
-        "using System.Text;",
-        "",
-        "namespace   N",
-        "{",
-        "    public class   C { }",
-        "}",
-        "",
-    ];
-
-    private async Task<string> SortUsingsAsync()
-    {
-        var result = await _engine.SortAndDeduplicateUsingsAsync("Test.cs", writeToFile: false);
-        Assert.That(result.RemovedDuplicates, Is.EqualTo(1));
-        return result.UpdatedContent;
-    }
-
-    [TestCase(false)]
-    [TestCase(true)]
-    public async Task SortUsings_UntouchedCodeKeepsIrregularSpacing_ByteExact(bool crlf)
-    {
-        SetFiles(("Test.cs", Src(crlf, UsingsInput())));
-
-        Assert.That(await SortUsingsAsync(), Is.EqualTo(Src(crlf, UsingsExpected())));
-    }
-
-    [Test]
-    public async Task SortUsings_LfDocument_ResultHasNoCarriageReturn()
-    {
-        SetFiles(("Test.cs", Src(false, UsingsInput())));
-
-        Assert.That(await SortUsingsAsync(), Does.Not.Contain("\r"));
-    }
-
-    [Test]
-    public async Task SortUsings_CrlfDocument_ResultHasNoBareLineFeed()
-    {
-        SetFiles(("Test.cs", Src(true, UsingsInput())));
-
-        Assert.That((await SortUsingsAsync()).Replace("\r\n", ""), Does.Not.Contain("\n"));
-    }
-
-    // Stray CRLF on: the header comment (leading trivia of the first using), the blank line after the usings, an
-    // untouched namespace line and an untouched member line.
-    [TestCase("// header   comment\n", "// header   comment\n")]
-    [TestCase("using System;\n\n", "using System.Text;\n\n")]
-    [TestCase("namespace   N\n", "namespace   N\n")]
-    [TestCase("    public class   C { }\n", "    public class   C { }\n")]
-    public async Task SortUsings_MixedEol_StrayCrlfLineKeepsItsTerminator(string inputAnchor, string expectedAnchor)
-    {
-        // Changed lines take the resolved EOL, not the majority one; Lf keeps this LF-majority mixed source's pinned expectation.
-        _workspaceManager.EolModeOverride = EolMode.Lf;
-
-        SetFiles(("Test.cs", WithStrayCrlf(Src(false, UsingsInput()), inputAnchor)));
-
-        Assert.That(await SortUsingsAsync(), Is.EqualTo(WithStrayCrlf(Src(false, UsingsExpected()), expectedAnchor)));
-    }
-
     // ================================================================ ExtractMethodSafeAsync
 
     private static string[] ExtractInput() =>
@@ -243,19 +164,6 @@ public class MsToolAugmentEngineFormatCharacterizationTests
         return mixed;
     }
 
-    // Pinned as-is (known limitation): a stray bare LF on an unchanged comment line of a CRLF document survives; the
-    // rest of the document keeps CRLF.
-    [Test]
-    public async Task SortUsings_CrlfDocument_StrayBareLf_LineKeepsItsTerminator()
-    {
-        // Changed lines take the resolved EOL, not the majority one; Crlf keeps this CRLF-majority mixed source's pinned expectation.
-        _workspaceManager.EolModeOverride = EolMode.Crlf;
-
-        SetFiles(("Test.cs", WithStrayBareLf(Src(true, UsingsInput()), "// header   comment")));
-
-        Assert.That(await SortUsingsAsync(), Is.EqualTo(WithStrayBareLf(Src(true, UsingsExpected()), "// header   comment")));
-    }
-
     // Pinned as-is (known limitation): a stray bare LF on an unchanged field line of a CRLF document survives, and the
     // appended method keeps CRLF.
     [Test]
@@ -329,33 +237,6 @@ public class MsToolAugmentEngineFormatCharacterizationTests
     private static string Separator(string name) => name == "CR" ? ((char)0x0D).ToString() : ((char)0x2028).ToString();
 
     // CR-only and U+2028 separators: untouched lines keep their separator, changed lines take the resolved line ending
-    // (CRLF here); the chokepoint converts the whole file on write.
-    [TestCase("CR")]
-    [TestCase("LS")]
-    public async Task SortUsings_NonLfSeparator_ChangedLinesTakeResolvedEol(string separator)
-    {
-        _workspaceManager.EolModeOverride = EolMode.Crlf;
-        SetFiles(("Test.cs", string.Join(Separator(separator), UsingsInput())));
-
-        var expected = new[]
-        {
-            "// header   comment",
-            "using System;",
-            "using System.Linq;",
-            "using System.Text;",
-            "",
-            "namespace   N",
-            "{",
-            "    public class   C { }",
-            "}",
-            "",
-        };
-        var actual = await SortUsingsAsync();
-        Assert.That(actual.Replace("\r\n", Separator(separator)), Is.EqualTo(string.Join(Separator(separator), expected)), "content unchanged apart from the terminators of the changed lines");
-        Assert.That(actual, Does.Contain("\r\n"), "changed lines take the resolved line ending");
-    }
-
-    // CR-only and U+2028 separators: untouched lines keep their separator, changed lines take the resolved line ending
     // (CRLF here, including the appended method); the chokepoint converts the whole file on write.
     [TestCase("CR")]
     [TestCase("LS")]
@@ -391,47 +272,6 @@ public class MsToolAugmentEngineFormatCharacterizationTests
         var actual = await ExtractAsync();
         Assert.That(actual.Replace("\r\n", Separator(separator)), Is.EqualTo(string.Join(Separator(separator), expected)), "content unchanged apart from the terminators of the changed lines");
         Assert.That(actual, Does.Contain("\r\n"), "changed lines take the resolved line ending");
-    }
-
-    // ================================================================ Known trivia loss
-
-    // Comments on usings survive the sort and dedup, attached to their using. The removed duplicate's own trivia goes with it.
-    [Test]
-    public async Task SortUsings_TrailingAndLeadingComments_DuplicateTrivia_CommentsSurvive()
-    {
-        var lines = new[]
-        {
-            "using System.Text; // trailing text",
-            "// lead of linq",
-            "using   System.Linq;",
-            "// lead of dup",
-            "using System; // trailing sys",
-            "using   System;",
-            "",
-            "namespace   N",
-            "{",
-            "    public class   C { }",
-            "}",
-            "",
-        };
-        SetFiles(("Test.cs", Src(false, lines)));
-
-        var result = await _engine.SortAndDeduplicateUsingsAsync("Test.cs", writeToFile: false);
-
-        Assert.That(result.UpdatedContent, Is.EqualTo(Src(false, new[]
-        {
-            "// lead of dup",
-            "using System; // trailing sys",
-            "// lead of linq",
-            "using System.Linq;",
-            "using System.Text; // trailing text",
-            "",
-            "namespace   N",
-            "{",
-            "    public class   C { }",
-            "}",
-            "",
-        })));
     }
 
     [Test]

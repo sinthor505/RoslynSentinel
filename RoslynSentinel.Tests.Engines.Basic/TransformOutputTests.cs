@@ -40,21 +40,6 @@ public class TransformOutputTests
     }
 
     [Test]
-    public async Task SortAndDeduplicateUsings_StaticAndAliasForms_AreNotDuplicates()
-    {
-        SetSource("using System;\nusing System;\nusing System.Math;\nusing static System.Math;\nusing M = System.Math;\n\nclass C { }\n");
-        var engine = Support.Basic.TestEngines.MsToolAugmentEngine(_mgr);
-
-        var result = await engine.SortAndDeduplicateUsingsAsync("Test.cs", writeToFile: false);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(result.RemovedDuplicates, Is.EqualTo(1));
-            Assert.That(CSharpSyntaxTree.ParseText(result.UpdatedContent).GetCompilationUnitRoot().Usings, Has.Count.EqualTo(4));
-        });
-    }
-
-    [Test]
     public async Task UpdateXmlDocs_NoDocComment_GeneratesDocCommentTrivia()
     {
         SetSource("class C\r\n{\r\n    // keep\r\n    int Add(int a, int b) => a + b;\r\n}\r\n");

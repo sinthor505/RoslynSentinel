@@ -7,7 +7,6 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Analysis;
-using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Services.Advanced.Analysis;
 using RoslynSentinel.Tools.Core;
@@ -28,7 +27,7 @@ public class QualityTools
         AntiPatternEngine antiPatternEngine,
         CodeStyleAnalysisEngine codeStyleAnalysisEngine,
         StackOverflowEngine stackOverflowEngine,
-        MsToolAugmentEngine toolAugmentEngine,
+        CodeAugmentEngine toolAugmentEngine,
         ISolutionProvider workspaceManager,
         ILogger<QualityTools> logger)
     {

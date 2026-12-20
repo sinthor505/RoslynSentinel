@@ -1,11 +1,11 @@
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Basic.SmallRefactors;
+using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 /// <summary>
 /// Battery #3 -> Tests targeting tools rated 4-star in Battery #2:
@@ -28,13 +28,13 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 public class ExtractConstantSafeStrongTests
 {
     private IWorkspaceManager _workspaceManager;
-    private MsToolAugmentEngine _engine;
+    private CodeAugmentEngine _engine;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadOnly();
-        _engine = Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
+        _engine = Support.Advanced.TestEnginesAdvanced.CodeAugmentEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -330,13 +330,13 @@ public class ExtractConstantSafeStrongTests
 public class PreviewAddMissingUsingsLoadedTests
 {
     private IWorkspaceManager _workspaceManager;
-    private MsToolAugmentEngine _engine;
+    private CodeAugmentEngine _engine;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadOnly();
-        _engine = Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
+        _engine = Support.Advanced.TestEnginesAdvanced.CodeAugmentEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -495,13 +495,13 @@ public class PreviewAddMissingUsingsLoadedTests
 public class FormatDocumentSafeTests
 {
     private IWorkspaceManager _workspaceManager;
-    private MsToolAugmentEngine _engine;
+    private CodeAugmentEngine _engine;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadOnly();
-        _engine = Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
+        _engine = Support.Advanced.TestEnginesAdvanced.CodeAugmentEngine(_workspaceManager);
     }
 
     [TearDown]

@@ -147,6 +147,9 @@ public static class TestEnginesAdvanced
     public static ResourceSafetyEngine ResourceSafetyEngine(IWorkspaceManager workspaceManager, SentinelConfiguration config) =>
         ActivatorUtilities.CreateInstance<ResourceSafetyEngine>(CreateProvider(workspaceManager), workspaceManager, config);
 
+    public static RoslynSentinel.Engines.Advanced.CodeAugmentEngine CodeAugmentEngine(IWorkspaceManager workspaceManager) =>
+    ActivatorUtilities.CreateInstance<RoslynSentinel.Engines.Advanced.CodeAugmentEngine>(CreateProvider(workspaceManager), workspaceManager);
+
     // Collapses the same 7-file inline chain (SolutionStructureEngine, config, PerformanceEngine, AntiPatternEngine, ...):
     // every other constructor parameter resolves from the container, which shares the caller's workspace manager.
     public static HealthOrchestrationEngine HealthOrchestrationEngine(IWorkspaceManager workspaceManager) =>

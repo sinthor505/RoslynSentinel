@@ -462,7 +462,7 @@ public static class RoslynFormattingHelper
     /// <see cref="FormatAnnotatedSpansAsync"/>; to replace one node, use <see cref="ReplaceNodeAndFormatReplacementAsync"/>.
     /// This is the EOL-aware whole-document chokepoint for edit paths. A few allowlisted sites still call the formatter
     /// on a whole document or root directly, because whole-document formatting is their job (the format-document tools
-    /// in <c>BasicRefactoringEngine</c> and <c>MsToolAugmentEngine</c>) or the result is only compared or logged
+    /// in <c>BasicRefactoringEngine</c> and <c>CodeAugmentEngine</c>) or the result is only compared or logged
     /// (<c>PersistentWorkspaceManager.ApplyProposedChangesAsync</c>). <c>WhitespaceRatchetTests</c> fails on any other
     /// raw <c>Formatter.FormatAsync</c>, <c>Formatter.Format</c> or <c>NormalizeWhitespace</c> call in production code
     /// and on a higher raw-call count in an allowlisted member.
