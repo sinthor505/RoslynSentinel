@@ -10,6 +10,15 @@ eval-lean|FileNotFoundHint|OutsideSolution
 eval-full|FileNotFoundHint|OutsideSolution
 subagent|DeclarationNotFoundHint|NoSimilarName
 subagent|DeclarationNotFoundHint|NoneDeclared
+subagent|EditNextStep|AccessibilityChanged
+subagent|EditNextStep|Local
+subagent|EditNextStep|Removed
+subagent|EditNextStep|RenameBreaksUses
+subagent|EditNextStep|RenameOntoTakenType
+subagent|EditNextStep|SignatureParametersChanged
+subagent|EditNextStep|SignatureRetyped
+subagent|EditNextStep|Unapplied
+subagent|EditNextStep|Unverified
 subagent|FileNotFoundHint|Candidate
 subagent|FileNotFoundHint|IsDirectory
 subagent|FileNotFoundHint|MovedByServer
@@ -22,6 +31,7 @@ subagent|SnippetHint|EditContentNoMatch
 subagent|SymbolListHint|SymbolListHint
 subagent|TargetNotFoundHint|File
 subagent|TargetNotFoundHint|Symbol
+subagent|ThreadSafetyHint|MethodHasNoBlockBody
 subagent-child|FileNotFoundHint|IsDirectory
 subagent-child|FileNotFoundHint|NoSimilarName
 subagent-child|TargetNotFoundHint|File
