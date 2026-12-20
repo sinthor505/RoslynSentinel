@@ -14,4 +14,7 @@ public sealed class ChangeAccessibilityCallArgs : IToolCallArgs
 
     /// <summary>The <c>accessibility</c> argument, passed as its wire string (for example "protected internal").</summary>
     public static CallArg<ChangeAccessibilityCallArgs> Accessibility(string value) => new("accessibility", value);
+
+    /// <summary>The <c>filePath</c> argument.</summary>
+    public static CallArg<ChangeAccessibilityCallArgs> FilePath(string value) => new("filePath", value);
 }

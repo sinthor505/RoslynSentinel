@@ -17,4 +17,13 @@ public sealed class RenameSymbolCallArgs : IToolCallArgs
 
     /// <summary>The <c>newName</c> argument.</summary>
     public static CallArg<RenameSymbolCallArgs> NewName(string value) => new("newName", value);
+
+    /// <summary>The <c>filePath</c> argument.</summary>
+    public static CallArg<RenameSymbolCallArgs> FilePath(string value) => new("filePath", value);
+
+    /// <summary>The <c>contextSnippet</c> argument.</summary>
+    public static CallArg<RenameSymbolCallArgs> ContextSnippet(string value) => new("contextSnippet", value);
+
+    /// <summary>The <c>symbolName</c> argument.</summary>
+    public static CallArg<RenameSymbolCallArgs> SymbolName(string value) => new("symbolName", value);
 }
