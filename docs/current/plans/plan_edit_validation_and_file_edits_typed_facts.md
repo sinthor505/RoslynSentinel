@@ -1,6 +1,6 @@
 # Plan: Edit validation and file edits report typed facts and typed exceptions
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-8 done (0b6971144, f8fe6c459, 6584356cb, 84865da7c, 95e703a55, bb8b02c75, d2c6c1683, ba87b92e7).
+**Status:** IN PROGRESS 2026-12-19. Steps 1-9 done (0b6971144, f8fe6c459, 6584356cb, 84865da7c, 95e703a55, bb8b02c75, d2c6c1683, ba87b92e7, 4cf13e634).
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 2 (Edit validation and file edits).
 
@@ -507,6 +507,10 @@ design is the Decision log. Types marked (new) are created by the step.
 - Defaults: the primary verdict's fact is first. A verdict with no ready call still gets its fact, so the renderer can add the batch
   `Caveat`.
 - Effort: L
+- Done: 4cf13e634
+- Note: the message keeps the diagnosis and options prose (no `Next step:` marker). A second rename of one edit is carried both in
+  the primary fact's `AlsoRenamed` and in its own fact; the dispatcher drops the identical call. Without a symbol handle the two
+  calls differ (placeholder `filePath`) and both render (not handled, low likelihood).
 
 ### Step 10 - Lookup helper body, call-binding refusal, create-file hint
 - Files: `RoslynSentinel.Engines.Core/Support/CompilerErrorLookupHelper.cs`, `RoslynSentinel.Engines.Basic/EditValidation/CallBindingCheck.cs`,
