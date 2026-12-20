@@ -51,7 +51,7 @@ Confirmed by the owner 2026-12-19. Only the owner changes this section.
     `        Assert.That(result.Error, Is.Null, result.Error);` plus trailing newline, empty `newContent`, each with its
     own `withinMember`, in `ChangeSignatureCallBindingTests.cs`: no diagnostics. `validate` shows no diff, so the
     indentation of the following line was not observed
-    ([blocker](../blockers/blocking_error_replacesnippet_deletion_doubles_next_line_indent.md): full leading indent
+    ([blocker](../blockers/closed/blocking_error_replacesnippet_deletion_doubles_next_line_indent.md): full leading indent
     plus the line break deletes cleanly).
   - `MoveType(typeName: ChangeSignatureResult, destination: ownFile, targetFolder: .../SignatureEdit, dryRun: true)` on
     `BasicRefactoringEngine.cs`: validated; 29 lines leave the file, the new file gets 34 lines and keeps namespace
