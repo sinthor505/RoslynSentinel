@@ -71,10 +71,7 @@ public static class SubAgentModelRun
         "The host must answer GET <baseUrl>/models within 5 s and list the model, or the call is refused before anything is launched.";
 
     /// <summary>How long the pre-run <c>GET &lt;baseUrl&gt;/models</c> may take before the host counts as unreachable.</summary>
-    public static readonly TimeSpan HostCheckTimeout = TimeSpan.FromSeconds(5);
-
-    /// <summary>Most model ids named in a "models present" error.</summary>
-    private const int MaxListedModels = 30;
+    public static readonly TimeSpan HostCheckTimeout = LlmHostCheck.Timeout;
 
     /// <summary>
     /// Resolves the model host for one call and checks it before anything is launched, so a refusal costs
@@ -119,55 +116,7 @@ public static class SubAgentModelRun
 
         // The check applies to the process-wide host as well as to an alias: a down host or a missing model
         // is the same wasted worktree build either way, and no existing test drives SubAgent through a host.
-        return (baseUrl, await CheckHostAsync(baseUrl, model, cancellationToken));
-    }
-
-    private static async Task<ResultError?> CheckHostAsync(string baseUrl, string model, CancellationToken cancellationToken)
-    {
-        var modelsUrl = baseUrl.TrimEnd('/') + "/models";
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(HostCheckTimeout);
-
-        string body;
-        try
-        {
-            using var http = new HttpClient();
-            using var response = await http.GetAsync(modelsUrl, timeout.Token);
-            if (!response.IsSuccessStatusCode)
-            {
-                return new ResultError(FailureCode.PreconditionNotMet,
-                    $"The model host did not accept the pre-run check: GET {modelsUrl} answered {(int)response.StatusCode} {response.StatusCode}. Nothing was launched.");
-            }
-
-            body = await response.Content.ReadAsStringAsync(timeout.Token);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (OperationCanceledException)
-        {
-            return new ResultError(FailureCode.PreconditionNotMet,
-                $"The model host is unreachable: GET {modelsUrl} did not answer within {HostCheckTimeout.TotalSeconds:0} s (TimeoutException). Nothing was launched.");
-        }
-        catch (Exception ex)
-        {
-            var kind = ex.InnerException is null ? ex.GetType().Name : $"{ex.GetType().Name} ({ex.InnerException.GetType().Name})";
-            return new ResultError(FailureCode.PreconditionNotMet,
-                $"The model host is unreachable: GET {modelsUrl} failed with {kind}. Nothing was launched.");
-        }
-
-        var listed = LlamaServerModels.Parse(body);
-        if (LlamaServerModels.FindListed(listed, model) is not null)
-        {
-            return null;
-        }
-
-        var present = listed.Count == 0
-            ? "none (the host answered but listed no models)"
-            : string.Join(", ", listed.Take(MaxListedModels).Select(m => m.Id)) + (listed.Count > MaxListedModels ? $" ... ({listed.Count} in total)" : "");
-        return new ResultError(FailureCode.NotFound,
-            $"Model '{model}' is not in the model list of {modelsUrl}. Models present: {present}. Nothing was launched.");
+        return (baseUrl, await LlmHostCheck.CheckAsync(baseUrl, model, "Nothing was launched.", cancellationToken));
     }
 
     /// <summary>

@@ -64,6 +64,9 @@ public class CommentingEngine
         string? ContainingTypeName,
         int NameOrdinal);
 
+    /// <summary>Whether the LLM client can reach its host and model; null when ready, else the refusal (see ILlmClient.CheckReadyAsync).</summary>
+    public Task<ResultError?> CheckLlmReadyAsync(CancellationToken cancellationToken) => _llmClient.CheckReadyAsync(cancellationToken);
+
     // ── Phase 1: seed ────────────────────────────────────────────────────────
 
     /// <summary>

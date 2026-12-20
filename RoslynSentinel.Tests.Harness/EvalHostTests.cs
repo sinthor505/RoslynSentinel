@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.Common.Llm;
 
 namespace RoslynSentinel.Tests.Harness;
 

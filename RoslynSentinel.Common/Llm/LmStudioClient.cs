@@ -14,7 +14,9 @@ public sealed class LmStudioClient : ILlmClient
 {
     private readonly HttpClient _httpClient;
     private readonly ILogger<LmStudioClient> _logger;
-    private readonly string _model;
+    // Null when LlmOptions.Model is unset: the client still constructs (it is resolved lazily with the engine that
+    // holds it, so a throw here would fail every tool that merely depends on it), and CompleteAsync/CheckReadyAsync refuse instead.
+    private readonly string? _model;
 
     // Cached for the process lifetime after the first successful lookup: LM Studio's context size
     // for a given loaded model doesn't change without a restart, so re-querying /api/v0/models on
@@ -32,14 +34,32 @@ public sealed class LmStudioClient : ILlmClient
     {
         _httpClient = httpClient;
         _logger = logger;
-        _model = LlmOptions.Model
-            ?? throw new InvalidOperationException(
-                "The LLM model must be set via --llm-model or the ROSLYNSENTINEL_LLM_MODEL environment variable (LM Studio needs the loaded model's name).");
+        _model = LlmOptions.Model;
     }
+
+    /// <inheritdoc />
+    public async Task<ResultError?> CheckReadyAsync(CancellationToken cancellationToken = default)
+    {
+        if (_model is null)
+        {
+            return ModelNotSetError();
+        }
+
+        var baseUrl = _httpClient.BaseAddress?.ToString() ?? LlmOptions.BaseUrl;
+        return await LlmHostCheck.CheckAsync(baseUrl, _model, "Nothing was written.", cancellationToken, _httpClient);
+    }
+
+    private static ResultError ModelNotSetError() => new(FailureCode.PreconditionNotMet,
+        "The LLM model must be set via --llm-model or the ROSLYNSENTINEL_LLM_MODEL environment variable (LM Studio needs the loaded model's name).");
 
     public async Task<string> CompleteAsync(string systemPrompt, string userPrompt, int maxTokens, CancellationToken cancellationToken = default)
     {
-        await EnsureFitsContextAsync(systemPrompt, userPrompt, maxTokens, cancellationToken);
+        if (_model is null)
+        {
+            throw EditApplication.WriteRefusal.ToException(ModelNotSetError());
+        }
+
+        await EnsureFitsContextAsync(_model, systemPrompt, userPrompt, maxTokens, cancellationToken);
 
         var requestBody = new ChatCompletionRequest
         {
@@ -79,22 +99,22 @@ public sealed class LmStudioClient : ILlmClient
     // 400 round-trip (llama.cpp's engine rejects the whole request rather than truncating it -> see
     // "exceed_context_size_error"). Token counts are estimated, not exact (see PromptTokenEstimator),
     // so this is a best-effort guard, not a guarantee; LM Studio's own check remains authoritative.
-    private async Task EnsureFitsContextAsync(string systemPrompt, string userPrompt, int maxTokens, CancellationToken cancellationToken)
+    private async Task EnsureFitsContextAsync(string model, string systemPrompt, string userPrompt, int maxTokens, CancellationToken cancellationToken)
     {
-        var contextLength = await GetContextLengthAsync(cancellationToken);
+        var contextLength = await GetContextLengthAsync(model, cancellationToken);
         if (contextLength <= 0)
         {
             return;
         }
 
-        var estimatedPromptTokens = PromptTokenEstimator.EstimateTokens(_model, systemPrompt)
-            + PromptTokenEstimator.EstimateTokens(_model, userPrompt);
+        var estimatedPromptTokens = PromptTokenEstimator.EstimateTokens(model, systemPrompt)
+            + PromptTokenEstimator.EstimateTokens(model, userPrompt);
         var estimatedTotal = estimatedPromptTokens + maxTokens;
 
         if (estimatedTotal > contextLength)
         {
             throw new InvalidOperationException(
-                $"Prompt too large for '{_model}': estimated {estimatedPromptTokens} prompt tokens + {maxTokens} max completion tokens "
+                $"Prompt too large for '{model}': estimated {estimatedPromptTokens} prompt tokens + {maxTokens} max completion tokens "
                 + $"= ~{estimatedTotal} tokens, exceeding the model's {contextLength}-token context window. "
                 + "Reduce the input size or lower --llm-max-tokens.");
         }
@@ -104,7 +124,7 @@ public sealed class LmStudioClient : ILlmClient
     // (distinct from the OpenAI-compatible /v1 surface this client otherwise uses). Resolution
     // failures (server unreachable, model not found, field missing) are cached too, as -1, so a
     // down LM Studio server doesn't add a failed HTTP call to every single completion request.
-    private async Task<int> GetContextLengthAsync(CancellationToken cancellationToken)
+    private async Task<int> GetContextLengthAsync(string model, CancellationToken cancellationToken)
     {
         if (_cachedContextLength != 0)
         {
@@ -119,7 +139,7 @@ public sealed class LmStudioClient : ILlmClient
                 return _cachedContextLength;
             }
 
-            _cachedContextLength = await FetchContextLengthAsync(cancellationToken);
+            _cachedContextLength = await FetchContextLengthAsync(model, cancellationToken);
             return _cachedContextLength;
         }
         finally
@@ -128,7 +148,7 @@ public sealed class LmStudioClient : ILlmClient
         }
     }
 
-    private async Task<int> FetchContextLengthAsync(CancellationToken cancellationToken)
+    private async Task<int> FetchContextLengthAsync(string model, CancellationToken cancellationToken)
     {
         try
         {
@@ -145,7 +165,7 @@ public sealed class LmStudioClient : ILlmClient
             }
 
             var parsed = JsonSerializer.Deserialize<LmStudioModelsResponse>(responseText, _jsonOptions);
-            var match = parsed?.Data?.FirstInOrderOrDefault(m => string.Equals(m.Id, _model, StringComparison.Ordinal));
+            var match = parsed?.Data?.FirstInOrderOrDefault(m => string.Equals(m.Id, model, StringComparison.Ordinal));
             if (match?.LoadedContextLength is int contextLength and > 0)
             {
                 return contextLength;
@@ -153,7 +173,7 @@ public sealed class LmStudioClient : ILlmClient
 
             _logger.LogWarning(
                 "LM Studio's /api/v0/models response had no loaded_context_length for model '{Model}'; skipping client-side context-size checks.",
-                _model);
+                model);
             return -1;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

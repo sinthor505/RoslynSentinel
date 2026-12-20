@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## BulkComment checks the model host before seeding - resolved (2026-12-20)
+
+BulkComment checks the model host before its seed write (2026-12-07) - a dead host today seeds [ContentHash] attributes, then fails every member with the raw exception text and ends AllItemsFailed; reuse the SubAgent pre-run GET /models check (PreconditionNotMet, "model host is unreachable") before SeedContentHashesAsync; no new LlmUnreachable code; effort S - [plan](plans/closed/plan_result_envelope_status_rules.md) Q24
+
+Evidence: ILlmClient.CheckReadyAsync (default no-op); LmStudioClient lazy model plus real check through shared LlmHostCheck (extracted from SubAgentModelRun, LlamaServerModels moved to Common/Llm); CommentingService.RunAsync checks before SeedContentHashesAsync (skipped for dryRun, which never calls the model); LlmHostCheckTests, LmStudioClientReadinessTests, BulkCommentHostCheckTests; Tests.Server, Tests.Common, Tests.Engines.Advanced, Tests.Tools.Advanced, Tests.Harness, Tests.Ratchets green
+
 ## Tab state keeps the toolset name of a tool - resolved (2026-12-20)
 
 Tab state saves tool names only (2026-12-12) - after a restart `McpServerStatus` reports `ExposedBy` "runtime" for toolset-enabled tools; keep the toolset name in the saved tab state (needs a state-format change; code TODO in `ServerStartupHelpers.ApplyStartupToolsets`, `ServerStartupHelpers.cs:212`, `ServerStatusTools.cs:154`); the `FindCallersAsync`/`FindImplementationsForMemberAsync` test-coverage TODO moves to the code TODO markers entry; effort S - [finding W19](findings/finding_inbox_triage_2026-12-12.md)

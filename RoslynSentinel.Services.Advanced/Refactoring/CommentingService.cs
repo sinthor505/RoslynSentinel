@@ -87,6 +87,17 @@ public class CommentingService
             result.FilesTouched = touchedFiles.Count;
         }
 
+        // A dry run never calls the model (it returns before CommentFileAsync) and seeds nothing, so only a real
+        // run checks the host: a dead host would otherwise seed [ContentHash] attributes and then fail every member.
+        if (!dryRun)
+        {
+            var notReady = await _commentingEngine.CheckLlmReadyAsync(cancellationToken);
+            if (notReady is not null)
+            {
+                throw WriteRefusal.ToException(notReady);
+            }
+        }
+
         // ── Phase 1: seed (always runs, mechanical, no LLM) ─────────────────
         var (seedChanges, seededCount, alreadyTaggedAtSeedTime, unresolvedProjects) = await _commentingEngine.SeedContentHashesAsync(
             scope, projectName, filePath, cancellationToken);

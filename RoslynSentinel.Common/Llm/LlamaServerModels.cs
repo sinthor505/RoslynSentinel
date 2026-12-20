@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 
-namespace RoslynSentinel.Common.AgentLoop;
+namespace RoslynSentinel.Common.Llm;
 
 /// <summary>One model listed by a llama-server host. Loaded is null when the host reports no state.</summary>
 public sealed record LlamaServerModel(string Id, bool? Loaded, int? ContextLength);
