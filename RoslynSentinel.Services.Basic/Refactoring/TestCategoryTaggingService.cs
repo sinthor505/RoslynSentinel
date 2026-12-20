@@ -6,6 +6,9 @@ using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.TestCategorization;
+using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Services.Basic.FileEdits;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 
@@ -13,8 +16,8 @@ namespace RoslynSentinel.Services.Basic.Refactoring;
 /// Backs TestCategoryTaggingTools: validates the tool arguments, runs the read-only
 /// <see cref="TestCategoryTaggingEngine"/> planner and either shapes its plan into a paged report (dryRun: solution-wide
 /// summary, or one test project's detail) or applies it through <see cref="TestCategoryApplyEngine"/> (one validated
-/// write batch per test project). Every refusal throws a
-/// <see cref="ResultErrorException"/> whose error names the parameter and a correct value.
+/// write batch per test project). Every refusal throws an error that names the parameter; where a value that would be
+/// accepted is known, it carries a <see cref="RetryInputsHint"/>.
 /// </summary>
 public class TestCategoryTaggingService
 {
@@ -56,20 +59,25 @@ public class TestCategoryTaggingService
     {
         if (string.IsNullOrWhiteSpace(targets))
         {
-            throw Error(FailureCode.InvalidArgument,
-                "targets is required. Pass a comma-separated list of project names or namespace prefixes whose types become categories, e.g. \"RoslynSentinel.Engines.Basic,RoslynSentinel.Common\".");
+            // No retry: which projects or namespaces become categories is the caller's choice.
+            throw Error(
+                "targets is required: a comma-separated list of project names or namespace prefixes whose types become categories, e.g. \"RoslynSentinel.Engines.Basic,RoslynSentinel.Common\".");
         }
 
-        if (double.IsNaN(maxTestShare) || maxTestShare < 0 || maxTestShare > 1)
+        var shareInvalid = double.IsNaN(maxTestShare) || maxTestShare < 0 || maxTestShare > 1;
+        var thresholdInvalid = double.IsNaN(classLevelThreshold) || classLevelThreshold < 0 || classLevelThreshold > 1;
+        if (shareInvalid)
         {
-            throw Error(FailureCode.InvalidArgument,
-                $"maxTestShare must be between 0 and 1 (a fraction of all scanned tests, i.e. of the testScope set); got {maxTestShare}. Omit it for the default 0.25.");
+            throw Error(
+                $"maxTestShare must be between 0 and 1 (a fraction of all scanned tests, i.e. of the testScope set); got {maxTestShare}. The default is 0.25.",
+                DefaultsRetry(shareInvalid, thresholdInvalid, dryRun));
         }
 
-        if (double.IsNaN(classLevelThreshold) || classLevelThreshold < 0 || classLevelThreshold > 1)
+        if (thresholdInvalid)
         {
-            throw Error(FailureCode.InvalidArgument,
-                $"classLevelThreshold must be between 0 and 1 (a fraction of a fixture's tests); got {classLevelThreshold}. Omit it for the default 0.5.");
+            throw Error(
+                $"classLevelThreshold must be between 0 and 1 (a fraction of a fixture's tests); got {classLevelThreshold}. The default is 0.5.",
+                DefaultsRetry(shareInvalid, thresholdInvalid, dryRun));
         }
 
         var plan = await _engine.PlanAsync(
@@ -85,12 +93,12 @@ public class TestCategoryTaggingService
 
         if (plan.Error is not null)
         {
-            throw new ResultErrorException(plan.Error);
+            throw WriteRefusal.ToException(plan.Error);
         }
 
         // Planning above always ran over the full testScope, so shares and exclusions do not depend on applyProjects.
         // applyProjects only narrows what is applied and reported (the boundary), never the plan itself.
-        var selected = ResolveApplyProjects(plan, applyProjects);
+        var selected = ResolveApplyProjects(plan, applyProjects, reportProject, dryRun);
 
         if (!dryRun)
         {
@@ -108,14 +116,16 @@ public class TestCategoryTaggingService
             var valid = plan.Projects.Count == 0
                 ? "none (no test project was scanned; check testScope and targets)"
                 : string.Join(", ", plan.Projects.Select(p => p.ProjectName));
-            throw Error(FailureCode.InvalidArgument,
-                $"reportProject '{reportProject}' is not a scanned test project. Valid values: {valid}. Omit reportProject for the solution-wide summary.");
+            throw Error(
+                $"reportProject '{reportProject}' is not a scanned test project. Valid values: {valid}.",
+                new RetryInputsHint(new Dictionary<string, string>(), ["reportProject"]));
         }
 
         if (!selected.Contains(project))
         {
-            throw Error(FailureCode.InvalidArgument,
-                $"reportProject '{reportProject}' is outside applyProjects ({string.Join(", ", selected.Select(p => p.ProjectName))}). Pass a project listed in applyProjects, or omit reportProject.");
+            throw Error(
+                $"reportProject '{reportProject}' is outside applyProjects ({string.Join(", ", selected.Select(p => p.ProjectName))}); it has to name a listed project.",
+                new RetryInputsHint(new Dictionary<string, string>(), ["reportProject"]));
         }
 
         return BuildDetail(plan, project);
@@ -127,7 +137,9 @@ public class TestCategoryTaggingService
     /// </summary>
     private static IReadOnlyList<TestProjectPlan> ResolveApplyProjects(
         TestCategoryPlan plan,
-        string? applyProjects)
+        string? applyProjects,
+        string? reportProject,
+        bool dryRun)
     {
         var names = (applyProjects ?? string.Empty)
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -137,25 +149,60 @@ public class TestCategoryTaggingService
         }
 
         var selected = new List<TestProjectPlan>();
+        var unknown = new List<string>();
         foreach (var name in names)
         {
             var match = plan.Projects.FirstInOrderOrDefault(p => string.Equals(p.ProjectName, name, StringComparison.OrdinalIgnoreCase));
             if (match is null)
             {
-                var valid = plan.Projects.Count == 0
-                    ? "none (no test project was scanned; check testScope and targets)"
-                    : string.Join(", ", plan.Projects.Select(p => p.ProjectName));
-                throw Error(FailureCode.InvalidArgument,
-                    $"applyProjects '{name}' is not a scanned test project. Valid values: {valid}. Omit applyProjects to apply to every scanned project.");
+                unknown.Add(name);
             }
-
-            if (!selected.Contains(match))
+            else if (!selected.Contains(match))
             {
                 selected.Add(match);
             }
         }
 
-        return plan.Projects.Where(selected.Contains).ToList();
+        var ordered = plan.Projects.Where(selected.Contains).ToList();
+        if (unknown.Count == 0)
+        {
+            return ordered;
+        }
+
+        var valid = plan.Projects.Count == 0
+            ? "none (no test project was scanned; check testScope and targets)"
+            : string.Join(", ", plan.Projects.Select(p => p.ProjectName));
+
+        // The retry keeps the names that did resolve. With none, it drops applyProjects, which covers every project, so a
+        // call that asked to write only plans.
+        var set = new Dictionary<string, string>();
+        var remove = new List<string>();
+        if (ordered.Count > 0)
+        {
+            set["applyProjects"] = string.Join(",", ordered.Select(p => p.ProjectName));
+        }
+        else
+        {
+            remove.Add("applyProjects");
+            if (!dryRun)
+            {
+                set["dryRun"] = "true";
+            }
+        }
+
+        // A retry that plans also has to pass the reportProject check.
+        var retryPlans = dryRun || ordered.Count == 0;
+        var reachable = ordered.Count > 0 ? ordered : plan.Projects;
+        if (retryPlans
+            && !string.IsNullOrWhiteSpace(reportProject)
+            && !reachable.Any(p => string.Equals(p.ProjectName, reportProject.Trim(), StringComparison.OrdinalIgnoreCase)))
+        {
+            remove.Add("reportProject");
+        }
+
+        throw Error(
+            $"applyProjects '{unknown[0]}' is not a scanned test project. Valid values: {valid}.",
+            new RetryInputsHint(set, remove));
     }
 
     private async Task<object> ApplyPlanAsync(TestCategoryPlan plan, CancellationToken cancellationToken)
@@ -168,13 +215,13 @@ public class TestCategoryTaggingService
             var failures = summary.Projects.Where(p => p.Status == "failed").ToList();
             var message = "No test project's batch could be applied; every file is unchanged. " +
                 string.Join(" ", failures.Select(f => $"{f.Project}: {f.Error}"));
-            throw new ResultErrorException(new ResultError(
+            throw WriteRefusal.ToException(new ResultError(
                 failures[0].ErrorCode ?? FailureCode.Exception,
-                $"{ToolName}: {message}",
+                message,
                 StructuredDetail: failures.Cast<object>().ToList()));
         }
 
-        return summary;
+        return WithNextSteps(summary);
     }
 
     private static object BuildSummary(TestCategoryPlan plan, IReadOnlyList<TestProjectPlan> shownProjects, IReadOnlyList<string>? applyProjects) => new
@@ -286,6 +333,55 @@ public class TestCategoryTaggingService
 
     private static double Round(double value) => Math.Round(value, 3);
 
-    private static ResultErrorException Error(string code, string message) =>
-        new(new ResultError(code, $"{ToolName}: {message}"));
+    private static InvalidArgumentException Error(string message, params IEngineHint[] facts) =>
+        new(message) { Facts = facts };
+
+    // Drops the out-of-range fractions so their defaults apply. A call that asked to write only plans on the retry: the
+    // default is not the value the caller meant, and reportProject (ignored by a write) is dropped so the plan is accepted.
+    private static RetryInputsHint DefaultsRetry(bool dropMaxTestShare, bool dropClassLevelThreshold, bool dryRun)
+    {
+        var set = new Dictionary<string, string>();
+        var remove = new List<string>();
+        if (dropMaxTestShare)
+        {
+            remove.Add("maxTestShare");
+        }
+
+        if (dropClassLevelThreshold)
+        {
+            remove.Add("classLevelThreshold");
+        }
+
+        if (!dryRun)
+        {
+            set["dryRun"] = "true";
+            remove.Add("reportProject");
+        }
+
+        return new RetryInputsHint(set, remove);
+    }
+
+    // One revert per written batch; after a write that had nothing to do, the way to see the plan.
+    private static TestCategoryAppliedSummary WithNextSteps(TestCategoryAppliedSummary summary)
+    {
+        var items = new List<OtherDataItem>();
+        foreach (var project in summary.Projects.Where(p => p.ChangeId is not null))
+        {
+            items.Add(new OtherDataItem(ToolName, $"Change {project.ChangeId} ({project.Project}) can be reverted on its own.")
+            {
+                Fact = new UndoChangeHint(project.ChangeId!),
+            });
+        }
+
+        if (summary.ChangeIds.Count == 0 && summary.Failed == 0 && !summary.Projects.Any(p => p.IsError))
+        {
+            // reportProject was ignored by the write and may name nothing, so the dry run drops it.
+            items.Add(new OtherDataItem(ToolName, "A dry run reports the plan without writing.")
+            {
+                Fact = new RetryInputsHint(new Dictionary<string, string> { ["dryRun"] = "true" }, ["reportProject"]),
+            });
+        }
+
+        return items.Count == 0 ? summary : (TestCategoryAppliedSummary)summary.WithOtherData(items);
+    }
 }

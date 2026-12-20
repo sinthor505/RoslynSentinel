@@ -272,10 +272,12 @@ public class ToolsBasicResultStatusTests
             .Select(p => p.Name)
             .Where(n => n is not ("IsError" or "Code" or "Message"))
             .ToArray();
+        // OtherData was added on purpose: it carries the per-batch UndoChangeHint items.
         Assert.That(summaryNonComputed, Is.EquivalentTo(new[]
         {
             "ChangeId", "ChangeIds", "AffectedFiles", "Description", "DryRun", "Validated", "WorkspaceVersion",
             "ClassLevelAdded", "MethodLevelAdded", "RemovedStale", "SkippedExisting", "Failed", "Projects", "Warnings",
+            "OtherData",
             "Status", "Note",
         }));
 

@@ -12,6 +12,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Common.EngineHints;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -247,8 +248,22 @@ namespace FixturesP
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("applyProjects 'NoSuchProject'"));
         Assert.That(result.ErrorData.Message, Does.Contain("FixturesP").And.Contain("FixturesQ"));
+        var retry = result.ErrorData.Facts.OfType<RetryInputsHint>().Single();
+        Assert.That(retry.Set, Is.EquivalentTo(new Dictionary<string, string> { ["applyProjects"] = "FixturesP" }), "the retry keeps the names that resolved");
+        Assert.That(retry.Remove, Is.Empty);
         Assert.That(await TextAsync(PPath), Is.EqualTo(PSource));
         Assert.That(await TextAsync(QPath), Is.EqualTo(QSource));
+    }
+
+    [Test]
+    [Description("With no resolvable applyProjects name the retry drops the input, and a call that asked to write only plans")]
+    public async Task NoKnownApplyProjects_RetryDropsTheInputAndOnlyPlans()
+    {
+        var result = await CallAsync(dryRun: false, reportProject: "Nope", applyProjects: "NoSuchProject");
+
+        var retry = result.ErrorData!.Facts.OfType<RetryInputsHint>().Single();
+        Assert.That(retry.Set, Is.EquivalentTo(new Dictionary<string, string> { ["dryRun"] = "true" }));
+        Assert.That(retry.Remove, Is.EquivalentTo(new[] { "applyProjects", "reportProject" }));
     }
 
     [Test]
@@ -270,6 +285,7 @@ namespace FixturesP
         Assert.That(outside.IsError, Is.True);
         Assert.That(outside.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(outside.ErrorData.Message, Does.Contain("outside applyProjects").And.Contain("FixturesP"));
+        Assert.That(outside.ErrorData.Facts.OfType<RetryInputsHint>().Single().Remove, Is.EqualTo(new[] { "reportProject" }));
 
         var inside = ToJson(await CallAsync(reportProject: "fixturesp", applyProjects: "FixturesP"));
         Assert.That(inside.GetProperty("project").GetString(), Is.EqualTo("FixturesP"));

@@ -1,7 +1,6 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 
@@ -82,8 +81,15 @@ public sealed record TestCategoryAppliedSummary(
     int SkippedExisting,
     int Failed,
     List<TestCategoryProjectOutcome> Projects,
-    List<string> Warnings) : IOperationResult
+    List<string> Warnings,
+    List<OtherDataItem>? OtherData = null) : IOperationResult, IOtherDataResult
 {
+    /// <summary>Next steps such as one revert per change. Null, and so omitted, when there are none.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<OtherDataItem>? OtherData { get; init; } = OtherData is { Count: > 0 } ? OtherData : null;
+
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+
     /// <summary>
     /// "applied", "partially_applied" (some project failed and not every project failed, also when no file was written) or
     /// "no_changes".
@@ -116,8 +122,8 @@ public sealed record TestCategoryAppliedSummary(
     public string Note => ChangeIds.Count == 0
         ? Failed > 0 || Projects.Any(p => p.IsError)
             ? $"Nothing was written: {Projects.Count(p => p.IsError)} of {Projects.Count} test project(s) failed and {Failed} planned edit(s) did not land. See the error and skippedEdits of each entry in projects."
-            : "Nothing was written: the plan had no edits, or every planned attribute already exists. Run with dryRun: true to see the plan."
-        : $"Written to disk. Call {ToolCallHint.Call("UndoChange")} once per batch to revert; one batch per test project: {string.Join(", ", ChangeIds)}.";
+            : "Nothing was written: the plan had no edits, or every planned attribute already exists."
+        : $"Written to disk; one change per test project batch: {string.Join(", ", ChangeIds)}.";
 }
 
 internal static class TestCategoryApplyReport

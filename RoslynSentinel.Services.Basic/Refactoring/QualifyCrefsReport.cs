@@ -1,7 +1,6 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 
@@ -120,10 +119,10 @@ public sealed record QualifyCrefsSummary(
     public string? Message => ResultStatusExtensions.FailureCountMessage(Projects.Count(p => !p.IsError), FailedProjects);
 
     public string Note => DryRun
-        ? "Dry run: nothing was written. Pass dryRun: false to apply; each project is validated and written as one batch."
+        ? "Dry run: nothing was written. An apply validates and writes each project as one batch."
         : ChangeIds.Count == 0
-            ? "Nothing was written: no bare member crefs needed qualifying, or every project was rejected. Run with dryRun: true to see the plan."
-            : $"Written to disk. Call {ToolCallHint.Call("UndoChange")} once per batch to revert; one batch per project: {string.Join(", ", ChangeIds)}.";
+            ? "Nothing was written: no bare member crefs needed qualifying, or every project was rejected."
+            : $"Written to disk; one change per project batch: {string.Join(", ", ChangeIds)}.";
 }
 
 /// <summary>One project's raw run: the per-document counters summed, the files that carry edits, and the batch outcome.</summary>

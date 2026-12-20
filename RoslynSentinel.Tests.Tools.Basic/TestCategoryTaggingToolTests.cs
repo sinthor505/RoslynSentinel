@@ -11,6 +11,9 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -204,6 +207,9 @@ namespace Fixtures
         Assert.That(result.ErrorData.Message, Does.Contain("reportProject"));
         Assert.That(result.ErrorData.Message, Does.Contain("NoSuchProject"));
         Assert.That(result.ErrorData.Message, Does.Contain("Fixtures"));
+        var retry = result.ErrorData.Facts.OfType<RetryInputsHint>().Single();
+        Assert.That(retry.Remove, Is.EqualTo(new[] { "reportProject" }));
+        Assert.That(retry.Set, Is.Empty);
     }
 
     [Test]
@@ -225,6 +231,8 @@ namespace Fixtures
         var project = json.GetProperty("projects").EnumerateArray().Single();
         Assert.That(project.GetProperty("project").GetString(), Is.EqualTo("Fixtures"));
         Assert.That(project.GetProperty("status").GetString(), Is.EqualTo("applied"));
+        var changeId = json.GetProperty("changeIds")[0].GetString();
+        Assert.That(json.GetProperty("otherData").GetArrayLength(), Is.EqualTo(1));
         Assert.That(project.GetProperty("methodLevelAdded").GetInt32(), Is.EqualTo(5));
 
         var written = await _workspaceManager.GetDocumentTextAsync(@"C:\fake\Fixtures\Tests.cs", ReadSource.Committed, CancellationToken.None);
@@ -235,9 +243,16 @@ namespace Fixtures
     [Description("A second apply after a successful apply writes nothing: the plan has no edits left")]
     public async Task DryRunFalse_SecondRun_ReportsNoChanges()
     {
-        await CallAsync(dryRun: false);
+        var first = (TestCategoryAppliedSummary)(await CallAsync(dryRun: false)).SuccessData!;
+        Assert.That(
+            first.OtherData!.Select(item => item.Fact).OfType<UndoChangeHint>().Select(fact => fact.ChangeId),
+            Is.EqualTo(first.ChangeIds),
+            "one revert fact per written batch");
 
-        var json = ToJson(await CallAsync(dryRun: false));
+        var second = await CallAsync(dryRun: false);
+        var retry = ((TestCategoryAppliedSummary)second.SuccessData!).OtherData!.Select(item => item.Fact).OfType<RetryInputsHint>().Single();
+        Assert.That(retry.Set["dryRun"], Is.EqualTo("true"));
+        var json = ToJson(second);
 
         Assert.That(json.GetProperty("status").GetString(), Is.EqualTo("no_changes"));
         Assert.That(json.GetProperty("methodLevelAdded").GetInt32(), Is.EqualTo(0));
@@ -297,6 +312,13 @@ namespace Fixtures
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("maxTestShare"));
+        var retry = result.ErrorData.Facts.OfType<RetryInputsHint>().Single();
+        Assert.That(retry.Remove, Is.EqualTo(new[] { "maxTestShare" }));
+        Assert.That(retry.Set, Is.Empty);
+
+        var apply = await CallAsync(maxTestShare: 1.5, dryRun: false);
+        var applyRetry = apply.ErrorData!.Facts.OfType<RetryInputsHint>().Single();
+        Assert.That(applyRetry.Set["dryRun"], Is.EqualTo("true"), "the default share is not what was asked, so the retry only plans");
     }
 
     [Test]

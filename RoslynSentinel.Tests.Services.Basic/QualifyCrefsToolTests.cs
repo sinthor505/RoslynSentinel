@@ -11,6 +11,8 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Services.Basic.FileEdits;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Services.Basic;
@@ -152,6 +154,9 @@ public class QualifyCrefsToolTests
         return (QualifyCrefsSummary)result.SuccessData!;
     }
 
+    private static IEnumerable<IEngineHint> Facts(QualifyCrefsSummary summary) =>
+        (summary.OtherData ?? []).Select(item => item.Fact).OfType<IEngineHint>();
+
     [Test]
     public async Task DryRun_ReturnsPlanAndDiff_WithoutWriting()
     {
@@ -166,6 +171,10 @@ public class QualifyCrefsToolTests
         Assert.That(summary.DryRun, Is.True);
         Assert.That(summary.ChangeId, Is.Null);
         Assert.That(summary.Qualified, Is.EqualTo(1));
+
+        var apply = Facts(summary).OfType<RetryInputsHint>().Single();
+        Assert.That(apply.Set, Is.EquivalentTo(new Dictionary<string, string> { ["dryRun"] = "false" }));
+        Assert.That(Facts(summary).OfType<UndoChangeHint>(), Is.Empty, "a dry run has nothing to revert");
 
         var project = summary.Projects.Single();
         Assert.That(project.Diff, Is.Not.Null.And.Not.Empty);
@@ -188,6 +197,7 @@ public class QualifyCrefsToolTests
         Assert.That(summary.Status, Is.EqualTo("applied"));
         Assert.That(summary.DryRun, Is.False);
         Assert.That(summary.ChangeId, Is.Not.Null);
+        Assert.That(Facts(summary).OfType<UndoChangeHint>().Single().ChangeId, Is.EqualTo(summary.ChangeId));
         Assert.That(summary.AffectedFiles, Has.Count.EqualTo(1));
         Assert.That(summary.Projects.Single().AffectedFiles, Is.EqualTo(new[] { AlphaPath }));
 
@@ -215,6 +225,7 @@ public class QualifyCrefsToolTests
         Assert.That(second.Status, Is.EqualTo("no_changes"));
         Assert.That(second.ChangeId, Is.Null);
         Assert.That(second.ChangeIds, Is.Empty);
+        Assert.That(Facts(second).OfType<RetryInputsHint>().Single().Set["dryRun"], Is.EqualTo("true"));
         Assert.That(await TextAsync(AlphaPath), Is.EqualTo(afterFirst));
     }
 
@@ -246,6 +257,11 @@ public class QualifyCrefsToolTests
         Assert.That(result.ErrorData, Is.Not.Null);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("scopeName is required"));
+        var retry = result.ErrorData.Facts.OfType<RetryInputsHint>().Single();
+        Assert.That(
+            retry.Set,
+            Is.EquivalentTo(new Dictionary<string, string> { ["scope"] = nameof(ToolScope.solution), ["dryRun"] = "true" }),
+            "a refused apply must not be retried as an unreviewed solution-wide write");
         Assert.That(await TextAsync(AlphaPath), Is.EqualTo(before));
     }
 

@@ -11,6 +11,8 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core;
+using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Services.Basic.FileEdits;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 
@@ -56,8 +58,18 @@ public class QualifyCrefsService
     {
         if (scope != ToolScope.solution && string.IsNullOrWhiteSpace(scopeName))
         {
-            throw new ResultErrorException(Error(FailureCode.InvalidArgument,
-                $"scopeName is required when scope is '{scope}'. Pass a file path for scope: file or a project name for scope: project. Use scope: solution to cover the whole solution."));
+            // The retry widens the scope, so it only plans: a call that asked to write must not write the whole solution unreviewed.
+            var retry = new Dictionary<string, string> { ["scope"] = nameof(ToolScope.solution) };
+            if (!dryRun)
+            {
+                retry["dryRun"] = "true";
+            }
+
+            throw new InvalidArgumentException(
+                $"scopeName is required when scope is '{scope}': a file path for scope file, a project name for scope project.")
+            {
+                Facts = [new RetryInputsHint(retry, [])],
+            };
         }
 
         var writeTarget = scope == ToolScope.file
@@ -85,7 +97,7 @@ public class QualifyCrefsService
         // A scope with no documents (an empty project or solution) is valid input: nothing to qualify, so no_changes.
         if (groups.Count == 0)
         {
-            return WithFinding(QualifyCrefsReport.Build(Array.Empty<QualifyCrefsProjectOutcome>(), dryRun, _workspaceManager.WorkspaceVersion), writeTarget);
+            return WithFinding(WithNextSteps(QualifyCrefsReport.Build(Array.Empty<QualifyCrefsProjectOutcome>(), dryRun, _workspaceManager.WorkspaceVersion)), writeTarget);
         }
 
         var filter = BuildFilter(containingType);
@@ -107,13 +119,13 @@ public class QualifyCrefsService
                     ? "No project passed validation; nothing would be written. "
                     : "No project's batch could be applied; every file is unchanged. ")
                 + string.Join(" ", failures.Select(f => $"{f.Project}: {f.Error}"));
-            throw new ResultErrorException(new ResultError(
+            throw WriteRefusal.ToException(new ResultError(
                 failures[0].ErrorCode ?? FailureCode.Exception,
-                $"{ToolName}: {message}",
+                message,
                 StructuredDetail: failures.Cast<object>().ToList()));
         }
 
-        return WithFinding(QualifyCrefsReport.Build(outcomes, dryRun, _workspaceManager.WorkspaceVersion), writeTarget);
+        return WithFinding(WithNextSteps(QualifyCrefsReport.Build(outcomes, dryRun, _workspaceManager.WorkspaceVersion)), writeTarget);
     }
 
     /// <summary>
@@ -228,6 +240,34 @@ public class QualifyCrefsService
     private static QualifyCrefsSummary WithFinding(QualifyCrefsSummary summary, WriteTargetPath? writeTarget) =>
         writeTarget is null ? summary : writeTarget.WithFinding(summary);
 
-    private static ResultError Error(string code, string message) =>
-        new ResultError(code, $"{ToolName}: {message}");
+    // The next steps of a report: apply a plan that has edits, look at the plan after a write that wrote nothing, or revert one batch.
+    private static QualifyCrefsSummary WithNextSteps(QualifyCrefsSummary summary)
+    {
+        var items = new List<OtherDataItem>();
+        if (summary.DryRun && summary.AffectedFiles.Count > 0)
+        {
+            items.Add(new OtherDataItem(ToolName, "This plan has not been applied.")
+            {
+                Fact = new RetryInputsHint(new Dictionary<string, string> { ["dryRun"] = "false" }, []),
+            });
+        }
+
+        if (!summary.DryRun && summary.ChangeIds.Count == 0)
+        {
+            items.Add(new OtherDataItem(ToolName, "A dry run reports the plan without writing.")
+            {
+                Fact = new RetryInputsHint(new Dictionary<string, string> { ["dryRun"] = "true" }, []),
+            });
+        }
+
+        foreach (var project in summary.Projects.Where(p => p.ChangeId is not null && !summary.DryRun))
+        {
+            items.Add(new OtherDataItem(ToolName, $"Change {project.ChangeId} ({project.Project}) can be reverted on its own.")
+            {
+                Fact = new UndoChangeHint(project.ChangeId!),
+            });
+        }
+
+        return items.Count == 0 ? summary : (QualifyCrefsSummary)summary.WithOtherData(items);
+    }
 }
