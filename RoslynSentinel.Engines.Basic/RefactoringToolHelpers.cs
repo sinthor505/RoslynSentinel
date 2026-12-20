@@ -1,5 +1,6 @@
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 
 namespace RoslynSentinel.Engines.Basic;
@@ -7,7 +8,7 @@ namespace RoslynSentinel.Engines.Basic;
 /// <summary>
 /// Shared static helpers for the refactoring tool classes: file-content preview truncation, the
 /// engine-result guards, and the error-code mapping they depend on. The guards return the success
-/// payload of a no-write outcome or throw <see cref="ResultErrorException"/>; the envelope is the
+/// payload of a no-write outcome or throw <see cref="EditRefusedException"/>; the envelope is the
 /// tool layer's concern.
 /// </summary>
 public static class RefactoringToolHelpers
@@ -45,8 +46,9 @@ public static class RefactoringToolHelpers
     /// <c>UpdatedText</c> afterwards.
     /// </summary>
     /// <param name="recoveryHint">Optional guidance appended to the failure message only.</param>
-    /// <exception cref="ResultErrorException">Every other outcome with empty text; the code follows the outcome.</exception>
-    public static AppliedChangeSummary? CheckUpdatedText(DocumentEditResult updated, string operationName, FilePathWrapper filePath, string? recoveryHint = null)
+    /// <param name="fact">Optional typed fact, set on the thrown refusal's Facts for a layer above to render as a hint. Null attaches none.</param>
+    /// <exception cref="EditRefusedException">Every other outcome with empty text; the code follows the outcome.</exception>
+    public static AppliedChangeSummary? CheckUpdatedText(DocumentEditResult updated, string operationName, FilePathWrapper filePath, string? recoveryHint = null, IEngineHint? fact = null)
     {
         if (updated.Outcome == EditOutcome.AlreadyInTargetState)
         {
@@ -67,8 +69,12 @@ public static class RefactoringToolHelpers
             return null;
         }
 
-        throw new ResultErrorException(new ResultError(ErrorCodeFor(updated),
-            $"{operationName}: no change produced for '{filePath}' ({updated.Outcome}). {SummarizeEngineMessage(updated.Message, MaxEngineGuidanceLength)}{(string.IsNullOrEmpty(recoveryHint) ? string.Empty : " " + recoveryHint)}", StructuredDetail: ToolErrorDetail.ToStructuredDetail(updated.Candidates)));
+        var error = new ResultError(ErrorCodeFor(updated),
+            $"No change produced for '{filePath}' ({updated.Outcome}). {SummarizeEngineMessage(updated.Message, MaxEngineGuidanceLength)}{(string.IsNullOrEmpty(recoveryHint) ? string.Empty : " " + recoveryHint)}", StructuredDetail: ToolErrorDetail.ToStructuredDetail(updated.Candidates))
+        {
+            Facts = fact is null ? [] : [fact],
+        };
+        throw WriteRefusal.ToException(error);
     }
 
     /// <summary>
@@ -95,7 +101,7 @@ public static class RefactoringToolHelpers
     /// <param name="hint">The tool's guidance for the agent (what to verify or do next), appended to failures.</param>
     /// <param name="noOp">What this tool says when the engine found nothing to do.</param>
     /// <returns>The success message when nothing is to be written, or null to proceed.</returns>
-    /// <exception cref="ResultErrorException">The outcome is an error.</exception>
+    /// <exception cref="EditRefusedException">The outcome is an error.</exception>
     public static string? CheckEngineResult(DocumentEditResult result, string operationName, string subject, string hint, NoOpHandling noOp)
     {
         var hasText = !string.IsNullOrEmpty(result.UpdatedText);
@@ -128,16 +134,16 @@ public static class RefactoringToolHelpers
         var reason = EngineReason(result);
         var message = reason.Length > 0 ? $"{noOp.Message} {hint} Engine detail: {reason}" : $"{noOp.Message} {hint}";
         // error-policy: records no missing-target kind on purpose. Nothing-to-do / engine-failure does not say a code target is absent (one outcome also covers "not eligible"); a real miss throws NotFoundException, which ToolErrorMapper.ToResultError records.
-        throw new ResultErrorException(new ResultError(result.Code ?? FailureCode.Exception, message.TrimEnd(), StructuredDetail: ToolErrorDetail.ToStructuredDetail(result.Candidates)));
+        throw WriteRefusal.ToException(new ResultError(result.Code ?? FailureCode.Exception, message.TrimEnd(), StructuredDetail: ToolErrorDetail.ToStructuredDetail(result.Candidates)));
     }
 
-    private static ResultErrorException EngineFailure(DocumentEditResult result, string operationName, string subject, string hint)
+    private static EditRefusedException EngineFailure(DocumentEditResult result, string operationName, string subject, string hint)
     {
         var reason = EngineReason(result);
-        var head = $"{operationName} failed for {subject} ({result.Outcome})";
+        var head = $"Failed for {subject} ({result.Outcome})";
         var detail = reason.Length > 0 ? $"{head}: {EndSentence(reason)}" : $"{head}.";
         // error-policy: records no missing-target kind on purpose; see CheckNothingToDo.
-        return new ResultErrorException(new ResultError(result.Code ?? FailureCode.Exception, $"{detail} {hint}".TrimEnd(), StructuredDetail: ToolErrorDetail.ToStructuredDetail(result.Candidates)));
+        return WriteRefusal.ToException(new ResultError(result.Code ?? FailureCode.Exception, $"{detail} {hint}".TrimEnd(), StructuredDetail: ToolErrorDetail.ToStructuredDetail(result.Candidates)));
     }
 
     private static string EndSentence(string text) => text.EndsWith('.') || text.EndsWith('!') || text.EndsWith('?') ? text : text + ".";

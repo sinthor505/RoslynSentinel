@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Core;
@@ -58,12 +59,39 @@ public class RefactoringToolHelpersTests
     [Test]
     public void CheckUpdatedText_UndefinedOutcome_ThrowsWithExceptionCode()
     {
-        var thrown = Assert.Throws<ResultErrorException>(() => RefactoringToolHelpers.CheckUpdatedText(
+        var thrown = Assert.Throws<EditRefusedException>(() => RefactoringToolHelpers.CheckUpdatedText(
             new DocumentEditResult((EditOutcome)0, "X.cs") { Message = "m" },
             "test",
             "X.cs"))!;
 
-        Assert.That(thrown.Error.ErrorCode, Is.EqualTo(FailureCode.Exception));
+        Assert.That(thrown.ErrorCode, Is.EqualTo(FailureCode.Exception));
+    }
+
+    [Test]
+    public void CheckUpdatedText_FactPassed_PutsItOnTheThrownExceptionFacts()
+    {
+        var fact = new FieldSplitHint("X.cs", "old", "new", 3);
+
+        var thrown = Assert.Throws<EditRefusedException>(() => RefactoringToolHelpers.CheckUpdatedText(
+            new DocumentEditResult(EditOutcome.Modified, "X.cs"),
+            "test",
+            "X.cs",
+            fact: fact))!;
+
+        Assert.That(thrown.ErrorCode, Is.EqualTo(FailureCode.Exception));
+        Assert.That(thrown.Facts, Is.EqualTo(new IEngineHint[] { fact }));
+    }
+
+    [Test]
+    public void CheckUpdatedText_NoFactPassed_ThrowsWithNoFacts()
+    {
+        var thrown = Assert.Throws<EditRefusedException>(() => RefactoringToolHelpers.CheckUpdatedText(
+            new DocumentEditResult(EditOutcome.Modified, "X.cs"),
+            "test",
+            "X.cs"))!;
+
+        Assert.That(thrown.ErrorCode, Is.EqualTo(FailureCode.Exception));
+        Assert.That(thrown.Facts, Is.Empty);
     }
 
     // ---- CheckEngineResult: engines report facts, the tool passes every word of guidance -------------------
@@ -78,8 +106,8 @@ public class RefactoringToolHelpersTests
     private static string? Guard(DocumentEditResult result, NoOpHandling noOp) =>
         RefactoringToolHelpers.CheckEngineResult(result, "op", "method 'M'", Hint, noOp);
 
-    private static ResultError GuardError(DocumentEditResult result, NoOpHandling noOp) =>
-        Assert.Throws<ResultErrorException>(() => Guard(result, noOp))!.Error;
+    private static EditRefusedException GuardError(DocumentEditResult result, NoOpHandling noOp) =>
+        Assert.Throws<EditRefusedException>(() => Guard(result, noOp))!;
 
     [Test]
     public void CheckEngineResult_ModifiedWithText_ReturnsNull()
@@ -154,24 +182,29 @@ public class RefactoringToolHelpersTests
     }
 
     [TestCase((EditOutcome)0, FailureCode.Exception)]
+    [Category("MessageTextSubject")]
     public void CheckEngineResult_GenuineFailure_UsesEngineCodeOneLineReasonAndToolHint(EditOutcome outcome, string expectedCode)
     {
         // A genuine failure is an error even when the tool's no-op handling is a success, and even when text came back.
+        // TODO SIGNAL-GAP: no typed field carries the engine reason or the tool hint; EditRefusedException.Detail is null here. Production: RefactoringToolHelpers.cs EngineFailure.
         var error = GuardError(Edit(outcome, "class Secret { }", "// ErrorDetails: File not found.\nclass Secret { }"), NoOpHandling.Success(SuccessText));
 
         Assert.That(error.ErrorCode, Is.EqualTo(expectedCode));
-        Assert.That(error.Message, Is.EqualTo($"op failed for method 'M' ({outcome}): File not found. {Hint}"));
+        Assert.That(error.Message, Is.EqualTo($"Failed for method 'M' ({outcome}): File not found. {Hint}"));
     }
 
     [Test]
+    [Category("MessageTextSubject")]
     public void CheckEngineResult_GenuineFailure_WithoutAReasonStillExplainsAndHints()
     {
         var error = GuardError(Edit((EditOutcome)0), NoOpHandling.Success(SuccessText));
 
-        Assert.That(error.Message, Is.EqualTo($"op failed for method 'M' (0). {Hint}"));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.Exception));
+        Assert.That(error.Message, Is.EqualTo($"Failed for method 'M' (0). {Hint}"));
     }
 
     [Test]
+    [Category("MessageTextSubject")]
     public void CheckEngineResult_GenuineFailure_CapsAnEnormousReasonAndNeverLeaksTheSource()
     {
         var error = GuardError(Edit((EditOutcome)0, message: new string('x', 5000) + "\nclass Secret { }"), NoOpHandling.Success(SuccessText));
@@ -240,11 +273,11 @@ public class RefactoringToolHelpersTests
     [Test]
     public void CheckUpdatedText_ModifiedWithEmptyText_IsAnError()
     {
-        var thrown = Assert.Throws<ResultErrorException>(() => RefactoringToolHelpers.CheckUpdatedText(
+        var thrown = Assert.Throws<EditRefusedException>(() => RefactoringToolHelpers.CheckUpdatedText(
             new DocumentEditResult(EditOutcome.Modified, "X.cs"),
             "test",
             "X.cs"))!;
 
-        Assert.That(thrown.Error.ErrorCode, Is.EqualTo(RefactoringToolHelpers.ErrorCodeFor(EditOutcome.Modified)));
+        Assert.That(thrown.ErrorCode, Is.EqualTo(RefactoringToolHelpers.ErrorCodeFor(EditOutcome.Modified)));
     }
 }

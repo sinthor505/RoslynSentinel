@@ -28,13 +28,14 @@ public class ErrorPolicyGuardRouteTests
         var ctx = new ToolCallContext(null, null, "Member", null, 0);
         ToolCallContext.Set(ctx);
 
-        Assert.Throws<ResultErrorException>(() => RefactoringToolHelpers.CheckEngineResult(
+        var thrown = Assert.Throws<EditRefusedException>(() => RefactoringToolHelpers.CheckEngineResult(
             Edit(EditOutcome.NoCandidatesFound),
             "op",
             "method 'M'",
             Hint,
             NoOpHandling.Error(NothingMessage)));
 
+        Assert.That(thrown.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ctx.MissingTargetKind, Is.Null, "the guard route must not record a missing-target kind");
     }
 
@@ -44,7 +45,7 @@ public class ErrorPolicyGuardRouteTests
         var ctx = new ToolCallContext(null, null, "Member", null, 0);
         ToolCallContext.Set(ctx);
 
-        Assert.Throws<ResultErrorException>(() => RefactoringToolHelpers.CheckEngineResult(
+        Assert.Throws<EditRefusedException>(() => RefactoringToolHelpers.CheckEngineResult(
             Edit((EditOutcome)99),
             "op",
             "method 'M'",
@@ -55,18 +56,20 @@ public class ErrorPolicyGuardRouteTests
     }
 
     [Test]
+    [Category("MessageTextSubject")]
     public void CheckEngineResult_NoCandidatesFound_ErrorTextIsUnchanged()
     {
         var ctx = new ToolCallContext(null, null, "Member", null, 0);
         ToolCallContext.Set(ctx);
 
-        var thrown = Assert.Throws<ResultErrorException>(() => RefactoringToolHelpers.CheckEngineResult(
+        var thrown = Assert.Throws<EditRefusedException>(() => RefactoringToolHelpers.CheckEngineResult(
             Edit(EditOutcome.NoCandidatesFound),
             "op",
             "method 'M'",
             Hint,
-            NoOpHandling.Error(NothingMessage)))!;
+            NoOpHandling.Error(NothingMessage)));
 
-        Assert.That(thrown.Error.Message, Is.EqualTo(NothingMessage + " " + Hint));
+        Assert.That(thrown.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(thrown.Message, Is.EqualTo(NothingMessage + " " + Hint));
     }
 }
