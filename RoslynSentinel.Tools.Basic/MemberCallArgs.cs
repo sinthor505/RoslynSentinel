@@ -11,4 +11,16 @@ public sealed class MemberCallArgs : IToolCallArgs
 
     /// <summary>The <c>operation</c> argument, spelled as the enum member name.</summary>
     public static CallArg<MemberCallArgs> Operation(MemberAction value) => new("operation", value.ToString());
+
+    /// <summary>The <c>filePath</c> argument.</summary>
+    public static CallArg<MemberCallArgs> FilePath(string value) => new("filePath", value);
+
+    /// <summary>The <c>containerName</c> argument.</summary>
+    public static CallArg<MemberCallArgs> ContainerName(string value) => new("containerName", value);
+
+    /// <summary>The <c>memberName</c> argument.</summary>
+    public static CallArg<MemberCallArgs> MemberName(string value) => new("memberName", value);
+
+    /// <summary>The <c>newMemberSource</c> argument.</summary>
+    public static CallArg<MemberCallArgs> NewMemberSource(string value) => new("newMemberSource", value);
 }
