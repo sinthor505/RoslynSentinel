@@ -702,10 +702,10 @@ public class AdvancedRefactoringService
             var ownFileEffect = dryRun || changes.Count == 0 ? null : await EditEffectEmitters.MovedAsync(_workspaceManager, resolvedFilePath, null, [typeName], null, MoveEditEffectFacts.FindTargetFile(changes, typeName, null, resolvedFilePath), cancellationToken);
             var apply = await ValidateAndApplyAsync(changes, $"Move type '{typeName}' from '{Path.GetFileName(resolvedFilePath)}'.", "MoveType_ownFile", dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true, recordEffects: ownFileEffect);
             if (apply.Error is not null)
-                throw new ResultErrorException(apply.Error);
+                throw WriteRefusal.ToException(apply.Error);
             var ownFileDescription = changes.Count == 0
                 ? $"'{typeName}' is already in its own file; nothing moved."
-                : apply.ChangeId is not null ? $"Moves '{typeName}' to its own file. Call {ToolCallHint.Call("UndoChange", ("changeId", apply.ChangeId))} to revert if needed." : $"Moves '{typeName}' to its own file.";
+                : $"Moves '{typeName}' to its own file.";
             return writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), ownFileDescription, changedContent: changes));
         }
 
@@ -721,6 +721,9 @@ public class AdvancedRefactoringService
                 return writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageOuterChanges, cancellationToken), null, noStageOuterChanges.Keys.ToList(), $"Move type '{typeName}' to outer scope.", dryRun: false, diff: null, changedContent: noStageOuterChanges.Count == 0 ? null : noStageOuterChanges, validated: false));
             }
 
+            if (outerResult.Outcome == EditOutcome.AlreadyInTargetState)
+                return writeTarget.WithFinding(AppliedChangeSummary.From(null, null, [], $"'{typeName}' is already at namespace scope; nothing moved."));
+
             var outerChanges = new DocumentChangeSet
             {
                 [resolvedFilePath] = outerResult.UpdatedText
@@ -728,7 +731,7 @@ public class AdvancedRefactoringService
             var outerEffect = dryRun ? null : await EditEffectEmitters.MovedAsync(_workspaceManager, resolvedFilePath, null, [typeName], EditEffectEmitters.NamespaceOfTopLevelType(outerResult.UpdatedText, typeName), resolvedFilePath.Absolute, cancellationToken);
             var outerApply = await ValidateAndApplyAsync(outerChanges, $"Move type '{typeName}' to outer scope.", "MoveType_outerScope", dryRun, returnDiff, cancellationToken: cancellationToken, recordEffects: outerEffect);
             if (outerApply.Error is not null)
-                throw new ResultErrorException(outerApply.Error);
+                throw WriteRefusal.ToException(outerApply.Error);
             return writeTarget.WithFinding(AppliedChangeSummary.From(outerApply, [resolvedFilePath], $"Moved '{typeName}' to outer namespace scope in {Path.GetFileName(resolvedFilePath)}." + (outerResult.Message?.Contains("widened") == true ? " " + outerResult.Message.TrimStart('/', ' ') : string.Empty), changedContent: outerChanges));
         }
 

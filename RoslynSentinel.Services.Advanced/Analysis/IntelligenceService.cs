@@ -115,12 +115,6 @@ public class IntelligenceService
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
         var result = await _solutionStructureEngine.PreviewMoveFileToNamespaceFolderAsync(resolvedFilePath, cancellationToken);
-        // NoCandidatesFound means the file is already in its namespace folder: an idempotent no-op, not an error.
-        if (result.IsError && result.Outcome != EditOutcome.NoCandidatesFound)
-        {
-            throw new ResultErrorException(new ResultError(result.Code ?? FailureCode.Exception, result.Message ?? "PreviewMoveFileToNamespaceFolder failed."));
-        }
-
         return result.ToJsonSummary();
     }
 
