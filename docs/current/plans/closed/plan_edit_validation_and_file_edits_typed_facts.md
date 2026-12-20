@@ -1,8 +1,8 @@
 # Plan: Edit validation and file edits report typed facts and typed exceptions
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-14 done (0b6971144, f8fe6c459, 6584356cb, 84865da7c, 95e703a55, bb8b02c75, d2c6c1683, ba87b92e7, 4cf13e634, 693978b47, 27ad4f6b7, e30ace662, a3ba79d0a, e0c52a67e).
+**Status:** IMPLEMENTED 2026-12-19. 0b6971144, f8fe6c459, 6584356cb, 84865da7c, 95e703a55, bb8b02c75, d2c6c1683, ba87b92e7, 4cf13e634, 693978b47, 27ad4f6b7, e30ace662, a3ba79d0a, e0c52a67e, cc4653831, bdde24bff.
 
-**Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 2 (Edit validation and file edits).
+**Part of:** [roadmap: layering and project splits](../plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 2 (Edit validation and file edits).
 
 ## Problem
 
@@ -36,7 +36,7 @@ Confirmed by the owner 2026-12-19. Only the owner changes this section.
 - **Why:** Phase 6 waits for Phase 5.
 - **Done means:** the scope files have no `ToolCallHint`, no callable check and no `ResultErrorException`; the three ratchet
   baselines shrink; a new engine and `Common` tool-name ratchet holds what is left.
-- **Parent target state:** [roadmap "Target state"](plan_roadmap_layering_and_project_splits.md): engines and services are a library
+- **Parent target state:** [roadmap "Target state"](../plan_roadmap_layering_and_project_splits.md): engines and services are a library
   that knows nothing about tools; only `Rendering` turns facts into tool calls and advice.
 
 ## Decision
@@ -670,6 +670,8 @@ design is the Decision log. Types marked (new) are created by the step.
   `UndoChangeConcurrentEditTests`, `RejectedSnippetEditTests`, `ReplaceRangeTests` pass.
 - Defaults: a constructor parameter another area still passes stays with a `// TODO:`; only these services' parameters go.
 - Effort: M
+- Done: cc4653831
+- Note: the `WholeFileWriteTools` and `WorkspaceTools` facade parameters that fed these services went too.
 
 ### Step 16 - Ratchet, baselines and close-out
 - Files: new `RoslynSentinel.Tests.Ratchets/EngineToolNameRatchetTests.cs`, new `docs/known-engine-tool-names.txt`,
@@ -691,6 +693,10 @@ design is the Decision log. Types marked (new) are created by the step.
   finds no stub (this plan adds none).
 - Defaults: earlier steps remove their own stale rows by hand (shrink only); this step regenerates every baseline and adds no row by hand.
 - Effort: M
+- Done: bdde24bff
+- Note: the engine ratchet baseline is 144 uses; result-error baseline 126, service tool-name baseline 62 (171 and 91 at plan start).
+  Plan close: fast suite of 15 covering test projects at bdde24bff, 11289 passed, 0 failed. The three `Func<string, bool>` hits left
+  in `EditImpactAnalyzer` are the `isDeclared` predicate, not a callable-tool check.
 
 ## Out of scope
 
