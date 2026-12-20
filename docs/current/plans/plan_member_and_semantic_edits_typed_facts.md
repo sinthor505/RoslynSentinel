@@ -1,6 +1,6 @@
 # Plan: Member, declaration and semantic edits report typed facts and typed exceptions
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-7 done in the worktree (23400e775, b6f8e1e22, cf700b249, 427f0720f, 53f62322a, d92ba4652); steps 8-12 running; 13-16 wait for area plan 2.
+**Status:** IN PROGRESS 2026-12-19. Steps 1-12 done in the worktree (23400e775 to 23ca54756), not yet on master; 13-16 wait for area plan 2.
 
 **Worktree:** ..\RoslynSentinel-wt-plan_member_and_semantic_edits_typed_facts
 
@@ -378,6 +378,7 @@ small services, 14-16 structural service and close-out).
 - Done when: `Build` 0 errors; `DocCommentIdResolverTests`, `ReplacerDuplicateIdTests` pass.
 - Defaults: the retry keeps every other argument of the caller.
 - Effort: M
+- Done: d457fe190 (one retry per selectable declaration; the construction retry also limits which projects are rewritten)
 
 ### Step 9 - `NullForgivingRemover` and `InvocationReplacer` throw
 - Files: `NullForgivingRemover.cs`, `InvocationReplacer.cs`, `SharedMethodRemovalFinder.cs`, `SemanticReplaceEngine.cs`,
@@ -392,6 +393,7 @@ small services, 14-16 structural service and close-out).
 - Done when: `Build` 0 errors; the listed test classes and `MemberRemoveSetTests` pass.
 - Defaults: same `ErrorCode` as today.
 - Effort: M
+- Done: 2788f220e
 
 ### Step 10 - `ConstructionReplacer` throws
 - Files: `ConstructionReplacer.cs`, `SemanticReplaceEngine.cs` (its callers only), `SemanticReplaceUnresolvedIdTests.cs`,
@@ -404,6 +406,7 @@ small services, 14-16 structural service and close-out).
   `SemanticReplaceUnresolvedIdTests` pass.
 - Defaults: same `ErrorCode`; own-tool prefixes are removed.
 - Effort: M
+- Done: fdc15eb13
 
 ### Step 11 - `SemanticReplaceEngine` throws
 - Files: `SemanticReplaceEngine.cs`, `SemanticReplaceTypes.cs`, `SemanticFindReplaceService.cs`, `SemanticReplaceEngineTests.cs`,
@@ -425,6 +428,7 @@ small services, 14-16 structural service and close-out).
   `SemanticFindReplaceService.cs`; the listed test classes pass.
 - Defaults: same `ErrorCode`; own-tool prefixes are removed.
 - Effort: L
+- Done: e6922dac9 (no retarget retry while other sites are unsupported, as it would be refused; the "local not-found" was the `InvalidArgument` helper; refusal tests no longer assert empty changes and sites)
 
 ### Step 12 - Named arguments
 - Files: `NamedArgumentsEngine.cs`, `NamedArgumentsService.cs`, `NamedArgumentsDuplicateIdTests.cs`, `NamedArgumentsMissTests.cs`,
@@ -439,6 +443,7 @@ small services, 14-16 structural service and close-out).
 - Done when: `Build` 0 errors; `ResultErrorException` and `NamedArguments:` find nothing in the service; the test classes pass.
 - Defaults: same `ErrorCode`, and no `TargetNotFoundHint` that was not there before; message text otherwise unchanged apart from the prefix.
 - Effort: M
+- Done: 23ca54756 (deviation: two file misses can now also hint a workspace listing)
 
 ### Step 13 - Extraction and docs service
 - Files: `RefactoringExtractionDocsService.cs` and the tests that assert its message prefixes.
