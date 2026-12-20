@@ -29,7 +29,7 @@ public static class EditImpactGate
     /// <param name="activeToolSurface">Decides which tools the next step may name; null (unit tests, hosts without a surface) treats every tool as callable.</param>
     /// <param name="removePaths">Files the edit moves away (a rename's old path); their declarations count as removed.</param>
     /// <param name="deletePaths">Files the edit deletes; their declarations count as removed.</param>
-    public static Func<DiagnosticReport, CancellationToken, Task<(string? Text, IReadOnlyList<object>? StructuredDetail)>> Describer(
+    public static Func<DiagnosticReport, CancellationToken, Task<ImpactDescription>> Describer(
         IWorkspaceManager workspaceManager,
         IReadOnlyDictionary<FilePathWrapper, string> changes,
         ActiveToolSurface? activeToolSurface,
@@ -40,7 +40,7 @@ public static class EditImpactGate
             var impact = await AnalyzeAsync(workspaceManager, changes, report, activeToolSurface, removePaths, deletePaths, ct);
             // The detail is built even when nothing is attributable, so the shape never varies (same as a rejected ReplaceSnippet).
             var nearMisses = await DetectNearMissesAsync(workspaceManager, changes, report.Diagnostics, ct);
-            return (impact?.Text, BuildDetail(impact, report.Diagnostics, nearMisses: nearMisses, solutionRoot: workspaceManager.GetSolutionRoot()));
+            return new ImpactDescription(impact?.Text, BuildDetail(impact, report.Diagnostics, nearMisses: nearMisses, solutionRoot: workspaceManager.GetSolutionRoot()), []);
         };
 
     /// <summary>
@@ -174,19 +174,6 @@ public static class EditImpactGate
             Facts = existingText.Facts,
         };
     }
-
-    /// <summary>The analyzer's report for a rejected edit, or null when no error in an unedited file can be attributed.</summary>
-    public static async Task<string?> DescribeAsync(
-        IWorkspaceManager workspaceManager,
-        IReadOnlyDictionary<FilePathWrapper, string> changes,
-        DiagnosticReport report,
-        ActiveToolSurface? activeToolSurface,
-        IReadOnlyCollection<FilePathWrapper>? removePaths = null,
-        IReadOnlyCollection<FilePathWrapper>? deletePaths = null,
-        CancellationToken cancellationToken = default,
-        IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>>? editedSpans = null,
-        IReadOnlyDictionary<string, string>? rejectedSiblingTexts = null)
-        => (await AnalyzeAsync(workspaceManager, changes, report, activeToolSurface, removePaths, deletePaths, cancellationToken, editedSpans, rejectedSiblingTexts))?.Text;
 
     /// <summary>
     /// The analyzer's structured result for a rejected edit (text, next step, diff, attributed diagnostics), or null when no error outside the edit can be

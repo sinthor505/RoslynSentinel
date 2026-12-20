@@ -91,7 +91,7 @@ public class EditImpactGateWiringTests
     }
 
     private static async Task<ResultError> RejectRenameThroughHelperAsync(
-        InMemoryWorkspace workspace, Func<DiagnosticReport, CancellationToken, Task<(string? Text, IReadOnlyList<object>? StructuredDetail)>>? describeEditImpact)
+        InMemoryWorkspace workspace, Func<DiagnosticReport, CancellationToken, Task<ImpactDescription>>? describeEditImpact)
     {
         var changes = new Dictionary<FilePathWrapper, string>
         {
@@ -112,7 +112,7 @@ public class EditImpactGateWiringTests
     {
         using var workspace = CreateWorkspace();
 
-        var error = await RejectRenameThroughHelperAsync(workspace, (_, _) => Task.FromResult<(string? Text, IReadOnlyList<object>? StructuredDetail)>((null, null)));
+        var error = await RejectRenameThroughHelperAsync(workspace, (_, _) => Task.FromResult(ImpactDescription.Empty));
 
         Assert.That(error.Message, Does.Contain(UntouchedSentence));
         Assert.That(error.Message, Does.Contain("OrderCheckout.cs"));
@@ -133,7 +133,7 @@ public class EditImpactGateWiringTests
     {
         using var workspace = CreateWorkspace();
 
-        var error = await RejectRenameThroughHelperAsync(workspace, (_, _) => Task.FromResult<(string? Text, IReadOnlyList<object>? StructuredDetail)>(("Next step: IMPACT-MARKER", null)));
+        var error = await RejectRenameThroughHelperAsync(workspace, (_, _) => Task.FromResult(new ImpactDescription("Next step: IMPACT-MARKER", null, [])));
 
         Assert.That(error.Message, Does.Contain("IMPACT-MARKER"));
         Assert.That(error.Message, Does.Not.Contain(UntouchedSentence));
@@ -191,7 +191,7 @@ public class EditImpactGateWiringTests
         using var workspace = CreateWorkspace();
         var marker = new object();
 
-        var error = await RejectRenameThroughHelperAsync(workspace, (_, _) => Task.FromResult<(string? Text, IReadOnlyList<object>? StructuredDetail)>((null, new[] { marker })));
+        var error = await RejectRenameThroughHelperAsync(workspace, (_, _) => Task.FromResult(new ImpactDescription(null, new[] { marker }, [])));
 
         Assert.That(error.StructuredDetail, Is.EqualTo(new[] { marker }));
     }

@@ -50,7 +50,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
         // replaces the untouched-file sentence, which it already covers; null keeps DescribeUntouchedFileErrors as the fallback.
         // StructuredDetail (untyped items, because Common cannot name the engine's EditImpactDetail) becomes
         // errorData.structuredDetail of the rejection; null keeps the compiler diagnostics there, as before.
-        Func<DiagnosticReport, CancellationToken, Task<(string? Text, IReadOnlyList<object>? StructuredDetail)>>? describeEditImpact = null,
+        Func<DiagnosticReport, CancellationToken, Task<ImpactDescription>>? describeEditImpact = null,
         // Records the call's EditEffects (ToolCallContext.Current?.RecordEffect). Runs only for a real apply that passed the compile gate,
         // immediately before the write chokepoint, which commits the effects only if the write stands (never on a dry run or a refusal).
         Action? recordEffects = null,
@@ -292,11 +292,12 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
         IReadOnlyDictionary<FilePathWrapper, string> changes,
         IWorkspaceManager workspaceManager,
         Func<DiagnosticReport, CancellationToken, Task<ValidationFailureText>>? describeValidationFailure,
-        Func<DiagnosticReport, CancellationToken, Task<(string? Text, IReadOnlyList<object>? StructuredDetail)>>? describeEditImpact,
+        Func<DiagnosticReport, CancellationToken, Task<ImpactDescription>>? describeEditImpact,
         CancellationToken cancellationToken)
     {
         var detail = validation.Diagnostics;
-        var (impactText, impactDetail) = describeEditImpact != null ? await describeEditImpact(validation, cancellationToken) : (null, null);
+        var impact = describeEditImpact != null ? await describeEditImpact(validation, cancellationToken) : ImpactDescription.Empty;
+        var impactText = impact.Text;
         var untouchedText = impactText ?? ValidateAndApplyHelper.DescribeUntouchedFileErrors(changes.Keys.Select(k => (string)k), detail.Select(d => d.FilePath.ToString()));
         var lookup = describeValidationFailure != null
             ? await describeValidationFailure(validation, cancellationToken)
@@ -307,9 +308,9 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
             (impactText is null ? (untouchedText is null ? "" : untouchedText + " ") : impactText.TrimEnd()) +
             (impactText is null ? "Fix the issue(s) below and retry." : ""),
             lookup.Text,
-            impactDetail ?? detail.Cast<object>().ToList())
+            impact.StructuredDetail ?? detail.Cast<object>().ToList())
         {
-            Facts = lookup.Facts,
+            Facts = [.. impact.Facts, .. lookup.Facts],
         };
         // Foreign-agent findings for the files that failed the compile gate; null when there are none so single-agent output is unchanged.
         var validationFindings = EditAttributionFindings.ForCurrentCaller(

@@ -798,21 +798,21 @@ public class WholeFileWriteService
         (report, cancellationToken) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, cancellationToken, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable);
 
     // The edit-impact describer plus the grouped-refusal wrapper (Step 15): the same text, plus one structured item that groups the errors by the set file they bind to.
-    private Func<DiagnosticReport, CancellationToken, Task<(string? Text, IReadOnlyList<object>? StructuredDetail)>> MoveEditImpactDescriber(
+    private Func<DiagnosticReport, CancellationToken, Task<ImpactDescription>> MoveEditImpactDescriber(
         MoveSetPlanResult plan, IReadOnlyDictionary<FilePathWrapper, string> changes) =>
         async (report, ct) =>
         {
             var solutionRoot = _workspaceManager.GetSolutionRoot();
             var inner = EditImpactGate.Describer(_workspaceManager, changes, _activeToolSurface, null, plan.DeletePaths);
-            var (impactText, impactDetail) = await inner(report, ct);
+            var impact = await inner(report, ct);
             var setGroups = MoveSetErrorGrouper.Group(report, plan.Moves);
             if (setGroups.Count == 0)
             {
-                return (impactText, impactDetail);
+                return impact;
             }
 
             // Facts and options only: each group names the file its errors bind to; the outside group is one v1 bucket.
-            var builder = new System.Text.StringBuilder(impactText ?? string.Empty);
+            var builder = new System.Text.StringBuilder(impact.Text ?? string.Empty);
             foreach (var group in setGroups)
             {
                 if (builder.Length > 0)
@@ -824,8 +824,8 @@ public class WholeFileWriteService
                 builder.Append($"Compile errors ({group.Diagnostics.Count}) bind to {EditEffectNames.DisplayPath(group.FilePath, solutionRoot)} ({scope}). Option: include these files in moves.");
             }
 
-            var items = new List<object>(impactDetail ?? Array.Empty<object>()) { setGroups };
-            return (builder.ToString(), (IReadOnlyList<object>?)items);
+            var items = new List<object>(impact.StructuredDetail ?? Array.Empty<object>()) { setGroups };
+            return impact with { Text = builder.ToString(), StructuredDetail = items };
         };
 
     // One FileMoved effect per pair; recorded by the helper just before the chokepoint, which commits them only if the write stands.

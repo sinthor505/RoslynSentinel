@@ -17,7 +17,7 @@ public interface IValidationRejectionDescriber
         CancellationToken cancellationToken);
 
     /// <summary>The edit-impact text (null when nothing is attributable) and the structured detail of the rejection.</summary>
-    Task<(string? Text, IReadOnlyList<object>? StructuredDetail)> DescribeImpactAsync(
+    Task<ImpactDescription> DescribeImpactAsync(
         IWorkspaceManager workspaceManager,
         DiagnosticReport report,
         IReadOnlyDictionary<FilePathWrapper, string> changes,

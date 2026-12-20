@@ -26,7 +26,7 @@ public sealed class ValidationRejectionDescriber(SymbolNavigationEngine symbolNa
             changes.Keys.Select(k => (string)k).ToList(),
             isToolActive: activeToolSurface is null ? null : activeToolSurface.IsCallable);
 
-    public Task<(string? Text, IReadOnlyList<object>? StructuredDetail)> DescribeImpactAsync(
+    public Task<ImpactDescription> DescribeImpactAsync(
         IWorkspaceManager workspaceManager,
         DiagnosticReport report,
         IReadOnlyDictionary<FilePathWrapper, string> changes,
