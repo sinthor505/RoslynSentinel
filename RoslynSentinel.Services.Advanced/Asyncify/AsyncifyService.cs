@@ -17,6 +17,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Basic.SmallRefactors;
+using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Core;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;

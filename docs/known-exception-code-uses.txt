@@ -18,7 +18,8 @@ DocWriteResult.cs | 1
 DocumentationService.cs | 2
 EditOutcomeExtensions.cs | 2
 LargeResultReader.cs | 1
-MsToolAugmentEngine.cs | 7
+MsAugmentResult.cs | 1
+MsToolAugmentEngine.cs | 6
 OutParamRefactoringEngine.cs | 1
 QualifyCrefsReport.cs | 1
 QualifyCrefsService.cs | 1
