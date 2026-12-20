@@ -1,6 +1,6 @@
 # Plan: Edit validation and file edits report typed facts and typed exceptions
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-9 done (0b6971144, f8fe6c459, 6584356cb, 84865da7c, 95e703a55, bb8b02c75, d2c6c1683, ba87b92e7, 4cf13e634).
+**Status:** IN PROGRESS 2026-12-19. Steps 1-10 done (0b6971144, f8fe6c459, 6584356cb, 84865da7c, 95e703a55, bb8b02c75, d2c6c1683, ba87b92e7, 4cf13e634, 693978b47).
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 2 (Edit validation and file edits).
 
@@ -539,6 +539,10 @@ design is the Decision log. Types marked (new) are created by the step.
 - Done when: `Build` 0 errors; the named tests and `LayeringRatchetTests` pass.
 - Defaults: `MissingMethodHint` takes `newMemberSource` as a placeholder (the engine cannot know it).
 - Effort: M
+- Done: 693978b47
+- Note: CS0122's accessibility advice carries no fact (the old text named tools without a ready call; block reason kept).
+  `ChangeSignatureEngine`'s re-throw now passes `ex.Facts` on. `RefusalException` puts only the first mismatched site in `Facts`
+  (INBOX).
 
 ### Step 11 - Remove the surface parameters
 - Files: `RoslynSentinel.Engines.Basic/EditValidation/EditImpactAnalyzer.cs`, `RoslynSentinel.Engines.Basic/EditImpactGate.cs`,
