@@ -1,6 +1,6 @@
 # Plan: Edit validation and file edits report typed facts and typed exceptions
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-5 done (0b6971144, f8fe6c459, 6584356cb, 84865da7c, 95e703a55).
+**Status:** IN PROGRESS 2026-12-19. Steps 1-6 done (0b6971144, f8fe6c459, 6584356cb, 84865da7c, 95e703a55, bb8b02c75).
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 2 (Edit validation and file edits).
 
@@ -417,6 +417,11 @@ design is the Decision log. Types marked (new) are created by the step.
 - Done when: `Build` 0 errors; `EditNextStepRendererTests` and the four renderer gates pass.
 - Defaults: the also-renamed tail and the ChangeAccessibility follow-up render only when `RenameSymbol` / `ChangeAccessibility` is callable.
 - Effort: M
+- Done: bb8b02c75
+- Note: without a handle the rename call is `RenameSymbol(filePath, contextSnippet, symbolName, newName)` (the tool refuses `newName`
+  alone); `ChangeAccessibility` also needs `filePath` (from `DeclarationFile`); `ChangeSignature` is a `Caveat` (no `parameters`
+  placeholder exists); the signature route also requires `SignatureToolsFit`, so step 9 must set it; `AlsoRenamed` renders for any
+  key that carries it.
 
 ### Step 7 - Service-side facts and renderers
 - Files: new in `RoslynSentinel.Services.Basic/FileEdits/`: `OversizedEditHint.cs`, `ExistingFileEditHint.cs`, `EmptyFileHint.cs`,
