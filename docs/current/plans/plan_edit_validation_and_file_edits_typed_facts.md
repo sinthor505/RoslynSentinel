@@ -1,6 +1,6 @@
 # Plan: Edit validation and file edits report typed facts and typed exceptions
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-2 done (0b6971144, f8fe6c459).
+**Status:** IN PROGRESS 2026-12-19. Steps 1-3 done (0b6971144, f8fe6c459, 6584356cb).
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 2 (Edit validation and file edits).
 
@@ -346,6 +346,7 @@ design is the Decision log. Types marked (new) are created by the step.
 - Done when: `Build` 0 errors; `EditImpactGateWiringTests`, `CompileGateRejectionSizeTests` pass.
 - Defaults: `ImpactDescription.Facts` is empty everywhere until Step 9.
 - Effort: M
+- Done: 6584356cb
 
 ### Step 4 - Call args for the tools the new facts render
 - Files: `RoslynSentinel.Tools.Basic/` (new): `RenameSymbolCallArgs.cs`, `ChangeSignatureCallArgs.cs`,
