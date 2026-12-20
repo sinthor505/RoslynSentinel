@@ -1,6 +1,6 @@
 # Plan: Shared lookup helpers and Advanced engines report typed facts (roadmap area plans 6 and 7)
 
-**Status:** IN PROGRESS 2026-12-20. Steps 1-27 done (ae5d6c68c, a9892bb59, da5c1aff1, 023a5d12c, b641128e4, 913cc6830, da6c67184, 1c07181a0, 807528bb8, 9c181047a, dfac2ce94, 117be19f5, 503a24019, 3f341a762, 7a4351c0d, 1d3affe7c, 26509399c, ff2492276, 069d23a5c, 2e2d3f4b5, 39f27ee16, 941def818, 92b5f6f61, a543dff37, 3f92036a9, bae29c6ea, 5bcc6d25f).
+**Status:** IN PROGRESS 2026-12-20. Steps 1-29 done (ae5d6c68c, a9892bb59, da5c1aff1, 023a5d12c, b641128e4, 913cc6830, da6c67184, 1c07181a0, 807528bb8, 9c181047a, dfac2ce94, 117be19f5, 503a24019, 3f341a762, 7a4351c0d, 1d3affe7c, 26509399c, ff2492276, 069d23a5c, 2e2d3f4b5, 39f27ee16, 941def818, 92b5f6f61, a543dff37, 3f92036a9, bae29c6ea, 5bcc6d25f, 756fcefec).
 
 **Part of:** [the roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5, area plans 6 and 7.
 
@@ -305,6 +305,8 @@ TX = `Tools.Experimental`. "D1" is the current implementer limit: 3 files, 15 ed
   `AmbiguousNameTargetToolTests`, `ScanDetectorRuleMapTests` pass.
 - Defaults: as Step 27. Lane: implementer.
 - Effort: S
+- Done: 756fcefec (one commit with Step 29: shared baseline files). Run note: `RefactoringToolHelpers.CheckEngineResult`
+  (EB) gained an optional fact; the unused `ActiveToolSurface` also left `GenerationTools`.
 
 ### Step 29 - SubAgent services
 - Files: SA `SubAgentService`, `SubAgentEvalService`, `SubAgentModelRun`; the `Tools.Advanced` caller
@@ -315,6 +317,8 @@ TX = `Tools.Experimental`. "D1" is the current implementer limit: 3 files, 15 ed
   `Tests.Harness` pass.
 - Defaults: the preamble text is unchanged, only its home moves. Lane: implementer-senior.
 - Effort: M
+- Done: 756fcefec. Run note: the catch-all in both sub-agent services stays, because it is the only carrier of the
+  failed run's id and log folder (`// TODO:` and INBOX line: report them as a fact, then delete it).
 
 ### Step 30 - Delete the result-unwrap tool and engines
 - Files: EA `ResultUnwrapEngine`, `ToolForwarderUnwrapEngine`, `EnvelopeShapes`, `ResultUnwrapPlan`,
