@@ -6,6 +6,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.FileEdits;
 
 namespace RoslynSentinel.Tests;
 
@@ -169,7 +170,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
             Assert.That(result.IsError, Is.True, "an empty file has no text for oldContent to match");
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(result.ErrorData?.Message, Does.Contain("is empty"));
-            Assert.That(result.ErrorData?.Message, Does.Contain("CreateFile"));
+            Assert.That(result.ErrorData?.Facts.OfType<EmptyFileHint>().Count(), Is.EqualTo(1));
             Assert.That(result.ErrorData?.Message, Does.Contain("Empty.cs"));
         }
         Assert.That(workspace.ReadText(EmptyRelativePath), Is.EqualTo(""));

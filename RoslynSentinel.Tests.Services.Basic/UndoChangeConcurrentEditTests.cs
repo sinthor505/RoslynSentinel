@@ -15,6 +15,7 @@ using RoslynSentinel.Tests;
 using RoslynSentinel.Services.Basic.Refactoring;
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Common.NotFound;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Services.Basic;
@@ -142,7 +143,7 @@ public class UndoChangeConcurrentEditTests
 
         Assert.That(undo.IsError, Is.True);
         Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
-        Assert.That(undo.ErrorData.Message, Does.Contain("Undo refused"));
+        Assert.That(undo.ErrorData.Facts.OfType<ReadTargetHint>().Count(), Is.EqualTo(1));
         Assert.That(undo.ErrorData.Message, Does.Contain("agent-b"));
         Assert.That(ReadSeeded(ConsumersPath), Is.EqualTo(agentBText));
     }
@@ -226,7 +227,7 @@ public class UndoChangeConcurrentEditTests
 
         Assert.That(apply.IsError, Is.False, apply.ErrorData?.Message);
         Assert.That(apply.SuccessData!.ChangeId, Is.Not.Null);
-        Assert.That(apply.SuccessData.ReplacementResult!.Summary, Does.Contain("UndoChange"));
+        Assert.That(apply.SuccessData.ReplacementResult!.OtherData!.Select(i => i.Fact), Does.Contain(new UndoChangeHint(apply.SuccessData.ChangeId!)));
         Assert.That(ReadSeeded(ConsumersPath), Does.Contain("new Widget(2, \"b\")"));
 
         var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo of replace snippet"), apply.SuccessData.ChangeId!));
@@ -396,7 +397,8 @@ public class UndoChangeConcurrentEditTests
 
         Assert.That(undo.IsError, Is.True);
         Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
-        Assert.That(undo.ErrorData.Message, Does.Contain("differs from what change").And.Contain("GetOperationDetail"));
+        Assert.That(undo.ErrorData.Facts, Does.Contain(new OperationDetailHint(changeId)));
+        Assert.That(undo.ErrorData.Facts.OfType<ReadTargetHint>().Count(), Is.EqualTo(1));
         Assert.That(ReadSeeded(ConsumersPath), Is.EqualTo(rawText));
     }
 

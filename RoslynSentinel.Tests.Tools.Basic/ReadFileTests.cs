@@ -13,6 +13,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Common.NotFound;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -315,6 +316,7 @@ public class ReadFileTests
         Assert.That(second.Source, Is.EqualTo(longLine));
         Assert.That(second.Notice, Is.EqualTo(ReadNotice.LineExceedsBudget));
         Assert.That(second.NextStartLine, Is.EqualTo(4));
+        Assert.That(second.OtherData!.Select(i => i.Fact).OfType<ReadTargetHint>().Single().StartLine, Is.EqualTo(4));
         Assert.That(third.Source, Is.EqualTo("after\n"));
         Assert.That(third.Notice, Is.Null);
         Assert.That(third.NextStartLine, Is.Null);

@@ -107,16 +107,6 @@ public class WorkspaceFileEditService
             ? "ReplaceSnippet"
             : "EditSnippets";
 
-    /// <summary>Call hints for the tools that edit an existing file, limited to the ones this server can serve (see <see cref="CallableSnippetTool"/>).</summary>
-    private List<string> ExistingFileEditToolHints()
-    {
-        var hints = new List<string>();
-        if (_activeToolSurface is null || _activeToolSurface.IsCallable("Member"))
-            hints.Add(ToolCallHint.Call("Member", ("operation", "replace")));
-        hints.Add(ToolCallHint.Call(CallableSnippetTool()));
-        return hints;
-    }
-
     public WorkspaceFileEditService(IWorkspaceManager workspaceManager, WorkspaceReadNavigationService readNav, ILogger logger, ValidationEngine validationEngine, SymbolNavigationEngine symbolNavigationEngine, WriteToolAdviceHelper writeAdvice, ActiveToolSurface? activeToolSurface = null, IEditEffectIndexProvider? editEffectIndexProvider = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
     {
         _activeToolSurface = activeToolSurface;
@@ -367,7 +357,7 @@ public class WorkspaceFileEditService
     {
         var retried = await _workspaceManager.RetryFailedChangesAsync(specificFiles, retryCount, cancellationToken);
         if (WriteRefusal.TryMap("RetryFailedChanges", retried, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-            throw new ResultErrorException(refusal);
+            throw WriteRefusal.ToException(refusal);
         return retried;
     }
 
@@ -410,19 +400,22 @@ public class WorkspaceFileEditService
                 "original file contents needed to revert. The change itself completed - this is a gap in " +
                 "what was recorded, not a failed apply, and it is most common for operations that renamed " +
                 "or created files rather than editing them in place. Revert manually (e.g. via version " +
-                $"control); {ToolCallHint.Call("GetOperationDetail", ("changeId", changeId))} shows exactly which files were touched.");
+                $"control); the operation recorded under changeId '{changeId}' lists exactly which files were touched.")
+            {
+                Facts = [new OperationDetailHint(changeId)]
+            };
         }
 
         var undoConflict = UndoConcurrentEditConflict(revertable);
         if (undoConflict is not null)
         {
-            throw new EditRefusedException(FailureCode.ConcurrentEditRefused, undoConflict);
+            throw undoConflict;
         }
 
         var diskDrift = UndoDiskDriftConflict(revertable, solutionRoot, changeId);
         if (diskDrift is not null)
         {
-            throw new EditRefusedException(FailureCode.ConcurrentEditRefused, diskDrift);
+            throw diskDrift;
         }
 
         var failed = new List<string>();
@@ -485,11 +478,11 @@ public class WorkspaceFileEditService
                 revertChanges, validateChanges: true, rollbackOnPartialFailure: true, cancellationToken: cancellationToken, deletePaths: deletePaths, exactRestore: true);
             // Refused before any write (e.g. ScopedLedgerBlocked): return before RecordUndo so the ledger keeps these fixes marked as applied.
             if (WriteRefusal.TryMap("UndoChange", revertResult, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-                throw new ResultErrorException(refusal);
+                throw WriteRefusal.ToException(refusal);
             if (revertResult.IsError && revertResult.ValidationResult != null)
             {
                 // Compile gate refusal: nothing was written; return before RecordUndo/MarkReverted/MarkUndone.
-                throw new ResultErrorException(await ComposeUndoValidationRefusalAsync(changeId, revertChanges, revertResult.ValidationResult, deletePaths, cancellationToken));
+                throw WriteRefusal.ToException(await ComposeUndoValidationRefusalAsync(changeId, revertChanges, revertResult.ValidationResult, deletePaths, cancellationToken));
             }
 
             var noOpSet = new HashSet<string>(revertResult.NoOpFiles ?? [], StringComparer.OrdinalIgnoreCase);
@@ -568,7 +561,7 @@ public class WorkspaceFileEditService
     /// operation ledger). The refusal covers the whole undo, never a single file, because the revert result reports
     /// failures as IsError=false and RecordUndo runs unconditionally. Calls with no agent id are never refused.
     /// </summary>
-    private string? UndoConcurrentEditConflict(IReadOnlyList<OperationItemRecord> items)
+    private EditRefusedException? UndoConcurrentEditConflict(IReadOnlyList<OperationItemRecord> items)
     {
         try
         {
@@ -611,9 +604,12 @@ public class WorkspaceFileEditService
                 return null;
             }
 
-            return $"Undo refused, nothing was reverted: {string.Join("; ", clauses)}. Reverting would overwrite that work. Next: "
-                + ToolCallHint.Call("ReadFile", ("filePath", firstPath))
-                + " to see the current content, then edit by hand. MULTI-AGENT: if you did not expect another agent to touch this file, report it.";
+            return new EditRefusedException(FailureCode.ConcurrentEditRefused,
+                $"Undo refused, nothing was reverted: {string.Join("; ", clauses)}. Reverting would overwrite that work. "
+                + $"The change can instead be taken back by hand from the current content of '{firstPath}'. MULTI-AGENT: if you did not expect another agent to touch this file, report it.")
+            {
+                Facts = [new ReadTargetHint(firstPath)]
+            };
         }
         catch (Exception ex)
         {
@@ -634,7 +630,7 @@ public class WorkspaceFileEditService
     /// checked. Items outside the solution root are not checked because the undo skips them. The writer is named when the edit
     /// attribution ledger or the operation blobs know one.
     /// </summary>
-    private string? UndoDiskDriftConflict(IReadOnlyList<OperationItemRecord> items, string? solutionRoot, string changeId)
+    private EditRefusedException? UndoDiskDriftConflict(IReadOnlyList<OperationItemRecord> items, string? solutionRoot, string changeId)
     {
         try
         {
@@ -682,12 +678,13 @@ public class WorkspaceFileEditService
                   + string.Join("; ", writers.Select(w => $"{w.Key} by {EditAttributionWording.Describe(w.Value, DateTime.UtcNow, ToolCallContext.Current?.SessionId)}"))
                   + ".";
             var firstPath = driftedPaths[0];
-            return $"Undo refused, nothing was reverted: the text on disk now differs from what change '{changeId}' wrote for {drifted.Count} file(s): {string.Join("; ", drifted.Select(d => d.Missing ? $"{d.Path} (missing on disk)" : d.Path))}. "
+            return new EditRefusedException(FailureCode.ConcurrentEditRefused,
+                $"Undo refused, nothing was reverted: the text on disk now differs from what change '{changeId}' wrote for {drifted.Count} file(s): {string.Join("; ", drifted.Select(d => d.Missing ? $"{d.Path} (missing on disk)" : d.Path))}. "
                 + "Reverting would overwrite whatever was written there since." + writerPart
-                + " Options: " + ToolCallHint.Call("ReadFile", ("filePath", firstPath))
-                + " to see the current content and edit it back by hand, or "
-                + ToolCallHint.Call("GetOperationDetail", ("changeId", changeId))
-                + " for the operation's recorded before text.";
+                + $" Options: edit the current content back by hand, starting from '{firstPath}'; the record of operation '{changeId}' holds the before text.")
+            {
+                Facts = [new ReadTargetHint(firstPath), new OperationDetailHint(changeId)]
+            };
         }
         catch (Exception ex)
         {
@@ -742,7 +739,7 @@ public class WorkspaceFileEditService
             int to = Math.Min(totalLines, endLine ?? totalLines);
             if (from <= totalLines && from > to)
             {
-                throw new ResultErrorException(InvertedRangeError(from, to));
+                throw InvertedRangeError(from, to);
             }
             if (from > totalLines || from > to)
             {
@@ -795,9 +792,9 @@ public class WorkspaceFileEditService
         return (string.Concat(lines.Take(count)), endLine, nextStartLine, longLine ? ReadNotice.LineExceedsBudget : null);
     }
 
-    private static ResultError InvertedRangeError(int from, int to)
+    private static InvalidArgumentException InvertedRangeError(int from, int to)
     {
-        return new ResultError(FailureCode.InvalidArgument, $"ReadFile: the range is inverted: startLine {from} is greater than endLine {to}. Options: startLine {to}, endLine {from} reads lines {to}-{from}.");
+        return new InvalidArgumentException($"ReadFile: the range is inverted: startLine {from} is greater than endLine {to}. Options: startLine {to}, endLine {from} reads lines {to}-{from}.");
     }
 
     private Task RecordWholeFileObservedAsync(FilePathWrapper path, CancellationToken cancellationToken) =>
@@ -815,7 +812,7 @@ public class WorkspaceFileEditService
             }
             if (showLineEndings != LineEndingDisplay.None)
             {
-                throw new InvalidArgumentException($"ReadFile: showLineEndings cannot be combined with memberName. Read the file by startLine/endLine instead (use {ToolCallHint.Call("GetFileOutline")} or {ToolCallHint.Call("Search")} for the line range).");
+                throw new InvalidArgumentException("ReadFile: showLineEndings cannot be combined with memberName. Options: omit showLineEndings to read the member (the result holds its line range), or pass showLineEndings with startLine/endLine instead of memberName.");
             }
             // fold queued/differing disk text first so the read and its recorded hash match disk (plan_stale_read_guard_followups 9e/9f-2)
             await _workspaceManager.FlushPendingFoldsAsync(cancellationToken);
@@ -876,7 +873,7 @@ public class WorkspaceFileEditService
             int to = Math.Min(totalLines, endLine ?? totalLines);
             if (from <= totalLines && from > to)
             {
-                throw new ResultErrorException(InvertedRangeError(from, to));
+                throw InvertedRangeError(from, to);
             }
             if (from > totalLines || from > to)
             {
@@ -977,29 +974,13 @@ public class WorkspaceFileEditService
 
     // 10-chain batch E run R2 (2026-11-10): after a file was emptied, ReplaceSnippet and CreateFile both refused and the model never recovered.
     /// <summary>
-    /// Refusal text for ReplaceSnippet on an empty file. Names only the recovery tools this server can call.
+    /// Refusal text for an edit of an empty file. The throw site adds an <see cref="EmptyFileHint"/> for the next call.
     /// </summary>
-    private string DescribeEmptyFile(string relativePath, string toolName = "ReplaceSnippet")
+    private static string DescribeEmptyFile(string relativePath, string toolName = "ReplaceSnippet")
     {
-        bool Callable(string tool) => _activeToolSurface is null || _activeToolSurface.IsCallable(tool);
-        var steps = new List<string>();
-        if (Callable("UndoChange"))
-        {
-            steps.Add($"If an earlier edit emptied it, UndoChange restores the previous content: {ToolCallHint.Call("UndoChange")}, with the changeId from the response of that edit.");
-        }
-
-        if (Callable("CreateFile"))
-        {
-            steps.Add($"To write new content, use {ToolCallHint.Call("CreateFile")} with the file's full content" + (Callable("WriteFile") ? $", or {ToolCallHint.Call("WriteFile", ("operation", "ReplaceFile"))}." : "."));
-        }
-        else if (Callable("WriteFile"))
-        {
-            steps.Add($"To write new content, use {ToolCallHint.Call("WriteFile", ("operation", "ReplaceFile"))}.");
-        }
-
-        // ReplaceRange anchors on two lines, not oldContent, so the fact names them instead.
-        var head = $"{toolName}: '{relativePath}' is empty, so there is no text for {(toolName == "ReplaceSnippet" ? "oldContent" : "firstLineText and lastLineText")} to match.";
-        return steps.Count == 0 ? head : head + " " + string.Join(" ", steps);
+        // ReplaceRange anchors on two lines, not oldContent, so the text names them instead.
+        return $"{toolName}: '{relativePath}' is empty, so there is no text for {(toolName == "ReplaceSnippet" ? "oldContent" : "firstLineText and lastLineText")} to match. "
+            + "Its content has to be written as a whole; creating a file at the path of an empty file is also accepted.";
     }
 
     /// <summary>
@@ -1042,14 +1023,17 @@ public class WorkspaceFileEditService
             var reloadFailure = (_workspaceManager as IWorkspaceReloadFailureProvider)?.ReloadFailure;
             var projectName = SolutionProjectLocator.FindContainingProject(solution, path.Absolute)!.Name;
             var cause = $"'{DisplayPath(path)}' is in the folder of project '{projectName}' but is not one of its documents";
-            throw new ResultErrorException(reloadFailure is null
-                ? new ResultError(FailureCode.TargetIneligible,
-                    $"{cause} (for example removed by <Compile Remove>). Such a file is not edited as text, because the server would compile it as part of that project. Nothing was written.")
-                : new ResultError(FailureCode.WorkspaceStale,
-                    $"{cause}, and the workspace is stale. {WorkspaceStaleText.Reason(reloadFailure)} {WorkspaceStaleText.Recovery} Nothing was written.")
-                {
-                    Facts = [new WorkspaceReloadHint(solution.FilePath ?? _workspaceManager.SolutionPath)]
-                });
+            if (reloadFailure is null)
+            {
+                throw new TargetIneligibleException(
+                    $"{cause} (for example removed by <Compile Remove>). Such a file is not edited as text, because the server would compile it as part of that project. Nothing was written.");
+            }
+
+            throw new EditRefusedException(FailureCode.WorkspaceStale,
+                $"{cause}, and the workspace is stale. {WorkspaceStaleText.Reason(reloadFailure)} {WorkspaceStaleText.Recovery} Nothing was written.")
+            {
+                Facts = [new WorkspaceReloadHint(solution.FilePath ?? _workspaceManager.SolutionPath)]
+            };
         }
 
         if (status != NonProjectFileStatus.EligibleText)
@@ -1392,7 +1376,7 @@ public class WorkspaceFileEditService
         var liftSpans = editedSpans;
         var result = await _workspaceManager.ApplyProposedChangesAsync(snippetChanges, validateChanges: validateOnApply, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
         if (WriteRefusal.TryMap(toolName, result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-            throw new ResultErrorException(refusal);
+            throw WriteRefusal.ToException(refusal);
         // Experimental rename lifting (--lift-renames, off by default): a rejected edit that is one unambiguous rename is
         // re-validated as RenameSymbol output merged with this edit's own text; see TryLiftRenameAsync.
         string? liftNote = null;
@@ -1419,7 +1403,7 @@ public class WorkspaceFileEditService
             else
             {
                 if (WriteRefusal.TryMap(toolName, lift.Result, out var liftRefusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-                    throw new ResultErrorException(liftRefusal);
+                    throw WriteRefusal.ToException(liftRefusal);
                 result = lift.Result;
                 snippetChanges = lift.Changes!;
                 liftNote = lift.Note;
@@ -1469,7 +1453,9 @@ public class WorkspaceFileEditService
         var summaryBody = liftNote is null ? result.Summary : $"{liftNote} {result.Summary}";
         var appliedSummary = string.Join(" ", summaryPrefixNotes.Append(summaryBody).Where(part => part is not null));
         List<OtherDataItem> envelopeFindings = [.. WithLiftFinding(result.OtherData, liftVerdicts), .. nearMissFindings ?? [], .. result.IsError ? [] : extraFindings ?? []];
-        var strippedResult = result with { PreImages = null, OtherData = envelopeFindings.Count > 0 ? envelopeFindings : null, Summary = blobWrite.Written ? $"{appliedSummary} Call {ToolCallHint.Call("UndoChange", ("changeId", changeId))} to revert." : appliedSummary };
+        if (blobWrite.Written)
+            envelopeFindings.Add(new OtherDataItem(toolName, "This change can be reverted; pass this result's changeId to revert it.") { Fact = new UndoChangeHint(changeId) });
+        var strippedResult = result with { PreImages = null, OtherData = envelopeFindings.Count > 0 ? envelopeFindings : null, Summary = appliedSummary };
         string? diffContent = returnDiff
             ? ValidateAndApplyHelper.BuildDiffFromPreImages(snippetChanges, result.PreImages)
             : null;
@@ -1570,8 +1556,8 @@ public class WorkspaceFileEditService
         {
             var emptyFileText = DescribeEmptyFile(DisplayPath(filePathResolved));
             if (string.IsNullOrEmpty(oldContent))
-                throw new InvalidArgumentException(emptyFileText);
-            throw new NotFoundException(emptyFileText, MissingTargetKinds.Snippet);
+                throw new InvalidArgumentException(emptyFileText) { Facts = [new EmptyFileHint(DisplayPath(filePathResolved))] };
+            throw new NotFoundException(emptyFileText, MissingTargetKinds.Snippet) { Facts = [new EmptyFileHint(DisplayPath(filePathResolved))] };
         }
 
         if (string.IsNullOrEmpty(oldContent))
@@ -1787,7 +1773,7 @@ public class WorkspaceFileEditService
             var oldText = nonProjectText ?? await document!.GetTextAsync(cancellationToken: cancellationToken);
             if (string.IsNullOrWhiteSpace(oldText.ToString()))
             {
-                throw Refuse(FailureCode.InvalidArgument, DescribeEmptyFile(DisplayPath(filePathResolved), "ReplaceRange"));
+                throw Refuse(FailureCode.InvalidArgument, DescribeEmptyFile(DisplayPath(filePathResolved), "ReplaceRange"), [new EmptyFileHint(DisplayPath(filePathResolved))]);
             }
 
             var leakedMarkup = DescribeLeakedNewContentMarkup(newContent, () => oldText.ToString());
@@ -2342,16 +2328,25 @@ public class WorkspaceFileEditService
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
         if (!filePathResolved.Validated)
         {
-            throw new ResultErrorException(filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded
-                ? new ResultError(FailureCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("CreateFile", _workspaceManager.LoadState)) { Facts = SolutionNotLoadedMessage.FactsFor(_workspaceManager.LoadState) }
-                : new ResultError(FailureCode.InvalidArgument, "CreateFile: 'filePath' is required."));
+            if (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded)
+            {
+                throw new SolutionNotLoadedException(SolutionNotLoadedMessage.ForFilePath("CreateFile", _workspaceManager.LoadState))
+                {
+                    Facts = SolutionNotLoadedMessage.FactsFor(_workspaceManager.LoadState)
+                };
+            }
+
+            throw new InvalidArgumentException("CreateFile: 'filePath' is required.");
         }
 
         // 10-chain batch E run R2 (2026-11-10): after a file was emptied, ReplaceSnippet and CreateFile both refused and the model never recovered.
         var existedEmpty = File.Exists(filePathResolved.Absolute) && string.IsNullOrWhiteSpace(await File.ReadAllTextAsync(filePathResolved.Absolute, cancellationToken));
         if (File.Exists(filePathResolved.Absolute) && !existedEmpty)
         {
-            throw new InvalidArgumentException($"CreateFile: '{filePathResolved}' already exists. CreateFile never overwrites - use {string.Join("/", ExistingFileEditToolHints())} to edit an existing file.");
+            throw new InvalidArgumentException($"CreateFile: '{filePathResolved}' already exists. CreateFile never overwrites - the existing file has to be edited instead.")
+            {
+                Facts = [new ExistingFileEditHint((string)filePathResolved)]
+            };
         }
 
         bool hasSeedArguments = typeKind != null || !string.IsNullOrWhiteSpace(typeName) || !string.IsNullOrWhiteSpace(namespaceName);
@@ -2363,7 +2358,7 @@ public class WorkspaceFileEditService
         bool isCSharpFile = filePathResolved.Absolute.EndsWith(".cs", StringComparison.OrdinalIgnoreCase);
         if (isCSharpFile && content == null && (typeKind == null || string.IsNullOrWhiteSpace(typeName)))
         {
-            throw new InvalidArgumentException($"CreateFile: 'typeKind' and 'typeName' are both required for a .cs file, so the new file starts with an empty top-level type that {ToolCallHint.Call("Member", ("operation", "addMember"))} can populate members into. Or pass 'content' to write the whole file in one call.");
+            throw new InvalidArgumentException($"CreateFile: 'typeKind' and 'typeName' are both required for a .cs file, so the new file starts with an empty top-level type that members can then be added to. Or pass 'content' to write the whole file in one call.");
         }
 
         string body;
@@ -2394,10 +2389,10 @@ public class WorkspaceFileEditService
         var changes = new DocumentChangeSet { [filePathResolved] = body };
         var result = await _workspaceManager.ApplyProposedChangesAsync(changes, validateChanges: true, cancellationToken: cancellationToken);
         if (WriteRefusal.TryMap("CreateFile", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-            throw new ResultErrorException(refusal);
+            throw WriteRefusal.ToException(refusal);
         if (result.IsError && result.ValidationResult != null)
         {
-            throw new ResultErrorException(await EditImpactGate.RejectionAsync(_workspaceManager, changes, result.ValidationResult, "CreateFile: this content would introduce new compiler errors - not written to disk. Fix the issue(s) below and retry:\n" +
+            throw WriteRefusal.ToException(await EditImpactGate.RejectionAsync(_workspaceManager, changes, result.ValidationResult, "CreateFile: this content would introduce new compiler errors - not written to disk. Fix the issue(s) below and retry:\n" +
                 "[COMPILER ERROR]\n",
                 renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), renamedAwayNames: renamedAway),
                 cancellationToken));
