@@ -60,6 +60,8 @@ public sealed class MoveMemberOverloadSelectionTests
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData?.Message, Does.Contain("Save(int)"));
         Assert.That(result.ErrorData?.Message, Does.Contain("Save(string)"));
+        var retry = result.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single();
+        Assert.That(retry.Set["memberNames"], Is.EqualTo("[\"Save(int)\"]"));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
 

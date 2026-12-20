@@ -9,6 +9,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.Resolution;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -34,7 +35,11 @@ internal static class ChangeSignaturePrimaryConstructor
             if (inContainer.Count == 0)
             {
                 var holders = string.Join(", ", matches.Select(type => type.Parent is BaseTypeDeclarationSyntax holder ? $"'{holder.Identifier.Text}'" : "(top level)"));
-                throw new NotFoundException($"No type '{typeName}' with a primary constructor is inside container '{containerName}'; the types of that name declare it in: {holders}. Nothing was changed. {RoslynSentinel.Services.Core.Hints.ToolCallHint.Next("ChangeSignature", "with containerName set to one of those, or without containerName.")}", MissingTargetKinds.Container, containerName);
+                // With one such type the same call without containerName resolves it; with several the listed holders are the way to pick.
+                throw new NotFoundException($"No type '{typeName}' with a primary constructor is inside container '{containerName}'; the types of that name declare it in: {holders}. Nothing was changed.", MissingTargetKinds.Container, containerName)
+                {
+                    Facts = matches.Count == 1 ? [new RetryInputsHint(new Dictionary<string, string>(), ["containerName"])] : [],
+                };
             }
 
             matches = inContainer;
@@ -85,8 +90,8 @@ internal static class ChangeSignaturePrimaryConstructor
         var typeName = type.Identifier.Text;
         var named = string.Join(", ", removed.Select(name => $"'{name}'"));
         return $"'{typeName}' is a record, and its positional parameter(s) {named} would be removed or renamed. A positional parameter is also a public property, a Deconstruct position and a with-expression member, " +
-               "so ChangeSignature on a record adds parameters (with a default) and reorders existing ones, and does not remove or rename one. Nothing was changed. " +
-               "To rename, RenameSymbol on the parameter updates the property and its uses; to remove, Member(operation: remove) on the parameter after its uses are gone."; // hint-ok: names tools in prose, not a call to make
+               "so a signature change on a record adds parameters (with a default) and reorders existing ones, and does not remove or rename one. Nothing was changed. " +
+               "To rename, rename the record's positional parameter as a symbol, which updates the property and its uses; to remove, edit the record's parameter list after its uses are gone.";
     }
 
     /// <summary>

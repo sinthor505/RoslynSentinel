@@ -6,7 +6,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Core.Resolution;
-using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Engines.Basic.MemberEdit;
 
@@ -200,8 +200,8 @@ public static class MemberSelection
         return false;
     }
 
-    // The error wording follows the calling tool: toolName is the tool the retry hint names, verb is its action ("move"/"extract").
-    private static AmbiguousTargetException BuildAmbiguous(IReadOnlyList<(string Name, IReadOnlyList<string> Signatures)> overloaded, string[] memberNames, string className, string toolName, string verb)
+    // verb words the refusal with the caller's action ("move"/"extract").
+    private static AmbiguousTargetException BuildAmbiguous(IReadOnlyList<(string Name, IReadOnlyList<string> Signatures)> overloaded, string[] memberNames, string className, string verb)
     {
         var descriptions = overloaded.Select(o => $"Method '{o.Name}' has {o.Signatures.Count} overloads in class '{className}': {string.Join("; ", o.Signatures)}.");
         var firstSignatureByName = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -212,17 +212,18 @@ public static class MemberSelection
 
         // The retry names the first overload of each ambiguous name and keeps every other requested entry as given.
         var retryNames = memberNames.Select(n => firstSignatureByName.TryGetValue(n, out var first) ? first : n).Distinct(StringComparer.Ordinal);
-        var retryArray = QuoteArray(retryNames);
-        var retry = ToolCallHint.Next(toolName, string.Empty, ("memberNames", retryArray));
         var example = firstSignatureByName[overloaded[0].Name];
-        return new AmbiguousTargetException($"{string.Join(" ", descriptions)} A bare name selects every overload, so it is refused and nothing was {PastTense(verb)}. To {verb} one overload pass its signature in memberNames, for example \"{example}\"; listing every signature {verb}s the whole group. {retry}");
+        return new AmbiguousTargetException($"{string.Join(" ", descriptions)} A bare name selects every overload, so it is refused and nothing was {PastTense(verb)}. To {verb} one overload pass its signature in memberNames, for example \"{example}\"; listing every signature {verb}s the whole group.")
+        {
+            Facts = [MemberNamesRetry(retryNames)],
+        };
     }
 
     private static string PastTense(string verb) => verb.EndsWith('e') ? verb + "d" : verb + "ed";
 
-    // Quotes each name as a string literal and joins them into a bracketed array for a retry hint.
-    private static string QuoteArray(IEnumerable<string> names) =>
-        "[" + string.Join(", ", names.Select(n => "\"" + n.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"")) + "]";
+    // The caller's own call with these memberNames, written as a JSON array of string literals.
+    private static RetryInputsHint MemberNamesRetry(IEnumerable<string> names) =>
+        new(new Dictionary<string, string> { ["memberNames"] = "[" + string.Join(", ", names.Select(n => "\"" + n.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"")) + "]" }, []);
 
     // Available members whose name is similar to a missing entry come first (nearest first); the rest keep their order.
     private static List<string> SimilarFirst(IEnumerable<string> available, IReadOnlyList<string> missing)
@@ -237,9 +238,9 @@ public static class MemberSelection
         return similar.Concat(list.Where(item => !similar.Contains(item, StringComparer.Ordinal))).ToList();
     }
 
-    // Not-found guidance: a 'Did you mean' per missing entry plus one prefilled retry; with no similar name for any
-    // missing entry, the no-match fact (and where the member does not exist) instead.
-    private static string BuildNotFoundHints(string[] memberNames, IReadOnlyList<string> missing, List<MemberDeclarationSyntax> members, string className, string toolName, string? filePath)
+    // Not-found guidance: a 'Did you mean' per missing entry, and one retry when every missing entry has a similar name.
+    // Otherwise the repeated call would still miss, so the fact points at the file's members instead.
+    private static (string Text, IReadOnlyList<IEngineHint> Facts) BuildNotFoundGuidance(string[] memberNames, IReadOnlyList<string> missing, List<MemberDeclarationSyntax> members, string className, string? filePath)
     {
         var names = members.SelectMany(m => DeclaredNames(m)).Distinct(StringComparer.Ordinal).ToList();
         var topByEntry = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -254,17 +255,24 @@ public static class MemberSelection
             }
         }
 
+        IReadOnlyList<IEngineHint> outline = string.IsNullOrEmpty(filePath)
+            ? []
+            : [new DeclarationNotFoundHint(DeclarationNotFoundHintKey.NoSimilarName, filePath)];
         if (topByEntry.Count == 0)
         {
-            var outline = string.IsNullOrEmpty(filePath)
-                ? string.Empty
-                : $" {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} lists the members of the file.";
-            return $" No member of class '{className}' has a similar name to [{string.Join(", ", missing)}]. " + SpeculativeAdvice.Resolve($"A requested member that is not in the found list (and the class is not partial) does not exist in '{className}'.") + outline;
+            var text = $" No member of class '{className}' has a similar name to [{string.Join(", ", missing)}]. " + SpeculativeAdvice.Resolve($"A requested member that is not in the found list (and the class is not partial) does not exist in '{className}'.");
+            return (text, outline);
         }
 
+        if (!missing.All(topByEntry.ContainsKey))
+        {
+            return (didYouMean.ToString(), outline);
+        }
+
+        // TODO: a suggested name that is overloaded makes this retry refuse as Ambiguous; that refusal then carries the signature retry
         var retryNames = memberNames.Select(n => topByEntry.TryGetValue(n, out var top) ? top : n).Distinct(StringComparer.Ordinal);
-        var retry = ToolCallHint.Next(toolName, string.Empty, ("memberNames", QuoteArray(retryNames)));
-        return didYouMean + " " + retry;
+        IReadOnlyList<IEngineHint> retry = [MemberNamesRetry(retryNames)];
+        return (didYouMean.ToString(), retry);
     }
 
     /// <summary>
@@ -272,16 +280,16 @@ public static class MemberSelection
     /// holding a requested variable, nested types). Every entry is validated before anything is returned, so a caller that
     /// writes only after this returns writes nothing on a refusal: bare names matching several overloads throw
     /// AmbiguousTargetException (all ambiguous names in one error); an entry matching nothing throws NotFoundException.
-    /// toolName and verb only word the errors (the retry hint's tool and the action); MoveMember is the default,
-    /// ExtractMembers passes ("ExtractMembers", "extract") and its own method/property subset of the class members.
+    /// Both carry the retry as facts. verb only words the errors ("move" by default; "extract" for a caller that passes
+    /// its own method/property subset of the class members).
     /// </summary>
-    public static List<MemberDeclarationSyntax> SelectMembers(IEnumerable<MemberDeclarationSyntax> classMembers, string[] memberNames, string className, string toolName = "MoveMember", string verb = "move", string? filePath = null)
+    public static List<MemberDeclarationSyntax> SelectMembers(IEnumerable<MemberDeclarationSyntax> classMembers, string[] memberNames, string className, string verb = "move", string? filePath = null)
     {
         var members = classMembers.ToList();
         var overloaded = FindOverloadedNames(members, memberNames);
         if (overloaded.Count > 0)
         {
-            throw BuildAmbiguous(overloaded, memberNames, className, toolName, verb);
+            throw BuildAmbiguous(overloaded, memberNames, className, verb);
         }
 
         var selected = new HashSet<MemberDeclarationSyntax>();
@@ -308,7 +316,11 @@ public static class MemberSelection
         var result = members.Where(selected.Contains).ToList();
         if (result.Count == 0)
         {
-            throw new NotFoundException($"None of the requested member(s) [{string.Join(", ", memberNames)}] were found in class '{className}' (found: [{string.Join(", ", SimilarFirst(DescribeAvailable(members), missing))}]).{BuildNotFoundHints(memberNames, missing, members, className, toolName, filePath)}", MissingTargetKinds.Member);
+            var guidance = BuildNotFoundGuidance(memberNames, missing, members, className, filePath);
+            throw new NotFoundException($"None of the requested member(s) [{string.Join(", ", memberNames)}] were found in class '{className}' (found: [{string.Join(", ", SimilarFirst(DescribeAvailable(members), missing))}]).{guidance.Text}", MissingTargetKinds.Member)
+            {
+                Facts = guidance.Facts,
+            };
         }
 
         // A requested entry that matches no member in this file is otherwise dropped silently while the rest moves (e.g. the
@@ -316,7 +328,11 @@ public static class MemberSelection
         // so the caller can copy one.
         if (missing.Count > 0)
         {
-            throw new NotFoundException($"Requested member(s) [{string.Join(", ", missing)}] were not found in class '{className}' in this file (found: [{string.Join(", ", SimilarFirst(DescribeAvailable(members), missing))}]). Nothing was {PastTense(verb)}. If the class is partial, the member may be declared in another part; pass that file's path.{BuildNotFoundHints(memberNames, missing, members, className, toolName, filePath)}", MissingTargetKinds.Member);
+            var guidance = BuildNotFoundGuidance(memberNames, missing, members, className, filePath);
+            throw new NotFoundException($"Requested member(s) [{string.Join(", ", missing)}] were not found in class '{className}' in this file (found: [{string.Join(", ", SimilarFirst(DescribeAvailable(members), missing))}]). Nothing was {PastTense(verb)}. If the class is partial, the member may be declared in another part; pass that file's path.{guidance.Text}", MissingTargetKinds.Member)
+            {
+                Facts = guidance.Facts,
+            };
         }
 
         return result;

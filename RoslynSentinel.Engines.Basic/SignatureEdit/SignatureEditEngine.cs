@@ -18,7 +18,6 @@ using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic.SignatureEdit;
 
@@ -376,8 +375,7 @@ public class SignatureEditEngine
         {
             if (string.IsNullOrWhiteSpace(contextSnippet) && string.IsNullOrWhiteSpace(lineBefore) && string.IsNullOrWhiteSpace(lineAfter))
             {
-                ctor = NameTargetLookup.RequireSingle(ctorMatches, "Constructor with parameter", paramName,
-                    retryCall: firstLine => ToolCallHint.Call("ParameterEdit", ("operation", "constructor"), ("filePath", filePath.ToString()), ("action", "remove"), ("className", className), ("paramName", paramName), ("contextSnippet", firstLine)));
+                ctor = NameTargetLookup.RequireSingle(ctorMatches, "Constructor with parameter", paramName);
             }
             else
             {
@@ -583,7 +581,7 @@ public class SignatureEditEngine
         if (memberNode is not MethodDeclarationSyntax methodDecl)
         {
             var methodMiss = MemberRefactoringNotFound.Method(methodName, root, filePath.ToString());
-            throw new NotFoundException($"{methodMiss.Message} Searched: method declarations matching this name and the contextSnippet/lineBefore/lineAfter filter. {ToolCallHint.Call("Search", ("mode", "text"), ("query", methodName))} finds the name as text.", MissingTargetKinds.Method, methodName) { Facts = methodMiss.Facts };
+            throw new NotFoundException($"{methodMiss.Message} Searched: method declarations matching this name and the contextSnippet/lineBefore/lineAfter filter.", MissingTargetKinds.Method, methodName) { Facts = [.. methodMiss.Facts, new NameSearchHint(SearchMode.text, methodName)] };
         }
 
         return methodDecl.ParameterList.Parameters.Select(p => new MethodParameterInfo(p.Identifier.Text, p.Type?.ToString() ?? "", p.Default?.Value.ToString())).ToList();
@@ -634,7 +632,11 @@ public class SignatureEditEngine
 
         if (methodDecl.ParameterList.Parameters.Any(p => p.Identifier.Text == paramName))
         {
-            throw new TargetIneligibleException($"Cannot edit: '{methodName}' already has a parameter named '{paramName}'. Choose a different paramName, or call {ToolCallHint.Call("GetMethodSource", ("filePath", filePath.ToString()), ("methodName", methodName))} to see its current parameters.");
+            var declarationLines = methodDecl.GetLocation().GetLineSpan();
+            throw new TargetIneligibleException($"Cannot edit: '{methodName}' already has a parameter named '{paramName}'. Choose a different paramName.")
+            {
+                Facts = [new ReadTargetHint(filePath.ToString(), StartLine: declarationLines.StartLinePosition.Line + 1, EndLine: declarationLines.EndLinePosition.Line + 1)],
+            };
         }
 
         var newParam = SyntaxFactory.Parameter(SyntaxFactory.Identifier(paramName)).WithType(SyntaxFactory.ParseTypeName(paramType).WithTrailingTrivia(SyntaxFactory.Space));
@@ -702,7 +704,7 @@ public class SignatureEditEngine
         var lastParam = parameters[^1];
         if (lastParam.Identifier.Text != paramName)
         {
-            throw new TargetIneligibleException($"Cannot remove '{paramName}': MethodSignature(remove) only supports the last parameter (currently '{lastParam.Identifier.Text}') - removing an earlier parameter would require reordering every call site's remaining positional arguments, which cannot always be done safely."); // hint-ok: prose naming the MethodSignature(remove) capability, not a call to make
+            throw new TargetIneligibleException($"Cannot remove '{paramName}': only the last parameter of a method can be removed this way (currently '{lastParam.Identifier.Text}') - removing an earlier parameter would require reordering every call site's remaining positional arguments, which cannot always be done safely.");
         }
 
         var targetParamCount = parameters.Count;

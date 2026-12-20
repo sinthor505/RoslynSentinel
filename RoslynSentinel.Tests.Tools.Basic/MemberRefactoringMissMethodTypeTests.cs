@@ -85,7 +85,8 @@ public sealed class MemberRefactoringMissMethodTypeTests
         var message = result.ErrorData?.Message ?? string.Empty;
         AssertCandidate(message, "ComputeTotal", "methodName");
         Assert.That(message, Does.Contain("Searched: method declarations matching this name"));
-        Assert.That(message, Does.Contain("finds the name as text"), "The Search option is kept (a catalog-less hint renders the bare tool name, so no parenthesis is asserted).");
+        var search = result.Facts.OfType<NameSearchHint>().Single();
+        Assert.That(search, Is.EqualTo(new NameSearchHint(SearchMode.text, "ComputeTotl")), "The name can still be searched as text.");
     }
 
     [Test]
@@ -99,6 +100,17 @@ public sealed class MemberRefactoringMissMethodTypeTests
         var message = result.ErrorData?.Message ?? string.Empty;
         AssertNoCandidate(message, result.Facts, workspace.PathOf(FileName));
         Assert.That(message, Does.Contain("Searched: method declarations matching this name"));
+    }
+
+    [Test]
+    [Category("RefactoringSignatureTools")]
+    public async Task MethodSignatureAdd_ExistingParameterName_CarriesTheDeclarationReadFact()
+    {
+        using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
+        var result = await TestCall.Run(() => SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), MethodParameterAction.add, "ComputeTotal", paramName: "rate", paramType: "int"));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        var read = result.Facts.OfType<ReadTargetHint>().Single();
+        Assert.That((read.StartLine, read.EndLine), Is.EqualTo(((int?)5, (int?)5)));
     }
 
     // ---- MethodSignature add / remove: AddMethodParameterAsync, RemoveMethodParameterAsync ----

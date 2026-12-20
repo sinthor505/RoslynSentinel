@@ -1153,7 +1153,7 @@ public class StructuralRefactoringEngine
     private static List<MemberDeclarationSyntax> SelectMembersToMove(ClassDeclarationSyntax classNode, string[] memberNames)
     {
         var extractable = classNode.Members.Where(m => m is MethodDeclarationSyntax or PropertyDeclarationSyntax);
-        return MemberSelection.SelectMembers(extractable, memberNames, classNode.Identifier.Text, "ExtractMembers", "extract", classNode.SyntaxTree.FilePath);
+        return MemberSelection.SelectMembers(extractable, memberNames, classNode.Identifier.Text, "extract", classNode.SyntaxTree.FilePath);
     }
 
     // Returns the class with the 'partial' modifier added directly before the 'class' keyword (the only position C# accepts);

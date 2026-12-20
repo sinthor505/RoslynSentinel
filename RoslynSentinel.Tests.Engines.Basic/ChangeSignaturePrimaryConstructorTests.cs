@@ -294,7 +294,7 @@ public class ChangeSignaturePrimaryConstructorTests
     [Test]
     [Category("BasicRefactoringEngine")] // sentinel:auto-category
     [Category("ChangeSignatureResult")] // sentinel:auto-category
-    public async Task RecordPrimaryConstructor_RemovePositionalParameter_RefusesNamingMemberRemove()
+    public async Task RecordPrimaryConstructor_RemovePositionalParameter_RefusesNamingTheParameter()
     {
         const string source = """
             record Point(int X, int Y);
@@ -302,14 +302,15 @@ public class ChangeSignaturePrimaryConstructorTests
         SetFiles(("Point.cs", source));
         var result = await Change("Point.cs", "Point", new ExistingParameterSpec(0));
 
-        Assert.That(result.Error, Does.Contain("Member(operation: remove)").And.Contain("'Y'"));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(result.Error, Does.Contain("'Y'"));
         Assert.That(result.Changes, Is.Empty);
     }
 
     [Test]
     [Category("BasicRefactoringEngine")] // sentinel:auto-category
     [Category("ChangeSignatureResult")] // sentinel:auto-category
-    public async Task RecordPrimaryConstructor_RenamePositionalParameter_RefusesNamingRenameSymbol()
+    public async Task RecordPrimaryConstructor_RenamePositionalParameter_RefusesNamingTheParameter()
     {
         const string source = """
             record Point(int X, int Y);
@@ -318,7 +319,19 @@ public class ChangeSignaturePrimaryConstructorTests
         // A rename shows as the old parameter left out and a new one in its place.
         var result = await Change("Point.cs", "Point", new ExistingParameterSpec(0), new NewParameterSpec("Z", "int", "0"));
 
-        Assert.That(result.Error, Does.Contain("RenameSymbol").And.Contain("'Y'"));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(result.Error, Does.Contain("'Y'"));
         Assert.That(result.Changes, Is.Empty);
+    }
+
+    [Test]
+    public async Task UnknownContainer_SinglePrimaryConstructorType_CarriesRetryRemovingContainerName()
+    {
+        SetFiles(("Widget.cs", WidgetSource), ("Maker.cs", MakerSource));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() =>
+            _changeSignatureEngine.ChangeSignatureAsync("Widget.cs", "Widget", [new ExistingParameterSpec(1), new ExistingParameterSpec(0)], containerName: "Nope"));
+
+        var retry = ex!.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single();
+        Assert.That(retry.Remove, Is.EqualTo(new[] { "containerName" }));
     }
 }

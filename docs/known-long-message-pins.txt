@@ -6,7 +6,7 @@
 # Refresh after lowering checks: set ROSLYNSENTINEL_UPDATE_LONG_MESSAGE_BASELINE=1 and run
 # MessageTextRatchetTests.LongMessagePins_NeverExceedTheBaseline.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
-# Total: 2862
+# Total: 2856
 AddMemberCallBindingTests.cs | 25
 AddMemberManyCallBindingTests.cs | 14
 AddMembersAsyncTests.cs | 10
@@ -70,7 +70,7 @@ ChangeSignatureCallBindingTests.cs | 21
 ChangeSignatureConstructorWrapperTests.cs | 6
 ChangeSignatureDescriptionAndRefusalTests.cs | 8
 ChangeSignatureNonConstantDefaultTests.cs | 8
-ChangeSignaturePrimaryConstructorTests.cs | 6
+ChangeSignaturePrimaryConstructorTests.cs | 4
 ChangeSignatureReflectionConstructionTests.cs | 4
 ChangeSignatureRemovedParameterUseTests.cs | 8
 ChangeSignatureWrapperTests.cs | 8
@@ -140,7 +140,7 @@ EvalContractOptionsTests.cs | 4
 ExternalFileDriftMissTests.cs | 16
 ExtractLocalVariableSnippetMissTests.cs | 7
 ExtractLocalVariableTests.cs | 1
-ExtractMembersOverloadRefusalTests.cs | 5
+ExtractMembersOverloadRefusalTests.cs | 3
 FailureMessageNextStepTests.cs | 3
 FakeWorkspaceManagerAccessTests.cs | 2
 FileBareNameAutoResolveTests.cs | 4
@@ -218,7 +218,7 @@ MemberLocalFunctionRemoveTests.cs | 4
 MemberLocalFunctionReplaceTests.cs | 2
 MemberNotFoundDetailTests.cs | 5
 MemberRefactoringMissClassEnumTests.cs | 13
-MemberRefactoringMissMethodTypeTests.cs | 11
+MemberRefactoringMissMethodTypeTests.cs | 10
 MemberRefactoringMissMoveTests.cs | 7
 MemberRefactoringMissTargetTests.cs | 13
 MemberRefactoringTests.cs | 35
@@ -238,7 +238,7 @@ MoveMemberCallBindingTests.cs | 39
 MoveMemberCollateralTripwireGuardFiresTests.cs | 2
 MoveMemberCompanionRefusalTests.cs | 5
 MoveMemberFileMissTests.cs | 12
-MoveMemberNotFoundTests.cs | 12
+MoveMemberNotFoundTests.cs | 11
 MoveMemberOverloadCallSiteIsolationTests.cs | 1
 MoveMemberOverloadFallbackTests.cs | 14
 MoveMemberOverloadSelectionTests.cs | 5

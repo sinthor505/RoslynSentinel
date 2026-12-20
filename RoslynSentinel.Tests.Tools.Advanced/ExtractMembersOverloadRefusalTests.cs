@@ -30,8 +30,8 @@ public sealed class ExtractMembersOverloadRefusalTests
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData?.Message, Does.Contain("Save(int)"));
         Assert.That(result.ErrorData?.Message, Does.Contain("Save(string)"));
-        Assert.That(result.ErrorData?.Message, Does.Contain("ExtractMembers"));
-        Assert.That(result.ErrorData?.Message, Does.Not.Contain("MoveMember"));
+        var retry = result.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single();
+        Assert.That(retry.Set["memberNames"], Is.EqualTo("[\"Save(int)\"]"));
         Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(original), "A refused call must not write.");
         Assert.That(() => workspace.ReadText("Source.Partial.cs"), Throws.TypeOf<FileNotFoundException>(), "A refused call must not create the partial file.");
     }

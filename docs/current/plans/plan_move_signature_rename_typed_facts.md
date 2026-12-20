@@ -335,6 +335,7 @@ close-out).
 - Defaults: a test that asserted advice text on an introducible-field row asserts `BlockReason` contains that constant;
   on any other row, that `BlockReason` is non-empty.
 - Effort: M
+- Done: 9333cf0dc.
 
 ### Step 6 - Signature edit, member selection, primary constructor
 - Files: `SignatureEditEngine.cs`, `MemberSelection.cs`, `ChangeSignaturePrimaryConstructor.cs`, `MemberMoveEngine.cs`
