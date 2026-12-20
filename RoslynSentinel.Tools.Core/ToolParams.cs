@@ -98,7 +98,7 @@ public static class ToolParams
         "\"public\"|\"private\"|\"internal\"|\"protected\"|\"protected internal\"|\"private protected\"";
 
     public const string ListAllKindValues =
-        "\"all\"|\"namespace\"|\"class\"|\"interface\"|\"method\"|\"property\"|\"struct\"|\"record\"|\"enum\"|\"enum member\"|\"constructor\"|\"field\"";
+        "\"all\"|\"namespace\"|\"class\"|\"interface\"|\"method\"|\"property\"|\"struct\"|\"record\"|\"enum\"|\"enum member\"|\"constructor\"|\"field\"|\"event\"|\"indexer\"|\"operator\"|\"conversion\"|\"destructor\"|\"delegate\"";
 
     public const string SearchModeValues =
     "\"text\"|\"symbol\"|\"references\"|\"callers\"|\"implementations\"|\"attribute\"|\"all\"|\"namespace\"|\"class\"|\"interface\"|\"method\"|\"property\"|\"struct\"|\"record\"|\"enum\"|\"enum member\"|\"constructor\"|\"field\"";

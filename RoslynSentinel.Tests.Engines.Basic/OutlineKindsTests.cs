@@ -24,6 +24,12 @@ public class OutlineKindsTests
             [ListAllKind.enumMember] = OutlineKinds.EnumMember,
             [ListAllKind.constructor] = OutlineKinds.Constructor,
             [ListAllKind.field] = OutlineKinds.Field,
+            [ListAllKind.@event] = OutlineKinds.Event,
+            [ListAllKind.indexer] = OutlineKinds.Indexer,
+            [ListAllKind.@operator] = OutlineKinds.Operator,
+            [ListAllKind.conversion] = OutlineKinds.Conversion,
+            [ListAllKind.destructor] = OutlineKinds.Destructor,
+            [ListAllKind.@delegate] = OutlineKinds.Delegate,
         };
 
         Assert.That(OutlineKinds.FromListAllKind(ListAllKind.all), Is.Null);
@@ -38,9 +44,10 @@ public class OutlineKindsTests
     }
 
     [Test]
-    public void All_HasElevenDistinctKindNames()
+    public void All_HasSeventeenDistinctKindNames_AndDelegateIsNotATypeKind()
     {
-        Assert.That(OutlineKinds.All, Has.Count.EqualTo(11));
-        Assert.That(OutlineKinds.All.Distinct().Count(), Is.EqualTo(11));
+        Assert.That(OutlineKinds.All, Has.Count.EqualTo(17));
+        Assert.That(OutlineKinds.All.Distinct().Count(), Is.EqualTo(17));
+        Assert.That(OutlineKinds.IsTypeKind(OutlineKinds.Delegate), Is.False);
     }
 }

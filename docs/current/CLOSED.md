@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## GetFileOutline/ListAll/Search skip six member kinds - resolved (2026-12-20)
+
+GetFileOutline/ListAll/Search skip event, indexer, operator, conversion, destructor and delegate members (2026-11-29) - `OutlineWalker.ExtractDeclarations` (Engines.Basic/OutlineWalker.cs:43) has no case for the six kinds; add them and the ListAllKind values; no new Search modes; delegate stays out of the type-kind check; claude-lean budget headroom is 200 chars, raise it per convention; effort M
+
+Evidence: OutlineWalker.ExtractDeclarations, OutlineKinds and ListAllKind now cover event, indexer, operator, conversion, destructor and delegate; OutlineMemberKindsTests, OutlineKindsTests; no schema budget raise needed (measured claude-lean 54232 of 54499, headroom 267; the 200-char figure was stale); tool-surface goldens regenerated; leftovers in INBOX (top-level delegate absent from GetFileOutline, overloaded operator/indexer signatures)
+
 ## Missing write guards - resolved (2026-12-20)
 
 Missing write guards (2026-12-12) - two gaps left after 3838eb1f7: `replaceInvocation` misses recursion through a helper outside the target type (code TODO at `SemanticReplaceEngine.cs:550`) and `invertBoolean` misses static-init reads through another type (`InvocationReplacer.cs:51`); in-type recursion is already done; effort M - [finding W7](findings/finding_inbox_triage_2026-12-12.md)

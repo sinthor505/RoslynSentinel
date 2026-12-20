@@ -200,7 +200,7 @@ public enum ListAllKind
 {
     all, @namespace, @class, @interface, method, property, @struct, record, @enum,
     [JsonStringEnumMemberName("enum member")] enumMember,
-    constructor, field,
+    constructor, field, @event, indexer, @operator, conversion, destructor, @delegate,
 }
 
 // ── Refactoring ───────────────────────────────────────────────────────────────

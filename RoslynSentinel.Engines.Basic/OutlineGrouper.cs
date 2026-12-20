@@ -27,6 +27,7 @@ public static class OutlineGrouper
             }
         }
 
+        // TODO: a top-level delegate (declared in a namespace, not in a type) has no type row to attach to, so GetFileOutline silently omits it; ListAll lists it. Add a row or a namespace-level member list.
         foreach (OutlineDeclaration entry in entries)
         {
             if (OutlineKinds.IsTypeKind(entry.Item.Kind) || entry.Item.Kind == OutlineKinds.Namespace)

@@ -38,10 +38,29 @@ public static class OutlineKinds
     /// <summary>Kind name of a field declaration.</summary>
     public const string Field = "field";
 
+    /// <summary>Kind name of an event declaration (field-like or with accessors).</summary>
+    public const string Event = "event";
+
+    /// <summary>Kind name of an indexer declaration (row name is "this").</summary>
+    public const string Indexer = "indexer";
+
+    /// <summary>Kind name of a user-defined operator (row name is "operator +").</summary>
+    public const string Operator = "operator";
+
+    /// <summary>Kind name of a conversion operator (row name is "implicit operator T" or "explicit operator T").</summary>
+    public const string Conversion = "conversion";
+
+    /// <summary>Kind name of a destructor (row name is "~Type").</summary>
+    public const string Destructor = "destructor";
+
+    /// <summary>Kind name of a delegate declaration; deliberately not a type kind (see <see cref="IsTypeKind"/>), so a delegate row is a member of its enclosing type.</summary>
+    public const string Delegate = "delegate";
+
     /// <summary>All outline kind names, in outline order.</summary>
     public static IReadOnlyList<string> All { get; } = new[]
     {
         Namespace, Class, Interface, Struct, Record, Enum, EnumMember, Method, Property, Constructor, Field,
+        Event, Indexer, Operator, Conversion, Destructor, Delegate,
     };
 
     /// <summary>Maps a ListAll kind filter to the outline kind name; null means no kind filter.</summary>

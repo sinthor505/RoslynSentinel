@@ -123,6 +123,41 @@ public static class OutlineWalker
                     name = field.Declaration.Variables.FirstOrDefault()?.Identifier.Text;
                     container = (field.Parent as TypeDeclarationSyntax)?.Identifier.Text;
                     break;
+                case EventDeclarationSyntax @event:
+                    kind = OutlineKinds.Event;
+                    name = @event.Identifier.Text;
+                    container = (@event.Parent as TypeDeclarationSyntax)?.Identifier.Text;
+                    break;
+                case EventFieldDeclarationSyntax eventField:
+                    kind = OutlineKinds.Event;
+                    name = eventField.Declaration.Variables.FirstOrDefault()?.Identifier.Text;
+                    container = (eventField.Parent as TypeDeclarationSyntax)?.Identifier.Text;
+                    break;
+                case IndexerDeclarationSyntax indexer:
+                    kind = OutlineKinds.Indexer;
+                    name = "this";
+                    container = (indexer.Parent as TypeDeclarationSyntax)?.Identifier.Text;
+                    break;
+                case OperatorDeclarationSyntax op:
+                    kind = OutlineKinds.Operator;
+                    name = "operator " + op.OperatorToken.Text;
+                    container = (op.Parent as TypeDeclarationSyntax)?.Identifier.Text;
+                    break;
+                case ConversionOperatorDeclarationSyntax conversion:
+                    kind = OutlineKinds.Conversion;
+                    name = $"{conversion.ImplicitOrExplicitKeyword.Text} operator {conversion.Type}";
+                    container = (conversion.Parent as TypeDeclarationSyntax)?.Identifier.Text;
+                    break;
+                case DestructorDeclarationSyntax destructor:
+                    kind = OutlineKinds.Destructor;
+                    name = "~" + destructor.Identifier.Text;
+                    container = (destructor.Parent as TypeDeclarationSyntax)?.Identifier.Text;
+                    break;
+                case DelegateDeclarationSyntax @delegate:
+                    kind = OutlineKinds.Delegate;
+                    name = @delegate.Identifier.Text;
+                    container = (@delegate.Parent as BaseNamespaceDeclarationSyntax)?.Name.ToString() ?? (@delegate.Parent as TypeDeclarationSyntax)?.Identifier.Text;
+                    break;
             }
 
             if (kind == null || name == null)
@@ -195,6 +230,7 @@ public static class OutlineWalker
         return null;
     }
 
+    // TODO: AnnotateOverloads handles only methods and constructors, so overloaded operators, indexers and conversions get no Signature or ContextSnippet to tell them apart.
     /// <summary>Sets Signature and ContextSnippet on overloaded method and constructor entries; other entries pass through unchanged.</summary>
     internal static List<OutlineDeclaration> AnnotateOverloads(List<OutlineDeclaration> entries, SourceText text)
     {
