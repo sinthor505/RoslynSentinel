@@ -140,9 +140,28 @@ public class FileNotFoundMessageTests
 
         var result = FileNotFoundMessage.Compose(source, candidates, 2);
 
-        Assert.That(Keys(result), Is.EqualTo(new[] { FileNotFoundHintKey.OutsideSolution }));
+        Assert.That(Keys(result), Is.EqualTo(new[] { FileNotFoundHintKey.OutsideSolution, FileNotFoundHintKey.Candidate }));
         Assert.That(Hints(result)[0].Path, Is.EqualTo(solution));
-        Assert.That(result.Message, Does.Contain(@"C:\loaded\src\Thing.cs"));
+        Assert.That(Hints(result)[1].Path, Is.EqualTo(@"C:\loaded\src\Thing.cs"));
+    }
+
+    [Test]
+    public void Compose_FileOutsideSolutionWithSameNameCandidatesAndNoLoadTarget_OneCandidateFactPerSameNamePath()
+    {
+        // The walk-up may reach a real project above the temp folder, so OutsideSolution is optional; the Candidate facts must be there either way.
+        var source = MakeFile("Lonely", "Thing.cs");
+        IReadOnlyList<FileCandidate> candidates =
+        [
+            new FileCandidate(@"C:\loaded\src\Thing.cs", 0, true),
+            new FileCandidate(@"C:\loaded\other\Thing.cs", 0, true),
+            new FileCandidate(@"C:\loaded\Similar.cs", 1, false),
+        ];
+
+        var result = FileNotFoundMessage.Compose(source, candidates, 2);
+
+        var candidatePaths = Hints(result).Where(h => h.Key == FileNotFoundHintKey.Candidate).Select(h => h.Path).ToList();
+        Assert.That(candidatePaths, Is.EqualTo(new[] { @"C:\loaded\src\Thing.cs", @"C:\loaded\other\Thing.cs" }));
+        Assert.That(Keys(result).Except([FileNotFoundHintKey.OutsideSolution, FileNotFoundHintKey.Candidate]), Is.Empty);
     }
 
     [Test]

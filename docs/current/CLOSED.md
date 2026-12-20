@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Candidate facts from FileNotFoundMessage.OutsideSolutionComposed - resolved (2026-12-20)
+
+Emit `Candidate` facts from `FileNotFoundMessage.OutsideSolutionComposed` (2026-12-19) - it lists same-name paths in the text only, so no ReadFile hint follows; add one `FileNotFoundHint(Candidate, path)` per same-name path as `Compose` does (`RoslynSentinel.Common/NotFound/FileNotFoundMessage.cs:108`), also in the `target is null` branch that returns none; update the test that pins `Keys == [OutsideSolution]` (`FileNotFoundMessageTests.cs:143`) and add a `target is null` case; effort S
+
+Evidence: OutsideSolutionComposed emits one FileNotFoundHint(Candidate, path) per same-name path, also with no load target; FileNotFoundMessageTests (updated Keys pin, new no-target case); Tests, Tests.Ratchets, Tests.Server ratchet subset green
+
 ## Roadmap Phase 5 area plan 8: remove the Engines.Basic references - resolved (2026-12-20)
 
 Roadmap Phase 5 area plan 8: remove the `Engines.Basic` references (2026-12-20) - approved plan, 27 steps, runs after area plans 6 and 7; effort L - [plan](plans/closed/plan_remove_engines_basic_references.md)

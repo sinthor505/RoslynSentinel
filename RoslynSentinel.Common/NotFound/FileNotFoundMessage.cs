@@ -120,9 +120,14 @@ public static class FileNotFoundMessage
                     string.Join("\n", sameNamePaths.Select(c => $"  - {c}"));
         }
 
-        return target is null
-            ? new FileNotFoundText(text, [])
-            : new FileNotFoundText(text, [new FileNotFoundHint(FileNotFoundHintKey.OutsideSolution, target)]);
+        var hints = new List<FileNotFoundHint>();
+        if (target is not null)
+        {
+            hints.Add(new FileNotFoundHint(FileNotFoundHintKey.OutsideSolution, target));
+        }
+
+        hints.AddRange(sameNamePaths.Select(p => new FileNotFoundHint(FileNotFoundHintKey.Candidate, p)));
+        return new FileNotFoundText(text, hints);
     }
 
     private static string DeclaringTypeSentence(IReadOnlyList<DeclaringTypeFile>? declaringTypeFiles)
