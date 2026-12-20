@@ -7,7 +7,8 @@ namespace RoslynSentinel.Rendering;
 /// <summary>Renders <see cref="TypeFileSyncHint"/> into a SyncTypeAndFilename call.</summary>
 public sealed class TypeFileSyncHintRenderer : FactRenderer<TypeFileSyncHint>
 {
-    private const string Purpose = "to rename the file to match its type.";
+    // The fact is only raised while another file holds the target name, and the call is refused until that file is gone.
+    private const string Purpose = "to rename the file to match its type, after the file that already has that name is renamed or deleted.";
 
     /// <summary>One sample: a file (a key-less fact takes exactly one sample).</summary>
     protected override IReadOnlyList<TypeFileSyncHint> SampleFacts =>

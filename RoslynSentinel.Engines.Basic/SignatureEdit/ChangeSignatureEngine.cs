@@ -110,13 +110,17 @@ public class ChangeSignatureEngine
         // The retry offers a signature only when exactly one declaration in the pool carries it, and keeps containerName only when it narrowed the pool (as GetMethodSource does).
         var uniqueEntry = pool.Select(SignatureEntries.SignatureEntryOf).OfType<string>()
             .FirstInOrderOrDefault(entry => pool.Count(m => SignatureEntries.MatchesSignature(m, entry)) == 1);
-        var retry = new RetryInputsHint(
-            new Dictionary<string, string> { ["methodName"] = uniqueEntry ?? methodName },
-            hasContainer && scoped.Count == 0 ? ["containerName"] : []);
+        // With several declarations and no unique signature, the plain name alone would be refused as ambiguous: no retry then, the candidate rows carry the calls.
+        IReadOnlyList<IEngineHint> facts = uniqueEntry is null && pool.Count > 1
+            ? []
+            : [new RetryInputsHint(new Dictionary<string, string> { ["methodName"] = uniqueEntry ?? methodName }, hasContainer && scoped.Count == 0 ? ["containerName"] : [])];
         var sourceText = await document.GetTextAsync(cancellationToken);
         var described = unfilteredMatches.Select(m => SyntaxTargetResolver.DescribeNode(m, methodName, sourceText)).ToList();
-        var candidates = SyntaxTargetResolver.BuildDeclarationCandidates(described, sourceText, filePath.ToString());
-        return new NotFoundException($"No declaration matches {target} in '{filePath}'. Declared signatures: {declared}.{primaryNote} Nothing was changed.", MissingTargetKinds.Method, methodName, candidates: candidates) { Facts = [retry] };
+        // Each row's call must also drop the signature that matched nothing, so it names the plain method next to the row's own selector.
+        var candidates = SyntaxTargetResolver.BuildDeclarationCandidates(described, sourceText, filePath.ToString())
+            .Select(row => row with { Selections = row.Selections?.Select(selection => selection with { Name = methodName }).ToList() })
+            .ToList();
+        return new NotFoundException($"No declaration matches {target} in '{filePath}'. Declared signatures: {declared}.{primaryNote} Nothing was changed.", MissingTargetKinds.Method, methodName, candidates: candidates) { Facts = facts };
     }
 
     /// <summary>

@@ -276,8 +276,9 @@ public sealed class AmbiguousNameTargetCoreToolTests
         var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run(double)", [new ChangeSignatureParameterInput(OriginalIndex: 0)]));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var retry = result.ErrorData!.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single();
-        Assert.That(retry.Set["methodName"], Is.EqualTo("Run"), "A signature shared by two declarations must not be offered.");
+        Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>(), Is.Empty, "A shared signature picks neither and the plain name would be refused as ambiguous.");
+        var rows = result.ErrorData.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
+        Assert.That(rows.Select(r => (r.Selections!.Single().Name, r.Selections!.Single().ContainerName)), Is.EquivalentTo(new[] { ("Run", "First"), ("Run", "Second") }));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
 }
