@@ -151,6 +151,31 @@ function Get-DigestMessageNext($Message, [int]$Max) {
     return Get-DigestExcerpt $m.Groups[1].Value.Trim() $Max
 }
 
+# The first NextCall hint of a ResultJson as { Tool, Call }, or $null (no such hint, or plain text). Call is the
+# one-line 'Tool(name: "value", ...)' that NextStepText.ReadHintCall produces.
+function Get-DigestHintCall($ResultJson) {
+    if ([string]::IsNullOrWhiteSpace([string]$ResultJson)) { return $null }
+    try { $parsed = ConvertFrom-WireShape (ConvertFrom-Json -InputObject ([string]$ResultJson) -Depth 100 -DateKind String -ErrorAction Stop) }
+    catch { return $null }
+    foreach ($hint in @(Get-EvalProperty $parsed 'hints')) {
+        if ($null -eq $hint -or (Get-EvalProperty $hint 'kind') -cne 'NextCall') { continue }
+        $tool = [string](Get-EvalProperty $hint 'tool')
+        if ([string]::IsNullOrEmpty($tool)) { continue }
+        $arguments = Get-EvalProperty $hint 'arguments'
+        $parts = @(if ($null -ne $arguments) {
+            foreach ($a in $arguments.PSObject.Properties) {
+                $value = if ($a.Value -is [string]) {
+                    '"' + $a.Value.Replace('\', '\\').Replace('"', '\"').Replace("`r", '\r').Replace("`n", '\n') + '"'
+                }
+                else { ConvertTo-Json -InputObject $a.Value -Compress -Depth 100 }
+                "$($a.Name): $value"
+            }
+        })
+        return [pscustomobject]@{ Tool = $tool; Call = "$tool($($parts -join ', '))" }
+    }
+    return $null
+}
+
 # One calls[] row for digest.json from a tool-call record.
 function New-DigestCallRow($Vocabulary, $Call, [int]$Max) {
     $result = ConvertFrom-EvalToolResult ([string](Get-EvalProperty $Call 'ResultJson'))
@@ -170,13 +195,21 @@ function New-DigestCallRow($Vocabulary, $Call, [int]$Max) {
             foreach ($v in @(Get-EvalProperty $detail 'verdicts')) {
                 if ($null -eq $v) { continue }
                 $verdicts.Add([ordered]@{
-                    suggestedTool = Get-EvalProperty $v 'suggestedTool'
-                    nextStep      = Get-DigestExcerpt (Get-EvalProperty $v 'nextStep') $Max
+                    nextStep = Get-DigestExcerpt (Get-EvalProperty $v 'nextStep') $Max
                 })
             }
             $diagnostics = Get-EvalProperty $detail 'diagnostics'
             if ($null -ne $diagnostics) { $diagnosticsCount += @($diagnostics).Count }
         }
+    }
+
+    # The next step is the message's own line when it has one, else (failures only) the first hinted call.
+    $hintCall = if ((Get-EvalProperty $Call 'IsError') -eq $true) { Get-DigestHintCall (Get-EvalProperty $Call 'ResultJson') }
+    $messageNext = Get-DigestMessageNext $result.Message $Max
+    $nextTool = $null
+    if ($null -ne $hintCall) {
+        $nextTool = $hintCall.Tool
+        if ($null -eq $messageNext) { $messageNext = Get-DigestExcerpt $hintCall.Call $Max }
     }
 
     $argsText = Get-EvalProperty $Call 'ArgumentsJson'
@@ -189,8 +222,9 @@ function New-DigestCallRow($Vocabulary, $Call, [int]$Max) {
         errorBucket    = $errorBucket
         messageExcerpt = Get-DigestExcerpt $result.Message $Max
         guidance       = [ordered]@{
-            messageNext         = Get-DigestMessageNext $result.Message $Max
-            verdicts            = $verdicts.ToArray()
+            messageNext         = $messageNext
+            nextTool            = $nextTool
+            verdicts           = $verdicts.ToArray()
             diagnosticsCount    = $diagnosticsCount
             trailingTextExcerpt = Get-DigestExcerpt (Get-EvalProperty $Call 'TrailingText') $Max
         }

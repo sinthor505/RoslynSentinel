@@ -9,6 +9,7 @@ using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Common;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -292,6 +293,90 @@ public class LoopLatchTests
         Assert.That(validateOnly.IsError, Is.True);
     }
 
+    // ---- Failure NextCall hint ----
+
+    [Test]
+    [Category("MessageTextSubject")]
+    public async Task Filter_FailureWithANextCallHint_RefusalQuotesTheHintedCall()
+    {
+        var latch = new ToolLoopLatch();
+        var runs = 0;
+        ValueTask<CallToolResult> Failing()
+        {
+            runs++;
+            return ValueTask.FromResult(ErrorBodyWithHint(FailureCode.NotFound, "ReplaceSnippet: nothing matched.", "RenameSymbol", new { symbolName = "Foo" }));
+        }
+
+        await LoopLatchFilter.InvokeAsync(latch, "a", "ReplaceSnippet", null, Failing);
+        await LoopLatchFilter.InvokeAsync(latch, "a", "ReplaceSnippet", null, Failing);
+        var refused = await LoopLatchFilter.InvokeAsync(latch, "a", "ReplaceSnippet", null, Failing);
+
+        Assert.That(runs, Is.EqualTo(2), "the refused call must not execute");
+        Assert.That(refused.IsError, Is.True);
+        Assert.That(ToolTelemetryRecorder.ExtractErrorCode(refused), Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(ToolLoopLatch.RefusalMessage("ReplaceSnippet", Text(refused)), Does.Contain("RenameSymbol(symbolName: \"Foo\")"));
+    }
+
+    [Test]
+    public async Task Filter_FailureWithANextCallHintNamingTheLatchedTool_RefusalDropsTheCall()
+    {
+        var latch = new ToolLoopLatch();
+        ValueTask<CallToolResult> Failing() => ValueTask.FromResult(ErrorBodyWithHint(FailureCode.NotFound, "ReplaceSnippet: nothing matched.", "ReplaceSnippet", new { filePath = "A.cs" }));
+
+        await LoopLatchFilter.InvokeAsync(latch, "a", "ReplaceSnippet", null, Failing);
+        await LoopLatchFilter.InvokeAsync(latch, "a", "ReplaceSnippet", null, Failing);
+        var refused = await LoopLatchFilter.InvokeAsync(latch, "a", "ReplaceSnippet", null, Failing);
+
+        Assert.That(ToolTelemetryRecorder.ExtractErrorCode(refused), Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(ToolLoopLatch.RefusalMessage("ReplaceSnippet", Text(refused)), Does.Not.Contain("ReplaceSnippet(").And.Not.Contain("A.cs"));
+    }
+
+    [Test]
+    [Category("MessageTextSubject")]
+    public void ReadFailure_MessageWithoutNextStepLine_GetsTheHintedCall_AndDiagnosticTextDoesNot()
+    {
+        var (code, message, diagnosticText) = LoopLatchFilter.ReadFailure(ErrorBodyWithHint(FailureCode.NotFound, "Diagnosis only.", "RenameSymbol", new { symbolName = "Foo" }));
+
+        Assert.That(code, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(message, Is.EqualTo("Diagnosis only.\nNext step: RenameSymbol(symbolName: \"Foo\")"));
+        Assert.That(diagnosticText, Is.EqualTo("Diagnosis only."));
+    }
+
+    [Test]
+    [Category("MessageTextSubject")]
+    public void ReadFailure_MessageWithANextStepLine_IsUnchanged()
+    {
+        var (_, message, _) = LoopLatchFilter.ReadFailure(ErrorBodyWithHint(FailureCode.NotFound, "Diagnosis.\nNext step: Search again.", "RenameSymbol", new { symbolName = "Foo" }));
+
+        Assert.That(message, Is.EqualTo("Diagnosis.\nNext step: Search again."));
+    }
+
+    [Test]
+    public void ReadHintCall_QuotesStringsWithEscapes_AndKeepsOtherValuesRawInWireOrder()
+    {
+        var body = @"{""hints"":[{""kind"":""NextCall"",""tool"":""Search"",""arguments"":{""query"":""a\""b\\c\r\nd"",""maxResults"":5,""exactMatch"":true,""contextSnippet"":null}}]}";
+
+        Assert.That(NextStepText.ReadHintCall(body), Is.EqualTo(@"Search(query: ""a\""b\\c\r\nd"", maxResults: 5, exactMatch: true, contextSnippet: null)"));
+    }
+
+    [Test]
+    public void ReadHintCall_SkipsNonNextCallHintsAndEmptyToolHints()
+    {
+        var body = @"{""hints"":[{""kind"":""Other"",""tool"":""A""},{""kind"":""NextCall"",""tool"":"""",""arguments"":{}},{""kind"":""NextCall"",""tool"":""B"",""arguments"":{""x"":1}}]}";
+
+        Assert.That(NextStepText.ReadHintCall(body), Is.EqualTo("B(x: 1)"));
+    }
+
+    [TestCase("")]
+    [TestCase("   ")]
+    [TestCase("plain text")]
+    [TestCase("[1,2]")]
+    [TestCase(@"{""hints"":[{""kind"":""Other"",""tool"":""A""}]}")]
+    public void ReadHintCall_BlankPlainNonObjectOrWithoutANextCall_IsNull(string body)
+    {
+        Assert.That(NextStepText.ReadHintCall(body), Is.Null);
+    }
+
     // ---- options ----
 
     [TestCase("--loop-latch", true)]
@@ -377,6 +462,20 @@ public class LoopLatchTests
         Content = [new TextContentBlock
         {
             Text = System.Text.Json.JsonSerializer.Serialize(new { isError = true, errorData = new { errorCode = code, message } }),
+        }],
+    };
+
+    private static CallToolResult ErrorBodyWithHint(string code, string message, string tool, object arguments) => new()
+    {
+        IsError = true,
+        Content = [new TextContentBlock
+        {
+            Text = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                isError = true,
+                errorData = new { errorCode = code, message },
+                hints = new[] { new { kind = "NextCall", text = "call it", tool, arguments } },
+            }),
         }],
     };
 

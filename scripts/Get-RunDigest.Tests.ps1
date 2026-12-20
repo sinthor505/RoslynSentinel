@@ -155,7 +155,11 @@ try {
     $call2 = @($baseTurns[1].calls)[0]
     $call4 = @($baseTurns[3].calls)[0]
     Assert-That (-not [string]::IsNullOrEmpty([string]$call2.guidance.messageNext)) 'GuidanceFiveSources: turn 2 guidance.messageNext is filled'
-    Assert-That (-not [string]::IsNullOrEmpty([string]@($call2.guidance.verdicts)[0].suggestedTool)) 'GuidanceFiveSources: turn 2 guidance.verdicts[0].suggestedTool is filled'
+    Assert-That (-not [string]::IsNullOrEmpty([string]@($call2.guidance.verdicts)[0].nextStep)) 'GuidanceFiveSources: turn 2 guidance.verdicts[0].nextStep is filled'
+    Assert-That ($call2.guidance.nextTool -ceq 'Search') 'HintCall: turn 2 guidance.nextTool is the hinted tool'
+    Assert-That ($call2.guidance.messageNext -ceq 'Search(mode: "text", query: "x")') 'HintCall: turn 2 guidance.messageNext is the hinted call'
+    $call3 = @($baseTurns[2].calls)[0]
+    Assert-That (($call3.guidance.messageNext -ceq 'list the folder.') -and ($null -eq $call3.guidance.nextTool)) 'MessageLine: turn 3 guidance.messageNext is the message line and nextTool is null without hints'
     Assert-That ($call2.guidance.diagnosticsCount -eq 2) 'GuidanceFiveSources: turn 2 guidance.diagnosticsCount is 2'
     Assert-That (-not [string]::IsNullOrEmpty([string]$call4.guidance.trailingTextExcerpt)) 'GuidanceFiveSources: turn 4 guidance.trailingTextExcerpt is filled'
     Assert-That (-not [string]::IsNullOrEmpty([string]@($baseTurns[4].assists)[0].kind)) 'GuidanceFiveSources: turn 5 assists[0].kind is filled'

@@ -249,6 +249,77 @@ public class LoopAssistTrackerTests
     }
 
     [Test]
+    [Category("MessageTextSubject")]
+    public void Observe_DiagnosisOnlyRejectionWithNextCallHint_QuotesTheHintedCall()
+    {
+        var tracker = On();
+        var error = "ReplaceSnippet: oldContent not found.";
+        var hint = new { mode = "text" };
+
+        tracker.Observe(Call("c1"), RejectionWithNextCallHint("c1", error, "Search", hint), isError: true);
+        var second = tracker.Observe(Call("c2"), RejectionWithNextCallHint("c2", error, "Search", hint), isError: true);
+
+        Assert.That(second, Is.Not.Null);
+        Assert.That(second!.Text, Does.Contain("The error's next step says: Search(mode: \"text\")."));
+    }
+
+    [Test]
+    [Category("MessageTextSubject")]
+    public void Observe_NextCallHintWithPlaceholderReason_DropsTheReasonFromTheQuotedCall()
+    {
+        var tracker = On();
+        var error = "ReplaceSnippet: oldContent not found.";
+        var hint = new { mode = "text", reason = "<why you call this>" };
+
+        tracker.Observe(Call("c1"), RejectionWithNextCallHint("c1", error, "Search", hint), isError: true);
+        var second = tracker.Observe(Call("c2"), RejectionWithNextCallHint("c2", error, "Search", hint), isError: true);
+
+        Assert.That(second, Is.Not.Null);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(second!.Text, Does.Contain("The error's next step says: Search(mode: \"text\")."));
+            Assert.That(second.Text, Does.Not.Contain("<why you call this>"));
+        }
+    }
+
+    [Test]
+    [Category("MessageTextSubject")]
+    public void Observe_NextCallHintNamingTheRepeatedTool_OmitsTheNextStepSentence()
+    {
+        var tracker = On();
+        var error = "ReplaceSnippet: oldContent not found.";
+        var hint = new { filePath = "a.cs" };
+
+        tracker.Observe(Call("c1"), RejectionWithNextCallHint("c1", error, "ReplaceSnippet", hint), isError: true);
+        var second = tracker.Observe(Call("c2"), RejectionWithNextCallHint("c2", error, "ReplaceSnippet", hint), isError: true);
+
+        Assert.That(second, Is.Not.Null);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(second!.Text, Does.Not.Contain("The error's next step says"));
+            Assert.That(second.Text, Does.Contain("My next call must be a different tool."));
+        }
+    }
+
+    [Test]
+    [Category("MessageTextSubject")]
+    public void Observe_MessageNextStepLineWinsOverNextCallHint()
+    {
+        var tracker = On();
+        var hint = new { mode = "text" };
+
+        tracker.Observe(Call("c1"), RejectionWithNextCallHint("c1", RenameRejection, "Search", hint), isError: true);
+        var second = tracker.Observe(Call("c2"), RejectionWithNextCallHint("c2", RenameRejection, "Search", hint), isError: true);
+
+        Assert.That(second, Is.Not.Null);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(second!.Text, Does.Contain("The error's next step says: use RenameSymbol(a, b) instead."));
+            Assert.That(second.Text, Does.Not.Contain("Search(mode"));
+        }
+    }
+
+    [Test]
     public void BuildInjectionText_NextStepWithoutTerminalPunctuation_GetsOnePeriod()
     {
         var text = LoopAssistTracker.BuildInjectionText("Search", 2, "call RenameSymbol");
@@ -574,6 +645,23 @@ public class LoopAssistTrackerTests
             toolCall = new { toolCallId = callId },
             isError = true,
             errorData = new { errorCode = "ValidationFailed", message },
+        });
+
+    /// <summary>A rejected-call result that also carries a NextCall hint in its hints[] array, as the server writes it.</summary>
+    private static string RejectionWithNextCallHint(string callId, string message, string hintTool, object hintArguments) =>
+        JsonSerializer.Serialize(new
+        {
+            toolCall = new
+            {
+                toolCallId = callId
+            },
+            isError = true,
+            errorData = new
+            {
+                errorCode = "ValidationFailed",
+                message
+            },
+            hints = new[] { new { kind = "NextCall", text = "Retry with the hinted tool.", tool = hintTool, arguments = hintArguments } },
         });
 
     private static (LoopAssistTracker Tracker, List<AgentChatMessage> Messages) ThreeIdenticalRejections() => IdenticalRejections(3);
