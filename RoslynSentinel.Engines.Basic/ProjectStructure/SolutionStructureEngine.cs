@@ -136,7 +136,8 @@ public class SolutionStructureEngine
         var projects = solution.Projects.AsEnumerable();
         if (!string.IsNullOrEmpty(projectName))
         {
-            projects = projects.Where(p => p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase) || p.Name.Contains(projectName, StringComparison.OrdinalIgnoreCase));
+            // TODO: the refusal says "projectName"; the scan tools call it scopeName
+            projects = ProjectLookup.RequireProjects(solution, projectName);
         }
         else
         {
@@ -393,7 +394,8 @@ public class SolutionStructureEngine
         IEnumerable<Document?> documents;
         if (!string.IsNullOrEmpty(filePath))
         {
-            documents = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument);
+            var target = DocumentLookup.RequireDocument(solution, filePath);
+            documents = solution.GetDocumentIdsWithFilePath(target.FilePath!).Select(solution.GetDocument);
         }
         else if (!string.IsNullOrEmpty(projectName))
         {
@@ -550,7 +552,7 @@ public class SolutionStructureEngine
         var projects = solution.Projects.AsEnumerable();
         if (!string.IsNullOrEmpty(projectName))
         {
-            projects = projects.Where(p => p.Name == projectName);
+            projects = ProjectLookup.RequireProjects(solution, projectName);
         }
 
         // Pass 1: Collect all named types defined in the solution
@@ -995,7 +997,8 @@ public class SolutionStructureEngine
         IEnumerable<Document?> documents;
         if (!string.IsNullOrEmpty(filePath))
         {
-            documents = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument);
+            var target = DocumentLookup.RequireDocument(solution, filePath);
+            documents = solution.GetDocumentIdsWithFilePath(target.FilePath!).Select(solution.GetDocument);
         }
         else if (!string.IsNullOrEmpty(projectName))
         {
@@ -1074,7 +1077,7 @@ public class SolutionStructureEngine
         var projects = solution.Projects.AsEnumerable();
         if (!string.IsNullOrEmpty(projectName))
         {
-            projects = projects.Where(p => p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase) || p.Name.Contains(projectName, StringComparison.OrdinalIgnoreCase));
+            projects = ProjectLookup.RequireProjects(solution, projectName);
         }
 
         var documentList = new List<(Document, SyntaxNode, SemanticModel? )>();
@@ -1215,7 +1218,7 @@ public class SolutionStructureEngine
         var projects = solution.Projects.AsEnumerable();
         if (!string.IsNullOrEmpty(projectName))
         {
-            projects = projects.Where(p => p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase) || p.Name.Contains(projectName, StringComparison.OrdinalIgnoreCase));
+            projects = ProjectLookup.RequireProjects(solution, projectName);
         }
 
         // Build a cross-project lookup: fully-qualified-type-name -> list of file paths
