@@ -94,12 +94,7 @@ public class CodeStyleEngine
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
-        var propMatches = root?.DescendantNodes().OfType<PropertyDeclarationSyntax>().Where(p => p.Identifier.Text == propertyName).ToList() ?? new System.Collections.Generic.List<PropertyDeclarationSyntax>();
-        var prop = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(propMatches, "Property", propertyName);
-        if (prop == null)
-        {
-            throw DeclarationNotFound.NotFound($"Property '{propertyName}' not found.", "property", nameof(propertyName), propertyName, root?.DescendantNodes().OfType<PropertyDeclarationSyntax>().Select(propDecl => propDecl.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Property, propertyName);
-        }
+        var prop = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireDeclared<PropertyDeclarationSyntax>(root, propertyName, p => p.Identifier.Text, "property", "propertyName", filePath, MissingTargetKinds.Property, preferInterfacePair: true);
 
         // Only works for properties declared directly inside a class (not an interface or struct)
         var classNode = prop.Ancestors().OfType<ClassDeclarationSyntax>().FirstInOrderOrDefault();

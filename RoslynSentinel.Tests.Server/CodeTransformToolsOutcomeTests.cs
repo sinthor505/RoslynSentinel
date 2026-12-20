@@ -146,7 +146,6 @@ public class Counter
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.ErrorData!.Message, Does.Contain("Method or body not found"));
     }
 
     [Test]
@@ -228,7 +227,6 @@ public class Counter
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.ErrorData!.Message, Does.Contain("Class 'Missing' not found"));
     }
 
     [Test]

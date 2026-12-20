@@ -137,6 +137,7 @@ public class ModernizationEngineTests
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _engine.ClassToRecordAsync("Dto.cs", "NoSuchClass"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(ex.Message, Does.Contain("Class 'NoSuchClass' not found."));
+        Assert.That(ex.MissingTargetKind, Is.EqualTo(RoslynSentinel.Common.NotFound.MissingTargetKinds.Class));
+        Assert.That(ex.MissingTargetName, Is.EqualTo("NoSuchClass"));
     }
 }

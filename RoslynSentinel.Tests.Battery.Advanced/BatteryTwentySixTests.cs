@@ -677,7 +677,8 @@ public class ImmutabilityGotchaTests
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await TestToolsAdvanced.Create<SyntaxModernizationEngine>(_workspaceManager).MakeClassImmutableAsync("Real.cs", "NonExistent"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(ex.Message, Does.Contain("Class not found."));
+        Assert.That(ex.MissingTargetKind, Is.EqualTo(RoslynSentinel.Common.NotFound.MissingTargetKinds.Class));
+        Assert.That(ex.MissingTargetName, Is.EqualTo("NonExistent"));
     }
 
     [Test]

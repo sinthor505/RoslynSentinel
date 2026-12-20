@@ -4263,7 +4263,8 @@ namespace MyApp
             var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
                 await _engine.AddGuardClausesAsync("Stub.cs", "NonExistentMethod"));
             Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-            Assert.That(ex.Message, Does.Contain("Method or body not found"));
+            Assert.That(ex.MissingTargetKind, Is.EqualTo(RoslynSentinel.Common.NotFound.MissingTargetKinds.Method));
+            Assert.That(ex.MissingTargetName, Is.EqualTo("NonExistentMethod"));
         }
 
         [Test]
@@ -4273,7 +4274,8 @@ namespace MyApp
             var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
                 await _engine.AddGuardClausesAsync("Stub.cs", "NonExistentMethod"));
             Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-            Assert.That(ex.Message, Does.Contain("Method or body not found"));
+            Assert.That(ex.MissingTargetKind, Is.EqualTo(RoslynSentinel.Common.NotFound.MissingTargetKinds.Method));
+            Assert.That(ex.MissingTargetName, Is.EqualTo("NonExistentMethod"));
         }
     }
 
@@ -4379,7 +4381,8 @@ namespace MyApp
             var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
                 await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, _config).MakeClassImmutableAsync("Foo.cs", "NonExistentClass"));
             Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-            Assert.That(ex.Message, Does.Contain("Class not found."));
+            Assert.That(ex.MissingTargetKind, Is.EqualTo(RoslynSentinel.Common.NotFound.MissingTargetKinds.Class));
+            Assert.That(ex.MissingTargetName, Is.EqualTo("NonExistentClass"));
         }
 
         [Test]
@@ -4389,7 +4392,8 @@ namespace MyApp
             var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
                 await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, _config).MakeClassImmutableAsync("Foo.cs", "NonExistentClass"));
             Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-            Assert.That(ex.Message, Does.Contain("Class not found."));
+            Assert.That(ex.MissingTargetKind, Is.EqualTo(RoslynSentinel.Common.NotFound.MissingTargetKinds.Class));
+            Assert.That(ex.MissingTargetName, Is.EqualTo("NonExistentClass"));
         }
     }
 

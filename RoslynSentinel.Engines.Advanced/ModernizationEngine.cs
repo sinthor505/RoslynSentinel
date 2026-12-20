@@ -31,22 +31,19 @@ public class SyntaxModernizationEngine
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>(), "Class", className);
-        if (classNode == null)
+        if (root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Any(c => c.Identifier.Text == className) != true
+            && root?.DescendantNodes().OfType<RecordDeclarationSyntax>().Any(r => r.Identifier.Text == className) == true)
         {
-            if (root?.DescendantNodes().OfType<RecordDeclarationSyntax>().Any(r => r.Identifier.Text == className) == true)
+            return new DocumentEditResult
             {
-                return new DocumentEditResult
-                {
-                    Outcome = EditOutcome.AlreadyInTargetState,
-                    FilePath = filePath,
-                    Message = $"Class '{className}' is already a record.",
-                    UpdatedText = root!.ToFullString()
-                };
-            }
-
-            throw DeclarationNotFound.NotFound($"Class '{className}' not found. ", "class", nameof(className), className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Class, className);
+                Outcome = EditOutcome.AlreadyInTargetState,
+                FilePath = filePath,
+                Message = $"Class '{className}' is already a record.",
+                UpdatedText = root.ToFullString()
+            };
         }
+
+        var classNode = NameTargetLookup.RequireClass(root, className, filePath);
 
         // Extract properties
         var properties = classNode.Members.OfType<PropertyDeclarationSyntax>().ToList();
@@ -601,14 +598,7 @@ public class SyntaxModernizationEngine
         SyntaxNode scope = root;
         if (!string.IsNullOrWhiteSpace(methodName))
         {
-            var methodMatches = root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList();
-            var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(methodMatches, "Method", methodName);
-            if (method == null)
-            {
-                throw DeclarationNotFound.NotFound($"Method '{methodName}' not found. ", "method", nameof(methodName), methodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Method, methodName);
-            }
-
-            scope = method;
+            scope = NameTargetLookup.RequireMethod(root, methodName, filePath, preferInterfacePair: true);
         }
 
         var rewriter = new SpanParsingRewriter();
@@ -661,7 +651,7 @@ public class SyntaxModernizationEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
         var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>(), "Class", className) ?? throw DeclarationNotFound.NotFound("Class not found. ", "class", nameof(className), className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Class, className);
+        var classNode = NameTargetLookup.RequireClass(root, className, filePath);
         // Identify logging calls
         var invocations = classNode.DescendantNodes().OfType<InvocationExpressionSyntax>().Where(inv => inv.Expression is MemberAccessExpressionSyntax ma && ma.Name.Identifier.Text.StartsWith("Log") && (ma.Name.Identifier.Text == "LogInformation" || ma.Name.Identifier.Text == "LogError" || ma.Name.Identifier.Text == "LogWarning")).ToList();
         var noLogCallsMessage = $"No LogInformation, LogWarning or LogError calls found in class '{className}'. Searched: invocations in the class body only.";
@@ -769,11 +759,7 @@ public class SyntaxModernizationEngine
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>(), "Class", className);
-        if (classNode == null)
-        {
-            throw DeclarationNotFound.NotFound("Class not found. ", "class", nameof(className), className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Class, className);
-        }
+        var classNode = NameTargetLookup.RequireClass(root, className, filePath);
 
         var originalText = (await document.GetTextAsync(cancellationToken)).ToString();
         var changed = false;

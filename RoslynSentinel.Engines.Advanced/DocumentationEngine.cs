@@ -106,11 +106,7 @@ public class DocumentationEngine
             throw new InvalidArgumentException("Syntax root not found for '" + filePath + "'.");
         }
 
-        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList(), "Class", className);
-        if (classNode == null)
-        {
-            throw DeclarationNotFound.NotFound("Class '" + className + "' not found in '" + filePath + "'.", "class", nameof(className), className, root.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(classDecl => classDecl.Identifier.Text), filePath.ToString(), MissingTargetKinds.Class, className);
-        }
+        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireClass(root, className, filePath);
 
         var originalText = (await document.GetTextAsync(cancellationToken)).ToString();
         var addedUsing = false;

@@ -223,13 +223,7 @@ public class CodeGenerationEngine
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
-        var classMatches = root?.DescendantNodes().OfType<ClassDeclarationSyntax>()
-            .Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>();
-        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(classMatches, "Class", className);
-        if (classNode == null)
-        {
-            throw DeclarationNotFound.NotFound($"Class '{className}' not found.", "class", nameof(className), className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Class, className);
-        }
+        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireClass(root, className, filePath);
 
         if (classNode.Members.OfType<ConstructorDeclarationSyntax>().Any())
         {
@@ -533,9 +527,7 @@ public class CodeGenerationEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
-        var classMatches = root?.DescendantNodes().OfType<ClassDeclarationSyntax>()
-            .Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>();
-        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(classMatches, "Class", className) ?? throw DeclarationNotFound.NotFound($"Class '{className}' not found.", "class", nameof(className), className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Class, className);
+        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireClass(root, className, filePath);
 
         // Determine namespace
         var ns = root?.DescendantNodes()
@@ -910,13 +902,7 @@ public class CodeGenerationEngine
             throw new InvalidArgumentException("Could not load semantic model.");
         }
 
-        var classMatches = root.DescendantNodes().OfType<ClassDeclarationSyntax>()
-            .Where(c => c.Identifier.Text == className).ToList();
-        var classDecl = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(classMatches, "Class", className);
-        if (classDecl == null)
-        {
-            throw DeclarationNotFound.NotFound($"Class '{className}' not found in file.", "class", nameof(className), className, root.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text), filePath.ToString(), MissingTargetKinds.Class, className);
-        }
+        var classDecl = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireClass(root, className, filePath);
 
         var classSymbol = semanticModel.GetDeclaredSymbol(classDecl, cancellationToken: cancellationToken) as INamedTypeSymbol;
         if (classSymbol == null)

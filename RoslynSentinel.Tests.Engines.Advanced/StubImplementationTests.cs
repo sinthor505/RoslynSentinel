@@ -245,7 +245,8 @@ class C {
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.Create<SyntaxModernizationEngine>(_workspaceManager).UseSpanForParsingAsync("Test.cs", "NonExistent"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(ex.Message, Does.Contain("Method 'NonExistent' not found."));
+        Assert.That(ex.MissingTargetKind, Is.EqualTo(RoslynSentinel.Common.NotFound.MissingTargetKinds.Method));
+        Assert.That(ex.MissingTargetName, Is.EqualTo("NonExistent"));
     }
 
     // ══════════════════════════════════════════════════════════════

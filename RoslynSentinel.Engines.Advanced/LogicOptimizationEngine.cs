@@ -71,14 +71,14 @@ public class LogicSimplificationEngine
             throw new InvalidArgumentException("Semantic model not found.");
         }
 
-        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
-        if (method == null || method.Body == null)
+        // Without this check the miss would list the bodiless method's own name as the suggested retry.
+        var named = root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList();
+        if (named.Count != 0 && named.All(m => m.Body == null))
         {
-            var detail = !root.DescendantNodes().OfType<MethodDeclarationSyntax>().Any(m => m.Identifier.Text == methodName)
-                ? DeclarationNotFound.Describe("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString())
-                : null;
-            throw new NotFoundException("Method or body not found." + (detail is null ? string.Empty : " " + detail.Message), MissingTargetKinds.Method, methodName) { Facts = detail?.Facts ?? [] };
+            throw new TargetIneligibleException($"Method '{methodName}' in '{filePath}' has no block body (it is abstract, extern, partial, an interface member or expression-bodied), so guard clauses cannot be added to it.");
         }
+
+        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireMethod(root, methodName, filePath, narrow: m => m.Body != null, preferInterfacePair: true);
 
         var guards = new List<StatementSyntax>();
         foreach (var parameter in method.ParameterList.Parameters)
@@ -99,7 +99,7 @@ public class LogicSimplificationEngine
 
         if (guards.Count != 0)
         {
-            var newBody = method.Body.WithStatements(method.Body.Statements.InsertRange(0, guards));
+            var newBody = method.Body!.WithStatements(method.Body.Statements.InsertRange(0, guards));
             var newRoot = root!.ReplaceNode(method, method.WithBody(newBody));
             return new DocumentEditResult
             {
@@ -642,11 +642,7 @@ public class LogicSimplificationEngine
             throw new InvalidArgumentException($"Could not read the syntax tree for '{filePath}'.");
         }
 
-        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
-        if (method == null)
-        {
-            throw DeclarationNotFound.NotFound($"Method '{methodName}' was not found in '{filePath}'.", "method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath, MissingTargetKinds.Method, methodName);
-        }
+        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireMethod(root, methodName, resolvedFilePath, preferInterfacePair: true);
 
         var ifStmt = method.DescendantNodes().OfType<IfStatementSyntax>().FirstInOrderOrDefault();
         if (ifStmt == null)
@@ -688,11 +684,7 @@ public class LogicSimplificationEngine
             throw new InvalidArgumentException($"Could not read the syntax tree for '{filePath}'.");
         }
 
-        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
-        if (method == null)
-        {
-            throw DeclarationNotFound.NotFound($"Method '{methodName}' was not found in '{filePath}'.", "method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath, MissingTargetKinds.Method, methodName);
-        }
+        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireMethod(root, methodName, resolvedFilePath, preferInterfacePair: true);
 
         var ifStmt = method.DescendantNodes().OfType<IfStatementSyntax>().FirstInOrderOrDefault();
         if (ifStmt == null)
@@ -733,11 +725,7 @@ public class LogicSimplificationEngine
         var document = DocumentLookup.RequireDocument(solution, resolvedFilePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList() ?? new System.Collections.Generic.List<MethodDeclarationSyntax>(), "Method", methodName);
-        if (methodNode == null)
-        {
-            throw DeclarationNotFound.NotFound($"Method '{methodName}' not found in '{filePath}'.", "method", nameof(methodName), methodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath, MissingTargetKinds.Method, methodName);
-        }
+        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireMethod(root, methodName, resolvedFilePath, preferInterfacePair: true);
         if (!methodNode.ParameterList.Parameters.Any())
         {
             throw new TargetIneligibleException($"Method '{methodName}' has no parameters, so it is not an extension method.");
@@ -767,11 +755,7 @@ public class LogicSimplificationEngine
         var document = DocumentLookup.RequireDocument(solution, resolvedFilePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList() ?? new System.Collections.Generic.List<MethodDeclarationSyntax>(), "Method", methodName);
-        if (methodNode == null)
-        {
-            throw DeclarationNotFound.NotFound($"Method '{methodName}' not found in '{filePath}'.", "method", nameof(methodName), methodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath, MissingTargetKinds.Method, methodName);
-        }
+        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireMethod(root, methodName, resolvedFilePath, preferInterfacePair: true);
         if (!methodNode.ParameterList.Parameters.Any())
         {
             throw new TargetIneligibleException($"Method '{methodName}' has no parameters, so it cannot become an extension method. The method must be static and have at least one parameter to become the 'this' parameter.");
@@ -1148,11 +1132,7 @@ public class LogicSimplificationEngine
             throw new InvalidArgumentException($"Could not read the syntax tree for '{filePath}'.");
         }
 
-        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
-        if (methodNode == null)
-        {
-            throw DeclarationNotFound.NotFound($"Method '{methodName}' not found in '{filePath}'.", "method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString(), MissingTargetKinds.Method, methodName);
-        }
+        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireMethod(root, methodName, filePath, preferInterfacePair: true);
         if (methodNode.Body == null)
         {
             throw new TargetIneligibleException($"Method '{methodName}' in '{filePath}' has no block body (it is abstract, extern or expression-bodied).");
