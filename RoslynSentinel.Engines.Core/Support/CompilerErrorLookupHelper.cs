@@ -193,7 +193,7 @@ public static class CompilerErrorLookupHelper
     // isBatchEdit: the report comes from a batchEdits call; a CS1501/CS7036 then gets the callee-declaration hint (DescribeCallArityAsync), which assumes no batch item edited that declaration.
     // solutionRoot: root the file list is made relative to; null takes it from the engine (SymbolNavigationEngine.SolutionRoot), and with no root known the files are listed by absolute path.
     // Layout: a "Files:" list names each distinct file once ("  [1] path"), then every diagnostic locates itself as "[1]:line", so a 29-diagnostic rejection does not repeat the path 29 times.
-    public static async Task<string> DescribeAsync(
+    public static async Task<ValidationFailureText> DescribeAsync(
         DiagnosticReport report,
         SymbolNavigationEngine symbolNavigationEngine,
         CancellationToken cancellationToken = default,
@@ -271,9 +271,9 @@ public static class CompilerErrorLookupHelper
             parts.Add(hint == null ? header : header + "\n" + hint);
         }
 
-        return fileList.Count == 0
+        return ValidationFailureText.TextOnly(fileList.Count == 0
             ? string.Join("\n", parts)
-            : "Files:\n" + string.Join("\n", fileList) + "\n" + string.Join("\n", parts);
+            : "Files:\n" + string.Join("\n", fileList) + "\n" + string.Join("\n", parts));
     }
 
     /// <summary>

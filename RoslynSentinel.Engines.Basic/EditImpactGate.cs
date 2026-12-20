@@ -8,6 +8,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.EditValidation;
 using RoslynSentinel.Engines.Basic.Support;
 using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Common.EditApplication;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -141,13 +142,13 @@ public static class EditImpactGate
         DiagnosticReport report,
         ActiveToolSurface? activeToolSurface,
         string messagePrefix,
-        string existingText,
+        ValidationFailureText existingText,
         CancellationToken cancellationToken = default,
         IReadOnlyCollection<FilePathWrapper>? deletePaths = null)
         => RejectionAsync(workspaceManager, changes, report, activeToolSurface, messagePrefix, _ => Task.FromResult(existingText), cancellationToken, deletePaths);
 
     /// <summary>
-    /// Same as the <c>string existingText</c> overload, but the caller's text is produced by <paramref name="describeExistingText"/> after the analyzer runs.
+    /// Same as the <c>ValidationFailureText existingText</c> overload, but the caller's text is produced by <paramref name="describeExistingText"/> after the analyzer runs.
     /// The describer receives the names the edit renamed away (null when none), so the typo or closest-name text of a CS0103 can be dropped for them.
     /// Facts only: the describer's argument is the rename set, nothing more.
     /// </summary>
@@ -159,16 +160,19 @@ public static class EditImpactGate
         DiagnosticReport report,
         ActiveToolSurface? activeToolSurface,
         string messagePrefix,
-        Func<IReadOnlyCollection<string>?, Task<string>> describeExistingText,
+        Func<IReadOnlyCollection<string>?, Task<ValidationFailureText>> describeExistingText,
         CancellationToken cancellationToken = default,
         IReadOnlyCollection<FilePathWrapper>? deletePaths = null)
     {
         var impact = await AnalyzeAsync(workspaceManager, changes, report, activeToolSurface, deletePaths: deletePaths, cancellationToken: cancellationToken);
         var renamedAwayNames = impact?.Changes.Where(c => c.Kind == SymbolChangeKind.Renamed).Select(c => c.OldName).Distinct(StringComparer.Ordinal).ToList();
         var existingText = await describeExistingText(renamedAwayNames);
-        var text = impact is null ? existingText : impact.Text + "\n" + existingText;
+        var text = impact is null ? existingText.Text : impact.Text + "\n" + existingText.Text;
         var nearMisses = await DetectNearMissesAsync(workspaceManager, changes, report.Diagnostics, cancellationToken);
-        return new ResultError(FailureCode.ValidationFailed, messagePrefix + text, StructuredDetail: BuildDetail(impact, report.Diagnostics, nearMisses: nearMisses, solutionRoot: workspaceManager.GetSolutionRoot()));
+        return new ResultError(FailureCode.ValidationFailed, messagePrefix + text, StructuredDetail: BuildDetail(impact, report.Diagnostics, nearMisses: nearMisses, solutionRoot: workspaceManager.GetSolutionRoot()))
+        {
+            Facts = existingText.Facts,
+        };
     }
 
     /// <summary>The analyzer's report for a rejected edit, or null when no error in an unedited file can be attributed.</summary>

@@ -120,7 +120,7 @@ public sealed class TypeNameLookupEngineTests
             .ToList();
         Assert.That(diagnostics.Select(d => d.Id), Does.Contain("CS0144"), "fixture must produce the CS0144");
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(new DiagnosticReport(true, diagnostics, null), _engine);
+        var description = (await CompilerErrorLookupHelper.DescribeAsync(new DiagnosticReport(true, diagnostics, null), _engine)).Text;
 
         Assert.That(description, Does.Contain("Beta"));
         Assert.That(description, Does.Not.Contain("Alpha"));

@@ -74,7 +74,7 @@ public class CompilerErrorLookupHelperTests
         Assert.That(!report.IsError, Is.False, "the private call should produce a CS0122");
         Assert.That(report.Diagnostics.Select(d => d.Id), Does.Contain("CS0122"));
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine);
+        var description = await DescribeTextAsync(report, _symbolNavigationEngine);
 
         Assert.That(description, Does.Contain("ReplaceBlockFormatted"));
         Assert.That(description, Does.Contain("currently private"),
@@ -117,7 +117,7 @@ public class CompilerErrorLookupHelperTests
         Assert.That(!report.IsError, Is.False, "two files declaring the same type/member should collide");
         Assert.That(report.Diagnostics.Select(d => d.Id), Does.Contain("CS0111").Or.Contain("CS0101"));
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine);
+        var description = await DescribeTextAsync(report, _symbolNavigationEngine);
 
         Assert.That(description, Does.Contain("FixtureHelpers/BlockEditHelpers.cs"),
             "the real (other) file's path must be named so a model with a wrong path can redirect to it");
@@ -154,7 +154,7 @@ public class CompilerErrorLookupHelperTests
             """));
 
         var cs0122 = report.Diagnostics.Single(d => d.Id == "CS0122");
-        var description = await CompilerErrorLookupHelper.DescribeAsync(new DiagnosticReport(true, [cs0122]), _symbolNavigationEngine);
+        var description = await DescribeTextAsync(new DiagnosticReport(true, [cs0122]), _symbolNavigationEngine);
 
         Assert.That(description, Does.Contain("Hidden.cs").And.Contain("Open.cs"));
         Assert.That(description, Does.Contain("private").And.Contain("public"));
@@ -197,7 +197,7 @@ public class CompilerErrorLookupHelperTests
 
         Assert.That(report.Diagnostics.Select(d => d.Id), Does.Contain("CS0266"), "fixture must produce the CS0266");
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine);
+        var description = await DescribeTextAsync(report, _symbolNavigationEngine);
 
         Assert.That(description, Does.Contain("'StandardOrderPricingCalculator' does not implement 'IOrderPricingCalculator'. Add ': IOrderPricingCalculator' to StandardOrderPricingCalculator's declaration in the same atomic edit as this change."));
     }
@@ -221,7 +221,7 @@ public class CompilerErrorLookupHelperTests
 
         Assert.That(report.Diagnostics.Select(d => d.Id), Does.Contain("CS0266"));
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine);
+        var description = await DescribeTextAsync(report, _symbolNavigationEngine);
 
         Assert.That(description, Does.Not.Contain("does not implement"));
         Assert.That(description, Does.Not.Contain("  Add "), "no hint line for a numeric CS0266");
@@ -255,7 +255,7 @@ public class CompilerErrorLookupHelperTests
 
         Assert.That(report.Diagnostics.Select(d => d.Id), Does.Contain("CS0266"));
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine);
+        var description = await DescribeTextAsync(report, _symbolNavigationEngine);
 
         Assert.That(description, Does.Not.Contain("does not implement"));
     }
@@ -277,7 +277,7 @@ public class CompilerErrorLookupHelperTests
 
         Assert.That(report.Diagnostics.Select(d => d.Id), Does.Contain("CS0737"), "fixture must produce the CS0737");
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine);
+        var description = await DescribeTextAsync(report, _symbolNavigationEngine);
 
         Assert.That(description, Does.Contain("The implementing member must be public; make 'StandardOrderPricingCalculator.CalculateDiscountedTotal(decimal)' public (interface members are implemented by public members)."));
     }
@@ -301,7 +301,7 @@ public class CompilerErrorLookupHelperTests
             }
             """));
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine);
+        var description = await DescribeTextAsync(report, _symbolNavigationEngine);
 
         Assert.That(description, Does.Contain("IPricing cannot be created with new() or new IPricing(). Keep IPricing as the declared type"));
     }
@@ -333,7 +333,7 @@ public class CompilerErrorLookupHelperTests
 
         Assert.That(report.Diagnostics.Select(d => d.Id), Does.Contain("CS0144"), "fixture must produce the CS0144");
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine);
+        var description = await DescribeTextAsync(report, _symbolNavigationEngine);
 
         Assert.That(description, Does.Contain("Concrete classes in the solution that implement IPricing: AlphaPricing, ZetaPricing."));
         Assert.That(description, Does.Contain("_field = new AlphaPricing();"));
@@ -356,7 +356,7 @@ public class CompilerErrorLookupHelperTests
             }
             """));
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine);
+        var description = await DescribeTextAsync(report, _symbolNavigationEngine);
 
         Assert.That(description, Does.Contain("No class in the solution implements 'IPricing'"));
         Assert.That(description, Does.Not.Contain("SomeImplementingClass"));
@@ -396,7 +396,7 @@ public class CompilerErrorLookupHelperTests
 
         Assert.That(report.Diagnostics.Select(d => d.Id), Does.Contain("CS0144"), "fixture must produce the CS0144");
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine);
+        var description = await DescribeTextAsync(report, _symbolNavigationEngine);
 
         Assert.That(description, Does.Contain("No class in the solution implements 'IPricing'"));
         Assert.That(description, Does.Contain("'FullPricing' declares all of IPricing's members but does not list IPricing as a base type."));
@@ -426,7 +426,7 @@ public class CompilerErrorLookupHelperTests
         var cs0103 = report.Diagnostics.Single(d => d.Id == "CS0103");
         var withLine = new DiagnosticReport(true, [cs0103 with { SourceLine = "return ComputeTotal(5);" }]);
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(withLine, _symbolNavigationEngine);
+        var description = await DescribeTextAsync(withLine, _symbolNavigationEngine);
 
         Assert.That(description, Does.Contain("No symbol named 'ComputeTotal' was found anywhere in the solution"));
         Assert.That(description, Does.Contain("is called here, so the method itself is missing"));
@@ -459,9 +459,9 @@ public class CompilerErrorLookupHelperTests
         var cs0103 = report.Diagnostics.Single(d => d.Id == "CS0103");
         var withLine = new DiagnosticReport(true, [cs0103 with { SourceLine = "return ComputeTotal(5);" }]);
 
-        var hidden = await CompilerErrorLookupHelper.DescribeAsync(withLine, _symbolNavigationEngine, isToolActive: name => name != "ReplaceSnippet");
-        var callable = await CompilerErrorLookupHelper.DescribeAsync(withLine, _symbolNavigationEngine, isToolActive: _ => true);
-        var noPredicate = await CompilerErrorLookupHelper.DescribeAsync(withLine, _symbolNavigationEngine);
+        var hidden = await DescribeTextAsync(withLine, _symbolNavigationEngine, isToolActive: name => name != "ReplaceSnippet");
+        var callable = await DescribeTextAsync(withLine, _symbolNavigationEngine, isToolActive: _ => true);
+        var noPredicate = await DescribeTextAsync(withLine, _symbolNavigationEngine);
 
         using (Assert.EnterMultipleScope())
         {
@@ -491,7 +491,7 @@ public class CompilerErrorLookupHelperTests
         var cs0103 = report.Diagnostics.Single(d => d.Id == "CS0103");
         var withLine = new DiagnosticReport(true, [cs0103 with { SourceLine = "return missingValue;" }]);
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(withLine, _symbolNavigationEngine);
+        var description = await DescribeTextAsync(withLine, _symbolNavigationEngine);
 
         Assert.That(description, Does.Contain("No symbol named 'missingValue' was found anywhere in the solution. This is likely a typo, or the member genuinely doesn't exist yet and needs to be added."));
         Assert.That(description, Does.Not.Contain("is called here"));
@@ -515,7 +515,7 @@ public class CompilerErrorLookupHelperTests
         var cs0103 = report.Diagnostics.Single(d => d.Id == "CS0103");
         var withLine = new DiagnosticReport(true, [cs0103 with { SourceLine = "return missingValue;" }]);
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(withLine, _symbolNavigationEngine, renamedAwayNames: ["missingValue"]);
+        var description = await DescribeTextAsync(withLine, _symbolNavigationEngine, renamedAwayNames: ["missingValue"]);
 
         Assert.That(description, Does.Contain("No symbol named 'missingValue' was found anywhere in the solution."));
         Assert.That(description, Does.Not.Contain("likely a typo"));
@@ -540,7 +540,7 @@ public class CompilerErrorLookupHelperTests
         var cs0103 = report.Diagnostics.Single(d => d.Id == "CS0103");
         var withLine = new DiagnosticReport(true, [cs0103 with { SourceLine = "return missingValue;" }]);
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(withLine, _symbolNavigationEngine, renamedAwayNames: ["SomethingElse"]);
+        var description = await DescribeTextAsync(withLine, _symbolNavigationEngine, renamedAwayNames: ["SomethingElse"]);
 
         Assert.That(description, Does.Contain("likely a typo"));
     }
@@ -567,7 +567,7 @@ public class CompilerErrorLookupHelperTests
         var cs0117 = report.Diagnostics.Single(d => d.Id == "CS0117");
         var withLine = new DiagnosticReport(true, [cs0117]);
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(withLine, _symbolNavigationEngine);
+        var description = await DescribeTextAsync(withLine, _symbolNavigationEngine);
 
         Assert.That(description, Does.Contain("Members of 'ShippingKinds':"));
         Assert.That(description, Does.Contain("Overnight"));
@@ -600,7 +600,7 @@ public class CompilerErrorLookupHelperTests
         var cs0117 = report.Diagnostics.Single(d => d.Id == "CS0117");
         var withLine = new DiagnosticReport(true, [cs0117]);
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(withLine, _symbolNavigationEngine);
+        var description = await DescribeTextAsync(withLine, _symbolNavigationEngine);
 
         Assert.That(description, Does.Contain("Members of 'ShippingKinds':"));
         Assert.That(description, Does.Not.Contain("Closest existing member"));
@@ -654,7 +654,7 @@ public class CompilerErrorLookupHelperTests
             ("Order.cs", orderSource));
         var cs0117 = WithQuotedSourceLine(report.Diagnostics.Single(d => d.Id == "CS0117"), orderSource);
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(new DiagnosticReport(true, [cs0117]), _symbolNavigationEngine);
+        var description = await DescribeTextAsync(new DiagnosticReport(true, [cs0117]), _symbolNavigationEngine);
 
         Assert.That(description, Does.Contain("Closest member: ShippingKinds.Overnight."));
         Assert.That(description, Does.Contain("The line with it: case ShippingKinds.Overnight:"));
@@ -677,7 +677,7 @@ public class CompilerErrorLookupHelperTests
             ("Order.cs", orderSource));
         var cs0117 = WithQuotedSourceLine(report.Diagnostics.Single(d => d.Id == "CS0117"), orderSource);
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(new DiagnosticReport(true, [cs0117]), _symbolNavigationEngine);
+        var description = await DescribeTextAsync(new DiagnosticReport(true, [cs0117]), _symbolNavigationEngine);
 
         Assert.That(description, Does.Not.Contain("Closest member:"));
         Assert.That(description, Does.Not.Contain("The line with it"));
@@ -714,7 +714,7 @@ public class CompilerErrorLookupHelperTests
             ("Order.cs", orderSource));
         var cs0103 = WithQuotedSourceLine(report.Diagnostics.Single(d => d.Id == "CS0103"), orderSource);
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(new DiagnosticReport(true, [cs0103]), _symbolNavigationEngine);
+        var description = await DescribeTextAsync(new DiagnosticReport(true, [cs0103]), _symbolNavigationEngine);
 
         Assert.That(description, Does.Contain("Closest name: Overnight."));
         Assert.That(description, Does.Contain("The line with it: case Overnight:"));
@@ -748,7 +748,7 @@ public class CompilerErrorLookupHelperTests
             ("Order.cs", orderSource));
         var cs0103 = WithQuotedSourceLine(report.Diagnostics.Single(d => d.Id == "CS0103"), orderSource);
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(new DiagnosticReport(true, [cs0103]), _symbolNavigationEngine);
+        var description = await DescribeTextAsync(new DiagnosticReport(true, [cs0103]), _symbolNavigationEngine);
 
         Assert.That(description, Does.Not.Contain("Closest name:"));
         Assert.That(description, Does.Not.Contain("The line with it"));
@@ -802,7 +802,7 @@ public class CompilerErrorLookupHelperTests
         var cs0107 = report.Diagnostics.Single(d => d.Id == "CS0107");
         var withLine = new DiagnosticReport(true, [cs0107 with { SourceLine = "    private static internal decimal CalculateDiscountedTotal(decimal a) => a;" }]);
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(withLine, _symbolNavigationEngine);
+        var description = await DescribeTextAsync(withLine, _symbolNavigationEngine);
 
         Assert.That(description, Does.Contain("A declaration may have only one access modifier (found: private internal). To change accessibility, replace the old modifier with the new one rather than adding a second."));
     }
@@ -821,7 +821,7 @@ public class CompilerErrorLookupHelperTests
             """));
         Assert.That(report.Diagnostics.Select(d => d.Id), Does.Contain("CS0107"), "fixture must produce the CS0107");
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine);
+        var description = await DescribeTextAsync(report, _symbolNavigationEngine);
 
         Assert.That(description, Does.Contain("A declaration may have only one access modifier. To change accessibility, replace the old modifier with the new one rather than adding a second."));
         Assert.That(description, Does.Not.Contain("found:"));
@@ -845,7 +845,7 @@ public class CompilerErrorLookupHelperTests
         var diagnosticFile = FileName(cs0101);
         var editedFile = diagnosticFile == "OrderPricingCalculator.cs" ? "IOrderPricingCalculator.cs" : "OrderPricingCalculator.cs";
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(
+        var description = await DescribeTextAsync(
             new DiagnosticReport(true, [cs0101]), _symbolNavigationEngine, editedFilePaths: [editedFile]);
 
         Assert.That(description, Does.Contain(
@@ -865,7 +865,7 @@ public class CompilerErrorLookupHelperTests
         var diagnosticFile = FileName(cs0101);
         var editedFile = diagnosticFile == "OrderPricingCalculator.cs" ? "IOrderPricingCalculator.cs" : "OrderPricingCalculator.cs";
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(
+        var description = await DescribeTextAsync(
             new DiagnosticReport(true, [cs0101]), _symbolNavigationEngine, editedFilePaths: [editedFile], isToolActive: name => name == "DeleteFile");
 
         Assert.That(description, Does.Contain($"Keep one declaration: {diagnosticFile} already declares it, so remove the 'IOrderPricingCalculator' declaration from your edit."));
@@ -887,9 +887,9 @@ public class CompilerErrorLookupHelperTests
         var editedFile = diagnosticFile == "OrderPricingCalculator.cs" ? "IOrderPricingCalculator.cs" : "OrderPricingCalculator.cs";
         var diagnostics = new DiagnosticReport(true, [cs0101]);
 
-        var notActive = await CompilerErrorLookupHelper.DescribeAsync(
+        var notActive = await DescribeTextAsync(
             diagnostics, _symbolNavigationEngine, editedFilePaths: [editedFile], isToolActive: _ => false);
-        var omitted = await CompilerErrorLookupHelper.DescribeAsync(
+        var omitted = await DescribeTextAsync(
             diagnostics, _symbolNavigationEngine, editedFilePaths: [editedFile]);
 
         Assert.That(notActive, Does.Not.Contain("DeleteFile"));
@@ -906,7 +906,7 @@ public class CompilerErrorLookupHelperTests
         var diagnosticFile = FileName(cs0101);
         var otherFile = diagnosticFile == "Duplicate.cs" ? "IOrderPricingCalculator.cs" : "Duplicate.cs";
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(
+        var description = await DescribeTextAsync(
             new DiagnosticReport(true, [cs0101]), _symbolNavigationEngine, editedFilePaths: [diagnosticFile]);
 
         Assert.That(description, Does.Contain(
@@ -921,7 +921,7 @@ public class CompilerErrorLookupHelperTests
             ("Duplicate.cs", InterfaceI));
         var cs0101 = report.Diagnostics.First(d => d.Id == "CS0101");
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(new DiagnosticReport(true, [cs0101]), _symbolNavigationEngine);
+        var description = await DescribeTextAsync(new DiagnosticReport(true, [cs0101]), _symbolNavigationEngine);
 
         Assert.That(description, Does.Contain("IOrderPricingCalculator.cs").And.Contain("Duplicate.cs").And.Contain("is now declared twice"));
         Assert.That(description, Does.Contain("Keep one declaration"));
@@ -940,7 +940,7 @@ public class CompilerErrorLookupHelperTests
             ("Duplicate.cs", interfaceWithMember));
         Assert.That(report.Diagnostics.Select(d => d.Id), Does.Contain("CS0101").And.Contain("CS0111"), "fixture must produce CS0101 and CS0111");
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, editedFilePaths: ["Duplicate.cs"]);
+        var description = await DescribeTextAsync(report, _symbolNavigationEngine, editedFilePaths: ["Duplicate.cs"]);
 
         Assert.That(description, Does.Contain("This follows from 'IOrderPricingCalculator' being declared twice"));
         Assert.That(description, Does.Not.Contain("did you mean to ReadFile"));
@@ -957,7 +957,7 @@ public class CompilerErrorLookupHelperTests
         var report = await CompileAndGetErrorsAsync(("IOrderPricingCalculator.cs", interfaceWithDuplicate));
         var cs0111 = report.Diagnostics.First(d => d.Id == "CS0111");
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(new DiagnosticReport(true, [cs0111]), _symbolNavigationEngine);
+        var description = await DescribeTextAsync(new DiagnosticReport(true, [cs0111]), _symbolNavigationEngine);
 
         Assert.That(description, Does.Contain("'DescribeOrder' collides with an existing declaration: 'IOrderPricingCalculator' already declares it with these parameter types at line 5 of this file"));
         Assert.That(description, Does.Not.Contain("could not be found"));
@@ -969,7 +969,7 @@ public class CompilerErrorLookupHelperTests
         var ghost = new DiagnosticInfo("CS0101", "Error",
             "The namespace 'TestProj' already contains a definition for 'Ghost'", "C:\\repo\\Ghost.cs", 3, 14, 3, 19);
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(new DiagnosticReport(true, [ghost]), _symbolNavigationEngine);
+        var description = await DescribeTextAsync(new DiagnosticReport(true, [ghost]), _symbolNavigationEngine);
 
         Assert.That(description, Does.Contain("'Ghost' is declared more than once in this namespace; keep one declaration."));
         Assert.That(description, Does.Not.Contain("is now declared twice"));
@@ -982,7 +982,7 @@ public class CompilerErrorLookupHelperTests
             ("Calc.cs", "namespace TestProj;\r\n\r\npublic class Calc\r\n{\r\n    public int Total;\r\n    public int Total;\r\n}\r\n"));
         var cs0102 = report.Diagnostics.First(d => d.Id == "CS0102");
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(new DiagnosticReport(true, [cs0102]), _symbolNavigationEngine);
+        var description = await DescribeTextAsync(new DiagnosticReport(true, [cs0102]), _symbolNavigationEngine);
 
         Assert.That(description, Does.Contain("'Total' is declared more than once in 'Calc'; keep one declaration."));
     }
@@ -995,7 +995,7 @@ public class CompilerErrorLookupHelperTests
             ("CalcB.cs", "namespace TestProj;\r\n\r\npublic partial class Calc\r\n{\r\n    public int Total;\r\n}\r\n"));
         var cs0102 = report.Diagnostics.First(d => d.Id == "CS0102");
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(new DiagnosticReport(true, [cs0102]), _symbolNavigationEngine);
+        var description = await DescribeTextAsync(new DiagnosticReport(true, [cs0102]), _symbolNavigationEngine);
 
         Assert.That(description, Does.Contain("'Total' in 'Calc' is now declared twice"));
         Assert.That(description, Does.Contain("CalcA.cs").And.Contain("CalcB.cs"));
@@ -1021,7 +1021,7 @@ public class CompilerErrorLookupHelperTests
         diagnostics.Insert(3, new DiagnosticInfo("CS1002", "Error", "; expected", "C:\\repo\\Other.cs", 7, 1, 7, 2));
         var report = new DiagnosticReport(true, diagnostics);
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine);
+        var description = await DescribeTextAsync(report, _symbolNavigationEngine);
         var lines = description.Split('\n');
 
         // A "Files:" line and one list line per file shown (the ten listed locations of the group, then Other.cs), then the two diagnostic lines.
@@ -1051,7 +1051,7 @@ public class CompilerErrorLookupHelperTests
             new DiagnosticInfo("CS1002", "Error", "; expected", "C:\\repo\\Other.cs", 7, 1, 7, 2, null, "var x = 1"),
         });
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine);
+        var description = await DescribeTextAsync(report, _symbolNavigationEngine);
 
         Assert.That(description, Is.EqualTo("Files:\n  [1] C:\\repo\\Other.cs\nCS1002 at [1]:7: ; expected\n    > var x = 1"));
     }
@@ -1070,7 +1070,7 @@ public class CompilerErrorLookupHelperTests
             new DiagnosticInfo("CS7036", "Error", ctorMessage, "C:\\repo\\B.cs", 20, 5, 20, 20, null, "return Foo(a);"),
         });
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine);
+        var description = await DescribeTextAsync(report, _symbolNavigationEngine);
 
         Assert.That(description, Is.EqualTo(
             "Files:\n  [1] C:\\repo\\A.cs\n  [2] C:\\repo\\B.cs\nCS7036 (x2): " + ctorMessage + " at: [1]:10, [2]:20\n    > return Foo(a);"));
@@ -1091,7 +1091,7 @@ public class CompilerErrorLookupHelperTests
             new DiagnosticInfo("CS7036", "Error", ctorMessage, "C:\\repo\\B.cs", 20, 5, 20, 20),
         });
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine);
+        var description = await DescribeTextAsync(report, _symbolNavigationEngine);
 
         Assert.That(description, Does.Not.Contain("    > "),
             "a null SourceLine must not add a quote line to either the single or the grouped rendering");
@@ -1112,7 +1112,7 @@ public class CompilerErrorLookupHelperTests
                 "if (ShippingKinds.IsExpedited(kind)) return ShippingKinds.Overnight ? 1 : 2;", "ShippingKinds.Overnight"),
         });
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine);
+        var description = await DescribeTextAsync(report, _symbolNavigationEngine);
 
         Assert.That(description, Does.Contain("Expression the error points at: 'ShippingKinds.Overnight'"));
     }
@@ -1130,7 +1130,7 @@ public class CompilerErrorLookupHelperTests
             new DiagnosticInfo("CS1002", "Error", "; expected", "C:\\repo\\Other.cs", 7, 1, 7, 2, null, line, line),
         });
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine);
+        var description = await DescribeTextAsync(report, _symbolNavigationEngine);
 
         Assert.That(description, Does.Not.Contain("Expression the error points at"));
         Assert.That(description, Is.EqualTo("Files:\n  [1] C:\\repo\\Other.cs\nCS1002 at [1]:7: ; expected\n    > var x = 1"));
@@ -1158,7 +1158,7 @@ public class CompilerErrorLookupHelperTests
         await cts.CancelAsync();
 
         await Assert.CatchAsync<OperationCanceledException>(
-            async () => await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, cts.Token));
+            async () => await DescribeTextAsync(report, _symbolNavigationEngine, cts.Token));
     }
 
     private const string GreeterDeclaration = """
@@ -1189,7 +1189,7 @@ public class CompilerErrorLookupHelperTests
             """));
         Assert.That(report.Diagnostics.Select(d => d.Id), Does.Contain("CS7036"));
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, isBatchEdit: true);
+        var description = await DescribeTextAsync(report, _symbolNavigationEngine, isBatchEdit: true);
 
         Assert.That(description, Does.Contain("Greeter.Greet(string)"), "the callee's current signature is stated");
         Assert.That(description, Does.Contain("no batchEdits item edits that declaration"));
@@ -1214,7 +1214,7 @@ public class CompilerErrorLookupHelperTests
             """));
         Assert.That(report.Diagnostics.Select(d => d.Id), Does.Contain("CS1501"));
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, isBatchEdit: true);
+        var description = await DescribeTextAsync(report, _symbolNavigationEngine, isBatchEdit: true);
 
         Assert.That(description, Does.Contain("Greeter.Greet(string)"), "the callee's current signature is stated");
         Assert.That(description, Does.Contain("no batchEdits item edits that declaration"));
@@ -1238,7 +1238,7 @@ public class CompilerErrorLookupHelperTests
             """));
         Assert.That(report.Diagnostics.Select(d => d.Id), Does.Contain("CS7036"));
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine);
+        var description = await DescribeTextAsync(report, _symbolNavigationEngine);
 
         Assert.That(description, Does.Not.Contain("batchEdits"));
         Assert.That(description, Does.StartWith("Files:\n  [1] ").And.Contain("\nCS7036 at ["));
@@ -1258,7 +1258,7 @@ public class CompilerErrorLookupHelperTests
             new DiagnosticInfo("CS1026", "Error", ") expected", @"D:\other\B.cs", 3, 1, 3, 2),
         });
 
-        var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, solutionRoot: @"C:\repo");
+        var description = await DescribeTextAsync(report, _symbolNavigationEngine, solutionRoot: @"C:\repo");
 
         Assert.That(description, Is.EqualTo(
             "Files:\n  [1] src/Core/A.cs\n  [2] D:\\other\\B.cs\nCS1002 at [1]:7: ; expected\nCS1003 at [1]:9: Syntax error\nCS1026 at [2]:3: ) expected"));
@@ -1280,8 +1280,8 @@ public class CompilerErrorLookupHelperTests
             }
             """));
 
-        var callable = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, isToolActive: _ => true);
-        var gated = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, isToolActive: name => name != "QuerySymbolRelationships");
+        var callable = await DescribeTextAsync(report, _symbolNavigationEngine, isToolActive: _ => true);
+        var gated = await DescribeTextAsync(report, _symbolNavigationEngine, isToolActive: name => name != "QuerySymbolRelationships");
 
         using (Assert.EnterMultipleScope())
         {
@@ -1291,4 +1291,15 @@ public class CompilerErrorLookupHelperTests
             Assert.That(gated, Does.Not.Contain("FindExtensionMethods"));
         }
     }
+
+    private static async Task<string> DescribeTextAsync(
+    DiagnosticReport report,
+    SymbolNavigationEngine symbolNavigationEngine,
+    CancellationToken cancellationToken = default,
+    IReadOnlyCollection<string>? editedFilePaths = null,
+    Func<string, bool>? isToolActive = null,
+    IReadOnlyCollection<string>? renamedAwayNames = null,
+    bool isBatchEdit = false,
+    string? solutionRoot = null)
+    => (await CompilerErrorLookupHelper.DescribeAsync(report, symbolNavigationEngine, cancellationToken, editedFilePaths, isToolActive, renamedAwayNames, isBatchEdit, solutionRoot)).Text;
 }

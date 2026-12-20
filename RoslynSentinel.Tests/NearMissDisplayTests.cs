@@ -100,7 +100,7 @@ public class NearMissDisplayTests
             ("Order.cs", orderSource));
         var cs0117 = WithQuotedSourceLine(report.Diagnostics.Single(d => d.Id == "CS0117"), orderSource);
 
-        return await CompilerErrorLookupHelper.DescribeAsync(new DiagnosticReport(true, [cs0117]), _symbolNavigationEngine);
+        return (await CompilerErrorLookupHelper.DescribeAsync(new DiagnosticReport(true, [cs0117]), _symbolNavigationEngine)).Text;
     }
 
     /// <summary>Compiles a CS0103 slip (bare Oovernight under using static) and returns the full DescribeAsync text for it.</summary>
@@ -130,7 +130,7 @@ public class NearMissDisplayTests
             ("Order.cs", orderSource));
         var cs0103 = WithQuotedSourceLine(report.Diagnostics.Single(d => d.Id == "CS0103"), orderSource);
 
-        return await CompilerErrorLookupHelper.DescribeAsync(new DiagnosticReport(true, [cs0103]), _symbolNavigationEngine);
+        return (await CompilerErrorLookupHelper.DescribeAsync(new DiagnosticReport(true, [cs0103]), _symbolNavigationEngine)).Text;
     }
 
     [Test]

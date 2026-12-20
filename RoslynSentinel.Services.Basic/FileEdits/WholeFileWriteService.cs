@@ -794,7 +794,7 @@ public class WholeFileWriteService
         return withEdges;
     }
 
-    private Func<DiagnosticReport, CancellationToken, Task<string>> MoveValidationFailureDescriber(IReadOnlyDictionary<FilePathWrapper, string> changes) =>
+    private Func<DiagnosticReport, CancellationToken, Task<ValidationFailureText>> MoveValidationFailureDescriber(IReadOnlyDictionary<FilePathWrapper, string> changes) =>
         (report, cancellationToken) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, cancellationToken, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable);
 
     // The edit-impact describer plus the grouped-refusal wrapper (Step 15): the same text, plus one structured item that groups the errors by the set file they bind to.

@@ -370,7 +370,7 @@ public class Usage
             NullLogger<SemanticFindReplaceTools>.Instance,
             changes,
             "Test",
-            describeValidationFailure: (_, _) => Task.FromResult(CallerText));
+            describeValidationFailure: (_, _) => Task.FromResult(ValidationFailureText.TextOnly(CallerText)));
 
         Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
         Assert.That(outcome.Error.Detail, Is.EqualTo(CallerText));

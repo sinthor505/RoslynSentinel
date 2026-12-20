@@ -557,8 +557,8 @@ public class WorkspaceFileEditService
         var errors = await CompilerErrorLookupHelper.DescribeAsync(validation, _symbolNavigationEngine, cancellationToken, editedFilePaths: restored.Keys.Concat(deletePaths).Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable);
         return await EditImpactGate.RejectionAsync(_workspaceManager, restored, validation, _activeToolSurface,
             $"Undo refused: restoring changeId '{changeId}' would introduce {errorCount} new compiler error(s); nothing was written. ",
-            "Compiler errors the undo would introduce:\n[COMPILER ERROR]\n" + errors +
-            "\nOptions: the dependent code can be edited by hand first, or the dependent change undone first (newest first).",
+            new ValidationFailureText("Compiler errors the undo would introduce:\n[COMPILER ERROR]\n" + errors.Text +
+            "\nOptions: the dependent code can be edited by hand first, or the dependent change undone first (newest first).", errors.Facts),
             cancellationToken, deletePaths: deletePaths);
     }
 
@@ -1344,6 +1344,7 @@ public class WorkspaceFileEditService
         var nearMisses = await EditImpactGate.DetectNearMissesAsync(_workspaceManager, changes, validation.Diagnostics, cancellationToken);
         // A CS0103 for a name the edit renamed away is explained by the impact attribution, so the typo/closest-name text is dropped for it.
         var renamedAwayNames = impact?.Changes.Where(c => c.Kind == SymbolChangeKind.Renamed).Select(c => c.OldName).Distinct(StringComparer.Ordinal).ToList();
+        var lookup = await CompilerErrorLookupHelper.DescribeAsync(validation, _symbolNavigationEngine, cancellationToken, changedPaths, isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, renamedAwayNames: renamedAwayNames, isBatchEdit: batchItemSpans is not null);
         return new ResultError(FailureCode.ValidationFailed,
             headline +
             repeatNote +
@@ -1352,8 +1353,11 @@ public class WorkspaceFileEditService
             (batchNote is null ? "" : batchNote + " ") +
             (impactNote is null ? "Fix the issue(s) below and retry:\n" : "Compiler errors caused by this edit:\n") +
             "[COMPILER ERROR]\n" +
-            await CompilerErrorLookupHelper.DescribeAsync(validation, _symbolNavigationEngine, cancellationToken, changedPaths, isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, renamedAwayNames: renamedAwayNames, isBatchEdit: batchItemSpans is not null),
-            StructuredDetail: RejectionDetail(impact, liftVerdicts, validation.Diagnostics, nearMisses));
+            lookup.Text,
+            StructuredDetail: RejectionDetail(impact, liftVerdicts, validation.Diagnostics, nearMisses))
+        {
+            Facts = lookup.Facts,
+        };
     }
 
     /// <summary>The single-file compile-rejection headline of <see cref="ApplyEditTailAsync"/>; <paramref name="nextStep"/> is the tool-specific sentence after "The file is unchanged: " (ends with a space).</summary>

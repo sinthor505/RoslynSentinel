@@ -126,7 +126,7 @@ public class CompileGateRejectionSizeTests
     private async Task<ResultError> BuildRejectionAsync(List<DiagnosticInfo> diagnostics, string? solutionRoot)
     {
         var report = new DiagnosticReport(true, diagnostics);
-        var text = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, solutionRoot: solutionRoot);
+        var text = (await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, solutionRoot: solutionRoot)).Text;
         return new ResultError(FailureCode.ValidationFailed, Prefix + text, StructuredDetail: EditImpactGate.BuildDetail(null, diagnostics, solutionRoot: solutionRoot));
     }
 

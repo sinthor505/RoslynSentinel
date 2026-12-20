@@ -11,7 +11,7 @@ namespace RoslynSentinel.Common.EditApplication;
 public interface IValidationRejectionDescriber
 {
     /// <summary>The compiler-error lookup text of the rejected report; <paramref name="changes"/> names the edited files.</summary>
-    Task<string> DescribeLookupAsync(
+    Task<ValidationFailureText> DescribeLookupAsync(
         DiagnosticReport report,
         IReadOnlyDictionary<FilePathWrapper, string> changes,
         CancellationToken cancellationToken);

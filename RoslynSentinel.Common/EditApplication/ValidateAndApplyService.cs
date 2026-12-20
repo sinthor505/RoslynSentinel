@@ -39,7 +39,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
         IReadOnlyCollection<FilePathWrapper>? removePaths = null,
         CancellationToken cancellationToken = default,
         IReadOnlyCollection<FilePathWrapper>? deletePaths = null,
-        Func<DiagnosticReport, CancellationToken, Task<string>>? describeValidationFailure = null,
+        Func<DiagnosticReport, CancellationToken, Task<ValidationFailureText>>? describeValidationFailure = null,
         IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>>? expectedEdits = null,
         // Deliberate deviation from the chokepoint's default-None pattern (owner decision 2026-11-09):
         // engine tools opt in to the stale-read guard once, here. The Quiet value refuses an
@@ -291,23 +291,26 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
         DiagnosticReport validation,
         IReadOnlyDictionary<FilePathWrapper, string> changes,
         IWorkspaceManager workspaceManager,
-        Func<DiagnosticReport, CancellationToken, Task<string>>? describeValidationFailure,
+        Func<DiagnosticReport, CancellationToken, Task<ValidationFailureText>>? describeValidationFailure,
         Func<DiagnosticReport, CancellationToken, Task<(string? Text, IReadOnlyList<object>? StructuredDetail)>>? describeEditImpact,
         CancellationToken cancellationToken)
     {
         var detail = validation.Diagnostics;
         var (impactText, impactDetail) = describeEditImpact != null ? await describeEditImpact(validation, cancellationToken) : (null, null);
         var untouchedText = impactText ?? ValidateAndApplyHelper.DescribeUntouchedFileErrors(changes.Keys.Select(k => (string)k), detail.Select(d => d.FilePath.ToString()));
-        var detailString = describeValidationFailure != null
+        var lookup = describeValidationFailure != null
             ? await describeValidationFailure(validation, cancellationToken)
-            : validation.Diagnostics.ToJson();
+            : ValidationFailureText.TextOnly(validation.Diagnostics.ToJson());
         var validationError = new ResultError(
             FailureCode.ValidationFailed,
             $"{operationName}: the change was valid and matched its target(s), but introduces new compiler errors - change not applied. " +
             (impactText is null ? (untouchedText is null ? "" : untouchedText + " ") : impactText.TrimEnd()) +
             (impactText is null ? "Fix the issue(s) below and retry." : ""),
-            detailString,
-            impactDetail ?? detail.Cast<object>().ToList());
+            lookup.Text,
+            impactDetail ?? detail.Cast<object>().ToList())
+        {
+            Facts = lookup.Facts,
+        };
         // Foreign-agent findings for the files that failed the compile gate; null when there are none so single-agent output is unchanged.
         var validationFindings = EditAttributionFindings.ForCurrentCaller(
             _ledgers, detail.Select(d => d.FilePath.ToString()));

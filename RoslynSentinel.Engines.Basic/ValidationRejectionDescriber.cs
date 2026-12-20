@@ -15,7 +15,7 @@ namespace RoslynSentinel.Engines.Basic;
 public sealed class ValidationRejectionDescriber(SymbolNavigationEngine symbolNavigationEngine, ActiveToolSurface? activeToolSurface)
     : IValidationRejectionDescriber
 {
-    public Task<string> DescribeLookupAsync(
+    public Task<ValidationFailureText> DescribeLookupAsync(
         DiagnosticReport report,
         IReadOnlyDictionary<FilePathWrapper, string> changes,
         CancellationToken cancellationToken)
