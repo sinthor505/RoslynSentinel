@@ -347,8 +347,8 @@ public class CreateFileDeleteFileTests
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.ErrorData!.Message, Does.Contain("does not exist"));
-        Assert.That(result.ErrorData!.Message, Does.Contain("Search"));
+        Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.TargetNotFoundHint>().Select(fact => fact.Key),
+            Is.EqualTo(new[] { RoslynSentinel.Common.NotFound.TargetNotFoundHintKey.File }));
         Assert.That(solution.Manager.WorkspaceVersion, Is.Zero);
     }
 
