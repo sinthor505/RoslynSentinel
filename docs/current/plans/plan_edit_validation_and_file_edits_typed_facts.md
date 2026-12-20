@@ -1,6 +1,6 @@
 # Plan: Edit validation and file edits report typed facts and typed exceptions
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-3 done (0b6971144, f8fe6c459, 6584356cb).
+**Status:** IN PROGRESS 2026-12-19. Steps 1-4 done (0b6971144, f8fe6c459, 6584356cb, 84865da7c).
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 2 (Edit validation and file edits).
 
@@ -362,6 +362,8 @@ design is the Decision log. Types marked (new) are created by the step.
 - Done when: `Build` 0 errors; `CallArgsCatalogTests` pass.
 - Defaults: add only the parameters the Step 5 to 7 facts use; a parameter the tool lacks is a RESCOPE.
 - Effort: M
+- Done: 84865da7c
+- Note: `ChangeAccessibilityCallArgs.accessibility` is a string (the catalog check rejects the enum member name `protectedInternal`).
 
 ### Step 5 - Engine-side facts and renderers
 - Files: new in `RoslynSentinel.Engines.Core/Support/`: `MissingMethodHint.cs`, `ExtensionLookupHint.cs`, `SupersededFileHint.cs`; new in
