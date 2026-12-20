@@ -986,6 +986,7 @@ public class MemberEditEngine
                 var kindNames = string.Join(", ", typeKindCandidatesForHint.Select(c => c.Kind).Distinct());
                 var removalFacts = new List<IEngineHint>();
 
+                // TODO: for an enum's last member the ModifyEnum route cannot help: it replaces the list but cannot empty it.
                 var enumMembers = typeKindCandidatesForHint.Where(c => c.Kind == CandidateKind.EnumMember).ToList();
                 removalFacts.AddRange(SyntaxTargetResolver.FilterByContainerKeepingNamedType(enumMembers, containerName, preferType: false)
                     .Select(c => c.Node.Parent)
