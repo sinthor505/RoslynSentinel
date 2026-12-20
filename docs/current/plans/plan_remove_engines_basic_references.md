@@ -1,8 +1,8 @@
 # Plan: Remove the Engines.Basic references (roadmap area plan 8)
 
-**Status:** IN PROGRESS 2026-12-20. Steps 1-20 done (5ab9af486, 5a048d95b, cfe811a46, e3ff46c4d, f4af25d23,
+**Status:** IN PROGRESS 2026-12-20. Steps 1-21 done (5ab9af486, 5a048d95b, cfe811a46, e3ff46c4d, f4af25d23,
 394970443, 5951612ad, e0ba2e01a, 6ff1b3625, 15eca2662, 11638e4f4, 002c4a69d, 70016abba, 726c934a2, 230b1cc63,
-0d017500c, d20822101, a3b4c5b04, 4241c71be, 722b19618).
+0d017500c, d20822101, a3b4c5b04, 4241c71be, 722b19618, ea4bf30d3).
 
 **Part of:** [the roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 8.
 
@@ -270,6 +270,9 @@ Short names: "Basic/", "Core/", "Adv/" = `RoslynSentinel.Engines.Basic/`, `.Core
   `RoslynSentinel.Tests` pass.
 - Defaults: none beyond the plan's. Lane: implementer (shell), implementer-sweep (move).
 - Effort: M
+- Done: ea4bf30d3. One `implementer-senior` did it. The new engine takes only `IWorkspaceManager`;
+  `WorkspaceProjectManagementService` now takes `ProjectSetupEngine` instead of `SolutionStructureEngine`.
+  `Tests.Engines.Advanced` and `Tests.Server` were touched too; `RoslynSentinel.Tests` needed no edit.
 
 ### Step 22 - Move the rest of `SolutionStructureEngine`
 - Files: `SolutionStructureEngine`, `PublicApiMember`, `BreakingChange`, `ProjectConsistencyIssue`,
