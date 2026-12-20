@@ -150,12 +150,7 @@ public class StaticConversionEngine
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
-        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList() ?? [], "Method", methodName);
-
-        if (methodNode == null)
-        {
-            throw MemberRefactoringNotFound.Method(methodName, root, filePath.ToString());
-        }
+        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireMethod(root, methodName, filePath, preferInterfacePair: true);
 
         if (methodNode.Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword)))
         {

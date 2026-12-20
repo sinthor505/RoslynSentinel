@@ -40,11 +40,7 @@ public class ThreadSafetyEngine
             throw new InvalidArgumentException("Failed to get syntax root for '" + filePath + "'.");
         }
 
-        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
-        if (method == null)
-        {
-            throw MemberRefactoringNotFound.Method(methodName, root, filePath);
-        }
+        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireMethod(root, methodName, filePath, preferInterfacePair: true);
 
         if (method.Body == null)
         {

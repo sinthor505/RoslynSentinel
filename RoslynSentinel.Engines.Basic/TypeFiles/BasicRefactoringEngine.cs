@@ -146,12 +146,7 @@ public class BasicRefactoringEngine
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
-        var typeNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Where(t => t.Identifier.Text == typeName).ToList() ?? new List<BaseTypeDeclarationSyntax>(), "Type", typeName);
-        if (typeNode == null)
-        {
-            var declaredTypeNames = root?.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Select(t => t.Identifier.Text) ?? Enumerable.Empty<string>();
-            throw DeclarationNotFound.NotFound($"Type '{typeName}' not found in '{filePath}'. Searched: type declarations in the file by name.", "type", nameof(typeName), typeName, declaredTypeNames, filePath.ToString(), MissingTargetKinds.Type, typeName);
-        }
+        var typeNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireDeclared<BaseTypeDeclarationSyntax>(root, typeName, t => t.Identifier.Text, "type", nameof(typeName), filePath, MissingTargetKinds.Type);
 
         // Guard: if the type's name already matches the source file name, it's already in its own file -> nothing to move
         if (string.Equals(typeName, Path.GetFileNameWithoutExtension(document.Name), StringComparison.OrdinalIgnoreCase))
@@ -469,12 +464,7 @@ public class BasicRefactoringEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
-        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList() ?? new List<ClassDeclarationSyntax>(), "Class", className);
-        if (classNode == null)
-        {
-            var fileClassNames = root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(classNode2 => classNode2.Identifier.Text) ?? Enumerable.Empty<string>();
-            throw DeclarationNotFound.NotFound($"Class '{className}' not found in '{filePath}'.", "class", nameof(className), className, fileClassNames, filePath.ToString(), MissingTargetKinds.Class, className);
-        }
+        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireClass(root, className, filePath);
 
         // Extract public instance methods (exclude static, constructors)
         var methods = classNode.Members.OfType<MethodDeclarationSyntax>().Where(m => m.Modifiers.Any(mod => mod.IsKind(SyntaxKind.PublicKeyword)) && !m.Modifiers.Any(mod => mod.IsKind(SyntaxKind.StaticKeyword)));
@@ -1828,11 +1818,7 @@ public class BasicRefactoringEngine
             throw new InvalidArgumentException("Could not parse document.");
         }
 
-        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
-        if (method == null)
-        {
-            throw DeclarationNotFound.NotFound($"Method '{methodName}' not found in '{filePath}'.", "method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath, MissingTargetKinds.Method, methodName);
-        }
+        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireMethod(root, methodName, filePath, preferInterfacePair: true);
 
         var currentParams = method.ParameterList.Parameters.Select(p => p.Identifier.Text).ToList();
         var leading = method.GetLeadingTrivia();
