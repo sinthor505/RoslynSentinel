@@ -1,4 +1,3 @@
-using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Common.EngineHints;
 

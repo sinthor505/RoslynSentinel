@@ -20,4 +20,7 @@ public sealed class SearchCallArgs : IToolCallArgs
 
     /// <summary>The <c>containerName</c> argument.</summary>
     public static CallArg<SearchCallArgs> ContainerName(string value) => new("containerName", value);
+
+    /// <summary>The <c>includeTests</c> argument, passed as its wire string (<c>true</c> or <c>false</c>).</summary>
+    public static CallArg<SearchCallArgs> IncludeTests(string value) => new("includeTests", value);
 }

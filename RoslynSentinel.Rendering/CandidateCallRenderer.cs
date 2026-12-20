@@ -27,6 +27,7 @@ public static class TargetNameParameters
         ["SyncInterface"] = "interfaceName",
         ["Generate"] = "className",
         ["LocateSymbol"] = "symbolName",
+        ["DeleteUnusedSymbol"] = "symbolName",
     };
 
     /// <summary>The name parameter of <paramref name="toolName"/>, or null when it has none.</summary>
