@@ -24,6 +24,7 @@ namespace RoslynSentinel.Services.Basic.Refactoring;
 public class RefactoringExtractionDocsService
 {
     private readonly BasicRefactoringEngine _refactoringEngine;
+    private readonly SummaryCommentEditor _summaryCommentEditor;
     private readonly MsToolAugmentEngine _msToolAugmentEngine;
     private readonly SymbolNavigationEngine _symbolNavigationEngine;
     private readonly IWorkspaceManager _workspaceManager;
@@ -33,6 +34,7 @@ public class RefactoringExtractionDocsService
 
     public RefactoringExtractionDocsService(
         BasicRefactoringEngine refactoringEngine,
+        SummaryCommentEditor summaryCommentEditor,
         MsToolAugmentEngine msToolAugmentEngine,
         SymbolNavigationEngine symbolNavigationEngine,
         IWorkspaceManager workspaceManager,
@@ -41,6 +43,7 @@ public class RefactoringExtractionDocsService
         ValidateAndApplyService validateAndApply)
     {
         _refactoringEngine = refactoringEngine;
+        _summaryCommentEditor = summaryCommentEditor;
         _msToolAugmentEngine = msToolAugmentEngine;
         _symbolNavigationEngine = symbolNavigationEngine;
         _workspaceManager = workspaceManager;
@@ -170,7 +173,7 @@ public class RefactoringExtractionDocsService
         FilePathWrapper filePathResolved = writeTarget.Path;
         if (operation == AddRemoveViewAction.view)
         {
-            var (_, message, text) = await _refactoringEngine.GetSummaryCommentAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingTypeName, cancellationToken, preferredTarget: preferredTarget ?? PreferredTarget.constructor);
+            var (_, message, text) = await _summaryCommentEditor.GetSummaryCommentAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingTypeName, cancellationToken, preferredTarget: preferredTarget ?? PreferredTarget.constructor);
             return new SummaryCommentViewResult(text, message);
         }
 
@@ -180,8 +183,8 @@ public class RefactoringExtractionDocsService
         }
 
         var updated = operation == AddRemoveViewAction.add
-            ? await _refactoringEngine.AddSummaryCommentAsync(filePathResolved, targetName, summaryText!, contextSnippet, lineBefore, lineAfter, containingTypeName, cancellationToken: cancellationToken, preferredTarget: preferredTarget)
-            : await _refactoringEngine.RemoveSummaryCommentAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingTypeName, cancellationToken: cancellationToken, preferredTarget: preferredTarget);
+            ? await _summaryCommentEditor.AddSummaryCommentAsync(filePathResolved, targetName, summaryText!, contextSnippet, lineBefore, lineAfter, containingTypeName, cancellationToken: cancellationToken, preferredTarget: preferredTarget)
+            : await _summaryCommentEditor.RemoveSummaryCommentAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingTypeName, cancellationToken: cancellationToken, preferredTarget: preferredTarget);
 
         // On success the engine's Message names the declaration the summary landed on.
         var landedOn = updated.Outcome == EditOutcome.Modified && updated.Message is { Length: > 0 } resolvedTarget ? resolvedTarget : $"'{targetName}'";

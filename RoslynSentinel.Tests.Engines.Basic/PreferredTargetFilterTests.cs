@@ -9,6 +9,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -50,7 +51,6 @@ public class PreferredTargetFilterTests
 
     private IWorkspaceManager _workspaceManager;
     private MemberEditEngine _memberEditEngine;
-    private BasicRefactoringEngine _basicRefactoringEngine;
 
     [SetUp]
     public void Setup()
@@ -58,7 +58,6 @@ public class PreferredTargetFilterTests
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
         _memberEditEngine = provider.GetRequiredService<MemberEditEngine>();
-        _basicRefactoringEngine = provider.GetRequiredService<BasicRefactoringEngine>();
         SetSource(MethodOnlyCorpus);
     }
 
@@ -75,7 +74,7 @@ public class PreferredTargetFilterTests
     public async Task AddSummaryComment_PreferredTargetClass_MethodOnlyName_IsNotFound()
     {
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
-            await _basicRefactoringEngine.AddSummaryCommentAsync("Foo.cs", "Run", "text", preferredTarget: PreferredTarget.@class));
+            await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync("Foo.cs", "Run", "text", preferredTarget: PreferredTarget.@class));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Class));
         Assert.That(ex.Candidates, Is.Not.Null.And.Not.Empty);
@@ -87,7 +86,7 @@ public class PreferredTargetFilterTests
         SetSource(MethodOnlyDocumentedCorpus);
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
-            await _basicRefactoringEngine.RemoveSummaryCommentAsync("Foo.cs", "Run", preferredTarget: PreferredTarget.@class));
+            await new SummaryCommentEditor(_workspaceManager).RemoveSummaryCommentAsync("Foo.cs", "Run", preferredTarget: PreferredTarget.@class));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Class));
         Assert.That(ex.Candidates, Is.Not.Null.And.Not.Empty);
@@ -106,7 +105,7 @@ public class PreferredTargetFilterTests
     [Test]
     public async Task AddSummaryComment_PreferredTargetOmitted_MethodName_ModifiesMethod()
     {
-        var result = await _basicRefactoringEngine.AddSummaryCommentAsync("Foo.cs", "Run", "Runs the thing.");
+        var result = await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync("Foo.cs", "Run", "Runs the thing.");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("Runs the thing."));
@@ -126,7 +125,7 @@ public class PreferredTargetFilterTests
     {
         SetSource(ClassWithConstructorCorpus);
 
-        var result = await _basicRefactoringEngine.AddSummaryCommentAsync("Foo.cs", "Foo", "Foo summary text.", preferredTarget: PreferredTarget.@class);
+        var result = await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync("Foo.cs", "Foo", "Foo summary text.", preferredTarget: PreferredTarget.@class);
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("Foo summary text."));

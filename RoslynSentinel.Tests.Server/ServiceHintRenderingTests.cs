@@ -17,7 +17,6 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic.DeclarationEdit;
 using RoslynSentinel.Engines.Basic.ProjectStructure;
-using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Engines.Modernization;
@@ -360,7 +359,7 @@ public class ServiceHintRenderingTests
         Func<Task<object>> call = breakerCase switch
         {
             BreakerCase.BulkComment => async () => await new CommentingTools(
-                    new CommentingEngine(_workspace, TestTools.Create<BasicRefactoringEngine>(_workspace), new FakeLlmClient()),
+                    new CommentingEngine(_workspace, new SummaryCommentEditor(_workspace), new FakeLlmClient()),
                     _workspace, NullLogger<CommentingTools>.Instance)
                 .BulkCommentTool(reason: "test message", scope: ToolScope.file, filePath: path, dryRun: false),
             _ => async () => await TestToolsAdvanced.Create<AsyncifyTools>(_workspace).FlagAsyncMigrationCandidates(

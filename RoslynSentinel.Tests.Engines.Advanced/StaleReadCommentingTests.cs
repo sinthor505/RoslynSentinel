@@ -5,10 +5,10 @@ using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
-using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
+using RoslynSentinel.Engines.Core.Support;
 
 #pragma warning disable CS8618
 
@@ -47,8 +47,8 @@ public class StaleReadCommentingTests
         Directory.CreateDirectory(_tempDir);
         _workspaceManager.SolutionPath = Path.Combine(_tempDir, "Test.sln");
 
-        var refactoringEngine = Support.Basic.TestTools.Create<BasicRefactoringEngine>(_workspaceManager);
-        var commentingEngine = new CommentingEngine(_workspaceManager, refactoringEngine, new FakeLlmClient());
+        var summaryCommentEditor = new SummaryCommentEditor(_workspaceManager);
+        var commentingEngine = new CommentingEngine(_workspaceManager, summaryCommentEditor, new FakeLlmClient());
         _commentingTools = new CommentingTools(commentingEngine, _workspaceManager, NullLogger<CommentingTools>.Instance);
     }
 

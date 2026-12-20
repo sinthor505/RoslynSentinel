@@ -13,6 +13,7 @@ using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -195,7 +196,7 @@ public class Greeter
 }
 ", "Greeter.cs");
 
-        var result = await _basicRefactoringEngine.AddSummaryCommentAsync("Greeter.cs", "Hello", "Returns a greeting.");
+        var result = await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync("Greeter.cs", "Hello", "Returns a greeting.");
 
         Assert.That(result.UpdatedText, Does.Contain("/// <summary>"));
         Assert.That(result.UpdatedText, Does.Contain("Returns a greeting."));
@@ -208,7 +209,7 @@ public class Greeter
 public class Widget { }
 ", "Widget.cs");
 
-        var result = await _basicRefactoringEngine.AddSummaryCommentAsync("Widget.cs", "Widget", "A reusable widget.");
+        var result = await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync("Widget.cs", "Widget", "A reusable widget.");
 
         Assert.That(result.UpdatedText, Does.Contain("/// <summary>"));
         Assert.That(result.UpdatedText, Does.Contain("A reusable widget."));
@@ -227,7 +228,7 @@ public class Service
 }
 ", "Service.cs");
 
-        var result = await _basicRefactoringEngine.AddSummaryCommentAsync("Service.cs", "Run", "New comment.");
+        var result = await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync("Service.cs", "Run", "New comment.");
 
         Assert.That(result.UpdatedText, Does.Contain("New comment."));
         Assert.That(result.UpdatedText, Does.Not.Contain("Old comment."));
@@ -243,7 +244,7 @@ public class OrderService
 }
 ", "OrderService.cs");
 
-        var result = await _basicRefactoringEngine.AddSummaryCommentAsync(
+        var result = await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync(
             "OrderService.cs", "CreateOrder",
             "/// <summary>Creates a new order and returns it.</summary>");
 
@@ -260,7 +261,7 @@ public class OrderService
 public class Widget { }
 ", "Widget2.cs");
 
-        var result = await _basicRefactoringEngine.AddSummaryCommentAsync(
+        var result = await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync(
             "Widget2.cs", "Widget",
             "/// <summary>\n/// A reusable widget.\n/// </summary>");
 
@@ -277,7 +278,7 @@ public class Widget { }
 public class Widget { }
 ", "Widget3.cs");
 
-        var result = await _basicRefactoringEngine.AddSummaryCommentAsync(
+        var result = await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync(
             "Widget3.cs", "Widget",
             "<summary>A reusable widget.</summary>");
 
@@ -301,7 +302,7 @@ public class Order
 }
 ", "Order.cs");
 
-        var result = await _basicRefactoringEngine.AddSummaryCommentAsync(
+        var result = await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync(
             "Order.cs", "CalcuateTotal",
             "Calculates the total value of the order.");
 
@@ -327,7 +328,7 @@ public class Order
 }
 ", "Order2.cs");
 
-        var result = await _basicRefactoringEngine.AddSummaryCommentAsync(
+        var result = await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync(
             "Order2.cs", "CalcuateTotal",
             "Calculates the total value of the order.");
 
@@ -362,7 +363,7 @@ public class Widget
 }
 ", "Widget.cs");
 
-        var result = await _basicRefactoringEngine.AddSummaryCommentAsync(
+        var result = await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync(
             "Widget.cs", "Widget",
             "Initializes a new instance of the Widget class.",
             preferredTarget: PreferredTarget.constructor);
@@ -388,7 +389,7 @@ public class Widget
 }
 ", "Widget2.cs");
 
-        var result = await _basicRefactoringEngine.AddSummaryCommentAsync(
+        var result = await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync(
             "Widget2.cs", "DoWork",
             "The new summary.");
 
@@ -414,7 +415,7 @@ public enum OrderStatus
 }
 ", "OrderStatus.cs");
 
-        var result = await _basicRefactoringEngine.AddSummaryCommentAsync(
+        var result = await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync(
             "OrderStatus.cs", "OrderStatus",
             "Enumeration of possible order status values.");
 
@@ -441,7 +442,7 @@ public enum OrderStatus
 }
 ", "OrderStatus.cs");
 
-        var result = await _basicRefactoringEngine.AddSummaryCommentAsync(
+        var result = await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync(
             "OrderStatus.cs", "Pending",
             "The order is pending.");
 
@@ -465,7 +466,7 @@ public class Calculator
 }
 ", "Calculator.cs");
 
-        var result = await _basicRefactoringEngine.AddSummaryCommentAsync("Calculator.cs", "Add", "Adds two integers.");
+        var result = await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync("Calculator.cs", "Add", "Adds two integers.");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("/// <param name=\"left\"></param>"));
@@ -483,7 +484,7 @@ public class Logger
 }
 ", "Logger.cs");
 
-        var result = await _basicRefactoringEngine.AddSummaryCommentAsync("Logger.cs", "Log", "Logs a message.");
+        var result = await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync("Logger.cs", "Log", "Logs a message.");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("/// <param name=\"message\"></param>"));
@@ -500,7 +501,7 @@ public class Repository
 }
 ", "Repository.cs");
 
-        var result = await _basicRefactoringEngine.AddSummaryCommentAsync("Repository.cs", "Get", "Retrieves an entity by id.");
+        var result = await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync("Repository.cs", "Get", "Retrieves an entity by id.");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("/// <typeparam name=\"T\"></typeparam>"));
@@ -521,7 +522,7 @@ public enum OrderStatus
 }
 ", "OrderStatus.cs");
 
-        var added = await _basicRefactoringEngine.AddSummaryCommentAsync("OrderStatus.cs", "Shipped", "The order has shipped.");
+        var added = await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync("OrderStatus.cs", "Shipped", "The order has shipped.");
         Assert.That(added.Outcome, Is.EqualTo(EditOutcome.Modified));
 
         // BasicRefactoringEngine methods read from the workspace's current solution rather than each
@@ -529,11 +530,11 @@ public enum OrderStatus
         // UpdatedText back into the workspace between calls, so mirror that here.
         SetSource(added.UpdatedText, "OrderStatus.cs");
 
-        var viewed = await _basicRefactoringEngine.GetSummaryCommentAsync("OrderStatus.cs", "Shipped");
+        var viewed = await new SummaryCommentEditor(_workspaceManager).GetSummaryCommentAsync("OrderStatus.cs", "Shipped");
         Assert.That(viewed.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(viewed.SummaryText, Does.Contain("The order has shipped."));
 
-        var removed = await _basicRefactoringEngine.RemoveSummaryCommentAsync("OrderStatus.cs", "Shipped");
+        var removed = await new SummaryCommentEditor(_workspaceManager).RemoveSummaryCommentAsync("OrderStatus.cs", "Shipped");
         Assert.That(removed.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(removed.UpdatedText, Does.Not.Contain("The order has shipped."));
     }
@@ -580,7 +581,7 @@ public class Foo
 }
 ", "Foo.cs");
 
-        var result = await _basicRefactoringEngine.AddSummaryCommentAsync("Foo.cs", "Foo", "Foo summary text.", preferredTarget: preferredTarget);
+        var result = await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync("Foo.cs", "Foo", "Foo summary text.", preferredTarget: preferredTarget);
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(DeclarationFollowingSummary(result.UpdatedText, "Foo summary text."), Does.StartWith(expectedDeclarationPrefix));
@@ -594,7 +595,7 @@ public class Widget { }
 ", "Widget.cs");
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
-            await _basicRefactoringEngine.AddSummaryCommentAsync("Widget.cs", "Widget", "A reusable widget.", preferredTarget: PreferredTarget.constructor));
+            await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync("Widget.cs", "Widget", "A reusable widget.", preferredTarget: PreferredTarget.constructor));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Constructor));
     }
@@ -605,7 +606,7 @@ public class Widget { }
     {
         SetSource(BothSummariesSource, "Foo.cs");
 
-        var removed = await _basicRefactoringEngine.RemoveSummaryCommentAsync("Foo.cs", "Foo", preferredTarget: preferredTarget);
+        var removed = await new SummaryCommentEditor(_workspaceManager).RemoveSummaryCommentAsync("Foo.cs", "Foo", preferredTarget: preferredTarget);
 
         Assert.That(removed.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(removed.UpdatedText, Does.Not.Contain(removedText));
@@ -618,7 +619,7 @@ public class Widget { }
     {
         SetSource(BothSummariesSource, "Foo.cs");
 
-        var viewed = await _basicRefactoringEngine.GetSummaryCommentAsync("Foo.cs", "Foo", preferredTarget: preferredTarget);
+        var viewed = await new SummaryCommentEditor(_workspaceManager).GetSummaryCommentAsync("Foo.cs", "Foo", preferredTarget: preferredTarget);
 
         Assert.That(viewed.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(viewed.SummaryText, Does.Contain(expectedText));
@@ -636,7 +637,7 @@ public class Foo
 }
 ", "Foo.cs");
 
-        var viewed = await _basicRefactoringEngine.GetSummaryCommentAsync("Foo.cs", "Foo");
+        var viewed = await new SummaryCommentEditor(_workspaceManager).GetSummaryCommentAsync("Foo.cs", "Foo");
 
         Assert.That(viewed.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(viewed.SummaryText, Is.EqualTo("Does the thing."));
@@ -656,7 +657,7 @@ public class Foo
 }
 ", "Foo.cs");
 
-        var viewed = await _basicRefactoringEngine.GetSummaryCommentAsync("Foo.cs", "Foo");
+        var viewed = await new SummaryCommentEditor(_workspaceManager).GetSummaryCommentAsync("Foo.cs", "Foo");
 
         Assert.That(viewed.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(viewed.SummaryText, Is.EqualTo("First line. Second line."));
@@ -674,7 +675,7 @@ public class Foo
 }
 ", "Foo.cs");
 
-        var viewed = await _basicRefactoringEngine.GetSummaryCommentAsync("Foo.cs", "Foo");
+        var viewed = await new SummaryCommentEditor(_workspaceManager).GetSummaryCommentAsync("Foo.cs", "Foo");
 
         Assert.That(viewed.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(viewed.SummaryText, Is.EqualTo("First line. Second line."));
@@ -694,7 +695,7 @@ public enum OrderStatus
 ", "OrderStatus.cs");
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
-            await _basicRefactoringEngine.AddSummaryCommentAsync("OrderStatus.cs", "Shipped", "The order has shipped.", contextSnippet: "no such text anywhere"));
+            await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync("OrderStatus.cs", "Shipped", "The order has shipped.", contextSnippet: "no such text anywhere"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
@@ -714,7 +715,7 @@ public enum OrderStatus
 ", "OrderStatus.cs");
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
-            await _basicRefactoringEngine.RemoveSummaryCommentAsync("OrderStatus.cs", "Shipped", contextSnippet: "no such text anywhere"));
+            await new SummaryCommentEditor(_workspaceManager).RemoveSummaryCommentAsync("OrderStatus.cs", "Shipped", contextSnippet: "no such text anywhere"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
@@ -734,7 +735,7 @@ public enum OrderStatus
 ", "OrderStatus.cs");
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
-            await _basicRefactoringEngine.GetSummaryCommentAsync("OrderStatus.cs", "Shipped", contextSnippet: "no such text anywhere"));
+            await new SummaryCommentEditor(_workspaceManager).GetSummaryCommentAsync("OrderStatus.cs", "Shipped", contextSnippet: "no such text anywhere"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
@@ -747,7 +748,7 @@ public enum OrderStatus
 public record OrderLine(string Sku, int Quantity);
 ", "OrderLine.cs");
 
-        var result = await _basicRefactoringEngine.AddSummaryCommentAsync(
+        var result = await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync(
             "OrderLine.cs", "OrderLine",
             "A single line item within an order.");
 
@@ -766,7 +767,7 @@ public struct Point
 }
 ", "Point.cs");
 
-        var result = await _basicRefactoringEngine.AddSummaryCommentAsync(
+        var result = await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync(
             "Point.cs", "Point",
             "A 2D point.");
 
@@ -968,7 +969,7 @@ public class Holder { }
 ", "Holder.cs");
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
-            await _basicRefactoringEngine.AddSummaryCommentAsync("Missing.cs", "Holder", "The holder."));
+            await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync("Missing.cs", "Holder", "The holder."));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }

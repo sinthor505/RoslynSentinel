@@ -29,7 +29,7 @@ public static class RoslynFormattingHelper
         /// <summary>
         /// The replacement node's leading trivia always wins, even if it looks empty or minimal. Use
         /// this only when the caller deliberately rewrote the node's leading trivia on purpose (e.g.
-        /// <c>BasicRefactoringEngine.RemoveSummaryCommentAsync</c> stripping a doc comment).
+        /// <c>SummaryCommentEditor.RemoveSummaryCommentAsync</c> stripping a doc comment).
         /// </summary>
         ReplaceLeading,
     }

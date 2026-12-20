@@ -5,8 +5,8 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
-using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
 
@@ -32,8 +32,8 @@ public class NamedLookupMissStyleHealthTests
         var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
         _healthEngine = provider.GetRequiredService<HealthOrchestrationEngine>();
 
-        var refactoringEngine = Support.Basic.TestTools.Create<BasicRefactoringEngine>(_workspaceManager);
-        _commentingEngine = new CommentingEngine(_workspaceManager, refactoringEngine, new FakeLlmClient());
+        var summaryCommentEditor = new SummaryCommentEditor(_workspaceManager);
+        _commentingEngine = new CommentingEngine(_workspaceManager, summaryCommentEditor, new FakeLlmClient());
     }
 
     [TearDown]

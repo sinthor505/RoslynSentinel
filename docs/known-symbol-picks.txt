@@ -16,7 +16,6 @@
 1	RoslynSentinel.Engines.Advanced/StructuralRefactoringEngine.cs::ConvertTupleToClassAsync
 1	RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs::AnalyzeControlFlowAsync
 1	RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs::AnalyzeDataFlowAsync
-1	RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs::ResolveSummaryTargetAsync
 1	RoslynSentinel.Engines.Basic/Docs/DocTrailerEngine.cs::CloseDocCore
 1	RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs::BuildRemovalCandidates
 1	RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs::IsDeclarationStillPresentAsync
@@ -33,4 +32,5 @@
 1	RoslynSentinel.Engines.Core/Resolution/SyntaxTargetResolver.cs::PreferKind
 1	RoslynSentinel.Engines.Core/Resolution/SyntaxTargetResolver.cs::SelectForRead
 1	RoslynSentinel.Engines.Core/Resolution/TypeNameLookup.cs::BuildRowsAsync
+1	RoslynSentinel.Engines.Core/Support/SummaryCommentEditor.cs::ResolveSummaryTargetAsync
 1	RoslynSentinel.Git/GitProcess.cs::ResolveGitExecutablePath

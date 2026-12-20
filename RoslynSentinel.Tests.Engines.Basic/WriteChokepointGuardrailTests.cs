@@ -9,6 +9,7 @@ using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -196,11 +197,11 @@ public class WriteChokepointGuardrailTests
     {
         var source = string.Join(eol, "namespace T;", "", "public class A", "{", "    public int X(int a) => a;", "}", "");
         using var workspace = InMemoryWorkspace.Create(("A.cs", source));
-        var engine = Support.Basic.TestTools.Create<BasicRefactoringEngine>(workspace.Manager);
+        var editor = new SummaryCommentEditor(workspace.Manager);
         var solution = workspace.Manager.CurrentSolution!;
         var document = solution.GetDocument(solution.GetDocumentIdsWithFilePath(workspace.PathOf("A.cs")).Single())!;
 
-        var result = await engine.AddSummaryCommentCoreAsync(
+        var result = await editor.AddSummaryCommentCoreAsync(
             document, workspace.PathOf("A.cs"), "X", "Returns the value.", null, null, null, null, CancellationToken.None);
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));

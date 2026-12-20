@@ -10,8 +10,8 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Engines.Advanced;
 
@@ -25,7 +25,7 @@ namespace RoslynSentinel.Engines.Advanced;
 public class CommentingEngine
 {
     private readonly IWorkspaceReader _workspaceManager;
-    private readonly BasicRefactoringEngine _refactoringEngine;
+    private readonly SummaryCommentEditor _summaryCommentEditor;
     private readonly ILlmClient _llmClient;
 
     private const string CommentSystemPrompt =
@@ -45,10 +45,10 @@ public class CommentingEngine
     // AddSummaryCommentCoreAsync call must see the previous member's edit already applied to the document.
     private static int LlmParallelism => LlmOptions.Parallelism;
 
-    public CommentingEngine(IWorkspaceReader workspaceManager, BasicRefactoringEngine refactoringEngine, ILlmClient llmClient)
+    public CommentingEngine(IWorkspaceReader workspaceManager, SummaryCommentEditor summaryCommentEditor, ILlmClient llmClient)
     {
         _workspaceManager = workspaceManager;
-        _refactoringEngine = refactoringEngine;
+        _summaryCommentEditor = summaryCommentEditor;
         _llmClient = llmClient;
     }
 
@@ -294,7 +294,7 @@ public class CommentingEngine
     /// <summary>
     /// Comments every stale member belonging to one file against a local, in-memory <see
     /// cref="Solution"/> fork (seeded once from <paramref name="baseSolution"/>): each member's
-    /// LLM-generated summary is applied via <see cref="BasicRefactoringEngine.AddSummaryCommentCoreAsync"/>
+    /// LLM-generated summary is applied via <see cref="SummaryCommentEditor.AddSummaryCommentCoreAsync"/>
     /// against that fork directly, so member N+1 sees member N's comment even though nothing has
     /// been written to disk yet. Stamps <c>[ContentHash]</c> in the same pass as each member's
     /// comment so comment and hash never desync. Returns the final file text (or null if no member
@@ -347,7 +347,7 @@ public class CommentingEngine
             try
             {
                 // Per-item catch keeps one bad member from aborting the file.
-                editResult = await _refactoringEngine.AddSummaryCommentCoreAsync(
+                editResult = await _summaryCommentEditor.AddSummaryCommentCoreAsync(
                     document, site.FilePath, site.MemberName, summary, site.ContextSnippet, site.LineBefore, null, site.ContainingTypeName, cancellationToken);
             }
             catch (SentinelException ex)
@@ -378,7 +378,7 @@ public class CommentingEngine
             // itself isn't part of "content" for staleness purposes -> only a body edit invalidates it).
             // Deliberately does NOT call NormalizeWhitespace() on the result: newMember's leading
             // trivia already holds the doc comment AddSummaryCommentCoreAsync just spliced in by hand
-            // (see the matching warning at BasicRefactoringEngine.AddSummaryCommentCoreAsync), and a
+            // (see the matching warning at SummaryCommentEditor.AddSummaryCommentCoreAsync), and a
             // whole-tree normalize pass corrupts/drops that hand-built trivia. AddAttribute below
             // gives the new [ContentHash] attribute list its own indent/newline trivia explicitly
             // instead, so the tree never needs a blanket re-format. ComputeStableContentHash (not
@@ -742,7 +742,7 @@ public class CommentingEngine
     // written by AddSummaryCommentCoreAsync (which does disambiguate by containing type), but this
     // re-lookup then grabbed the *first* occurrence to stamp the ContentHash onto, silently
     // overwriting/misplacing that occurrence's trivia and leaving the actually-edited member
-    // unhashed. containingTypeName narrows candidates the same way the resolver in BasicRefactoringEngine
+    // unhashed. containingTypeName narrows candidates the same way the resolver in SummaryCommentEditor
     // does, only falling back to the unnarrowed set if nothing matches (should not normally happen,
     // since it's the same hint AddSummaryCommentCoreAsync just used successfully).
     private static MemberDeclarationSyntax? FindEquivalentMemberByName(SyntaxNode root, MemberDeclarationSyntax original, string memberName, string? containingTypeName, int nameOrdinal)

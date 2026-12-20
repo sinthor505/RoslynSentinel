@@ -8,6 +8,7 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Tests.Resolution;
 
@@ -76,13 +77,11 @@ public sealed class SummaryCommentContainerTests
         """;
 
     private IWorkspaceManager _workspaceManager = null!;
-    private BasicRefactoringEngine _engine = null!;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Support.Basic.TestTools.Create<BasicRefactoringEngine>(_workspaceManager);
     }
 
     [TearDown]
@@ -105,7 +104,7 @@ public sealed class SummaryCommentContainerTests
         SetSource(TwoClasses);
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
-            await _engine.AddSummaryCommentAsync("Test.cs", "M", "New summary.", containingTypeName: "C"));
+            await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync("Test.cs", "M", "New summary.", containingTypeName: "C"));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Declaration));
         Assert.That(ex.Candidates, Is.Not.Null.And.Not.Empty);
@@ -117,7 +116,7 @@ public sealed class SummaryCommentContainerTests
         SetSource(TwoClasses);
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
-            await _engine.RemoveSummaryCommentAsync("Test.cs", "M", containingTypeName: "C"));
+            await new SummaryCommentEditor(_workspaceManager).RemoveSummaryCommentAsync("Test.cs", "M", containingTypeName: "C"));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Declaration));
         Assert.That(ex.Candidates, Is.Not.Null.And.Not.Empty);
@@ -128,7 +127,7 @@ public sealed class SummaryCommentContainerTests
     {
         SetSource(TwoClasses);
 
-        var viewed = await _engine.GetSummaryCommentAsync("Test.cs", "M", containingTypeName: "A");
+        var viewed = await new SummaryCommentEditor(_workspaceManager).GetSummaryCommentAsync("Test.cs", "M", containingTypeName: "A");
 
         Assert.That(viewed.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(viewed.SummaryText, Is.EqualTo("A's summary."));
@@ -139,7 +138,7 @@ public sealed class SummaryCommentContainerTests
     {
         SetSource(InterfaceAndImplementation);
 
-        var result = await _engine.AddSummaryCommentAsync("Test.cs", "M", "Does M.", containingTypeName: "IFoo");
+        var result = await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync("Test.cs", "M", "Does M.", containingTypeName: "IFoo");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         var methods = Root(result.UpdatedText).DescendantNodes().OfType<MethodDeclarationSyntax>().ToList();
@@ -152,7 +151,7 @@ public sealed class SummaryCommentContainerTests
     {
         SetSource(TypeAndConstructor);
 
-        var result = await _engine.AddSummaryCommentAsync("Test.cs", "Foo", "The Foo.", containingTypeName: "Foo", preferredTarget: PreferredTarget.@class);
+        var result = await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync("Test.cs", "Foo", "The Foo.", containingTypeName: "Foo", preferredTarget: PreferredTarget.@class);
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         var root = Root(result.UpdatedText);
@@ -165,7 +164,7 @@ public sealed class SummaryCommentContainerTests
     {
         SetSource(ConstructorlessType);
 
-        var result = await _engine.AddSummaryCommentAsync("Test.cs", "Plain", "The Plain.", containingTypeName: "Plain");
+        var result = await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync("Test.cs", "Plain", "The Plain.", containingTypeName: "Plain");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(HasDoc(Root(result.UpdatedText).DescendantNodes().OfType<ClassDeclarationSyntax>().Single()), Is.True);
@@ -177,7 +176,7 @@ public sealed class SummaryCommentContainerTests
         SetSource(TypeAndConstructor);
 
         var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
-            await _engine.AddSummaryCommentAsync("Test.cs", "Foo", "Foo summary."));
+            await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync("Test.cs", "Foo", "Foo summary."));
 
         Assert.That(ex!.Candidates, Is.Not.Null);
         Assert.That(ex.Candidates, Has.Count.EqualTo(2));
@@ -190,7 +189,7 @@ public sealed class SummaryCommentContainerTests
         SetSource(TypeAndConstructorBothDocumented);
 
         var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
-            await _engine.RemoveSummaryCommentAsync("Test.cs", "Foo"));
+            await new SummaryCommentEditor(_workspaceManager).RemoveSummaryCommentAsync("Test.cs", "Foo"));
 
         Assert.That(ex!.Candidates, Is.Not.Null);
         Assert.That(ex.Candidates, Has.Count.EqualTo(2));
@@ -201,7 +200,7 @@ public sealed class SummaryCommentContainerTests
     {
         SetSource(TypeAndConstructor);
 
-        var result = await _engine.AddSummaryCommentAsync("Test.cs", "Foo", "Builds a Foo.", contextSnippet: "public Foo(int x)");
+        var result = await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync("Test.cs", "Foo", "Builds a Foo.", contextSnippet: "public Foo(int x)");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         var root = Root(result.UpdatedText);
@@ -214,7 +213,7 @@ public sealed class SummaryCommentContainerTests
     {
         SetSource(TypeAndConstructorBothDocumented);
 
-        var viewed = await _engine.GetSummaryCommentAsync("Test.cs", "Foo");
+        var viewed = await new SummaryCommentEditor(_workspaceManager).GetSummaryCommentAsync("Test.cs", "Foo");
 
         Assert.That(viewed.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(viewed.SummaryText, Is.EqualTo("Ctor summary."));
@@ -226,7 +225,7 @@ public sealed class SummaryCommentContainerTests
         SetSource(ConstructorlessType);
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
-            await _engine.AddSummaryCommentAsync("Test.cs", "Plain", "The Plain.", preferredTarget: PreferredTarget.constructor));
+            await new SummaryCommentEditor(_workspaceManager).AddSummaryCommentAsync("Test.cs", "Plain", "The Plain.", preferredTarget: PreferredTarget.constructor));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Constructor));
     }
@@ -237,7 +236,7 @@ public sealed class SummaryCommentContainerTests
         SetSource(ConstructorlessType);
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
-            await _engine.RemoveSummaryCommentAsync("Test.cs", "Plain", preferredTarget: PreferredTarget.constructor));
+            await new SummaryCommentEditor(_workspaceManager).RemoveSummaryCommentAsync("Test.cs", "Plain", preferredTarget: PreferredTarget.constructor));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Constructor));
     }

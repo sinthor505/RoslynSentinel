@@ -16,7 +16,6 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Engines.Advanced;
-using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Server.Advanced;
@@ -26,6 +25,7 @@ using RoslynSentinel.Tests.Support.Advanced;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -213,7 +213,7 @@ public class RefusalRetryCallRenderingTests
     {
         var path = SetSource(source);
         MakeStale(path);
-        var commentingEngine = new CommentingEngine(_workspaceManager, TestTools.Create<BasicRefactoringEngine>(_workspaceManager), new FakeLlmClient());
+        var commentingEngine = new CommentingEngine(_workspaceManager, new SummaryCommentEditor(_workspaceManager), new FakeLlmClient());
         var tools = new CommentingTools(commentingEngine, _workspaceManager, NullLogger<CommentingTools>.Instance);
 
         var result = await TestCall.Run(() => tools.BulkCommentTool(reason: "test message", scope: ToolScope.file, filePath: path, dryRun: false));

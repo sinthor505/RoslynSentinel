@@ -67,6 +67,7 @@ public static class EngineServiceCollectionExtensionsBasic
         RepoQueryProvider.Current = GitReaders.Default;
         services.AddSingleton<SolutionStructureEngine>();
         services.AddSingleton<BasicRefactoringEngine>();
+        services.AddSingleton<SummaryCommentEditor>();
         services.AddSingleton<SemanticRefactoringEngine>();
         services.AddSingleton<SemanticReplaceEngine>();
         services.AddSingleton<NamedArgumentsEngine>();
