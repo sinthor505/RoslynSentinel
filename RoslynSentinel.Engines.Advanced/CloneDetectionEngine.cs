@@ -75,14 +75,7 @@ public class CloneDetectionEngine
             return [];
         }
 
-        var classMatches = root.DescendantNodes()
-            .OfType<ClassDeclarationSyntax>()
-            .Where(c => c.Identifier.Text == className).ToList();
-        var classDecl = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(classMatches, "Class", className);
-        if (classDecl == null)
-        {
-            return [];
-        }
+        var classDecl = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireClass(root, className, filePath);
 
         var methods = classDecl.Members.OfType<MethodDeclarationSyntax>().ToList();
         var windows = CollectWindows(methods, filePath, className, minStatements);

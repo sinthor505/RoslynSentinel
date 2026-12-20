@@ -32,12 +32,7 @@ public class DeadCodeEngine
             return new List<DeadCodeReport>();
         }
 
-        var classMatches = root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList();
-        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(classMatches, "Class", className);
-        if (classNode == null)
-        {
-            return new List<DeadCodeReport>();
-        }
+        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireClass(root, className, filePath);
 
         var reports = new List<DeadCodeReport>();
         var privateMembers = classNode.Members.Where(m => m.Modifiers.Any(mod => mod.IsKind(SyntaxKind.PrivateKeyword)) && m is MethodDeclarationSyntax or PropertyDeclarationSyntax);

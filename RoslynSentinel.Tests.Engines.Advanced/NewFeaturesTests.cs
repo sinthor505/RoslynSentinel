@@ -244,13 +244,14 @@ public class MyService
 
     [Test]
     [Category("CloneDetectionEngine")] // sentinel:auto-category
-    public async Task CloneInClass_ReturnsEmpty_WhenClassNotFound()
+    public async Task CloneInClass_ThrowsNotFound_WhenClassNotFound()
     {
         SetSource("public class C { public void M() { int x = 1; } }", "C.cs");
 
-        var groups = await _cloneEngine.FindDuplicateBlocksInClassAsync("C.cs", "NonExistentClass", minStatements: 2);
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => _cloneEngine.FindDuplicateBlocksInClassAsync("C.cs", "NonExistentClass", minStatements: 2));
 
-        Assert.That(groups, Is.Empty);
+        Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Class), "missing class should report the Class kind");
+        Assert.That(ex.MissingTargetName, Is.EqualTo("NonExistentClass"), "missing class should report the requested name");
     }
 
     [Test]
