@@ -26,6 +26,14 @@ subagent-child|FileNotFoundHint|IsDirectory
 subagent-child|FileNotFoundHint|NoSimilarName
 subagent-child|TargetNotFoundHint|File
 claude|HaltHint|ResetMutationBreaker
+claude-lean|ExtensionLookupHint|ExtensionLookupHint
+eval-lean|ExtensionLookupHint|ExtensionLookupHint
+eval-lean|SupersededFileHint|SupersededFileHint
+subagent-child|ExtensionLookupHint|ExtensionLookupHint
+subagent|ExistingFileNameHint|ExistingFileNameHint
+subagent|ExtensionLookupHint|ExtensionLookupHint
+subagent|MissingMethodHint|MissingMethodHint
+subagent|SupersededFileHint|SupersededFileHint
 claude-lean|HaltHint|ListWorkspace
 claude-lean|HaltHint|ResetMutationBreaker
 claude-lean|SolutionSearchHint|SolutionSearchHint
