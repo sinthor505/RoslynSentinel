@@ -226,6 +226,7 @@ public class SemanticRefactoringEngine
             }
         }
 
+        // TODO: a property miss can suggest a nested type's property, which the retry then refuses; rank only the class's direct properties.
         var propNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireDeclared<PropertyDeclarationSyntax>(classNode, propertyName, p => p.Identifier.Text, "property", nameof(propertyName), filePath, MissingTargetKinds.Property, p => p.Parent == classNode);
 
         var getter = SyntaxFactory.MethodDeclaration(propNode.Type, $"Get{propertyName}")

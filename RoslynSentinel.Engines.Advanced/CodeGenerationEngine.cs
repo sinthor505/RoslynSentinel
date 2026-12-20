@@ -630,6 +630,7 @@ public class CodeGenerationEngine
         // Support both class and record declarations
         var typeMatches = root?.DescendantNodes().OfType<TypeDeclarationSyntax>()
             .Where(t => t.Identifier.Text == className && (t is ClassDeclarationSyntax || t is RecordDeclarationSyntax)).ToList() ?? new System.Collections.Generic.List<TypeDeclarationSyntax>();
+        // Deviation: not on the pick helpers - the helper miss lists every type, so it could suggest a struct or interface name back.
         MemberDeclarationSyntax? typeNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(typeMatches, "Type", className);
 
         if (typeNode == null)

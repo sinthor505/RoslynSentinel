@@ -864,6 +864,7 @@ public class MemberEditEngine
         BaseNamespaceDeclarationSyntax? targetNamespace;
         if (namespaceName != null)
         {
+            // Deviation: not on the pick helpers - the helper miss would drop the list of declared namespaces.
             targetNamespace = namespaces.FirstInOrderOrDefault(n => n.Name.ToString() == namespaceName);
             if (targetNamespace == null)
             {
