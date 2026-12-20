@@ -9,7 +9,6 @@ using static RoslynSentinel.Tests.Support.FormatKit;
 
 #pragma warning disable CS8618
 using RoslynSentinel.Engines.Basic.DeclarationEdit;
-using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 
@@ -36,7 +35,7 @@ public class RemoveNodeCharacterizationTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _semanticEngine = Support.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
+        _semanticEngine = Support.Advanced.TestEnginesAdvanced.SemanticRefactoringEngine(_workspaceManager);
         _refinementEngine = Support.Basic.TestTools.Create<StructuralRefinementEngine>(_workspaceManager);
         _structuralEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
     }

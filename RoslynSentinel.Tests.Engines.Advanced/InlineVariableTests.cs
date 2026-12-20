@@ -4,11 +4,11 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 
 #pragma warning disable CS8618
-using RoslynSentinel.Engines.Basic.SmallRefactors;
+using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 /// <summary>
 /// Comprehensive tests for SemanticRefactoringEngine.InlineVariableAsync
@@ -37,7 +37,7 @@ public class InlineVariableTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _semanticRefactoringEngine = Support.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
+        _semanticRefactoringEngine = Support.Advanced.TestEnginesAdvanced.SemanticRefactoringEngine(_workspaceManager);
     }
 
     [TearDown]

@@ -594,22 +594,6 @@ public class TestFactoryResolveTests
     }
 
     [Test]
-    public void ThreadSafetyEngine_ManagerOnly()
-    {
-        var engine = TestEngines.ThreadSafetyEngine(_wm);
-        Assert.That(engine, Is.TypeOf<ThreadSafetyEngine>());
-        Assert.That(Holds(engine, _wm), Is.True);
-    }
-
-    [Test]
-    public void SemanticRefactoringEngine_ManagerOnly()
-    {
-        var engine = TestEngines.SemanticRefactoringEngine(_wm);
-        Assert.That(engine, Is.TypeOf<SemanticRefactoringEngine>());
-        Assert.That(Holds(engine, _wm), Is.True);
-    }
-
-    [Test]
     public void ImpactAnalyzer_ManagerAndLogger()
     {
         var logger = NullLogger<ImpactAnalyzer>.Instance;

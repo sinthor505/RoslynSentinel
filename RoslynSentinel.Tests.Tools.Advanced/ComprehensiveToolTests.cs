@@ -11,7 +11,6 @@ using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.DeclarationEdit;
 using RoslynSentinel.Engines.Basic.ProjectStructure;
-using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Support;
@@ -111,7 +110,7 @@ public class ComprehensiveToolTests
         _healthOrchestrationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.HealthOrchestrationEngine(_workspaceManager, _solutionStructureEngine, _config, RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager), RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, _config));
         _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, _config);
         _securityEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
-        _semanticRefactoringEngine = Support.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
+        _semanticRefactoringEngine = Support.Advanced.TestEnginesAdvanced.SemanticRefactoringEngine(_workspaceManager);
         _semanticSearchEngine = Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager);
         _structuralRefinementEngine = Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, _config);
         _discoveryEngine = Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager);

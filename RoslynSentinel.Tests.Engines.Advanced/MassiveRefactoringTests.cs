@@ -42,7 +42,7 @@ public class MassiveRefactoringTests
 
         var sr = Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, config);
         var mapping = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.MappingEngine(_workspaceManager);
-        var semLib = Support.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
+        var semLib = Support.Advanced.TestEnginesAdvanced.SemanticRefactoringEngine(_workspaceManager);
         var advLogic = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
         var style = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, config);
         var codeFlow = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);

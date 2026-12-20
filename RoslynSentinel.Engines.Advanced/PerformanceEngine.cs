@@ -6,7 +6,6 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced.Data;
-using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Engines.Core.Resolution;
 

@@ -67,6 +67,22 @@ public class TestFactoryResolveAdvancedTests
     public void AntiPatternEngine_ManagerOnly() => AssertManagerOnly(TestEnginesAdvanced.AntiPatternEngine(_wm));
 
     [Test]
+    public void ThreadSafetyEngine_ManagerOnly()
+    {
+        var engine = TestEnginesAdvanced.ThreadSafetyEngine(_wm);
+        Assert.That(engine, Is.TypeOf<ThreadSafetyEngine>());
+        Assert.That(Holds(engine, _wm), Is.True);
+    }
+
+    [Test]
+    public void SemanticRefactoringEngine_ManagerOnly()
+    {
+        var engine = TestEnginesAdvanced.SemanticRefactoringEngine(_wm);
+        Assert.That(engine, Is.TypeOf<SemanticRefactoringEngine>());
+        Assert.That(Holds(engine, _wm), Is.True);
+    }
+
+    [Test]
     public void AsyncOptimizationEngine_ManagerOnly() => AssertManagerOnly(TestEnginesAdvanced.AsyncOptimizationEngine(_wm));
 
     [Test]

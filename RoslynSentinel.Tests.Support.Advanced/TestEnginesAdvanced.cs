@@ -91,6 +91,12 @@ public static class TestEnginesAdvanced
     public static ApiGenerationEngine ApiGenerationEngine(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<ApiGenerationEngine>(CreateProvider(workspaceManager), workspaceManager);
 
+    public static ThreadSafetyEngine ThreadSafetyEngine(IWorkspaceManager workspaceManager) =>
+        ActivatorUtilities.CreateInstance<ThreadSafetyEngine>(CreateProvider(workspaceManager), workspaceManager);
+
+    public static SemanticRefactoringEngine SemanticRefactoringEngine(IWorkspaceManager workspaceManager) =>
+        ActivatorUtilities.CreateInstance<SemanticRefactoringEngine>(CreateProvider(workspaceManager), workspaceManager);
+
     public static ControlFlowEngine ControlFlowEngine(IWorkspaceManager workspaceManager) =>
         Basic.TestEngines.ControlFlowEngine(workspaceManager);
 

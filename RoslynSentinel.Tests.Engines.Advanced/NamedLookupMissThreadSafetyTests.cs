@@ -2,11 +2,11 @@
 // does not exist throws NotFoundException instead of returning an empty list.
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Analysis;
+using RoslynSentinel.Engines.Advanced;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 [TestFixture]
 [Category("ThreadSafetyEngine")]
@@ -19,7 +19,7 @@ public class NamedLookupMissThreadSafetyTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Support.Basic.TestEngines.ThreadSafetyEngine(_workspaceManager);
+        _engine = Support.Advanced.TestEnginesAdvanced.ThreadSafetyEngine(_workspaceManager);
         _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Test.cs", "public class C { }")]));
     }
 

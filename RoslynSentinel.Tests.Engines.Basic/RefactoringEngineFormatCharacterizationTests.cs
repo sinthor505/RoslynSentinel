@@ -16,11 +16,11 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// C5b-2b characterization tests (docs/current/proposals/closed/proposal_enforce_normalize_whole_subtree_whitespace_rule.md).
-/// Byte-exact pins for three span-scoped <c>Formatter.FormatAsync(doc, annotation)</c> sites routed onto
+/// Byte-exact pins for span-scoped <c>Formatter.FormatAsync(doc, annotation)</c> sites routed onto
 /// <c>RoslynFormattingHelper.FormatAnnotatedSpansAsync</c>:
 /// <c>ConstructorCallSiteFinder.ApplyAsync</c> (driven through <c>MemberRefactoringEngine.AddConstructorParameterWithCallSitesAsync</c>),
-/// <c>MemberRefactoringEngine.RemoveMethodParameterAsync</c> and the usage-replacement format in
-/// <c>SemanticRefactoringEngine.InlineVariableAsync</c>. The source carries irregular spacing, comments and blank lines
+/// <c>MemberRefactoringEngine.RemoveMethodParameterAsync</c> (the InlineVariable usage-replacement site is pinned in
+/// Tests.Engines.Advanced, InlineVariableFormatCharacterizationTests). The source carries irregular spacing, comments and blank lines
 /// in code the engine does not touch, so a regression that formats the whole document shows up as a diff. Written
 /// against the unmodified calls (plain <c>Formatter.FormatAsync(doc, annotation)</c>). The CRLF tests are
 /// byte-identical to the pre-routing behaviour; the LF and mixed-EOL tests encode the corrected output (the old
@@ -39,7 +39,6 @@ public class RefactoringEngineFormatCharacterizationTests
     private FakeWorkspaceManager _workspaceManager;
     private SignatureEditEngine _signatureEditEngine;
     private MemberEditEngine _memberEditEngine;
-    private SemanticRefactoringEngine _semanticEngine;
 
     [SetUp]
     public void Setup()
@@ -48,7 +47,6 @@ public class RefactoringEngineFormatCharacterizationTests
         var navigation = Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager);
         _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager);
         _memberEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.MemberEditEngine(_workspaceManager);
-        _semanticEngine = Support.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -314,103 +312,6 @@ public class RefactoringEngineFormatCharacterizationTests
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText, Is.EqualTo(expected.Replace(expectedAnchor, WithBareLfAtEnd(expectedAnchor))));
-    }
-
-    // ================================================================ SemanticRefactoringEngine.InlineVariableAsync (usage replacement)
-
-    private static string[] InlineInput() =>
-    [
-        "public class C",
-        "{",
-        "    // keep   this   comment",
-        "    private   int _count;",
-        "",
-        "",
-        "    int M()",
-        "    {",
-        "        var total = Calc(() => { return 1; });",
-        "",
-        "        // before use",
-        "        return",
-        "",
-        "",
-        "                    total * _count;",
-        "    }",
-        "",
-        "    private int   Helper( ) { return  1; }",
-        "}",
-        "",
-    ];
-
-    private static string[] InlineExpected() =>
-    [
-        "public class C",
-        "{",
-        "    // keep   this   comment",
-        "    private   int _count;",
-        "",
-        "",
-        "    int M()",
-        "    {",
-        "",
-        "        // before use",
-        "        return",
-        "",
-        "",
-        "                    (Calc(() => { return 1; })) * _count;",
-        "    }",
-        "",
-        "    private int   Helper( ) { return  1; }",
-        "}",
-        "",
-    ];
-
-    [TestCase(false)]
-    [TestCase(true)]
-    public async Task InlineVariable_UsageReplacement_UntouchedCodeKeepsIrregularSpacing_ByteExact(bool crlf)
-    {
-        SetFiles(("Test.cs", Src(crlf, InlineInput())));
-
-        var result = await _semanticEngine.InlineVariableAsync("Test.cs", "total");
-
-        Assert.That(result, Is.EqualTo(Src(crlf, InlineExpected())));
-    }
-
-    [Test]
-    public async Task InlineVariable_UsageReplacement_LfDocument_ResultHasNoCarriageReturn()
-    {
-        SetFiles(("Test.cs", Src(false, InlineInput())));
-
-        var result = await _semanticEngine.InlineVariableAsync("Test.cs", "total");
-
-        Assert.That(result, Does.Not.Contain("\r"));
-    }
-
-    [Test]
-    public async Task InlineVariable_UsageReplacement_CrlfDocument_ResultHasNoBareLineFeed()
-    {
-        SetFiles(("Test.cs", Src(true, InlineInput())));
-
-        var result = await _semanticEngine.InlineVariableAsync("Test.cs", "total");
-
-        Assert.That(result.Replace("\r\n", ""), Does.Not.Contain("\n"));
-    }
-
-    // Stray CRLF on: the field line before the method, the `return` line whose break precedes the replaced usage
-    // (formatter-owned), a comment line, and an untouched member.
-    [TestCase("    private   int _count;\n")]
-    [TestCase("        return\n")]
-    [TestCase("        // before use\n")]
-    [TestCase("    private int   Helper( ) { return  1; }\n")]
-    public async Task InlineVariable_UsageReplacement_MixedEol_StrayCrlfLineKeepsItsTerminator(string anchor)
-    {
-        // Changed lines take the resolved EOL, not the majority one; Lf keeps this LF-majority mixed source's pinned expectation.
-        _workspaceManager.EolModeOverride = EolMode.Lf;
-        SetFiles(("Test.cs", WithStrayCrlf(Src(false, InlineInput()), anchor)));
-
-        var result = await _semanticEngine.InlineVariableAsync("Test.cs", "total");
-
-        Assert.That(result, Is.EqualTo(WithStrayCrlf(Src(false, InlineExpected()), anchor)));
     }
 
     // ================================================================ C5c-2: constructor cascade mixed EOL

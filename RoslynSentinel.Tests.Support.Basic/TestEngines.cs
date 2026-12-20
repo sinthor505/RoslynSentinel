@@ -177,12 +177,6 @@ public static class TestEngines
     public static SyntaxUpgradeEngine SyntaxUpgradeEngine(IWorkspaceManager workspaceManager, SentinelConfiguration config) =>
         ActivatorUtilities.CreateInstance<SyntaxUpgradeEngine>(CreateProvider(workspaceManager), workspaceManager, config);
 
-    public static ThreadSafetyEngine ThreadSafetyEngine(IWorkspaceManager workspaceManager) =>
-        ActivatorUtilities.CreateInstance<ThreadSafetyEngine>(CreateProvider(workspaceManager), workspaceManager);
-
-    public static SemanticRefactoringEngine SemanticRefactoringEngine(IWorkspaceManager workspaceManager) =>
-        ActivatorUtilities.CreateInstance<SemanticRefactoringEngine>(CreateProvider(workspaceManager), workspaceManager);
-
     public static ImpactAnalyzer ImpactAnalyzer(IWorkspaceManager workspaceManager, ILogger<ImpactAnalyzer> logger) =>
         ActivatorUtilities.CreateInstance<ImpactAnalyzer>(CreateProvider(workspaceManager), workspaceManager, logger);
 

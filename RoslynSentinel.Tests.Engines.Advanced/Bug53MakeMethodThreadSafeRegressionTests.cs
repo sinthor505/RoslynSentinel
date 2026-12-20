@@ -1,11 +1,11 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Analysis;
+using RoslynSentinel.Engines.Advanced;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 [TestFixture]
 [Category("ThreadSafetyEngine")] // sentinel:auto-category
@@ -17,7 +17,7 @@ public class Bug53MakeMethodThreadSafeRegressionTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _threadSafetyEngine = Support.Basic.TestEngines.ThreadSafetyEngine(_workspaceManager);
+        _threadSafetyEngine = Support.Advanced.TestEnginesAdvanced.ThreadSafetyEngine(_workspaceManager);
     }
 
     [TearDown]

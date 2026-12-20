@@ -17,8 +17,8 @@ AdvancedStructuralFormatCharacterizationTests.cs | 21
 AdvancedToolsTests.cs | 8
 AgentIdentityFilterTests.cs | 1
 AmbiguousNameTargetCoreToolTests.cs | 4
-AmbiguousNameTargetStep9AdvancedTests.cs | 10
-AmbiguousNameTargetStep9Tests.cs | 8
+AmbiguousNameTargetStep9AdvancedTests.cs | 12
+AmbiguousNameTargetStep9Tests.cs | 6
 AmbiguousNameTargetTests.cs | 16
 AmbiguousNameTargetToolTests.cs | 8
 ApiGenerationEngineTests.cs | 1
@@ -219,7 +219,7 @@ MemberRefactoringMissClassEnumTests.cs | 13
 MemberRefactoringMissMethodTypeTests.cs | 10
 MemberRefactoringMissMoveTests.cs | 7
 MemberRefactoringMissTargetTests.cs | 13
-MemberRefactoringTests.cs | 35
+MemberRefactoringTests.cs | 33
 MemberRemoveTests.cs | 18
 MemberReplaceMultiDeclarationTests.cs | 20
 MemberSingleDeclarationTests.cs | 9
@@ -406,6 +406,7 @@ WorkflowContractTests.cs | 4
 WorkspaceDebounceReloadTests.cs | 3
 WorkspaceLookupMissTests.cs | 17
 WorkspaceUnrestoredProjectHintTests.cs | 4
+WrapInUsingMissTests.cs | 2
 WrapRangeAndGenerationTests.cs | 13
 WrapRangeTryCatchMissAdvancedTests.cs | 13
 WriteChokepointGuardrailTests.cs | 1

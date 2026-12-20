@@ -25,6 +25,8 @@ public class AmbiguousNameTargetStep9AdvancedTests
     private LogicSimplificationEngine _logicSimplification;
     private SyntaxModernizationEngine _modernization;
     private CodeGenerationEngine _codeGeneration;
+    private SemanticRefactoringEngine _semanticRefactoringEngine;
+    private ThreadSafetyEngine _threadSafetyEngine;
 
     [SetUp]
     public void Setup()
@@ -37,6 +39,8 @@ public class AmbiguousNameTargetStep9AdvancedTests
         _logicSimplification = provider.GetRequiredService<LogicSimplificationEngine>();
         _modernization = provider.GetRequiredService<SyntaxModernizationEngine>();
         _codeGeneration = provider.GetRequiredService<CodeGenerationEngine>();
+        _semanticRefactoringEngine = provider.GetRequiredService<SemanticRefactoringEngine>();
+        _threadSafetyEngine = provider.GetRequiredService<ThreadSafetyEngine>();
     }
 
     [TearDown]
@@ -193,6 +197,65 @@ public class Calculator
             async () => await _modernization.ConvertMethodToExpressionBodyAsync("Test.cs", "Calc"));
 
         Assert.That(ex!.Message, Does.Contain("Calc"));
+        Assert.That(ex.Message, Does.Contain("matches 2 declarations"));
+    }
+
+    [Test]
+    public async Task InlineVariable_TwoMethodsDeclareSameLocalName_ThrowsAmbiguousMatch()
+    {
+        SetSource(@"
+public class Calculator
+{
+    public int First()
+    {
+        var tmp = 1;
+        return tmp;
+    }
+
+    public int Second()
+    {
+        var tmp = 1;
+        return tmp;
+    }
+}", "Test.cs");
+
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
+            async () => await _semanticRefactoringEngine.InlineVariableAsync("Test.cs", "tmp"));
+
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
+        Assert.That(ex.Candidates, Has.Count.EqualTo(2));
+    }
+
+    [Test]
+    public async Task ConvertLockToSemaphoreSlim_TwoOverloadsBothContainingLock_ThrowsAmbiguousMatch()
+    {
+        SetSource(@"
+public class Worker
+{
+    private readonly object _gate = new();
+    private int _count;
+
+    public void Run()
+    {
+        lock (_gate)
+        {
+            _count++;
+        }
+    }
+
+    public void Run(int times)
+    {
+        lock (_gate)
+        {
+            _count += times;
+        }
+    }
+}", "Test.cs");
+
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
+            async () => await _threadSafetyEngine.ConvertLockToSemaphoreSlimAsync("Test.cs", "Run"));
+
+        Assert.That(ex!.Message, Does.Contain("Run"));
         Assert.That(ex.Message, Does.Contain("matches 2 declarations"));
     }
 }

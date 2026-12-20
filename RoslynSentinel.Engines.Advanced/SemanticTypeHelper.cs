@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Advanced;
 
 /// <summary>
 /// Shared helpers for type-identity checks using Roslyn semantic model symbols.

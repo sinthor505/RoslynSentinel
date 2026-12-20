@@ -2,7 +2,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
-using RoslynSentinel.Engines.Analysis;
 
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
@@ -24,7 +23,7 @@ public class AsyncThreadingToolsTests
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _asyncSafetyEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
         _asyncOptimizationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
-        _threadSafetyEngine = Support.Basic.TestEngines.ThreadSafetyEngine(_workspaceManager);
+        _threadSafetyEngine = Support.Advanced.TestEnginesAdvanced.ThreadSafetyEngine(_workspaceManager);
     }
 
     [TearDown]

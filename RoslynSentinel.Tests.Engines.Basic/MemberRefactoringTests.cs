@@ -1122,19 +1122,6 @@ public class C
     }
 
     [Test]
-    public async Task WrapInUsing_SnippetMatchesNothing_ThrowsNotFound()
-    {
-        SetSource(SnippetMissSource, "WrapUsingMiss.cs");
-        var semanticEngine = Support.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
-
-        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
-            await semanticEngine.WrapInUsingAsync("WrapUsingMiss.cs", "no such text anywhere", null, null, "d"));
-
-        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(ex.Message, Is.Not.Empty);
-    }
-
-    [Test]
     public async Task SafeDeleteSymbol_ContextSnippetMatchesNothing_ThrowsNotFound()
     {
         SetSource(DuplicateTypeSource, "SafeDeleteMiss.cs");
@@ -3980,22 +3967,6 @@ public class Calc
     }
 
     [Test]
-    public async Task WrapInUsing_SnippetOnNonStatement_MessageNamesFoundKind()
-    {
-        SetSource(@"public class WrapUsingHdr
-{
-    public int X;
-}", "WrapUsingHdr.cs");
-        var semanticEngine = Support.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
-
-        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
-            await semanticEngine.WrapInUsingAsync("WrapUsingHdr.cs", "public int X;", null, null, "d"));
-
-        Assert.That(ex!.Message, Does.Contain("no statement is there"));
-        Assert.That(ex.Message, Does.Contain("FieldDeclaration"));
-    }
-
-    [Test]
     public async Task RemoveMember_EnumMember_RefusedWithEnumEditFactOnly()
     {
         // Arrange
@@ -4059,19 +4030,5 @@ public class Calc
         var (outcome, _, _, info) = await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceNoTypeMatch.cs", "Run", preferredTarget: PreferredTarget.@class);
         Assert.That(outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(info!.Kind, Is.EqualTo("method"));
-    }
-
-    [TestCase(0, 1)]
-    [TestCase(1, 999)]
-    [TestCase(3, 2)]
-    public async Task WrapInUsing_LineRangeOutsideTheFile_ThrowsInvalidArgument(int startLine, int endLine)
-    {
-        SetSource(SnippetMissSource, "WrapUsingRange.cs");
-        var semanticEngine = Support.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
-
-        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () =>
-            await semanticEngine.WrapInUsingAsync("WrapUsingRange.cs", startLine, endLine, "d"));
-
-        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 }

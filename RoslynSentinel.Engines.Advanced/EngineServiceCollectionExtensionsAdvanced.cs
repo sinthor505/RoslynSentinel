@@ -57,8 +57,10 @@ public static class EngineServiceCollectionExtensionsAdvanced
         services.AddSingleton<ScopedOperationLedgerEngine>();
         services.AddSingleton<SecurityAndSafetyEngine>();
         services.AddSingleton<SecurityEngine>();
+        services.AddSingleton<SemanticRefactoringEngine>();
         services.AddSingleton<StackOverflowEngine>();
         services.AddSingleton<TestingEngine>();
+        services.AddSingleton<ThreadSafetyEngine>();
 
         return services;
     }

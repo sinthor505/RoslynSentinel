@@ -16,7 +16,7 @@ using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Engines.Core.Support;
 
-namespace RoslynSentinel.Engines.Basic.SmallRefactors;
+namespace RoslynSentinel.Engines.Advanced;
 
 public class SemanticRefactoringEngine
 {

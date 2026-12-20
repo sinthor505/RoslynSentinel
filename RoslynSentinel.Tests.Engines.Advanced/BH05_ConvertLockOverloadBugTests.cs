@@ -16,11 +16,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Analysis;
+using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tests.Engines.Basic
+namespace RoslynSentinel.Tests.Engines.Advanced
 {
     [TestFixture]
     [Category("ThreadSafetyEngine")] // sentinel:auto-category
@@ -33,7 +33,7 @@ namespace RoslynSentinel.Tests.Engines.Basic
         public void Setup()
         {
             _workspaceManager = FakeWorkspaceManager.ReadWrite();
-            _engine = Support.Basic.TestEngines.ThreadSafetyEngine(_workspaceManager);
+            _engine = Support.Advanced.TestEnginesAdvanced.ThreadSafetyEngine(_workspaceManager);
         }
 
         [TearDown]

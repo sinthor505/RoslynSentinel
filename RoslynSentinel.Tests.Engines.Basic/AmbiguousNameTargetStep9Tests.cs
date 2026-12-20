@@ -2,7 +2,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Analysis;
 
 #pragma warning disable CS8618
 
@@ -26,8 +25,6 @@ public class AmbiguousNameTargetStep9Tests
     private MemberMoveEngine _memberMoveEngine;
     private StaticConversionEngine _staticConversionEngine;
     private BasicRefactoringEngine _basicRefactoringEngine;
-    private SemanticRefactoringEngine _semanticRefactoringEngine;
-    private ThreadSafetyEngine _threadSafetyEngine;
 
     [SetUp]
     public void Setup()
@@ -37,8 +34,6 @@ public class AmbiguousNameTargetStep9Tests
         _memberMoveEngine = global::RoslynSentinel.Tests.Support.Basic.TestTools.Create<MemberMoveEngine>(_workspaceManager);
         _staticConversionEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.StaticConversionEngine(_workspaceManager);
         _basicRefactoringEngine = Support.Basic.TestTools.Create<BasicRefactoringEngine>(_workspaceManager);
-        _semanticRefactoringEngine = Support.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
-        _threadSafetyEngine = Support.Basic.TestEngines.ThreadSafetyEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -78,32 +73,6 @@ namespace B
 
         Assert.That(ex!.Message, Does.Contain("Target"));
         Assert.That(ex.Message, Does.Contain("matches 2 declarations"));
-    }
-
-    [Test]
-    public async Task InlineVariable_TwoMethodsDeclareSameLocalName_ThrowsAmbiguousMatch()
-    {
-        SetSource(@"
-public class Calculator
-{
-    public int First()
-    {
-        var tmp = 1;
-        return tmp;
-    }
-
-    public int Second()
-    {
-        var tmp = 1;
-        return tmp;
-    }
-}", "Test.cs");
-
-        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
-            async () => await _semanticRefactoringEngine.InlineVariableAsync("Test.cs", "tmp"));
-
-        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
-        Assert.That(ex.Candidates, Has.Count.EqualTo(2));
     }
 
     [Test]
@@ -154,39 +123,6 @@ namespace B
             async () => await _basicRefactoringEngine.ExtractInterfaceAsync("Test.cs", "Service", "IService"));
 
         Assert.That(ex!.Message, Does.Contain("Service"));
-        Assert.That(ex.Message, Does.Contain("matches 2 declarations"));
-    }
-
-    [Test]
-    public async Task ConvertLockToSemaphoreSlim_TwoOverloadsBothContainingLock_ThrowsAmbiguousMatch()
-    {
-        SetSource(@"
-public class Worker
-{
-    private readonly object _gate = new();
-    private int _count;
-
-    public void Run()
-    {
-        lock (_gate)
-        {
-            _count++;
-        }
-    }
-
-    public void Run(int times)
-    {
-        lock (_gate)
-        {
-            _count += times;
-        }
-    }
-}", "Test.cs");
-
-        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
-            async () => await _threadSafetyEngine.ConvertLockToSemaphoreSlimAsync("Test.cs", "Run"));
-
-        Assert.That(ex!.Message, Does.Contain("Run"));
         Assert.That(ex.Message, Does.Contain("matches 2 declarations"));
     }
 }

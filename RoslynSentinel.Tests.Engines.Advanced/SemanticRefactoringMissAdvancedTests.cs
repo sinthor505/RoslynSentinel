@@ -8,7 +8,7 @@ using RoslynSentinel.Tools.Core;
 using static RoslynSentinel.Tests.Support.NotFoundTextAssert;
 using RoslynSentinel.Common.NotFound;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 // Not-found text of the SemanticRefactoringEngine lookups that moved onto the shared helpers (plan_not_found_error_orientation, Step 5e slice 2).
 // ConvertPropertyToMethodsAsync(filePath, className, propertyName) is not called by any tool (the ConvertPropertyToMethods transform runs through
@@ -34,7 +34,7 @@ public sealed class SemanticRefactoringMissAdvancedTests
     {
         using var workspace = InMemoryWorkspace.Create(("Pricing.cs", PricingSource));
         var before = workspace.ReadText("Pricing.cs");
-        var engine = Support.Basic.TestEngines.SemanticRefactoringEngine(workspace.Manager);
+        var engine = Support.Advanced.TestEnginesAdvanced.SemanticRefactoringEngine(workspace.Manager);
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await engine.ConvertPropertyToMethodsAsync(workspace.PathOf("Pricing.cs"), className, propertyName));
 

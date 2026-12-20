@@ -14,6 +14,7 @@
 1	RoslynSentinel.Engines.Advanced/ParameterObjectEngine.cs::ResolveMethodAsync
 1	RoslynSentinel.Engines.Advanced/StructuralRefactoringEngine.cs::ConvertExpressionBodyAsync
 1	RoslynSentinel.Engines.Advanced/StructuralRefactoringEngine.cs::ConvertTupleToClassAsync
+1	RoslynSentinel.Engines.Advanced/ThreadSafetyEngine.cs::ConvertLockToSemaphoreSlimAsync
 1	RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs::AnalyzeControlFlowAsync
 1	RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs::AnalyzeDataFlowAsync
 1	RoslynSentinel.Engines.Basic/Docs/DocTrailerEngine.cs::CloseDocCore
@@ -24,7 +25,6 @@
 1	RoslynSentinel.Engines.Basic/SmallRefactors/MsToolAugmentEngine.cs::ExtractMethodSafeAsync
 1	RoslynSentinel.Engines.Basic/ProjectStructure/SolutionStructureEngine.cs::FindNamespacePathMismatchesAsync
 1	RoslynSentinel.Engines.Basic/SemanticReplace/SemanticReplaceEngine.cs::CollectSitesAsync
-1	RoslynSentinel.Engines.Basic/Analysis/ThreadSafetyEngine.cs::ConvertLockToSemaphoreSlimAsync
 1	RoslynSentinel.Engines.Core/Navigation/SnippetSymbolLocator.cs::SeveralDeclarations
 1	RoslynSentinel.Engines.Core/Navigation/SymbolNavigationEngine.cs::DescribeReadSelection
 1	RoslynSentinel.Engines.Core/Navigation/SymbolNavigationEngine.cs::ReadMemberSourceAsync

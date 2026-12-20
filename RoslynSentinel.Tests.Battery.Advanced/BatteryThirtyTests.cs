@@ -12,7 +12,6 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Engines.Advanced;
-using RoslynSentinel.Engines.Analysis;
 
 using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Tests.Fakes;

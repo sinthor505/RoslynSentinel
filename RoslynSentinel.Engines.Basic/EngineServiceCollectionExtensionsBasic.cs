@@ -11,7 +11,6 @@ using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.RepoQuery;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.DeclarationEdit;
 using RoslynSentinel.Engines.Basic.Extraction;
@@ -69,7 +68,6 @@ public static class EngineServiceCollectionExtensionsBasic
         services.AddSingleton<SolutionStructureEngine>();
         services.AddSingleton<BasicRefactoringEngine>();
         services.AddSingleton<SummaryCommentEditor>();
-        services.AddSingleton<SemanticRefactoringEngine>();
         services.AddSingleton<SemanticReplaceEngine>();
         services.AddSingleton<NamedArgumentsEngine>();
         services.AddSingleton<TestCategoryTaggingEngine>();
@@ -90,7 +88,6 @@ public static class EngineServiceCollectionExtensionsBasic
         services.AddSingleton<SymbolNavigationEngine>(sp => new SymbolNavigationEngine(
             sp.GetRequiredService<IWorkspaceManager>(),
             sp.GetService<ILogger<SymbolNavigationEngine>>() ?? NullLogger<SymbolNavigationEngine>.Instance));
-        services.AddSingleton<ThreadSafetyEngine>();
         services.AddSingleton<ValidationEngine>();
         services.AddSingleton<IValidationRejectionDescriber>(sp => new ValidationRejectionDescriber(
             sp.GetRequiredService<SymbolNavigationEngine>()));

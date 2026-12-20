@@ -14,7 +14,7 @@ using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Engines.Core.Resolution;
 
-namespace RoslynSentinel.Engines.Analysis;
+namespace RoslynSentinel.Engines.Advanced;
 
 public class ThreadSafetyEngine
 {
