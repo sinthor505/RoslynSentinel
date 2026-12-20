@@ -1,8 +1,9 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic.EditValidation;
 
@@ -146,7 +147,7 @@ public sealed record CallBindingCheckResult(CallBindingCheckStatus Status, IRead
 /// </summary>
 public static class CallBindingCheck
 {
-    /// <summary>How many discrepancies <see cref="FormatRefusal"/> lists by default.</summary>
+    /// <summary>How many discrepancies <see cref="RefusalException"/> lists by default.</summary>
     public const int DefaultMaxListed = 10;
 
     private const string Unbound = "unbound";
@@ -519,23 +520,25 @@ public static class CallBindingCheck
     }
 
     /// <summary>
-    /// The refusal text for a non-clean <paramref name="result"/>; empty for a clean one. Lists at most
-    /// <paramref name="maxListed"/> discrepancies and states the total. <paramref name="operation"/> completes "Cannot ...",
-    /// for example "move 'Save' to 'Target'".
+    /// The refusal for a non-clean <paramref name="result"/>: the listing as the message, and a <see cref="ReadTargetHint"/> for
+    /// the first site in <see cref="SentinelException.Facts"/>. The message is only <paramref name="suffix"/> for a clean
+    /// result, so callers test <see cref="CallBindingCheckResult.IsRefusal"/> first. Lists at most <paramref name="maxListed"/>
+    /// discrepancies and states the total. <paramref name="operation"/> completes "Cannot ...", for example "move 'Save' to 'Target'".
     /// </summary>
     /// <param name="bindsElsewhereFix">Optional fix text (no trailing period) for a call that would re-point to another method; null keeps the default text.</param>
     /// <param name="unmatchedFix">Optional fix text (no trailing period) for every other discrepancy kind; null keeps the default text.</param>
     /// <param name="solutionRoot">Root the site paths are shown relative to (forward slashes); null keeps them as they are.</param>
-    public static string FormatRefusal(CallBindingCheckResult result, string operation, int maxListed = DefaultMaxListed, string? bindsElsewhereFix = null, string? unmatchedFix = null, string? solutionRoot = null)
+    /// <param name="suffix">Optional text appended to the message as it is.</param>
+    public static InvalidArgumentException RefusalException(CallBindingCheckResult result, string operation, int maxListed = DefaultMaxListed, string? bindsElsewhereFix = null, string? unmatchedFix = null, string? solutionRoot = null, string? suffix = null)
     {
         if (!result.IsRefusal)
         {
-            return string.Empty;
+            return new InvalidArgumentException(suffix ?? string.Empty);
         }
 
         if (result.Status == CallBindingCheckStatus.CheckFailed)
         {
-            return $"Cannot {operation}: the call bindings could not be verified ({result.FailureReason}), and an unchecked change can silently re-point a call at a different method. Nothing was written.";
+            return new InvalidArgumentException($"Cannot {operation}: the call bindings could not be verified ({result.FailureReason}), and an unchecked change can silently re-point a call at a different method. Nothing was written.{suffix}");
         }
 
         var shown = result.Discrepancies.Take(Math.Max(1, maxListed))
@@ -544,9 +547,10 @@ public static class CallBindingCheck
         var entries = string.Join(" | ", shown.Select((d, index) => $"{index + 1}) {DescribeDiscrepancy(d, bindsElsewhereFix, unmatchedFix)}"));
         var more = result.TotalDiscrepancies > shown.Count ? $" ... {result.TotalDiscrepancies - shown.Count} more not shown." : string.Empty;
         var first = shown[0];
-        var culture = System.Globalization.CultureInfo.InvariantCulture;
-        var hint = ToolCallHint.Next("ReadFile", "to see the first site in context.", ("filePath", first.FilePath), ("startLine", Math.Max(1, first.Line - 3).ToString(culture)), ("endLine", (first.Line + 3).ToString(culture)));
-        return $"Cannot {operation}: {result.TotalDiscrepancies} call site(s) would silently change which method they bind to (the code would still compile) or could not be matched against the original. Nothing was written. Showing {shown.Count} of {result.TotalDiscrepancies}: {entries}{more} {hint}";
+        return new InvalidArgumentException($"Cannot {operation}: {result.TotalDiscrepancies} call site(s) would silently change which method they bind to (the code would still compile) or could not be matched against the original. Nothing was written. Showing {shown.Count} of {result.TotalDiscrepancies}: {entries}{more}{suffix}")
+        {
+            Facts = [new ReadTargetHint(first.FilePath, StartLine: Math.Max(1, first.Line - 3), EndLine: first.Line + 3)],
+        };
     }
 
     private static string DescribeDiscrepancy(CallBindingDiscrepancy d, string? bindsElsewhereFix = null, string? unmatchedFix = null)

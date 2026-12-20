@@ -90,10 +90,8 @@ public class CallBindingCheckTests
         Assert.That(discrepancy.WouldBind, Does.Contain("Save(int"));
         Assert.That(discrepancy.ExpectedIds, Is.EqualTo(new[] { "M:N.Target.Save(System.Int64)" }));
 
-        var refusal = CallBindingCheck.FormatRefusal(result, "add an overload to 'Target'");
-        Assert.That(refusal, Does.Contain("target.Save(1)"));
-        Assert.That(refusal, Does.Contain("Save(long"));
-        Assert.That(refusal, Does.Contain("Save(int"));
+        var refusal = CallBindingCheck.RefusalException(result, "add an overload to 'Target'");
+        Assert.That(refusal.Facts, Is.EqualTo(new[] { new RoslynSentinel.Common.NotFound.ReadTargetHint(PathMain, StartLine: Math.Max(1, discrepancy.Line - 3), EndLine: discrepancy.Line + 3) }));
     }
 
     [Test]
@@ -490,6 +488,7 @@ public class CallBindingCheckTests
         Assert.That(discrepancy.Kind, Is.EqualTo(CallBindingDiscrepancyKind.OccurrenceCountMismatch));
         Assert.That(discrepancy.Name, Is.EqualTo("Save"));
         Assert.That(discrepancy.EnclosingMemberId, Is.EqualTo("M:N.Caller.Run(N.Target)"));
+        // TODO: SIGNAL-GAP: CallBindingDiscrepancy (CallBindingCheck.cs:115) has no typed before/after occurrence counts; OccurrenceCountMismatch (CallBindingCheck.cs:465) carries them only in Detail text.
         Assert.That(discrepancy.Detail, Does.Contain("appears 1 time(s) in this member today and 2 afterwards"));
     }
 
@@ -541,10 +540,12 @@ public class CallBindingCheckTests
         Assert.That(result.Discrepancies, Is.Empty);
         Assert.That(result.FailureReason, Is.EqualTo("the comparison raised InvalidOperationException"));
         Assert.That(result.FailureReason, Does.Not.Contain("boom").And.Not.Contain("secret").And.Not.Contain("\\").And.Not.Contain(".cs"));
-        Assert.That(CallBindingCheck.FormatRefusal(result, "move 'Save' to 'Target'"), Does.Contain("could not be verified"));
+        var refusal = CallBindingCheck.RefusalException(result, "move 'Save' to 'Target'");
+        Assert.That(refusal.Facts, Is.Empty, "A check that did not run has no site to read");
     }
 
     [Test]
+    [Category("MessageTextSubject")]
     public void IncompleteSnapshot_FailsClosedThroughCompare()
     {
         var complete = new CallBindingSnapshot(Array.Empty<CallBindingObservation>(), Array.Empty<string>());
@@ -555,7 +556,7 @@ public class CallBindingCheckTests
         Assert.That(result.Status, Is.EqualTo(CallBindingCheckStatus.CheckFailed));
         Assert.That(result.IsRefusal, Is.True);
         Assert.That(result.FailureReason, Does.Contain("could not be captured completely"));
-        Assert.That(CallBindingCheck.FormatRefusal(result, "move 'Save' to 'Target'"), Does.StartWith("Cannot move 'Save' to 'Target'"));
+        Assert.That(CallBindingCheck.RefusalException(result, "move 'Save' to 'Target'").Message, Does.StartWith("Cannot move 'Save' to 'Target'"));
     }
 
     [Test]
@@ -688,7 +689,8 @@ public class CallBindingCheckTests
     }
 
     [Test]
-    public async Task FormatRefusal_DefaultCap_ShowsTenOfTwelveWithOverflowLineAsync()
+    [Category("MessageTextSubject")]
+    public async Task RefusalException_DefaultCap_ShowsTenOfTwelveWithOverflowLineAsync()
     {
         using var workspace = new AdhocWorkspace();
         var original = Build(workspace, (MainProject, PathMain, Source(
@@ -701,7 +703,7 @@ public class CallBindingCheckTests
             Repeat("target.Save(1);", 12))));
 
         var result = await CallBindingCheck.CheckAsync(original, trial, SaveScope);
-        var text = CallBindingCheck.FormatRefusal(result, "move 'Save' to 'Target'");
+        var text = CallBindingCheck.RefusalException(result, "move 'Save' to 'Target'").Message;
 
         Assert.That(result.Status, Is.EqualTo(CallBindingCheckStatus.Discrepancies));
         Assert.That(result.Discrepancies, Has.Count.EqualTo(12));
@@ -711,7 +713,8 @@ public class CallBindingCheckTests
     }
 
     [Test]
-    public async Task FormatRefusal_MaxListedTwo_ShowsTwoOfThreeAsync()
+    [Category("MessageTextSubject")]
+    public async Task RefusalException_MaxListedTwo_ShowsTwoOfThreeAsync()
     {
         using var workspace = new AdhocWorkspace();
         var original = Build(workspace, (MainProject, PathMain, Source(
@@ -724,7 +727,7 @@ public class CallBindingCheckTests
             Repeat("target.Save(1);", 3))));
 
         var result = await CallBindingCheck.CheckAsync(original, trial, SaveScope);
-        var text = CallBindingCheck.FormatRefusal(result, "move 'Save' to 'Target'", maxListed: 2);
+        var text = CallBindingCheck.RefusalException(result, "move 'Save' to 'Target'", maxListed: 2).Message;
 
         Assert.That(result.Discrepancies, Has.Count.EqualTo(3));
         Assert.That(text, Does.Contain("Showing 2 of 3"));
@@ -732,7 +735,7 @@ public class CallBindingCheckTests
     }
 
     [Test]
-    public async Task FormatRefusal_CleanResult_ReturnsEmptyTextAsync()
+    public async Task RefusalException_CleanResult_HasEmptyTextAndNoFactAsync()
     {
         using var workspace = new AdhocWorkspace();
         var original = Build(workspace, (MainProject, PathMain, Source(
@@ -745,9 +748,10 @@ public class CallBindingCheckTests
             Repeat("target.Save(1);", 2))));
 
         var result = await CallBindingCheck.CheckAsync(original, trial, SaveScope);
-        var text = CallBindingCheck.FormatRefusal(result, "move 'Save' to 'Target'");
+        var refusal = CallBindingCheck.RefusalException(result, "move 'Save' to 'Target'");
 
         Assert.That(result.Status, Is.EqualTo(CallBindingCheckStatus.Clean));
-        Assert.That(text, Is.Empty);
+        Assert.That(refusal.Message, Is.Empty);
+        Assert.That(refusal.Facts, Is.Empty);
     }
 }

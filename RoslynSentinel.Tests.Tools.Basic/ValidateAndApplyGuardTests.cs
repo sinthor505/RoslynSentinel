@@ -37,6 +37,7 @@ public sealed class ValidateAndApplyGuardTests
 
         Assert.That(outcome.Error, Is.Not.Null);
         Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(outcome.Error.Facts.OfType<RoslynSentinel.Common.NotFound.ExistingFileNameHint>().Count(), Is.EqualTo(1));
     }
 
     [Test]

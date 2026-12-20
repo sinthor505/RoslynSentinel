@@ -2349,7 +2349,7 @@ public class MemberMoveEngine
 
         if (check.IsRefusal)
         {
-            throw new InvalidArgumentException(CallBindingCheck.FormatRefusal(check, operation, solutionRoot: Path.GetDirectoryName(solution.FilePath)));
+            throw CallBindingCheck.RefusalException(check, operation, solutionRoot: Path.GetDirectoryName(solution.FilePath));
         }
 
         return planned;

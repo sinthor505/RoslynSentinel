@@ -11,7 +11,6 @@ using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Common.EditApplication;
 
@@ -98,8 +97,11 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
                 {
                     logger.LogWarning("{OperationName} refused: new file '{NewPath}' has the file name of the loaded document '{ExistingPath}'", operationName, hit.NewPath, hit.ExistingPath);
                     var refusal = new NotFoundException(
-                        $"{operationName}: the change set creates '{hit.NewPath}', but the loaded document '{hit.ExistingPath}' has the same file name. Options: edit the existing file by passing its path '{hit.ExistingPath}', or create the new file with {ToolCallHint.Call("CreateFile", ("filePath", hit.NewPath))}.",
-                        MissingTargetKinds.Document, hit.ExistingPath);
+                        $"{operationName}: the change set creates '{hit.NewPath}', but the loaded document '{hit.ExistingPath}' has the same file name. Options: edit the existing file by passing its path '{hit.ExistingPath}', or create '{hit.NewPath}' as a new file in its own call.",
+                        MissingTargetKinds.Document, hit.ExistingPath)
+                    {
+                        Facts = [new ExistingFileNameHint(hit.NewPath, hit.ExistingPath)],
+                    };
                     return new ApplyOutcome(null, ToolErrorDetail.ToResultError(refusal, $"{operationName} new-file check"), dryRun);
                 }
             }

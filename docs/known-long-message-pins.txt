@@ -6,7 +6,7 @@
 # Refresh after lowering checks: set ROSLYNSENTINEL_UPDATE_LONG_MESSAGE_BASELINE=1 and run
 # MessageTextRatchetTests.LongMessagePins_NeverExceedTheBaseline.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
-# Total: 2952
+# Total: 2943
 AddMemberCallBindingTests.cs | 25
 AddMemberManyCallBindingTests.cs | 14
 AddMembersAsyncTests.cs | 14
@@ -120,8 +120,8 @@ EditAttributionLedgerTests.cs | 3
 EditAttributionRecordingTests.cs | 1
 EditAttributionRevalidationTests.cs | 2
 EditEffectEvidenceTests.cs | 20
-EditImpactGateWiringTests.cs | 15
-EditImpactSpanAttributionTests.cs | 34
+EditImpactGateWiringTests.cs | 14
+EditImpactSpanAttributionTests.cs | 30
 EnvelopeLargeResultPagingTests.cs | 6
 EolChokepointConversionTests.cs | 4
 EolUtilitiesTests.cs | 3
@@ -291,7 +291,7 @@ RefactoringTests.cs | 8
 RefactoringToolHelpersTests.cs | 10
 ReferenceRoleClassifierTests.cs | 11
 RegressionTests.cs | 4
-RejectedSnippetEditTests.cs | 19
+RejectedSnippetEditTests.cs | 17
 RemoveMethodParameterSinglePassTests.cs | 2
 RenameNamespaceTests.cs | 1
 RenameSymbolMissingParameterListTests.cs | 5
@@ -305,9 +305,9 @@ ReplaceSnippetLooserTierTests.cs | 5
 ReplaceSnippetNoTypeLeftGuardTests.cs | 16
 ReplaceSnippetNonProjectFileTests.cs | 2
 ReplaceSnippetReindentTests.cs | 3
-ReplaceSnippetRenameLiftTests.cs | 33
+ReplaceSnippetRenameLiftTests.cs | 32
 ReplaceSnippetSizeGuardTests.cs | 12
-ReplaceSnippetValidateRejectionTests.cs | 14
+ReplaceSnippetValidateRejectionTests.cs | 13
 RepoPathWorktreeTests.cs | 12
 ResidualMentionDetailHintTests.cs | 1
 ResultOverrideTests.cs | 12

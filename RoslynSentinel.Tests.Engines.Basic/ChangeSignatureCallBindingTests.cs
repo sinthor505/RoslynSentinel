@@ -31,10 +31,13 @@ public class ChangeSignatureCallBindingTests
     private static Task<ChangeSignatureResult> ChangeAsync(InMemoryWorkspace workspace, string fileName, string methodName, string? contextSnippet, ChangeSignatureOldSignature oldSignature, params SignatureParameterSpec[] parameters) =>
         new RoslynSentinel.Engines.Basic.SignatureEdit.ChangeSignatureEngine(workspace.Manager).ChangeSignatureAsync(workspace.PathOf(fileName), methodName, parameters, contextSnippet, null, null, CancellationToken.None, oldSignature);
 
+    private static async Task<InvalidArgumentException> RefusalAsync(InMemoryWorkspace workspace, string fileName, string methodName, string? contextSnippet, ChangeSignatureOldSignature oldSignature, params SignatureParameterSpec[] parameters) =>
+        (await Assert.ThrowsAsync<InvalidArgumentException>(async () => await ChangeAsync(workspace, fileName, methodName, contextSnippet, oldSignature, parameters)))!;
+
     private static async Task<string> RefusalMessageAsync(InMemoryWorkspace workspace, string fileName, string methodName, string? contextSnippet, ChangeSignatureOldSignature oldSignature, params SignatureParameterSpec[] parameters)
     {
-        var error = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await ChangeAsync(workspace, fileName, methodName, contextSnippet, oldSignature, parameters));
-        return error!.Message;
+        var error = await RefusalAsync(workspace, fileName, methodName, contextSnippet, oldSignature, parameters);
+        return error.Message;
     }
 
     private static void AssertNothingWritten(InMemoryWorkspace workspace, (string Name, string Content)[] originals)
@@ -106,19 +109,21 @@ public class ChangeSignatureCallBindingTests
     }
 
     [Test]
+    [Category("MessageTextSubject")]
     public async Task RemoveMode_UntouchedCallRebindsToReducedOverload_RefusedNamingCallAndBothBindings()
     {
         var files = OverloadFixture("        s.Save(5, 6);", "        s.Save(5);");
         using var workspace = InMemoryWorkspace.Create(files);
 
-        var message = await RefusalMessageAsync(workspace, "Saver.cs", "Save", "Save(int a, int b)", ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
+        var refusal = await RefusalAsync(workspace, "Saver.cs", "Save", "Save(int a, int b)", ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
 
-        Assert.That(message, Does.StartWith("Cannot change the signature of 'Save': 1 call site(s) would silently change which method they bind to"));
-        Assert.That(message, Does.Contain("Caller.cs:8"), "The untouched call is reported at its original line");
-        Assert.That(message, Does.Contain("`s.Save(5)`"), "The refusal quotes the call");
-        Assert.That(message, Does.Contain("binds to 'Example.Saver.Save(int, long)' today but would bind to 'Example.Saver.Save(int)'"), "Both bindings are named");
-        Assert.That(message, Does.Contain("Fix for this change:"), "The refusal ends with a fix sentence");
-        Assert.That(message, Does.Contain("Nothing was written."));
+        Assert.That(refusal.Facts, Is.EqualTo(new[] { new RoslynSentinel.Common.NotFound.ReadTargetHint(workspace.PathOf("Caller.cs"), StartLine: 5, EndLine: 11) }), "The refused site is the untouched call at Caller.cs:8");
+        Assert.That(refusal.Message, Does.StartWith("Cannot change the signature of 'Save': 1 call site(s) would silently change which method they bind to"));
+        Assert.That(refusal.Message, Does.Contain("Caller.cs:8"), "The untouched call is reported at its original line");
+        Assert.That(refusal.Message, Does.Contain("`s.Save(5)`"), "The refusal quotes the call");
+        Assert.That(refusal.Message, Does.Contain("binds to 'Example.Saver.Save(int, long)' today but would bind to 'Example.Saver.Save(int)'"), "Both bindings are named");
+        Assert.That(refusal.Message, Does.Contain("Fix for this change:"), "The refusal ends with a fix sentence");
+        Assert.That(refusal.Message, Does.Contain("Nothing was written."));
         AssertNothingWritten(workspace, files);
     }
 
@@ -144,6 +149,7 @@ public class ChangeSignatureCallBindingTests
 
         var message = await RefusalMessageAsync(workspace, "Saver.cs", "Save", "Save(int a, int b)", ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
 
+        // TODO: SIGNAL-GAP: RefusalException (CallBindingCheck.cs:532) puts only the first site in Facts and has no site count field; the second site and the count are text-only (ChangeSignatureEngine.cs:1476 is the caller).
         Assert.That(message, Does.Contain("2 call site(s)"), "Both calls count toward the refusal");
         Assert.That(message, Does.Contain("Caller.cs:7"));
         Assert.That(message, Does.Contain("Caller.cs:8"));
@@ -388,7 +394,9 @@ public class ChangeSignatureCallBindingTests
         Assert.That(result.FailureReason, Does.Contain("was not found with its new parameter list"));
         Assert.That(result.FailureReason, Does.Not.Contain("\\").And.Not.Contain(".cs").And.Not.Contain("   at "), "The reason carries no path or stack trace");
 
-        var text = CallBindingCheck.FormatRefusal(result, "change the signature of 'Save'");
+        var refusal = CallBindingCheck.RefusalException(result, "change the signature of 'Save'");
+        Assert.That(refusal.Facts, Is.Empty, "A check that did not run has no site to read");
+        var text = refusal.Message;
         Assert.That(text, Does.StartWith("Cannot change the signature of 'Save': the call bindings could not be verified ("));
         Assert.That(text, Does.Contain("Nothing was written."));
         Assert.That(text, Does.Not.Contain("\\").And.Not.Contain(".cs"));
@@ -690,15 +698,16 @@ public class ChangeSignatureCallBindingTests
     }
 
     [Test]
-    public void FormatRefusal_WithSolutionRoot_ShowsSitePathsRelativeWithForwardSlashes()
+    public void RefusalException_WithSolutionRoot_ShowsSitePathsRelativeWithForwardSlashes()
     {
         var root = Path.Combine(Path.GetTempPath(), "bindingRoot");
         var discrepancy = new CallBindingDiscrepancy(CallBindingDiscrepancyKind.BindsElsewhere, "P", "M:C.Run", "Save", Path.Combine(root, "Proj", "Caller.cs"), 8, "Save(1)", "C.Save(long)", "C.Save(int)", [], string.Empty);
         var result = new CallBindingCheckResult(CallBindingCheckStatus.Discrepancies, [discrepancy], 1, null);
 
-        var text = CallBindingCheck.FormatRefusal(result, "change the signature of 'Save'", solutionRoot: root);
+        var refusal = CallBindingCheck.RefusalException(result, "change the signature of 'Save'", solutionRoot: root);
 
-        Assert.That(text, Does.Contain("Proj/Caller.cs:8"));
-        Assert.That(text, Does.Not.Contain(root));
+        Assert.That(refusal.Message, Does.Contain("Proj/Caller.cs:8"));
+        Assert.That(refusal.Message, Does.Not.Contain(root));
+        Assert.That(refusal.Facts, Is.EqualTo(new[] { new RoslynSentinel.Common.NotFound.ReadTargetHint("Proj/Caller.cs", StartLine: 5, EndLine: 11) }));
     }
 }
