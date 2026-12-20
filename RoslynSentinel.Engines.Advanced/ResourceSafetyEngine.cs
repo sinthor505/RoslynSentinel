@@ -26,6 +26,11 @@ public class ResourceSafetyEngine
             projects = projects.Where(p => p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase) || p.Name.Contains(projectName, StringComparison.OrdinalIgnoreCase));
         }
 
+        if (!string.IsNullOrEmpty(projectName) && !projects.Any())
+        {
+            throw ProjectLookup.NotFound(projectName, solution, "projectName");
+        }
+
         // Strict lookup: the file is resolved once, before the project loop. A multi-targeted file
         // belongs to several projects, hence the id set rather than a single DocumentId.
         HashSet<DocumentId>? fileIds = null;

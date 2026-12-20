@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 
@@ -63,16 +64,12 @@ public class BatteryThirtyEightTests
     // ══════════════════════════════════════════════════════════════════════════
 
     [Test]
-    public async Task GeneratePathDrivenTests_MethodNotFound_ReturnsErrorInCode()
+    public async Task GeneratePathDrivenTests_MethodNotFound_ThrowsNotFound()
     {
         SetProject("public class Foo { public void Exists() { } }");
         var docPath = await GetDocPath();
 
-        var report = await _engine.GeneratePathDrivenTestsAsync(docPath, "DoesNotExist");
-
-        Assert.That(report.PathCount, Is.Zero, "No paths for a missing method");
-        Assert.That(report.GeneratedTestCode, Does.Contain("ErrorDetails"),
-            "ErrorDetails message must appear in GeneratedTestCode when method is not found");
+        await Assert.ThrowsAsync<NotFoundException>(() => _engine.GeneratePathDrivenTestsAsync(docPath, "DoesNotExist"));
     }
 
     // ══════════════════════════════════════════════════════════════════════════

@@ -8,6 +8,7 @@ using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced.Data;
+using RoslynSentinel.Engines.Core.NotFound;
 
 namespace RoslynSentinel.Engines.Advanced;
 
@@ -35,13 +36,7 @@ public class PathDrivenTestEngine
         CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = DocumentLookup.FindDocumentOrNull(solution, filePath);
-
-        if (document == null)
-        {
-            return new PathDrivenTestReport(methodName, filePath, "?", 0, [],
-                $"// ErrorDetails: File not found: {filePath}");
-        }
+        var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
@@ -56,8 +51,7 @@ public class PathDrivenTestEngine
 
         if (methods.Count == 0)
         {
-            return new PathDrivenTestReport(methodName, filePath, "?", 0, [],
-                $"// ErrorDetails: Method '{methodName}' not found in {filePath}.");
+            throw MemberRefactoringNotFound.Method(methodName, root, filePath);
         }
 
         var method = methods is [var onlyMethod]

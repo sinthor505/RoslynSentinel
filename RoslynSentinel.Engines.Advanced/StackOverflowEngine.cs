@@ -21,7 +21,10 @@ public sealed class StackOverflowEngine
         CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = DocumentLookup.FindDocumentOrNull(solution, filePath);
+        // A file outside the solution but on disk is still analysed from its text; a path missing from both throws.
+        var document = File.Exists(filePath)
+            ? DocumentLookup.FindDocumentOrNull(solution, filePath)
+            : DocumentLookup.RequireDocument(solution, filePath);
 
         SyntaxNode root;
         SemanticModel? model = null;
