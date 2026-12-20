@@ -33,10 +33,8 @@ RoslynSentinel.Engines.Basic/SemanticReplace/ConstructionReplacer.cs
 RoslynSentinel.Engines.Basic/EditValidation/EditImpactAnalyzer.cs
 RoslynSentinel.Engines.Basic/ImpactAnalyzer.cs
 RoslynSentinel.Engines.Basic/SemanticReplace/InvocationReplacer.cs
-RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs
 RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs
 RoslynSentinel.Engines.Basic/MemberEdit/MemberSelection.cs
-RoslynSentinel.Engines.Basic/MemberEdit/MemberSnippetParser.cs
 RoslynSentinel.Engines.Basic/NamedArguments/NamedArgumentsEngine.cs
 RoslynSentinel.Engines.Basic/SemanticReplace/NullForgivingRemover.cs
 RoslynSentinel.Engines.Basic/ProjectStructure/SolutionStructureEngine.cs

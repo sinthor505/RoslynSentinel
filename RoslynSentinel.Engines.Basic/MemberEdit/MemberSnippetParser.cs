@@ -5,7 +5,6 @@ using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.Formatting;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic.MemberEdit;
 
@@ -250,12 +249,10 @@ internal static class MemberSnippetParser
         {
             var target = string.IsNullOrEmpty(targetMemberName) ? "the target member" : $"'{targetMemberName}'";
             return $"newMemberSource contains {members.Count} member declarations ({described}), but replace takes exactly one member - the single declaration that replaces {target}. " +
-                $"Recovery: call {ToolCallHint.Call("Member", ("operation", "replace"))} once per existing member you want to replace, passing just that member's full declaration, " +
-                $"and call {ToolCallHint.Call("Member", ("operation", "addMember"), ("containerName", "<ContainerName>"), ("insertAfterMemberName", "<MemberName>"))} once for each member that is new.";
+                "It takes one declaration per call.";
         }
 
-        return $"newMemberSource contains {members.Count} member declarations ({described}), but {operation} takes exactly one member per call. " +
-            $"Recovery: call {ToolCallHint.Call("Member", ("operation", operation))} once per member, passing one full declaration each time; to keep them in order, make each call after the first as {ToolCallHint.Call("Member", ("operation", operation), ("insertAfterMemberName", "<previous member's name>"))}.";
+        return $"newMemberSource contains {members.Count} member declarations ({described}), but it takes one declaration per call.";
     }
 
     /// <summary>Splits newMemberSource into its member declarations, or null when it is not a clean member list.</summary>

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tools.Basic;
@@ -81,27 +82,22 @@ public sealed class MemberAddReplaceViewTests
         var refusal = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Totals.cs"), MemberAction.replace, memberName: "OrderTotals", newMemberSource: "public struct OrderTotals { }"));
 
         RoslynSentinel.Tests.Support.ErrorAssert.Is(refusal.ErrorData, FailureCode.TargetIneligible);
-        var message = refusal.ErrorData!.Message;
-        var firstLineText = ReadCallArgument(message, "firstLineText");
-        var lastLineText = ReadCallArgument(message, "lastLineText");
+        // The ready ReplaceRange call is the Range-keyed TypeReplaceHint: the key names the tool, the fields are its arguments.
+        var call = refusal.ErrorData!.Facts.OfType<TypeReplaceHint>().Single();
+        Assert.That(call.Key, Is.EqualTo(TypeReplaceHintKey.Range));
+        Assert.That(call.FilePath, Is.EqualTo(workspace.PathOf("Totals.cs")));
+        Assert.That(call.FirstLineText, Is.Not.Null);
+        Assert.That(call.LastLineText, Is.Not.Null);
 
         var replacement = "/// <summary>Order totals, reworked.</summary>\npublic class OrderTotals\n{\n    public int Count() => 3;\n}";
         var replaced = await TestCall.Run(() => Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ReplaceRangeTool(
             reason: "run the ready ReplaceRange call from the refusal",
-            filePath: workspace.PathOf("Totals.cs"),
-            firstLineText: firstLineText, lastLineText: lastLineText, newContent: replacement));
+            filePath: call.FilePath,
+            firstLineText: call.FirstLineText!, lastLineText: call.LastLineText!, newContent: replacement));
 
         Assert.That(replaced.IsError, Is.False, replaced.ErrorData?.Message);
         var expected = string.Join("\n", "namespace ContosoOrders.Core;", "", "/// <summary>Order totals, reworked.</summary>", "public class OrderTotals", "{", "    public int Count() => 3;", "}") + "\n";
         Assert.That(workspace.ReadText("Totals.cs").Replace("\r\n", "\n"), Is.EqualTo(expected));
-
-        // Decodes one rendered argument from the refusal's ReplaceRange call (ToolCallHint quotes values and escapes only \ and ").
-        static string ReadCallArgument(string message, string argument)
-        {
-            var match = System.Text.RegularExpressions.Regex.Match(message, argument + @":\s*\x22((?:[^\x22\\]|\\.)*)\x22");
-            Assert.That(match.Success, Is.True, "the refusal carries a ReplaceRange call with " + argument);
-            return System.Text.RegularExpressions.Regex.Replace(match.Groups[1].Value, @"\\(.)", "$1");
-        }
     }
 
     private const string TwoVariableFieldSource = "namespace ContosoOrders.Core;\n\npublic class Counters\n{\n    /// <summary>Running counts.</summary>\n    [System.Obsolete(\"old\")]\n    private int _first = 1, _second = 2;\n}\n";

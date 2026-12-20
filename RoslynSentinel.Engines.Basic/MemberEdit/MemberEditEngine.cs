@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis.Formatting;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Lookup;
@@ -17,7 +18,6 @@ using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic.MemberEdit;
 
@@ -41,7 +41,7 @@ public class MemberEditEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new InvalidArgumentException($"Could not read '{filePath}' as a C# syntax tree, so Member cannot insert a member after the anchor. It may not be a C# document in the loaded solution: check the path with {ToolCallHint.Call("ReadFile", ("filePath", filePath.ToString()))}, or reload with {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))}.");
+            throw UnreadableDocument(filePath, solution, "no member was inserted after the anchor");
         }
 
         BaseTypeDeclarationSyntax? container = null;
@@ -88,7 +88,7 @@ public class MemberEditEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new InvalidArgumentException($"Could not read '{filePath}' as a C# syntax tree, so Member cannot insert a member before the anchor. It may not be a C# document in the loaded solution: check the path with {ToolCallHint.Call("ReadFile", ("filePath", filePath.ToString()))}, or reload with {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))}.");
+            throw UnreadableDocument(filePath, solution, "no member was inserted before the anchor");
         }
 
         BaseTypeDeclarationSyntax? container = null;
@@ -381,19 +381,19 @@ public class MemberEditEngine
             // A type declaration written over a member (no type of that name exists) would not compile; refuse it.
             if (member is not BaseTypeDeclarationSyntax oldType)
             {
-                throw new InvalidArgumentException($"newMemberSource declares a type, but '{memberName}' is a member, not a type, so nothing was written. To replace a type use {ToolCallHint.Call("ReplaceSnippet")} or {ToolCallHint.Call("ApplyDiff")}.");
+                throw new InvalidArgumentException($"newMemberSource declares a type, but '{memberName}' is a member, not a type, so nothing was written. A member cannot be replaced by a type declaration.");
             }
 
             if (newType.Identifier.ValueText != oldType.Identifier.ValueText)
             {
-                throw new InvalidArgumentException($"newMemberSource declares '{newType.Identifier.ValueText}' but memberName targets '{oldType.Identifier.ValueText}', and Member(replace) does not rename a type, so nothing was written."); // hint-ok: Member(replace) names the operation in prose
+                throw new InvalidArgumentException($"newMemberSource declares '{newType.Identifier.ValueText}' but memberName targets '{oldType.Identifier.ValueText}', and a replace does not rename a type, so nothing was written.");
             }
 
             if (oldType is not TypeDeclarationSyntax oldDeclaration || newType is not TypeDeclarationSyntax newDeclaration || oldType.Kind() != newType.Kind())
             {
                 var sourceText = await document.GetTextAsync(cancellationToken);
                 var target = SyntaxTargetResolver.DescribeNode(oldType, oldType.Identifier.ValueText, sourceText);
-                throw new TargetIneligibleException(TypeReplaceRefusalMessage(filePath.ToString(), memberName, [target], sourceText));
+                throw TypeReplaceRefusal(filePath.ToString(), memberName, [target], sourceText);
             }
 
             droppedMembers = TypeReplaceMemberDiff.Dropped(oldDeclaration, newDeclaration);
@@ -434,7 +434,7 @@ public class MemberEditEngine
     /// does declare that name elsewhere: throws <see cref="NotFoundException"/> (<see cref="MissingTargetKinds.Member"/>) with typed
     /// candidates. A blank container, or a name the file does not declare, returns (the later resolution reports that miss).
     /// </summary>
-    public async Task RequireContainerMatchAsync(FilePathWrapper filePath, string memberName, string? containerName, string operation, CancellationToken cancellationToken = default)
+    public async Task RequireContainerMatchAsync(FilePathWrapper filePath, string memberName, string? containerName, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(containerName))
         {
@@ -451,10 +451,10 @@ public class MemberEditEngine
         }
 
         var allNameCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken, includeLocalFunctions: true);
-        await RequireContainerMatchCoreAsync(solution, root, sourceText, allNameCandidates, document.FilePath ?? string.Empty, memberName, containerName, operation, cancellationToken);
+        await RequireContainerMatchCoreAsync(solution, root, sourceText, allNameCandidates, document.FilePath ?? string.Empty, memberName, containerName, cancellationToken);
     }
 
-    private static async Task RequireContainerMatchCoreAsync(Solution solution, SyntaxNode root, SourceText sourceText, List<SyntaxNodeCandidate> allNameCandidates, string filePath, string memberName, string? containerName, string operation, CancellationToken cancellationToken)
+    private static async Task RequireContainerMatchCoreAsync(Solution solution, SyntaxNode root, SourceText sourceText, List<SyntaxNodeCandidate> allNameCandidates, string filePath, string memberName, string? containerName, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(containerName) || allNameCandidates.Count == 0)
         {
@@ -490,12 +490,12 @@ public class MemberEditEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new InvalidArgumentException($"Could not read '{filePath}' as a C# syntax tree, so Member cannot replace the member. It may not be a C# document in the loaded solution: check the path with {ToolCallHint.Call("ReadFile", ("filePath", filePath.ToString()))}, or reload with {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))}.");
+            throw UnreadableDocument(filePath, solution, "the member was not replaced");
         }
 
         // Local functions are opt-in here; a member or type of the same name in the container wins over them (types count).
         var allNameCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken, includeLocalFunctions: true);
-        await RequireContainerMatchCoreAsync(solution, root, sourceText, allNameCandidates, document.FilePath ?? string.Empty, memberName, containerName, "replace", cancellationToken);
+        await RequireContainerMatchCoreAsync(solution, root, sourceText, allNameCandidates, document.FilePath ?? string.Empty, memberName, containerName, cancellationToken);
         var memberMatches = SyntaxTargetResolver.FilterByContainingTypeStrict(allNameCandidates
             .Where(c => c.Kind is not (CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum or CandidateKind.EnumMember))
             .ToList(), containerName);
@@ -520,7 +520,7 @@ public class MemberEditEngine
         {
             if (memberCandidates.Count == 0 && typeMatches.Count > 0)
             {
-                throw new TargetIneligibleException(TypeReplaceRefusalMessage(filePath.ToString(), memberName, typeMatches, sourceText));
+                throw TypeReplaceRefusal(filePath.ToString(), memberName, typeMatches, sourceText);
             }
 
             var notFound = await MemberNotFoundDetail.DescribeAsync(document, root, memberName, containerName, includeHead: true, cancellationToken);
@@ -531,17 +531,18 @@ public class MemberEditEngine
     }
 
     /// <summary>
-    /// Refusal text for Member(replace) when the type declaration(s) memberName names cannot be replaced by newMemberSource (it
-    /// does not declare the same kind of class or record): per declaration its kind, name, lines and one ready ReplaceRange call (ReplaceSnippet for a one-line declaration). The block runs from the first doc comment, attribute or declaration line through the
+    /// Refusal for a replace when the type declaration(s) memberName names cannot be replaced by newMemberSource (it
+    /// does not declare the same kind of class or record): per declaration its kind, name and lines, plus one
+    /// <see cref="TypeReplaceHint"/>. The block runs from the first doc comment, attribute or declaration line through the
     /// declaration's last line, so replacing it leaves no old doc comment or attribute behind.
     /// </summary>
-    private static string TypeReplaceRefusalMessage(string filePath, string memberName, IReadOnlyList<SyntaxNodeCandidate> typeMatches, SourceText sourceText)
+    private static TargetIneligibleException TypeReplaceRefusal(string filePath, string memberName, IReadOnlyList<SyntaxNodeCandidate> typeMatches, SourceText sourceText)
     {
-        // hint-ok: the Member(replace) operation is named in prose in this refusal text; no tool call is built here
         var text = new List<string>
         {
-            $"'{memberName}' names a type declaration in '{filePath}', and Member(replace) replaces a type only when newMemberSource declares a class or record of the same kind (struct, interface and enum declarations are not replaced), so nothing was written.",
+            $"'{memberName}' names a type declaration in '{filePath}', and a replace takes a type only when newMemberSource declares a class or record of the same kind (struct, interface and enum declarations are not replaced), so nothing was written.",
         };
+        var facts = new List<IEngineHint>();
         foreach (var type in typeMatches)
         {
             var (firstLine, lastLine) = TypeDeclarationLineSpan(type.Node, sourceText);
@@ -550,15 +551,26 @@ public class MemberEditEngine
             if (firstLine == lastLine)
             {
                 // ReplaceRange cannot anchor one line (both anchors would be the same), so the declaration's own text is the snippet.
-                text.Add("  " + ToolCallHint.Call("ReplaceSnippet", ("action", "apply"), ("filePath", filePath), ("oldContent", type.Node.ToString()), ("newContent", "<replacement source for the declaration>"), ("matchLine", (firstLine + 1).ToString())));
+                // The match line is where the snippet itself starts, not where the block's doc comment would.
+                var matchLine = sourceText.Lines.GetLineFromPosition(type.Node.SpanStart).LineNumber + 1;
+                facts.Add(new TypeReplaceHint(TypeReplaceHintKey.SingleLine, filePath, matchLine, type.Node.ToString(), null, null));
                 continue;
             }
 
             var (firstText, lastText) = RangeAnchorTexts(sourceText, firstLine, lastLine);
-            text.Add("  " + ToolCallHint.Call("ReplaceRange", ("filePath", filePath), ("firstLineText", firstText), ("lastLineText", lastText), ("newContent", "<replacement source for the declaration>")));
+            facts.Add(new TypeReplaceHint(TypeReplaceHintKey.Range, filePath, firstLine + 1, null, firstText, lastText));
         }
 
-        return string.Join("\n", text);
+        return new TargetIneligibleException(string.Join("\n", text)) { Facts = facts };
+    }
+
+    /// <summary>The refusal for a file that has no syntax tree to edit, with the read of that file and a solution reload.</summary>
+    private InvalidArgumentException UnreadableDocument(FilePathWrapper filePath, Solution solution, string consequence)
+    {
+        return new InvalidArgumentException($"Could not read '{filePath}' as a C# syntax tree, so {consequence}. It may not be a C# document in the loaded solution.")
+        {
+            Facts = [new ReadTargetHint(filePath.ToString()), new WorkspaceReloadHint(solution.FilePath ?? _workspaceManager.SolutionPath)],
+        };
     }
 
     /// <summary>
@@ -660,7 +672,9 @@ public class MemberEditEngine
 
         if (resolvedTarget is not MemberDeclarationSyntax target || target.Parent is not TypeDeclarationSyntax container)
         {
-            throw new TargetIneligibleException($"'{memberName}' is not a member of a class, struct, record or interface, so additional declarations cannot be added after it. Replace it with one declaration, or add the other declarations with {ToolCallHint.Call("Member", ("operation", "addMember"))}.");
+            // No retry: this is reached only without a containerName (one that matches puts the target inside a type), and
+            // adding the other declarations needs a containing type that such a target does not have.
+            throw new TargetIneligibleException($"'{memberName}' is not a member of a class, struct, record or interface, so additional declarations cannot be added after it. It takes exactly one replacement declaration, and nothing was written.");
         }
 
         var targetName = SyntaxTargetResolver.GetMemberName(target);
@@ -786,11 +800,13 @@ public class MemberEditEngine
             throw new NotFoundException(notFound.Message, MissingTargetKinds.Type, containerName) { Facts = notFound.Facts };
         }
 
-        if (container is EnumDeclarationSyntax)
+        if (container is EnumDeclarationSyntax enumContainer)
         {
-            throw new TargetIneligibleException($"Cannot add a member to enum \"{containerName}\" via AddMember: enum members " +
-                "are not MemberDeclarationSyntax and use comma-separated syntax, not this method's " +
-                "member grammar. Use ModifyEnumAsync instead.");
+            throw new TargetIneligibleException($"Cannot add a member to enum \"{containerName}\": enum members are comma-separated values, "
+                + "not member declarations, so this route does not add enum members.")
+            {
+                Facts = [new EnumEditHint(filePath.ToString(), enumContainer.Identifier.ValueText)],
+            };
         }
 
         if (container is not TypeDeclarationSyntax typeContainer)
@@ -893,7 +909,7 @@ public class MemberEditEngine
         };
     }
 
-    public async Task<DocumentEditResult> RemoveMemberAsync(FilePathWrapper filePath, string memberName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, Func<string, bool>? isToolActive = null, CancellationToken cancellationToken = default, PreferredTarget? preferredTarget = null)
+    public async Task<DocumentEditResult> RemoveMemberAsync(FilePathWrapper filePath, string memberName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, CancellationToken cancellationToken = default, PreferredTarget? preferredTarget = null)
     {
         // excludeInterfaceMembers: false -- remove must be able to target an interface's own member declaration.
         // No implementation-over-interface preference: an interface member and its implementation of the same name are two
@@ -906,13 +922,13 @@ public class MemberEditEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new InvalidArgumentException($"Could not read '{filePath}' as a C# syntax tree, so Member cannot remove the member. It may not be a C# document in the loaded solution: check the path with {ToolCallHint.Call("ReadFile", ("filePath", filePath.ToString()))}, or reload with {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))}.");
+            throw UnreadableDocument(filePath, solution, "the member was not removed");
         }
 
         SyntaxNode? member;
         List<SyntaxNodeCandidate>? typeKindCandidatesForHint = null;
         var allNameCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken, includeLocalFunctions: true);
-        await RequireContainerMatchCoreAsync(solution, root, sourceText, allNameCandidates, document.FilePath ?? string.Empty, memberName, containerName, "remove", cancellationToken);
+        await RequireContainerMatchCoreAsync(solution, root, sourceText, allNameCandidates, document.FilePath ?? string.Empty, memberName, containerName, cancellationToken);
         RequireDeclaredConstructor(allNameCandidates, memberName, containerName, preferredTarget);
         var (removalCandidates, shadowedLocalFunctionHint) = BuildRemovalCandidates(allNameCandidates, containerName, sourceText, preferredTarget, hasContextSnippet: contextSnippet != null, requireExplicitClassInFile: document.FilePath ?? string.Empty, memberName: memberName);
         member = SyntaxTargetResolver.ResolveBySnippetOrThrow(removalCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
@@ -968,20 +984,35 @@ public class MemberEditEngine
                 }
 
                 var kindNames = string.Join(", ", typeKindCandidatesForHint.Select(c => c.Kind).Distinct());
-                var typeRemovalHints = new List<string>();
-                if (isToolActive?.Invoke("DeleteUnusedSymbol") == true)
-                    typeRemovalHints.Add($"use {ToolCallHint.Call("DeleteUnusedSymbol")}");
-                if (isToolActive?.Invoke("ReplaceSnippet") == true)
-                    typeRemovalHints.Add($"edit the file's raw text with {ToolCallHint.Call("ReplaceSnippet")}");
-                if (isToolActive?.Invoke("ApplyDiff") == true)
-                    typeRemovalHints.Add($"edit the file's raw text with {ToolCallHint.Call("ApplyDiff")}");
-                var typeRemovalHint = typeRemovalHints.Count == 0
-                    ? "To remove an unreferenced type declaration, edit the file directly with the tools available to you."
-                    : $"To remove an unreferenced type declaration, {string.Join(" or ", typeRemovalHints)}.";
-                throw new NotFoundException($"'{memberName}' is a type-level declaration ({kindNames}) that Member(remove) could not delete here. " +
-                    "Member(remove) deletes classes, interfaces, structs, records and enums that resolve to a symbol in the loaded solution, " +
-                    $"but it cannot delete an enum member through this route: remove one with {ToolCallHint.Call("ModifyEnum")} instead. " +
-                    typeRemovalHint, MissingTargetKinds.Member, memberName); // hint-ok: Member(remove) in the message above is prose describing the operation, not a call to make
+                var removalFacts = new List<IEngineHint>();
+                if (SyntaxTargetResolver.FilterByContainerKeepingNamedType(deletableTypeCandidates, containerName, preferType: false).Count > 0)
+                {
+                    removalFacts.Add(new UnusedSymbolDeleteHint(filePath.ToString(), memberName));
+                }
+
+                var enumMembers = typeKindCandidatesForHint.Where(c => c.Kind == CandidateKind.EnumMember).ToList();
+                removalFacts.AddRange(SyntaxTargetResolver.FilterByContainerKeepingNamedType(enumMembers, containerName, preferType: false)
+                    .Select(c => c.Node.Parent)
+                    .OfType<EnumDeclarationSyntax>()
+                    .Select(e => e.Identifier.ValueText)
+                    .Distinct(StringComparer.Ordinal)
+                    .Select(enumName => new EnumEditHint(filePath.ToString(), enumName)));
+
+                var blockReason = new List<string>();
+                if (deletableTypeCandidates.Count > 0)
+                {
+                    blockReason.Add("A class, interface, struct, record or enum is deleted only when it resolves to a symbol in the loaded solution.");
+                }
+
+                if (enumMembers.Count > 0)
+                {
+                    blockReason.Add("This route does not remove enum members.");
+                }
+
+                throw new NotFoundException($"'{memberName}' is a type-level declaration ({kindNames}) that was not removed. {string.Join(" ", blockReason)}", MissingTargetKinds.Member, memberName)
+                {
+                    Facts = removalFacts,
+                };
             }
 
             var notFound = await MemberNotFoundDetail.DescribeAsync(document, root, memberName, containerName, includeHead: true, cancellationToken);
@@ -1022,7 +1053,10 @@ public class MemberEditEngine
 
                 if (usageCount > 0)
                 {
-                    throw new TargetIneligibleException($"Cannot remove member '{memberName}' - it has {usageCount} usages in the solution (counted as semantic references by SymbolFinder, so a doc-comment cref counts). Call {ToolCallHint.Call("Search", ("mode", "references"), ("query", memberName))} to list them, update or remove those usages, then retry.");
+                    throw new TargetIneligibleException($"Cannot remove member '{memberName}' - it has {usageCount} usages in the solution (counted as semantic references by SymbolFinder, so a doc-comment cref counts). Update or remove those usages, then retry.")
+                    {
+                        Facts = RoslynSentinel.Engines.Basic.DeclarationEdit.StructuralRefinementEngine.UsageSearchFacts(symbol, cancellationToken),
+                    };
                 }
             }
         }
@@ -1053,7 +1087,10 @@ public class MemberEditEngine
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
         if (root == null || sourceText == null || semanticModel == null)
         {
-            throw new InvalidArgumentException($"Could not read '{filePath}' as a C# syntax tree, so Member cannot remove the members. It may not be a C# document in the loaded solution: check the path with {ToolCallHint.Call("ReadFile", ("filePath", filePath.ToString()))}.");
+            throw new InvalidArgumentException($"Could not read '{filePath}' as a C# syntax tree, so no member was removed. It may not be a C# document in the loaded solution.")
+            {
+                Facts = [new ReadTargetHint(filePath.ToString())],
+            };
         }
 
         var documentPath = document.FilePath ?? string.Empty;
@@ -1061,6 +1098,7 @@ public class MemberEditEngine
         var requested = new HashSet<string>(memberNames, StringComparer.Ordinal);
         var blockers = new List<MemberRemovalBlocker>();
         var facts = new List<string>();
+        var usageSearches = new List<IEngineHint>();
         var inContainer = string.IsNullOrWhiteSpace(containerName) ? string.Empty : $" in container '{containerName}'";
         foreach (var name in memberNames.Distinct(StringComparer.Ordinal))
         {
@@ -1071,7 +1109,7 @@ public class MemberEditEngine
                 var lines = candidates.Select(c => LineOf(c.Node)).OrderBy(l => l).ToList();
                 blockers.AddRange(lines.Select(l => new MemberRemovalBlocker(name, MemberRemovalCause.Ambiguous, documentPath, l)));
                 // NOTE: memberNames cannot select one overload; a set holding an overloaded name is refused.
-                facts.Add($"'{name}' matches {candidates.Count} declarations (lines {string.Join(", ", lines)}); memberNames cannot select one, a Member(remove) with memberName and contextSnippet can."); // hint-ok: names the single-member route in prose; a ready call would need a snippet per overload
+                facts.Add($"'{name}' matches {candidates.Count} declarations (lines {string.Join(", ", lines)}); memberNames takes names only, so it cannot select one of them.");
             }
             else if (candidates.Count == 1 && candidates.ExactlyOne().Node is MemberDeclarationSyntax declaration and not (BaseTypeDeclarationSyntax or EnumMemberDeclarationSyntax))
             {
@@ -1109,6 +1147,7 @@ public class MemberEditEngine
             {
                 var references = await SymbolFinder.FindReferencesAsync(symbol, solution, cancellationToken);
                 // FullSpan, not Span: a removed member's doc comment goes with it, so a cref there is inside the set too.
+                var usedOutside = false;
                 foreach (var location in RoslynSentinel.Engines.Basic.DeclarationEdit.StructuralRefinementEngine.UsageLocationsOf(references, symbol))
                 {
                     if (location.SourceTree == root.SyntaxTree && targets.Keys.Any(t => t.FullSpan.Contains(location.SourceSpan)))
@@ -1116,7 +1155,13 @@ public class MemberEditEngine
                         continue;
                     }
 
+                    usedOutside = true;
                     outside.Add((location.SourceTree?.FilePath ?? string.Empty, location.GetLineSpan().StartLinePosition.Line + 1));
+                }
+
+                if (usedOutside)
+                {
+                    usageSearches.AddRange(RoslynSentinel.Engines.Basic.DeclarationEdit.StructuralRefinementEngine.UsageSearchFacts(symbol, cancellationToken));
                 }
             }
 
@@ -1189,7 +1234,7 @@ public class MemberEditEngine
                 return;
             }
 
-            var message = $"Member: nothing was removed. {string.Join(" ", facts)}";
+            var message = $"Nothing was removed. {string.Join(" ", facts)}";
             var detail = blockers.Cast<object>().ToList();
             if (blockers.Any(b => b.Cause == MemberRemovalCause.NotFound))
             {
@@ -1201,7 +1246,7 @@ public class MemberEditEngine
                 throw new AmbiguousTargetException(message) { StructuredDetail = detail };
             }
 
-            throw new TargetIneligibleException(message) { StructuredDetail = detail };
+            throw new TargetIneligibleException(message) { StructuredDetail = detail, Facts = usageSearches };
         }
     }
 
@@ -1281,7 +1326,7 @@ public class MemberEditEngine
         }
 
         var allNameCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken, includeLocalFunctions: true);
-        await RequireContainerMatchCoreAsync(solution, root, sourceText, allNameCandidates, document.FilePath ?? string.Empty, memberName, containerName, "remove", cancellationToken);
+        await RequireContainerMatchCoreAsync(solution, root, sourceText, allNameCandidates, document.FilePath ?? string.Empty, memberName, containerName, cancellationToken);
         RequireDeclaredConstructor(allNameCandidates, memberName, containerName, preferredTarget);
 
         var (removalCandidates, _) = BuildRemovalCandidates(allNameCandidates, containerName, sourceText, preferredTarget, hasContextSnippet: contextSnippet != null, requireExplicitClassInFile: document.FilePath ?? string.Empty, memberName: memberName);
@@ -1497,7 +1542,12 @@ public class MemberEditEngine
 
         if (methodNode.ParameterList.Parameters.Any())
         {
-            throw new TargetIneligibleException($"Could not convert method to property: methods with parameters cannot become properties. Call {ToolCallHint.Call("GetMethodSource", ("filePath", filePath.ToString()), ("methodName", methodName))} to see its parameters; remove them first or keep it a method.");
+            // A line range, not the name: the method may be one of several overloads.
+            var methodLines = methodNode.GetLocation().GetLineSpan();
+            throw new TargetIneligibleException("Could not convert method to property: methods with parameters cannot become properties; remove them first or keep it a method.")
+            {
+                Facts = [new ReadTargetHint(filePath.ToString(), StartLine: methodLines.StartLinePosition.Line + 1, EndLine: methodLines.EndLinePosition.Line + 1)],
+            };
         }
 
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);

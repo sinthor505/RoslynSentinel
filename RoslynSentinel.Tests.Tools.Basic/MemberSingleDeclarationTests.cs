@@ -200,9 +200,8 @@ public class MemberSingleDeclarationTests
         {
             Assert.That(gamma, Is.GreaterThan(-1), "Gamma was not added.");
             Assert.That(name, Is.GreaterThan(gamma), "Name must follow Gamma.");
-            Assert.That(result.ErrorData?.Message ?? string.Empty, Does.Not.Contain("addMember takes exactly one member per call"));
+            Assert.That(result.IsError, Is.False);
             var description = (result.SuccessData as RoslynSentinel.Common.EditApplication.AppliedChangeSummary)?.Description ?? string.Empty;
-            Assert.That(description, Does.Not.Contain("addMember takes exactly one member per call"));
             Assert.That(description, Does.Contain("Added 2 members"));
         }
         if (insertAfterMemberName is null && insertBeforeMemberName is null)

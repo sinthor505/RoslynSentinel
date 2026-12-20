@@ -775,7 +775,7 @@ public class RefactoringStructuralService
         ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
         IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
-        await _memberEditEngine.RequireContainerMatchAsync(filePathResolved, memberName, containerName, "replace", cancellationToken);
+        await _memberEditEngine.RequireContainerMatchAsync(filePathResolved, memberName, containerName, cancellationToken);
         var replaceEnumName = await _symbolNavigationEngine.TryGetEnumMemberContainerNameAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
         if (replaceEnumName != null)
         {
@@ -922,7 +922,7 @@ public class RefactoringStructuralService
             return AppliedChangeSummary.From(enumRemoveApply, [filePathResolved], $"Removed '{memberName}' from enum '{removeEnumName}' in {Path.GetFileName(filePathResolved)}.", workspaceVersion: _workspaceManager.WorkspaceVersion);
         }
 
-        var result = await _memberEditEngine.RemoveMemberAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, cancellationToken: cancellationToken, preferredTarget: preferredTarget);
+        var result = await _memberEditEngine.RemoveMemberAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken: cancellationToken, preferredTarget: preferredTarget);
 
         var changes = new DocumentChangeSet { [filePathResolved] = result.UpdatedText };
         var removeEffect = dryRun ? null : await RecordRemovedEffectAsync(filePathResolved, memberName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken, resolvedPreference);

@@ -145,14 +145,16 @@ public class AddMembersAsyncTests
     }
 
     [Test]
-    public async Task EnumContainer_RefusedNamingModifyEnumAndNothingWrittenAsync()
+    public async Task EnumContainer_RefusedWithEnumEditFactAndNothingWrittenAsync()
     {
         var source = Lines("namespace Scratch;", "", "public enum Color", "{", "    Red,", "    Blue", "}");
         SetFiles(("Svc.cs", source));
 
         var error = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await _memberEditEngine.AddMembersAsync("Svc.cs", "Color", "public void A() { }"));
 
-        Assert.That(error!.Message, Does.Contain("ModifyEnum"));
+        var edit = error!.Facts.OfType<EnumEditHint>().Single();
+        Assert.That(edit.EnumName, Is.EqualTo("Color"));
+        Assert.That(edit.FilePath, Does.EndWith("Svc.cs"));
         Assert.That(await CurrentTextAsync("Svc.cs"), Is.EqualTo(source), "The document must be unchanged after a refused add");
     }
 
@@ -217,7 +219,7 @@ public class AddMembersAsyncTests
             "Svc.cs", "Svc", "x", "int", initializer: "1; private int z = 2"));
 
         Assert.That(error!.Message, Does.Contain("2 member declarations"));
-        Assert.That(error.Message, Does.Contain("addMember takes exactly one member per call"));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(await CurrentTextAsync("Svc.cs"), Is.EqualTo(source), "The document must be unchanged after a refused add");
     }
 
@@ -231,7 +233,7 @@ public class AddMembersAsyncTests
             "Svc.cs", "Svc", "x", "int", isConst: true, initializer: "1; private const int z = 2"));
 
         Assert.That(error!.Message, Does.Contain("2 member declarations"));
-        Assert.That(error.Message, Does.Contain("addMember takes exactly one member per call"));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(await CurrentTextAsync("Svc.cs"), Is.EqualTo(source), "The document must be unchanged after a refused add");
     }
 
@@ -257,7 +259,7 @@ public class AddMembersAsyncTests
             "Svc.cs", "Svc", "P { get; set; } public int Q", "int"));
 
         Assert.That(error!.Message, Does.Contain("2 member declarations"));
-        Assert.That(error.Message, Does.Contain("addMember takes exactly one member per call"));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(await CurrentTextAsync("Svc.cs"), Is.EqualTo(source), "The document must be unchanged after a refused add");
     }
 

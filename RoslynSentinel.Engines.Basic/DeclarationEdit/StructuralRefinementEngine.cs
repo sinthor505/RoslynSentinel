@@ -453,7 +453,7 @@ public class StructuralRefinementEngine
     }
 
     // Empty for a symbol a name search does not resolve: no source declaration, an operator, indexer or explicit implementation.
-    private static IReadOnlyList<IEngineHint> UsageSearchFacts(ISymbol symbol, CancellationToken cancellationToken)
+    internal static IReadOnlyList<IEngineHint> UsageSearchFacts(ISymbol symbol, CancellationToken cancellationToken)
     {
         var declaration = symbol.DeclaringSyntaxReferences.FirstInOrderOrDefault()?.GetSyntax(cancellationToken);
         if (declaration == null || declaration is OperatorDeclarationSyntax or ConversionOperatorDeclarationSyntax or IndexerDeclarationSyntax)

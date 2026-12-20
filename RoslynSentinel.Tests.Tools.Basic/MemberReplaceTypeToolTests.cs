@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tools.Basic;
@@ -60,16 +61,17 @@ public sealed class MemberReplaceTypeToolTests
 
         ErrorAssert.Is(refusal.ErrorData, FailureCode.TargetIneligible);
         Assert.That(workspace.ReadText("Totals.cs"), Is.EqualTo(source));
-        var call = System.Text.RegularExpressions.Regex.Match(refusal.ErrorData!.Message, @"oldContent:\s*\x22([^\x22]*)\x22.*matchLine:\s*(\d+)");
-        Assert.That(call.Success, Is.True, "the refusal carries a ReplaceSnippet call with oldContent and matchLine");
+        var call = refusal.ErrorData!.Facts.OfType<TypeReplaceHint>().Single();
+        Assert.That(call.Key, Is.EqualTo(TypeReplaceHintKey.SingleLine));
+        Assert.That(call.MatchLine, Is.EqualTo(3));
 
         var replaced = await TestCall.Run(() => Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
             reason: "run the ready ReplaceSnippet call from the refusal",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf("Totals.cs"),
-            oldContent: call.Groups[1].Value,
+            oldContent: call.OldContent,
             newContent: "public struct Totals { public int Count; }",
-            matchLine: int.Parse(call.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture)));
+            matchLine: call.MatchLine));
 
         Assert.That(replaced.IsError, Is.False, replaced.ErrorData?.Message);
         Assert.That(workspace.ReadText("Totals.cs"), Does.Contain("public struct Totals { public int Count; }"));

@@ -188,8 +188,9 @@ public enum ToolScope
             await _memberEditEngine.AddMembersAsync("ToolScope.cs", "ToolScope", "reproScratchMarker");
         });
 
-        Assert.That(ex!.Message, Does.Contain("Cannot add a member to enum"), "Enum containers must be rejected loudly, not silently returned unchanged.");
-        Assert.That(ex.Message, Does.Contain("ModifyEnum"), "The exception should point at the enum-shaped tool.");
+        var edit = ex!.Facts.OfType<EnumEditHint>().Single();
+        Assert.That(edit.EnumName, Is.EqualTo("ToolScope"));
+        Assert.That(edit.FilePath, Does.EndWith("ToolScope.cs"));
     }
 
     [Test]
@@ -1754,8 +1755,9 @@ public enum ToolScope
             await _memberEditEngine.InsertMemberAfterAsync("ToolScope.cs", "ToolScope", "file", "reproScratchMarker");
         });
 
-        Assert.That(ex!.Message, Does.Contain("Cannot add a member to enum"));
-        Assert.That(ex.Message, Does.Contain("ModifyEnum"));
+        var edit = ex!.Facts.OfType<EnumEditHint>().Single();
+        Assert.That(edit.EnumName, Is.EqualTo("ToolScope"));
+        Assert.That(edit.FilePath, Does.EndWith("ToolScope.cs"));
     }
     [Test]
     public async Task InsertMemberAfter_PreservesBlankLineAndSiblingMembers()
@@ -1883,8 +1885,9 @@ public enum ToolScope
             await _memberEditEngine.InsertMemberBeforeAsync("ToolScope.cs", "ToolScope", "solution", "reproScratchMarker");
         });
 
-        Assert.That(ex!.Message, Does.Contain("Cannot add a member to enum"));
-        Assert.That(ex.Message, Does.Contain("ModifyEnum"));
+        var edit = ex!.Facts.OfType<EnumEditHint>().Single();
+        Assert.That(edit.EnumName, Is.EqualTo("ToolScope"));
+        Assert.That(edit.FilePath, Does.EndWith("ToolScope.cs"));
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -3379,8 +3382,7 @@ public class Helper
         {
             await _memberEditEngine.RemoveMemberAsync("Helper.cs", "GetName");
         });
-        Assert.That(ex!.Message, Does.Contain("Cannot remove member 'GetName'"), "Should refuse to remove a used member");
-        Assert.That(ex.Message, Does.Contain("usages"));
+        Assert.That(ex!.Facts, Has.Member(new ReferencesSearchHint("GetName", "Helper")), "Should refuse to remove a used member");
     }
 
     // ────────────────────────────────────────────────────────────────────────────
@@ -3407,8 +3409,7 @@ public class Helper
         {
             await _memberEditEngine.RemoveMemberAsync(filePath, "GetName");
         });
-        Assert.That(ex!.Message, Does.Contain("Cannot remove member 'GetName'"), "Should refuse to remove a used member");
-        Assert.That(ex.Message, Does.Contain("usages"));
+        Assert.That(ex!.Facts, Has.Member(new ReferencesSearchHint("GetName", "Helper")), "Should refuse to remove a used member");
     }
 
     [Test]
@@ -3995,33 +3996,32 @@ public class Calc
     }
 
     [Test]
-    public async Task RemoveMember_TypeDeclarationHint_NamesNoToolWhenNoneActive()
+    public async Task RemoveMember_EnumMember_RefusedWithEnumEditFactOnly()
     {
         // Arrange
         SetSource("public enum Color { Red, Green }", "Colors.cs");
 
         // Act
-        var ex = await Assert.ThrowsAsync<NotFoundException>(() => _memberEditEngine.RemoveMemberAsync("Colors.cs", "Red", isToolActive: _ => false));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => _memberEditEngine.RemoveMemberAsync("Colors.cs", "Red"));
 
         // Assert
-        Assert.That(ex!.Message, Does.Not.Contain("DeleteUnusedSymbol"));
-        Assert.That(ex.Message, Does.Not.Contain("ApplyDiff"));
-        Assert.That(ex.Message, Does.Not.Contain("ReplaceSnippet"));
-        Assert.That(ex.Message, Does.Contain("edit the file directly with the tools available to you"));
+        var edit = ex!.Facts.OfType<EnumEditHint>().Single();
+        Assert.That(edit.EnumName, Is.EqualTo("Color"));
+        Assert.That(edit.FilePath, Does.EndWith("Colors.cs"));
+        Assert.That(ex.Facts.OfType<UnusedSymbolDeleteHint>(), Is.Empty);
     }
 
     [Test]
-    public async Task RemoveMember_TypeDeclarationHint_NamesActiveToolsOnly()
+    public async Task RemoveMemberSet_UsedMember_RefusedWithUsageSearchFact()
     {
         // Arrange
-        SetSource("public enum Color { Red, Green }", "Colors.cs");
+        SetSource("public class Helper { public int Used() => 1; public int Unused() => 2; public int Caller() => Used(); }", "Helper.cs");
 
         // Act
-        var ex = await Assert.ThrowsAsync<NotFoundException>(() => _memberEditEngine.RemoveMemberAsync("Colors.cs", "Red", isToolActive: _ => true));
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(() => _memberEditEngine.RemoveMemberSetAsync("Helper.cs", ["Used", "Unused"], containerName: null));
 
         // Assert
-        Assert.That(ex!.Message, Does.Contain("DeleteUnusedSymbol"));
-        Assert.That(ex.Message, Does.Contain("ApplyDiff"));
+        Assert.That(ex!.Facts, Is.EqualTo(new[] { new ReferencesSearchHint("Used", "Helper") }));
     }
 
     [Test]

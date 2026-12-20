@@ -73,7 +73,8 @@ public class Calculator
         {
             await _memberEditEngine.ConvertMethodToPropertyAsync("Test.cs", "Add");
         });
-        Assert.That(ex.Message, Does.Contain("methods with parameters cannot become properties"));
+        var read = ex!.Facts.OfType<RoslynSentinel.Common.NotFound.ReadTargetHint>().Single();
+        Assert.That((read.StartLine, read.EndLine), Is.EqualTo((4, 4)));
     }
 
     [Test]
