@@ -463,6 +463,8 @@ close-out).
 - Done when: `Build` 0 errors; `ResultErrorException` and `ToolCallHint` find nothing in the four files; the fixtures pass.
 - Defaults: same `ErrorCode`.
 - Effort: S
+- Done: da74af920. Also updated `ToolsBasicResultStatusTests` (the summary's new `OtherData` property). A retry that
+  would otherwise write more than was asked only plans (`dryRun=true`); "Run with dryRun: true" also became a fact.
 
 ### Step 11 - Render route test and close-out
 - Files: `RoslynSentinel.Tests.Server/MoveSignatureHintRenderingTests.cs` (new), the ratchet baselines,
