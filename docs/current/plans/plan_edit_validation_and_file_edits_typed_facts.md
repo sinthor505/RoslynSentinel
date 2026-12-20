@@ -1,6 +1,6 @@
 # Plan: Edit validation and file edits report typed facts and typed exceptions
 
-**Status:** IN PROGRESS 2026-12-19. Steps 1-12 done (0b6971144, f8fe6c459, 6584356cb, 84865da7c, 95e703a55, bb8b02c75, d2c6c1683, ba87b92e7, 4cf13e634, 693978b47, 27ad4f6b7, e30ace662).
+**Status:** IN PROGRESS 2026-12-19. Steps 1-13 done (0b6971144, f8fe6c459, 6584356cb, 84865da7c, 95e703a55, bb8b02c75, d2c6c1683, ba87b92e7, 4cf13e634, 693978b47, 27ad4f6b7, e30ace662, a3ba79d0a).
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 2 (Edit validation and file edits).
 
@@ -616,6 +616,10 @@ design is the Decision log. Types marked (new) are created by the step.
 - Done when: `Build` 0 errors; the named tests pass; the file's rows in the ratchet baselines shrink (not yet to zero).
 - Defaults: as Step 12.
 - Effort: L
+- Done: a3ba79d0a (shape tests: 3135c3674)
+- Note: wire golden `A.ReplaceSnippet.success` changed (listed): the summary loses the `UndoChange` call, `replacementResult.otherData`
+  gains a note without the changeId (a random id in prose breaks golden and transcript normalization) and `hints` gains `UndoChange`.
+  `ReplaceSnippet`, `ReplaceRange`, their batch path, `ComposeCompileRejectionAsync` and `BatchRouteHint` are left for Step 14.
 
 ### Step 14 - `WorkspaceFileEditService` part 2 (`ReplaceSnippet`, `ReplaceRange`, batch)
 - Files: `RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs`.
