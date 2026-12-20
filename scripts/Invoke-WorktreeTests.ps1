@@ -291,6 +291,7 @@ if ($WithRatchets) {
     }
 }
 
+# TODO: a Tests.Services.Basic run can leave an orphaned BuildHost holding its log, so the next -RepoPath run fails here
 $resultsDir = if ($isolated) { Join-Path $WorktreeRoot "_results\$runName" } else { Join-Path $RepoPath 'TestResults\worktree-run' }
 if (Test-Path $resultsDir) { Remove-Item $resultsDir -Recurse -Force }
 New-Item -ItemType Directory -Path $resultsDir | Out-Null
