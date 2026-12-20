@@ -1035,6 +1035,30 @@ public class WorkspaceFileEditService
     /// token note is reported), is thrown through
     /// <see cref="SnippetErrorFormatter.Build"/> so the message lists the file's own candidate lines.
     /// </summary>
+    /// <summary>
+    /// A deletion whose match ends with a line break but starts after the line's indentation would leave that
+    /// indentation in front of the next line, so the match is widened to the line start and the whole line goes.
+    /// </summary>
+    private static SnippetMatch WidenDeletionToLineStart(SourceText sourceText, SnippetMatch match, string newContent)
+    {
+        var end = match.Start + match.Length;
+        if (newContent.Length > 0 || match.Length == 0 || sourceText[end - 1] is not ('\r' or '\n'))
+        {
+            return match;
+        }
+
+        var lineStart = sourceText.Lines.GetLineFromPosition(match.Start).Start;
+        for (var position = lineStart; position < match.Start; position++)
+        {
+            if (!char.IsWhiteSpace(sourceText[position]))
+            {
+                return match;
+            }
+        }
+
+        return match with { Start = lineStart, Length = end - lineStart };
+    }
+
     private static (SnippetMatch Match, string? Note) ResolveEditMatch(
         SourceText sourceText, Microsoft.CodeAnalysis.SyntaxNode? fileRoot, string oldContent, string? lineBefore, string? lineAfter,
         Func<int, string?>? memberNameAt, string? withinMember, int? matchLine)
@@ -1606,6 +1630,7 @@ public class WorkspaceFileEditService
                 (match, selectorNote) = ResolveEditMatch(
                     oldText, root, oldContent, lineBefore, lineAfter, memberNameAt: MemberNameResolverFor(root),
                     withinMember: withinMember, matchLine: matchLine);
+                match = WidenDeletionToLineStart(oldText, match, newContent);
             }
             // Batch H4 R1: an identical edit sent twice (e.g. action replace + apply in one turn) is a no-op success, not a not-found failure.
             catch (NotFoundException) when (_appliedEdits.FindDuplicate((string)(document?.FilePath ?? filePathResolved), oldContent, newContent, oldText.ToString()) is not null)
@@ -2153,7 +2178,7 @@ public class WorkspaceFileEditService
                         withinMember: edit.WithinMember, matchLine: edit.MatchLine);
                     if (selectorNote is not null)
                         selectorNotes.Add($"batchEdits[{index}]: {selectorNote}");
-                    resolved.Add((index, match, edit.OldContent, edit.NewContent!));
+                    resolved.Add((index, WidenDeletionToLineStart(originalText, match, edit.NewContent!), edit.OldContent, edit.NewContent!));
                 }
                 catch (SentinelException toolEx)
                 {

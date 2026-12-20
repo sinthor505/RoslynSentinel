@@ -307,6 +307,33 @@ public class ReplaceSnippetBatchTests
         Assert.That(workspace.ReadText(StatusRelativePath), Does.Not.Contain("Pending,"));
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ReplaceSnippet_DeleteLineByUnindentedTextWithLineBreak_LeavesNextLineIndentAsync(bool batch)
+    {
+        using var workspace = CreateWorkspace();
+        var tools = BuildTools(workspace.Manager);
+
+        var targetFile = workspace.PathOf(StatusRelativePath);
+        var original = workspace.ReadText(StatusRelativePath);
+        var eol = original.Contains("\r\n") ? "\r\n" : "\n";
+
+        var result = await TestCall.Run(() => batch
+            ? tools.ReplaceSnippetTool(
+                reason: "test batch line deletion without leading indentation",
+                ProposedChangeAction.apply,
+                batchEdits: [new SnippetEdit { FilePath = targetFile, OldContent = "Pending,\n", NewContent = "" }])
+            : tools.ReplaceSnippetTool(
+                reason: "test line deletion without leading indentation",
+                ProposedChangeAction.apply,
+                filePath: targetFile,
+                oldContent: "Pending,\n",
+                newContent: ""));
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(workspace.ReadText(StatusRelativePath), Is.EqualTo(original.Replace("    Pending," + eol, "")));
+    }
+
     [Test]
     public async Task ReplaceSnippet_BatchItemWithoutNewContentHoldingNextKey_NamesSwallowedKeyAsync()
     {
