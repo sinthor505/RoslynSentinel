@@ -171,6 +171,7 @@ public class SearchRetryProbeTests
         var withBudget = await new SearchRetryProbe(readNav, symbolNavigation, manager, TimeSpan.FromSeconds(30)).ProbeAsync(request, CancellationToken.None);
         Assert.That(withBudget, Is.Not.Empty, "positive control: the same request finds a retry when the budget allows");
 
+        // TODO: flaky on parallel runs - the zero-budget probe has returned a retry there; it passes alone.
         var zeroBudget = await new SearchRetryProbe(readNav, symbolNavigation, manager, TimeSpan.Zero).ProbeAsync(request, CancellationToken.None);
         Assert.That(zeroBudget, Is.Empty);
     }
