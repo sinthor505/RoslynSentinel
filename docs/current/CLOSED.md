@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Engines.Basic regrouping step 4, second slice: mixed test files - resolved (2026-12-19)
+
+Engines.Basic regrouping step 4, second slice: organize the mixed test files related to the first slice's moves; 5 steps; effort M - [plan](plans/closed/plan_engines_mixed_test_files_organization.md)
+
+Evidence: 2ffdf8dd4, 4be90e7eb, 48022a779, 64a42d2be, 5a37eb131; 4593 baseline test names of the five engine and battery projects all present and passing
+
 ## Workspace and leftover typed facts - resolved (2026-12-19)
 
 Workspace and leftover typed facts (roadmap Phase 5 area plan 1, approved 2026-12-19); `/implement-plan`; never at the same time as the server-control tools move; effort L - [plan](plans/plan_workspace_leftovers_typed_facts.md)

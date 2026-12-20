@@ -1,16 +1,16 @@
 # Plan: organize the mixed test files left by the Analysis and Modernization move
 
-**Status:** APPROVED 2026-12-19. Moves the tests of code now in Engines.Analysis and Engines.Modernization out of mixed files into the two area test projects; 5 steps.
+**Status:** IMPLEMENTED 2026-12-19. 2ffdf8dd4, 4be90e7eb, 48022a779, 64a42d2be, 5a37eb131. Moves the tests of code now in Engines.Analysis and Engines.Modernization out of mixed files into the two area test projects; 5 steps.
 
-**Part of:** [Engines.Basic regrouping](../proposals/proposal_engines_basic_regrouping.md), decision 3, step 4, second slice
-(first slice: [plan](closed/plan_engines_analysis_modernization_projects.md)).
+**Part of:** [Engines.Basic regrouping](../../proposals/proposal_engines_basic_regrouping.md), decision 3, step 4, second slice
+(first slice: [plan](plan_engines_analysis_modernization_projects.md)).
 
 ## Problem
 
 Slice 1 moved the unmixed test classes into `Tests.Engines.Analysis` and `Tests.Engines.Modernization`. About 25 test
 files still mix tests of the moved code with tests of other subjects (grounding 2026-12-19): 4 by class, 5 real method
 groups, about 15 files with 1-4 moved tests each, plus incidental and layer-test files that stay. Most sit in
-`Tests.Engines.Advanced` and `Tests.Battery.Advanced`. Source: [TODO.md:87](../TODO.md).
+`Tests.Engines.Advanced` and `Tests.Battery.Advanced`. Source: TODO.md (entry closed in [CLOSED.md](../../CLOSED.md)).
 
 ## Original intent
 
@@ -19,6 +19,7 @@ groups, about 15 files with 1-4 moved tests each, plus incidental and layer-test
 - Non-goals: no test behaviour change (move and split only); no production moves; no tests for later slices'
   subjects (impact analyzer, flow methods, Augment conversions, Architecture, Safety, CodeQuality, Basic
   capability folders such as `SignatureEdit`).
+- Note: line numbers, file names and Anchors rows below describe the tree before implementation.
 - Hard requirement: the same test names run before and after, possibly in another project, and pass.
 - Aim: the long tail of 1-3 test remnants may wait; "easy" extra moves are welcome.
 - Parent target state: code is organized vertically by area and tests follow their subject.
@@ -225,6 +226,9 @@ work is within the Haiku tier (D1) if the dispatcher prefers; Step 4 (about 6 fi
 - Defaults: use the grounding's candidate list as the inventory's starting point; extend it for any file the
   `Search` finds.
 - Effort: M
+- Done: 2ffdf8dd4. Baseline 4593 tests. The inventory found three easy files the plan did not list
+  (`ModernizationTests`, `BatteryThirtyFiveTests`, `AdvancedToolsTests`). `compare-names.ps1` takes `-Projects`, and
+  its rename map has `OldClass,NewClass,Method,NewProject` columns.
 
 ### Step 2 - class-level splits
 - Files: `Tests.Battery.Advanced/BatteryTenTests.cs` (`MetricsEngineTests`), `BatteryThirteenTests.cs`
@@ -239,6 +243,8 @@ work is within the Haiku tier (D1) if the dispatcher prefers; Step 4 (about 6 fi
   `Tests.Ratchets` green.
 - Defaults: a class that still needs an Advanced reference after the fixture rewrite stays and is listed in the INBOX line.
 - Effort: M
+- Done: 4be90e7eb. `MoveType` copied only the needed usings and dropped the banner comment above each type
+  (restored).
 
 ### Step 3 - Modernization method groups
 - Files: `Tests.Engines.Basic/SolutionStructureEngineTests.cs` (6 of 8 `ConvertToBackgroundService_*`: inverse
@@ -261,6 +267,9 @@ work is within the Haiku tier (D1) if the dispatcher prefers; Step 4 (about 6 fi
   (with the rename map).
 - Defaults: a group whose copy needs more than the fixture stays and is listed in the INBOX line.
 - Effort: M
+- Done: 48022a779. `MoveMember` was refused on the pilot (private `SetSource` shared with staying tests, and
+  `fieldMap` cannot bind a helper), so bodies were copied. Inverse groups: rename in place, recreate the staying class
+  under the old name, trim, `MoveFile`.
 
 ### Step 4 - Analysis method group
 - Files: `Tests.Engines.Advanced/DiscoveryEngineTests.cs` (6 `FindAllThrowSites_*` and 4 `FindObjectCreationSites_*`
@@ -275,6 +284,7 @@ work is within the Haiku tier (D1) if the dispatcher prefers; Step 4 (about 6 fi
 - Done when: `Build` 0 errors; 10 tests run in `Tests.Engines.Analysis`; names match the baseline.
 - Defaults: as Step 3.
 - Effort: M
+- Done: 64a42d2be. 10 tests moved, 15 stay.
 
 ### Step 5 - easy extras and close
 - Files: the files the Step 1 inventory marks easy (at least 3 moved tests, no shared helper; candidates from the
@@ -291,6 +301,10 @@ work is within the Haiku tier (D1) if the dispatcher prefers; Step 4 (about 6 fi
   green; build warnings no higher than `docs/known-build-warnings.*.txt`.
 - Defaults: a file that fails the easy rule is not moved.
 - Effort: M
+- Done: 5a37eb131. Seven groups (33 cases) moved. A shared constant or `CreateSolution`-style helper counted as
+  fixture and was copied. `ToolGapsTests` gave only its 3 Analysis tests (its 1 Modernization test stays). Final run:
+  no baseline name missing. Build: 0 errors, 102 warnings, unchanged across all steps; this is above
+  `docs/known-build-warnings.Solution.txt`, from warnings (mostly CS0618) in files this plan did not touch.
 
 ## Tests
 
