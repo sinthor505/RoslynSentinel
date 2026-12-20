@@ -383,6 +383,8 @@ close-out).
 - Done when: `Build` 0 errors; `ToolCallHint` finds nothing in the signature files; the listed tests pass.
 - Defaults: same `ErrorCode` except the not-found case.
 - Effort: L
+- Done: a8a751a2d. `ChangeSignatureResult` also lost `Facts` (it only carried refusal data) and is listed in
+  `OperationResultCodeSweepTests.SuccessOnlyTypes`. A retry that would certainly be refused is left out.
 
 ### Step 8 - Rename service
 - Files: `RefactoringSignatureService.cs`, `RenameSymbolMessages.cs`, `RenameSymbolSnippetRouteTests.cs`,
