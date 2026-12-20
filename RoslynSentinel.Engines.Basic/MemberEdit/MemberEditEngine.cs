@@ -14,6 +14,7 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.DeclarationEdit;
+using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;

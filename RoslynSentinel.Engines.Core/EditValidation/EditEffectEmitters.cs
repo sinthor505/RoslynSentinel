@@ -7,7 +7,7 @@ using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.EditValidation;
 
 /// <summary>
 /// Edit effect emitters (see <see cref="EditEffect"/>). Each returns the hook ValidateAndApplyService runs just before the write

@@ -7,10 +7,10 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
-using RoslynSentinel.Engines.Basic.MemberEdit;
+using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Engines.Core.Resolution;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.EditValidation;
 
 /// <summary>
 /// Gathers the facts an <see cref="EditEffect"/> needs for Member add and remove, before the write: what the symbol was called and

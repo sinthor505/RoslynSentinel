@@ -1,4 +1,4 @@
-using RoslynSentinel.Engines.Basic.MemberEdit;
+using RoslynSentinel.Engines.Core.EditValidation;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

@@ -6,12 +6,12 @@ using Microsoft.CodeAnalysis.Formatting;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common.ErrorVocabulary;
 
-namespace RoslynSentinel.Engines.Basic.MemberEdit;
+namespace RoslynSentinel.Engines.Core.EditValidation;
 
 /// <summary>
 /// Parse guards for member snippets: parsing, splitting and describing the declarations a caller supplies.
 /// </summary>
-internal static class MemberSnippetParser
+public static class MemberSnippetParser
 {
     /// <summary>
     /// Reports a closing brace with no opening brace in <paramref name="source"/> (typically the closing brace of the enclosing
@@ -19,7 +19,7 @@ internal static class MemberSnippetParser
     /// makes the parse report a generic "not a valid member declaration"; naming it tells the caller what to remove.
     /// Eval run 20261112-151531-550 T32.
     /// </summary>
-    internal static string? DetectUnbalancedClosingBrace(string source)
+    public static string? DetectUnbalancedClosingBrace(string source)
     {
         var depth = 0;
         var i = 0;
@@ -131,7 +131,7 @@ internal static class MemberSnippetParser
     /// ("Unexpected token"). See blocking_error_member_addmember_silent_partial_write.md and
     /// blocking_error_member_addmember_silently_drops_second_declaration.md.
     /// </summary>
-    internal static string? DetectTrailingUnparsedDeclaration(string source, MemberDeclarationSyntax parsed)
+    public static string? DetectTrailingUnparsedDeclaration(string source, MemberDeclarationSyntax parsed)
     {
         if (!parsed.ContainsDiagnostics)
         {
@@ -163,7 +163,7 @@ internal static class MemberSnippetParser
             : $"The source does not parse as a single valid declaration ({parsed.Kind()}, with parse errors): {string.Join("; ", parsed.GetDiagnostics().Select(d => d.GetMessage()))}";
     }
 
-    internal static string DescribeParsedMember(MemberDeclarationSyntax member)
+    public static string DescribeParsedMember(MemberDeclarationSyntax member)
     {
         var kind = member.Kind().ToString().Replace("Declaration", string.Empty);
         var names = member switch
@@ -202,7 +202,7 @@ internal static class MemberSnippetParser
     /// (the probe fails or holds an IncompleteMemberSyntax). Deliberately has no ContainsDiagnostics check: this
     /// is the predicate DetectMultipleMemberDeclarations and the rejected-content classifier share.
     /// </summary>
-    internal static int? CountCompleteMembers(string source)
+    public static int? CountCompleteMembers(string source)
     {
         if (!TryParseProbe(source, out _, out var probeClass) || probeClass.Members.Any(m => m is IncompleteMemberSyntax))
         {
@@ -226,7 +226,7 @@ internal static class MemberSnippetParser
     /// <param name="source">The caller-supplied newMemberSource.</param>
     /// <param name="operation">"replace" or "addMember" - selects the recovery advice. "replace" is the live rejection for multi-declaration source. "addMember" now serves only the AddFieldAsync / AddPropertyAsync single-declaration guard (RequireSingleDeclaration); the member add and insert paths batch through AddMembersAsync and no longer call it.</param>
     /// <param name="targetMemberName">replace only: the member being replaced.</param>
-    internal static string? DetectMultipleMemberDeclarations(string source, string operation, string? targetMemberName = null)
+    public static string? DetectMultipleMemberDeclarations(string source, string operation, string? targetMemberName = null)
     {
         if (string.IsNullOrWhiteSpace(source))
         {
@@ -256,7 +256,7 @@ internal static class MemberSnippetParser
     }
 
     /// <summary>Splits newMemberSource into its member declarations, or null when it is not a clean member list.</summary>
-    internal static IReadOnlyList<MemberDeclarationSyntax>? TrySplitMemberDeclarations(string source)
+    public static IReadOnlyList<MemberDeclarationSyntax>? TrySplitMemberDeclarations(string source)
     {
         if (string.IsNullOrWhiteSpace(source))
         {
@@ -292,7 +292,7 @@ internal static class MemberSnippetParser
     }
 
     /// <summary>Parses newMemberSource into one or more member declarations, throwing unparsableMessage when it is not a member list.</summary>
-    internal static IReadOnlyList<MemberDeclarationSyntax> ParseNewMemberDeclarations(string newMemberSource, string unparsableMessage = "Failed to parse new member.")
+    public static IReadOnlyList<MemberDeclarationSyntax> ParseNewMemberDeclarations(string newMemberSource, string unparsableMessage = "Failed to parse new member.")
     {
         var split = TrySplitMemberDeclarations(newMemberSource);
         if (split != null)
@@ -339,7 +339,7 @@ internal static class MemberSnippetParser
     }
 
     /// <summary>Describes the added members for a multi-member add result.</summary>
-    internal static string DescribeAddedMembers(IReadOnlyList<MemberDeclarationSyntax> members)
+    public static string DescribeAddedMembers(IReadOnlyList<MemberDeclarationSyntax> members)
     {
         if (members.Count == 1)
         {
@@ -354,7 +354,7 @@ internal static class MemberSnippetParser
     /// (a statement or body fragment) or any declaration with parse errors throws a InvalidArgumentException, so the declarations
     /// are applied together or not at all. Wraps the probe-class parse of <see cref="DetectMultipleMemberDeclarations"/>.
     /// </summary>
-    internal static IReadOnlyList<MemberDeclarationSyntax> SplitMemberDeclarations(string source)
+    public static IReadOnlyList<MemberDeclarationSyntax> SplitMemberDeclarations(string source)
     {
         if (DetectUnbalancedClosingBrace(source) is { } braceIssue)
         {

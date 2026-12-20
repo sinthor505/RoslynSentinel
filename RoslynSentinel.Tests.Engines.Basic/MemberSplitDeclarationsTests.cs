@@ -2,9 +2,8 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Engines.Basic;
 using Microsoft.CodeAnalysis;
-using RoslynSentinel.Engines.Basic.MemberEdit;
+using RoslynSentinel.Engines.Core.EditValidation;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
