@@ -1,8 +1,8 @@
 # Plan: Remove the Engines.Basic references (roadmap area plan 8)
 
-**Status:** IN PROGRESS 2026-12-20. Steps 1-22 done (5ab9af486, 5a048d95b, cfe811a46, e3ff46c4d, f4af25d23,
+**Status:** IN PROGRESS 2026-12-20. Steps 1-23 done (5ab9af486, 5a048d95b, cfe811a46, e3ff46c4d, f4af25d23,
 394970443, 5951612ad, e0ba2e01a, 6ff1b3625, 15eca2662, 11638e4f4, 002c4a69d, 70016abba, 726c934a2, 230b1cc63,
-0d017500c, d20822101, a3b4c5b04, 4241c71be, 722b19618, ea4bf30d3, 43460c354).
+0d017500c, d20822101, a3b4c5b04, 4241c71be, 722b19618, ea4bf30d3, 43460c354, 7d13374d6).
 
 **Part of:** [the roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5, area plan 8.
 
@@ -305,6 +305,10 @@ Short names: "Basic/", "Core/", "Adv/" = `RoslynSentinel.Engines.Basic/`, `.Core
 - Done when: Build 0 errors; `Tests.Engines.Basic`, `Tests.Engines.Advanced`, `Tests.Ratchets` pass.
 - Defaults: `ExtractMethodSafeAsync` and its helpers stay. Lane: implementer-senior.
 - Effort: M
+- Done: 7d13374d6. One `implementer-senior` did it. The members went by a temporary pull-up to a base class
+  (`MoveMember` refused a cross-project shell). About 120 test methods moved; test totals unchanged. Baselines
+  re-keyed and `known-exception-code-uses.txt` 6 split 4 + 2; `RealWorkspaceManagerRatchetTests` gained one line for
+  the split `StaleReadCodeAugmentEngineTests.cs`. Moved test files keep their old class names.
 
 ### Step 24 - Split `BasicRefactoringEngine`
 - Files: new `Adv/TypeStructureEngine.cs`; `AdvancedRefactoringService` (6), `ScanService` (2), `CodeTransformTools`
