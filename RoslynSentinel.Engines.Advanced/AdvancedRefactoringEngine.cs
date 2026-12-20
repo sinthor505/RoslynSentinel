@@ -16,7 +16,6 @@ using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Advanced;
 
@@ -302,7 +301,10 @@ public class AdvancedRefactoringEngine
 
         if (interfaceNode == null || interfaceDocument == null || interfaceRoot == null)
         {
-            throw new NotFoundException($"Interface '{interfaceName}' was not found in '{System.IO.Path.GetFileName(filePath)}' or any other loaded document. Searched: all project documents. Next: {ToolCallHint.Call("Search", ("mode", "interface"), ("query", interfaceName))}", MissingTargetKinds.Interface, interfaceName);
+            throw new NotFoundException($"Interface '{interfaceName}' was not found in '{System.IO.Path.GetFileName(filePath)}' or any other loaded document. Searched: all project documents.", MissingTargetKinds.Interface, interfaceName)
+            {
+                Facts = [new NameSearchHint(SearchMode.@interface, interfaceName)],
+            };
         }
 
         // Collect existing interface member signatures (for deduplication)

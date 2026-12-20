@@ -11,7 +11,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Common.EngineHints;
 namespace RoslynSentinel.Engines.Advanced;
 public class ApiGenerationEngine
 {
@@ -110,7 +110,10 @@ public class ApiGenerationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
         if (root == null)
         {
-            throw new InvalidArgumentException($"Syntax root of '{filePath}' is unavailable or not a compilation unit. Next: confirm the file is a plain .cs source file with {ToolCallHint.Call("GetFileOutline")}.");
+            throw new InvalidArgumentException($"Syntax root of '{filePath}' is unavailable or not a compilation unit.")
+            {
+                Facts = [new SourceOutlineHint(filePath.ToString(), SourceOutlinePurpose.CheckParses)],
+            };
         }
 
         var originalText = (await document.GetTextAsync(cancellationToken)).ToString();

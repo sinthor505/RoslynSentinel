@@ -21,7 +21,7 @@ using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Engines.Advanced;
 
@@ -2848,13 +2848,19 @@ public class AntiPatternEngine
 
         if (semanticModel == null)
         {
-            throw new InvalidArgumentException($"Semantic model is unavailable for '{filePath}'. Next: {ToolCallHint.Call("Build")} to check the file compiles, then retry.");
+            throw new InvalidArgumentException($"Semantic model is unavailable for '{filePath}'.")
+            {
+                Facts = [new CompileCheckHint(filePath.ToString())],
+            };
         }
 
         var methodSymbol = semanticModel.GetDeclaredSymbol(methodNode, cancellationToken);
         if (methodSymbol == null)
         {
-            throw new NotFoundException($"Symbol for method '{methodName}' could not be resolved in '{filePath}'. Searched: declared symbols for the method declaration. Next: {ToolCallHint.Call("Build")} to check the file for compile errors.", MissingTargetKinds.Symbol, actualMethodName);
+            throw new NotFoundException($"Symbol for method '{methodName}' could not be resolved in '{filePath}'. Searched: declared symbols for the method declaration.", MissingTargetKinds.Symbol, actualMethodName)
+            {
+                Facts = [new CompileCheckHint(filePath.ToString())],
+            };
         }
 
         var sb = new StringBuilder();
@@ -2912,7 +2918,10 @@ public class AntiPatternEngine
         var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>(), "Class", className);
         if (root == null)
         {
-            throw new InvalidArgumentException($"Syntax root is unavailable for '{filePath}'. Next: confirm the file parses with {ToolCallHint.Call("GetFileOutline")}.");
+            throw new InvalidArgumentException($"Syntax root is unavailable for '{filePath}'.")
+            {
+                Facts = [new SourceOutlineHint(filePath.ToString(), SourceOutlinePurpose.CheckParses)],
+            };
         }
 
         if (classNode == null)
