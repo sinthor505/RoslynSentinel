@@ -1,6 +1,6 @@
 # Plan: Shared lookup helpers and Advanced engines report typed facts (roadmap area plans 6 and 7)
 
-**Status:** IN PROGRESS 2026-12-20. Steps 1-30 done (ae5d6c68c, a9892bb59, da5c1aff1, 023a5d12c, b641128e4, 913cc6830, da6c67184, 1c07181a0, 807528bb8, 9c181047a, dfac2ce94, 117be19f5, 503a24019, 3f341a762, 7a4351c0d, 1d3affe7c, 26509399c, ff2492276, 069d23a5c, 2e2d3f4b5, 39f27ee16, 941def818, 92b5f6f61, a543dff37, 3f92036a9, bae29c6ea, 5bcc6d25f, 756fcefec, 074f4ec00).
+**Status:** IN PROGRESS 2026-12-20. Steps 1-41 done (ae5d6c68c, a9892bb59, da5c1aff1, 023a5d12c, b641128e4, 913cc6830, da6c67184, 1c07181a0, 807528bb8, 9c181047a, dfac2ce94, 117be19f5, 503a24019, 3f341a762, 7a4351c0d, 1d3affe7c, 26509399c, ff2492276, 069d23a5c, 2e2d3f4b5, 39f27ee16, 941def818, 92b5f6f61, a543dff37, 3f92036a9, bae29c6ea, 5bcc6d25f, 756fcefec, 074f4ec00, 25a8756b8, 1f442bc2b, d6dbcf195, 373ed000e, d97f88307, e444ccae0, 607702ab6, b5f9d74fe, 911ac0e0d).
 
 **Part of:** [the roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5, area plans 6 and 7.
 
@@ -358,6 +358,7 @@ TX = `Tools.Experimental`. "D1" is the current implementer limit: 3 files, 15 ed
 - Done when: Build 0 errors; new tests (found, none, several, interface pair) pass.
 - Defaults: helpers add no behaviour the call sites do not have. Lane: implementer and test-writer.
 - Effort: S
+- Done: 25a8756b8
 
 ### Steps 32 to 41 - Convert the pick-and-throw sites
 - Depends on: 31; Steps 33 and 34 also after the precondition plan
@@ -390,6 +391,15 @@ TX = `Tools.Experimental`. "D1" is the current implementer limit: 3 files, 15 ed
 | 39 | `CodeGeneration`, `CodeStyle`, `Documentation` | 9 |
 | 40 | `ApiGeneration`, `AntiPattern`, `AdvancedRefactoring`, `Instrumentation`, `SemanticRefactoring` | 10 |
 | 41 | `CloneDetection`, `DeadCode`, `DependencyInjection` | 4 |
+
+- Done: Step 32 1f442bc2b; Step 33 d6dbcf195; Step 34 373ed000e; Step 35 d97f88307; Steps 36 and 37 e444ccae0 (one
+  commit: shared test and baseline files); Steps 38 and 39 607702ab6 (same reason); Step 40 b5f9d74fe; Step 41
+  911ac0e0d; comments on the kept picks 32c6ee508.
+- Run note, picks that stay because the helper miss would lose a reason or suggest the failed name back:
+  `MemberEdit.AddTopLevelType` (the miss lists the declared namespaces), `MemberMove.MoveMember` and
+  `.PreviewInstanceMoveCallSites` (they match records too), `CodeGeneration.FluentBuilder`.
+- Run note: where a `narrow` can remove every declaration of the name, the call site refuses with its own reason
+  (async containing type, guard clauses and stopwatch without a body, nested-type property).
 
 ### Step 42 - Close out
 - Files: `TODO.md`, the roadmap, `plan_central_engine_throw_and_lookup_helpers.md` (superseded, move to `closed/`),
