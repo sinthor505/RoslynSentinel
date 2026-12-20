@@ -205,11 +205,7 @@ public class MemberExtractionEngine
     {
         var document = DocumentLookup.RequireDocument(solution, filePath);
         var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var declaration = NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.ValueText == className).ToList() ?? new List<ClassDeclarationSyntax>(), "Class", className);
-        if (declaration is null)
-        {
-            throw MemberRefactoringNotFound.Class(className, root, filePath.ToString());
-        }
+        var declaration = NameTargetLookup.RequireClass(root, className, filePath);
 
         var model = await document.GetSemanticModelAsync(cancellationToken) ?? throw new InvalidOperationException($"Document '{document.Name}' has no semantic model.");
         var symbol = model.GetDeclaredSymbol(declaration, cancellationToken) ?? throw new InvalidOperationException($"Class '{className}' has no declared symbol in '{document.Name}'.");

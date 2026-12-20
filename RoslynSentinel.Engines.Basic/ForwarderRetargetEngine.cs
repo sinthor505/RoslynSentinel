@@ -39,10 +39,10 @@ public sealed class ForwarderRetargetEngine
             throw MemberRefactoringNotFound.Class(className, null, filePath.Absolute);
         }
 
-        // RequireSingle throws AmbiguousTargetException (listing each candidate) when several classes share the name; it collapses
+        // RequireClass throws AmbiguousTargetException (listing each candidate) when several classes share the name; it collapses
         // partial parts to the first, so a partial class reaches the DeclaringSyntaxReferences guard below instead of being ambiguous.
-        var classDeclaration = NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.ValueText == className).ToList(), "Class", className);
-        if (classDeclaration is null || semanticModel.GetDeclaredSymbol(classDeclaration, cancellationToken) is not INamedTypeSymbol oldClass)
+        var classDeclaration = NameTargetLookup.RequireClass(root, className, filePath);
+        if (semanticModel.GetDeclaredSymbol(classDeclaration, cancellationToken) is not INamedTypeSymbol oldClass)
         {
             throw MemberRefactoringNotFound.Class(className, root, filePath.Absolute);
         }
