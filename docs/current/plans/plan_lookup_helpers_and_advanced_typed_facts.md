@@ -1,6 +1,6 @@
 # Plan: Shared lookup helpers and Advanced engines report typed facts (roadmap area plans 6 and 7)
 
-**Status:** IN PROGRESS 2026-12-20. Steps 1-14 done (ae5d6c68c, a9892bb59, da5c1aff1, 023a5d12c, b641128e4, 913cc6830, da6c67184, 1c07181a0, 807528bb8, 9c181047a, dfac2ce94, 117be19f5).
+**Status:** IN PROGRESS 2026-12-20. Steps 1-20 done (ae5d6c68c, a9892bb59, da5c1aff1, 023a5d12c, b641128e4, 913cc6830, da6c67184, 1c07181a0, 807528bb8, 9c181047a, dfac2ce94, 117be19f5, 503a24019, 3f341a762, 7a4351c0d, 1d3affe7c, 26509399c, ff2492276, 069d23a5c).
 
 **Part of:** [the roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5, area plans 6 and 7.
 
@@ -237,6 +237,11 @@ TX = `Tools.Experimental`. "D1" is the current implementer limit: 3 files, 15 ed
   result on an empty file path before). The three scan detectors that read one file now refuse with the reason when no
   file is given; the health report skips its per-file checks on an empty path. Required-file methods resolve one
   document (a linked file is no longer reported once per project).
+- Done: Step 15 503a24019, Step 16 3f341a762, Step 17 7a4351c0d, Step 18 1d3affe7c, Step 19 26509399c, Step 20
+  ff2492276, follow-up 069d23a5c. Run notes: the Exception-mapping "file-wide pick" sites of Appendix A were left for
+  Steps 32 to 41. Not converted: the two `[Obsolete]` `ControlFlowEngine` analyses and the per-item lookup in
+  `CommentFileAsync` and the batch loops. A scan with scope=file and no filePath still scans the whole solution for
+  detectors with an optional file (INBOX line).
 
 ### Steps 21 to 25 - Engine hints become facts
 - Depends on: 8; Step 23 also on 3
