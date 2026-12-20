@@ -1,8 +1,9 @@
 # Plan: move, signature, extraction and rename report typed facts
 
-**Status:** IN PROGRESS 2026-12-20. 11 steps; independent review clean after two rounds.
+**Status:** IMPLEMENTED 2026-12-20. 15ae220be, a65e6d57d, 4bd8095ac, 282fa3e22, 5faf11ef2, 9333cf0dc, 0a59bc52b,
+a8a751a2d, a66b6bf3c, e44bdf5e6, da74af920, 45d88b64b, 28561a000.
 
-**Part of:** [roadmap for the layering fix and the project splits](plan_roadmap_layering_and_project_splits.md), Phase 5,
+**Part of:** [roadmap for the layering fix and the project splits](../plan_roadmap_layering_and_project_splits.md), Phase 5,
 area plan 4 (move, signature, extraction, rename).
 
 ## Problem
@@ -24,7 +25,7 @@ Confirmed by the owner 2026-12-19. Only the owner changes this section.
   the shrink-only baselines are lowered, `Build` reports 0 errors, the tests pass, and callers get the same information
   (wording free).
 - **Parent target state:** engines and services are a library; only `Rendering` names tools
-  ([Target state](plan_roadmap_layering_and_project_splits.md#target-state)).
+  ([Target state](../plan_roadmap_layering_and_project_splits.md#target-state)).
 
 ## Decision
 
@@ -51,7 +52,7 @@ Confirmed by the owner 2026-12-19. Only the owner changes this section.
     `        Assert.That(result.Error, Is.Null, result.Error);` plus trailing newline, empty `newContent`, each with its
     own `withinMember`, in `ChangeSignatureCallBindingTests.cs`: no diagnostics. `validate` shows no diff, so the
     indentation of the following line was not observed
-    ([blocker](../blockers/closed/blocking_error_replacesnippet_deletion_doubles_next_line_indent.md): full leading indent
+    ([blocker](../../blockers/closed/blocking_error_replacesnippet_deletion_doubles_next_line_indent.md): full leading indent
     plus the line break deletes cleanly).
   - `MoveType(typeName: ChangeSignatureResult, destination: ownFile, targetFolder: .../SignatureEdit, dryRun: true)` on
     `BasicRefactoringEngine.cs`: validated; 29 lines leave the file, the new file gets 34 lines and keeps namespace

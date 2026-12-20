@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Roadmap Phase 5 area plan 4: move, signature, extraction and rename report typed facts - resolved (2026-12-20)
+
+Roadmap Phase 5 area plan 4: move, signature, extraction and rename report typed facts (2026-12-19) - APPROVED plan, 11 steps, no open question; effort L - [plan](plans/plan_move_signature_rename_typed_facts.md)
+
+Evidence: docs/current/plans/closed/plan_move_signature_rename_typed_facts.md implemented 2026-12-20 (15ae220be..28561a000)
+
 ## Phase 5 area plan 5: type files and project structure report typed facts - resolved (2026-12-20)
 
 Roadmap Phase 5 area plan 5: type files and project structure report typed facts (2026-12-19) - APPROVED plan, six steps, no open question; effort M - [plan](plans/plan_type_files_and_project_structure_typed_facts.md)
@@ -1278,3 +1284,4 @@ Evidence: plan_common_family_namespace_sweep: steps 1,3-15 commits 98df24d4..f2e
 
 - INBOX lines closed (28): ChangeNamespaceEngine derives a declared namespace privately; BatteryToolFactory shim; ObservedContentLedgerStoreTests header; RenameSymbol SuccessData anonymous object; IsGeneratedPath suffix duplicates; five PWM 16:32 lines (BOM-only drop, delete-fold hash entry, rename OldFullPath, debounce snapshot, write-lease finally); IsWatchedExtension list duplicate; ClassifyReloadTrigger extension rules; ChangeSignature layout coverage; "After Step 5" toolsets-ignored warning; DocumentationService (extracted) stale header; AddRendering idempotence; deleting a tag empty ref; two Asyncify write paths; projects architecture doc generator and worktrees; reference_tool_response_pipeline LiteralResults; ConvertOutParamsToValueTupleAsync (complex usage, call sites, local-declaration); GetAsyncMigrationProgressAsync; CleanupImplicitSpans; ImpactAnalyzer raw ex.Message; InvertBooleanLogic appears (negated targets, stale spans); ClearAsyncMigrationCandidateFlags resolvedFilePath.
 - Commits: ab066221, 68648939, 9498f34f, 5f48c22a, 0047c452, 08038488, 823f2796, babeb8f5, 46e813ff, bcab4f22, a5790aec, 748051ab, aecf0a67, 131256f7, 55e987e1, d4160ab9, 0d0c03c7, e4055edf.
+- 2026-12-20 INBOX line closed: TypeFileSyncHint had no type name - a66b6bf3c.
