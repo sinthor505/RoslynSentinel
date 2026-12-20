@@ -2749,12 +2749,7 @@ public class AntiPatternEngine
             return new List<string>();
         }
 
-        var methodMatches = root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList();
-        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(methodMatches, "Method", methodName);
-        if (method == null)
-        {
-            return new List<string>();
-        }
+        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireMethod(root, methodName, filePath, preferInterfacePair: true);
 
         var diagnostics = semanticModel.GetDiagnostics(method.Span, cancellationToken);
         return diagnostics.Where(d => d.Id == "CS0162").Select(d => $"Unreachable code at line {d.Location.GetLineSpan().StartLinePosition.Line + 1}: {string.Join(" ", (root.FindNode(d.Location.SourceSpan).AncestorsAndSelf().OfType<StatementSyntax>().FirstInOrderOrDefault()?.ToString() ?? string.Empty).Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)).Trim()}").ToList();
@@ -2915,7 +2910,6 @@ public class AntiPatternEngine
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>(), "Class", className);
         if (root == null)
         {
             throw new InvalidArgumentException($"Syntax root is unavailable for '{filePath}'.")
@@ -2924,10 +2918,7 @@ public class AntiPatternEngine
             };
         }
 
-        if (classNode == null)
-        {
-            throw DeclarationNotFound.NotFound($"Class '{className}' not found in '{filePath}'.", "class", nameof(className), className, root.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text), filePath.ToString(), MissingTargetKinds.Class, className);
-        }
+        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireClass(root, className, filePath);
 
         // Gather fields with their types (private instance fields only -> skip const, static, backing fields)
         var fieldsWithTypes = classNode.Members.OfType<FieldDeclarationSyntax>().Where(f => !f.Modifiers.Any(m => m.IsKind(SyntaxKind.ConstKeyword) || m.IsKind(SyntaxKind.StaticKeyword))).SelectMany(f => f.Declaration.Variables.Select(v => (Name: v.Identifier.Text, Type: f.Declaration.Type.ToString()))).ToList();

@@ -8,6 +8,7 @@ using RoslynSentinel.Engines.Advanced;
 
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Common.NotFound;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
 
@@ -140,6 +141,7 @@ public class OrdersController
         {
             await _engine.GenerateHttpClientForControllerAsync("Test.cs", "MissingController");
         });
-        Assert.That(ex.Message, Does.Contain("MissingController"));
+        Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Class));
+        Assert.That(ex.MissingTargetName, Is.EqualTo("MissingController"));
     }
 }

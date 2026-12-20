@@ -13,6 +13,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Advanced;
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Common.NotFound;
 
 namespace RoslynSentinel.Tests.Battery.Advanced;
 // ════════════════════════════════════════════════════════════════════════════════
@@ -177,6 +178,16 @@ public class Guard {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class X {}")]);
         _workspaceManager.SetTestSolution(solution);
         await Assert.ThrowsAsync<NotFoundException>(async () => await _antiPatternEngine.DetectUnreachableCodeAsync("NoFile.cs", "Foo"));
+    }
+
+    [Test]
+    public async Task DetectUnreachableCodeAsync_UnknownMethod_ThrowsNotFound()
+    {
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class X { public void Go() {} }")]);
+        _workspaceManager.SetTestSolution(solution);
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _antiPatternEngine.DetectUnreachableCodeAsync("Other.cs", "Zzz"));
+        Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Method));
+        Assert.That(ex.MissingTargetName, Is.EqualTo("Zzz"));
     }
 
     [Test]

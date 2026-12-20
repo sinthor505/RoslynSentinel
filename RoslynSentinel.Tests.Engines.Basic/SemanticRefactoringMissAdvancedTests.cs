@@ -69,13 +69,14 @@ public sealed class SemanticRefactoringMissAdvancedTests
 
     [Test]
     [Category("SemanticRefactoringEngine")]
-    public async Task ConvertPropertyToMethods_MisspeltProperty_OffersTheNearPropertyAndStatesTheSearchedClassAsync()
+    public async Task ConvertPropertyToMethods_MisspeltProperty_OffersTheNearPropertyAsync()
     {
         var ex = await ConvertMissAsync("OrderPricingCalculator", "UnitPrce");
         ErrorAssert.Is(ex, FailureCode.NotFound, "'UnitPrice'");
         var retry = ex.Facts.OfType<RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)).ToList();
         Assert.That(retry, Is.EqualTo(new[] { ("UnitPrice", "UnitPrce", "UnitPrice") }));
-        Assert.That(ex.Message, Does.Contain("class 'OrderPricingCalculator'"));
+        Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Property));
+        Assert.That(ex.MissingTargetName, Is.EqualTo("UnitPrce"));
         AssertFactsAndOptionsOnly(ex.Message);
     }
 

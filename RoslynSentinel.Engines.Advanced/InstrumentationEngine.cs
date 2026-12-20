@@ -115,12 +115,14 @@ public class InstrumentationEngine
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax ?? throw new InvalidOperationException($"Could not parse syntax root for file: {filePath}");
-        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
-        if (methodNode == null || methodNode.Body == null)
+        // Refused here: the helper's miss would offer the declared, body-less name back as a retry.
+        var named = root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList();
+        if (named.Count > 0 && named.All(m => m.Body == null))
         {
-            var detail = methodNode == null ? DeclarationNotFound.Describe("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString()) : null;
-            throw new NotFoundException($"Method or body not found: {methodName} in file: {filePath}." + (detail is null ? "" : " " + detail.Message), MissingTargetKinds.Method, methodName) { Facts = detail?.Facts ?? [] };
+            throw new TargetIneligibleException($"Method '{methodName}' in '{filePath}' has no block body (expression-bodied, abstract, extern or interface method), so Stopwatch diagnostics cannot be added.");
         }
+
+        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireMethod(root, methodName, filePath, narrow: m => m.Body != null, preferInterfacePair: true);
 
         // Shared annotation for every node introduced below (the added using directive, if any, and
         // the rewritten method) -> lets the final FormatAnnotatedSpansAsync pass reformat just these
@@ -133,7 +135,7 @@ public class InstrumentationEngine
         }
 
         // Re-find method after root change
-        methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
+        methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireMethod(root, methodName, filePath, narrow: m => m.Body != null, preferInterfacePair: true);
 
         var swStart = SyntaxFactory.LocalDeclarationStatement(
             SyntaxFactory.VariableDeclaration(SyntaxFactory.IdentifierName("var"))
@@ -148,7 +150,7 @@ public class InstrumentationEngine
         // Using a try/finally block is the most robust way to inject post-fix logic regardless of return statements.
 
         var finallyClause = SyntaxFactory.FinallyClause(SyntaxFactory.Block(swLog));
-        var tryStatement = SyntaxFactory.TryStatement(methodNode!.Body!, SyntaxFactory.List<CatchClauseSyntax>(), finallyClause);
+        var tryStatement = SyntaxFactory.TryStatement(methodNode.Body!, SyntaxFactory.List<CatchClauseSyntax>(), finallyClause);
 
         var newBody = SyntaxFactory.Block(swStart, tryStatement);
         var newMethodNode = methodNode.WithBody(newBody).WithAdditionalAnnotations(annotation);

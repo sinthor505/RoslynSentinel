@@ -1,6 +1,5 @@
 # Baselined symbol picks, count<TAB>file::member. Shrink-only: FirstMatchRatchetTests.SymbolPicks_AreOnlyInTheBaseline.
 1	RoslynSentinel.Common/ResultPager.cs::LargestOf
-1	RoslynSentinel.Engines.Advanced/AntiPatternEngine.cs::DetectUnreachableCodeAsync
 1	RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs::RewriteCallerAsyncBodyAsync
 1	RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs::SemanticBridgeCallRewriteAsync
 2	RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs::TryTransformCallerAsync
@@ -9,7 +8,6 @@
 1	RoslynSentinel.Engines.Advanced/AsyncOptimizationEngine.cs::PropagateCancellationTokenInSourceAsync
 1	RoslynSentinel.Engines.Advanced/AsyncOptimizationEngine.cs::ResolveMethodByNameAsync
 1	RoslynSentinel.Engines.Advanced/CodeGenerationEngine.cs::ConvertPropertySafeAsync
-2	RoslynSentinel.Engines.Advanced/InstrumentationEngine.cs::AddStopwatchDiagnosticsAsync
 1	RoslynSentinel.Engines.Advanced/InstrumentationEngine.cs::AddTryCatchToMethodAsync
 1	RoslynSentinel.Engines.Advanced/ModernizationEngine.cs::ConvertMethodToExpressionBodyAsync
 1	RoslynSentinel.Engines.Advanced/OutParamRefactoringEngine.cs::ConvertOutParamsToValueTupleAsync

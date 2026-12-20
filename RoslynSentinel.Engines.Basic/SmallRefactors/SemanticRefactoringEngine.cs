@@ -214,21 +214,19 @@ public class SemanticRefactoringEngine
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>(), "Class", className);
-        var propNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(classNode?.Members.OfType<PropertyDeclarationSyntax>().Where(p => p.Identifier.Text == propertyName).ToList() ?? new System.Collections.Generic.List<PropertyDeclarationSyntax>(), "Property", propertyName);
+        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireClass(root, className, filePath);
 
-        if (classNode == null)
+        // Refused here: the helper's miss would offer a nested type's property name back as a retry.
+        if (!classNode.Members.OfType<PropertyDeclarationSyntax>().Any(p => p.Identifier.Text == propertyName))
         {
-            throw MemberRefactoringNotFound.Class(className, root, filePath.ToString());
+            var owner = classNode.DescendantNodes().OfType<PropertyDeclarationSyntax>().Where(p => p.Identifier.Text == propertyName).Select(p => p.Parent).OfType<BaseTypeDeclarationSyntax>().FirstInOrderOrDefault();
+            if (owner != null)
+            {
+                throw new TargetIneligibleException($"Property '{propertyName}' is declared in nested type '{owner.Identifier.Text}', not directly in class '{className}', in '{filePath}'.");
+            }
         }
 
-        if (propNode == null)
-        {
-            var propertyDetail = MemberRefactoringNotFound.DeclarationDetail("property", propertyName, nameof(propertyName), classNode.Members.OfType<PropertyDeclarationSyntax>().Select(p => p.Identifier.Text), filePath.ToString());
-            var propertyMessage = propertyDetail.Message
-                                  + $" Only the properties declared directly in class '{className}' were searched.";
-            throw new NotFoundException(propertyMessage, MissingTargetKinds.Property, propertyName) { Facts = propertyDetail.Facts };
-        }
+        var propNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireDeclared<PropertyDeclarationSyntax>(classNode, propertyName, p => p.Identifier.Text, "property", nameof(propertyName), filePath, MissingTargetKinds.Property, p => p.Parent == classNode);
 
         var getter = SyntaxFactory.MethodDeclaration(propNode.Type, $"Get{propertyName}")
             .AddModifiers(SyntaxFactory.Token(SyntaxKind.PublicKeyword))

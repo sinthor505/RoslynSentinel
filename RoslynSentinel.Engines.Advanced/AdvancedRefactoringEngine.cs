@@ -249,12 +249,7 @@ public class AdvancedRefactoringEngine
             throw new InvalidArgumentException($"Could not parse '{filePath}' into a syntax tree, so the interface cannot be synced.");
         }
 
-        var classMatches = classRoot.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList();
-        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(classMatches, "Class", className);
-        if (classNode == null)
-        {
-            throw DeclarationNotFound.NotFound($"Class '{className}' was not found in '{System.IO.Path.GetFileName(filePath)}'.", MissingTargetKinds.Class, nameof(className), className, classRoot.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text), filePath, MissingTargetKinds.Class, className);
-        }
+        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireClass(classRoot, className, filePath);
 
         // Collect public non-static non-override methods and properties from the class
         var publicMethods = classNode.Members.OfType<MethodDeclarationSyntax>().Where(m => m.Modifiers.Any(mod => mod.IsKind(SyntaxKind.PublicKeyword)) && !m.Modifiers.Any(mod => mod.IsKind(SyntaxKind.StaticKeyword)) && !m.Modifiers.Any(mod => mod.IsKind(SyntaxKind.OverrideKeyword))).ToList();
