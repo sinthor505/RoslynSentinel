@@ -1,4 +1,7 @@
+using System.Text.Json.Serialization;
+
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
@@ -7,8 +10,12 @@ namespace RoslynSentinel.Services.Basic.Refactoring;
 /// Result of <c>RetargetForwarderCallers</c>: the applied change plus what the retarget did per call site,
 /// per forwarder and per introduced or removed holder field. Unresolved sites are listed, never an error.
 /// </summary>
-public sealed record RetargetForwarderCallersResult
+public sealed record RetargetForwarderCallersResult : IHasFacts
 {
+    /// <summary>The deriveInitializers retry, when it would resolve a site this call left unresolved.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
+
     /// <summary>The applied (or dry-run) change: files touched, diff, validation state.</summary>
     public required AppliedChangeSummary Applied { get; init; }
 

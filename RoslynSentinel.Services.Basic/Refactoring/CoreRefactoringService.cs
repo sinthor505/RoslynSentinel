@@ -835,7 +835,7 @@ public class CoreRefactoringService
         RetargetForwarderCallersResult retarget;
         try
         {
-            retarget = await RetargetForwarderCallersTool(reason, sourceFilePath, sourceClassName, memberNames, callSiteFixups, introduceInitializers: null, removeForwarders: true, dryRun: false, returnDiff: returnDiff, deriveInitializers: unresolvedSites == UnresolvedSitesMode.introduceThenForward, cancellationToken: cancellationToken);
+            retarget = await RetargetForwarderCallersTool(reason, sourceFilePath, sourceClassName, memberNames, callSiteFixups, introduceInitializers: null, removeForwarders: true, dryRun: false, returnDiff: returnDiff, deriveInitializers: unresolvedSites == UnresolvedSitesMode.introduceThenForward, offerDeriveRetry: false, cancellationToken: cancellationToken);
         }
         catch (SentinelException refusal)
         {
@@ -931,7 +931,7 @@ public class CoreRefactoringService
         };
     }
 
-    public async Task<RetargetForwarderCallersResult> RetargetForwarderCallersTool(ToolCallReason reason, string filePath, string className, string[]? memberNames = null, Dictionary<string, string>? callSiteFixups = null, Dictionary<string, string>? introduceInitializers = null, bool removeForwarders = false, bool dryRun = false, bool returnDiff = false, bool deriveInitializers = false, CancellationToken cancellationToken = default)
+    public async Task<RetargetForwarderCallersResult> RetargetForwarderCallersTool(ToolCallReason reason, string filePath, string className, string[]? memberNames = null, Dictionary<string, string>? callSiteFixups = null, Dictionary<string, string>? introduceInitializers = null, bool removeForwarders = false, bool dryRun = false, bool returnDiff = false, bool deriveInitializers = false, bool offerDeriveRetry = true, CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
         // Partial application is the default: unresolved sites are listed in Unresolved, never returned as an error.
@@ -944,9 +944,12 @@ public class CoreRefactoringService
             throw WriteRefusal.ToException(apply.Error);
         }
 
-        // TODO: unresolved sites name no retry call: deriveInitializers is not a parameter of the RetargetForwarderCallers tool, so a retry setting it would be rejected
+        IReadOnlyList<IEngineHint> facts = offerDeriveRetry && !deriveInitializers && introduceInitializers is not { Count: > 0 }
+            ? await DeriveRetryFactsAsync(result, resolvedFilePath, className, memberNames, callSiteFixups, removeForwarders, dryRun, cancellationToken)
+            : [];
         return new RetargetForwarderCallersResult
         {
+            Facts = facts,
             Applied = AppliedChangeSummary.From(apply, changes.Keys.ToList(), note, changedContent: changes, validated: true, editSpans: null),
             Retargeted = result.Retargeted,
             Unresolved = result.Unresolved,
@@ -955,5 +958,38 @@ public class CoreRefactoringService
             RemovedHolderFields = result.RemovedHolderFields,
             RefusedMembers = result.RefusedMembers
         };
+    }
+
+    /// <summary>
+    /// The deriveInitializers retry of a retarget that ran without any initializer option. Offered only when a trial of exactly the
+    /// retried call (nothing is written) resolves a further site and compiles; it runs against the solution as this call left it.
+    /// </summary>
+    private async Task<IReadOnlyList<IEngineHint>> DeriveRetryFactsAsync(ForwarderRetargetResult result, FilePathWrapper filePath, string className, string[]? memberNames, Dictionary<string, string>? callSiteFixups, bool removeForwarders, bool dryRun, CancellationToken cancellationToken)
+    {
+        // Introduction only serves a site with no receiver candidate, so no other refusal reason is worth a trial.
+        if (!result.Unresolved.Any(site => site.Reason == RetargetRefusalReason.NoCandidateIntroducible))
+        {
+            return [];
+        }
+
+        // After a real apply the fixups are used up and their line keys may have shifted, so the retry drops them.
+        var retryFixups = dryRun ? callSiteFixups : null;
+        try
+        {
+            var trial = await _forwarderRetargetEngine.RetargetAsync(filePath, className, memberNames, retryFixups, introduceInitializers: null, removeForwarders, deriveInitializers: true, cancellationToken: cancellationToken);
+            var alreadyResolved = dryRun ? result.Retargeted.Count : 0;
+            if (trial.Retargeted.Count <= alreadyResolved || (await _validationEngine.ValidateChangesAsync(trial.Changes, null, cancellationToken)).IsError)
+            {
+                return [];
+            }
+        }
+        catch (SentinelException)
+        {
+            // The retried call would be refused, so it is not offered; this call's own outcome stands.
+            return [];
+        }
+
+        IReadOnlyList<string> remove = !dryRun && callSiteFixups is not null ? ["callSiteFixups"] : [];
+        return [new RetryInputsHint(new Dictionary<string, string> { ["deriveInitializers"] = "true" }, remove)];
     }
 }

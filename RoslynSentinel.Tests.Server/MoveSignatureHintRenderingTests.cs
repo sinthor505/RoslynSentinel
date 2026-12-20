@@ -241,6 +241,29 @@ public class MoveSignatureHintRenderingTests
         Assert.That(workspace.ReadText("Alpha.cs"), Does.Contain("cref=\"Alpha.Count\""));
     }
 
+    [Test]
+    public async Task RetargetForwarderCallers_UnresolvedHolder_RendersDeriveRetryThatResolves()
+    {
+        const string source =
+            "namespace TestProj;\n\npublic class Target\n{\n    public void M(int x)\n    {\n    }\n}\n\npublic class Old\n{\n    private readonly Target _target = new Target();\n\n    [System.Obsolete(\"Use Target.M\")] public void M(int x) => _target.M(x);\n}\n\npublic class Caller\n{\n    private readonly Old _old = new Old();\n\n    public void Run()\n    {\n        _old.M(1);\n    }\n}\n";
+        using var workspace = InMemoryWorkspace.Create(("Sample.cs", source));
+        var path = workspace.PathOf("Sample.cs");
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        SetCall("RetargetForwarderCallers", new() { ["filePath"] = path, ["className"] = "Old" });
+
+        using var wire = await RunAsync("RetargetForwarderCallers", async () => await tools.RetargetForwarderCallersTool(reason: "test message", path, "Old"));
+
+        AssertSucceeded(wire);
+        var arguments = SingleCall(wire, "RetargetForwarderCallers");
+        Assert.That(arguments.GetProperty("className").GetString(), Is.EqualTo("Old"));
+        Assert.That(arguments.GetProperty("deriveInitializers").ToString(), Is.EqualTo("true").IgnoreCase);
+
+        using var replay = await RunAsync("RetargetForwarderCallers", async () => await tools.RetargetForwarderCallersTool(reason: "test message", arguments.GetProperty("filePath").GetString()!, "Old", deriveInitializers: true));
+
+        AssertSucceeded(replay);
+        Assert.That(workspace.ReadText("Sample.cs"), Does.Not.Contain("_old.M(1)"));
+    }
+
     private static void SetCall(string toolName, Dictionary<string, object> arguments) =>
         ToolCallContext.Set(new ToolCallContext(null, null, toolName, "test message", 0)
         {

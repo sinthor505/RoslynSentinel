@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
@@ -154,5 +155,42 @@ public sealed class RetargetForwarderCallersToolTests
 
         Assert.That(result.IsError, Is.True, "A change whose introduced initializer does not compile must be an error.");
         Assert.That(workspace.ReadText(ShapesFileName), Is.EqualTo(original), "A gate failure must not write the source.");
+    }
+
+    [Test]
+    public async Task NoInitializerOption_CarriesDeriveRetry()
+    {
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, ShapesSourceWithoutTargetField));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+
+        var result = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Old"));
+
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        Assert.That(result.SuccessData!.Unresolved, Has.Count.EqualTo(1));
+        var retry = result.SuccessData.Facts.OfType<RetryInputsHint>().Single();
+        Assert.That(retry.Set, Is.EqualTo(new Dictionary<string, string> { ["deriveInitializers"] = "true" }));
+        Assert.That(retry.Remove, Is.Empty);
+
+        var replay = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Old", deriveInitializers: true));
+
+        Assert.That(replay.IsError, Is.False, $"error: {replay.ErrorData?.Message}");
+        Assert.That(replay.SuccessData!.Unresolved, Is.Empty);
+        Assert.That(replay.SuccessData.IntroducedFields, Has.Count.EqualTo(1));
+        Assert.That(replay.SuccessData.Facts, Is.Empty);
+    }
+
+    [Test]
+    public async Task DerivationResolvesNothing_CarriesNoRetry()
+    {
+        // The receiver is a parameter, not a holder field, so there is no initializer to derive from.
+        var source = ShapesSourceWithoutTargetField.Replace("public void Run()", "public void Run(Old given)").Replace("_old.M(1);", "given.M(1);");
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, source));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+
+        var result = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Old"));
+
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        Assert.That(result.SuccessData!.Unresolved, Has.Count.EqualTo(1));
+        Assert.That(result.SuccessData.Facts, Is.Empty);
     }
 }

@@ -440,11 +440,11 @@ close-out).
   `ReplaceSnippet` find nothing in the file; the listed tests pass.
 - Defaults: if `ToException` loses a field a test asserts, RESCOPE.
 - Effort: L
-- Done: e44bdf5e6. Not done: the `deriveInitializers` retry and its test `NoInitializerOption_CarriesDeriveRetry`; the
-  `RetargetForwarderCallers` tool has no such parameter (service only), so the call would be rejected (code TODO;
-  adding the parameter is an owner decision, TODO.md line kept). A forwarding retry is offered only when a trial move
-  accepts it, and `ForwarderRetargetHint` is left out when the retarget would be refused again. The unused constructor
-  parameter also left `CoreRefactoringTools`.
+- Done: e44bdf5e6. A forwarding retry is offered only when a trial move accepts it, and `ForwarderRetargetHint` is left
+  out when the retarget would be refused again. The unused constructor parameter also left `CoreRefactoringTools`.
+  The `deriveInitializers` retry followed in a later commit: the `RetargetForwarderCallers` tool gained the optional
+  parameter (it combines with `introduceInitializers`, whose entries win), and the retry is offered only when a trial of
+  the retried call resolves a further site and compiles.
 
 ### Step 10 - Crefs and test-category services
 - Files: `QualifyCrefsService.cs`, `QualifyCrefsReport.cs`, `TestCategoryTaggingService.cs`,
@@ -480,8 +480,8 @@ close-out).
 - Effort: S
 - Done: 45d88b64b. Not text-neutral: the render-route tests found two refused calls, fixed in `ChangeSignatureEngine`
   (signature-miss rows name the plain method; a shared signature gets no retry) and `TypeFileSyncHintRenderer` (the
-  purpose states that the file holding the target name must go first). The RetargetForwarderCallers TODO.md line is
-  rewritten, not removed (step 9).
+  purpose states that the file holding the target name must go first). The RetargetForwarderCallers TODO.md line was
+  removed with the `deriveInitializers` retry (step 9).
 
 ## Out of scope
 
