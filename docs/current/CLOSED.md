@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Member(remove) counts implementing classes' usages - resolved (2026-12-19)
+
+`Member(remove)` counts usages of implementing classes' members as usages of the interface member (`ISolutionProvider.CurrentSolution`: 195 usages, also with `skipPrecheck`) (2026-12-14) - count only `ReferencedSymbol`s whose `Definition` is the removed symbol, in `MemberEditEngine.RemoveMemberAsync` and `RemoveMemberSetAsync`; effort S
+
+Evidence: b6f8e1e22; MemberRemoveTests, SafeDeleteTargetTests
+
 ## Phase 5 area plan 2: edit validation and file edits report typed facts and typed exceptions - resolved (2026-12-19)
 
 Phase 5 area plan 2: edit validation and file edits report typed facts and typed exceptions (2026-12-19) - approved, 16 steps, batched; run with `/implement-plan`; effort L - [plan](plans/closed/plan_edit_validation_and_file_edits_typed_facts.md)
