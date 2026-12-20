@@ -70,12 +70,6 @@ public class CodeTransformMissFileClassTests
         Assert.That(message, Does.Not.Contain("not found."), "No bare 'not found.' sentence.");
     }
 
-    private static void AssertClassCandidate(string message)
-    {
-        Assert.That(message, Does.Contain("Did you mean 'OrderPricingCalculator'? Retry with className: 'OrderPricingCalculator'."));
-        AssertFactsAndOptionsOnly(message);
-    }
-
     private static void AssertClassNoCandidate(ResultError? error, string filePath)
     {
         var message = error?.Message ?? string.Empty;
@@ -161,7 +155,8 @@ public class CodeTransformMissFileClassTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null, "A refused transform returns no source.");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        AssertClassCandidate(result.ErrorData?.Message ?? string.Empty);
+        AssertFactsAndOptionsOnly(result.ErrorData?.Message ?? string.Empty);
+        await RefusalRetryCallRenderingTests.AssertRetryCallAsync(result, "ApplyClassCodeTransform", "className", path, "OrderPricingCalculater", "OrderPricingCalculator", "convert_to_background_service");
     }
 
     [Test]

@@ -135,13 +135,14 @@ public sealed class DiscoveryMissTests
     [Category("DiscoveryEngine")]
     public async Task GetBestInsertionPoint_MisspeltType_OffersTheNearTypeAsync()
     {
-        var message = await RunMissAsync(async w =>
+        var error = await RunMissErrorAsync(async w =>
         {
             var r = await TestCall.Run(() => RelationshipTools(w).GetBestInsertionPointTool(reason: "test message", w.PathOf(FileName), "OrderPricingCalculatr", InsertionMemberKind.method));
-            return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
+            return r.ErrorData;
         });
-        Assert.That(message, Does.Contain("Did you mean 'OrderPricingCalculator'? Retry with containerName: 'OrderPricingCalculator'."));
-        AssertFactsAndOptionsOnly(message);
+        var retry = error.Facts.OfType<RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)).ToList();
+        Assert.That(retry, Is.EqualTo(new[] { ("OrderPricingCalculator", "OrderPricingCalculatr", "OrderPricingCalculator") }));
+        AssertFactsAndOptionsOnly(error.Message);
     }
 
     [Test]
@@ -155,6 +156,7 @@ public sealed class DiscoveryMissTests
         Assert.That(r.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = r.ErrorData?.Message ?? string.Empty;
         DeclarationNotFoundAssert.HasHint(r.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FileName));
+        Assert.That(r.ErrorData!.Facts.OfType<RetryTargetHint>(), Is.Empty, "no similar name, so no retry fact");
         Assert.That(message, Does.Not.Contain("Did you mean"));
         AssertFactsAndOptionsOnly(message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused lookup must not write the file.");

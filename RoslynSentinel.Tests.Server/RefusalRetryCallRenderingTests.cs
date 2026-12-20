@@ -121,15 +121,35 @@ public class RefusalRetryCallRenderingTests
     // The caller last saw other text than the workspace now holds, so the next guarded write is refused as stale.
     private void MakeStale(string path) => _workspaceManager.RecordObserved(new FilePathWrapper(path), "// an older read");
 
-    internal static async Task<JsonDocument> MarshalAsync(object envelope)
+    // callArguments is the caller's own call as the server records it on ToolCallContext; a RetryTargetHint renders as that call
+    // with the corrected target. Null keeps the call without arguments, as before.
+    internal static async Task<JsonDocument> MarshalAsync(object envelope, string toolName = "Member", IReadOnlyDictionary<string, object?>? callArguments = null)
     {
         var marshaller = new RenderingResultMarshaller(
             new ToolResultMarshaller(NullLogger<ToolResultMarshaller>.Instance),
-            new FactRenderDispatcher(new IFactRenderer[] { new ReadTargetHintRenderer(), new FieldSplitHintRenderer() }),
+            new FactRenderDispatcher(new IFactRenderer[] { new ReadTargetHintRenderer(), new FieldSplitHintRenderer(), new RetryTargetHintRenderer() }),
             null);
-        var wire = await marshaller.MarshalAsync(
-            "Member", AnyMethod, envelope, envelope.GetType(), SentinelToolFactory.WireSerializerOptions, CancellationToken.None);
-        return JsonDocument.Parse((string)wire!);
+        if (callArguments is not null)
+        {
+            ToolCallContext.Set(new ToolCallContext(null, null, toolName, "miss text test", 0)
+            {
+                Arguments = callArguments.ToDictionary(pair => pair.Key, pair => JsonSerializer.SerializeToElement(pair.Value), StringComparer.Ordinal),
+            });
+        }
+
+        try
+        {
+            var wire = await marshaller.MarshalAsync(
+                toolName, AnyMethod, envelope, envelope.GetType(), SentinelToolFactory.WireSerializerOptions, CancellationToken.None);
+            return JsonDocument.Parse((string)wire!);
+        }
+        finally
+        {
+            if (callArguments is not null)
+            {
+                ToolCallContext.Set(null);
+            }
+        }
     }
 
     internal static JsonElement ReadFileArguments(JsonDocument wire) => CallArguments(wire, "ReadFile");
@@ -146,6 +166,29 @@ public class RefusalRetryCallRenderingTests
 
     private static void AssertReadsFile(JsonDocument wire, string fileName) =>
         Assert.That(ReadFileArguments(wire).GetProperty("filePath").GetString(), Does.EndWith(fileName));
+
+    // A misspelt-target refusal carries one RetryTargetHint per near name (exactly `candidate` here) and renders it as the
+    // caller's own call with the target argument corrected; every other argument is kept as the caller passed it.
+    internal static async Task AssertRetryCallAsync(SentinelCallToolResult<object> result, string toolName, string paramName, string path, string wanted, string candidate, string transform)
+    {
+        Assert.That(
+            result.ErrorData!.Facts!.OfType<RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)).ToList(),
+            Is.EqualTo(new[] { (candidate, wanted, candidate) }));
+        using var wire = await MarshalAsync(result, toolName, new Dictionary<string, object?>
+        {
+            ["reason"] = "miss text test",
+            ["filePath"] = path,
+            [paramName] = wanted,
+            ["transform"] = transform,
+        });
+        var arguments = CallArguments(wire, toolName);
+        Assert.Multiple(() =>
+        {
+            Assert.That(arguments.GetProperty("filePath").GetString(), Is.EqualTo(path));
+            Assert.That(arguments.GetProperty(paramName).GetString(), Is.EqualTo(candidate));
+            Assert.That(arguments.GetProperty("transform").GetString(), Is.EqualTo(transform));
+        });
+    }
 
     [Test]
     public async Task ApplyUnifiedDiff_ReturnDiff_FindingFact_RendersReadFile()

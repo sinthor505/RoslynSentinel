@@ -71,12 +71,6 @@ public class CodeTransformMissMethodTypeTests
         Assert.That(message, Does.Not.Contain("not found."), "No bare 'not found.' sentence.");
     }
 
-    private static void AssertCandidate(string message, string candidate, string paramName)
-    {
-        Assert.That(message, Does.Contain($"Did you mean '{candidate}'? Retry with {paramName}: '{candidate}'."));
-        AssertFactsAndOptionsOnly(message);
-    }
-
     private static void AssertNoCandidate(ResultError? error, string filePath)
     {
         var message = error?.Message ?? string.Empty;
@@ -97,7 +91,8 @@ public class CodeTransformMissMethodTypeTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null, "A refused transform returns no source.");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        AssertCandidate(result.ErrorData?.Message ?? string.Empty, "ComputeTotal", "methodName");
+        AssertFactsAndOptionsOnly(result.ErrorData?.Message ?? string.Empty);
+        await RefusalRetryCallRenderingTests.AssertRetryCallAsync(result, "ApplyMethodCodeTransform", "methodName", path, "ComputeTotl", "ComputeTotal", "make_method_static");
     }
 
     [Test]
@@ -111,7 +106,7 @@ public class CodeTransformMissMethodTypeTests
         AssertNoCandidate(result.ErrorData, path);
     }
 
-    // ---- sort_members: SortMembersAsync container lookup (the tool's parameter is className, so the retry hint names it) ----
+    // ---- sort_members: SortMembersAsync container lookup (the rendered retry call names className) ----
 
     [Test]
     public async Task SortMembers_MisspeltClass_OffersTheNearTypeWithTheToolsClassNameParameter()
@@ -121,7 +116,8 @@ public class CodeTransformMissMethodTypeTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null, "A refused transform returns no source.");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        AssertCandidate(result.ErrorData?.Message ?? string.Empty, "OrderPricingCalculator", "className");
+        AssertFactsAndOptionsOnly(result.ErrorData?.Message ?? string.Empty);
+        await RefusalRetryCallRenderingTests.AssertRetryCallAsync(result, "ApplyClassCodeTransform", "className", path, "OrderPricingCalculater", "OrderPricingCalculator", "sort_members");
     }
 
     [Test]

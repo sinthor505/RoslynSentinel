@@ -217,7 +217,11 @@ public static class MemberRefactoringNotFound
         return new DeclarationNotFoundText($"{Capitalize(kindLabel)} '{wanted}' was not found in '{filePath}'. {text.Message}", text.Facts);
     }
 
-    /// <summary>The item index and name, then the declaration miss with its facts, for a <see cref="BatchEditFailure"/> target that did not resolve.</summary>
+    /// <summary>
+    /// The item index and name, then the declaration miss for a <see cref="BatchEditFailure"/> target that did not resolve.
+    /// Each near name gets its own retry sentence (batchEdits[index].paramName), because a batch item cannot be expressed as a
+    /// <see cref="RetryTargetHint"/>; those hints are therefore not reported as facts. Other facts (for example the no-similar-name one) are kept.
+    /// </summary>
     /// <param name="index">The batch item index.</param>
     /// <param name="wanted">The name the caller asked for.</param>
     /// <param name="kindLabel">The kind of declaration looked up, for example "declaration".</param>
@@ -227,8 +231,15 @@ public static class MemberRefactoringNotFound
     /// <returns>The message and its facts.</returns>
     public static DeclarationNotFoundText BatchDetail(int index, string wanted, string kindLabel, string paramName, IEnumerable<string> declaredNames, string filePath)
     {
-        var detail = DeclarationDetail(kindLabel, wanted, $"batchEdits[{index}].{paramName}", declaredNames, filePath);
-        return new DeclarationNotFoundText($"batchEdits[{index}] ({wanted}): " + detail.Message, detail.Facts);
+        var detail = DeclarationDetail(kindLabel, wanted, paramName, declaredNames, filePath);
+        var message = $"batchEdits[{index}] ({wanted}): " + detail.Message;
+        foreach (var hint in detail.Facts.OfType<RetryTargetHint>())
+        {
+            message += $" Retry with batchEdits[{index}].{paramName}: '{hint.CorrectedValue}'.";
+        }
+
+        var facts = detail.Facts.Where(fact => fact is not RetryTargetHint).ToList();
+        return new DeclarationNotFoundText(message, facts);
     }
 
     /// <summary>

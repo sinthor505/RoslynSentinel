@@ -367,7 +367,10 @@ public class Order
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Type));
         Assert.That(ex.MissingTargetName, Is.EqualTo("Ordr"));
         Assert.That(ex.Message, Does.Contain("Did you mean 'Order'?"));
-        Assert.That(ex.Message, Does.Contain("Retry with className: 'Order'."));
+        var retry = ex.Facts.OfType<RetryTargetHint>().ToList();
+        Assert.That(retry.Select(h => h.Selection.Name), Is.EqualTo(new[] { "Order" }));
+        Assert.That(retry[0].FailedValue, Is.EqualTo("Ordr"));
+        Assert.That(retry[0].CorrectedValue, Is.EqualTo("Order"));
     }
 
     [Test]

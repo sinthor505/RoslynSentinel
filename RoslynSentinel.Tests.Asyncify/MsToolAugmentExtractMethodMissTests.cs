@@ -127,7 +127,9 @@ public class MsToolAugmentExtractMethodMissTests
         var reason = await RunMissAsync("ComputeTotl");
 
         Assert.That(reason, Does.Contain("Method 'ComputeTotl' was not found in"));
-        Assert.That(reason, Does.Contain("Did you mean 'ComputeTotal'? Retry with contextSnippet: 'ComputeTotal'."));
+        // TODO SIGNAL-GAP: the batch failure keeps only Reason (FailureDetail, RoslynSentinel.Common/Migration/BatchTypes.cs:222), so the RetryTargetHint facts of the near name do not reach it; assert them (ErrorAssert-style fact list and the rendered contextSnippet call) once the batch failure carries Facts.
+        Assert.That(reason, Does.Contain("Did you mean 'ComputeTotal'?"));
+        Assert.That(reason, Does.Contain("Retry with contextSnippet: 'ComputeTotal'."));
         Assert.That(reason, Does.Contain("With extractEntireBody: true, contextSnippet is read as the name of the method whose body is extracted."));
         AssertFactsAndOptionsOnly(reason);
     }

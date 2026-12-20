@@ -11,7 +11,8 @@ namespace RoslynSentinel.Tests.Engines.Core;
 
 // Direct tests of MemberRefactoringNotFound (the shared not-found factories for MemberRefactoringEngine). The factories have no engine
 // callers yet except through later sweep slices, so each one is driven here: a near-miss name gets the ranked "Did you mean ... Retry
-// with <param>" hint, an alien name gets the no-similar-name fact, and neither carries policy wording. ToolCallHint renders a bare tool
+// with <param>" text (scoped routes); a file-wide near name is a RetryTargetHint fact, an alien name gets the no-similar-name fact,
+// and neither carries policy wording. ToolCallHint renders a bare tool
 // name when the tool catalog is not loaded in the test process, so the asserts name the tool, not its argument list.
 [TestFixture]
 [Parallelizable(ParallelScope.All)]
@@ -61,6 +62,33 @@ public sealed class MemberRefactoringNotFoundTests
         Assert.That(message, Does.Not.Contain("not found."), "No bare 'not found.' sentence.");
     }
 
+    // File-wide declaration misses (Describe): the near name is a RetryTargetHint fact; the retry text is rendered at the tool boundary.
+    private static void AssertRetryHintCandidate(string message, IEnumerable<IEngineHint> facts, string wanted, string candidate, int expectedCount = 1)
+    {
+        AssertRetryHintFact(facts, wanted, candidate, expectedCount);
+        AssertFactsAndOptionsOnly(message);
+    }
+
+    // One RetryTargetHint per similar name, nearest first: the intended candidate is the first hint, and every hint
+    // carries the wanted name as FailedValue and its own name as CorrectedValue.
+    private static void AssertRetryHintFact(IEnumerable<IEngineHint> facts, string wanted, string candidate, int expectedCount = 1)
+    {
+        var hints = facts.OfType<RetryTargetHint>().ToList();
+        Assert.That(hints, Has.Count.EqualTo(expectedCount));
+        Assert.That(hints[0].Selection.Name, Is.EqualTo(candidate), "The intended candidate is the nearest name, so it is the first hint.");
+        foreach (var hint in hints)
+        {
+            Assert.That(hint.FailedValue, Is.EqualTo(wanted));
+            Assert.That(hint.CorrectedValue, Is.EqualTo(hint.Selection.Name));
+        }
+    }
+
+    private static void AssertNoRetryHint(IEnumerable<IEngineHint> facts)
+    {
+        Assert.That(facts.OfType<RetryTargetHint>(), Is.Empty);
+    }
+
+    // Scoped routes (ScopedMessage: EnumMember, ConstructorParameter, Attribute, modifier, base type) and the batch sentence keep the retry text.
     private static void AssertCandidate(string message, string candidate, string paramName)
     {
         Assert.That(message, Does.Contain($"Did you mean '{candidate}'? Retry with {paramName}: '{candidate}'."));
@@ -84,7 +112,7 @@ public sealed class MemberRefactoringNotFoundTests
     public void Class_NearMissName_RanksTheClassAndKeepsKindAndName()
     {
         var ex = MemberRefactoringNotFound.Class("OrderPricingCalculater", Root, FilePath);
-        AssertCandidate(ex.Message, "OrderPricingCalculator", "className");
+        AssertRetryHintCandidate(ex.Message, ex.Facts, "OrderPricingCalculater", "OrderPricingCalculator");
         Assert.That(ex.MissingTargetKind, Is.EqualTo("class"));
         Assert.That(ex.MissingTargetName, Is.EqualTo("OrderPricingCalculater"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -95,6 +123,7 @@ public sealed class MemberRefactoringNotFoundTests
     {
         var ex = MemberRefactoringNotFound.Class(AlienName, Root, FilePath);
         AssertNoCandidate(ex.Message);
+        AssertNoRetryHint(ex.Facts);
         AssertDeclarationFact(ex.Facts, DeclarationNotFoundHintKey.NoSimilarName);
     }
 
@@ -109,7 +138,7 @@ public sealed class MemberRefactoringNotFoundTests
     public void Enum_NearMissName_RanksTheEnum()
     {
         var ex = MemberRefactoringNotFound.Enum("OrderStatu", Root, FilePath);
-        AssertCandidate(ex.Message, "OrderStatus", "enumName");
+        AssertRetryHintCandidate(ex.Message, ex.Facts, "OrderStatu", "OrderStatus");
         Assert.That(ex.MissingTargetKind, Is.EqualTo("enum"));
     }
 
@@ -118,6 +147,7 @@ public sealed class MemberRefactoringNotFoundTests
     {
         var ex = MemberRefactoringNotFound.Enum("PricingBase", Root, FilePath);
         Assert.That(ex.Message, Does.Contain("'PricingBase' is declared in 'Calc.cs' as a class, not as an enum."));
+        AssertNoRetryHint(ex.Facts);
         AssertDeclarationFact(ex.Facts, DeclarationNotFoundHintKey.NoSimilarName);
     }
 
@@ -125,7 +155,7 @@ public sealed class MemberRefactoringNotFoundTests
     public void Method_NearMissName_RanksTheMethod()
     {
         var ex = MemberRefactoringNotFound.Method("CalcDsc", Root, FilePath);
-        AssertCandidate(ex.Message, "CalcDisc", "methodName");
+        AssertRetryHintCandidate(ex.Message, ex.Facts, "CalcDsc", "CalcDisc");
         Assert.That(ex.MissingTargetKind, Is.EqualTo("method"));
         Assert.That(ex.MissingTargetName, Is.EqualTo("CalcDsc"));
     }
@@ -135,6 +165,7 @@ public sealed class MemberRefactoringNotFoundTests
     {
         var ex = MemberRefactoringNotFound.Method(AlienName, Root, FilePath);
         AssertNoCandidate(ex.Message);
+        AssertNoRetryHint(ex.Facts);
         AssertDeclarationFact(ex.Facts, DeclarationNotFoundHintKey.NoSimilarName);
     }
 
@@ -148,24 +179,27 @@ public sealed class MemberRefactoringNotFoundTests
     }
 
     [Test]
-    public void Type_NearMissName_RanksTheTypeAndHonoursTheParamName()
+    public void Type_NearMissName_RanksTheTypeAsARetryFact()
     {
         var ex = MemberRefactoringNotFound.Type("PricingBas", Root, FilePath, "containerName");
-        AssertCandidate(ex.Message, "PricingBase", "containerName");
+        AssertRetryHintCandidate(ex.Message, ex.Facts, "PricingBas", "PricingBase");
         Assert.That(ex.MissingTargetKind, Is.EqualTo("type"));
     }
 
     [Test]
     public void Type_AlienName_StatesNoSimilarName()
     {
-        AssertNoCandidate(MemberRefactoringNotFound.Type(AlienName, Root, FilePath).Message);
+        var ex = MemberRefactoringNotFound.Type(AlienName, Root, FilePath);
+        AssertNoCandidate(ex.Message);
+        AssertNoRetryHint(ex.Facts);
+        AssertDeclarationFact(ex.Facts, DeclarationNotFoundHintKey.NoSimilarName);
     }
 
     [Test]
     public void Target_NearMissName_RanksAnyDeclarationAndKeepsTheMemberKind()
     {
         var ex = MemberRefactoringNotFound.Target("OrderChekout", Root, FilePath);
-        AssertCandidate(ex.Message, "OrderCheckout", "targetName");
+        AssertRetryHintCandidate(ex.Message, ex.Facts, "OrderChekout", "OrderCheckout", expectedCount: 3);
         Assert.That(ex.MissingTargetKind, Is.EqualTo("member"));
         Assert.That(ex.MissingTargetName, Is.EqualTo("OrderChekout"));
     }
@@ -175,6 +209,7 @@ public sealed class MemberRefactoringNotFoundTests
     {
         var ex = MemberRefactoringNotFound.Target(AlienName, Root, FilePath);
         AssertNoCandidate(ex.Message);
+        AssertNoRetryHint(ex.Facts);
         AssertDeclarationFact(ex.Facts, DeclarationNotFoundHintKey.NoSimilarName);
     }
 
@@ -182,7 +217,7 @@ public sealed class MemberRefactoringNotFoundTests
     public void Namespace_NearMissName_RanksTheNamespaceAndListsThem()
     {
         var ex = MemberRefactoringNotFound.Namespace("Shop.Order", Root, FilePath);
-        AssertCandidate(ex.Message, "Shop.Orders", "namespaceName");
+        AssertRetryHintCandidate(ex.Message, ex.Facts, "Shop.Order", "Shop.Orders", expectedCount: 2);
         Assert.That(ex.Message, Does.Contain("Namespaces declared in 'Calc.cs': Shop.Orders, Shop.Billing."));
         Assert.That(ex.MissingTargetKind, Is.EqualTo("namespace"));
     }
@@ -193,6 +228,7 @@ public sealed class MemberRefactoringNotFoundTests
         var ex = MemberRefactoringNotFound.Namespace("Qqq.Zzz", Root, FilePath);
         AssertNoCandidate(ex.Message);
         Assert.That(ex.Message, Does.Contain("Namespaces declared in 'Calc.cs': Shop.Orders, Shop.Billing."));
+        AssertNoRetryHint(ex.Facts);
         AssertDeclarationFact(ex.Facts, DeclarationNotFoundHintKey.NoSimilarName);
     }
 
@@ -272,10 +308,10 @@ public sealed class MemberRefactoringNotFoundTests
     }
 
     [Test]
-    public void Declaration_NearMissName_UsesTheGivenKindLabelAndParam()
+    public void Declaration_NearMissName_UsesTheGivenKindLabelAndRetryFact()
     {
         var ex = MemberRefactoringNotFound.Declaration("interface", "IPrice", "interfaceName", ["IPriced", "IOther"], FilePath);
-        AssertCandidate(ex.Message, "IPriced", "interfaceName");
+        AssertRetryHintCandidate(ex.Message, ex.Facts, "IPrice", "IPriced");
         Assert.That(ex.Message, Does.StartWith("Interface 'IPrice' was not found in 'Calc.cs'."));
         Assert.That(ex.MissingTargetKind, Is.EqualTo("interface"));
     }
@@ -286,6 +322,7 @@ public sealed class MemberRefactoringNotFoundTests
         var ex = MemberRefactoringNotFound.Declaration("interface", AlienName, "interfaceName", ["IPriced"], FilePath, "type");
         AssertNoCandidate(ex.Message);
         Assert.That(ex.MissingTargetKind, Is.EqualTo("type"));
+        AssertNoRetryHint(ex.Facts);
         AssertDeclarationFact(ex.Facts, DeclarationNotFoundHintKey.NoSimilarName);
     }
 
@@ -294,8 +331,12 @@ public sealed class MemberRefactoringNotFoundTests
     {
         var detail = MemberRefactoringNotFound.BatchDetail(2, "OrderChekout", "declaration", "targetName", MemberRefactoringNotFound.MemberNames(Root), FilePath);
         Assert.That(detail.Message, Does.StartWith("batchEdits[2] (OrderChekout): "));
-        AssertCandidate(detail.Message, "OrderCheckout", "batchEdits[2].targetName");
+        // The batch renders all "Did you mean" sentences first, then one retry sentence per candidate: check each part on its own.
+        Assert.That(detail.Message, Does.Contain("Did you mean 'OrderCheckout'?"));
+        Assert.That(detail.Message, Does.Contain("Retry with batchEdits[2].targetName: 'OrderCheckout'."));
+        AssertFactsAndOptionsOnly(detail.Message);
         Assert.That(detail.Facts, Is.Empty, "A near name carries no fact.");
+        AssertNoRetryHint(detail.Facts);
     }
 
     [Test]

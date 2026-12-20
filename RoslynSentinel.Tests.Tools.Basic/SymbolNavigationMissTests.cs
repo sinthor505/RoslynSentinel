@@ -83,8 +83,10 @@ public sealed class SymbolNavigationMissTests
     [Category("SymbolNavigationEngine")]
     public async Task FindReferencesCallers_FilePinnedMisspeltName_OffersTheNearNameAndSaysTheLookupNeverRanAsync()
     {
-        var message = await RunMissAsync(w => TestCall.Run(() => RelationshipTools(w).FindReferencesTool(reason: "test message", "ComputeTotl", FindReferencesKind.callers, filePath: w.PathOf(FileName))));
-        Assert.That(message, Does.Contain("Did you mean 'ComputeTotal'? Retry with symbolName: 'ComputeTotal'."));
+        var (message, facts, _) = await RunMissWithFactsAsync(w => TestCall.Run(() => RelationshipTools(w).FindReferencesTool(reason: "test message", "ComputeTotl", FindReferencesKind.callers, filePath: w.PathOf(FileName))));
+        var retry = facts.OfType<RetryTargetHint>().Single(r => r.Selection.Name == "ComputeTotal");
+        Assert.That(retry.FailedValue, Is.EqualTo("ComputeTotl"));
+        Assert.That(retry.CorrectedValue, Is.EqualTo("ComputeTotal"));
         Assert.That(message, Does.Contain("not a zero-references result"));
         Assert.That(message, Does.Contain("Omitting filePath resolves symbolName by name across the solution."));
         AssertFactsAndOptionsOnly(message);
@@ -133,10 +135,12 @@ public sealed class SymbolNavigationMissTests
     [Category("SymbolNavigationEngine")]
     public async Task FindReferencesImplementations_FilePinnedMisspeltName_OffersTheNearNameOnceAsync()
     {
-        var message = await RunMissAsync(w => TestCall.Run(() => RelationshipTools(w).FindReferencesTool(reason: "test message", "IPricd", FindReferencesKind.implementations, filePath: w.PathOf(FileName))));
-        Assert.That(message, Does.Contain("Did you mean 'IPriced'? Retry with symbolName: 'IPriced'."));
+        var (message, facts, _) = await RunMissWithFactsAsync(w => TestCall.Run(() => RelationshipTools(w).FindReferencesTool(reason: "test message", "IPricd", FindReferencesKind.implementations, filePath: w.PathOf(FileName))));
+        var retries = facts.OfType<RetryTargetHint>().Where(r => r.Selection.Name == "IPriced").ToList();
+        Assert.That(retries, Has.Count.EqualTo(1), "The pinned-file candidates are given once, not repeated by the solution-wide text.");
+        Assert.That(retries[0].FailedValue, Is.EqualTo("IPricd"));
+        Assert.That(retries[0].CorrectedValue, Is.EqualTo("IPriced"));
         Assert.That(message, Does.Contain("not a zero-implementations result"));
-        Assert.That(message.Split("Did you mean 'IPriced'?").Length - 1, Is.EqualTo(1), "The pinned-file candidates are given once, not repeated by the solution-wide text.");
         Assert.That(message, Does.Not.Contain("Did you mean one of these?"), "The solution-wide candidate list is not appended when the pinned file already named candidates.");
         AssertFactsAndOptionsOnly(message);
     }
@@ -182,9 +186,10 @@ public sealed class SymbolNavigationMissTests
     [Category("SymbolNavigationEngine")]
     public async Task MemberView_MisspeltContainer_OffersTheNearContainerAndNamesWhatWasSearchedAsync()
     {
-        // TODO SIGNAL-GAP: a RetryTargetHint (Selection.Name, FailedValue, CorrectedValue) for the near container name. DeclarationNotFound.Describe (RoslynSentinel.Engines.Core/NotFound/DeclarationNotFound.cs:40) returns the "Did you mean" retry as text with no facts, so only the text pins it.
-        var (message, _, _) = await RunMissWithFactsAsync(w => TestCall.Run(() => Support.Basic.TestTools.RefactoringStructuralTools(w.Manager).MemberTool(reason: "test message", w.PathOf(FileName), MemberAction.view, containerName: "OrderPricingCalculatr")));
-        Assert.That(message, Does.Contain("Did you mean 'OrderPricingCalculator'? Retry with containerName: 'OrderPricingCalculator'."));
+        var (message, facts, _) = await RunMissWithFactsAsync(w => TestCall.Run(() => Support.Basic.TestTools.RefactoringStructuralTools(w.Manager).MemberTool(reason: "test message", w.PathOf(FileName), MemberAction.view, containerName: "OrderPricingCalculatr")));
+        var retry = facts.OfType<RetryTargetHint>().Single(r => r.Selection.Name == "OrderPricingCalculator");
+        Assert.That(retry.FailedValue, Is.EqualTo("OrderPricingCalculatr"));
+        Assert.That(retry.CorrectedValue, Is.EqualTo("OrderPricingCalculator"));
         Assert.That(message, Does.Contain("Searched: class, interface, struct, record and enum declarations"));
         AssertFactsAndOptionsOnly(message);
     }

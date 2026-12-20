@@ -48,8 +48,8 @@ public sealed class SymbolNavigationMissAdvancedTests
     private static int LineOf(string text) =>
         Fixture.ReplaceLineEndings("\n").Split('\n').Select((line, index) => (line, index)).First(l => l.line.Contains(text)).index + 1;
 
-    // Runs one refused call: a NotFound error and the file untouched. Returns the error text.
-    private static async Task<string> RunMissAsync(Func<IntelligenceTools, InMemoryWorkspace, Task<SentinelCallToolResult<object>>> call)
+    // Runs one refused call: a NotFound error and the file untouched. Returns the result, for its facts and message.
+    private static async Task<SentinelCallToolResult<object>> RunMissResultAsync(Func<IntelligenceTools, InMemoryWorkspace, Task<SentinelCallToolResult<object>>> call)
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
@@ -57,8 +57,12 @@ public sealed class SymbolNavigationMissAdvancedTests
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(result.ErrorData?.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), result.ErrorData?.Message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused lookup must not write the file.");
-        return result.ErrorData?.Message ?? string.Empty;
+        return result;
     }
+
+    // Runs one refused call and returns its error message.
+    private static async Task<string> RunMissAsync(Func<IntelligenceTools, InMemoryWorkspace, Task<SentinelCallToolResult<object>>> call) =>
+        (await RunMissResultAsync(call)).ErrorData?.Message ?? string.Empty;
 
     // ---- GetCallGraph forward / reverse: GetCallGraphAsync, GetReverseCallGraphAsync ----
 
@@ -66,9 +70,10 @@ public sealed class SymbolNavigationMissAdvancedTests
     [TestCase("reverse")]
     public async Task GetCallGraph_MisspeltMethod_OffersTheNearMethodAsync(string direction)
     {
-        var message = await RunMissAsync((t, w) => TestCall.Run(() => t.GetCallGraphTool(reason: "test message", w.PathOf(FileName), "ComputeTotl", direction)));
-        Assert.That(message, Does.Contain("Did you mean 'ComputeTotal'? Retry with methodName: 'ComputeTotal'."));
-        AssertFactsAndOptionsOnly(message);
+        var result = await RunMissResultAsync((t, w) => TestCall.Run(() => t.GetCallGraphTool(reason: "test message", w.PathOf(FileName), "ComputeTotl", direction)));
+        var retry = result.ErrorData!.Facts.OfType<RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)).ToList();
+        Assert.That(retry, Is.EqualTo(new[] { ("ComputeTotal", "ComputeTotl", "ComputeTotal") }));
+        AssertFactsAndOptionsOnly(result.ErrorData!.Message ?? string.Empty);
     }
 
     [TestCase("forward")]
@@ -83,6 +88,7 @@ public sealed class SymbolNavigationMissAdvancedTests
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData?.Message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused lookup must not write the file.");
         DeclarationNotFoundAssert.HasHint(result.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FileName));
+        Assert.That(result.ErrorData!.Facts.OfType<RetryTargetHint>(), Is.Empty, "no similar name, so no retry fact");
         var message = result.ErrorData?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("similar name"));
         Assert.That(message, Does.Not.Contain("Did you mean"));

@@ -1575,8 +1575,13 @@ public class MsToolAugmentEngine
             {
                 // contextSnippet carries the method name here; bodyNameParameter is the caller's name for it, so it is the retry parameter.
                 var detail = MemberRefactoringNotFound.DeclarationDetail("method", contextSnippet, bodyNameParameter, MemberRefactoringNotFound.MethodNames(root), filePath.Absolute);
+                // The batch failure keeps only the message, so the retry is stated in text, as MemberRefactoringNotFound.BatchDetail does.
+                var retryText = bodyNameIsSnippet
+                    ? string.Concat(detail.Facts.OfType<RetryTargetHint>().Select(hint => $" Retry with {bodyNameParameter}: '{hint.CorrectedValue}'."))
+                    : string.Empty;
                 return MsAugmentResult.Fail(
                     detail.Message
+                    + retryText
                     + (bodyNameIsSnippet
                         ? " With extractEntireBody: true, contextSnippet is read as the name of the method whose body is extracted."
                         : $" {bodyNameParameter} matches method declarations only (not constructors, accessors or local functions)."), FailureCode.NotFound) with { Facts = detail.Facts };

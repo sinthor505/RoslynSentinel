@@ -24,14 +24,16 @@ public sealed class DeclarationNotFoundFactoryTests
     }
 
     [Test]
-    public void NearNames_NoFact()
+    public void NearName_RetryTargetHintFact()
     {
         var ex = DeclarationNotFound.NotFound("Lead.", "method", "methodName", "CalcDsc", DeclaredNames, FilePath, "method", "CalcDsc");
 
         Assert.That(ex, Is.TypeOf<NotFoundException>());
         Assert.That(ex.MissingTargetKind, Is.EqualTo("method"));
         Assert.That(ex.MissingTargetName, Is.EqualTo("CalcDsc"));
-        Assert.That(ex.Facts, Is.Empty);
+        var hints = ex.Facts.OfType<RetryTargetHint>().Select(h => (h.Selection.Name, h.FailedValue, h.CorrectedValue)).ToList();
+        Assert.That(hints, Is.EqualTo(new[] { ("CalcDisc", "CalcDsc", "CalcDisc") }));
+        Assert.That(ex.Facts.OfType<DeclarationNotFoundHint>(), Is.Empty);
     }
 
     [Test]

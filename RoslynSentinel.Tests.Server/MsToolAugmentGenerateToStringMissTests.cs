@@ -48,10 +48,23 @@ public class MsToolAugmentGenerateToStringMissTests : CodeTransformMissFixtureBa
     {
         var path = SetSource("Pricing.cs", PricingSource);
 
-        var message = AssertFailedResult(await Tools.Generate(CodeTransformKind.generate_to_string_safe, "miss test", path, className: "OrderPricingCalculatr"));
+        var result = await Tools.Generate(CodeTransformKind.generate_to_string_safe, "miss test", path, className: "OrderPricingCalculatr");
+        var message = AssertFailedResult(result);
 
         Assert.That(message, Does.Contain("Type 'OrderPricingCalculatr' was not found in"));
-        Assert.That(message, Does.Contain("Did you mean 'OrderPricingCalculator'? Retry with typeName: 'OrderPricingCalculator'."));
+        Assert.That(
+            result.ErrorData!.Facts!.OfType<RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)).ToList(),
+            Is.EqualTo(new[] { ("OrderPricingCalculator", "OrderPricingCalculatr", "OrderPricingCalculator") }));
+        using var wire = await RefusalRetryCallRenderingTests.MarshalAsync(result, "Generate", new Dictionary<string, object?>
+        {
+            ["reason"] = "miss test",
+            ["filePath"] = path,
+            ["className"] = "OrderPricingCalculatr",
+            ["kind"] = "generate_to_string_safe",
+        });
+        Assert.That(
+            RefusalRetryCallRenderingTests.CallArguments(wire, "Generate").GetProperty("className").GetString(),
+            Is.EqualTo("OrderPricingCalculator"));
         AssertFactsAndOptionsOnly(message);
     }
 

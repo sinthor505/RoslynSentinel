@@ -50,9 +50,13 @@ public sealed class MemberRefactoringMissMethodTypeTests
         Assert.That(message, Does.Not.Contain("not found."), "No bare 'not found.' sentence.");
     }
 
-    private static void AssertCandidate(string message, string candidate, string paramName)
+    // The near name of a file-wide lookup is a RetryTargetHint fact: FailedValue is the name asked for, CorrectedValue the candidate.
+    private static void AssertRetryTarget(string message, IReadOnlyList<IEngineHint>? facts, string wanted, string candidate)
     {
-        Assert.That(message, Does.Contain($"Did you mean '{candidate}'? Retry with {paramName}: '{candidate}'."));
+        var retry = facts?.OfType<RetryTargetHint>().SingleOrDefault(hint => hint.CorrectedValue == candidate);
+        Assert.That(retry, Is.Not.Null, $"A RetryTargetHint offers '{candidate}'.");
+        Assert.That(retry!.FailedValue, Is.EqualTo(wanted));
+        Assert.That(retry.Selection.Name, Is.EqualTo(candidate));
         AssertFactsAndOptionsOnly(message);
     }
 
@@ -83,7 +87,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
-        AssertCandidate(message, "ComputeTotal", "methodName");
+        AssertRetryTarget(message, result.ErrorData?.Facts, "ComputeTotl", "ComputeTotal");
         Assert.That(message, Does.Contain("Searched: method declarations matching this name"));
         var search = result.Facts.OfType<NameSearchHint>().Single();
         Assert.That(search, Is.EqualTo(new NameSearchHint(SearchMode.text, "ComputeTotl")), "The name can still be searched as text.");
@@ -124,7 +128,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
         var result = await TestCall.Run(() => SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), MethodParameterAction.add, "ComputeTotl", paramName: "extra", paramType: "int"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        AssertCandidate(result.ErrorData?.Message ?? string.Empty, "ComputeTotal", "methodName");
+        AssertRetryTarget(result.ErrorData?.Message ?? string.Empty, result.ErrorData?.Facts, "ComputeTotl", "ComputeTotal");
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
 
@@ -150,7 +154,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
         var result = await TestCall.Run(() => SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), MethodParameterAction.remove, "ComputeTotl", paramName: "tax"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        AssertCandidate(result.ErrorData?.Message ?? string.Empty, "ComputeTotal", "methodName");
+        AssertRetryTarget(result.ErrorData?.Message ?? string.Empty, result.ErrorData?.Facts, "ComputeTotl", "ComputeTotal");
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
 
@@ -179,7 +183,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
         var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(reason: "test message", workspace.PathOf(FileName), "OrderPricingCalculater", "IDisposable", AddRemoveAction.add));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        AssertCandidate(result.ErrorData?.Message ?? string.Empty, "OrderPricingCalculator", "typeName");
+        AssertRetryTarget(result.ErrorData?.Message ?? string.Empty, result.ErrorData?.Facts, "OrderPricingCalculater", "OrderPricingCalculator");
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
 
@@ -207,7 +211,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
         var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(reason: "test message", workspace.PathOf(FileName), "OrderPricingCalculater", "IPriced", AddRemoveAction.remove));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        AssertCandidate(result.ErrorData?.Message ?? string.Empty, "OrderPricingCalculator", "typeName");
+        AssertRetryTarget(result.ErrorData?.Message ?? string.Empty, result.ErrorData?.Facts, "OrderPricingCalculater", "OrderPricingCalculator");
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
 
@@ -238,7 +242,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
-        AssertCandidate(message, "Billing.Orders", "namespaceName");
+        AssertRetryTarget(message, result.ErrorData?.Facts, "Billing.Ordrs", "Billing.Orders");
         Assert.That(message, Does.Contain("Namespaces declared in"));
         Assert.That(message, Does.Not.Contain("Available:"));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
@@ -269,7 +273,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
         var ex = await Assert.ThrowsAsync<NotFoundException>(() => CreateSignatureEngine(workspace).AddRemoveParamsAsync(workspace.PathOf(FileName), "ComputeTotl"));
-        AssertCandidate(ex!.Message, "ComputeTotal", "methodName");
+        AssertRetryTarget(ex!.Message, ex.Facts, "ComputeTotl", "ComputeTotal");
         Assert.That(ex.MissingTargetKind, Is.EqualTo("method"));
         Assert.That(ex.MissingTargetName, Is.EqualTo("ComputeTotl"));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before));
@@ -294,7 +298,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
         var ex = await Assert.ThrowsAsync<NotFoundException>(() => CreateMemberEditEngine(workspace).ConvertMethodToPropertyAsync(workspace.PathOf(FileName), "ApplyDiscont"));
-        AssertCandidate(ex!.Message, "ApplyDiscount", "methodName");
+        AssertRetryTarget(ex!.Message, ex.Facts, "ApplyDiscont", "ApplyDiscount");
         Assert.That(ex.MissingTargetKind, Is.EqualTo("method"));
         Assert.That(ex.MissingTargetName, Is.EqualTo("ApplyDiscont"));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before));

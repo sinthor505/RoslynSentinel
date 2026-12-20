@@ -21,11 +21,11 @@ public sealed record DeclarationNotFoundText(string Message, IReadOnlyList<IEngi
 public static class DeclarationNotFound
 {
     /// <summary>
-    /// Returns the nearest of <paramref name="declaredNames"/> to <paramref name="wanted"/> as retry hints that name
-    /// <paramref name="paramName"/>; with no similar name, says so and records the fact for <paramref name="filePath"/>.
+    /// Returns the nearest of <paramref name="declaredNames"/> to <paramref name="wanted"/> as one
+    /// <see cref="RetryTargetHint"/> fact per name; with no similar name, says so and records the fact for <paramref name="filePath"/>.
     /// </summary>
     /// <param name="kindLabel">The kind of declaration looked up, for example "method".</param>
-    /// <param name="paramName">The parameter a retry should set.</param>
+    /// <param name="paramName">Not read any more: the candidates are RetryTargetHint facts, rendered at the tool boundary. Kept until the TODO below is done.</param>
     /// <param name="wanted">The name the caller asked for.</param>
     /// <param name="declaredNames">The names declared in the file.</param>
     /// <param name="filePath">The file the lookup searched.</param>
@@ -33,20 +33,23 @@ public static class DeclarationNotFound
     /// <returns>The message and its facts.</returns>
     public static DeclarationNotFoundText Describe(string kindLabel, string paramName, string wanted, IEnumerable<string> declaredNames, string filePath, bool includeOutlineCall = true)
     {
+        // TODO: paramName is unused since candidates became RetryTargetHint facts; remove it and its callers' arguments.
         var names = declaredNames.Distinct(StringComparer.Ordinal).ToList();
         var candidates = NameCandidates.Rank(wanted, names, name => name);
         if (candidates.Count > 0)
         {
-            // TODO: report each similar name as RetryTargetHint(Name = similar, FailedValue = wanted, CorrectedValue = similar) and drop "Retry with" from the text; deferred from plan_navigation_typed_facts Step 10b because Describe is shared by ~50 declaration lookups in Engines.Advanced and Engines.Basic (not only container misses), so it is its own area-plan slice.
-            var hints = candidates.Select(candidate => $"Did you mean '{candidate.Item}'? Retry with {paramName}: '{candidate.Item}'.");
-            return new DeclarationNotFoundText("The list shows the nearest names of the file, nothing more. " + string.Join(" ", hints), []);
+            var facts = candidates
+                .Select(candidate => (IEngineHint)new RetryTargetHint(new RoslynSentinel.Common.Resolution.CandidateSelection { Name = candidate.Item }, FailedValue: wanted, CorrectedValue: candidate.Item))
+                .ToList();
+            var hints = candidates.Select(candidate => $"Did you mean '{candidate.Item}'?");
+            return new DeclarationNotFoundText("The list shows the nearest names of the file, nothing more. " + string.Join(" ", hints), facts);
         }
 
         var message = $"No {kindLabel} declared in '{filePath}' has a similar name to '{wanted}'. " + SpeculativeAdvice.Resolve($"'{wanted}' is not declared in that file, so it does not exist there.");
-        IReadOnlyList<IEngineHint> facts = includeOutlineCall
+        IReadOnlyList<IEngineHint> noFacts = includeOutlineCall
             ? [new DeclarationNotFoundHint(DeclarationNotFoundHintKey.NoSimilarName, filePath)]
             : [];
-        return new DeclarationNotFoundText(message, facts);
+        return new DeclarationNotFoundText(message, noFacts);
     }
 
     /// <summary>

@@ -48,7 +48,8 @@ public sealed class SemanticRefactoringMissAdvancedTests
     {
         var ex = await ConvertMissAsync("OrderPricingCalculatr", "UnitPrice");
         ErrorAssert.Is(ex, FailureCode.NotFound, "'OrderPricingCalculator'");
-        Assert.That(ex.Message, Does.Contain("Retry with className:"));
+        var retry = ex.Facts.OfType<RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)).ToList();
+        Assert.That(retry, Is.EqualTo(new[] { ("OrderPricingCalculator", "OrderPricingCalculatr", "OrderPricingCalculator") }));
         AssertFactsAndOptionsOnly(ex.Message);
     }
 
@@ -57,6 +58,7 @@ public sealed class SemanticRefactoringMissAdvancedTests
     public async Task ConvertPropertyToMethods_NoSimilarClass_CarriesTheNoSimilarNameFactAsync()
     {
         var ex = await ConvertMissAsync("Zzzqqq", "UnitPrice");
+        Assert.That(ex.Facts.OfType<RetryTargetHint>(), Is.Empty, "no similar name, so no retry fact");
         Assert.That(ex.Message, Does.Contain("has a similar name to 'Zzzqqq'."));
         var hints = ex.Facts.OfType<DeclarationNotFoundHint>().ToList();
         Assert.That(hints.Select(h => h.Key), Is.EqualTo(new[] { DeclarationNotFoundHintKey.NoSimilarName }));
@@ -71,7 +73,8 @@ public sealed class SemanticRefactoringMissAdvancedTests
     {
         var ex = await ConvertMissAsync("OrderPricingCalculator", "UnitPrce");
         ErrorAssert.Is(ex, FailureCode.NotFound, "'UnitPrice'");
-        Assert.That(ex.Message, Does.Contain("Retry with propertyName:"));
+        var retry = ex.Facts.OfType<RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)).ToList();
+        Assert.That(retry, Is.EqualTo(new[] { ("UnitPrice", "UnitPrce", "UnitPrice") }));
         Assert.That(ex.Message, Does.Contain("class 'OrderPricingCalculator'"));
         AssertFactsAndOptionsOnly(ex.Message);
     }
@@ -81,6 +84,7 @@ public sealed class SemanticRefactoringMissAdvancedTests
     public async Task ConvertPropertyToMethods_NoSimilarProperty_CarriesTheNoSimilarNameFactAsync()
     {
         var ex = await ConvertMissAsync("OrderPricingCalculator", "Zzzqqq");
+        Assert.That(ex.Facts.OfType<RetryTargetHint>(), Is.Empty, "no similar name, so no retry fact");
         Assert.That(ex.Message, Does.Contain("has a similar name to 'Zzzqqq'."));
         var hints = ex.Facts.OfType<DeclarationNotFoundHint>().ToList();
         Assert.That(hints.Select(h => h.Key), Is.EqualTo(new[] { DeclarationNotFoundHintKey.NoSimilarName }));

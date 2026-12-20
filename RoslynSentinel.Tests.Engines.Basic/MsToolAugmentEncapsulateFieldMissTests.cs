@@ -63,10 +63,15 @@ public class MsToolAugmentEncapsulateFieldMissTests
     [Test]
     public async Task EncapsulateField_NearFieldName_OffersTheRankedRetryAsync()
     {
-        var message = (await RunMissAsync("Totl")).Error!;
+        var result = await RunMissAsync("Totl");
+        var message = result.Error!;
 
         Assert.That(message, Does.Contain("Field 'Totl' was not found in 'Entity.cs'."));
-        Assert.That(message, Does.Contain("Did you mean 'Total'? Retry with fieldName: 'Total'."));
+        Assert.That(message, Does.Contain("Did you mean 'Total'?"));
+        var retries = result.Facts.OfType<RetryTargetHint>().ToList();
+        Assert.That(retries.Select(h => h.Selection.Name), Is.EqualTo(new[] { "Total" }));
+        Assert.That(retries[0].FailedValue, Is.EqualTo("Totl"));
+        Assert.That(retries[0].CorrectedValue, Is.EqualTo("Total"));
         AssertFactsAndOptionsOnly(message);
     }
 

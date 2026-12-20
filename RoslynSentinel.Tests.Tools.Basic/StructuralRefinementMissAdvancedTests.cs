@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
@@ -86,30 +87,33 @@ public sealed class StructuralRefinementMissAdvancedTests
         Assert.That(message, Does.Not.Contain("Next:"), "No instruction prefix.");
     }
 
-    // Runs one refused call over the given files: a NotFound error and every document untouched. Returns the error text.
-    private static async Task<string> RunMissAsync(Func<InMemoryWorkspace, Task<(bool IsError, string? Code, string? Message)>> call, params (string Name, string Source)[] files)
+    // Runs one refused call over the given files: a NotFound error and every document untouched. Returns the error text and its facts.
+    private static async Task<(string Message, IReadOnlyList<IEngineHint> Facts)> RunMissWithFactsAsync(Func<InMemoryWorkspace, Task<(bool IsError, string? Code, string? Message, IReadOnlyList<IEngineHint> Facts)>> call, params (string Name, string Source)[] files)
     {
         using var workspace = InMemoryWorkspace.Create(files);
         var before = files.Select(f => workspace.ReadText(f.Name)).ToList();
-        var (isError, code, message) = await call(workspace);
+        var (isError, code, message, facts) = await call(workspace);
         Assert.That(isError, Is.True, message);
         Assert.That(code, Is.EqualTo(nameof(FailureCode.NotFound)), message);
         Assert.That(files.Select(f => workspace.ReadText(f.Name)).ToList(), Is.EqualTo(before), "A refused lookup must not write any file.");
-        return message ?? string.Empty;
+        return (message ?? string.Empty, facts);
     }
 
-    private static async Task<(bool IsError, string? Code, string? Message)> SyncAsync(InMemoryWorkspace w, string relativePath, string? targetTypeName = null)
+    private static async Task<string> RunMissAsync(Func<InMemoryWorkspace, Task<(bool IsError, string? Code, string? Message, IReadOnlyList<IEngineHint> Facts)>> call, params (string Name, string Source)[] files) =>
+        (await RunMissWithFactsAsync(call, files)).Message;
+
+    private static async Task<(bool IsError, string? Code, string? Message, IReadOnlyList<IEngineHint> Facts)> SyncAsync(InMemoryWorkspace w, string relativePath, string? targetTypeName = null)
     {
         var r = await TestCall.Run(() => Support.Basic.TestTools.RefactoringStructuralTools(w.Manager).SyncTypeAndFilenameTool(reason: "test message", w.PathOf(relativePath), targetTypeName: targetTypeName));
-        return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
+        return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message, r.Facts);
     }
 
-    private static async Task<(bool IsError, string? Code, string? Message)> DeleteAsync(
+    private static async Task<(bool IsError, string? Code, string? Message, IReadOnlyList<IEngineHint> Facts)> DeleteAsync(
         InMemoryWorkspace w, string relativePath, string? symbolName = null, string? contextSnippet = null, string projectName = "", string docCommentId = "", int line = 0, int column = 0)
     {
         var r = await TestCall.Run(() => Support.Basic.TestTools.WorkspaceTools(w.Manager).DeleteUnusedSymbolTool(
             reason: "test message", w.PathOf(relativePath), projectName: projectName, docCommentId: docCommentId, symbolName: symbolName, contextSnippet: contextSnippet, line: line, column: column));
-        return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
+        return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message, r.Facts);
     }
 
     // ---- SyncTypeAndFilename: SyncTypeAndFilenameAsync ----
@@ -139,8 +143,10 @@ public sealed class StructuralRefinementMissAdvancedTests
     [Category("StructuralRefinementEngine")]
     public async Task SyncTypeAndFilename_MisspeltTypeName_OffersTheNearTypeAndListsTheDeclaredTypesAsync()
     {
-        var message = await RunMissAsync(w => SyncAsync(w, Mismatched, "MainServce"), (Mismatched, MismatchedSource));
-        Assert.That(message, Does.Contain("Did you mean 'MainService'? Retry with targetTypeName: 'MainService'."));
+        var (message, facts) = await RunMissWithFactsAsync(w => SyncAsync(w, Mismatched, "MainServce"), (Mismatched, MismatchedSource));
+        var retry = facts.OfType<RetryTargetHint>().Single(r => r.Selection.Name == "MainService");
+        Assert.That(retry.FailedValue, Is.EqualTo("MainServce"));
+        Assert.That(retry.CorrectedValue, Is.EqualTo("MainService"));
         Assert.That(message, Does.Contain("Top-level types declared in"));
         Assert.That(message, Does.Contain("HelperResult, MainService"));
         AssertFactsAndOptionsOnly(message);
@@ -199,8 +205,10 @@ public sealed class StructuralRefinementMissAdvancedTests
     [Category("StructuralRefinementEngine")]
     public async Task DeleteUnusedSymbolByName_MisspeltSymbol_OffersTheNearDeclaredNameAsync()
     {
-        var message = await RunMissAsync(w => DeleteAsync(w, OrderFile, symbolName: "BuildInternalDebugLabl"), (OrderFile, OrderSource));
-        Assert.That(message, Does.Contain("Did you mean 'BuildInternalDebugLabel'? Retry with symbolName: 'BuildInternalDebugLabel'."));
+        var (message, facts) = await RunMissWithFactsAsync(w => DeleteAsync(w, OrderFile, symbolName: "BuildInternalDebugLabl"), (OrderFile, OrderSource));
+        var retry = facts.OfType<RetryTargetHint>().Single(r => r.Selection.Name == "BuildInternalDebugLabel");
+        Assert.That(retry.FailedValue, Is.EqualTo("BuildInternalDebugLabl"));
+        Assert.That(retry.CorrectedValue, Is.EqualTo("BuildInternalDebugLabel"));
         AssertFactsAndOptionsOnly(message);
     }
 

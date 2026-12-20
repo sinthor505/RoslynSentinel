@@ -35,7 +35,8 @@ public sealed class ExtractInterfaceNotFoundTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData?.Message, Does.Contain("'OrderPricingCalculator'"));
-        Assert.That(result.ErrorData?.Message, Does.Contain("className"));
+        var hints = result.Facts.OfType<RetryTargetHint>().Select(h => (h.Selection.Name, h.FailedValue, h.CorrectedValue)).ToList();
+        Assert.That(hints, Does.Contain(("OrderPricingCalculator", "OrderPricingCalculater", "OrderPricingCalculator")));
         Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
 
