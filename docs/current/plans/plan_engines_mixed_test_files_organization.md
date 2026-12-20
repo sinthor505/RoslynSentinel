@@ -66,6 +66,85 @@ groups, about 15 files with 1-4 moved tests each, plus incidental and layer-test
   `MoveMember` into an existing fixture and `MoveType` using-copy behaviour are unprobed (fallbacks stated); the tier
   table has no call-site column because all steps are `implementer-senior`.
 
+## Anchors
+
+Checked with `scripts/Verify-PlanAnchors.ps1` at the plan's start commit; after a step runs, rows for what it moved
+are expected to change. Only Step 1 has a `slice` row: every step is `implementer-senior` (no tier limits), and Step 1
+is the one named as possible Haiku work.
+
+| Kind | Target | Expect |
+| --- | --- | --- |
+| type | `T:RoslynSentinel.Engines.Analysis.MetricsEngine` | public |
+| type | `T:RoslynSentinel.Engines.Analysis.ControlFlowEngine` | public |
+| type | `T:RoslynSentinel.Engines.Analysis.UsageQueryEngine` | public |
+| type | `T:RoslynSentinel.Engines.Modernization.SyntaxUpgradeEngine` | public |
+| type | `T:RoslynSentinel.Engines.Modernization.BackgroundServiceModernizationEngine` | public |
+| symbol | `RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.MetricsEngine` | public |
+| symbol | `RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.ControlFlowEngine` | public |
+| symbol | `RoslynSentinel.Tests.Support.Basic.TestEngines.UsageQueryEngine` | public |
+| symbol | `RoslynSentinel.Tests.Support.Basic.TestEngines.SyntaxUpgradeEngine` | public |
+| symbol | `RoslynSentinel.Tests.Support.Basic.TestEngines.SentinelConfiguration` | public |
+| symbol | `RoslynSentinel.Tests.Support.Basic.TestTools.ToolContainer` | public |
+| symbol | `RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ToolContainer` | public |
+| snippet | `RoslynSentinel.Tests.Support.Basic/TestEngines.cs`: `MetricsEngine MetricsEngine(` | 0 matches |
+| snippet | `RoslynSentinel.Tests.Support.Basic/TestEngines.cs`: `ControlFlowEngine ControlFlowEngine(` | 0 matches |
+| snippet | `RoslynSentinel.Tests.Support.Advanced/RoslynSentinel.Tests.Support.Advanced.csproj`: `RoslynSentinel.Tests.Support.Basic.csproj` | 1 match |
+| snippet | `RoslynSentinel.Tests.Engines.Analysis/RoslynSentinel.Tests.Engines.Analysis.csproj`: `Advanced.csproj` | 0 matches |
+| snippet | `RoslynSentinel.Tests.Engines.Modernization/RoslynSentinel.Tests.Engines.Modernization.csproj`: `Advanced.csproj` | 0 matches |
+| slice | Step 1: 3 files, 3 edits | within tier D1 |
+| type | `T:RoslynSentinel.Tests.Battery.Advanced.MetricsEngineTests` | exists |
+| type | `T:RoslynSentinel.Tests.Battery.Advanced.ControlFlowEngineTests` | exists |
+| type | `T:RoslynSentinel.Tests.Battery.Advanced.ControlFlowEngineGapTests` | exists |
+| type | `T:RoslynSentinel.Tests.Engines.Advanced.EnumSwitchExhaustivenessTests` | exists |
+| snippet | `RoslynSentinel.Tests.Battery.Advanced/BatteryTenTests.cs`: `TestEnginesAdvanced.MetricsEngine(_workspaceManager)` | 1 match |
+| snippet | `RoslynSentinel.Tests.Battery.Advanced/BatteryThirteenTests.cs`: `TestEnginesAdvanced.ControlFlowEngine(_workspaceManager)` | 1 match |
+| snippet | `RoslynSentinel.Tests.Battery.Advanced/BatteryTwentyFiveTests.cs`: `TestEnginesAdvanced.ControlFlowEngine(_workspaceManager)` | 1 match |
+| snippet | `RoslynSentinel.Tests.Engines.Advanced/SentinelAccuracyTests.cs`: `TestEnginesAdvanced.ControlFlowEngine(_workspaceManager)` | 1 match |
+| path | `RoslynSentinel.Tests.Engines.Analysis/MetricsEngineTests.cs` | absent, not git-ignored |
+| path | `RoslynSentinel.Tests.Engines.Analysis/ControlFlowEngineTests.cs` | absent, not git-ignored |
+| path | `RoslynSentinel.Tests.Engines.Analysis/ControlFlowEngineGapTests.cs` | absent, not git-ignored |
+| path | `RoslynSentinel.Tests.Engines.Analysis/EnumSwitchExhaustivenessTests.cs` | absent, not git-ignored |
+| path | `docs/known-long-message-pins.txt` | exists |
+| type | `T:RoslynSentinel.Tests.Engines.Basic.SolutionStructureEngineTests` | exists |
+| number | `(Select-String -Path RoslynSentinel.Tests.Engines.Basic/SolutionStructureEngineTests.cs -Pattern 'Task ConvertToBackgroundService_').Count` | 6 |
+| number | `(Select-String -Path RoslynSentinel.Tests.Engines.Basic/SolutionStructureEngineTests.cs -Pattern 'Task FindCircularDependencies_').Count` | 2 |
+| symbol | `RoslynSentinel.Tests.Engines.Basic.ProjectStructureNormalizeCharacterizationTests.ConvertToBackgroundService_ByteExact` | exists |
+| symbol | `RoslynSentinel.Tests.Engines.Basic.ProjectStructureNormalizeCharacterizationTests.Build` | exists |
+| symbol | `RoslynSentinel.Tests.Engines.Basic.ProjectStructureNormalizeCharacterizationTests.AssertPinned` | exists |
+| symbol | `RoslynSentinel.Tests.Engines.Basic.ProjectStructureNormalizeCharacterizationTests.UntouchedLine` | exists |
+| number | `(Select-String -Path RoslynSentinel.Tests.Engines.Basic/ProjectStructureNormalizeCharacterizationTests.cs -Pattern '^\s*\[TestCase\(').Count` | 3 |
+| type | `T:RoslynSentinel.Tests.Battery.Advanced.B30_RegressionTests` | exists |
+| number | `(Select-String -Path RoslynSentinel.Tests.Battery.Advanced/BatteryThirtyTests.cs -Pattern 'Task UseFieldBackedProperties_').Count` | 8 |
+| snippet | `RoslynSentinel.Tests.Battery.Advanced/BatteryThirtyTests.cs`: `TestToolsAdvanced.ToolContainer(_ws)` | 1 match |
+| type | `T:RoslynSentinel.Tests.Engines.Advanced.BatteryTwentyOneTests` | exists |
+| number | `(Select-String -Path RoslynSentinel.Tests.Engines.Advanced/BatteryTwentyOneTests.cs -Pattern 'await _syntaxUpgradeEngine\.').Count` | 16 |
+| path | `RoslynSentinel.Tests.Engines.Modernization/BackgroundServiceModernizationEngineTests.cs` | absent, not git-ignored |
+| path | `RoslynSentinel.Tests.Engines.Modernization/BackgroundServiceNormalizeCharacterizationTests.cs` | absent, not git-ignored |
+| path | `RoslynSentinel.Tests.Engines.Modernization/BatteryThirtyFieldBackedPropertyTests.cs` | absent, not git-ignored |
+| path | `RoslynSentinel.Tests.Engines.Modernization/BatteryTwentyOneSyntaxUpgradeTests.cs` | absent, not git-ignored |
+| type | `T:RoslynSentinel.Tests.Engines.Advanced.DiscoveryEngineTests` | exists |
+| number | `(Select-String -Path RoslynSentinel.Tests.Engines.Advanced/DiscoveryEngineTests.cs -Pattern 'Task FindAllThrowSites_').Count` | 6 |
+| number | `(Select-String -Path RoslynSentinel.Tests.Engines.Advanced/DiscoveryEngineTests.cs -Pattern 'Task FindObjectCreationSites_').Count` | 4 |
+| number | `(Select-String -Path RoslynSentinel.Tests.Engines.Advanced/DiscoveryEngineTests.cs -Pattern 'Task FindServicesNotRegistered_').Count` | 3 |
+| snippet | `RoslynSentinel.Tests.Engines.Advanced/DiscoveryEngineTests.cs`: `TestToolsAdvanced.ToolContainer(_workspaceManager)` | 1 match |
+| path | `RoslynSentinel.Tests.Engines.Analysis/UsageQueryEngineTests.cs` | absent, not git-ignored |
+| type | `T:RoslynSentinel.Tests.Engines.Advanced.BatteryTwentyThreeTests` | exists |
+| type | `T:RoslynSentinel.Tests.Engines.Advanced.BatteryTwentyTwoTests` | exists |
+| type | `T:RoslynSentinel.Tests.Engines.Advanced.ToolGapsTests` | exists |
+| type | `T:RoslynSentinel.Tests.Engines.Advanced.MassiveIntelligenceTests` | exists |
+| number | `(Select-String -Path RoslynSentinel.Tests.Engines.Advanced/MassiveIntelligenceTests.cs -Pattern '^\s*\[Test\]').Count` | 6 |
+| type | `T:RoslynSentinel.Tests.Ratchets.TestPlacementRatchetTests` | exists |
+| type | `T:RoslynSentinel.Tests.Ratchets.MessageTextRatchetTests` | exists |
+| symbol | `M:RoslynSentinel.Tests.Ratchets.AreaEngineReferenceRatchetTests.AnalysisAndModernization_DoNotReferenceBasicOrAdvanced` | exists |
+| tool | `MoveType.destination` | exists |
+| tool | `MoveFile.namespaceHandling` | exists |
+| tool | `MoveFile.addProjectReferences` | exists |
+| tool | `MoveMember.dryRun` | exists |
+| tool | `MoveMember.fieldMap` | exists |
+| probe | `MoveType(destination: ownFile)` | probe record: Tool probes 2026-12-19 |
+| probe | `MoveFile(namespaceHandling: update)` across test projects | probe record: Tool probes 2026-12-19 |
+| probe | `MoveMember` out of a class with a shared fixture | probe record: Tool probes 2026-12-19 (refused; copy fallback) |
+
 ## Execution rules
 
 Run mode: Batched; tests only, no behaviour change; one `Build`/`RunTest` at a time, so steps run one at a time.
@@ -124,7 +203,7 @@ Run mode: Batched; tests only, no behaviour change; one `Build`/`RunTest` at a t
 
 Steps 2, 3 and 4 touch disjoint files and depend only on Step 1; they run one at a time because only one `Build`
 runs at once. `implementer-senior` is used for all steps because the routes need judgement on refusals; the Step 1
-and Step 4 work is within the Haiku tier if the dispatcher prefers.
+work is within the Haiku tier (D1) if the dispatcher prefers; Step 4 (about 6 files) is over the D1 limit of 3 files.
 
 ### Step 1 - factories, baseline, inventory
 - Files: `Tests.Support.Basic/TestEngines.cs`; `Tests.Support.Advanced/TestEnginesAdvanced.cs` (`ControlFlowEngine`
@@ -169,8 +248,8 @@ and Step 4 work is within the Haiku tier if the dispatcher prefers.
   `Build`, `AssertPinned`, `UntouchedLine` helpers, used only by that test: inverse route; the moved class is named
   `BackgroundServiceNormalizeCharacterizationTests` and its subject category and doc comment are updated; the staying
   test needs `_engine`, `SetSource` and the fixture and keeps the class name
-  `ProjectStructureNormalizeCharacterizationTests`); `Tests.Battery.Advanced/BatteryThirtyTests.cs` (8
-  `UseFieldBackedProperties_*` tests; forward route; new class `BatteryThirtyFieldBackedPropertyTests`; its `Setup`
+  `ProjectStructureNormalizeCharacterizationTests`); `Tests.Battery.Advanced/BatteryThirtyTests.cs` (class
+  `B30_RegressionTests`, 8 `UseFieldBackedProperties_*` tests; forward route; new class `BatteryThirtyFieldBackedPropertyTests`; its `Setup`
   uses `TestToolsAdvanced.ToolContainer`, rewrite to `TestEngines.SyntaxUpgradeEngine(_ws, TestEngines.SentinelConfiguration())`);
   `Tests.Engines.Advanced/BatteryTwentyOneTests.cs` (about 16 `_syntaxUpgradeEngine` tests; forward route; new class
   `BatteryTwentyOneSyntaxUpgradeTests`); `docs/known-long-message-pins.txt`. Targets in `Tests.Engines.Modernization`.

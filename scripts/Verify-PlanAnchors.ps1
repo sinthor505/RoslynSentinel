@@ -274,6 +274,7 @@ function Test-ToolRow($Row, $ServedTools) {
     $t = Remove-Quote $Row.Target
     $toolName, $param = $t -split '\.', 2
     $tool = @($ServedTools | Where-Object { $_.name -ceq $toolName })[0]
+    # TODO: McpToolsetControl is never served by the private playbook server, so a row for it is a false MISS.
     if (-not $tool) { return New-Clause 'MISS' "tool '$toolName' is not in the served tool list (names are case-sensitive)" }
     $clauses = @(New-Clause 'MATCH' 'tool served')
     if ($param) {
