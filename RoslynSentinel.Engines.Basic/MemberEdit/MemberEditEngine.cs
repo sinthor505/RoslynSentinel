@@ -999,8 +999,8 @@ public class MemberEditEngine
                 // Self-references inside the removed member's own span (e.g. a recursive helper) do not block its removal.
                 var memberTree = member.SyntaxTree;
                 var memberSpan = member.Span;
-                var usageLocations = references.SelectMany(r => r.Locations).Where(l =>
-                    !(l.Location.SourceTree == memberTree && memberSpan.Contains(l.Location.SourceSpan))).ToList();
+                var usageLocations = RoslynSentinel.Engines.Basic.DeclarationEdit.StructuralRefinementEngine.UsageLocationsOf(references, symbol)
+                    .Where(l => !(l.SourceTree == memberTree && memberSpan.Contains(l.SourceSpan))).ToList();
                 var usageCount = usageLocations.Count;
                 if (usageCount > 0 && member is LocalFunctionStatementSyntax usedLocalFunction)
                 {
@@ -1008,7 +1008,7 @@ public class MemberEditEngine
                     // Search(mode: references) hint; a local function's usages are all in its enclosing member, this file.
                     const int maxListedLines = 10;
                     var usageLines = usageLocations
-                        .Select(l => l.Location.GetLineSpan().StartLinePosition.Line + 1)
+                        .Select(l => l.GetLineSpan().StartLinePosition.Line + 1)
                         .Distinct()
                         .OrderBy(line => line)
                         .ToList();
@@ -1106,7 +1106,7 @@ public class MemberEditEngine
             {
                 var references = await SymbolFinder.FindReferencesAsync(symbol, solution, cancellationToken);
                 // FullSpan, not Span: a removed member's doc comment goes with it, so a cref there is inside the set too.
-                foreach (var location in references.SelectMany(r => r.Locations).Select(l => l.Location))
+                foreach (var location in RoslynSentinel.Engines.Basic.DeclarationEdit.StructuralRefinementEngine.UsageLocationsOf(references, symbol))
                 {
                     if (location.SourceTree == root.SyntaxTree && targets.Keys.Any(t => t.FullSpan.Contains(location.SourceSpan)))
                     {

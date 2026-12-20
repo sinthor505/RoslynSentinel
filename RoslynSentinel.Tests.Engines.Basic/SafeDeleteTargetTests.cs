@@ -92,4 +92,17 @@ public class SafeDeleteTargetTests
         Assert.That(result.UpdatedText, Does.Not.Contain("Helper"));
         Assert.That(result.UpdatedText, Does.Contain("Keep"));
     }
+
+    [Test]
+    public async Task InterfaceMember_UsedOnlyThroughImplementer_IsDeleted()
+    {
+        var code = "public interface IGreeter\n{\n    string Greet();\n}\n\npublic class Greeter : IGreeter\n{\n    public string Greet() => \"hello\";\n}\n\npublic class Caller\n{\n    public string Call() => new Greeter().Greet();\n}\n";
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Test.cs", code)]);
+        _workspaceManager.SetTestSolution(solution);
+
+        var result = await _engine.SafeDeleteSymbolAsync("Test.cs", "Greet", "string Greet();", null, null);
+
+        Assert.That(result.UpdatedText, Does.Not.Contain("string Greet();"));
+        Assert.That(result.UpdatedText, Does.Contain("public string Greet()"));
+    }
 }

@@ -782,4 +782,138 @@ public sealed class MemberRemoveTests
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("Ambiguous"));
         Assert.That(workspace.ReadText("Helper.cs"), Is.EqualTo(before));
     }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Remove_InterfaceMember_UsedOnlyThroughImplementer_Succeeds()
+    {
+        var source = Crlf("""
+        namespace TestProj;
+
+        public interface IGreeter
+        {
+            string Greet();
+        }
+
+        public class Greeter : IGreeter
+        {
+            public string Greet() => "hello";
+        }
+
+        public class Caller
+        {
+            public string Call() => new Greeter().Greet();
+        }
+        """);
+        using var workspace = InMemoryWorkspace.Create(("Greeter.cs", source));
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, containerName: "IGreeter", memberName: "Greet", skipPrecheck: true));
+
+        // IsError False also covers the compile check the write goes through.
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        Assert.That(workspace.ReadText("Greeter.cs"), Does.Not.Contain("string Greet();"));
+        Assert.That(workspace.ReadText("Greeter.cs"), Does.Contain("public string Greet()"));
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task RemoveSet_InterfaceMember_UsedOnlyThroughImplementer_Succeeds()
+    {
+        var source = Crlf("""
+        namespace TestProj;
+
+        public interface IGreeter
+        {
+            string Greet();
+
+            string Wave();
+        }
+
+        public class Greeter : IGreeter
+        {
+            public string Greet() => "hello";
+
+            public string Wave() => "wave";
+        }
+
+        public class Caller
+        {
+            public string Call() => new Greeter().Greet() + new Greeter().Wave();
+        }
+        """);
+        using var workspace = InMemoryWorkspace.Create(("Greeter.cs", source));
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, containerName: "IGreeter", memberNames: ["Greet", "Wave"], skipPrecheck: true));
+
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        Assert.That(workspace.ReadText("Greeter.cs"), Does.Not.Contain("string Greet();"));
+        Assert.That(workspace.ReadText("Greeter.cs"), Does.Not.Contain("string Wave();"));
+        Assert.That(workspace.ReadText("Greeter.cs"), Does.Contain("public string Greet()"));
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Remove_InterfaceMember_UsedThroughInterface_Refused()
+    {
+        var source = Crlf("""
+        namespace TestProj;
+
+        public interface IGreeter
+        {
+            string Greet();
+        }
+
+        public class Greeter : IGreeter
+        {
+            public string Greet() => "hello";
+        }
+
+        public class Caller
+        {
+            public string Call(IGreeter greeter) => greeter.Greet();
+        }
+        """);
+        using var workspace = InMemoryWorkspace.Create(("Greeter.cs", source));
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, containerName: "IGreeter", memberName: "Greet", skipPrecheck: true));
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(workspace.ReadText("Greeter.cs"), Does.Contain("string Greet();"));
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Remove_Override_CalledThroughBase_Refused()
+    {
+        var source = Crlf("""
+        namespace TestProj;
+
+        public class BaseGreeter
+        {
+            public virtual string Greet() => "base";
+        }
+
+        public class Greeter : BaseGreeter
+        {
+            public override string Greet() => "hello";
+        }
+
+        public class Caller
+        {
+            public string Call(BaseGreeter greeter) => greeter.Greet();
+        }
+        """);
+        using var workspace = InMemoryWorkspace.Create(("Greeter.cs", source));
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+
+        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, containerName: "Greeter", memberName: "Greet", skipPrecheck: true));
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(workspace.ReadText("Greeter.cs"), Does.Contain("public override string Greet()"));
+    }
 }

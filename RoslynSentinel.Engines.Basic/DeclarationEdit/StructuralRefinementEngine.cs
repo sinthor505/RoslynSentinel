@@ -401,12 +401,36 @@ public class StructuralRefinementEngine
             .Select(d => d.Span)
             .ToList();
 
-        return references
-            .SelectMany(r => r.Locations.Select(l => l.Location))
+        return UsageLocationsOf(references, symbol)
             .Where(l => !(l.SourceTree != null
                 && string.Equals(l.SourceTree.FilePath, targetFilePath, StringComparison.OrdinalIgnoreCase)
                 && ownSpans.Any(s => s.Contains(l.SourceSpan))))
             .ToList();
+    }
+
+    /// <summary>
+    /// The reference locations that are usages of <paramref name="symbol"/>. For an interface member, SymbolFinder also
+    /// returns the implementing members and their usages, which removing the interface member does not break, so only the
+    /// member's own references are kept. Every other symbol keeps all of them.
+    /// </summary>
+    internal static IEnumerable<Location> UsageLocationsOf(IEnumerable<ReferencedSymbol> references, ISymbol symbol)
+    {
+        // A type nested in an interface is not filtered: its `new` usages are reported under its constructor.
+        if (symbol.ContainingType?.TypeKind == TypeKind.Interface && symbol is not INamedTypeSymbol)
+        {
+            references = references.Where(r => IsSameDeclaration(r.Definition, symbol));
+        }
+
+        return references.SelectMany(r => r.Locations.Select(l => l.Location));
+    }
+
+    // Not symbol equality alone: a linked or multi-targeted file gives one declaration a separate symbol per project, and
+    // usages reported under the other project's symbol still block the removal.
+    private static bool IsSameDeclaration(ISymbol definition, ISymbol symbol)
+    {
+        return SymbolEqualityComparer.Default.Equals(definition, symbol)
+            || definition.DeclaringSyntaxReferences.Any(d => symbol.DeclaringSyntaxReferences.Any(s =>
+                s.Span == d.Span && string.Equals(s.SyntaxTree.FilePath, d.SyntaxTree.FilePath, StringComparison.OrdinalIgnoreCase)));
     }
 
     /// <summary>
