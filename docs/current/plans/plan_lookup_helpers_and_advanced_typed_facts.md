@@ -1,6 +1,6 @@
 # Plan: Shared lookup helpers and Advanced engines report typed facts (roadmap area plans 6 and 7)
 
-**Status:** IN PROGRESS 2026-12-20. Steps 1-25 done (ae5d6c68c, a9892bb59, da5c1aff1, 023a5d12c, b641128e4, 913cc6830, da6c67184, 1c07181a0, 807528bb8, 9c181047a, dfac2ce94, 117be19f5, 503a24019, 3f341a762, 7a4351c0d, 1d3affe7c, 26509399c, ff2492276, 069d23a5c, 2e2d3f4b5, 39f27ee16, 941def818, 92b5f6f61, a543dff37, 3f92036a9).
+**Status:** IN PROGRESS 2026-12-20. Steps 1-27 done (ae5d6c68c, a9892bb59, da5c1aff1, 023a5d12c, b641128e4, 913cc6830, da6c67184, 1c07181a0, 807528bb8, 9c181047a, dfac2ce94, 117be19f5, 503a24019, 3f341a762, 7a4351c0d, 1d3affe7c, 26509399c, ff2492276, 069d23a5c, 2e2d3f4b5, 39f27ee16, 941def818, 92b5f6f61, a543dff37, 3f92036a9, bae29c6ea, 5bcc6d25f).
 
 **Part of:** [the roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5, area plans 6 and 7.
 
@@ -279,6 +279,8 @@ TX = `Tools.Experimental`. "D1" is the current implementer limit: 3 files, 15 ed
 - Defaults: a catch that adds information the caller needs becomes a fact, not a wrapper. Lane: implementer, one slice
   each.
 - Effort: M
+- Done: bae29c6ea (one commit with Step 27: shared baseline files). Run note: one implementer-senior did all three
+  slices; an ambiguous file name on the three file checks now returns `Ambiguous` instead of `NotFound`.
 
 ### Step 27 - `AsyncifyService` and `AsyncMigrationDiagnostic`
 - Files: SA `Asyncify/AsyncifyService.cs`, `AsyncMigrationDiagnostic`
@@ -289,6 +291,9 @@ TX = `Tools.Experimental`. "D1" is the current implementer limit: 3 files, 15 ed
 - Done when: Build 0 errors; result-error -14, service-names -19; `AsyncifyToolsTests`, `StaleReadAsyncifyTests` pass.
 - Defaults: the `"Asyncify-bridge:"` source markers stay (code matches on them). Lane: implementer-senior.
 - Effort: M
+- Done: bae29c6ea, follow-up 5bcc6d25f (a stale `OutOfProcess` test from d2393cd34). Run notes: `AsyncMigrationHint`
+  gained `ProjectName` and 12 keys, with 61 `known-hint-surface-gaps.txt` lines (toolsets without the hinted tool);
+  the 12 cancellation wrappers are gone, so a direct tool call now propagates the cancellation.
 
 ### Step 28 - Intelligence, Generation and Scan services
 - Files: SA `IntelligenceService` (`TraceVariableLifetimeTool`, `GetCallGraphTool`), `GenerationService`,
