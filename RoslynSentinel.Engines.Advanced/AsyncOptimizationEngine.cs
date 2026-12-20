@@ -423,8 +423,8 @@ public class AsyncOptimizationEngine
     ///         to the original sync method so that CS0618 warnings at call sites drive incremental
     ///         caller migration.</item>
     /// </list>
-    /// The async body is NOT further transformed -> use <c>apply_cancellation_token_to_file</c>
-    /// or <c>add_cancellation_token_to_method</c> in a follow-up step to propagate the token.
+    /// The async body is NOT further transformed; a follow-up step adds a CancellationToken
+    /// parameter to the existing overload to propagate the token.
     /// </summary>
     /// <param name="filePath">Absolute path to the source file containing the method.</param>
     /// <param name="methodName">Exact case-sensitive name of the synchronous method to bridge.</param>
