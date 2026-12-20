@@ -147,5 +147,4 @@
 | CodeTransformTools | ApplyFileCodeTransform | Experimental | - | Applies a file-wide code transformation. |
 | CodeTransformTools | ApplyMethodCodeTransform | Experimental | - | Applies a method-scoped code transformation. convert_method_to_property writes the changed files; the other... |
 | CodeTransformTools | Generate | Experimental | - | Generates new code for a type or method. |
-| MigrationMetaTools | UnwrapResultEnvelope | Experimental | - | Rewrites methods of a class that return the result envelope into methods that return the payload and throw on error,... |
 

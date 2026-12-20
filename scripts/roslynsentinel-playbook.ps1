@@ -4,7 +4,7 @@
     runs the steps against it (dry run, then real) and stops it. Dot-source it; do not run it.
 .DESCRIPTION
     The server is the newest committed build under <instances root>\builds (what a restart serves), with
-    --tools=*,CodeTransformTools,MigrationMetaTools,DeclarationTools,ParameterEditTools so gated tools are on, and its
+    --tools=*,CodeTransformTools,DeclarationTools,ParameterEditTools so gated tools are on, and its
     own working directory under the scratch root. Each step's raw response and a summary CSV go to the run directory
     under the scratch root.
     A step may name any tool the server serves (checked against tools/list before anything runs) except
@@ -218,7 +218,7 @@ function Start-PlaybookServer([string]$ServerDir, [string]$SolutionPath, [string
     $workDir = Join-Path $RunDir 'wd'
     New-Item -ItemType Directory -Force -Path $workDir | Out-Null
     $out = Join-Path $RunDir 'server.out.log'
-    $serverArgs = @('--transport=http', '--port=0', '--bind=loopback', '--respawn=none', '--tools=*,CodeTransformTools,MigrationMetaTools,DeclarationTools,ParameterEditTools', "--solution=`"$SolutionPath`"", "--working-dir=`"$workDir`"")
+    $serverArgs = @('--transport=http', '--port=0', '--bind=loopback', '--respawn=none', '--tools=*,CodeTransformTools,DeclarationTools,ParameterEditTools', "--solution=`"$SolutionPath`"", "--working-dir=`"$workDir`"")
     $process = Start-Process -FilePath $exe -ArgumentList $serverArgs -WindowStyle Hidden -PassThru -RedirectStandardOutput $out -RedirectStandardError (Join-Path $RunDir 'server.err.log')
     $url = $null
     $deadline = [DateTime]::UtcNow.AddSeconds(90)

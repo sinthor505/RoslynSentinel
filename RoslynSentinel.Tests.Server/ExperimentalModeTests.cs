@@ -45,7 +45,7 @@ public class ExperimentalModeTests
 
     [Test]
     [Category("ServerStartupHelpers")] // sentinel:auto-category
-    public void ResolveActiveToolClasses_ExperimentalAlone_YieldsCodeTransformToolsAndMigrationMetaTools()
+    public void ResolveActiveToolClasses_ExperimentalAlone_YieldsCodeTransformTools()
     {
         var classes = ServerStartupHelpers.ResolveActiveToolClasses(
             new HashSet<string>(["Experimental"], StringComparer.OrdinalIgnoreCase),
@@ -53,7 +53,7 @@ public class ExperimentalModeTests
             new HashSet<string>(),
             new HashSet<string>());
 
-        Assert.That(classes, Is.EquivalentTo(new[] { "CodeTransformTools", "MigrationMetaTools" }));
+        Assert.That(classes, Is.EquivalentTo(new[] { "CodeTransformTools" }));
     }
 
     [Test]
@@ -100,7 +100,6 @@ public class ExperimentalModeTests
         var tools = provider.GetService<CodeTransformTools>();
 
         Assert.That(tools, Is.Not.Null, "CodeTransformTools did not resolve; check its constructor dependencies are registered.");
-        Assert.That(provider.GetService<RoslynSentinel.Tools.Experimental.Meta.MigrationMetaTools>(), Is.Not.Null, "MigrationMetaTools did not resolve; check its constructor dependencies are registered.");
     }
 
     [Test]

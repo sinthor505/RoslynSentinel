@@ -136,7 +136,7 @@ function Get-StatementEnd {
 
 $modifierRx = '\b(public|private|protected|internal|static|async|virtual|override|sealed|new|unsafe|partial|extern|abstract|readonly)\b'
 $serverControlNames = @('McpServerStatus', 'McpToolSearch', 'McpToolsetControl', 'McpServerControl', 'GetLargeResult')
-$neverConvertedClasses = @('CodeTransformTools', 'EditSnippetsTools', 'MigrationMetaTools')
+$neverConvertedClasses = @('CodeTransformTools', 'EditSnippetsTools')
 $serverControlClasses = @('ServerStatusTools', 'McpToolSearchTools', 'ToolsetControlTools', 'ServerControlTools', 'LargeResultTools')   # RoslynSentinel.Server.Advanced/ServerControl
 
 # ---- production scan ----------------------------------------------------------------------------------------

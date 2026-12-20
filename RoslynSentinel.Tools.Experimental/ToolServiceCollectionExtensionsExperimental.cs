@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using RoslynSentinel.Tools.Experimental;
-using RoslynSentinel.Tools.Experimental.Meta;
 
 #pragma warning disable IDE0130 // Namespace does not match folder structure
 namespace Microsoft.Extensions.DependencyInjection;
@@ -21,7 +20,6 @@ public static class ToolServiceCollectionExtensionsExperimental
     public static IServiceCollection AddRoslynSentinelToolClassesExperimental(this IServiceCollection services)
     {
         services.TryAddSingleton<CodeTransformTools>();
-        services.TryAddSingleton<MigrationMetaTools>();
 
         return services;
     }

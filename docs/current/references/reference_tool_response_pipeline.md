@@ -19,7 +19,7 @@ existing files from disk page their own content through `ContentBudget` (see "Di
 A tool method returns its plain result (`Task<T>`) and lets errors throw; `SentinelToolFactory`'s `ErrorRouteAIFunction` and
 `PlainReturn` build the envelope (plan_tool_migration, 2026-12-18). Only the methods listed in
 `docs/known-envelope-returning-tools.txt` still return `SentinelCallToolResult<T>` (the four `CodeTransformTools`, `EditSnippetsTools`,
-`MigrationMetaTools`, `QualityTools.DescribeAdvancedToolOptionsTool`, `GetLargeResultTool`, the server-control tools); the
+`QualityTools.DescribeAdvancedToolOptionsTool`, `GetLargeResultTool`, the server-control tools); the
 `ToolEnvelopeReturnRatchetTests` baseline may only shrink. A test that expects an envelope from a converted tool wraps the call in
 `TestCall.Run(() => ...)`; a test that expects a throw awaits the tool directly inside `Assert.ThrowsAsync` (`TestCall` would fold the throw into an envelope).
 

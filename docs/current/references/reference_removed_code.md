@@ -32,6 +32,19 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### UnwrapResultEnvelope tool and the two unwrap engines
+- Removed: 2026-12-20
+- Was: `RoslynSentinel.Engines.Advanced/ResultUnwrapEngine.cs`, `ToolForwarderUnwrapEngine.cs`, `EnvelopeShapes.cs`,
+  `ResultUnwrapPlan.cs`; `RoslynSentinel.Tools.Experimental/MigrationMetaTools.cs`, `ResultUnwrapResult.cs`;
+  `RoslynSentinel.Tests.Engines.Advanced/ResultUnwrapEngineTests.cs`, `ToolForwarderUnwrapEngineTests.cs`;
+  `RoslynSentinel.Tests.Server/CodeTransformUnwrapTests.cs`
+- Did: rewrote methods returning the result envelope into methods that return the payload and throw on error,
+  unwrapped `ToolCall` tool forwarders to plain returns and wrapped their awaited test call sites in `TestCall.Run`.
+- Why removed: meta-tool for this repo's own envelope migration (plan_lookup_helpers_and_advanced_typed_facts Step 30,
+  Q7); the test-rewrite work reuses nothing from it.
+- Bring back if: many envelope-returning methods or forwarders have to be converted again.
+- Last commit containing it: a780109220ee84f09121f74f49c65e143f0c5af4
+
 ### RenameSymbolResult.ToToolResponse
 - Removed: 2026-12-20
 - Was: `RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs` (record `RenameSymbolResult`, method `ToToolResponse`)

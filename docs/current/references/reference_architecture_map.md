@@ -38,7 +38,7 @@ below-layer users and only shrinks (Phases 5 and 6 drive it to zero).
 Sibling projects cannot see each other (`Tools.Advanced` cannot reach `Tools.Basic`; `Engines.Basic`
 cannot reach `Engines.Advanced`): shared helpers go one layer down. Advanced is additive, not a fork.
 `Engines.Advanced`, `Services.Advanced`, `Tools.Advanced` and `Tools.Experimental` still reference `Engines.Basic`; that ends
-with roadmap Phase 5, so add no new use. Meta-tools (tools that rewrite this repo's own conventions, e.g. `UnwrapResultEnvelope`) live in `*.Meta` namespaces (`Engines.Advanced.Meta`, `Tools.Experimental.Meta`). End state of every layer: "Target state" in
+with roadmap Phase 5, so add no new use. Meta-tools (tools that rewrite this repo's own conventions) go in `*.Meta` namespaces (none exist now). End state of every layer: "Target state" in
 [plan_roadmap_layering_and_project_splits.md](../plans/plan_roadmap_layering_and_project_splits.md). Tests: `Tests`, `Tests.Engines.Core`, `Tests.Engines.Basic/Advanced`, `Tests.Common` (write pipeline, EOL, config, error types),
 `Tests.Ratchets` (source scanners), `Tests.Tools.Basic/Advanced`, `Tests.Tools.Basic.BuildRunTest` (Build/RunTest, BuildTest engine), `Tests.Server`,
 `Tests.Battery.Basic/Advanced`, `Tests.ModelEval` (scenarios, graders, offline tests), `Tests.ModelEval.ErrorVariants`

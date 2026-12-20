@@ -152,7 +152,7 @@ public static class ToolClassRegistry
             ["Claude"] = ["WorkspaceTools", "WorkspaceReadNavigationTools", "LargeResultTools", "DocumentationTools", "SymbolNavigationTools", "SymbolRelationshipTools", "GitTools", "GitRemoteTools", "RefactoringExtractionDocsTools", "RefactoringStructuralTools", "TypedMemberTools", "RefactoringSignatureTools", "CoreRefactoringTools", "AdvancedRefactoringTools", "AdminTools", "ServerControlTools", "WholeFileWriteTools"],
             ["SemanticFindReplace"] = ["SemanticFindReplaceTools"],
             [ClaudeLeanMode] = ClaudeLeanToolClasses,
-            [ExperimentalMode] = ["CodeTransformTools", "MigrationMetaTools"],
+            [ExperimentalMode] = ["CodeTransformTools"],
             // experiment-only (proposal_edit_snippets_batch_only_ab_test); opt-in, never part of all/Claude
             ["EditSnippetsExperiment"] = ["EditSnippetsTools"],
 

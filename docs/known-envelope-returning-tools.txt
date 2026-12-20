@@ -9,7 +9,6 @@ CodeTransformTools.ApplyMethodCodeTransform
 CodeTransformTools.Generate
 EditSnippetsTools.EditSnippetsTool
 LargeResultTools.GetLargeResultTool
-MigrationMetaTools.UnwrapResultEnvelope
 QualityTools.DescribeAdvancedToolOptionsTool
 ServerControlTools.McpServerControlTool
 ServerStatusTools.McpServerStatusTool
