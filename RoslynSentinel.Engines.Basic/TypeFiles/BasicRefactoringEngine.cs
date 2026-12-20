@@ -167,7 +167,7 @@ public class BasicRefactoringEngine
             (root, typeNode) = await LiftNestedTypeReferencesAsync(solution, document, root!, typeNode, referenceEdits, cancellationToken);
         }
 
-        var (newRoot, cleanTypeNode) = BuildSplitFileRoot(root!, typeNode);
+        var (newRoot, cleanTypeNode) = SplitFileRewriter.BuildSplitFileRoot(root!, typeNode);
         var ns = typeNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault();
         if (ns != null)
         {
@@ -183,11 +183,11 @@ public class BasicRefactoringEngine
         var targetDirectory = string.IsNullOrEmpty(targetFolder) ? sourceDirectory : targetFolder;
         var newPath = string.IsNullOrEmpty(targetDirectory) ? $"{typeName}.cs" : Path.Combine(targetDirectory, $"{typeName}.cs");
 
-        var updatedOrig = RemoveOrphanedRegionDirectives(root!.RemoveNode(typeNode, SyntaxRemoveOptions.KeepNoTrivia)!);
+        var updatedOrig = SplitFileRewriter.RemoveOrphanedRegionDirectives(root!.RemoveNode(typeNode, SyntaxRemoveOptions.KeepNoTrivia)!);
         // Usings are bound with the type already removed from the original: two declarations of a name merge into one symbol and
         // the second one's primary-constructor parameter list is never bound, so its usings would look unused.
         var trimmedProject = document.WithSyntaxRoot(updatedOrig).Project;
-        var newDoc = await RemoveUnusedUsingsAsync(trimmedProject.AddDocument($"{typeName}.cs", newRoot), cancellationToken);
+        var newDoc = await SplitFileRewriter.RemoveUnusedUsingsAsync(trimmedProject.AddDocument($"{typeName}.cs", newRoot), cancellationToken);
         // The new file is scaffolded by this tool, so it is formatted whole in the resolved line ending (IWorkspaceMutator.ResolveEol).
         // The original is only trimmed and is never formatted: untouched code keeps its layout.
         var sourceText = await document.GetTextAsync(cancellationToken);
@@ -329,14 +329,14 @@ public class BasicRefactoringEngine
             newPathOwners[candidatePath] = typeNode.Identifier.Text;
         }
 
-        var updatedRoot = RemoveOrphanedRegionDirectives(root.RemoveNodes(typesToMove, SyntaxRemoveOptions.KeepNoTrivia)!);
+        var updatedRoot = SplitFileRewriter.RemoveOrphanedRegionDirectives(root.RemoveNodes(typesToMove, SyntaxRemoveOptions.KeepNoTrivia)!);
         // All new files join the trimmed original before any usings are bound, so each moved type is declared exactly once.
         var splitProject = document.WithSyntaxRoot(updatedRoot).Project;
         var splitDocuments = new List<(string Path, DocumentId Id)>();
         foreach (var typeNode in typesToMove)
         {
             var ns = typeNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault();
-            var (newRoot, cleanTypeNode) = BuildSplitFileRoot(root, typeNode);
+            var (newRoot, cleanTypeNode) = SplitFileRewriter.BuildSplitFileRoot(root, typeNode);
             if (ns != null)
             {
                 var cleanNsName = SyntaxFactory.ParseName(ns.Name.ToString());
@@ -357,7 +357,7 @@ public class BasicRefactoringEngine
 
         foreach (var (newPath, documentId) in splitDocuments)
         {
-            var newDoc = await RemoveUnusedUsingsAsync(splitProject.GetDocument(documentId)!, cancellationToken);
+            var newDoc = await SplitFileRewriter.RemoveUnusedUsingsAsync(splitProject.GetDocument(documentId)!, cancellationToken);
             var formattedNewDoc = await RoslynFormattingHelper.FormatWholeDocumentAsync(newDoc, eol, sourceText, cancellationToken);
             var newText = (await formattedNewDoc.GetTextAsync(cancellationToken)).ToString();
             // The scaffolded file must end with exactly one EOL, in the resolved line ending (the formatter drops it).
@@ -366,58 +366,6 @@ public class BasicRefactoringEngine
 
         changes[document.FilePath ?? document.Name] = updatedRoot.ToFullString();
         return changes;
-    }
-
-    // Builds the compilation unit for a type being split into its own file, handling:
-    // - extern alias declarations (not in root.Usings -> must be copied separately)
-    // - global using aliases filtered out (project-scoped; duplicating them causes CS1537)
-    // - file-scoped types promoted to internal (file modifier = visible only in declaring file)
-    private static (CompilationUnitSyntax newRoot, BaseTypeDeclarationSyntax cleanNode) BuildSplitFileRoot(CompilationUnitSyntax root, BaseTypeDeclarationSyntax typeNode)
-    {
-        // Keep the type's doc comment (/// and /** */) so the split file retains its documentation; #region and plain comments are still dropped.
-        var docTrivia = typeNode.GetLeadingTrivia().Where(t => t.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia) || t.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia));
-        var cleanNode = typeNode.WithoutLeadingTrivia().WithLeadingTrivia(SyntaxFactory.TriviaList(docTrivia.Prepend(SyntaxFactory.ElasticCarriageReturnLineFeed)));
-        // Promote `file` modifier to `internal` -> the type is now in its own file and must be accessible
-        if (cleanNode.Modifiers.Any(m => m.IsKind(SyntaxKind.FileKeyword)))
-        {
-            var fileToken = cleanNode.Modifiers.FirstInOrder(m => m.IsKind(SyntaxKind.FileKeyword));
-            var internalToken = SyntaxFactory.Token(SyntaxKind.InternalKeyword).WithLeadingTrivia(fileToken.LeadingTrivia).WithTrailingTrivia(fileToken.TrailingTrivia);
-            var newModifiers = cleanNode.Modifiers.Replace(fileToken, internalToken);
-            cleanNode = (BaseTypeDeclarationSyntax)cleanNode.WithModifiers(newModifiers);
-        }
-
-        var cleanExterns = SyntaxFactory.List(root.Externs.Select(e => e.WithoutTrailingTrivia().WithTrailingTrivia(SyntaxFactory.ElasticCarriageReturnLineFeed)));
-        // Exclude global using aliases -> they are project-scoped; duplicating them across split files causes CS1537
-        var cleanUsings = SyntaxFactory.List(root.Usings.Where(u => u.GlobalKeyword.IsKind(SyntaxKind.None)).Select(u => u.WithoutTrailingTrivia().WithTrailingTrivia(SyntaxFactory.ElasticCarriageReturnLineFeed)));
-        var newRoot = SyntaxFactory.CompilationUnit().WithExterns(cleanExterns).WithUsings(cleanUsings);
-        return (newRoot, cleanNode);
-    }
-
-    // Removes #endregion directives that have no matching #region (orphaned when types are removed from a file).
-    private static CompilationUnitSyntax RemoveOrphanedRegionDirectives(CompilationUnitSyntax root)
-    {
-        var toRemove = new HashSet<SyntaxTrivia>();
-        int depth = 0;
-        foreach (var trivia in root.DescendantTrivia(descendIntoTrivia: true))
-        {
-            if (trivia.IsKind(SyntaxKind.RegionDirectiveTrivia))
-            {
-                depth++;
-            }
-            else if (trivia.IsKind(SyntaxKind.EndRegionDirectiveTrivia))
-            {
-                if (depth == 0)
-                {
-                    toRemove.Add(trivia);
-                }
-                else
-                {
-                    depth--;
-                }
-            }
-        }
-
-        return toRemove.Count == 0 ? root : (CompilationUnitSyntax)root.ReplaceTrivia(toRemove, (_, _) => SyntaxFactory.Whitespace(""));
     }
 
     public async Task<DocumentChangeSet> MoveAllTypesToFilesAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
@@ -1995,32 +1943,6 @@ public class BasicRefactoringEngine
         }
 
         return hunks;
-    }
-
-    // Removes the compiler's unused-using diagnostics (CS8019) from a freshly scaffolded split file. The caller passes a
-    // project whose original document no longer declares the type: a duplicate declaration would leave parts of the new
-    // one unbound and report their usings as unused.
-    private static async Task<Document> RemoveUnusedUsingsAsync(Document newDoc, CancellationToken cancellationToken)
-    {
-        var semanticModel = await newDoc.GetSemanticModelAsync(cancellationToken);
-        var root = await newDoc.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
-        if (semanticModel == null || root == null)
-        {
-            return newDoc;
-        }
-
-        var unusedUsings = semanticModel.GetDiagnostics(cancellationToken: cancellationToken)
-            .Where(d => d.Id == "CS8019")
-            .Select(d => root.FindNode(d.Location.SourceSpan).AncestorsAndSelf().OfType<UsingDirectiveSyntax>().FirstInOrderOrDefault())
-            .OfType<UsingDirectiveSyntax>()
-            .Distinct()
-            .ToList();
-        if (unusedUsings.Count == 0)
-        {
-            return newDoc;
-        }
-
-        return newDoc.WithSyntaxRoot(root.RemoveNodes(unusedUsings, SyntaxRemoveOptions.KeepNoTrivia)!);
     }
 }
 /// <summary>
