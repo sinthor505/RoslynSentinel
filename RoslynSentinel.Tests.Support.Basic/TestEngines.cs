@@ -158,6 +158,12 @@ public static class TestEngines
     public static UsageQueryEngine UsageQueryEngine(IWorkspaceManager workspaceManager, SymbolNavigationEngine symbolNavigationEngine) =>
         ActivatorUtilities.CreateInstance<UsageQueryEngine>(CreateProvider(workspaceManager), workspaceManager, symbolNavigationEngine);
 
+    public static MetricsEngine MetricsEngine(IWorkspaceManager workspaceManager) =>
+        ActivatorUtilities.CreateInstance<MetricsEngine>(CreateProvider(workspaceManager), workspaceManager);
+
+    public static ControlFlowEngine ControlFlowEngine(IWorkspaceManager workspaceManager) =>
+        ActivatorUtilities.CreateInstance<ControlFlowEngine>(CreateProvider(workspaceManager), workspaceManager);
+
     public static TestCategoryTaggingEngine TestCategoryTaggingEngine(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<TestCategoryTaggingEngine>(CreateProvider(workspaceManager), workspaceManager);
 

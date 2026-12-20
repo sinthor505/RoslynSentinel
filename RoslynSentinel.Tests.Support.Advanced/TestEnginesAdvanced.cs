@@ -92,7 +92,7 @@ public static class TestEnginesAdvanced
         ActivatorUtilities.CreateInstance<ApiGenerationEngine>(CreateProvider(workspaceManager), workspaceManager);
 
     public static ControlFlowEngine ControlFlowEngine(IWorkspaceManager workspaceManager) =>
-        ActivatorUtilities.CreateInstance<ControlFlowEngine>(CreateProvider(workspaceManager), workspaceManager);
+        Basic.TestEngines.ControlFlowEngine(workspaceManager);
 
     public static DocumentationEngine DocumentationEngine(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<DocumentationEngine>(CreateProvider(workspaceManager), workspaceManager);
@@ -107,7 +107,7 @@ public static class TestEnginesAdvanced
         ActivatorUtilities.CreateInstance<TestingEngine>(CreateProvider(workspaceManager), workspaceManager);
 
     public static MetricsEngine MetricsEngine(IWorkspaceManager workspaceManager) =>
-        ActivatorUtilities.CreateInstance<MetricsEngine>(CreateProvider(workspaceManager), workspaceManager);
+        Basic.TestEngines.MetricsEngine(workspaceManager);
 
     public static DeadCodeEngine DeadCodeEngine(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<DeadCodeEngine>(CreateProvider(workspaceManager), workspaceManager);
