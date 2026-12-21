@@ -16,6 +16,7 @@ using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
+using RoslynSentinel.Services.Advanced.Analysis;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Advanced;
@@ -24,7 +25,7 @@ namespace RoslynSentinel.Tests.Tools.Advanced;
 public class BatteryTwentyTwoTests
 {
     private IWorkspaceManager _workspaceManager;
-    private IntelligenceTools _tools;
+    private IntelligenceService _tools;
     private SymbolRelationshipService _symbolRelationshipTools;
     private SymbolNavigationService _symbolNavigationTools;
     private ScanService _scanTools;
@@ -34,7 +35,7 @@ public class BatteryTwentyTwoTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _tools = BatteryToolFactory.CreateIntelligenceTools(_workspaceManager);
+        _tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.IntelligenceService>(_workspaceManager);
         // Symbol-level tools moved to SymbolNavigationTools (Basic) in the server split.
         _symbolRelationshipTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Navigation.SymbolRelationshipService>(_workspaceManager);
         _symbolNavigationTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Navigation.SymbolNavigationService>(_workspaceManager);
@@ -203,7 +204,7 @@ public class BatteryTwentyTwoTests
     public async Task GetSolutionMetrics_WithProjectName_ReturnsMetrics()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _tools.GetSolutionMetricsTool(reason: "test message", "TestProj"));
+        var result = await TestCall.Run(() => _tools.GetSolutionMetricsTool(reason: "test message", projectName: "TestProj"));
         Assert.That(result, Is.Not.Null);
         Assert.That(!result.IsError, Is.True);
         var metrics = (SolutionMetrics)result.SuccessData!;
@@ -219,7 +220,7 @@ public class BatteryTwentyTwoTests
     public async Task GetCodeInventory_ValidFile_ReturnsInventory()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _tools.GetCodeInventoryTool(reason: "test message", "Test.cs"));
+        var result = await TestCall.Run(() => _tools.GetCodeInventoryTool(reason: "test message", filePath: "Test.cs"));
         Assert.That(result, Is.Not.Null);
         Assert.That(result.IsError, Is.False);
         Assert.That(((CodeInventoryReport)result.SuccessData!).Methods.Count, Is.GreaterThanOrEqualTo(5));
@@ -231,7 +232,7 @@ public class BatteryTwentyTwoTests
     public async Task GenerateCallTree_ValidMethod_ReturnsString()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _tools.GetCallGraphTool(reason: "test message", "Test.cs", "ProcessAsync", "tree"));
+        var result = await TestCall.Run(() => _tools.GetCallGraphTool(reason: "test message", filePath: "Test.cs", methodName: "ProcessAsync", direction: "tree"));
         Assert.That(result.IsError, Is.False);
         Assert.That(result.SuccessData!.ToString(), Does.Contain("ProcessAsync"));
         //Assert.That(result.TotalRecords > 0);
@@ -299,7 +300,7 @@ public class BatteryTwentyTwoTests
     public async Task GetCallGraph_ValidMethod_ReturnsCallGraph()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _tools.GetCallGraphTool(reason: "test message", "Test.cs", "ProcessAsync"));
+        var result = await TestCall.Run(() => _tools.GetCallGraphTool(reason: "test message", filePath: "Test.cs", methodName: "ProcessAsync"));
         Assert.That(result, Is.Not.Null);
         //Assert.That(result.TotalRecords > 0);
     }
@@ -309,7 +310,7 @@ public class BatteryTwentyTwoTests
     public async Task GetCallGraph_NonExistentMethod_ReturnsStructuredError()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _tools.GetCallGraphTool(reason: "test message", "Test.cs", "NoSuchMethod99"));
+        var result = await TestCall.Run(() => _tools.GetCallGraphTool(reason: "test message", filePath: "Test.cs", methodName: "NoSuchMethod99"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
     }
@@ -320,7 +321,7 @@ public class BatteryTwentyTwoTests
     public async Task GetReverseCallGraph_ValidMethod_ReturnsCallGraph()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _tools.GetCallGraphTool(reason: "test message", "Test.cs", "GetStatus", "reverse"));
+        var result = await TestCall.Run(() => _tools.GetCallGraphTool(reason: "test message", filePath: "Test.cs", methodName: "GetStatus", direction: "reverse"));
         Assert.That(result, Is.Not.Null);
         Assert.That(result.IsError, Is.False);
     }
@@ -330,7 +331,7 @@ public class BatteryTwentyTwoTests
     public async Task GetReverseCallGraph_NonExistentMethod_ReturnsStructuredError()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _tools.GetCallGraphTool(reason: "test message", "Test.cs", "NoSuchMethod99", "reverse"));
+        var result = await TestCall.Run(() => _tools.GetCallGraphTool(reason: "test message", filePath: "Test.cs", methodName: "NoSuchMethod99", direction: "reverse"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
     }
@@ -341,7 +342,7 @@ public class BatteryTwentyTwoTests
     public async Task PreviewMoveFileToNamespaceFolder_ValidFile_ReturnsPreview()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _tools.PreviewMoveFileToNamespaceFolderTool(reason: "test message", "Test.cs"));
+        var result = await TestCall.Run(() => _tools.PreviewMoveFileToNamespaceFolderTool(reason: "test message", filePath: "Test.cs"));
         Assert.That(result, Is.Not.Null);
         Assert.That(result.SuccessData, Is.Not.Null);
         Assert.That(result.IsError, Is.False);

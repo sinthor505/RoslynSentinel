@@ -54,7 +54,7 @@ public sealed class InventoryMissAdvancedTests
     {
         var message = await RunMissAsync(async w =>
         {
-            var r = await TestCall.Run(() => BatteryToolFactory.CreateIntelligenceTools(w.Manager).GetCodeInventoryTool(reason: "test message", w.PathOf("Calcs.cs")));
+            var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.IntelligenceService>(w.Manager).GetCodeInventoryTool(reason: "test message", filePath: w.PathOf("Calcs.cs")));
             return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
         });
         Assert.That(message, Does.Contain("was not found in the loaded solution"));
@@ -70,7 +70,7 @@ public sealed class InventoryMissAdvancedTests
     {
         var message = await RunMissAsync(async w =>
         {
-            var r = await TestCall.Run(() => BatteryToolFactory.CreateIntelligenceTools(w.Manager).GetCodeInventoryTool(reason: "test message", w.PathOf("Zzzqqq.cs")));
+            var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.IntelligenceService>(w.Manager).GetCodeInventoryTool(reason: "test message", filePath: w.PathOf("Zzzqqq.cs")));
             return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
         });
         Assert.That(message, Does.Contain("No file in the solution has a similar name."));

@@ -17,6 +17,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
+using RoslynSentinel.Services.Advanced.Analysis;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
@@ -25,7 +26,7 @@ public class AnalyzerRulesToolLevelTests
 {
     private IWorkspaceManager _workspaceManager;
     private SentinelConfiguration _config;
-    private IntelligenceTools _intelligenceTools;
+    private IntelligenceService _intelligenceTools;
     private ScanService _scanTools;
     private WorkspaceServiceSet _workspaceTools;
 
@@ -36,7 +37,7 @@ public class AnalyzerRulesToolLevelTests
         // One provider for all tools so they share the SentinelConfiguration singleton the test toggles.
         var provider = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CreateProvider(_workspaceManager);
         _config = provider.GetRequiredService<SentinelConfiguration>();
-        _intelligenceTools = ActivatorUtilities.CreateInstance<IntelligenceTools>(provider);
+        _intelligenceTools = ActivatorUtilities.CreateInstance<IntelligenceService>(provider);
         _scanTools = ActivatorUtilities.CreateInstance<ScanService>(provider);
         _workspaceTools = WorkspaceServiceSetFactory.Create(provider, _workspaceManager);
 

@@ -53,7 +53,7 @@ public class ComprehensiveToolTests
     private HealthOrchestrationEngine _healthOrchestrationEngine;
     private IDEStyleEngine _ideStyleEngine;
     private ImpactAnalyzer _impactAnalyzer;
-    private IntelligenceTools _intelligenceTools;
+    private IntelligenceService _intelligenceTools;
     private InventoryEngine _inventoryEngine;
     private IWorkspaceManager _workspaceManager;
     private LogicSimplificationEngine _logicOptimizationEngine;
@@ -124,7 +124,7 @@ public class ComprehensiveToolTests
         _workspaceTools = Support.Basic.WorkspaceServiceSetFactory.Create(_workspaceManager, _validationEngine, _diffEngine, _diagnosticEngine, _structuralRefinementEngine, _config, NullLogger<WorkspaceTools>.Instance, Support.Basic.TestEngines.BuildEngine(_workspaceManager, _diagnosticEngine), _symbolNavigationEngine, Support.Basic.TestEngines.TestRunEngine(_workspaceManager), Support.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance));
 
         // The tool classes resolve their own engines from the factory container (same wiring, fresh instances, shared manager).
-        _intelligenceTools = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.IntelligenceTools(_workspaceManager);
+        _intelligenceTools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.IntelligenceService>(_workspaceManager);
 
 
         _qualityTools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.QualityService>(_workspaceManager);

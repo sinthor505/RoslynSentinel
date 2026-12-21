@@ -102,8 +102,8 @@ public sealed class AmbiguousNameTargetToolTests
     {
         var original = "public class Worker\n{\n    public int Run(int a) => Add(a);\n    public int Run(string s) => Add(s.Length);\n    private int Add(int x) => x + 1;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = BatteryToolFactory.CreateIntelligenceTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.GetCallGraphTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run", direction));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.IntelligenceService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.GetCallGraphTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Run", direction: direction));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         var rows = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
@@ -119,8 +119,8 @@ public sealed class AmbiguousNameTargetToolTests
     {
         var original = "public class Worker\n{\n    public int Run(int a) => AddOne(a);\n    public int Run(string s) => Measure(s);\n    private int AddOne(int x) => x + 1;\n    private int Measure(string s) => s.Length;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = BatteryToolFactory.CreateIntelligenceTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.GetCallGraphTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run", contextSnippet: "public int Run(string s)"));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.IntelligenceService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.GetCallGraphTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Run", contextSnippet: "public int Run(string s)"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var node = result.SuccessData as CallGraphNode;
         Assert.That(node, Is.Not.Null);
@@ -134,8 +134,8 @@ public sealed class AmbiguousNameTargetToolTests
     {
         var original = "public class Worker\n{\n    public int Run(int a) => AddOne(a);\n    public int Run(string s) => Measure(s);\n    private int AddOne(int x) => x + 1;\n    private int Measure(string s) => s.Length;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = BatteryToolFactory.CreateIntelligenceTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.GetCallGraphTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run", "tree", contextSnippet: "public int Run(string s)"));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.IntelligenceService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.GetCallGraphTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Run", direction: "tree", contextSnippet: "public int Run(string s)"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var tree = (result.SuccessData as DocumentEditResult)?.UpdatedText ?? string.Empty;
         Assert.That(tree, Does.Contain("Measure"), "The selected overload's callee belongs in the tree.");
@@ -148,8 +148,8 @@ public sealed class AmbiguousNameTargetToolTests
     {
         var original = "public class Worker\n{\n    public int Run(int a) => AddOne(a);\n    public int Run(string s) => Measure(s);\n    private int AddOne(int x) => x + 1;\n    private int Measure(string s) => s.Length;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = BatteryToolFactory.CreateIntelligenceTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.GetCallGraphTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run", "tree", contextSnippet: "public int Run(double d)"));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.IntelligenceService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.GetCallGraphTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Run", direction: "tree", contextSnippet: "public int Run(double d)"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData?.Message, Does.Contain("contextSnippet"));
@@ -161,8 +161,8 @@ public sealed class AmbiguousNameTargetToolTests
     {
         var original = "public class Worker\n{\n    public int Run(int a) => a + 1;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = BatteryToolFactory.CreateIntelligenceTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.GetCallGraphTool(reason: "test message", workspace.PathOf("Refactor.cs"), "NoSuchMethod99", "tree"));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.IntelligenceService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.GetCallGraphTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "NoSuchMethod99", direction: "tree"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
@@ -173,8 +173,8 @@ public sealed class AmbiguousNameTargetToolTests
     {
         var original = "public class Worker\n{\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = BatteryToolFactory.CreateIntelligenceTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.PreviewMoveFileToNamespaceFolderTool(reason: "test message", workspace.PathOf("Missing.cs")));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.IntelligenceService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.PreviewMoveFileToNamespaceFolderTool(reason: "test message", filePath: workspace.PathOf("Missing.cs")));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.Not.EqualTo(FailureCode.Exception));
     }
@@ -186,8 +186,8 @@ public sealed class AmbiguousNameTargetToolTests
         // The fixture project is "InMemoryProject" with its files at the project root, so this namespace maps to the root folder.
         var original = "namespace InMemoryProject;\n\npublic class Worker\n{\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = BatteryToolFactory.CreateIntelligenceTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.PreviewMoveFileToNamespaceFolderTool(reason: "test message", workspace.PathOf("Refactor.cs")));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.IntelligenceService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.PreviewMoveFileToNamespaceFolderTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs")));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(result.SuccessData, Does.Contain("already in the correct folder"));
     }
@@ -198,8 +198,8 @@ public sealed class AmbiguousNameTargetToolTests
     {
         var original = "public class Worker\n{\n    public int Run(int a) => AddOne(a);\n    private int AddOne(int x) => x + 1;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = BatteryToolFactory.CreateIntelligenceTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.GetCallGraphTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run", "tree"));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.IntelligenceService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.GetCallGraphTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Run", direction: "tree"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That((result.SuccessData as DocumentEditResult)?.UpdatedText, Does.Contain("AddOne"));
     }
@@ -210,8 +210,8 @@ public sealed class AmbiguousNameTargetToolTests
     {
         var original = "public class Worker\n{\n    public int Run(int a) => AddOne(a);\n    private int AddOne(int x) => x + 1;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = BatteryToolFactory.CreateIntelligenceTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.GetCallGraphTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run"));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.IntelligenceService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.GetCallGraphTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Run"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That((result.SuccessData as CallGraphNode)?.Callees.Select(c => c.MethodName), Is.EquivalentTo(new[] { "AddOne" }));
     }
@@ -235,8 +235,8 @@ public sealed class AmbiguousNameTargetToolTests
     {
         var original = "public class Worker\r\n{\r\n    public int Run(int a) => Add(a);\r\n    private int Add(int x) => x + 1;\r\n}\r\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = BatteryToolFactory.CreateIntelligenceTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.GetCallGraphTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run", "sideways"));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.IntelligenceService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.GetCallGraphTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Run", direction: "sideways"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
@@ -260,8 +260,8 @@ public sealed class AmbiguousNameTargetToolTests
     {
         var original = "public class Worker\r\n{\r\n    public int Run(int a)\r\n    {\r\n        int total = a + 1;\r\n        return total;\r\n    }\r\n}\r\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = BatteryToolFactory.CreateIntelligenceTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.TraceVariableLifetimeTool(reason: "test message", workspace.PathOf("Refactor.cs"), "missing", 5));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.IntelligenceService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.TraceVariableLifetimeTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), variableName: "missing", lineNumber: 5));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData?.Message, Does.Contain("missing"));
@@ -274,8 +274,8 @@ public sealed class AmbiguousNameTargetToolTests
     {
         var original = "public class Worker\r\n{\r\n    public int Run(int a)\r\n    {\r\n        int total = a + 1;\r\n        return total;\r\n    }\r\n}\r\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = BatteryToolFactory.CreateIntelligenceTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.TraceVariableLifetimeTool(reason: "test message", workspace.PathOf("Refactor.cs"), "total", 999));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.IntelligenceService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.TraceVariableLifetimeTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), variableName: "total", lineNumber: 999));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("999"));
