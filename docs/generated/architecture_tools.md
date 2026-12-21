@@ -100,9 +100,6 @@
 | RefactoringStructuralTools | SyncTypeAndFilename | Claude, Refactor, RefactoringStructural | - | Synchronizes the filename to match a type declared in the file. |
 | SearchTools | Search | Claude, claude-lean, Workspace, WorkspaceReadNav | - | Search; mode picks the target. text: regex/literal scan of .cs files (restrict with fileGlob); symbol and... |
 | SemanticFindReplaceTools | SemanticFindReplace | claude-lean, SemanticFindReplace | - | Semantic (compiler-aware, not text) find-replace. invertBoolean renames a bool property or field and inverts its... |
-| SymbolNavigationTools | GetTypeInfo | Claude, SymbolNavigation, Workspace | - | Returns type information for a type you already know the name of - hierarchy, members, or both. |
-| SymbolNavigationTools | InspectSymbol | Claude, claude-lean, SymbolNavigation, Workspace | - | Inspects a symbol in depth. |
-| SymbolNavigationTools | LocateSymbol | Claude, SymbolNavigation, Workspace | - | Locates declaration sites for a symbol by name. |
 | SymbolRelationshipTools | FindReferences | Claude, SymbolRelationship, Workspace | - | Finds call sites and/or implementations for a symbol (single-level, flat lookup). |
 | SymbolRelationshipTools | GetBestInsertionPoint | Claude, SymbolRelationship, Workspace | - | Returns the best 1-based line number for inserting a new member in a type, following standard C# ordering (fields ->... |
 | SymbolRelationshipTools | PreviewRenameImpact | Claude, SymbolRelationship, Workspace | - | Previews the impact of renaming a symbol across the solution without applying changes. |
@@ -116,10 +113,6 @@
 | WholeFileWriteTools | DeleteFile | Claude, claude-lean, WholeFileWrite | - | Deletes a file from disk; fails if it doesn't exist. |
 | WholeFileWriteTools | MoveFile | Claude, claude-lean, WholeFileWrite | - | Moves or renames text files in one step that is checked against the build (destinations may be in other projects) and... |
 | WholeFileWriteTools | WriteFile | Claude, claude-lean, WholeFileWrite | - | Writes a whole file to disk, creating or overwriting it. |
-| WorkspaceReadNavigationTools | GetFileOutline | Claude, claude-lean, Workspace, WorkspaceReadNav | Allowed | Returns a structural outline of a file: types with their members, 1-based line ranges, and signature/contextSnippet... |
-| WorkspaceReadNavigationTools | GetMethodSource | Claude, claude-lean, Workspace, WorkspaceReadNav | - | Returns a method's or constructor's full source text and attributes. |
-| WorkspaceReadNavigationTools | GetOperationDetail | Claude, Workspace, WorkspaceReadNav | Allowed | Returns a filtered, paged slice of an operation result blob by changeId. |
-| WorkspaceReadNavigationTools | ListAll | Claude, Workspace, WorkspaceReadNav | Allowed | Lists every declared symbol in the loaded solution with file, kind, name, container, and line range. |
 | WorkspaceTools | AnalyzerRules | Claude, Workspace | - | Queries or updates analyzer rules that produce findings. |
 | WorkspaceTools | Build | Claude, claude-lean, Workspace | - | Compiles the solution. level=quickBuild: in-memory Roslyn diagnostics (fast). |
 | WorkspaceTools | CreateFile | Claude, claude-lean, Workspace | - | Creates a new file; fails if it already exists (never overwrites). |
@@ -141,7 +134,15 @@
 
 ## RoslynSentinel.Tools.Core
 
-(No tool classes in this project)
+| Class | Tool name | Modes | Breaker | Summary |
+|-------|-----------|-------|---------|---------|
+| SymbolNavigationTools | GetTypeInfo | Claude, SymbolNavigation, Workspace | - | Returns type information for a type you already know the name of - hierarchy, members, or both. |
+| SymbolNavigationTools | InspectSymbol | Claude, claude-lean, SymbolNavigation, Workspace | - | Inspects a symbol in depth. |
+| SymbolNavigationTools | LocateSymbol | Claude, SymbolNavigation, Workspace | - | Locates declaration sites for a symbol by name. |
+| WorkspaceReadNavigationTools | GetFileOutline | Claude, claude-lean, Workspace, WorkspaceReadNav | Allowed | Returns a structural outline of a file: types with their members, 1-based line ranges, and signature/contextSnippet... |
+| WorkspaceReadNavigationTools | GetMethodSource | Claude, claude-lean, Workspace, WorkspaceReadNav | - | Returns a method's or constructor's full source text and attributes. |
+| WorkspaceReadNavigationTools | GetOperationDetail | Claude, Workspace, WorkspaceReadNav | Allowed | Returns a filtered, paged slice of an operation result blob by changeId. |
+| WorkspaceReadNavigationTools | ListAll | Claude, Workspace, WorkspaceReadNav | Allowed | Lists every declared symbol in the loaded solution with file, kind, name, container, and line range. |
 
 ## RoslynSentinel.Tools.Experimental
 

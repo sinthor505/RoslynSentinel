@@ -13,4 +13,9 @@
     <ProjectReference Include="..\RoslynSentinel.Services.Core\RoslynSentinel.Services.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Using Include="ModelContextProtocol.Protocol" />
+    <Using Include="ModelContextProtocol.Server" />
+  </ItemGroup>
+
 </Project>

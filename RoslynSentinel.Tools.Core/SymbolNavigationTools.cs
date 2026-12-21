@@ -8,7 +8,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Tools.Core;
 
 [McpServerToolType]
 public class SymbolNavigationTools

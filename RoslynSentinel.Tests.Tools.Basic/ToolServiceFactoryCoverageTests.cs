@@ -22,7 +22,9 @@ public class ToolServiceFactoryCoverageTests
         var declaration = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.DeclarationService>(workspace.Manager);
         Assert.That(declaration, Is.Not.Null);
 
-        List<Type> serviceTypes = ToolHeldServiceTypes(typeof(RoslynSentinel.Tools.Basic.DeclarationTools).Assembly);
+        List<Type> serviceTypes = ToolHeldServiceTypes(typeof(RoslynSentinel.Tools.Basic.DeclarationTools).Assembly)
+            .Union(ToolHeldServiceTypes(typeof(RoslynSentinel.Tools.Core.ToolCall).Assembly))
+            .ToList();
         MethodInfo create = typeof(RoslynSentinel.Tests.Support.Basic.TestServices).GetMethod(nameof(RoslynSentinel.Tests.Support.Basic.TestServices.Create))!;
         var failures = new List<string>();
 
@@ -43,7 +45,7 @@ public class ToolServiceFactoryCoverageTests
             }
         }
 
-        Assert.That(serviceTypes, Is.Not.Empty, "No tool-held service types were found in Tools.Basic.");
+        Assert.That(serviceTypes, Is.Not.Empty, "No tool-held service types were found in Tools.Basic and Tools.Core.");
         Assert.That(failures, Is.Empty, string.Join(Environment.NewLine, failures));
     }
 

@@ -521,6 +521,7 @@ Run mode: Batched (orchestrator per batch). Part A is one batch, Part B another;
   `Member(operation: remove)` on the source, then one `ReplaceSnippet` batch for the nine references (one in `WorkspaceTools`, eight test
   lines), and report `TOOL-GAP:`. If more than 20 files need a hand or tool edit (goldens and `docs/generated` do not count), stop and report.
 - Lane: implementer-senior (several tools, one class split). Effort: M
+- Done: cfdf0d887288c919b97ed00b00813655ea34287c
 
 ### Step B5 - The navigation tool classes and call args move to `Tools.Core`
 - Files: `RoslynSentinel.Tools.Core/RoslynSentinel.Tools.Core.csproj`; `RoslynSentinel.Tools.Basic/SymbolNavigationTools.cs`,
