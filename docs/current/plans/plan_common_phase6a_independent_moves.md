@@ -424,6 +424,7 @@ per batch keeps the dispatcher out of the loop.
 - Done when: `Build` 0 errors; `Tests.Server` `FullyQualifiedName~LaunchBuildMarker|FullyQualifiedName~ResponseGatedProcessExit|FullyQualifiedName~IdleRestart|FullyQualifiedName~LatestBuildFile` passes with the same test count as before (record it first); `Tests.Ratchets` passes.
 - Defaults: none.
 - Effort: S.
+- Done: ed7b4f25fc442605eaf25ff61ae1cfd81ad59b9c (57 tests before and after)
 
 ### Step 11 - Prepare the Lifecycle move: `Reset()` public and the test grant (owner 6a.2 = B, 6a.4 = B)
 - Files: `RoslynSentinel.Common/Configuration/StartupSetting.cs`, `RoslynSentinel.Server.Advanced/RoslynSentinel.Server.Advanced.csproj`.
@@ -433,6 +434,7 @@ per batch keeps the dispatcher out of the loop.
 - Done when: `Build` 0 errors.
 - Defaults: no member is widened and no other project is granted. The existing comments in `Server.Advanced` that say it "has no InternalsVisibleTo for its tests" become stale; the dispatcher writes one INBOX line for them instead of sweeping.
 - Effort: S.
+- Done: ed337cc7c59321732263043f7e93444555f256e9
 
 ### Step 12 - Move seven Lifecycle files to `Server.Advanced/Lifecycle`
 - Files: `IdleRestartOptions.cs`, `IdleRestartPolicy.cs`, `IdleRestartState.cs`, `LatestBuildFile.cs`, `LaunchBuildMarker.cs`, `ProcessExitScheduler.cs`, `ResponseGatedProcessExit.cs`; `docs/known-services-namespace-users.txt`.
@@ -451,6 +453,7 @@ per batch keeps the dispatcher out of the loop.
 - Done when: `Build` 0 errors; `AdvancedResultStatusTests` passes with 34 tests, `ResultStatusTests` with 106; `Tests.Ratchets` passes (a decrease warning for `ResultStatusTests.cs` is expected; lower its pin).
 - Defaults: none.
 - Effort: S.
+- Done: 229946568bfa949f6f1aab3a2cd9e68c98bce55d (34 and 106 tests)
 
 ### Step 14 - Split `BatchTypes.cs` into one type per file
 - Files: `RoslynSentinel.Common/Migration/BatchTypes.cs` and 16 new files beside it.
