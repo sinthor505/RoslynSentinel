@@ -7,7 +7,7 @@ namespace RoslynSentinel.Tests.Common;
 
 /// <summary>
 /// proposal_side_stores_never_inline.md slice 4: a real apply no longer stores its changed content in a Raw large-result file;
-/// ValidateAndApplyHelper.DetachChangedFiles declares it on the call's ToolCallContext as the "changedFiles" payload and the
+/// ValidateAndApplyHelper.RecordChangedFiles records it on the call's OperationContext as ChangedFiles (the "changedFiles" payload) and the
 /// result marshaller stores it (asserted end to end in Tests.Server ToolResultMarshallerDetachedTests).
 /// </summary>
 [TestFixture]
@@ -25,7 +25,7 @@ public class ChangedContentOffloadTests
     }
 
     [Test]
-    public void DetachChangedFiles_DetachesOnePathAndTextRowPerFile_UnderChangedFiles()
+    public void RecordChangedFiles_RecordsOnePathAndTextRowPerFile()
     {
         var context = NewContext();
         var changes = new Dictionary<FilePathWrapper, string>
@@ -34,14 +34,11 @@ public class ChangedContentOffloadTests
             { new FilePathWrapper("path/to/file2.cs", validated: true), "content2" }
         };
 
-        ValidateAndApplyHelper.DetachChangedFiles(changes);
+        ValidateAndApplyHelper.RecordChangedFiles(changes);
 
-        var detached = context.Detached;
-        Assert.That(detached, Has.Count.EqualTo(1));
-        Assert.That(detached[0].Name, Is.EqualTo("changedFiles"));
-        var rows = detached[0].Payload as List<ChangedFile>;
-        Assert.That(rows, Is.Not.Null, "a list, so GetLargeResult can page it by path");
-        Assert.That(rows!.Select(r => (r.Path, r.Text)), Is.EquivalentTo(new[]
+        var rows = context.ChangedFiles;
+        Assert.That(context.Detached, Is.Empty, "recorded on the neutral record, not detached by name");
+        Assert.That(rows.Select(r => (r.Path, r.Text)), Is.EquivalentTo(new[]
         {
             ((string)new FilePathWrapper("path/to/file1.cs", validated: true), "content1"),
             ((string)new FilePathWrapper("path/to/file2.cs", validated: true), "content2"),
@@ -49,38 +46,37 @@ public class ChangedContentOffloadTests
     }
 
     [Test]
-    public void DetachChangedFiles_SecondBatchInTheSameCall_AppendsToTheSamePayload()
+    public void RecordChangedFiles_SecondBatchInTheSameCall_AppendsToTheSameRecord()
     {
         // QualifyCrefs and the test-category apply run ValidateAndApplyAsync once per project in one tool call.
         var context = NewContext();
 
-        ValidateAndApplyHelper.DetachChangedFiles(new Dictionary<FilePathWrapper, string> { { new FilePathWrapper("a/one.cs", validated: true), "one" } });
-        Assert.DoesNotThrow(() => ValidateAndApplyHelper.DetachChangedFiles(new Dictionary<FilePathWrapper, string> { { new FilePathWrapper("b/two.cs", validated: true), "two" } }));
+        ValidateAndApplyHelper.RecordChangedFiles(new Dictionary<FilePathWrapper, string> { { new FilePathWrapper("a/one.cs", validated: true), "one" } });
+        Assert.DoesNotThrow(() => ValidateAndApplyHelper.RecordChangedFiles(new Dictionary<FilePathWrapper, string> { { new FilePathWrapper("b/two.cs", validated: true), "two" } }));
 
-        Assert.That(context.Detached, Has.Count.EqualTo(1));
-        var rows = (List<ChangedFile>)context.Detached[0].Payload;
-        Assert.That(rows.Select(r => r.Text), Is.EqualTo(new[] { "one", "two" }));
+        Assert.That(context.ChangedFiles.Select(r => r.Text), Is.EqualTo(new[] { "one", "two" }));
     }
 
     [Test]
-    public void DetachChangedFiles_NoToolCallContext_IsANoOp()
+    public void RecordChangedFiles_NoOperationContext_IsANoOp()
     {
         var changes = new Dictionary<FilePathWrapper, string>
         {
             { new FilePathWrapper("path/to/file1.cs", validated: true), "content1" }
         };
 
-        Assert.DoesNotThrow(() => ValidateAndApplyHelper.DetachChangedFiles(changes));
+        Assert.DoesNotThrow(() => ValidateAndApplyHelper.RecordChangedFiles(changes));
         Assert.That(OperationContext.Current, Is.Null);
     }
 
     [Test]
-    public void DetachChangedFiles_EmptyChanges_DetachesNothing()
+    public void RecordChangedFiles_EmptyChanges_RecordsNothing()
     {
         var context = NewContext();
 
-        ValidateAndApplyHelper.DetachChangedFiles(new Dictionary<FilePathWrapper, string>());
+        ValidateAndApplyHelper.RecordChangedFiles(new Dictionary<FilePathWrapper, string>());
 
+        Assert.That(context.ChangedFiles, Is.Empty);
         Assert.That(context.Detached, Is.Empty);
     }
 }

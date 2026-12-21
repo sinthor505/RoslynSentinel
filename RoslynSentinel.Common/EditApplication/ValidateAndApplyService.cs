@@ -240,7 +240,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
 
         if (!ChangedContentOptions.InlineOnApply && applyResult.SucceededFiles.Count > 0)
         {
-            ValidateAndApplyHelper.DetachChangedFiles(changes);
+            ValidateAndApplyHelper.RecordChangedFiles(changes);
         }
 
         var appliedDiff = returnDiff ? ValidateAndApplyHelper.BuildDiffFromPreImages(changes, applyResult.PreImages) : null;

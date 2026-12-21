@@ -23,7 +23,7 @@ public class ConvertedLargeResultHintTests
         OperationContext.Set(context);
         try
         {
-            context.Detach("changedFiles", new List<ChangedFile> { new("test.cs", "content") });
+            context.RecordChangedFiles([new ChangedFile("test.cs", "content")]);
             var filePath = new FilePathWrapper("test.cs");
             var summary = new AppliedChangeSummary(
                 ChangeId: "abc12345",

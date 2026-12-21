@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Services.Core.Hints;
 
@@ -215,12 +216,12 @@ public record AppliedChangeSummary(
             ? $" To check only what changed, read the ranges in lineChanges[].changedRanges with {ToolCallHint.Call("ReadFile")} (startLine, endLine)."
             : "";
 
-        // The real apply detached its written files (ValidateAndApplyHelper.DetachChangedFiles); this summary has no id of its
+        // The real apply recorded its written files (ValidateAndApplyHelper.RecordChangedFiles); this summary has no id of its
         // own, because the DTO is serialized before the marshaller stores the payload. The id is the response's largeResult.resultId.
-        // Without a ToolCallContext (an engine or a test calling the code directly) nothing was detached, so the read-it-yourself note below applies.
-        if (OperationContext.Current?.Detached.Any(detached => detached.Name == ValidateAndApplyHelper.ChangedFilesPayloadName) == true)
+        // Without a ToolCallContext (an engine or a test calling the code directly) nothing was recorded, so the read-it-yourself note below applies.
+        if (OperationContext.Current?.ChangedFiles.Count > 0)
         {
-            return $" The updated content is not echoed; it is stored with this response (largeResult.resultId): fetch it with {LargeResultHints.FetchCall("<largeResult.resultId>", path: "successData." + ValidateAndApplyHelper.ChangedFilesPayloadName)}, or read the file with {ToolCallHint.Call("ReadFile")}, GetMethodSource or {ToolCallHint.Call("Member", ("operation", "view"))}.{rangesSentence}";
+            return $" The updated content is not echoed; it is stored with this response (largeResult.resultId): fetch it with {LargeResultHints.FetchCall("<largeResult.resultId>", path: "successData." + ChangedFile.PayloadName)}, or read the file with {ToolCallHint.Call("ReadFile")}, GetMethodSource or {ToolCallHint.Call("Member", ("operation", "view"))}.{rangesSentence}";
         }
 
         return Validated ? $" The updated content is not echoed; read it with {ToolCallHint.Call("ReadFile")}, GetMethodSource or {ToolCallHint.Call("Member", ("operation", "view"))}.{rangesSentence}" : "";

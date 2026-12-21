@@ -20,7 +20,7 @@ public class AppliedChangeSummaryTests
     {
         var context = new OperationContext("agent-1", "implementer", "Member", "note test", 0);
         OperationContext.Set(context);
-        context.Detach("changedFiles", new List<ChangedFile> { new("test.cs", "content") });
+        context.RecordChangedFiles([new ChangedFile("test.cs", "content")]);
     }
 
     [Test]

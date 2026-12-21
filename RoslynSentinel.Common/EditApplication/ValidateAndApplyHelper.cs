@@ -85,32 +85,15 @@ public static class ValidateAndApplyHelper
         }
     }
 
-    /// <summary>The name the written files are detached under: the payload lands at <c>successData.changedFiles</c> in the result store.</summary>
-    public const string ChangedFilesPayloadName = "changedFiles";
-
     /// <summary>
-    /// Declares the updated text of every written file as the stored (not inline) <c>successData.changedFiles</c> payload of
-    /// the current call, one <see cref="ChangedFile"/> per entry. A no-op when no <see cref="OperationContext"/> is set.
-    /// A name can be detached once per call, but a tool may apply several batches in one call (per-project loops such as
-    /// QualifyCrefs and the test-category apply), so later batches append to the list the first one detached.
+    /// Records the updated text of every written file on the current call (<see cref="OperationContext.RecordChangedFiles"/>),
+    /// one <see cref="ChangedFile"/> per entry; the marshaller stores them as the <c>successData.changedFiles</c> payload.
+    /// A no-op when no <see cref="OperationContext"/> is set or <paramref name="changes"/> is empty. A tool may apply several
+    /// batches in one call (per-project loops such as QualifyCrefs and the test-category apply); later batches append.
     /// </summary>
-    public static void DetachChangedFiles(IReadOnlyDictionary<FilePathWrapper, string> changes)
+    public static void RecordChangedFiles(IReadOnlyDictionary<FilePathWrapper, string> changes)
     {
-        var context = OperationContext.Current;
-        if (context is null || changes.Count == 0)
-        {
-            return;
-        }
-
-        var rows = changes.Select(entry => new ChangedFile((string)entry.Key, entry.Value)).ToList();
-        // The batches of one call are applied one after another, so the list needs no lock.
-        if (context.Detached.ExactlyOneOrDefault(detached => detached.Name == ChangedFilesPayloadName).Payload is List<ChangedFile> existing)
-        {
-            existing.AddRange(rows);
-            return;
-        }
-
-        context.Detach(ChangedFilesPayloadName, rows);
+        OperationContext.Current?.RecordChangedFiles(changes.Select(entry => new ChangedFile((string)entry.Key, entry.Value)).ToList());
     }
 
     /// <summary>

@@ -249,7 +249,7 @@ public class ToolResultMarshallerDetachedTests
     }
 
     // proposal_side_stores_never_inline.md slice 4: a real apply detaches {path, text} rows as "changedFiles" on the call context
-    // (ValidateAndApplyHelper.DetachChangedFiles); the AppliedChangeSummary stays compact and the stored Envelope holds the text.
+    // (ValidateAndApplyHelper.RecordChangedFiles); the AppliedChangeSummary stays compact and the stored Envelope holds the text.
     [Test]
     public async Task Detach_ChangedFilesFromARealApply_StoresPathAndTextRowsAndKeepsTheFileTextOutOfTheText()
     {
@@ -268,7 +268,7 @@ public class ToolResultMarshallerDetachedTests
         try
         {
             OperationContext.Set(new OperationContext(null, null, "Probe", "test reason", 0));
-            ValidateAndApplyHelper.DetachChangedFiles(new Dictionary<FilePathWrapper, string> { { path, FileText } });
+            ValidateAndApplyHelper.RecordChangedFiles(new Dictionary<FilePathWrapper, string> { { path, FileText } });
             note = summary.Note;
 
             text = await MarshalAsync(Marshaller(_root), result);

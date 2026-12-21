@@ -106,7 +106,7 @@ public class WholeFileApplyResultShapeTests
     {
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(context.Detached.Any(d => d.Name == ChangedFilesPayloadName), Is.False, "no changedFiles on the call context (intentional)");
+            Assert.That(context.ChangedFiles, Is.Empty, "no changedFiles recorded on the call context (intentional)");
             Assert.That(resultDetached.Any(d => d.Name == ChangedFilesPayloadName), Is.False, "no changedFiles on the result (intentional)");
         }
     }
