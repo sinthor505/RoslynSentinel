@@ -8,12 +8,14 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
-// DeclarationTool (slice 4a-1a) merges ModifyModifierTool and ChangeAccessibilityTool behind an 'operation' enum and delegates to
-// the same Impl methods, so each operation must behave exactly like its original tool on the same input. Every case runs
-// the original on one InMemoryWorkspace and DeclarationTool on a second, identical one, then compares outcome and file text.
+// DeclarationService.Declaration (the DeclarationTool body, slice 4a-1a) merges ModifyModifierTool and ChangeAccessibilityTool behind
+// an 'operation' enum and delegates to the same Impl methods, so each operation must behave exactly like its original tool on the
+// same input. Parity cases run the original on one InMemoryWorkspace and DeclarationService on a second, identical one, then
+// compare outcome and file text.
 [TestFixture]
 [Parallelizable(ParallelScope.All)]
 [Category("DeclarationTools")] // sentinel:auto-category
@@ -53,13 +55,13 @@ public class DeclarationToolTests
     }
     """;
 
-    private sealed record Tools(RefactoringStructuralTools Structural, RefactoringSignatureTools Signature, DeclarationTools Declaration);
+    private sealed record Tools(RefactoringStructuralTools Structural, RefactoringSignatureTools Signature, DeclarationService Declaration);
 
     private static Tools BuildTools(IWorkspaceManager workspaceManager)
     {
         var structuralImpl = TestTools.RefactoringStructuralService(workspaceManager);
         var signatureImpl = TestTools.RefactoringSignatureService(workspaceManager);
-        return new Tools(TestTools.RefactoringStructuralTools(structuralImpl), new RefactoringSignatureTools(signatureImpl), new DeclarationTools(new RoslynSentinel.Services.Basic.Refactoring.DeclarationService(structuralImpl, signatureImpl)));
+        return new Tools(TestTools.RefactoringStructuralTools(structuralImpl), new RefactoringSignatureTools(signatureImpl), new DeclarationService(structuralImpl, signatureImpl));
     }
 
     [TestCase(AddRemoveAction.add, NonAccessibilityModifier.@static, "static void MethodOne")]
@@ -73,9 +75,9 @@ public class DeclarationToolTests
         var expected = await TestCall.Run(() => BuildTools(original.Manager).Structural.ModifyModifierTool(
             reason: "parity original", filePath: original.PathOf(FixtureRelativePath), targetName: "MethodOne", modifier: modifier, action: action,
             dryRun: false, returnDiff: false, cancellationToken: default));
-        var actual = await TestCall.Run(() => BuildTools(merged.Manager).Declaration.DeclarationTool(
+        var actual = await TestCall.Run(() => BuildTools(merged.Manager).Declaration.Declaration(
             reason: "parity merged", operation: DeclarationOperation.modifier, filePath: merged.PathOf(FixtureRelativePath), targetName: "MethodOne",
-            modifier: modifier, action: ToDeclarationAction(action), cancellationToken: default));
+            modifier: modifier, action: ToDeclarationAction(action), ct: default, accessibility: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
         AssertSameOutcome(expected, actual, original.ReadText(FixtureRelativePath), merged.ReadText(FixtureRelativePath));
         Assert.That(merged.ReadText(FixtureRelativePath), Does.Contain(expectedText));
@@ -95,7 +97,7 @@ public class DeclarationToolTests
         ];
 
         var expected = await TestCall.Run(() => BuildTools(original.Manager).Structural.ModifyModifierTool(reason: "parity original", batchEdits: EditsFor(original), dryRun: false, returnDiff: false, cancellationToken: default));
-        var actual = await TestCall.Run(() => BuildTools(merged.Manager).Declaration.DeclarationTool(reason: "parity merged", operation: DeclarationOperation.modifier, modifierBatchEdits: EditsFor(merged), cancellationToken: default));
+        var actual = await TestCall.Run(() => BuildTools(merged.Manager).Declaration.Declaration(reason: "parity merged", operation: DeclarationOperation.modifier, modifierBatchEdits: EditsFor(merged), ct: default, filePath: null, targetName: null, modifier: null, action: null, accessibility: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
         AssertSameOutcome(expected, actual, original.ReadText(FixtureRelativePath), merged.ReadText(FixtureRelativePath));
         Assert.That(merged.ReadText(FixtureRelativePath), Does.Contain("static void MethodOne").And.Contain("static void MethodTwo"));
@@ -112,9 +114,9 @@ public class DeclarationToolTests
 
         var expected = await TestCall.Run(() => BuildTools(original.Manager).Signature.ChangeAccessibilityTool(
             reason: "parity original", filePath: original.PathOf(FixtureRelativePath), targetName: "MethodOne", accessibility: level, cancellationToken: default));
-        var actual = await TestCall.Run(() => BuildTools(merged.Manager).Declaration.DeclarationTool(
+        var actual = await TestCall.Run(() => BuildTools(merged.Manager).Declaration.Declaration(
             reason: "parity merged", operation: DeclarationOperation.accessibility, filePath: merged.PathOf(FixtureRelativePath), targetName: "MethodOne",
-            accessibility: level, cancellationToken: default));
+            accessibility: level, ct: default, modifier: null, action: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
         AssertSameOutcome(expected, actual, original.ReadText(FixtureRelativePath), merged.ReadText(FixtureRelativePath));
         Assert.That(merged.ReadText(FixtureRelativePath), Does.Contain(expectedText));
@@ -126,9 +128,9 @@ public class DeclarationToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.DeclarationTool(
+        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.Declaration(
             reason: "type target", operation: DeclarationOperation.accessibility, filePath: workspace.PathOf(FixtureRelativePath), targetName: "DeclarationTarget",
-            accessibility: AccessibilityLevel.@internal, cancellationToken: default));
+            accessibility: AccessibilityLevel.@internal, ct: default, modifier: null, action: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(workspace.ReadText(FixtureRelativePath), Does.Contain("internal class DeclarationTarget"));
@@ -140,9 +142,9 @@ public class DeclarationToolTests
     public async Task Declaration_Accessibility_TypeAndConstructor_EachCandidateSnippetRetriesAsync(string kind, string expectedText)
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, "internal class Holder\n{\n    private Holder()\n    {\n    }\n}\n"));
-        Task<SentinelCallToolResult<AppliedChangeSummary>> Call(string? snippet) => TestCall.Run(() => BuildTools(workspace.Manager).Declaration.DeclarationTool(
+        Task<SentinelCallToolResult<AppliedChangeSummary>> Call(string? snippet) => TestCall.Run(() => BuildTools(workspace.Manager).Declaration.Declaration(
             reason: "type or constructor", operation: DeclarationOperation.accessibility, filePath: workspace.PathOf(FixtureRelativePath), targetName: "Holder",
-            accessibility: AccessibilityLevel.@public, contextSnippet: snippet, cancellationToken: default));
+            accessibility: AccessibilityLevel.@public, contextSnippet: snippet, ct: default, modifier: null, action: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
         var refused = await Call(null);
 
@@ -161,9 +163,9 @@ public class DeclarationToolTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.DeclarationTool(
+        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.Declaration(
             reason: "invalid level", operation: DeclarationOperation.accessibility, filePath: workspace.PathOf(FixtureRelativePath), targetName: "DeclarationTarget",
-            accessibility: AccessibilityLevel.@private, cancellationToken: default));
+            accessibility: AccessibilityLevel.@private, ct: default, modifier: null, action: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument), result.ErrorData.Message);
@@ -181,9 +183,9 @@ public class DeclarationToolTests
 
         var expected = await TestCall.Run(() => BuildTools(original.Manager).Signature.ChangeAccessibilityTool(
             reason: "parity original", filePath: original.PathOf(FixtureRelativePath), targetName: "MethodOne", accessibility: AccessibilityLevel.@public, dryRun: true, cancellationToken: default));
-        var actual = await TestCall.Run(() => BuildTools(merged.Manager).Declaration.DeclarationTool(
+        var actual = await TestCall.Run(() => BuildTools(merged.Manager).Declaration.Declaration(
             reason: "parity merged", operation: DeclarationOperation.accessibility, filePath: merged.PathOf(FixtureRelativePath), targetName: "MethodOne",
-            accessibility: AccessibilityLevel.@public, dryRun: true, cancellationToken: default));
+            accessibility: AccessibilityLevel.@public, dryRun: true, ct: default, modifier: null, action: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, returnDiff: false));
 
         AssertSameOutcome(expected, actual, original.ReadText(FixtureRelativePath), merged.ReadText(FixtureRelativePath));
         Assert.That(merged.ReadText(FixtureRelativePath), Does.Not.Contain("public void MethodOne"));
@@ -194,9 +196,9 @@ public class DeclarationToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.DeclarationTool(
+        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.Declaration(
             reason: "missing accessibility", operation: DeclarationOperation.accessibility, filePath: workspace.PathOf(FixtureRelativePath), targetName: "MethodOne",
-            cancellationToken: default));
+            ct: default, modifier: null, action: null, accessibility: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -209,9 +211,9 @@ public class DeclarationToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.DeclarationTool(
+        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.Declaration(
             reason: "mixed params", operation: DeclarationOperation.accessibility, filePath: workspace.PathOf(FixtureRelativePath), targetName: "MethodOne",
-            accessibility: AccessibilityLevel.@public, modifier: NonAccessibilityModifier.@static, cancellationToken: default));
+            accessibility: AccessibilityLevel.@public, modifier: NonAccessibilityModifier.@static, ct: default, action: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -223,9 +225,9 @@ public class DeclarationToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.DeclarationTool(
+        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.Declaration(
             reason: "mixed params", operation: DeclarationOperation.modifier, filePath: workspace.PathOf(FixtureRelativePath), targetName: "MethodOne",
-            modifier: NonAccessibilityModifier.@static, action: DeclarationAction.add, accessibility: AccessibilityLevel.@public, cancellationToken: default));
+            modifier: NonAccessibilityModifier.@static, action: DeclarationAction.add, accessibility: AccessibilityLevel.@public, ct: default, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -241,7 +243,7 @@ public class DeclarationToolTests
         var tools = BuildTools(workspace.Manager);
 
         var expected = await TestCall.Run(() => tools.Structural.ModifyModifierTool(reason: "missing params", dryRun: false, returnDiff: false, cancellationToken: default));
-        var actual = await TestCall.Run(() => tools.Declaration.DeclarationTool(reason: "missing params", operation: DeclarationOperation.modifier, cancellationToken: default));
+        var actual = await TestCall.Run(() => tools.Declaration.Declaration(reason: "missing params", operation: DeclarationOperation.modifier, ct: default, filePath: null, targetName: null, modifier: null, action: null, accessibility: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
         Assert.That(!actual.IsError, Is.False);
         Assert.That(actual.ErrorData!.ErrorCode, Is.EqualTo(expected.ErrorData!.ErrorCode));
@@ -254,7 +256,7 @@ public class DeclarationToolTests
     {
         var text = await AssertParityAsync(
             (t, ws) => TestCall.Run(() => t.Structural.ModifyAttributeTool(reason: "parity original", filePath: ws.PathOf(FixtureRelativePath), targetName: "MethodTwo", existingAttribute: "Other", action: AttributeModifyAction.add, cancellationToken: default)),
-            (t, ws) => TestCall.Run(() => t.Declaration.DeclarationTool(reason: "parity merged", operation: DeclarationOperation.attribute, filePath: ws.PathOf(FixtureRelativePath), targetName: "MethodTwo", existingAttribute: "Other", action: DeclarationAction.add, cancellationToken: default)));
+            (t, ws) => TestCall.Run(() => t.Declaration.Declaration(reason: "parity merged", operation: DeclarationOperation.attribute, filePath: ws.PathOf(FixtureRelativePath), targetName: "MethodTwo", existingAttribute: "Other", action: DeclarationAction.add, ct: default, modifier: null, accessibility: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false)));
 
         Assert.That(text, Does.Contain("[Other]"));
     }
@@ -265,7 +267,7 @@ public class DeclarationToolTests
     {
         var text = await AssertParityAsync(
             (t, ws) => TestCall.Run(() => t.Structural.ModifyAttributeTool(reason: "parity original", filePath: ws.PathOf(FixtureRelativePath), targetName: "MethodOne", existingAttribute: "Marker", action: AttributeModifyAction.replace, newAttribute: "Other", cancellationToken: default)),
-            (t, ws) => TestCall.Run(() => t.Declaration.DeclarationTool(reason: "parity merged", operation: DeclarationOperation.attribute, filePath: ws.PathOf(FixtureRelativePath), targetName: "MethodOne", existingAttribute: "Marker", action: DeclarationAction.replace, newAttribute: "Other", cancellationToken: default)));
+            (t, ws) => TestCall.Run(() => t.Declaration.Declaration(reason: "parity merged", operation: DeclarationOperation.attribute, filePath: ws.PathOf(FixtureRelativePath), targetName: "MethodOne", existingAttribute: "Marker", action: DeclarationAction.replace, newAttribute: "Other", ct: default, modifier: null, accessibility: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false)));
 
         Assert.That(text, Does.Contain("[Other]").And.Not.Contain("[Marker]"));
     }
@@ -276,7 +278,7 @@ public class DeclarationToolTests
     {
         var text = await AssertParityAsync(
             (t, ws) => TestCall.Run(() => t.Structural.ModifyAttributeTool(reason: "parity original", filePath: ws.PathOf(FixtureRelativePath), targetName: "MethodOne", existingAttribute: "Marker", action: AttributeModifyAction.remove, cancellationToken: default)),
-            (t, ws) => TestCall.Run(() => t.Declaration.DeclarationTool(reason: "parity merged", operation: DeclarationOperation.attribute, filePath: ws.PathOf(FixtureRelativePath), targetName: "MethodOne", existingAttribute: "Marker", action: DeclarationAction.remove, cancellationToken: default)));
+            (t, ws) => TestCall.Run(() => t.Declaration.Declaration(reason: "parity merged", operation: DeclarationOperation.attribute, filePath: ws.PathOf(FixtureRelativePath), targetName: "MethodOne", existingAttribute: "Marker", action: DeclarationAction.remove, ct: default, modifier: null, accessibility: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false)));
 
         Assert.That(text, Does.Not.Contain("[Marker]"));
     }
@@ -293,7 +295,7 @@ public class DeclarationToolTests
 
         var text = await AssertParityAsync(
             (t, ws) => TestCall.Run(() => t.Structural.ModifyAttributeTool(reason: "parity original", batchEdits: EditsFor(ws), cancellationToken: default)),
-            (t, ws) => TestCall.Run(() => t.Declaration.DeclarationTool(reason: "parity merged", operation: DeclarationOperation.attribute, attributeBatchEdits: EditsFor(ws), cancellationToken: default)));
+            (t, ws) => TestCall.Run(() => t.Declaration.Declaration(reason: "parity merged", operation: DeclarationOperation.attribute, attributeBatchEdits: EditsFor(ws), ct: default, filePath: null, targetName: null, modifier: null, action: null, accessibility: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false)));
 
         Assert.That(text, Does.Contain("[Other]").And.Not.Contain("[Marker]"));
     }
@@ -304,7 +306,7 @@ public class DeclarationToolTests
     {
         var text = await AssertParityAsync(
             (t, ws) => TestCall.Run(() => t.Structural.ModifyBaseTypeTool(reason: "parity original", filePath: ws.PathOf(FixtureRelativePath), typeName: "DeclarationTarget", baseTypeName: "IOther", action: AddRemoveAction.add, cancellationToken: default)),
-            (t, ws) => TestCall.Run(() => t.Declaration.DeclarationTool(reason: "parity merged", operation: DeclarationOperation.baseType, filePath: ws.PathOf(FixtureRelativePath), typeName: "DeclarationTarget", baseTypeName: "IOther", action: DeclarationAction.add, cancellationToken: default)));
+            (t, ws) => TestCall.Run(() => t.Declaration.Declaration(reason: "parity merged", operation: DeclarationOperation.baseType, filePath: ws.PathOf(FixtureRelativePath), typeName: "DeclarationTarget", baseTypeName: "IOther", action: DeclarationAction.add, ct: default, targetName: null, modifier: null, accessibility: null, existingAttribute: null, newAttribute: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false)));
 
         Assert.That(text, Does.Contain("IMarker, IOther"));
     }
@@ -315,7 +317,7 @@ public class DeclarationToolTests
     {
         var text = await AssertParityAsync(
             (t, ws) => TestCall.Run(() => t.Structural.ModifyBaseTypeTool(reason: "parity original", filePath: ws.PathOf(FixtureRelativePath), typeName: "DeclarationTarget", baseTypeName: "IMarker", action: AddRemoveAction.remove, cancellationToken: default)),
-            (t, ws) => TestCall.Run(() => t.Declaration.DeclarationTool(reason: "parity merged", operation: DeclarationOperation.baseType, filePath: ws.PathOf(FixtureRelativePath), typeName: "DeclarationTarget", baseTypeName: "IMarker", action: DeclarationAction.remove, cancellationToken: default)));
+            (t, ws) => TestCall.Run(() => t.Declaration.Declaration(reason: "parity merged", operation: DeclarationOperation.baseType, filePath: ws.PathOf(FixtureRelativePath), typeName: "DeclarationTarget", baseTypeName: "IMarker", action: DeclarationAction.remove, ct: default, targetName: null, modifier: null, accessibility: null, existingAttribute: null, newAttribute: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false)));
 
         Assert.That(text, Does.Not.Contain("DeclarationTarget : IMarker"));
     }
@@ -331,7 +333,7 @@ public class DeclarationToolTests
 
         var text = await AssertParityAsync(
             (t, ws) => TestCall.Run(() => t.Structural.ModifyBaseTypeTool(reason: "parity original", batchEdits: EditsFor(ws), cancellationToken: default)),
-            (t, ws) => TestCall.Run(() => t.Declaration.DeclarationTool(reason: "parity merged", operation: DeclarationOperation.baseType, baseTypeBatchEdits: EditsFor(ws), cancellationToken: default)));
+            (t, ws) => TestCall.Run(() => t.Declaration.Declaration(reason: "parity merged", operation: DeclarationOperation.baseType, baseTypeBatchEdits: EditsFor(ws), ct: default, filePath: null, targetName: null, modifier: null, action: null, accessibility: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, dryRun: false, returnDiff: false)));
 
         Assert.That(text, Does.Contain("IMarker, IOther"));
     }
@@ -344,7 +346,7 @@ public class DeclarationToolTests
         var tools = BuildTools(workspace.Manager);
 
         var expected = await TestCall.Run(() => tools.Structural.ModifyAttributeTool(reason: "missing newAttribute", filePath: workspace.PathOf(FixtureRelativePath), targetName: "MethodOne", existingAttribute: "Marker", action: AttributeModifyAction.replace, cancellationToken: default));
-        var actual = await TestCall.Run(() => tools.Declaration.DeclarationTool(reason: "missing newAttribute", operation: DeclarationOperation.attribute, filePath: workspace.PathOf(FixtureRelativePath), targetName: "MethodOne", existingAttribute: "Marker", action: DeclarationAction.replace, cancellationToken: default));
+        var actual = await TestCall.Run(() => tools.Declaration.Declaration(reason: "missing newAttribute", operation: DeclarationOperation.attribute, filePath: workspace.PathOf(FixtureRelativePath), targetName: "MethodOne", existingAttribute: "Marker", action: DeclarationAction.replace, ct: default, modifier: null, accessibility: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
         Assert.That(!actual.IsError, Is.False);
         Assert.That(actual.ErrorData!.ErrorCode, Is.EqualTo(expected.ErrorData!.ErrorCode));
@@ -356,8 +358,8 @@ public class DeclarationToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, RichSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.DeclarationTool(
-            reason: "missing params", operation: DeclarationOperation.attribute, filePath: workspace.PathOf(FixtureRelativePath), targetName: "MethodOne", cancellationToken: default));
+        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.Declaration(
+            reason: "missing params", operation: DeclarationOperation.attribute, filePath: workspace.PathOf(FixtureRelativePath), targetName: "MethodOne", ct: default, modifier: null, action: null, accessibility: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -369,10 +371,10 @@ public class DeclarationToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, RichSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.DeclarationTool(
+        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.Declaration(
             reason: "both forms", operation: DeclarationOperation.attribute, filePath: workspace.PathOf(FixtureRelativePath), targetName: "MethodOne",
             existingAttribute: "Marker", action: DeclarationAction.remove, attributeBatchEdits: [new AttributeEdit { FilePath = workspace.PathOf(FixtureRelativePath), TargetName = "MethodOne", ExistingAttribute = "Marker" }],
-            cancellationToken: default));
+            ct: default, modifier: null, accessibility: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -385,9 +387,9 @@ public class DeclarationToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, RichSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.DeclarationTool(
+        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.Declaration(
             reason: "mixed params", operation: DeclarationOperation.attribute, filePath: workspace.PathOf(FixtureRelativePath), targetName: "MethodOne",
-            existingAttribute: "Marker", action: DeclarationAction.remove, modifier: NonAccessibilityModifier.@static, cancellationToken: default));
+            existingAttribute: "Marker", action: DeclarationAction.remove, modifier: NonAccessibilityModifier.@static, ct: default, accessibility: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -400,8 +402,8 @@ public class DeclarationToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, RichSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.DeclarationTool(
-            reason: "missing params", operation: DeclarationOperation.baseType, filePath: workspace.PathOf(FixtureRelativePath), cancellationToken: default));
+        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.Declaration(
+            reason: "missing params", operation: DeclarationOperation.baseType, filePath: workspace.PathOf(FixtureRelativePath), ct: default, targetName: null, modifier: null, action: null, accessibility: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -413,9 +415,9 @@ public class DeclarationToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, RichSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.DeclarationTool(
+        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.Declaration(
             reason: "wrong name param", operation: DeclarationOperation.baseType, filePath: workspace.PathOf(FixtureRelativePath), targetName: "DeclarationTarget",
-            baseTypeName: "IOther", action: DeclarationAction.add, cancellationToken: default));
+            baseTypeName: "IOther", action: DeclarationAction.add, ct: default, modifier: null, accessibility: null, existingAttribute: null, newAttribute: null, typeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -428,9 +430,9 @@ public class DeclarationToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, RichSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.DeclarationTool(
+        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.Declaration(
             reason: "replace action", operation: DeclarationOperation.modifier, filePath: workspace.PathOf(FixtureRelativePath), targetName: "MethodOne",
-            modifier: NonAccessibilityModifier.@static, action: DeclarationAction.replace, cancellationToken: default));
+            modifier: NonAccessibilityModifier.@static, action: DeclarationAction.replace, ct: default, accessibility: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -442,16 +444,16 @@ public class DeclarationToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, RichSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.DeclarationTool(
+        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.Declaration(
             reason: "replace action", operation: DeclarationOperation.baseType, filePath: workspace.PathOf(FixtureRelativePath), typeName: "DeclarationTarget",
-            baseTypeName: "IOther", action: DeclarationAction.replace, cancellationToken: default));
+            baseTypeName: "IOther", action: DeclarationAction.replace, ct: default, targetName: null, modifier: null, accessibility: null, existingAttribute: null, newAttribute: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("only valid for operation 'attribute'"));
     }
 
-    // Runs the original tool on one InMemoryWorkspace and DeclarationTool on a second identical one, asserts the same outcome
+    // Runs the original tool on one InMemoryWorkspace and DeclarationService on a second identical one, asserts the same outcome
     // and file text, and returns the merged workspace's file text for operation-specific assertions.
     private static async Task<string> AssertParityAsync(
         Func<Tools, InMemoryWorkspace, Task<SentinelCallToolResult<AppliedChangeSummary>>> runOriginal,
