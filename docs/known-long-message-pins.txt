@@ -265,6 +265,7 @@ NotFoundTextAssert.cs | 9
 NotRunWireCodeTests.cs | 4
 NullForgivingRemoverTests.cs | 1
 NumericEnumArgumentTests.cs | 4
+OperationContextTests.cs | 1
 OrchestrationTests.cs | 1
 ParameterEditToolTests.cs | 1
 PathCaseCallerSuppliedTests.cs | 1
@@ -375,7 +376,6 @@ TestRunOutcomeTests.cs | 15
 TestRunResultProjectorTests.cs | 3
 ThreadSafetyEngineTests.cs | 1
 ToolArgumentCaseNormalizationTests.cs | 6
-ToolCallContextTests.cs | 1
 ToolCallEchoFilterTests.cs | 1
 ToolCallHintTests.cs | 2
 ToolErrorMapperFactsTests.cs | 1

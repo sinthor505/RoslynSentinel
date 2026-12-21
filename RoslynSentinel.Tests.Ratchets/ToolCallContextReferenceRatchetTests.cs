@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
 
@@ -63,6 +64,52 @@ public class ToolCallContextReferenceRatchetTests
 
         Assert.That(CountIn(root), Is.Zero);
     }
+
+    // D12: AgentIdentityCapture is the only production caller of Set, and it builds a ToolCallContext. A base OperationContext built
+    // in production would silently lose Response, the startup WireShape and the retry-call arguments.
+    [Test]
+    public void OnlyTheChokepointSetsTheContext_AndNoProductionCodeConstructsABaseContext()
+    {
+        const string ChokepointPath = "RoslynSentinel.Server.Advanced/AgentIdentityCapture.cs";
+        const string BaseContextName = "OperationContext";
+
+        var repo = RepoRootLocator.Find(AppContext.BaseDirectory);
+        var sources = RepoSourceScan.ParseSources(repo, IsProductionProject);
+        Assert.That(sources, Is.Not.Empty, "The scan parsed no production source files.");
+
+        var setterFiles = sources
+            .Where(source => source.Root.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(IsContextSet))
+            .Select(source => source.RelativePath)
+            .ToList();
+        var baseConstructionFiles = sources
+            .Where(source => source.Root.DescendantNodes().OfType<ObjectCreationExpressionSyntax>()
+                .Any(creation => TypeNameOf(creation.Type) == BaseContextName))
+            .Select(source => source.RelativePath)
+            .ToList();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(setterFiles, Is.EquivalentTo(new[] { ChokepointPath }));
+            Assert.That(baseConstructionFiles, Is.Empty);
+        }
+    }
+
+    // Production projects are the RoslynSentinel.* folders except the test ones (Server.* included).
+    private static bool IsProductionProject(string dirName) =>
+        dirName.StartsWith("RoslynSentinel.", StringComparison.Ordinal)
+        && !dirName.StartsWith("RoslynSentinel.Tests", StringComparison.Ordinal);
+
+    // Matches OperationContext.Set(...) and ToolCallContext.Set(...), the inherited static on either type.
+    private static bool IsContextSet(InvocationExpressionSyntax invocation) =>
+        invocation.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Set" } access
+        && access.Expression is IdentifierNameSyntax { Identifier.ValueText: "OperationContext" or "ToolCallContext" };
+
+    private static string? TypeNameOf(TypeSyntax type) => type switch
+    {
+        IdentifierNameSyntax identifier => identifier.Identifier.ValueText,
+        QualifiedNameSyntax qualified => qualified.Right.Identifier.ValueText,
+        _ => null,
+    };
 
     private static SortedDictionary<string, int> ScanRepo(string repo, out int parsedFiles)
     {

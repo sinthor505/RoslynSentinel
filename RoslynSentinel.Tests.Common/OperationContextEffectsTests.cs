@@ -8,7 +8,7 @@ namespace RoslynSentinel.Tests.Common;
 
 /// <summary>Tests for the pending and committed edit effects a ToolCallContext carries.</summary>
 [TestFixture]
-public class ToolCallContextEffectsTests
+public class OperationContextEffectsTests
 {
     [TearDown]
     public void ResetContext()

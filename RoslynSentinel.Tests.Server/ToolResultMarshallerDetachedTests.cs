@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using ModelContextProtocol;
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Paths;
@@ -292,6 +293,34 @@ public class ToolResultMarshallerDetachedTests
         var rows = ResultPager.SelectNode(StoredWrapper(resultId)["Data"]!, "successData.changedFiles") as JsonArray;
         Assert.That(rows!, Has.Count.EqualTo(1));
         Assert.That(rows[0]!["path"]!.GetValue<string>(), Is.EqualTo((string)path));
+        Assert.That(rows[0]!["text"]!.GetValue<string>(), Is.EqualTo(FileText));
+    }
+
+    // D4: delivery reads the recorded rows from the base context, so rows recorded on a plain OperationContext are stored too.
+    [Test]
+    public async Task ChangedFilesRecordedOnAPlainOperationContext_AreStoredAsTheChangedFilesPayload()
+    {
+        const string FileText = "namespace Demo; public class Plain { }";
+        var result = Summary();
+        string text;
+        try
+        {
+            OperationContext.Set(new OperationContext(null, null, "Probe", "test reason", 0));
+            OperationContext.Current!.RecordChangedFiles([new ChangedFile("Demo/Plain.cs", FileText)]);
+
+            text = await MarshalAsync(Marshaller(_root), result);
+        }
+        finally
+        {
+            OperationContext.Set(null);
+        }
+
+        Assert.That(text, Does.Not.Contain(FileText), "the file text is not in the wire text");
+        var pointer = JsonNode.Parse(text)!["largeResult"]!.AsObject();
+        string resultId = pointer["resultId"]!.GetValue<string>();
+        var rows = ResultPager.SelectNode(StoredWrapper(resultId)["Data"]!, "successData.changedFiles") as JsonArray;
+        Assert.That(rows!, Has.Count.EqualTo(1));
+        Assert.That(rows[0]!["path"]!.GetValue<string>(), Is.EqualTo("Demo/Plain.cs"));
         Assert.That(rows[0]!["text"]!.GetValue<string>(), Is.EqualTo(FileText));
     }
 

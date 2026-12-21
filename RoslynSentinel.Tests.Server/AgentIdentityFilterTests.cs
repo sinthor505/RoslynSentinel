@@ -242,6 +242,39 @@ public class AgentIdentityFilterTests
     }
 
     [Test]
+    public void Enter_SetsAToolCallContext_ReadableAsOperationContext()
+    {
+        try
+        {
+            var arguments = new Dictionary<string, JsonElement>
+            {
+                [AgentIdentityCapture.AgentIdKey] = JsonDocument.Parse("\"abc\"").RootElement.Clone(),
+                [AgentIdentityCapture.AgentTypeKey] = JsonDocument.Parse("\"implementer\"").RootElement.Clone(),
+                ["reason"] = JsonDocument.Parse("\"test message\"").RootElement.Clone(),
+            };
+
+            AgentIdentityCapture.Enter("ReadFile", arguments, () => 3);
+
+            Assert.That(OperationContext.Current, Is.InstanceOf<ToolCallContext>());
+            var typed = (ToolCallContext)OperationContext.Current!;
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(typed.AgentId, Is.EqualTo("abc"));
+                Assert.That(typed.OperationName, Is.EqualTo("ReadFile"));
+                Assert.That(typed.Arguments, Is.Not.Null);
+                Assert.That(typed.Arguments!.ContainsKey("reason"), Is.True);
+                Assert.That(typed.Arguments.ContainsKey(AgentIdentityCapture.AgentIdKey), Is.False);
+                Assert.That(typed.Arguments.ContainsKey(AgentIdentityCapture.AgentTypeKey), Is.False);
+                Assert.That(typed.WireShape, Is.Not.Null);
+            }
+        }
+        finally
+        {
+            OperationContext.Set(null);
+        }
+    }
+
+    [Test]
     public void Enter_SessionId_IsCapturedAndStripped()
     {
         try
