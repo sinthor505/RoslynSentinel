@@ -463,6 +463,7 @@ Run mode: Batched (orchestrator per batch). Part A is one batch, Part B another;
   with a `ReplaceSnippet` (its own compile-green edit), then re-run the dry run. For `CS0122` from a test project, add its
   `InternalsVisibleTo` line by `Edit`; from a non-test project, widen the named member.
 - Lane: implementer-sweep (`MoveFile`, then three snippet edits). Effort: M
+- Done: d30951c09acc9a2f823806c13f7a269e3ebae7b9
 
 ### Step B3 - `Services.Core` project check
 - Files: none edited (read only), unless a grant proves unused.
@@ -474,6 +475,8 @@ Run mode: Batched (orchestrator per batch). Part A is one batch, Part B another;
 - Done when: `RunTest(Tests.Ratchets, suite: fast)` passes and the project file matches.
 - Defaults: nothing is added.
 - Lane: dispatcher (it runs `Build`). Effort: S
+- Result (2026-12-21): the `Tests.Services.Basic` grant is used (6 errors without it); the `Tests.Tools.Basic` grant became unused after
+  the test moves and is removed (full build 0 errors, `Tests.Tools.Basic` 242 passed without it).
 
 ### Step B4 - The `Search` tool gets its own class
 - Files (13): `RoslynSentinel.Tools.Basic/SearchTools.cs` (new), `WorkspaceReadNavigationTools.cs`, `WorkspaceTools.cs`,

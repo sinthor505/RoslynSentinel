@@ -15,7 +15,6 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="RoslynSentinel.Tests.Services.Basic" />
-    <InternalsVisibleTo Include="RoslynSentinel.Tests.Tools.Basic" />
   </ItemGroup>
 
 </Project>
