@@ -7,6 +7,7 @@ using RoslynSentinel.Tests;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -44,18 +45,18 @@ public class NamedArgumentsMissTests
     private static async Task<RoslynSentinel.Common.ResultError> RunErrorAsync(NamedArgumentsScope scope, Func<InMemoryWorkspace, string?> scopeName, string? targetSymbol = null)
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, Source));
-        var tools = new NamedArgumentsTools(
+        var tools = new NamedArgumentsService(
             new NamedArgumentsEngine(workspace.Manager),
             Support.Basic.TestEngines.ValidationEngine(workspace.Manager),
             workspace.Manager,
-            NullLogger<NamedArgumentsTools>.Instance,
+            NullLogger<NamedArgumentsService>.Instance,
             new ValidateAndApplyService(null));
         var before = workspace.ReadText(FixtureRelativePath);
 
         var result = await TestCall.Run(() => tools.NamedArgumentsTool(
-            new ToolCallReason("testing a lookup miss"),
-            scope, scopeName: scopeName(workspace), targetSymbol: targetSymbol, minParameters: null,
-            literalArgumentsOnly: false, SemanticReplaceMode.apply));
+            reason: new ToolCallReason("testing a lookup miss"),
+            scope: scope, scopeName: scopeName(workspace), targetSymbol: targetSymbol, minParameters: null,
+            literalArgumentsOnly: false, mode: SemanticReplaceMode.apply));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData?.Message);
@@ -142,18 +143,18 @@ public class NamedArgumentsMissTests
     public async Task FileScope_NoSimilarFile_KeepsFacts()
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, Source));
-        var tools = new NamedArgumentsTools(
+        var tools = new NamedArgumentsService(
             new NamedArgumentsEngine(workspace.Manager),
             Support.Basic.TestEngines.ValidationEngine(workspace.Manager),
             workspace.Manager,
-            NullLogger<NamedArgumentsTools>.Instance,
+            NullLogger<NamedArgumentsService>.Instance,
             new ValidateAndApplyService(null));
         var before = workspace.ReadText(FixtureRelativePath);
 
         var result = await TestCall.Run(() => tools.NamedArgumentsTool(
-            new ToolCallReason("testing a lookup miss facts"),
-            NamedArgumentsScope.file, scopeName: workspace.PathOf("ContosoOrders.Core/Zzzqqq.cs"), targetSymbol: null, minParameters: null,
-            literalArgumentsOnly: false, SemanticReplaceMode.apply));
+            reason: new ToolCallReason("testing a lookup miss facts"),
+            scope: NamedArgumentsScope.file, scopeName: workspace.PathOf("ContosoOrders.Core/Zzzqqq.cs"), targetSymbol: null, minParameters: null,
+            literalArgumentsOnly: false, mode: SemanticReplaceMode.apply));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.FileNotFoundHint>().Select(hint => hint.Key),

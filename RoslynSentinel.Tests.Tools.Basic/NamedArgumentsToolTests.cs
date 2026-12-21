@@ -11,6 +11,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -37,11 +38,11 @@ public class NamedArgumentsToolTests
 
     private const string FixtureRelativePath = "ContosoOrders.Core/NamedArgumentsFixture.cs";
 
-    private static NamedArgumentsTools BuildTools(IWorkspaceManager workspaceManager) =>
+    private static NamedArgumentsService BuildTools(IWorkspaceManager workspaceManager) =>
     new(new NamedArgumentsEngine(workspaceManager),
         Support.Basic.TestEngines.ValidationEngine(workspaceManager),
         workspaceManager,
-        NullLogger<NamedArgumentsTools>.Instance,
+        NullLogger<NamedArgumentsService>.Instance,
         new ValidateAndApplyService(null));
 
     [Test]
@@ -52,9 +53,9 @@ public class NamedArgumentsToolTests
         var tools = BuildTools(workspace.Manager);
 
         var result = await TestCall.Run(() => tools.NamedArgumentsTool(
-            new ToolCallReason("testing preview mode"),
-            NamedArgumentsScope.file, scopeName: workspace.PathOf(FixtureRelativePath), targetSymbol: null, minParameters: null,
-            literalArgumentsOnly: false, SemanticReplaceMode.preview));
+            reason: new ToolCallReason("testing preview mode"),
+            scope: NamedArgumentsScope.file, scopeName: workspace.PathOf(FixtureRelativePath), targetSymbol: null, minParameters: null,
+            literalArgumentsOnly: false, mode: SemanticReplaceMode.preview));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var json = JsonSerializer.Serialize(result.SuccessData);
@@ -78,9 +79,9 @@ public class NamedArgumentsToolTests
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
         var result = await TestCall.Run(() => tools.NamedArgumentsTool(
-            new ToolCallReason("testing apply mode"),
-            NamedArgumentsScope.file, scopeName: targetFile, targetSymbol: null, minParameters: null,
-            literalArgumentsOnly: false, SemanticReplaceMode.apply));
+            reason: new ToolCallReason("testing apply mode"),
+            scope: NamedArgumentsScope.file, scopeName: targetFile, targetSymbol: null, minParameters: null,
+            literalArgumentsOnly: false, mode: SemanticReplaceMode.apply));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var disk = File.ReadAllText(targetFile);
@@ -100,9 +101,9 @@ public class NamedArgumentsToolTests
         await fixture.AddFileToSolution(workspaceManager, relativePath, Source);
 
         var result = await TestCall.Run(() => tools.NamedArgumentsTool(
-            new ToolCallReason("testing bare file name apply"),
-            NamedArgumentsScope.file, scopeName: "NamedArgumentsBareName.cs", targetSymbol: null, minParameters: null,
-            literalArgumentsOnly: false, SemanticReplaceMode.apply));
+            reason: new ToolCallReason("testing bare file name apply"),
+            scope: NamedArgumentsScope.file, scopeName: "NamedArgumentsBareName.cs", targetSymbol: null, minParameters: null,
+            literalArgumentsOnly: false, mode: SemanticReplaceMode.apply));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var root = JsonDocument.Parse(JsonSerializer.Serialize(result.SuccessData, new JsonSerializerOptions(JsonSerializerDefaults.Web))).RootElement;
@@ -122,9 +123,9 @@ public class NamedArgumentsToolTests
         var tools = BuildTools(workspace.Manager);
 
         var result = await TestCall.Run(() => tools.NamedArgumentsTool(
-            new ToolCallReason("testing targetSymbol"),
-            NamedArgumentsScope.solution, scopeName: null, targetSymbol: "M:C.N(System.Int32)", minParameters: null,
-            literalArgumentsOnly: false, SemanticReplaceMode.apply));
+            reason: new ToolCallReason("testing targetSymbol"),
+            scope: NamedArgumentsScope.solution, scopeName: null, targetSymbol: "M:C.N(System.Int32)", minParameters: null,
+            literalArgumentsOnly: false, mode: SemanticReplaceMode.apply));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var content = workspace.ReadText(FixtureRelativePath);
@@ -140,9 +141,9 @@ public class NamedArgumentsToolTests
         var tools = BuildTools(workspace.Manager);
 
         var result = await TestCall.Run(() => tools.NamedArgumentsTool(
-            new ToolCallReason("testing validation"),
-            NamedArgumentsScope.solution, scopeName: "Some.Project", targetSymbol: null, minParameters: null,
-            literalArgumentsOnly: false, SemanticReplaceMode.preview));
+            reason: new ToolCallReason("testing validation"),
+            scope: NamedArgumentsScope.solution, scopeName: "Some.Project", targetSymbol: null, minParameters: null,
+            literalArgumentsOnly: false, mode: SemanticReplaceMode.preview));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -157,9 +158,9 @@ public class NamedArgumentsToolTests
         var tools = BuildTools(workspace.Manager);
 
         var result = await TestCall.Run(() => tools.NamedArgumentsTool(
-            new ToolCallReason("testing validation"),
-            NamedArgumentsScope.project, scopeName: null, targetSymbol: null, minParameters: null,
-            literalArgumentsOnly: false, SemanticReplaceMode.preview));
+            reason: new ToolCallReason("testing validation"),
+            scope: NamedArgumentsScope.project, scopeName: null, targetSymbol: null, minParameters: null,
+            literalArgumentsOnly: false, mode: SemanticReplaceMode.preview));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -174,9 +175,9 @@ public class NamedArgumentsToolTests
         var tools = BuildTools(workspace.Manager);
 
         var result = await TestCall.Run(() => tools.NamedArgumentsTool(
-            new ToolCallReason("testing validation"),
-            NamedArgumentsScope.solution, scopeName: null, targetSymbol: null, minParameters: 0,
-            literalArgumentsOnly: false, SemanticReplaceMode.preview));
+            reason: new ToolCallReason("testing validation"),
+            scope: NamedArgumentsScope.solution, scopeName: null, targetSymbol: null, minParameters: 0,
+            literalArgumentsOnly: false, mode: SemanticReplaceMode.preview));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.Message, Does.Contain("minParameters"));
