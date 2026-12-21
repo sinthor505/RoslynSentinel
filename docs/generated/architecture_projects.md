@@ -20,7 +20,7 @@
 | RoslynSentinel.Server.Advanced | RoslynSentinel.Common, RoslynSentinel.Engines.Basic, RoslynSentinel.Engines.BuildTest, RoslynSentinel.Git, RoslynSentinel.Rendering, RoslynSentinel.Services.Core, RoslynSentinel.Tools.Advanced, RoslynSentinel.Tools.Basic, RoslynSentinel.Tools.Core, RoslynSentinel.Tools.Experimental |
 | RoslynSentinel.Services.Advanced | RoslynSentinel.AgentLoop, RoslynSentinel.Common, RoslynSentinel.Engines.Advanced, RoslynSentinel.Engines.Analysis, RoslynSentinel.Engines.Core, RoslynSentinel.Git, RoslynSentinel.Services.Core |
 | RoslynSentinel.Services.Basic | RoslynSentinel.Common, RoslynSentinel.Engines.Analysis, RoslynSentinel.Engines.Basic, RoslynSentinel.Engines.BuildTest, RoslynSentinel.Engines.Core, RoslynSentinel.Git, RoslynSentinel.Services.Core |
-| RoslynSentinel.Services.Core | RoslynSentinel.Common |
+| RoslynSentinel.Services.Core | RoslynSentinel.Common, RoslynSentinel.Engines.Core |
 | RoslynSentinel.Tests | RoslynSentinel.Common, RoslynSentinel.Engines.Basic, RoslynSentinel.Engines.BuildTest, RoslynSentinel.Engines.Core, RoslynSentinel.Services.Basic, RoslynSentinel.Tests.Support.Basic |
 | RoslynSentinel.Tests.Asyncify | RoslynSentinel.Common, RoslynSentinel.Engines.BuildTest, RoslynSentinel.Services.Advanced, RoslynSentinel.Services.Basic, RoslynSentinel.Tests, RoslynSentinel.Tests.Support.Advanced, RoslynSentinel.Tests.Support.Basic, RoslynSentinel.Tools.Advanced, RoslynSentinel.Tools.Experimental |
 | RoslynSentinel.Tests.Battery.Advanced | RoslynSentinel.Engines.Advanced, RoslynSentinel.Tests, RoslynSentinel.Tests.Support.Advanced, RoslynSentinel.Tests.Support.Basic |

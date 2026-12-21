@@ -10,6 +10,12 @@
 
   <ItemGroup>
     <ProjectReference Include="..\RoslynSentinel.Common\RoslynSentinel.Common.csproj" />
+    <ProjectReference Include="..\RoslynSentinel.Engines.Core\RoslynSentinel.Engines.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RoslynSentinel.Tests.Services.Basic" />
+    <InternalsVisibleTo Include="RoslynSentinel.Tests.Tools.Basic" />
   </ItemGroup>
 
 </Project>

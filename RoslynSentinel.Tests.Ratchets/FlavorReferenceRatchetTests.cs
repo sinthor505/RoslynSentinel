@@ -6,7 +6,7 @@ using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests.Ratchets;
 
-// The Advanced and Experimental projects, and Engines.BuildTest, reference no Basic-flavor project and global-using no Basic namespace
+// The Advanced and Experimental projects, and Engines.BuildTest and the two Core projects, reference no Basic-flavor project and global-using no Basic namespace
 // (plan_remove_engines_basic_references.md, step 27). Sibling of AreaEngineReferenceRatchetTests, which covers the area engine projects.
 [TestFixture]
 [Category("Ratchet")]
@@ -21,6 +21,8 @@ public class FlavorReferenceRatchetTests
         "RoslynSentinel.Tools.Advanced",
         "RoslynSentinel.Tools.Experimental",
         "RoslynSentinel.Engines.BuildTest",
+        "RoslynSentinel.Services.Core",
+        "RoslynSentinel.Tools.Core",
     };
 
     [Test]
