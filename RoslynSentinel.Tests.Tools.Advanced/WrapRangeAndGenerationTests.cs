@@ -173,6 +173,7 @@ public class Writer
     {
         var crlfMappingSource = MappingSource.ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Order.cs", crlfMappingSource));
+        // TODO: GenerateMapping has no service method, so these calls stay on GenerationTools (plan_tool_tests_codemod_retarget).
         var tools = BatteryToolFactory.CreateGenerationTools(workspace.Manager);
         var result = await tools.GenerateMapping(workspace.PathOf("Order.cs"), "Order", "OrderDto");
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");

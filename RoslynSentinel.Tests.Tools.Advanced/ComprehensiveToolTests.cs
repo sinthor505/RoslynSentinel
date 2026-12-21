@@ -22,6 +22,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 using RoslynSentinel.Services.Advanced.Analysis;
+using RoslynSentinel.Services.Advanced.Generation;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Advanced;
@@ -48,7 +49,7 @@ public class ComprehensiveToolTests
     private DiffEngine _diffEngine;
     private DiscoveryEngine _discoveryEngine;
     private DocumentationEngine _documentationEngine;
-    private GenerationTools _generationTools;
+    private GenerationService _generationTools;
     private HealthOrchestrationEngine _healthOrchestrationEngine;
     private IDEStyleEngine _ideStyleEngine;
     private ImpactAnalyzer _impactAnalyzer;
@@ -128,7 +129,7 @@ public class ComprehensiveToolTests
 
         _qualityTools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.QualityService>(_workspaceManager);
 
-        _generationTools = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.GenerationTools(_workspaceManager, NullLogger<GenerationTools>.Instance);
+        _generationTools = new GenerationService(_codeGenerationEngine, _apiGenerationEngine, _mappingEngine, _symbolNavigationEngine, _validationEngine, _workspaceManager, NullLogger<GenerationService>.Instance, Support.Basic.TestEngines.ValidateAndApplyService(_workspaceManager));
     }
 
     [TearDown]

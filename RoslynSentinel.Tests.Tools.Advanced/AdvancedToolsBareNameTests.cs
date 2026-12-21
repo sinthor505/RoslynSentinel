@@ -40,6 +40,7 @@ public sealed class AdvancedToolsBareNameTests
         const string source = "namespace TestProj;\r\n\r\npublic class Order\r\n{\r\n    public int OrderId { get; set; }\r\n}\r\n\r\npublic class OrderDto\r\n{\r\n    public int OrderId { get; set; }\r\n}\r\n";
         using var workspace = InMemoryWorkspace.Create(("Sub/Order.cs", source));
         workspace.Manager.SolutionPath = workspace.PathOf("Test.sln");
+        // TODO: GenerateMapping has no service method, so this call stays on GenerationTools (plan_tool_tests_codemod_retarget).
         var tools = BatteryToolFactory.CreateGenerationTools(workspace.Manager);
 
         var result = await tools.GenerateMapping("Order.cs", "Order", "OrderDto");
