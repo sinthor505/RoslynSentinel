@@ -294,10 +294,8 @@ public enum ToolScope
             """;
         SetSource(source, "MemberSourceProp.cs");
 
-        var (outcome, message, errorCode, info) = await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceProp.cs", "Name");
+        var info = await _symbolNavigationEngine.ReadMemberSourceAsync("MemberSourceProp.cs", "Name");
 
-        Assert.That(outcome, Is.EqualTo(EditOutcome.Modified), message);
-        Assert.That(errorCode, Is.Null);
         Assert.That(info, Is.Not.Null);
         Assert.That(info!.Name, Is.EqualTo("Name"));
         Assert.That(info.Kind, Is.EqualTo("property"));
@@ -328,9 +326,8 @@ public enum ToolScope
             """;
         SetSource(source, "MemberSourceMethod.cs");
 
-        var (outcome, message, _, info) = await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceMethod.cs", "Add");
+        var info = await _symbolNavigationEngine.ReadMemberSourceAsync("MemberSourceMethod.cs", "Add");
 
-        Assert.That(outcome, Is.EqualTo(EditOutcome.Modified), message);
         Assert.That(info!.Kind, Is.EqualTo("method"));
         Assert.That(info.Source, Does.Contain("var sum = a + b;"));
         Assert.That(info.Source, Does.Contain("return sum;"));
@@ -359,7 +356,7 @@ public enum ToolScope
             """;
         SetSource(source, "MemberSourceWrongContainer.cs");
 
-        await Assert.ThrowsAsync<NotFoundException>(async () => await _symbolNavigationEngine.GetMemberSourceAsync(
+        await Assert.ThrowsAsync<NotFoundException>(async () => await _symbolNavigationEngine.ReadMemberSourceAsync(
             "MemberSourceWrongContainer.cs", "Add", "Missing", null, null, null));
     }
 
@@ -370,7 +367,7 @@ public enum ToolScope
     {
         SetSource("public class Holder { public int Add(int a, int b) { return a + b; } }", "MemberSourceClassWrong.cs");
 
-        await Assert.ThrowsAsync<NotFoundException>(async () => await _symbolNavigationEngine.GetMemberSourceAsync(
+        await Assert.ThrowsAsync<NotFoundException>(async () => await _symbolNavigationEngine.ReadMemberSourceAsync(
             "MemberSourceClassWrong.cs", "Holder", "Missing", null, null, null, preferredTarget: PreferredTarget.@class));
     }
 
@@ -424,10 +421,9 @@ public enum ToolScope
             """;
         SetSource(source, "MemberSourceClassOwnName.cs");
 
-        var (outcome, _, _, info) = await _symbolNavigationEngine.GetMemberSourceAsync(
+        var info = await _symbolNavigationEngine.ReadMemberSourceAsync(
             "MemberSourceClassOwnName.cs", "Holder", "Holder", null, null, null, preferredTarget: PreferredTarget.@class);
 
-        Assert.That(outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(info!.Kind, Is.EqualTo("class"));
         Assert.That(info.MemberStartLine, Is.EqualTo(1));
     }
@@ -449,10 +445,9 @@ public enum ToolScope
             """;
         SetSource(source, "MemberSourceInterfaceContainer.cs");
 
-        var (outcome, _, _, info) = await _symbolNavigationEngine.GetMemberSourceAsync(
+        var info = await _symbolNavigationEngine.ReadMemberSourceAsync(
             "MemberSourceInterfaceContainer.cs", "Run", "IRunner", null, null, null);
 
-        Assert.That(outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(info!.Kind, Is.EqualTo("method"));
         Assert.That(info.MemberStartLine, Is.EqualTo(3));
     }
@@ -470,10 +465,9 @@ public enum ToolScope
             """;
         SetSource(source, "MemberSourceCtorless.cs");
 
-        var (outcome, _, _, info) = await _symbolNavigationEngine.GetMemberSourceAsync(
+        var info = await _symbolNavigationEngine.ReadMemberSourceAsync(
             "MemberSourceCtorless.cs", "Widget", "Widget", null, null, null);
 
-        Assert.That(outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(info!.Kind, Is.EqualTo("class"));
         Assert.That(info.MemberStartLine, Is.EqualTo(1));
     }
@@ -484,7 +478,7 @@ public enum ToolScope
     {
         SetSource("public class Holder { public int A; }", "MemberSourceMissing.cs");
 
-        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceMissing.cs", "DoesNotExist"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _symbolNavigationEngine.ReadMemberSourceAsync("MemberSourceMissing.cs", "DoesNotExist"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -501,7 +495,7 @@ public enum ToolScope
             """;
         SetSource(source, "MemberSourceOverload.cs");
 
-        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () => await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceOverload.cs", "Run"));
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () => await _symbolNavigationEngine.ReadMemberSourceAsync("MemberSourceOverload.cs", "Run"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates, Has.Count.EqualTo(2));
     }
@@ -519,7 +513,7 @@ public enum ToolScope
             """;
         SetSource(source, "MemberSourceSink.cs");
 
-        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () => await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceSink.cs", "Run"));
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () => await _symbolNavigationEngine.ReadMemberSourceAsync("MemberSourceSink.cs", "Run"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates, Has.Count.EqualTo(2));
         Assert.That(ex.Candidates.All(c => c.Counted), Is.True);
@@ -586,9 +580,8 @@ public class C
             """;
         SetSource(source, "MemberSourceOverloadSnippet.cs");
 
-        var (outcome, message, _, info) = await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceOverloadSnippet.cs", "Run", contextSnippet: "Run(string s)");
+        var info = await _symbolNavigationEngine.ReadMemberSourceAsync("MemberSourceOverloadSnippet.cs", "Run", contextSnippet: "Run(string s)");
 
-        Assert.That(outcome, Is.EqualTo(EditOutcome.Modified), message);
         Assert.That(info!.Source, Does.Contain("string s"));
         Assert.That(info.Source, Does.Not.Contain("int x"));
         Assert.That(info.MemberStartLine, Is.EqualTo(4));
@@ -1115,7 +1108,7 @@ public class C
     {
         SetSource(OverloadedRunSource, "MemberSourceSnippetMiss.cs");
 
-        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceSnippetMiss.cs", "Run", contextSnippet: "public void Run(double d)"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _symbolNavigationEngine.ReadMemberSourceAsync("MemberSourceSnippetMiss.cs", "Run", contextSnippet: "public void Run(double d)"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -1146,8 +1139,7 @@ public class C
     {
         SetSource("public class Holder { public int A; }", "MemberSourceType.cs");
 
-        var (outcome, _, _, info) = await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceType.cs", "Holder");
-        Assert.That(outcome, Is.EqualTo(EditOutcome.Modified));
+        var info = await _symbolNavigationEngine.ReadMemberSourceAsync("MemberSourceType.cs", "Holder");
         Assert.That(info!.Kind, Is.EqualTo("class"));
         Assert.That(info.Name, Is.EqualTo("Holder"));
         Assert.That(info.Source, Does.Contain("public class Holder"));
@@ -1161,8 +1153,7 @@ public class C
     {
         SetSource("public class Outer { public class Inner { public int B; } public int C; }", "MemberSourceNested.cs");
 
-        var (outcome, _, _, info) = await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceNested.cs", "Inner");
-        Assert.That(outcome, Is.EqualTo(EditOutcome.Modified));
+        var info = await _symbolNavigationEngine.ReadMemberSourceAsync("MemberSourceNested.cs", "Inner");
         Assert.That(info!.Kind, Is.EqualTo("class"));
         Assert.That(info.Source, Does.Contain("class Inner"));
         Assert.That(info.Source, Does.Contain("public int B;"));
@@ -1176,13 +1167,11 @@ public class C
     {
         SetSource("public interface IFoo { void M(); }\npublic enum Color { Red, Green }", "MemberSourceKinds.cs");
 
-        var (ifaceOutcome, _, _, iface) = await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceKinds.cs", "IFoo");
-        Assert.That(ifaceOutcome, Is.EqualTo(EditOutcome.Modified));
+        var iface = await _symbolNavigationEngine.ReadMemberSourceAsync("MemberSourceKinds.cs", "IFoo");
         Assert.That(iface!.Kind, Is.EqualTo("interface"));
         Assert.That(iface.Source, Does.Contain("void M();"));
 
-        var (enumOutcome, _, _, enumInfo) = await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceKinds.cs", "Color");
-        Assert.That(enumOutcome, Is.EqualTo(EditOutcome.Modified));
+        var enumInfo = await _symbolNavigationEngine.ReadMemberSourceAsync("MemberSourceKinds.cs", "Color");
         Assert.That(enumInfo!.Kind, Is.EqualTo("enum"));
         Assert.That(enumInfo.Source, Does.Contain("Red"));
         Assert.That(enumInfo.Source, Does.Contain("Green"));
@@ -1202,9 +1191,8 @@ public class C
             """;
         SetSource(source, "MemberSourceEnum.cs");
 
-        var (outcome, message, _, info) = await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceEnum.cs", "Green");
+        var info = await _symbolNavigationEngine.ReadMemberSourceAsync("MemberSourceEnum.cs", "Green");
 
-        Assert.That(outcome, Is.EqualTo(EditOutcome.Modified), message);
         Assert.That(info!.Kind, Is.EqualTo("enumMember"));
         Assert.That(info.Source, Is.EqualTo("Green = 2"));
         Assert.That(info.MemberStartLine, Is.EqualTo(4));
@@ -1220,9 +1208,8 @@ public class C
         var source = "public class Holder\n{\n    private int counter;\n\n    public void Big()\n    {\n" + body + "\n    }\n}\n";
         SetSource(source, "MemberSourceLong.cs");
 
-        var (outcome, message, _, info) = await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceLong.cs", "Big");
+        var info = await _symbolNavigationEngine.ReadMemberSourceAsync("MemberSourceLong.cs", "Big");
 
-        Assert.That(outcome, Is.EqualTo(EditOutcome.Modified), message);
         Assert.That(info!.IsComplete, Is.False);
         Assert.That(info.Source.Split('\n'), Has.Length.EqualTo(200));
         Assert.That(info.MemberStartLine, Is.EqualTo(5));
@@ -3889,11 +3876,10 @@ public class Calc
     {
         SetSource("public class Order { public Order() { } public int Id; }", "MemberSourceCtorClass.cs");
 
-        var (outcome, message, _, info) = await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceCtorClass.cs", "Order", preferredTarget: PreferredTarget.@class);
-        Assert.That(outcome, Is.EqualTo(EditOutcome.Modified));
+        var info = await _symbolNavigationEngine.ReadMemberSourceAsync("MemberSourceCtorClass.cs", "Order", preferredTarget: PreferredTarget.@class);
         Assert.That(info!.Kind, Is.EqualTo("class"));
         Assert.That(info.Source, Does.Contain("public int Id;"));
-        Assert.That(message, Is.Null);
+        Assert.That(info.Note, Is.Null);
     }
 
     [Test]
@@ -3902,11 +3888,10 @@ public class Calc
     {
         SetSource("public class Order { public Order() { } public int Id; }", "MemberSourceCtorDefault.cs");
 
-        var (outcome, message, _, info) = await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceCtorDefault.cs", "Order");
-        Assert.That(outcome, Is.EqualTo(EditOutcome.Modified));
+        var info = await _symbolNavigationEngine.ReadMemberSourceAsync("MemberSourceCtorDefault.cs", "Order");
         Assert.That(info!.Kind, Is.EqualTo("class"));
         Assert.That(info.Selection?.Rule, Is.EqualTo(RoslynSentinel.Common.Resolution.SelectionRules.TypeOverOwnConstructor));
-        Assert.That(message, Is.Null);
+        Assert.That(info.Note, Is.Null);
     }
 
     [Test]
@@ -3915,8 +3900,7 @@ public class Calc
     {
         SetSource("public class C { public void Run() { } }", "MemberSourceNoTypeMatch.cs");
 
-        var (outcome, _, _, info) = await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceNoTypeMatch.cs", "Run", preferredTarget: PreferredTarget.@class);
-        Assert.That(outcome, Is.EqualTo(EditOutcome.Modified));
+        var info = await _symbolNavigationEngine.ReadMemberSourceAsync("MemberSourceNoTypeMatch.cs", "Run", preferredTarget: PreferredTarget.@class);
         Assert.That(info!.Kind, Is.EqualTo("method"));
     }
 }

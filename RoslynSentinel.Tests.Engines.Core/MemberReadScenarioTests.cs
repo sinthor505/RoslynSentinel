@@ -103,7 +103,7 @@ public class MemberReadScenarioTests
     {
         SetSource(OwnConstructorsOnly);
 
-        var (_, _, _, info) = await _engine.GetMemberSourceAsync(FileName, "Widget", contextSnippet: "public Widget(int x)");
+        var info = await _engine.ReadMemberSourceAsync(FileName, "Widget", contextSnippet: "public Widget(int x)");
 
         Assert.That(info!.Kind, Is.EqualTo("constructor"));
     }
@@ -114,7 +114,7 @@ public class MemberReadScenarioTests
         SetSource(OwnConstructorsOnly);
 
         var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
-            async () => await _engine.GetMemberSourceAsync(FileName, "Widget", preferredTarget: PreferredTarget.constructor));
+            async () => await _engine.ReadMemberSourceAsync(FileName, "Widget", preferredTarget: PreferredTarget.constructor));
 
         Assert.That(ex!.Candidates, Has.Count.EqualTo(2));
         Assert.That(ex.Candidates!.SelectMany(c => c.Selections ?? []).Select(s => s.PreferredTarget), Is.Not.Empty.And.All.EqualTo(nameof(PreferredTarget.constructor)));
@@ -130,7 +130,7 @@ public class MemberReadScenarioTests
     private async Task<SymbolNavigationEngine.MemberSourceInfo> ReadAsync(string source, PreferredTarget? preferredTarget)
     {
         SetSource(source);
-        var (_, _, _, info) = await _engine.GetMemberSourceAsync(FileName, "Widget", preferredTarget: preferredTarget);
+        var info = await _engine.ReadMemberSourceAsync(FileName, "Widget", preferredTarget: preferredTarget);
         return info!;
     }
 
@@ -139,7 +139,7 @@ public class MemberReadScenarioTests
         SetSource(source);
 
         var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
-            async () => await _engine.GetMemberSourceAsync(FileName, "Widget", preferredTarget: preferredTarget));
+            async () => await _engine.ReadMemberSourceAsync(FileName, "Widget", preferredTarget: preferredTarget));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates, Has.Count.EqualTo(rows));

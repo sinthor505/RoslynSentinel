@@ -57,7 +57,7 @@ public class MemberNotFoundDetailTests
     private async Task<NotFoundException> ThrownForMissingAsync(string memberName, string? containerName = null)
     {
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
-            await _symbolNavigationEngine.GetMemberSourceAsync("Calc.cs", memberName, containerName, null, null, null));
+            await _symbolNavigationEngine.ReadMemberSourceAsync("Calc.cs", memberName, containerName, null, null, null));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Member));
         return ex;
