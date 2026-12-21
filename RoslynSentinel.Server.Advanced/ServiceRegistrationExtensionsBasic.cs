@@ -47,29 +47,6 @@ public static class RoslynSentinelServiceExtensionsBasic
     }
 
     /// <summary>
-    /// Registers all MCP tool classes (mode-conditional, with optional per-class
-    /// <paramref name="includeTools"/>/<paramref name="excludeTools"/> overrides -> see
-    /// <see cref="ServerStartupHelpers.ResolveActiveToolClasses"/>) and the centralized error filter.
-    /// </summary>
-    [Obsolete("Use the ToolsetResolveResult overload")]
-    public static IMcpServerBuilder AddRoslynSentinelToolsBasic(
-        this IMcpServerBuilder mcpBuilder,
-        IServiceCollection services,
-        HashSet<string> activeModes,
-        HashSet<string>? includeTools = null,
-        HashSet<string>? excludeTools = null,
-        IReadOnlySet<string>? hideTools = null)
-    {
-        var surface = LegacyModeToolset.Build(
-            activeModes,
-            includeTools ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase),
-            excludeTools ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase),
-            hideTools ?? new HashSet<string>(StringComparer.Ordinal),
-            DeclaredToolCatalog.Instance);
-        return AddRoslynSentinelToolsBasicCore(mcpBuilder, services, activeModes, includeTools, excludeTools, surface);
-    }
-
-    /// <summary>
     /// The registration shared by the legacy and the resolved-surface overloads. <paramref name="activeModes"/>, <paramref name="includeTools"/>
     /// and <paramref name="excludeTools"/> still feed the status report and the claude-lean dependency registrations;
     /// the served and locked names come from <paramref name="surface"/> only.
@@ -354,7 +331,7 @@ public static class RoslynSentinelServiceExtensionsBasic
         return stages;
     }
 
-    /// <summary>Names of the call-tool stages in the order <see cref="AddRoslynSentinelToolsBasic"/> composes them (outermost first), for the current error-policy mode.</summary>
+    /// <summary>Names of the call-tool stages in the order <see cref="AddRoslynSentinelToolsBasicCore"/> composes them (outermost first), for the current error-policy mode.</summary>
     public static IReadOnlyList<string> CallToolFilterNames => BuildCallToolFilterRegistrations().Select(s => s.Name).ToArray();
 
     private static void RegisterRoslynSentinelToolsBasic(IServiceCollection services, IMcpServerBuilder mcpBuilder, HashSet<string> activeModes, HashSet<string>? includeTools, HashSet<string>? excludeTools, ToolsetResolveResult surface)

@@ -40,35 +40,6 @@ public static class RoslynSentinelServiceExtensionsAdvanced
         return services;
     }
 
-    /// <summary>
-    /// Registers all MCP tool classes (mode-conditional, with optional per-class
-    /// <paramref name="includeTools"/>/<paramref name="excludeTools"/> overrides -> see
-    /// <see cref="ServerStartupHelpers.ResolveActiveToolClasses"/>) and the centralized error filter.
-    /// Delegates the modes/tools/filters Advanced shares with Basic to
-    /// <see cref="RoslynSentinelServiceExtensionsBasic.AddRoslynSentinelToolsBasic"/> (the shared
-    /// base -> this used to be a fully separate hand-duplicated list, which is how it drifted out
-    /// of sync with Basic's filter set: Basic's content-drift-check filter was missing here for a
-    /// time because nothing forced the two lists to stay in sync). Only registers the additional
-    /// tool classes/modes Advanced has that Basic doesn't.
-    /// </summary>
-    [Obsolete("Use the ToolsetResolveResult overload")]
-    public static IMcpServerBuilder AddRoslynSentinelToolsAdvanced(
-        this IMcpServerBuilder mcpBuilder,
-        IServiceCollection services,
-        HashSet<string> activeModes,
-        HashSet<string>? includeTools = null,
-        HashSet<string>? excludeTools = null,
-        IReadOnlySet<string>? hideTools = null)
-    {
-        var surface = LegacyModeToolset.Build(
-            activeModes,
-            includeTools ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase),
-            excludeTools ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase),
-            hideTools ?? new HashSet<string>(StringComparer.Ordinal),
-            DeclaredToolCatalog.Instance);
-        return AddRoslynSentinelToolsAdvancedCore(mcpBuilder, services, activeModes, includeTools, excludeTools, surface);
-    }
-
     /// <summary>The registration shared by the legacy and the resolved-surface overloads (see the Basic core).</summary>
     private static IMcpServerBuilder AddRoslynSentinelToolsAdvancedCore(
         IMcpServerBuilder mcpBuilder,

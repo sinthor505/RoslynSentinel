@@ -32,6 +32,26 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### RoslynSentinelServiceExtensionsAdvanced.AddRoslynSentinelToolsAdvanced (obsolete HashSet-mode overload)
+- Removed: 2026-12-21
+- Was: `RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsAdvanced.cs` (overload
+  `AddRoslynSentinelToolsAdvanced(this IMcpServerBuilder, IServiceCollection, HashSet<string>, HashSet<string>?, HashSet<string>?, IReadOnlySet<string>?)`,
+  marked `[Obsolete("Use the ToolsetResolveResult overload")]`)
+- Did: registered the Advanced tools from the mode HashSets (legacy form) and forwarded to `AddRoslynSentinelToolsAdvancedCore`.
+- Why removed: no caller left; every caller moved to the `ToolsetResolveResult` overload in the Phase 5 tail Steps 10 to 12 (plan_phase5_tail_hint_gap_reasons).
+- Bring back if: never; the `ToolsetResolveResult` overload is the one registration path.
+- Last commit containing it: f3690df3c46ea632b9f9a6c95010de8c73c56b2f
+
+### RoslynSentinelServiceExtensionsBasic.AddRoslynSentinelToolsBasic (obsolete HashSet-mode overload)
+- Removed: 2026-12-21
+- Was: `RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs` (overload
+  `AddRoslynSentinelToolsBasic(this IMcpServerBuilder, IServiceCollection, HashSet<string>, HashSet<string>?, HashSet<string>?, IReadOnlySet<string>?)`,
+  marked `[Obsolete("Use the ToolsetResolveResult overload")]`)
+- Did: built the surface from the mode HashSets with `LegacyModeToolset.Build` and forwarded to `AddRoslynSentinelToolsBasicCore`.
+- Why removed: no caller left; every caller moved to the `ToolsetResolveResult` overload in the Phase 5 tail Steps 10 to 12 (plan_phase5_tail_hint_gap_reasons).
+- Bring back if: never; the `ToolsetResolveResult` overload is the one registration path.
+- Last commit containing it: f3690df3c46ea632b9f9a6c95010de8c73c56b2f
+
 ### SymbolNavigationEngine.GetMemberSourceAsync (obsolete member-read wrapper)
 - Removed: 2026-12-20
 - Was: `RoslynSentinel.Engines.Core/Navigation/SymbolNavigationEngine.cs` (method `GetMemberSourceAsync`, marked
