@@ -88,7 +88,7 @@ public sealed class RenderingResultMarshaller : IToolResultMarshaller
             }
 
             var context = OperationContext.Current;
-            return CandidateCallRenderer.RenderSelectionNote(selection, context?.ToolName ?? toolName, context?.Arguments) is { } note
+            return CandidateCallRenderer.RenderSelectionNote(selection, context?.OperationName ?? toolName, context?.Arguments) is { } note
                 ? envelope.WithAddedErrorItems([note], _logger)
                 : result;
         }

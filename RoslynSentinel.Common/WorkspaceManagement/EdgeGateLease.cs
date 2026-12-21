@@ -117,7 +117,7 @@ public sealed class EdgeGateLease
     {
         // Not async on purpose: see the class comment (the fallback token must be set in the caller's execution context).
         var identity = ResolveIdentity(createFallback: true)!;
-        return AcquireCoreAsync(identity, OperationContext.Current?.ToolName, cancellationToken);
+        return AcquireCoreAsync(identity, OperationContext.Current?.OperationName, cancellationToken);
     }
 
     /// <summary>

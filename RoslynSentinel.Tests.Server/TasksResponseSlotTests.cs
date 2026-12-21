@@ -68,7 +68,7 @@ public class TasksResponseSlotTests
                 {
                     var result = await next(context, cancellationToken);
                     _probeRan = true;
-                    _probeToolName = OperationContext.Current?.ToolName;
+                    _probeToolName = OperationContext.Current?.OperationName;
                     _probeEnvelope = OperationContext.Current?.Response;
                     return result;
                 })));

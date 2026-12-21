@@ -199,7 +199,7 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
             }
 
             var context = OperationContext.Current;
-            var name = context?.ToolName ?? toolName;
+            var name = context?.OperationName ?? toolName;
             var trace = envelope.IsError
                 ? envelope.ErrorTrace
                 : (envelope.UntypedSuccessData as Resolution.ISelectionResult)?.Selection?.Trace;

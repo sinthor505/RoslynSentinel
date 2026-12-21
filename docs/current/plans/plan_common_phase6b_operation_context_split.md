@@ -455,6 +455,7 @@ Tier numbers are read from `.claude/implementer-tiers.json` (D1 = depth tier 1: 
 - Defaults: `residualMentions` (comments and strings that still say "ToolCallContext") are left as they are, except where a later step of this plan
   edits the file; the count is reported. The test classes keep their names until Step 9. The ratchet baseline is not regenerated (D9).
 - Effort: M. Lane: implementer-senior (802 sites in 21 projects is over S3; one tool call).
+- Done: af84714b5 (148 files; 707 references before and after).
 
 ### Step 3a - Rename `ToolName` to `OperationName`
 - Files: `OperationContext.cs`, `RoslynSentinel.Common/OperationLedger/EditAttributionLedger.cs`, `RoslynSentinel.Common/ToolResultMarshaller.cs`,

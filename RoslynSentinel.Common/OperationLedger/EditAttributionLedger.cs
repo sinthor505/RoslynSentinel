@@ -42,7 +42,7 @@ public class EditAttributionLedger
                 Interlocked.Increment(ref _seq),
                 context?.AgentId,
                 context?.AgentType,
-                context?.ToolName,
+                context?.OperationName,
                 SanitizeReason(context?.Reason),
                 DateTime.UtcNow,
                 op,

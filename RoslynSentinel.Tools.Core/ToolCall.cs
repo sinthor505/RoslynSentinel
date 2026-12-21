@@ -110,7 +110,7 @@ public static class ToolCall
     // Search runs other services under their own labels (FindReferences, LocateSymbol); the caller only knows the tool it
     // called, so an error of a Search call is prefixed "Search". "Search (mode: text)" already says so.
     private static string ErrorLabel(string toolName) =>
-        RoslynSentinel.Common.CallContext.OperationContext.Current?.ToolName == "Search" && !toolName.StartsWith("Search", StringComparison.Ordinal)
+        RoslynSentinel.Common.CallContext.OperationContext.Current?.OperationName == "Search" && !toolName.StartsWith("Search", StringComparison.Ordinal)
             ? "Search"
             : toolName;
 

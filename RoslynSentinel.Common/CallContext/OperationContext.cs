@@ -33,11 +33,11 @@ public sealed class OperationContext : IDetachedPayloadSource
     private readonly List<(string Name, object Payload)> _detached = [];
 
     /// <summary>Creates the context for one tool call.</summary>
-    public OperationContext(string? agentId, string? agentType, string toolName, string? reason, long startSeq)
+    public OperationContext(string? agentId, string? agentType, string operationName, string? reason, long startSeq)
     {
         AgentId = agentId;
         AgentType = agentType;
-        ToolName = toolName;
+        OperationName = operationName;
         Reason = reason;
         StartSeq = startSeq;
     }
@@ -55,7 +55,7 @@ public sealed class OperationContext : IDetachedPayloadSource
     public string? AgentType { get; }
 
     /// <summary>Name of the MCP tool being called.</summary>
-    public string ToolName { get; }
+    public string OperationName { get; }
 
     /// <summary>The caller's stated reason for the call, or null.</summary>
     public string? Reason { get; }
@@ -174,7 +174,7 @@ public sealed class OperationContext : IDetachedPayloadSource
     {
         var effect = new EditEffect(
             kind, symbolDisplay, symbolDocId, simpleName, newName, newContainer, newFilePath,
-            ToolCallId, ToolName, ChangeId: null, SessionId, ServerInstanceIdentity.Id, AgentId, DateTime.UtcNow);
+            ToolCallId, OperationName, ChangeId: null, SessionId, ServerInstanceIdentity.Id, AgentId, DateTime.UtcNow);
         lock (_effectsLock)
         {
             _pendingEffects.Add(effect);

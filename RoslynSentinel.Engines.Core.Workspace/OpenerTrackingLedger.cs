@@ -77,7 +77,7 @@ internal sealed class OpenerTrackingLedger : IScopedOperationLedger
             var ctx = OperationContext.Current;
             _ledgerOpenerAgentId = ctx?.AgentId;
             _ledgerOpenerAgentType = ctx?.AgentType;
-            _ledgerOpenerTool = ctx?.ToolName;
+            _ledgerOpenerTool = ctx?.OperationName;
         }
 
         return opened;

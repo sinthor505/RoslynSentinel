@@ -1878,7 +1878,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         }
 
         var ctx = OperationContext.Current;
-        var holder = new WriteLockHolder(ctx?.SessionId, ctx?.AgentId, ctx?.ToolName ?? "FoldOnRead", ctx?.Reason, DateTime.UtcNow);
+        var holder = new WriteLockHolder(ctx?.SessionId, ctx?.AgentId, ctx?.OperationName ?? "FoldOnRead", ctx?.Reason, DateTime.UtcNow);
         return await scope.AcquireOsLockAsync(lockRoot, holder, WriteLockOptions.FoldOnReadWait, ct);
     }
 
@@ -2158,7 +2158,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             if (lockRoot is not null)
             {
                 var lockCtx = OperationContext.Current;
-                var lockHolder = new WriteLockHolder(lockCtx?.SessionId, lockCtx?.AgentId, lockCtx?.ToolName ?? operationLabel, lockCtx?.Reason, DateTime.UtcNow);
+                var lockHolder = new WriteLockHolder(lockCtx?.SessionId, lockCtx?.AgentId, lockCtx?.OperationName ?? operationLabel, lockCtx?.Reason, DateTime.UtcNow);
                 var lockAcquired = await scope.AcquireOsLockAsync(lockRoot, lockHolder, WriteLockOptions.ChokepointWait, cancellationToken);
                 if (!lockAcquired.Acquired)
                 {

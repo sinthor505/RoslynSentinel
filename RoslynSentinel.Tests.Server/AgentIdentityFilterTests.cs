@@ -100,7 +100,7 @@ public class AgentIdentityFilterTests
         Assert.That(seen, Is.Not.Null);
         Assert.That(seen!.AgentId, Is.EqualTo("abc"));
         Assert.That(seen.AgentType, Is.EqualTo("implementer"));
-        Assert.That(seen.ToolName, Is.EqualTo("AgentIdentityProbe"));
+        Assert.That(seen.OperationName, Is.EqualTo("AgentIdentityProbe"));
         Assert.That(seen.Reason, Is.EqualTo("test message"));
     }
 
@@ -129,7 +129,7 @@ public class AgentIdentityFilterTests
         Assert.That(seen, Is.Not.Null);
         Assert.That(seen!.AgentId, Is.Null);
         Assert.That(seen.AgentType, Is.Null);
-        Assert.That(seen.ToolName, Is.EqualTo("AgentIdentityProbe"));
+        Assert.That(seen.OperationName, Is.EqualTo("AgentIdentityProbe"));
     }
 
     [Test]
@@ -232,7 +232,7 @@ public class AgentIdentityFilterTests
             AgentIdentityCapture.Enter(null, null, () => 0);
 
             Assert.That(OperationContext.Current, Is.Not.Null);
-            Assert.That(OperationContext.Current!.ToolName, Is.EqualTo(""));
+            Assert.That(OperationContext.Current!.OperationName, Is.EqualTo(""));
             Assert.That(OperationContext.Current.AgentId, Is.Null);
         }
         finally
