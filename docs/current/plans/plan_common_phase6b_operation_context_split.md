@@ -508,6 +508,7 @@ Tier numbers are read from `.claude/implementer-tiers.json` (D1 = depth tier 1: 
 - Defaults: the derived class lives in `Common/CallContext` until 6d (D5). The baseline is not regenerated, whatever the ratchet warns (D9); a
   growth failure is fixed in the code.
 - Effort: S. Lane: implementer, tier D1.
+- Done: 864e42384.
 
 ### Step 5a - Neutral changed-files record, delivered by the marshaller (additive)
 - Files: `OperationContext.cs`, `RoslynSentinel.Common/ToolResultMarshaller.cs`, `RoslynSentinel.Common/Data/ChangedFile.cs`.
@@ -646,6 +647,7 @@ Tier numbers are read from `.claude/implementer-tiers.json` (D1 = depth tier 1: 
   `Tests.Server` `FullyQualifiedName~LoopLatch`.
 - Defaults: if `MoveMember` leaves an unresolved site, fix it with `ReplaceSnippet` in the same dispatch (at most 3 sites); more is a RESCOPE.
 - Effort: S. Lane: implementer-sweep, tier S3, operation: `MoveMember` x2. Pairs with: Step 3b.
+- Done: c4d6e635f (9 files).
 
 ### Step 10b - Move the loop-latch state and options to `Server.Advanced`
 - Files: `RoslynSentinel.Common/CallGuards/ToolLoopLatch.cs` and `LoopLatchOptions.cs` (moved), `RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs`,
