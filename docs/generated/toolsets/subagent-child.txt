@@ -9,6 +9,7 @@ GetLargeResult
 GetMethodSource
 Git
 InspectSymbol
+ListSolutionItems
 LoadSolution
 McpServerControl
 McpServerStatus
@@ -17,6 +18,7 @@ McpToolsetControl
 Member
 MoveFile
 MoveMember
+QuerySymbolRelationships
 ReadFile
 RenameSymbol
 ReplaceRange

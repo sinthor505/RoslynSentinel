@@ -105,7 +105,7 @@
 | SymbolRelationshipTools | FindReferences | Claude, SymbolRelationship, Workspace | - | Finds call sites and/or implementations for a symbol (single-level, flat lookup). |
 | SymbolRelationshipTools | GetBestInsertionPoint | Claude, SymbolRelationship, Workspace | - | Returns the best 1-based line number for inserting a new member in a type, following standard C# ordering (fields ->... |
 | SymbolRelationshipTools | PreviewRenameImpact | Claude, SymbolRelationship, Workspace | - | Previews the impact of renaming a symbol across the solution without applying changes. |
-| SymbolRelationshipTools | QuerySymbolRelationships | Claude, SymbolRelationship, Workspace | - | Queries type-relationship facts by name: implementors of an interface, attribute usages, object-creation sites,... |
+| SymbolRelationshipTools | QuerySymbolRelationships | Claude, claude-lean, SymbolRelationship, Workspace | - | Queries type-relationship facts by name: implementors of an interface, attribute usages, object-creation sites,... |
 | TestCategoryTaggingTools | TagTestCategories | TestCategories | - | Plan test-category attributes: for every test method, find the production types it references (semantic model: calls,... |
 | TypedMemberTools | TypedMember | Claude, Refactor, RefactoringStructural | - | Generates a typed property or field in an existing type. |
 | TypePlacementTools | SuggestTypePlacement | TypePlacement, Workspace | - | Given projects that share a type, returns the narrowest project(s) every listed project sees, from the project... |
@@ -128,7 +128,7 @@
 | WorkspaceTools | GetDiagnostics | Claude, claude-lean, Workspace | - | Gets compiler diagnostics for a file, project, or the whole solution. |
 | WorkspaceTools | GetWorkspaceHealth | Claude, Workspace | Allowed | Reports live workspace/solution health: loaded state, project/document counts, and staleness. |
 | WorkspaceTools | ListProjectFrameworkTargets | Claude, Workspace | - | Returns each project's TargetFramework value. |
-| WorkspaceTools | ListSolutionItems | Claude, Workspace | Allowed | Lists projects, files, dependencies, or solution-folder items in the loaded solution. |
+| WorkspaceTools | ListSolutionItems | Claude, claude-lean, Workspace | Allowed | Lists projects, files, dependencies, or solution-folder items in the loaded solution. |
 | WorkspaceTools | ListWorkspaceSolutions | Claude, Workspace | - | Lists .sln/.slnx files under a directory, for use with LoadSolution. |
 | WorkspaceTools | LoadSolution | Claude, claude-lean, Workspace | - | Loads a .NET solution into memory; required before any tool that needs a loaded solution. |
 | WorkspaceTools | ReadFile | Claude, claude-lean, Workspace | Allowed | Returns a file's raw text verbatim, or a 1-based line-range slice via startLine/endLine. |

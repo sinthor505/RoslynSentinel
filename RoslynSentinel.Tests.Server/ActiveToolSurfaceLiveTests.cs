@@ -18,8 +18,8 @@ public class ActiveToolSurfaceLiveTests
 {
     private const string ClaudeLeanMode = "claude-lean";
 
-    // ListSolutionItems is in the on-demand projectAdmin set; claude-lean does not serve it at startup.
-    private const string ListSolutionItemsTool = "ListSolutionItems";
+    // ListProjectFrameworkTargets is on demand: claude-lean does not serve it at startup.
+    private const string OnDemandTool = "ListProjectFrameworkTargets";
 
     // Builds a claude-lean host (not started), the same way ToolSurfaceControllerTests.BuildHarness does.
     private static IHost BuildHost()
@@ -53,17 +53,17 @@ public class ActiveToolSurfaceLiveTests
         var surface = host.Services.GetRequiredService<ActiveToolSurface>();
         var toolsets = host.Services.GetRequiredService<ToolsetService>();
         host.Services.GetRequiredService<ToolSurfaceController>().Refresh("test");
-        Assert.That(surface.IsCallable(ListSolutionItemsTool), Is.False, "claude-lean does not serve it at startup");
+        Assert.That(surface.IsCallable(OnDemandTool), Is.False, "claude-lean does not serve it at startup");
 
-        var enabled = toolsets.SetEnabled(new[] { ListSolutionItemsTool }, true);
+        var enabled = toolsets.SetEnabled(new[] { OnDemandTool }, true);
 
         Assert.That(enabled.Changed, Is.True);
-        Assert.That(surface.AllowedToolNames, Does.Contain(ListSolutionItemsTool), "the live allow-list follows the runtime enable");
-        Assert.That(surface.IsCallable(ListSolutionItemsTool), Is.True, "the enabled name is callable");
+        Assert.That(surface.AllowedToolNames, Does.Contain(OnDemandTool), "the live allow-list follows the runtime enable");
+        Assert.That(surface.IsCallable(OnDemandTool), Is.True, "the enabled name is callable");
 
-        toolsets.SetEnabled(new[] { ListSolutionItemsTool }, false);
-        Assert.That(surface.AllowedToolNames, Does.Not.Contain(ListSolutionItemsTool), "the live allow-list follows the runtime disable");
-        Assert.That(surface.IsCallable(ListSolutionItemsTool), Is.False, "disabling the name revokes it");
+        toolsets.SetEnabled(new[] { OnDemandTool }, false);
+        Assert.That(surface.AllowedToolNames, Does.Not.Contain(OnDemandTool), "the live allow-list follows the runtime disable");
+        Assert.That(surface.IsCallable(OnDemandTool), Is.False, "disabling the name revokes it");
     }
 
     [Test]
@@ -94,7 +94,7 @@ public class ActiveToolSurfaceLiveTests
         Assert.That(controller.CurrentIfBuilt, Is.Null, "nothing has read the snapshot yet");
 
         Assert.That(surface.IsCallable("ReadFile"), Is.True, "a startup tool answers by the startup rule");
-        Assert.That(surface.IsCallable(ListSolutionItemsTool), Is.False, "a toolset tool is not callable before any snapshot");
+        Assert.That(surface.IsCallable(OnDemandTool), Is.False, "a toolset tool is not callable before any snapshot");
 
         Assert.That(controller.CurrentIfBuilt, Is.Null, "IsCallable must not build the snapshot");
     }
@@ -120,10 +120,10 @@ public class ActiveToolSurfaceLiveTests
 
         var unbound = new ActiveToolSurface("test", none, none, none, new HashSet<string> { "WorkspaceTools" }, null, allowList);
         Assert.That(unbound.IsCallable("ReadFile"), Is.True);
-        Assert.That(unbound.IsCallable(ListSolutionItemsTool), Is.False, "class active but the name is not on the allow-list");
+        Assert.That(unbound.IsCallable(OnDemandTool), Is.False, "class active but the name is not on the allow-list");
 
         var boundToNothing = unbound.WithLiveSnapshot(() => null);
         Assert.That(boundToNothing.IsCallable("ReadFile"), Is.True);
-        Assert.That(boundToNothing.IsCallable(ListSolutionItemsTool), Is.False, "no snapshot built: the startup rule alone");
+        Assert.That(boundToNothing.IsCallable(OnDemandTool), Is.False, "no snapshot built: the startup rule alone");
     }
 }

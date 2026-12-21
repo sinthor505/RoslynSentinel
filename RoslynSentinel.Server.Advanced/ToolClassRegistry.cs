@@ -44,7 +44,7 @@ public static class ToolClassRegistry
     /// <summary>
     /// The MCP tool names the <see cref="ClaudeLeanMode"/> mode exposes: the proposal's Core set minus
     /// FindReferencesTool and LocateSymbolTool (reachable via Search mode: references and mode: symbol, which saves
-    /// their schema tokens) plus McpToolsetControlTool, which switches the other tools on and off at runtime. SemanticFindReplace, InspectSymbol, MoveMember, UsingDirective and GetDiagnostics are core tools too.
+    /// their schema tokens) plus McpToolsetControlTool, which switches the other tools on and off at runtime. SemanticFindReplace, InspectSymbol, MoveMember, UsingDirective, GetDiagnostics, ListSolutionItems and QuerySymbolRelationships are core tools too.
     /// McpServerStatusTool is declared by ServerStatusTools, which is registered outside the class
     /// registry, and passes through the same allow-list.
     /// </summary>
@@ -55,6 +55,7 @@ public static class ToolClassRegistry
             "Build", "RunTest", "Git", "ReplaceSnippet", "ReplaceRange", "Member",
             "RenameSymbol", "ChangeSignature", "CreateFile", "DeleteFile", "MoveFile", "WriteFile",
             "UndoChange", "McpServerControl", "ExternalFileDrift", "SemanticFindReplace", "InspectSymbol", "MoveMember", "UsingDirective", "GetDiagnostics",
+            "ListSolutionItems", "QuerySymbolRelationships",
             ToolSurfaceNames.ControlTool,
             .. ToolSurfaceNames.AlwaysAvailable,
         ],

@@ -43,6 +43,7 @@ public class ClaudeLeanModeTests
         "Build", "RunTest", "Git", "ReplaceSnippet", "ReplaceRange", "Member",
         "RenameSymbol", "ChangeSignature", "CreateFile", "DeleteFile", "MoveFile", "WriteFile",
         "UndoChange", "McpServerControl", "McpServerStatus", "McpToolSearch", "ExternalFileDrift", "SemanticFindReplace", "InspectSymbol", "MoveMember", "UsingDirective", "GetDiagnostics",
+        "ListSolutionItems", "QuerySymbolRelationships",
         "McpToolsetControl",
     ];
 
