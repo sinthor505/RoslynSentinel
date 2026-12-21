@@ -465,3 +465,15 @@ Tests are filtered `RunTest` counts per project at `suite: full`, before and aft
 | NamedArgumentsTools | 0 | DONE | 2 | 0 | Tools.Basic 14 -> 14 | ba0b08dac | 6 |
 | SemanticFindReplaceTools | 0 | DONE | 5 | 0 | Tools.Basic 84 -> 84 | 570cab22e | 6 |
 | DocumentationTools | 0 | DONE-WITH-STAY (DocumentationWireShapeTests) | 6 | 0 (1 TODO comment) | Tools.Basic 42 -> 42; Asyncify 20 -> 20 | bcd053b73 | 9 |
+| WholeFileWriteTools | 0 | SKIPPED-OVER-CAP (restored) | 0 (run touched 24) | 0 | Tools.Basic 335, Tests 33 before; not run after (build failed) | none | 10 |
+
+**WholeFileWriteTools remaining errors** (driver exit 2 after 4 builds: 13 CS1503, 3 CS0029; report under
+`<scratch>\tool-test-retarget\WholeFileWriteTools-20261221-041135\report.json`). Cause: factory forms with more than
+`(m)`, `TestTools.WholeFileWriteTools(m, workspaceTools[, ...])`, are not swapped (CS0029), and the `ILogger<WholeFileWriteTools>`
+argument passed to them is (CS1503). Error files: ApplyDiffSizeGuardTests, BatteryTwentyTests, EolInheritanceTests,
+WholeFileApplyResultShapeTests, MoveFileSetErrorGroupTests, MoveFileCopyAndObsoleteTests, MoveFileTests,
+MoveFileProjectEdgeTests, MutatingToolRejectionMessageTests, TestFactoryResolveTests (a factory test: only its logger
+argument needs restoring). Not reported by the compiler: ApplyDiffLargeRemovalCautionTests stays on the tool through the
+same factory form, and `GetRequiredService<WholeFileWriteService>` on `TestTools.ToolContainer` (CreateFileDeleteFileTests,
+PathCaseLookupRegressionTests, ReplaceSnippetNonProjectFileTests, WriteFailureToolTests) would fail at run time, as in the
+pilot. That is over 10 hand-edited files.
