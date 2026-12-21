@@ -12,6 +12,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.FileEdits;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -63,19 +64,19 @@ public sealed class MoveFileProjectEdgeTests
         return manager;
     }
 
-    private static WholeFileWriteTools BuildTools(IWorkspaceManager manager, WorkspaceTools workspaceTools)
+    private static WholeFileWriteService BuildTools(IWorkspaceManager manager, WorkspaceTools workspaceTools)
     {
         var diffEngine = Support.Basic.TestEngines.DiffEngine();
         var validationEngine = Support.Basic.TestEngines.ValidationEngine(manager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        return Support.Basic.TestTools.WholeFileWriteTools(manager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(manager, NullLogger<SymbolNavigationEngine>.Instance));
+        return Microsoft.Extensions.DependencyInjection.ActivatorUtilities.CreateInstance<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(RoslynSentinel.Tests.Support.Basic.TestTools.ToolContainer(manager), manager, validationEngine, diffEngine, NullLogger<WholeFileWriteService>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(manager, NullLogger<SymbolNavigationEngine>.Instance));
     }
 
-    private static WholeFileWriteTools BuildTools(IWorkspaceManager manager) => BuildTools(manager,Support.Basic.TestTools.WorkspaceTools(manager));
+    private static WholeFileWriteService BuildTools(IWorkspaceManager manager) => BuildTools(manager,Support.Basic.TestTools.WorkspaceTools(manager));
 
-    private static Task<SentinelCallToolResult<NamespaceChangeView>> MoveAsync(WholeFileWriteTools tools, string source, string destination, bool addProjectReferences)
+    private static Task<SentinelCallToolResult<NamespaceChangeView>> MoveAsync(WholeFileWriteService tools, string source, string destination, bool addProjectReferences)
     {
         var moves = new List<FileMovePair> { new() { SourcePath = source, DestinationPath = destination } };
-        return TestCall.Run(() => tools.MoveFileTool(reason: "test message", moves, MoveFileNamespaceHandling.keep, dryRun: false, addProjectReferences: addProjectReferences, addInternalsVisibleTo: false));
+        return TestCall.Run(() => tools.MoveFileTool(reason: "test message", moves: moves, namespaceHandling: MoveFileNamespaceHandling.keep, dryRun: false, addProjectReferences: addProjectReferences, addInternalsVisibleTo: false));
     }
 
     private static string PathIn(TestSolutionFixture fixture, params string[] segments) =>

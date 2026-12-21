@@ -278,6 +278,7 @@ public class TestFactoryResolveTests
         Assert.That(Holds(engine, _wm), Is.True);
     }
 
+    // TODO: stays on the tool classes: these tests assert the factory returns the tool instance (Is.TypeOf), so plan_tool_tests_codemod_retarget did not retarget this file.
     [Test]
     public void WholeFileWriteTools_AllSixArgumentsExplicit()
     {

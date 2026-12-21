@@ -23,6 +23,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.FileEdits;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -38,7 +39,7 @@ public class BatteryTwentyTests
     private DiagnosticEngine _diagnosticEngine;
     private StructuralRefinementEngine _structuralRefinementEngine;
     private WorkspaceTools _workspaceTools;
-    private WholeFileWriteTools _wholeFileWriteTools;
+    private WholeFileWriteService _wholeFileWriteTools;
 
     private const string SimpleSource = "namespace TestProj; public class Order { public int Id { get; set; } }";
 
@@ -58,7 +59,7 @@ public class BatteryTwentyTests
         _structuralRefinementEngine = TestEngines.StructuralRefinementEngine(_workspaceManager, _config);
         _workspaceTools = TestTools.WorkspaceTools(
             _workspaceManager, _validationEngine, _diffEngine, _diagnosticEngine, _structuralRefinementEngine, _config, NullLogger<WorkspaceTools>.Instance, TestEngines.BuildEngine(_workspaceManager, _diagnosticEngine), TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance), TestEngines.TestRunEngine(_workspaceManager), TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance));
-        _wholeFileWriteTools = TestTools.WholeFileWriteTools(_workspaceManager, _workspaceTools, _validationEngine, _diffEngine, NullLogger<WholeFileWriteTools>.Instance, TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
+        _wholeFileWriteTools = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.CreateInstance<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(RoslynSentinel.Tests.Support.Basic.TestTools.ToolContainer(_workspaceManager), _workspaceManager, _validationEngine, _diffEngine, NullLogger<WholeFileWriteService>.Instance, TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
     }
 
     // For tests whose behaviour the fake does not implement (RetryFailedChangesAsync, the real apply summary text).
@@ -977,7 +978,7 @@ public class BatteryTwentyTests
     {
         using var workspace = InMemoryWorkspace.Create(("Test.cs", SimpleSource));
 
-        var result = await TestCall.Run(() => BuildInMemoryWholeFileWriteTools(workspace.Manager).ApplyDiffTool(reason: "test message", ChangesetFormat.diff, ProposedChangeAction.validate, filePath: workspace.PathOf("Test.cs"), unifiedDiff: AddNameDiff));
+        var result = await TestCall.Run(() => BuildInMemoryWholeFileWriteTools(workspace.Manager).ApplyDiffTool(reason: "test message", changesetFormat: ChangesetFormat.diff, action: ProposedChangeAction.validate, filePath: workspace.PathOf("Test.cs"), unifiedDiff: AddNameDiff));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(result.SuccessData, Is.TypeOf<DiagnosticReport>());
@@ -993,7 +994,7 @@ public class BatteryTwentyTests
     {
         SetSource(SimpleSource, "Test.cs");
 
-        var result = await TestCall.Run(() => _wholeFileWriteTools.ApplyDiffTool(reason: "test message", ChangesetFormat.diff, ProposedChangeAction.validate, filePath: "Test.cs", unifiedDiff: AddNameDiff));
+        var result = await TestCall.Run(() => _wholeFileWriteTools.ApplyDiffTool(reason: "test message", changesetFormat: ChangesetFormat.diff, action: ProposedChangeAction.validate, filePath: "Test.cs", unifiedDiff: AddNameDiff));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -1007,7 +1008,7 @@ public class BatteryTwentyTests
     {
         SetSource(SimpleSource, "Test.cs");
 
-        var result = await TestCall.Run(() => _wholeFileWriteTools.ApplyUnifiedDiffTool(reason: "test message", ProposedChangeAction.validate, filePath: "Test.cs", unifiedDiff: AddNameDiff));
+        var result = await TestCall.Run(() => _wholeFileWriteTools.ApplyUnifiedDiffTool(reason: "test message", action: ProposedChangeAction.validate, filePath: "Test.cs", unifiedDiff: AddNameDiff));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -1017,8 +1018,8 @@ public class BatteryTwentyTests
     // Adds a property to the one-line SimpleSource.
     private const string AddNameDiff = "--- Test.cs\n+++ Test.cs\n@@ -1,1 +1,1 @@\n-namespace TestProj; public class Order { public int Id { get; set; } }\n+namespace TestProj; public class Order { public int Id { get; set; } public string Name { get; set; } }";
 
-    private static WholeFileWriteTools BuildInMemoryWholeFileWriteTools(IWorkspaceManager workspaceManager) =>
-        TestTools.WholeFileWriteTools(workspaceManager, BuildInMemoryTools(workspaceManager));
+    private static WholeFileWriteService BuildInMemoryWholeFileWriteTools(IWorkspaceManager workspaceManager) =>
+        RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(workspaceManager);
 
     [Test]
     [Category("WholeFileWriteTools")] // sentinel:auto-category
@@ -1029,7 +1030,7 @@ public class BatteryTwentyTests
         {
             ["Test.cs"] = SimpleSource + " // changed"
         };
-        var result = await TestCall.Run(() => _wholeFileWriteTools.ApplyDiffTool(reason: "test message", ChangesetFormat.files, ProposedChangeAction.validate, changes: changes));
+        var result = await TestCall.Run(() => _wholeFileWriteTools.ApplyDiffTool(reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.validate, changes: changes));
         Assert.That(result.IsError, Is.False); Assert.That(result.ErrorData, Is.Null);
     }
 
@@ -1039,7 +1040,7 @@ public class BatteryTwentyTests
     {
         using var workspace = InMemoryWorkspace.Create(("Test.cs", SimpleSource));
 
-        var result = await TestCall.Run(() => BuildInMemoryWholeFileWriteTools(workspace.Manager).ApplyDiffTool(reason: "test message", ChangesetFormat.diff, ProposedChangeAction.apply, filePath: workspace.PathOf("NonExistent.cs"), unifiedDiff: "--- a\n+++ b\n@@ -1 +1 @@\n-old\n+new"));
+        var result = await TestCall.Run(() => BuildInMemoryWholeFileWriteTools(workspace.Manager).ApplyDiffTool(reason: "test message", changesetFormat: ChangesetFormat.diff, action: ProposedChangeAction.apply, filePath: workspace.PathOf("NonExistent.cs"), unifiedDiff: "--- a\n+++ b\n@@ -1 +1 @@\n-old\n+new"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData.Message);
@@ -1054,7 +1055,7 @@ public class BatteryTwentyTests
     {
         using var workspace = InMemoryWorkspace.Create(("Test.cs", SimpleSource));
 
-        var result = await TestCall.Run(() => BuildInMemoryWholeFileWriteTools(workspace.Manager).ApplyUnifiedDiffTool(reason: "test message", ProposedChangeAction.validate, filePath: workspace.PathOf("Test.cs"), unifiedDiff: AddNameDiff));
+        var result = await TestCall.Run(() => BuildInMemoryWholeFileWriteTools(workspace.Manager).ApplyUnifiedDiffTool(reason: "test message", action: ProposedChangeAction.validate, filePath: workspace.PathOf("Test.cs"), unifiedDiff: AddNameDiff));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(result.SuccessData, Is.TypeOf<DiagnosticReport>());
@@ -1067,7 +1068,7 @@ public class BatteryTwentyTests
     public async Task ApplyUnifiedDiff_MissingFilepath_ReturnsInvalidArgument()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _wholeFileWriteTools.ApplyUnifiedDiffTool(reason: "test message", ProposedChangeAction.apply, filePath: "", unifiedDiff: "--- a\n+++ b\n@@ -1 +1 @@\n-old\n+new"));
+        var result = await TestCall.Run(() => _wholeFileWriteTools.ApplyUnifiedDiffTool(reason: "test message", action: ProposedChangeAction.apply, filePath: "", unifiedDiff: "--- a\n+++ b\n@@ -1 +1 @@\n-old\n+new"));
 
         Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.Message, Is.EqualTo("ApplyUnifiedDiff: 'filePath' is required (it names the single file the unifiedDiff applies to)."));
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -1079,7 +1080,7 @@ public class BatteryTwentyTests
     {
         using var workspace = InMemoryWorkspace.Create(("Test.cs", SimpleSource));
 
-        var result = await TestCall.Run(() => BuildInMemoryWholeFileWriteTools(workspace.Manager).ApplyUnifiedDiffTool(reason: "test message", ProposedChangeAction.apply, filePath: workspace.PathOf("Test.cs"), unifiedDiff: ""));
+        var result = await TestCall.Run(() => BuildInMemoryWholeFileWriteTools(workspace.Manager).ApplyUnifiedDiffTool(reason: "test message", action: ProposedChangeAction.apply, filePath: workspace.PathOf("Test.cs"), unifiedDiff: ""));
 
         Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.Message, Is.EqualTo("ApplyUnifiedDiff: 'unifiedDiff' is required."));
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -1091,7 +1092,7 @@ public class BatteryTwentyTests
     {
         using var workspace = InMemoryWorkspace.Create(("Test.cs", SimpleSource));
 
-        var result = await TestCall.Run(() => BuildInMemoryWholeFileWriteTools(workspace.Manager).ApplyUnifiedDiffTool(reason: "test message", ProposedChangeAction.apply, filePath: workspace.PathOf("NonExistent.cs"), unifiedDiff: "--- a\n+++ b\n@@ -1 +1 @@\n-old\n+new"));
+        var result = await TestCall.Run(() => BuildInMemoryWholeFileWriteTools(workspace.Manager).ApplyUnifiedDiffTool(reason: "test message", action: ProposedChangeAction.apply, filePath: workspace.PathOf("NonExistent.cs"), unifiedDiff: "--- a\n+++ b\n@@ -1 +1 @@\n-old\n+new"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData.Message);
@@ -1103,7 +1104,7 @@ public class BatteryTwentyTests
     public async Task ApplyDiff_Files_Apply_EmptyChanges_ReturnsResult()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _wholeFileWriteTools.ApplyDiffTool(reason: "test message", ChangesetFormat.files, ProposedChangeAction.apply, changes: new Dictionary<string, string>()));
+        var result = await TestCall.Run(() => _wholeFileWriteTools.ApplyDiffTool(reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.apply, changes: new Dictionary<string, string>()));
         Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Does.Contain("\"Summary\":\"Applied changes to 0 file(s) successfully (0 delete(s)). 0 failures.\""));
     }
 

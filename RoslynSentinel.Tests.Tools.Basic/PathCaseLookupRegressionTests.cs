@@ -23,6 +23,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.FileEdits;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -44,7 +45,7 @@ public class PathCaseLookupRegressionTests
         TestSolutionFixture Fixture,
         PersistentWorkspaceManager Workspace,
         WorkspaceTools Tools,
-        WholeFileWriteTools WriteTools) : IDisposable
+        WholeFileWriteService WriteTools) : IDisposable
     {
         public void Dispose()
         {
@@ -67,7 +68,7 @@ public class PathCaseLookupRegressionTests
 
         var provider = TestTools.ToolContainer(workspace);
         var tools = provider.GetRequiredService<WorkspaceTools>();
-        var writeTools = provider.GetRequiredService<WholeFileWriteTools>();
+        var writeTools = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(provider);
         return new Harness(fixture, workspace, tools, writeTools);
     }
 
@@ -240,8 +241,8 @@ public class PathCaseLookupRegressionTests
 
         var result = await TestCall.Run(() => h.WriteTools.ApplyDiffTool(
             reason: "path case regression ApplyDiff",
-            ChangesetFormat.diff,
-            ProposedChangeAction.apply,
+            changesetFormat: ChangesetFormat.diff,
+            action: ProposedChangeAction.apply,
             filePath: Spell(spelling, real),
             unifiedDiff: ThreeLineDiff("diff-touched")));
 
@@ -259,7 +260,7 @@ public class PathCaseLookupRegressionTests
 
         var result = await TestCall.Run(() => h.WriteTools.ApplyUnifiedDiffTool(
             reason: "path case regression ApplyUnifiedDiff",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: Spell(spelling, real),
             unifiedDiff: ThreeLineDiff("unified-touched")));
 

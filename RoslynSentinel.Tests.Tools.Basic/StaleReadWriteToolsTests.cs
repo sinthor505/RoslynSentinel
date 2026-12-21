@@ -12,6 +12,7 @@ using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.FileEdits;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -69,8 +70,8 @@ public class StaleReadWriteToolsTests
         return manager;
     }
 
-    private static WholeFileWriteTools BuildWholeFileWriteTools(IWorkspaceManager workspaceManager) =>
-        TestTools.Create<WholeFileWriteTools>(workspaceManager);
+    private static WholeFileWriteService BuildWholeFileWriteTools(IWorkspaceManager workspaceManager) =>
+        RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(workspaceManager);
 
     private static void AssertStaleRead<T>(SentinelCallToolResult<T> result, string fileName)
     {

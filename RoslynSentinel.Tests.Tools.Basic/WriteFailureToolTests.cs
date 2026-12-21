@@ -145,7 +145,7 @@ public class WriteFailureToolTests
             var (fileA, fileB) = SeedTwoFiles(dir);
             using var manager = NewManager(fileA, fileB);
             OpenLedgerTrackingOtherFile(manager, fileB);
-            var tools = TestTools.Create<WholeFileWriteTools>(manager);
+            var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(manager);
 
             var result = await TestCall.Run(() => tools.ApplyDiffTool(
                 reason: "test message", changesetFormat: ChangesetFormat.diff, action: ProposedChangeAction.apply,
@@ -169,7 +169,7 @@ public class WriteFailureToolTests
             var (fileA, fileB) = SeedTwoFiles(dir);
             using var manager = NewManager(fileA, fileB);
             OpenLedgerTrackingOtherFile(manager, fileB);
-            var tools = TestTools.Create<WholeFileWriteTools>(manager);
+            var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(manager);
 
             var result = await TestCall.Run(() => tools.ApplyUnifiedDiffTool(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: fileA,
@@ -193,7 +193,7 @@ public class WriteFailureToolTests
             var (fileA, fileB) = SeedTwoFiles(dir);
             using var manager = NewManager(fileA, fileB);
             OpenLedgerTrackingOtherFile(manager, fileB);
-            var tools = TestTools.Create<WholeFileWriteTools>(manager);
+            var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(manager);
 
             var result = await TestCall.Run(() => tools.WriteFileTool(
                 reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: fileA,
@@ -302,7 +302,7 @@ public class WriteFailureToolTests
         {
             SetReadOnly(fileB, readOnly: true);
             using var manager = NewManager(fileA, fileB);
-            var tools = TestTools.Create<WholeFileWriteTools>(manager);
+            var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(manager);
 
             var result = await TestCall.Run(() => tools.ApplyDiffTool(
                 reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.apply,
@@ -332,7 +332,7 @@ public class WriteFailureToolTests
         {
             SetReadOnly(fileA, readOnly: true);
             using var manager = NewManager(fileA, fileB);
-            var tools = TestTools.Create<WholeFileWriteTools>(manager);
+            var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(manager);
 
             var result = unifiedDiffTool
                 ? await TestCall.Run(() => tools.ApplyUnifiedDiffTool(
@@ -363,7 +363,7 @@ public class WriteFailureToolTests
             using var manager = NewManager(fileA, fileB);
             using var provider = TestTools.ToolContainer(manager);
             var workspaceTools = provider.GetRequiredService<WorkspaceTools>();
-            var tools = provider.GetRequiredService<WholeFileWriteTools>();
+            var tools = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(provider);
 
             var write = await TestCall.Run(() => tools.WriteFileTool(
                 reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: fileA,

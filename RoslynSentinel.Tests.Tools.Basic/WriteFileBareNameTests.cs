@@ -3,6 +3,7 @@ using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Services.Basic.FileEdits;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -58,8 +59,8 @@ public sealed class WriteFileBareNameTests
         }
     }
 
-    private static WholeFileWriteTools BuildTools(FakeWorkspaceManager workspaceManager) =>
-        Support.Basic.TestTools.Create<WholeFileWriteTools>(workspaceManager);
+    private static WholeFileWriteService BuildTools(FakeWorkspaceManager workspaceManager) =>
+        RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(workspaceManager);
 
     [Test]
     public async Task WriteFile_ReplaceFile_BareNameOfExistingFile_ReplacesTheRealFileAsync()
@@ -68,7 +69,7 @@ public sealed class WriteFileBareNameTests
         var tools = BuildTools(solution.Manager);
         const string replacement = "namespace N; public class Replaced { }";
 
-        var result = await TestCall.Run(() => tools.WriteFileTool(reason: "bare name replace test", WriteFileOperation.ReplaceFile, "Target.cs", replacement, validateOnApply: false));
+        var result = await TestCall.Run(() => tools.WriteFileTool(reason: "bare name replace test", operation: WriteFileOperation.ReplaceFile, filePath: "Target.cs", content: replacement, validateOnApply: false));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.ErrorCode.ToString());
         var otherData = ((ApplyChangesResult)result.SuccessData!).OtherData;
@@ -88,7 +89,7 @@ public sealed class WriteFileBareNameTests
         var tools = BuildTools(solution.Manager);
         const string content = "namespace N; public class Created { }";
 
-        var result = await TestCall.Run(() => tools.WriteFileTool(reason: "bare name create test", WriteFileOperation.CreateFile, "Target.cs", content, validateOnApply: false));
+        var result = await TestCall.Run(() => tools.WriteFileTool(reason: "bare name create test", operation: WriteFileOperation.CreateFile, filePath: "Target.cs", content: content, validateOnApply: false));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.ErrorCode.ToString());
         var otherData = ((ApplyChangesResult)result.SuccessData!).OtherData ?? [];

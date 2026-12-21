@@ -17,6 +17,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Services.Basic.FileEdits;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -44,8 +45,8 @@ public class WholeFileApplyResultShapeTests
     private static WorkspaceTools BuildTools(IWorkspaceManager workspaceManager) =>
         TestTools.WorkspaceTools(workspaceManager);
 
-    private static WholeFileWriteTools BuildWholeFileWriteTools(IWorkspaceManager workspaceManager) =>
-        TestTools.WholeFileWriteTools(workspaceManager, BuildTools(workspaceManager));
+    private static WholeFileWriteService BuildWholeFileWriteTools(IWorkspaceManager workspaceManager) =>
+        RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(workspaceManager);
 
     // A temp directory holding the solution root, so the tools see the same disk and solution-root shape as a loaded solution.
     private sealed class DiskShape : IDisposable
@@ -208,7 +209,7 @@ public class WholeFileApplyResultShapeTests
         var existingFile = shape.PathOf("ShapeReplaced.cs");
 
         var result = await TestCall.Run(() => tools.WriteFileTool(
-            reason: "result shape write", WriteFileOperation.ReplaceFile, existingFile,
+            reason: "result shape write", operation: WriteFileOperation.ReplaceFile, filePath: existingFile,
             content: "namespace MyApp.Shape;\n\npublic class ShapeReplaced\n{\n    public int Value { get; set; }\n}\n"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
@@ -227,7 +228,7 @@ public class WholeFileApplyResultShapeTests
         var newFile = shape.PathOf("ShapeWritten.cs");
 
         var result = await TestCall.Run(() => tools.WriteFileTool(
-            reason: "result shape write create", WriteFileOperation.CreateFile, newFile,
+            reason: "result shape write create", operation: WriteFileOperation.CreateFile, filePath: newFile,
             content: "namespace MyApp.Shape;\n\npublic class ShapeWritten\n{\n}\n"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
@@ -246,7 +247,7 @@ public class WholeFileApplyResultShapeTests
         var doomedFile = shape.PathOf("ShapeDoomed.cs");
         Assert.That(shape.DocumentCount("ShapeDoomed.cs"), Is.EqualTo(1), "precondition");
 
-        var result = await TestCall.Run(() => tools.DeleteFileTool(reason: "result shape delete", doomedFile));
+        var result = await TestCall.Run(() => tools.DeleteFileTool(reason: "result shape delete", filePath: doomedFile));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(shape.DocumentCount("ShapeDoomed.cs"), Is.EqualTo(0));
@@ -264,7 +265,7 @@ public class WholeFileApplyResultShapeTests
         var targetFile = shape.PathOf("ShapeFilesFormat.cs");
 
         var result = await TestCall.Run(() => tools.ApplyDiffTool(
-            reason: "result shape apply diff files", ChangesetFormat.files, ProposedChangeAction.apply,
+            reason: "result shape apply diff files", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.apply,
             changes: new Dictionary<string, string> { [targetFile] = "namespace MyApp.Shape;\n\npublic class ShapeFilesFormat\n{\n    public int Value { get; set; }\n}\n" }));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
@@ -284,7 +285,7 @@ public class WholeFileApplyResultShapeTests
         var diff = "--- a/ShapeDiffFormat.cs\n+++ b/ShapeDiffFormat.cs\n@@ -1,4 +1,4 @@\n namespace MyApp.Shape;\n-public class ShapeDiffFormat\n+public class ShapeDiffFormat2\n {\n }\n";
 
         var result = await TestCall.Run(() => tools.ApplyDiffTool(
-            reason: "result shape apply diff diff", ChangesetFormat.diff, ProposedChangeAction.apply,
+            reason: "result shape apply diff diff", changesetFormat: ChangesetFormat.diff, action: ProposedChangeAction.apply,
             filePath: targetFile, unifiedDiff: diff));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);

@@ -17,6 +17,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.FileEdits;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -77,10 +78,10 @@ public class MutatingToolRejectionMessageTests
         var workspaceTools = BuildTools(workspace.Manager);
         var diffEngine = TestEngines.DiffEngine();
         var validationEngine = TestEngines.ValidationEngine(workspace.Manager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        WholeFileWriteTools wholeFileWriteTools = TestTools.WholeFileWriteTools(workspace.Manager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance));
+        WholeFileWriteService wholeFileWriteTools = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.CreateInstance<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(RoslynSentinel.Tests.Support.Basic.TestTools.ToolContainer(workspace.Manager), workspace.Manager, validationEngine, diffEngine, NullLogger<WholeFileWriteService>.Instance, TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance));
 
         var helperPath = workspace.PathOf("ContosoOrders.Core/Helper.cs");
-        var result = await TestCall.Run(() => wholeFileWriteTools.WriteFileTool(reason: "test message", WriteFileOperation.ReplaceFile, helperPath, HelperFileContentRenamed));
+        var result = await TestCall.Run(() => wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: helperPath, content: HelperFileContentRenamed));
 
         AssertRoutedThroughLookupHelper(result);
     }
@@ -92,14 +93,14 @@ public class MutatingToolRejectionMessageTests
         var workspaceTools = BuildTools(workspace.Manager);
         var diffEngine = TestEngines.DiffEngine();
         var validationEngine = TestEngines.ValidationEngine(workspace.Manager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        WholeFileWriteTools wholeFileWriteTools = TestTools.WholeFileWriteTools(workspace.Manager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance));
+        WholeFileWriteService wholeFileWriteTools = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.CreateInstance<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(RoslynSentinel.Tests.Support.Basic.TestTools.ToolContainer(workspace.Manager), workspace.Manager, validationEngine, diffEngine, NullLogger<WholeFileWriteService>.Instance, TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance));
 
         var helperPath = workspace.PathOf("ContosoOrders.Core/Helper.cs");
         var changes = new Dictionary<string, string>
         {
             [helperPath] = HelperFileContentRenamed
         };
-        var result = await TestCall.Run(() => wholeFileWriteTools.ApplyDiffTool(reason: "test message", ChangesetFormat.files, ProposedChangeAction.apply, changes: changes));
+        var result = await TestCall.Run(() => wholeFileWriteTools.ApplyDiffTool(reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.apply, changes: changes));
 
         AssertRoutedThroughLookupHelper(result);
     }
@@ -111,7 +112,7 @@ public class MutatingToolRejectionMessageTests
         var workspaceTools = BuildTools(workspace.Manager);
         var diffEngine = TestEngines.DiffEngine();
         var validationEngine = TestEngines.ValidationEngine(workspace.Manager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        WholeFileWriteTools wholeFileWriteTools = TestTools.WholeFileWriteTools(workspace.Manager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance));
+        WholeFileWriteService wholeFileWriteTools = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.CreateInstance<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(RoslynSentinel.Tests.Support.Basic.TestTools.ToolContainer(workspace.Manager), workspace.Manager, validationEngine, diffEngine, NullLogger<WholeFileWriteService>.Instance, TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance));
 
         var helperPath = workspace.PathOf("ContosoOrders.Core/Helper.cs");
         var unifiedDiff =
@@ -126,7 +127,7 @@ public class MutatingToolRejectionMessageTests
             "+    public static string FormatValue(string value) => value;\n" +
             " }\n";
 
-        var result = await TestCall.Run(() => wholeFileWriteTools.ApplyUnifiedDiffTool(reason: "test message", ProposedChangeAction.apply, filePath: helperPath, unifiedDiff: unifiedDiff));
+        var result = await TestCall.Run(() => wholeFileWriteTools.ApplyUnifiedDiffTool(reason: "test message", action: ProposedChangeAction.apply, filePath: helperPath, unifiedDiff: unifiedDiff));
 
         AssertRoutedThroughLookupHelper(result);
     }

@@ -9,6 +9,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.FileEdits;
 
 namespace RoslynSentinel.Tests;
 
@@ -48,8 +49,8 @@ public class NearMissRejectionTests
     private static InMemoryWorkspace CreateWorkspace() =>
         InMemoryWorkspace.Create((ShippingKindsRelativePath, ShippingKindsSource), (CheckoutRelativePath, CheckoutSource));
 
-    private static WholeFileWriteTools WholeFileTools(InMemoryWorkspace workspace) =>
-        TestTools.Create<WholeFileWriteTools>(workspace.Manager);
+    private static WholeFileWriteService WholeFileTools(InMemoryWorkspace workspace) =>
+        RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(workspace.Manager);
 
     private static EditImpactDetail DetailOf(ResultError? error)
     {

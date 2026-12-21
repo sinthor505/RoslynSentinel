@@ -8,6 +8,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Services.Basic.FileEdits;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -44,8 +45,8 @@ public sealed class DeleteFileMissTests
         return manager;
     }
 
-    private static WholeFileWriteTools BuildTools(IWorkspaceManager manager) =>
-       Support.Basic.TestTools.Create<WholeFileWriteTools>(manager);
+    private static WholeFileWriteService BuildTools(IWorkspaceManager manager) =>
+       RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(manager);
 
     private static void AssertFactsAndOptionsOnly(string message)
     {
@@ -142,8 +143,8 @@ public sealed class DeleteFileMissTests
     {
         using var manager = FakeWorkspaceManager.ReadWrite();
 
-        var diff = await TestCall.Run(() => BuildTools(manager).ApplyUnifiedDiffTool("test message", ProposedChangeAction.apply, "Foo.cs", "@@ -1 +1 @@\n-a\n+b\n"));
-        var move = await TestCall.Run(() => BuildTools(manager).MoveFileTool("test message", [new RoslynSentinel.Engines.Basic.FileMovePair { SourcePath = "Foo.cs", DestinationPath = "Bar.cs" }], MoveFileNamespaceHandling.keep));
+        var diff = await TestCall.Run(() => BuildTools(manager).ApplyUnifiedDiffTool(reason: "test message", action: ProposedChangeAction.apply, filePath: "Foo.cs", unifiedDiff: "@@ -1 +1 @@\n-a\n+b\n"));
+        var move = await TestCall.Run(() => BuildTools(manager).MoveFileTool(reason: "test message", moves: [new RoslynSentinel.Engines.Basic.FileMovePair { SourcePath = "Foo.cs", DestinationPath = "Bar.cs" }], namespaceHandling: MoveFileNamespaceHandling.keep));
 
         Assert.That(diff.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
         Assert.That(diff.ErrorData.Facts, Does.Contain(NotLoaded()));

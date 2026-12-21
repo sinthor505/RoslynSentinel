@@ -13,6 +13,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Services.Basic.FileEdits;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -138,12 +139,10 @@ public class EolInheritanceTests
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
         var workspaceTools = BuildTools(workspaceManager);
-        var wholeFileTools = TestTools.WholeFileWriteTools(
-            workspaceManager,
-            workspaceTools,
+        var wholeFileTools = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.CreateInstance<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(RoslynSentinel.Tests.Support.Basic.TestTools.ToolContainer(workspaceManager), workspaceManager,
             TestEngines.ValidationEngine(workspaceManager, TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance),
             TestEngines.DiffEngine(),
-            NullLogger<WholeFileWriteTools>.Instance,
+            NullLogger<WholeFileWriteService>.Instance,
             TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
 
         // Replace with mixed content
@@ -211,12 +210,10 @@ public class EolInheritanceTests
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
         var workspaceTools = BuildTools(workspaceManager);
-        var wholeFileTools = TestTools.WholeFileWriteTools(
-            workspaceManager,
-            workspaceTools,
+        var wholeFileTools = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.CreateInstance<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(RoslynSentinel.Tests.Support.Basic.TestTools.ToolContainer(workspaceManager), workspaceManager,
             TestEngines.ValidationEngine(workspaceManager, TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance),
             TestEngines.DiffEngine(),
-            NullLogger<WholeFileWriteTools>.Instance,
+            NullLogger<WholeFileWriteService>.Instance,
             TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
 
         // Replace with LF content
@@ -255,12 +252,10 @@ public class EolInheritanceTests
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
         var workspaceTools = BuildTools(workspaceManager);
-        var wholeFileTools = TestTools.WholeFileWriteTools(
-            workspaceManager,
-            workspaceTools,
+        var wholeFileTools = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.CreateInstance<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(RoslynSentinel.Tests.Support.Basic.TestTools.ToolContainer(workspaceManager), workspaceManager,
             TestEngines.ValidationEngine(workspaceManager, TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance),
             TestEngines.DiffEngine(),
-            NullLogger<WholeFileWriteTools>.Instance,
+            NullLogger<WholeFileWriteService>.Instance,
             TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
 
         // Apply with LF content via files-format

@@ -13,6 +13,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.FileEdits;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -21,7 +22,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 [Category("WorkspaceTools")] // sentinel:auto-category
 public class ReplaceSnippetNonProjectFileTests
 {
-    private sealed record Harness(TestSolutionFixture Fixture, PersistentWorkspaceManager Manager, WorkspaceTools Tools, WholeFileWriteTools Writer) : IDisposable
+    private sealed record Harness(TestSolutionFixture Fixture, PersistentWorkspaceManager Manager, WorkspaceTools Tools, WholeFileWriteService Writer) : IDisposable
     {
         public string NotesPath => Path.Combine(Fixture.SolutionDirectory, "notes.md");
 
@@ -50,7 +51,7 @@ public class ReplaceSnippetNonProjectFileTests
         await manager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
         var provider = TestTools.ToolContainer(manager);
         var tools = provider.GetRequiredService<WorkspaceTools>();
-        var writer = provider.GetRequiredService<WholeFileWriteTools>();
+        var writer = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(provider);
         var harness = new Harness(fixture, manager, tools, writer);
         await File.WriteAllTextAsync(harness.NotesPath, notesText);
         return harness;
@@ -121,7 +122,7 @@ public class ReplaceSnippetNonProjectFileTests
         using var h = await CreateHarnessAsync("alpha\nbeta\n");
 
         var edit = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(reason: "edit before delete", ProposedChangeAction.apply, filePath: h.NotesPath, oldContent: "beta", newContent: "BETA"));
-        var delete = await TestCall.Run(() => h.Writer.DeleteFileTool(reason: "delete the same non-project md", h.NotesPath));
+        var delete = await TestCall.Run(() => h.Writer.DeleteFileTool(reason: "delete the same non-project md", filePath: h.NotesPath));
 
         Assert.That(edit.IsError, Is.False, edit.ErrorData?.Message);
         Assert.That(delete.IsError, Is.False, delete.ErrorData?.Message);
@@ -134,7 +135,7 @@ public class ReplaceSnippetNonProjectFileTests
         using var seeded = SeededContosoOrders.Create(("notes.md", "alpha\n"));
         using var provider = TestTools.ToolContainer(seeded.Manager);
         var tools = provider.GetRequiredService<WorkspaceTools>();
-        var writer = provider.GetRequiredService<WholeFileWriteTools>();
+        var writer = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(provider);
         var outsideDir = Directory.CreateTempSubdirectory("rs-outside-root-");
         try
         {
@@ -149,7 +150,7 @@ public class ReplaceSnippetNonProjectFileTests
             Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero);
 
             // Both tools refuse and agree (owner ruling E1): DeleteFile uses the same NonProjectFile.Classify rule as the text edit tools.
-            var delete = await TestCall.Run(() => writer.DeleteFileTool(reason: "delete a file outside the root", outsidePath));
+            var delete = await TestCall.Run(() => writer.DeleteFileTool(reason: "delete a file outside the root", filePath: outsidePath));
             Assert.That(delete.IsError, Is.True);
             Assert.That(delete.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
             Assert.That(delete.ErrorData.Message, Does.Contain("outside the loaded solution"));

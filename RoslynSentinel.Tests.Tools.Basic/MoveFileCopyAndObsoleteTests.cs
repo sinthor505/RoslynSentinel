@@ -13,6 +13,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.FileEdits;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -38,14 +39,14 @@ public sealed class MoveFileCopyAndObsoleteTests
         return manager;
     }
 
-    private static WholeFileWriteTools BuildTools(IWorkspaceManager manager, WorkspaceTools workspaceTools)
+    private static WholeFileWriteService BuildTools(IWorkspaceManager manager, WorkspaceTools workspaceTools)
     {
         var diffEngine = Support.Basic.TestEngines.DiffEngine();
         var validationEngine = Support.Basic.TestEngines.ValidationEngine(manager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        return Support.Basic.TestTools.WholeFileWriteTools(manager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(manager, NullLogger<SymbolNavigationEngine>.Instance));
+        return Microsoft.Extensions.DependencyInjection.ActivatorUtilities.CreateInstance<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(RoslynSentinel.Tests.Support.Basic.TestTools.ToolContainer(manager), manager, validationEngine, diffEngine, NullLogger<WholeFileWriteService>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(manager, NullLogger<SymbolNavigationEngine>.Instance));
     }
 
-    private static WholeFileWriteTools BuildTools(IWorkspaceManager manager) => BuildTools(manager,Support.Basic.TestTools.WorkspaceTools(manager));
+    private static WholeFileWriteService BuildTools(IWorkspaceManager manager) => BuildTools(manager,Support.Basic.TestTools.WorkspaceTools(manager));
 
     private static string PathIn(TestSolutionFixture fixture, params string[] segments) =>
         Path.Combine(new[] { fixture.SolutionDirectory }.Concat(segments).ToArray());
@@ -114,8 +115,8 @@ public sealed class MoveFileCopyAndObsoleteTests
     private static int OperationBlobCount(TestSolutionFixture fixture) =>
         Directory.Exists(OperationsFolder(fixture)) ? Directory.GetFiles(OperationsFolder(fixture), "*.json").Length : 0;
 
-    private static Task<SentinelCallToolResult<NamespaceChangeView>> CopyAsync(WholeFileWriteTools tools, string source, string destination) =>
-        TestCall.Run(() => tools.MoveFileTool(reason: "test message", [new FileMovePair { SourcePath = source, DestinationPath = destination }], MoveFileNamespaceHandling.copyAndObsolete));
+    private static Task<SentinelCallToolResult<NamespaceChangeView>> CopyAsync(WholeFileWriteService tools, string source, string destination) =>
+        TestCall.Run(() => tools.MoveFileTool(reason: "test message", moves: [new FileMovePair { SourcePath = source, DestinationPath = destination }], namespaceHandling: MoveFileNamespaceHandling.copyAndObsolete));
 
     [Test]
     public async Task CopyAndObsolete_TwoCallers_MigratesOneAndListsTheOtherWithItsErrorAsync()
@@ -337,8 +338,8 @@ public sealed class MoveFileCopyAndObsoleteTests
         }
     }
 
-    private static WholeFileWriteTools BuildToolsWith(IWorkspaceManager manager, ValidationEngine validationEngine) =>
-       Support.Basic.TestTools.WholeFileWriteTools(manager,Support.Basic.TestTools.WorkspaceTools(manager), validationEngine, Support.Basic.TestEngines.DiffEngine(), NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(manager, NullLogger<SymbolNavigationEngine>.Instance));
+    private static WholeFileWriteService BuildToolsWith(IWorkspaceManager manager, ValidationEngine validationEngine) =>
+       Microsoft.Extensions.DependencyInjection.ActivatorUtilities.CreateInstance<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(RoslynSentinel.Tests.Support.Basic.TestTools.ToolContainer(manager), manager, validationEngine, Support.Basic.TestEngines.DiffEngine(), NullLogger<WholeFileWriteService>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(manager, NullLogger<SymbolNavigationEngine>.Instance));
 
     [Test]
     public async Task CopyAndObsolete_Success_AddsNoSecondCompileOnTopOfTheMigrationsAsync()

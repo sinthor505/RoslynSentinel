@@ -14,6 +14,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.FileEdits;
 
 namespace RoslynSentinel.Tests;
 
@@ -174,8 +175,8 @@ public class EditImpactGateWiringTests
     }
     """;
 
-    private static WholeFileWriteTools WholeFileTools(InMemoryWorkspace workspace) =>
-        TestTools.Create<WholeFileWriteTools>(workspace.Manager);
+    private static WholeFileWriteService WholeFileTools(InMemoryWorkspace workspace) =>
+        RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(workspace.Manager);
 
     [Test]
     public async Task Member_DeclarationOnlyRename_CarriesTheVerdictListInStructuredDetailAsync()
@@ -232,8 +233,8 @@ public class EditImpactGateWiringTests
 
         var result = await TestCall.Run(() => WholeFileTools(workspace).ApplyDiffTool(
             reason: "apply the renamed pricing file as a change set",
-            ChangesetFormat.files,
-            ProposedChangeAction.apply,
+            changesetFormat: ChangesetFormat.files,
+            action: ProposedChangeAction.apply,
             changes: new Dictionary<string, string> { [workspace.PathOf(PricingRelativePath)] = RenamedPricingSource }));
 
         Assert.That(result.IsError, Is.True);
@@ -249,7 +250,7 @@ public class EditImpactGateWiringTests
 
         var result = await TestCall.Run(() => WholeFileTools(workspace).ApplyUnifiedDiffTool(
             reason: "rename the discount method with a unified diff",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             unifiedDiff: unifiedDiff));
 

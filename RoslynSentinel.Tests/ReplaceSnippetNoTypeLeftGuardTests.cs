@@ -209,8 +209,8 @@ public class ReplaceSnippetNoTypeLeftGuardTests
 
     private const string NamespaceLine = "namespace ContosoOrders.Core;";
 
-    private static WholeFileWriteTools DiffTools(InMemoryWorkspace workspace) =>
-    TestTools.Create<WholeFileWriteTools>(workspace.Manager);
+    private static WholeFileWriteService DiffTools(InMemoryWorkspace workspace) =>
+    RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(workspace.Manager);
 
     // The warning naming the moved types is the behaviour under test and Finding has no typed field for them;
     // the category sits on this helper because the message check is here.
@@ -236,9 +236,9 @@ public class ReplaceSnippetNoTypeLeftGuardTests
 
         var result = await TestCall.Run(() => DiffTools(workspace).ApplyUnifiedDiffTool(
             reason: "remove the only type through a unified diff",
-            action,
-            workspace.PathOf(InterfaceRelativePath),
-            RemoveInterfaceDiff));
+            action: action,
+            filePath: workspace.PathOf(InterfaceRelativePath),
+            unifiedDiff: RemoveInterfaceDiff));
 
         using (Assert.EnterMultipleScope())
         {
@@ -256,8 +256,8 @@ public class ReplaceSnippetNoTypeLeftGuardTests
 
         var result = await TestCall.Run(() => DiffTools(workspace).ApplyDiffTool(
             reason: "remove the only type through ApplyDiff",
-            ChangesetFormat.diff,
-            action,
+            changesetFormat: ChangesetFormat.diff,
+            action: action,
             filePath: workspace.PathOf(InterfaceRelativePath),
             unifiedDiff: RemoveInterfaceDiff));
 
@@ -276,9 +276,9 @@ public class ReplaceSnippetNoTypeLeftGuardTests
 
         var result = await TestCall.Run(() => DiffTools(workspace).ApplyUnifiedDiffTool(
             reason: "remove the namespace line through a unified diff",
-            ProposedChangeAction.apply,
-            workspace.PathOf(InterfaceRelativePath),
-            RemoveNamespaceDiff));
+            action: ProposedChangeAction.apply,
+            filePath: workspace.PathOf(InterfaceRelativePath),
+            unifiedDiff: RemoveNamespaceDiff));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         AssertNamespaceWarning(((ApplyChangesResult)result.SuccessData!).OtherData ?? [], "IOrderPricingCalculator");

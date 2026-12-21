@@ -50,9 +50,9 @@ public class ApplyDiffSizeGuardTests
         "}",
         "");
 
-    private static WholeFileWriteTools BuildWholeFileWriteTools(IWorkspaceManager workspaceManager)
+    private static WholeFileWriteService BuildWholeFileWriteTools(IWorkspaceManager workspaceManager)
     {
-        return TestTools.WholeFileWriteTools(workspaceManager, BuildTools(workspaceManager));
+        return RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(workspaceManager);
     }
 
     private static WorkspaceTools BuildTools(IWorkspaceManager workspaceManager) =>
@@ -69,7 +69,7 @@ public class ApplyDiffSizeGuardTests
 
         var fragment = "using System;\n";
         var result = await TestCall.Run(() => wholeFileWriteTools.ApplyDiffTool(
-            reason: "test message", ChangesetFormat.files, ProposedChangeAction.apply,
+            reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.apply,
             changes: new Dictionary<string, string> { [targetFile] = fragment }));
 
         Assert.That(!result.IsError, Is.False);
@@ -91,7 +91,7 @@ public class ApplyDiffSizeGuardTests
         var commentedOut = string.Join('\n', TargetContent.Split('\n').Select(line => "// " + line));
 
         var result = await TestCall.Run(() => wholeFileWriteTools.ApplyDiffTool(
-            reason: "test message", ChangesetFormat.files, ProposedChangeAction.apply,
+            reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.apply,
             changes: new Dictionary<string, string> { [targetFile] = commentedOut }));
 
         Assert.That(!result.IsError, Is.False);
@@ -111,7 +111,7 @@ public class ApplyDiffSizeGuardTests
         var lfContent = TargetContent.Replace("\r\n", "\n") + "\n// small trailing comment\n";
 
         var result = await TestCall.Run(() => wholeFileWriteTools.ApplyDiffTool(
-            reason: "test message", ChangesetFormat.files, ProposedChangeAction.apply,
+            reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.apply,
             changes: new Dictionary<string, string> { [targetFile] = lfContent }));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
@@ -131,7 +131,7 @@ public class ApplyDiffSizeGuardTests
         var content = "namespace ContosoOrders.Core;\npublic class BrandNewFile { }\n";
 
         var result = await TestCall.Run(() => wholeFileWriteTools.ApplyDiffTool(
-            reason: "test message", ChangesetFormat.files, ProposedChangeAction.apply,
+            reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.apply,
             changes: new Dictionary<string, string> { [workspace.PathOf(newRelativePath)] = content }));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
@@ -154,7 +154,7 @@ public class ApplyDiffSizeGuardTests
             await File.WriteAllTextAsync(outsideFile, TargetContent);
 
             var result = await TestCall.Run(() => wholeFileWriteTools.ApplyDiffTool(
-                reason: "test message", ChangesetFormat.files, ProposedChangeAction.apply,
+                reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.apply,
                 changes: new Dictionary<string, string> { [outsideFile] = "using System;\n" }));
 
             Assert.That(!result.IsError, Is.False);

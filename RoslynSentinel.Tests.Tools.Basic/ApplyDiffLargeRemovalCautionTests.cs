@@ -32,10 +32,10 @@ public class ApplyDiffLargeRemovalCautionTests
 
     private static async Task<List<OtherDataItem>> ApplyAndGetLargeRemovalItemsAsync(IWorkspaceManager workspaceManager, string targetFile, bool unified, string diff)
     {
-        var tools = TestTools.WholeFileWriteTools(workspaceManager, TestTools.WorkspaceTools(workspaceManager));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(workspaceManager);
         var result = unified
-            ? await TestCall.Run(() => tools.ApplyUnifiedDiffTool(reason: "test message", ProposedChangeAction.apply, targetFile, diff))
-            : await TestCall.Run(() => tools.ApplyDiffTool(reason: "test message", ChangesetFormat.diff, ProposedChangeAction.apply, filePath: targetFile, unifiedDiff: diff));
+            ? await TestCall.Run(() => tools.ApplyUnifiedDiffTool(reason: "test message", action: ProposedChangeAction.apply, filePath: targetFile, unifiedDiff: diff))
+            : await TestCall.Run(() => tools.ApplyDiffTool(reason: "test message", changesetFormat: ChangesetFormat.diff, action: ProposedChangeAction.apply, filePath: targetFile, unifiedDiff: diff));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var payload = (ApplyChangesResult)result.SuccessData!;
