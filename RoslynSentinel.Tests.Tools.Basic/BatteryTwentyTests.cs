@@ -1127,7 +1127,7 @@ public class BatteryTwentyTests
     public async Task GetDiagnostics_File_ValidFile_ReturnsSummary()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.GetDiagnostics(reason: "test message", scope: ToolScope.file, scopeName: "Test.cs"));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.GetDiagnostics(reason: "test message", scope: ScopeLevel.file, scopeName: "Test.cs"));
         Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Is.EqualTo("{\"Errors\":0,\"Warnings\":0,\"Details\":[],\"BuildVerification\":null}"));
     }
 
@@ -1298,7 +1298,7 @@ public class Order
     public async Task GetDiagnostics_Project_KnownProject_ReturnsSummary()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.GetDiagnostics(reason: "test message", scope: ToolScope.project, scopeName: "TestProj"));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.GetDiagnostics(reason: "test message", scope: ScopeLevel.project, scopeName: "TestProj"));
         Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Is.EqualTo("{\"Errors\":0,\"Warnings\":0,\"Details\":[],\"BuildVerification\":null}"));
     }
 
@@ -1306,7 +1306,7 @@ public class Order
     public async Task GetDiagnostics_Solution_ReturnsSummary()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.GetDiagnostics(reason: "test message", scope: ToolScope.solution));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.GetDiagnostics(reason: "test message", scope: ScopeLevel.solution));
         Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Is.EqualTo("{\"Errors\":0,\"Warnings\":0,\"Details\":[],\"BuildVerification\":null}"));
     }
 
@@ -1367,7 +1367,7 @@ public class Order
     public async Task GetDiagnostics_VerifyQuickBuild_AttachesBuildVerification()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.GetDiagnostics(reason: "test message", scope: ToolScope.solution, verify: BuildVerifyLevel.quickBuild));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.GetDiagnostics(reason: "test message", scope: ScopeLevel.solution, verify: BuildVerifyLevel.quickBuild));
 
         Assert.That(!result.IsError, Is.True);
         var data = (DiagnosticSummary)result.SuccessData!;

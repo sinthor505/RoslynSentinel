@@ -119,7 +119,7 @@ public class ScanDetectorRuleNoteToolLevelTests
     }
 
     private Task<SentinelCallToolResult<object>> RunFileScan(DetectorId detector) =>
-        TestCall.Run(() => _scanTools.RunScanDetectorTool(reason: "test message", detector: detector, scope: ToolScope.file, filePath: "Test.cs"));
+        TestCall.Run(() => _scanTools.RunScanDetectorTool(reason: "test message", detector: detector, scope: ScopeLevel.file, filePath: "Test.cs"));
 
     [Test]
     public async Task DisabledSingleRuleDetector_ReturnsEmptyResultWithNoteNamingTheRule()

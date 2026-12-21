@@ -17,7 +17,7 @@ public sealed class RunTestCallArgs : IToolCallArgs
     public static CallArg<RunTestCallArgs> Filter(string value) => new("filter", value);
 
     /// <summary>The <c>scope</c> argument, spelled as the enum's wire name.</summary>
-    public static CallArg<RunTestCallArgs> Scope(ToolScope value) => new("scope", value.ToString());
+    public static CallArg<RunTestCallArgs> Scope(ScopeLevel value) => new("scope", value.ToString());
 
     /// <summary>The <c>scopeName</c> argument.</summary>
     public static CallArg<RunTestCallArgs> ScopeName(string value) => new("scopeName", value);

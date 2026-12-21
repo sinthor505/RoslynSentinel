@@ -56,7 +56,7 @@ public class AsyncifyTools
     public Task<object> ScanAsyncMigrationCandidatesTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("solution (default) scans everything; project restricts to one project (projectName required); file restricts to one file (filePath required, flag phase skipped).")]
-        ToolScope scope = ToolScope.solution,
+        ScopeLevel scope = ScopeLevel.solution,
         [Description("Required when scope=project.")]
         string? projectName = null,
         [Description("Required when scope=file. Also usable as an additional scan-only filter under scope=project/solution.")]
@@ -117,7 +117,7 @@ public class AsyncifyTools
     public Task<BatchResultSummary> ClearAsyncMigrationCandidateFlagsTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("project (default) restricts by projectName (null = entire solution); file restricts to filePath.")]
-        ToolScope scope = ToolScope.project,
+        ScopeLevel scope = ScopeLevel.project,
         [Description("Restricts removal to one project. Only used when scope=project.")]
         string? projectName = null,
         [Description("Required when scope=file: restricts removal to one file.")]

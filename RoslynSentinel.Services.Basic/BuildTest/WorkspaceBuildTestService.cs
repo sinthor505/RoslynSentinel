@@ -40,12 +40,12 @@ public class WorkspaceBuildTestService
         _editAttributionLedgerProvider = editAttributionLedgerProvider;
     }
 
-    public async Task<object> GetDiagnostics(ToolCallReason reason, ToolScope scope = ToolScope.solution,
+    public async Task<object> GetDiagnostics(ToolCallReason reason, ScopeLevel scope = ScopeLevel.solution,
         string? scopeName = null, bool summarize = false, int maxDetails = 50, int topN = 20,
         BuildVerifyLevel verify = BuildVerifyLevel.noBuild, CancellationToken cancellationToken = default)
     {
         DiagnosticSummary summary;
-        if (scope == ToolScope.file)
+        if (scope == ScopeLevel.file)
         {
             if (string.IsNullOrEmpty(scopeName))
             {
@@ -58,7 +58,7 @@ public class WorkspaceBuildTestService
             scopeName = _workspaceManager.ResolveFromWire(scopeName).Absolute;
             summary = await _diagnosticEngine.GetFileDiagnosticsAsync(scopeName, cancellationToken: cancellationToken);
         }
-        else if (scope == ToolScope.project)
+        else if (scope == ScopeLevel.project)
         {
             if (string.IsNullOrEmpty(scopeName))
             {
@@ -67,7 +67,7 @@ public class WorkspaceBuildTestService
 
             summary = await _diagnosticEngine.GetProjectDiagnosticsAsync(scopeName, cancellationToken: cancellationToken);
         }
-        else if (scope == ToolScope.solution)
+        else if (scope == ScopeLevel.solution)
         {
             summary = await _diagnosticEngine.GetSolutionDiagnosticsAsync(maxDetails, cancellationToken: cancellationToken);
         }
@@ -342,7 +342,7 @@ public class WorkspaceBuildTestService
     }
 
     public async Task<object> Build(ToolCallReason reason, BuildVerifyLevel level = BuildVerifyLevel.fullBuildThrowaway,
-        ToolScope scope = ToolScope.solution, string? scopeName = null, int maxDetails = 20,
+        ScopeLevel scope = ScopeLevel.solution, string? scopeName = null, int maxDetails = 20,
         bool useScratchDir = false, bool includeOutput = false, bool includeWarnings = false,
         string? repoPath = null, CancellationToken cancellationToken = default)
     {
@@ -364,7 +364,7 @@ public class WorkspaceBuildTestService
 
             // file scope (quick and full builds): the engine takes an already-resolved path, so resolve the wire form
             // (solution-root-relative '/' or absolute) here. Project scope is a name; full builds map file scope to its containing project.
-            if (scope == ToolScope.file && !string.IsNullOrEmpty(scopeName))
+            if (scope == ScopeLevel.file && !string.IsNullOrEmpty(scopeName))
             {
                 scopeName = _workspaceManager.ResolveFromWire(scopeName).Absolute;
             }
@@ -407,7 +407,7 @@ public class WorkspaceBuildTestService
         }
     }
 
-    public async Task<object> RunTest(ToolCallReason reason, ToolScope scope = ToolScope.solution,
+    public async Task<object> RunTest(ToolCallReason reason, ScopeLevel scope = ScopeLevel.solution,
         string? scopeName = null, string? filter = null, TestSuite suite = TestSuite.fast, TestResultsFilter resultsType = TestResultsFilter.failed,
         int maxDetails = 50, int timeoutSeconds = 600, bool summary = false, bool useScratchDir = false, bool includeOutput = false,
         Dictionary<string, string>? environment = null, string? repoPath = null, bool sequential = false,

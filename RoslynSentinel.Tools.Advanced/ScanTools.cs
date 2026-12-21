@@ -33,7 +33,7 @@ public class ScanTools
     [McpServerTool(Name = "RunScanDetector")]
     [Produces(DataTag.ResultId)]
     [Description("Dispatches a named scan detector across a file, project, or solution.")]
-    public Task<object> RunScanDetectorTool([Description(ToolParams.Reason)] ToolCallReason reason, [Consumes(DataTag.DetectorName)] DetectorId detector, [Description("Some detectors require a specific scope - see DescribeScanDetectors.")][ExternalInputRequired(DataTag.Scope)] ToolScope scope, [Description("Required when scope=file.")][Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null, [Description("Required when scope=project. Also the root type name for duplicate_blocks_in_hierarchy.")][Consumes(DataTag.ProjectName, required: false)] string? scopeName = null, // RequestContext<CallToolRequestParams> requestParams = null,
+    public Task<object> RunScanDetectorTool([Description(ToolParams.Reason)] ToolCallReason reason, [Consumes(DataTag.DetectorName)] DetectorId detector, [Description("Some detectors require a specific scope - see DescribeScanDetectors.")][ExternalInputRequired(DataTag.Scope)] ScopeLevel scope, [Description("Required when scope=file.")][Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null, [Description("Required when scope=project. Also the root type name for duplicate_blocks_in_hierarchy.")][Consumes(DataTag.ProjectName, required: false)] string? scopeName = null, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default) => _scanService.RunScanDetectorTool(reason, detector, scope, filePath, scopeName, cancellationToken);
 
     [McpServerTool(Name = "DescribeScanDetectors", ReadOnly = true)]

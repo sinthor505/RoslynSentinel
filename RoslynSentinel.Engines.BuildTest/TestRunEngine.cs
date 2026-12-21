@@ -177,7 +177,7 @@ public class TestRunEngine
     /// so existing callers compile. (No [Obsolete] attribute: it would raise CS0618 at every caller for a no-op.)</summary>
     /// <param name="repoRoot">A validated git worktree root (see <see cref="RepoWorktrees.TryResolve"/>) of the loaded solution's repository, or null for the loaded tree. When set, each test project runs from the worktree's copy of its project file (same repository-relative path) and the artifacts directory is the worktree's own .roslynsentinel/build/&lt;instance&gt;/, so the loaded tree's bin/obj and output are untouched. scopeName still names a loaded-solution project.</param>
     public async Task<TestRunResult> RunAsync(
-        ToolScope scope,
+        ScopeLevel scope,
         string? scopeName,
         string? filter,
         TestResultsFilter resultsType,
@@ -193,13 +193,13 @@ public class TestRunEngine
     {
         var start = DateTime.UtcNow;
 
-        if (scope == ToolScope.file)
+        if (scope == ScopeLevel.file)
         {
             throw new InvalidArgumentException("scope=file is not supported for a test run - there is no per-file test-execution unit in `dotnet test`. Use scope=project or scope=solution, optionally narrowed with filter.");
         }
 
         List<(string Name, string Path)> targets;
-        if (scope == ToolScope.project)
+        if (scope == ScopeLevel.project)
         {
             if (string.IsNullOrEmpty(scopeName))
             {
@@ -693,7 +693,7 @@ public class TestRunEngine
     // Builds once before any test run: the solution file (scope=solution) when there is one, otherwise each target project in turn.
     // Returns null when everything built; otherwise the whole run's result (BuildFailed, or TimedOut), with no tests.
     private static async Task<TestRunResult?> BuildTargetsAsync(
-        ToolScope scope,
+        ScopeLevel scope,
         string? solutionPath,
         List<(string Name, string Path)> targets,
         string artifactsSolutionDirectory,
@@ -702,7 +702,7 @@ public class TestRunEngine
         DateTime start,
         CancellationToken cancellationToken)
     {
-        List<string> buildPaths = scope == ToolScope.solution && !string.IsNullOrEmpty(solutionPath) && File.Exists(solutionPath)
+        List<string> buildPaths = scope == ScopeLevel.solution && !string.IsNullOrEmpty(solutionPath) && File.Exists(solutionPath)
             ? [solutionPath]
             : targets.Select(t => t.Path).ToList();
         var targetNames = targets.Select(t => t.Name).ToList();

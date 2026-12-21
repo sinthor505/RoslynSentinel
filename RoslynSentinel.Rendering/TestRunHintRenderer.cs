@@ -39,7 +39,7 @@ public sealed class TestRunHintRenderer : FactRenderer<TestRunHint>
                 RunTestCallArgs.Suite(TestSuite.full),
                 RunTestCallArgs.Filter(fact.Filter),
             };
-            if (fact.Scope != ToolScope.solution)
+            if (fact.Scope != ScopeLevel.solution)
             {
                 arguments.Add(RunTestCallArgs.Scope(fact.Scope));
                 if (!string.IsNullOrWhiteSpace(fact.ScopeName))

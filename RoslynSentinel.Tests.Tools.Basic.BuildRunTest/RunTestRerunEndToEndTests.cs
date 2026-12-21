@@ -114,7 +114,7 @@ public class RunTestRerunEndToEndTests
         Directory.CreateDirectory(markers);
 
         return new TestRunEngine(_workspaceManager).RunAsync(
-            ToolScope.project,
+            ScopeLevel.project,
             ProjectName,
             filter,
             TestResultsFilter.failed,

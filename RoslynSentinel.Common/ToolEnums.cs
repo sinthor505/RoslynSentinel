@@ -97,7 +97,7 @@ public enum GitStageScope
 // ── Workspace ─────────────────────────────────────────────────────────────────
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
-public enum ToolScope
+public enum ScopeLevel
 {
     file, project, solution
 }

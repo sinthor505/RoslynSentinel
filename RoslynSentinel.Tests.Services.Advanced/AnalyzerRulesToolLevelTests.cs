@@ -94,7 +94,7 @@ public class AnalyzerRulesToolLevelTests
         var enabled = await TestCall.Run(() => _scanTools.RunScanDetectorTool(
             reason: "test message",
             detector: DetectorId.long_parameter_list,
-            scope: ToolScope.file,
+            scope: ScopeLevel.file,
             filePath: "Test.cs"));
         Assert.That(enabled.IsError, Is.False, "enabled: scan call failed");
         Assert.That(System.Text.Json.JsonSerializer.Serialize(enabled.SuccessData), Does.Contain("LongParameterList"),
@@ -105,7 +105,7 @@ public class AnalyzerRulesToolLevelTests
         var disabled = await TestCall.Run(() => _scanTools.RunScanDetectorTool(
             reason: "test message",
             detector: DetectorId.long_parameter_list,
-            scope: ToolScope.file,
+            scope: ScopeLevel.file,
             filePath: "Test.cs"));
         Assert.That(disabled.IsError, Is.False, "rule disabled: scan call failed");
         Assert.That(((ScanDetectorResult)disabled.SuccessData!).Items, Is.Empty,

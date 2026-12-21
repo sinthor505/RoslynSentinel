@@ -57,7 +57,7 @@ public class SurfaceAwareHintsBuildTestingTests
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
         var buildEngine = TestTools.Create<BuildEngine>(workspaceManager);
 
-        var ex = await Assert.ThrowsAsync<NoProjectsException>(async () => await buildEngine.RunQuickBuildAsync(ToolScope.solution, null, CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<NoProjectsException>(async () => await buildEngine.RunQuickBuildAsync(ScopeLevel.solution, null, CancellationToken.None));
 
         Assert.That(ex.Facts, Has.Count.EqualTo(1));
         Assert.That(ex.Facts[0], Is.InstanceOf<BuildHint>());
@@ -93,7 +93,7 @@ public class SurfaceAwareHintsBuildTestingTests
         var buildEngine = TestTools.Create<BuildEngine>(workspaceManager);
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
-            scope: ToolScope.project, scopeName: "Nope"));
+            scope: ScopeLevel.project, scopeName: "Nope"));
 
         Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Project));
         Assert.That(ex.Facts, Has.Count.EqualTo(1));

@@ -422,7 +422,7 @@ public class Svc
 {AttrStub}", "RealFile.cs");
 
         var rawResult = await TestCall.Run(() => _asyncifyTools.ScanAsyncMigrationCandidatesTool(
-            reason: "test message", scope: ToolScope.file, filePath: PathOf("NonExistent.cs")));
+            reason: "test message", scope: ScopeLevel.file, filePath: PathOf("NonExistent.cs")));
 
         var result = Wrap<object>(rawResult);
         Assert.That(result, Is.Not.Null);

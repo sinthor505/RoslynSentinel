@@ -16,7 +16,7 @@ namespace RoslynSentinel.Engines.BuildTest;
 public sealed record TestRunFiles(string Directory, string ResultsFile, string FailureDirectory, List<string> ConsoleLogs);
 
 /// <summary>The stamp written to a run folder's run.json.</summary>
-public sealed record TestRunRecord(string RunId, DateTime StartedUtc, string? Commit, ToolScope Scope, string? ScopeName, TestSuite Suite, string? Filter);
+public sealed record TestRunRecord(string RunId, DateTime StartedUtc, string? Commit, ScopeLevel Scope, string? ScopeName, TestSuite Suite, string? Filter);
 
 /// <summary>
 /// Writes one test run into its own folder under <see cref="RuntimeStateRetention.TestRunsDirectory"/>: run.json,

@@ -34,7 +34,7 @@ public class TestRunFileStoreTests
         new(name, outcome, TimeSpan.FromSeconds(1), message, stack, output, ClassName: "Sample.Tests", ProjectName: "Sample");
 
     private static TestRunRecord Record(TestRunFileStore store) =>
-        new(store.RunId, StartedUtc, "abc123", ToolScope.solution, null, TestSuite.full, "Name~A");
+        new(store.RunId, StartedUtc, "abc123", ScopeLevel.solution, null, TestSuite.full, "Name~A");
 
     [Test]
     public async Task ResultsFileHasOneRowPerLineFailedFirst()
@@ -110,7 +110,7 @@ public class TestRunFileStoreTests
             Assert.That(gitIgnore.Trim(), Is.EqualTo("*"));
             Assert.That(stamp.RootElement.GetProperty("runId").GetString(), Is.EqualTo(store.RunId));
             Assert.That(stamp.RootElement.GetProperty("commit").GetString(), Is.EqualTo("abc123"));
-            Assert.That(stamp.RootElement.GetProperty("scope").GetString(), Is.EqualTo(nameof(ToolScope.solution)));
+            Assert.That(stamp.RootElement.GetProperty("scope").GetString(), Is.EqualTo(nameof(ScopeLevel.solution)));
             Assert.That(stamp.RootElement.GetProperty("suite").GetString(), Is.EqualTo(nameof(TestSuite.full)));
             Assert.That(stamp.RootElement.TryGetProperty("scopeName", out _), Is.False);
         });

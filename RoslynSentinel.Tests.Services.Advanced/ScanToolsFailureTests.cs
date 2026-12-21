@@ -30,7 +30,7 @@ public class ScanToolsFailureTests
     [Test]
     public async Task DuplicateBlocksWithoutScopeName_ReturnsInvalidArgumentError()
     {
-        var result = await TestCall.Run(() => _scanTools.RunScanDetectorTool(reason: "test message", detector: DetectorId.duplicate_blocks_in_hierarchy, scope: ToolScope.solution));
+        var result = await TestCall.Run(() => _scanTools.RunScanDetectorTool(reason: "test message", detector: DetectorId.duplicate_blocks_in_hierarchy, scope: ScopeLevel.solution));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(((ResultError)result.ErrorData!).ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -39,7 +39,7 @@ public class ScanToolsFailureTests
     [Test]
     public async Task UnknownDetectorId_ReturnsInvalidArgumentError()
     {
-        var result = await TestCall.Run(() => _scanTools.RunScanDetectorTool(reason: "test message", detector: (DetectorId)999, scope: ToolScope.file, filePath: "Test.cs"));
+        var result = await TestCall.Run(() => _scanTools.RunScanDetectorTool(reason: "test message", detector: (DetectorId)999, scope: ScopeLevel.file, filePath: "Test.cs"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(((ResultError)result.ErrorData!).ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));

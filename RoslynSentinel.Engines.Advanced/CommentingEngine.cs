@@ -78,7 +78,7 @@ public class CommentingEngine
     /// compile.
     /// </summary>
     public async Task<(DocumentChangeSet Changes, int SeededCount, int AlreadyTaggedCount, List<string> UnresolvedProjects)> SeedContentHashesAsync(
-        ToolScope scope, string? projectName, string? filePath, CancellationToken cancellationToken = default)
+        ScopeLevel scope, string? projectName, string? filePath, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var documents = EnumerateScopedDocuments(solution, scope, projectName, filePath);
@@ -188,7 +188,7 @@ public class CommentingEngine
     /// Syntax-level only, mirrors <c>FindMigrationCandidatesAsync</c>'s shape.
     /// </summary>
     public async Task<List<MemberSite>> FindStaleMembersAsync(
-        ToolScope scope, string? projectName, string? filePath, CancellationToken cancellationToken = default)
+        ScopeLevel scope, string? projectName, string? filePath, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var documents = EnumerateScopedDocuments(solution, scope, projectName, filePath);
@@ -451,10 +451,10 @@ public class CommentingEngine
 
     // ── Scope enumeration ────────────────────────────────────────────────────
 
-    private static IReadOnlyList<Document> EnumerateScopedDocuments(Solution solution, ToolScope scope, string? projectName, string? filePath)
+    private static IReadOnlyList<Document> EnumerateScopedDocuments(Solution solution, ScopeLevel scope, string? projectName, string? filePath)
     {
         var projects = solution.Projects.AsEnumerable();
-        if (scope == ToolScope.project || scope == ToolScope.file)
+        if (scope == ScopeLevel.project || scope == ScopeLevel.file)
         {
             // file scope still needs a document lookup below; project filter only applies when a
             // projectName was actually supplied (file scope may omit it and rely on filePath alone).
@@ -470,7 +470,7 @@ public class CommentingEngine
 
         var documents = projects.SelectMany(p => p.Documents);
 
-        if (scope == ToolScope.file && !string.IsNullOrEmpty(filePath))
+        if (scope == ScopeLevel.file && !string.IsNullOrEmpty(filePath))
         {
             // A named file must exist in the solution; the suffix match below would otherwise return nothing silently.
             DocumentLookup.RequireDocument(solution, filePath);

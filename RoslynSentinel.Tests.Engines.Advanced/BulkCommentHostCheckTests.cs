@@ -71,7 +71,7 @@ public class BulkCommentHostCheckTests
         var tools = ToolsWith(new NotReadyLlmClient(new ResultError(code, "host check refused")));
 
         var result = await TestCall.Run(() => tools.BulkCommentTool(
-            reason: "test message", scope: ToolScope.file, filePath: _path, dryRun: false));
+            reason: "test message", scope: ScopeLevel.file, filePath: _path, dryRun: false));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(code));
@@ -86,7 +86,7 @@ public class BulkCommentHostCheckTests
         var tools = ToolsWith(client);
 
         var result = await TestCall.Run(() => tools.BulkCommentTool(
-            reason: "test message", scope: ToolScope.file, filePath: _path, dryRun: true));
+            reason: "test message", scope: ScopeLevel.file, filePath: _path, dryRun: true));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(client.CheckCount, Is.Zero, "A dry run never calls the model, so it must not need the host.");

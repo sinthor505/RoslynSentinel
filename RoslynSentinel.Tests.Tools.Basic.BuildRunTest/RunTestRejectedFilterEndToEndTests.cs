@@ -86,7 +86,7 @@ public class RunTestRejectedFilterEndToEndTests
     {
         var engine = new TestRunEngine(_workspaceManager);
         return engine.RunAsync(
-            ToolScope.project,
+            ScopeLevel.project,
             ProjectName,
             filter,
             TestResultsFilter.failed,

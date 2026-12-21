@@ -40,7 +40,7 @@ public class CommentingService
     // for scope=file; neither is individually required by the schema (enforced at runtime instead).
     public async Task<CommentingResult> BulkCommentTool(
         ToolCallReason reason,
-        ToolScope scope = ToolScope.solution,
+        ScopeLevel scope = ScopeLevel.solution,
         string? projectName = null,
         string? filePath = null,
         bool dryRun = false,
@@ -51,7 +51,7 @@ public class CommentingService
     {
         await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
 
-        if (scope == ToolScope.project && string.IsNullOrEmpty(projectName))
+        if (scope == ScopeLevel.project && string.IsNullOrEmpty(projectName))
         {
             throw new InvalidArgumentException("projectName is required when scope=project.");
         }
@@ -59,7 +59,7 @@ public class CommentingService
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
         FilePathWrapper resolvedFilePath = writeTarget.Path;
 
-        if (scope == ToolScope.file && string.IsNullOrEmpty(resolvedFilePath))
+        if (scope == ScopeLevel.file && string.IsNullOrEmpty(resolvedFilePath))
         {
             throw new InvalidArgumentException("filePath is required when scope=file.");
         }
@@ -70,7 +70,7 @@ public class CommentingService
     }
 
     private async Task<CommentingResult> RunAsync(
-        ToolScope scope, string? projectName, string? filePath, bool dryRun, int maxMembers, int maxRuntimeSeconds, CancellationToken cancellationToken)
+        ScopeLevel scope, string? projectName, string? filePath, bool dryRun, int maxMembers, int maxRuntimeSeconds, CancellationToken cancellationToken)
     {
         var changeId = Guid.NewGuid().ToString("N")[..8];
         var items = new List<OperationItemRecord>();

@@ -44,7 +44,7 @@ public class CommentingTools
     public Task<CommentingResult> BulkCommentTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("solution (default), project (needs projectName), or file (needs filePath).")]
-        ToolScope scope = ToolScope.solution,
+        ScopeLevel scope = ScopeLevel.solution,
         [Description("Required for scope=project.")]
         string? projectName = null,
         [Description("Required for scope=file.")]

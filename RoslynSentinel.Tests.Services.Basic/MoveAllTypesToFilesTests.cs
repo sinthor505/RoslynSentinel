@@ -19,7 +19,7 @@ public sealed class MoveAllTypesToFilesTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveAllTypesToFilesTool(reason: "test message", scope: ToolScope.file, target: workspace.PathOf("Order.cs")));
+        var result = await TestCall.Run(() => tools.MoveAllTypesToFilesTool(reason: "test message", scope: ScopeLevel.file, target: workspace.PathOf("Order.cs")));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Status.cs"), Does.Contain("enum Status"));
         Assert.That(workspace.ReadText("IService.cs"), Does.Contain("interface IService"));
@@ -33,7 +33,7 @@ public sealed class MoveAllTypesToFilesTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveAllTypesToFilesTool(reason: "test message", scope: ToolScope.project, target: "InMemoryProject"));
+        var result = await TestCall.Run(() => tools.MoveAllTypesToFilesTool(reason: "test message", scope: ScopeLevel.project, target: "InMemoryProject"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Status.cs"), Does.Contain("enum Status"));
     }
@@ -45,7 +45,7 @@ public sealed class MoveAllTypesToFilesTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveAllTypesToFilesTool(reason: "test message", scope: ToolScope.solution));
+        var result = await TestCall.Run(() => tools.MoveAllTypesToFilesTool(reason: "test message", scope: ScopeLevel.solution));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Status.cs"), Does.Contain("enum Status"));
     }

@@ -234,7 +234,7 @@ public class WorkspaceTools
     public Task<object> GetDiagnosticsTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("file/project: also pass scopeName. solution: scopeName ignored.")]
-        [Consumes(DataTag.ProjectName, required: true)][Consumes(DataTag.SourceFilepath, required: false)] ToolScope scope = ToolScope.solution,
+        [Consumes(DataTag.ProjectName, required: true)][Consumes(DataTag.SourceFilepath, required: false)] ScopeLevel scope = ScopeLevel.solution,
         [Description("Required for scope=file/project (filePath or projectName). Ignored for solution.")]
         string? scopeName = null,
         [Description("Groups results by diagnostic ID with counts instead of a raw list.")]
@@ -253,7 +253,7 @@ public class WorkspaceTools
     public Task<object> BuildTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description(ToolParams.BuildLevel)] BuildVerifyLevel level = BuildVerifyLevel.fullBuildThrowaway,
-        [Description("solution (default), project (scopeName = project name) or file (scopeName = file path; full builds build its project).")] ToolScope scope = ToolScope.solution,
+        [Description("solution (default), project (scopeName = project name) or file (scopeName = file path; full builds build its project).")] ScopeLevel scope = ScopeLevel.solution,
         string? scopeName = null,
         [ToolOptionAttribute(ToolOptionTag.ResultLimit)] int maxDetails = 20,
         [Description(ToolParams.UseScratchDir)] bool useScratchDir = false,
@@ -268,7 +268,7 @@ public class WorkspaceTools
     [Description(ToolParams.RunTestDescription)]
     public Task<object> RunTestTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
-        [Description("solution (default) runs every test project, all at once; project runs only the project named in scopeName; file is not supported.")] ToolScope scope = ToolScope.solution,
+        [Description("solution (default) runs every test project, all at once; project runs only the project named in scopeName; file is not supported.")] ScopeLevel scope = ScopeLevel.solution,
         [Description("Project name when scope=project; not a parameter called projectName.")] string? scopeName = null,
         [Description("Passed to `dotnet test --filter`. With scope=solution it still builds the whole solution; prefer scope=project with scopeName.")] string? filter = null,
         [Description(ToolParams.RunTestSuite)] TestSuite suite = TestSuite.fast,

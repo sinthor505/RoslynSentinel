@@ -216,7 +216,7 @@ public class RefusalRetryCallRenderingTests
         var commentingEngine = new CommentingEngine(_workspaceManager, new SummaryCommentEditor(_workspaceManager), new FakeLlmClient());
         var tools = new CommentingTools(commentingEngine, _workspaceManager, NullLogger<CommentingTools>.Instance);
 
-        var result = await TestCall.Run(() => tools.BulkCommentTool(reason: "test message", scope: ToolScope.file, filePath: path, dryRun: false));
+        var result = await TestCall.Run(() => tools.BulkCommentTool(reason: "test message", scope: ScopeLevel.file, filePath: path, dryRun: false));
         using var wire = await MarshalAsync(result);
 
         AssertReadsFile(wire, "OrderService.cs");
@@ -246,7 +246,7 @@ public class RefusalRetryCallRenderingTests
         MakeStale(path);
         var tools = TestToolsAdvanced.Create<AsyncifyTools>(_workspaceManager);
 
-        var result = await TestCall.Run(() => tools.ClearAsyncMigrationCandidateFlagsTool(reason: "test message", scope: ToolScope.file, filePath: path));
+        var result = await TestCall.Run(() => tools.ClearAsyncMigrationCandidateFlagsTool(reason: "test message", scope: ScopeLevel.file, filePath: path));
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.StaleRead));
         using var wire = await MarshalAsync(result);
 

@@ -543,14 +543,14 @@ public class CoreRefactoringService
     }
 
     // CONDITIONAL-PARAM-REVIEW-REQUIRED: target is required for scope=file (a file path) and scope=project (a project name); ignored for scope=solution. Enforced at runtime, not by the schema.
-    public async Task<object> MoveAllTypesToFilesTool(ToolCallReason reason, ToolScope scope, string? target = null, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
+    public async Task<object> MoveAllTypesToFilesTool(ToolCallReason reason, ScopeLevel scope, string? target = null, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
                                                                                                                      // [Description(ToolParams.AutoStage)][ToolOption(ToolOptionTag.AutoStage)] bool autoStage = true,
     bool dryRun = false, bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
     CancellationToken cancellationToken = default)
     {
         // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
         bool autoStage = true;
-        if (scope == ToolScope.file)
+        if (scope == ScopeLevel.file)
         {
             if (target is null)
             {
@@ -560,7 +560,7 @@ public class CoreRefactoringService
             return await MoveAllTypesToFilesCore(await _refactoringEngine.MoveAllTypesToFilesAsync(target, cancellationToken: cancellationToken), autoStage, dryRun, returnDiff, $"Move all types to files in '{Path.GetFileName(target)}'", previewFiles: true, cancellationToken: cancellationToken);
         }
 
-        if (scope == ToolScope.project)
+        if (scope == ScopeLevel.project)
         {
             if (target is null)
             {
@@ -570,7 +570,7 @@ public class CoreRefactoringService
             return await MoveAllTypesToFilesCore(await _refactoringEngine.MoveAllTypesToFilesInProjectAsync(target, cancellationToken: cancellationToken), autoStage, dryRun, returnDiff, $"Move all types to files in project '{target}'", previewFiles: false, cancellationToken: cancellationToken);
         }
 
-        if (scope == ToolScope.solution)
+        if (scope == ScopeLevel.solution)
         {
             return await MoveAllTypesToFilesCore(await _refactoringEngine.MoveAllTypesToFilesInSolutionAsync(cancellationToken: cancellationToken), autoStage, dryRun, returnDiff, "Move all types to files in solution", previewFiles: false, cancellationToken: cancellationToken);
         }

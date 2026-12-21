@@ -106,7 +106,7 @@ public class BuildScopeFullBuildTests
         var buildEngine = TestTools.Create<BuildEngine>(_workspaceManager);
 
         var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
-            scope: ToolScope.project, scopeName: "Good");
+            scope: ScopeLevel.project, scopeName: "Good");
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result.Outcome, Is.EqualTo(BuildOutcome.Succeeded), result.StdoutTail);
@@ -132,7 +132,7 @@ public class BuildScopeFullBuildTests
         var buildEngine = TestTools.Create<BuildEngine>(_workspaceManager);
 
         var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
-            scope: ToolScope.project, scopeName: "Bad");
+            scope: ScopeLevel.project, scopeName: "Bad");
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result.Outcome, Is.EqualTo(BuildOutcome.Failed), result.StdoutTail);
@@ -146,7 +146,7 @@ public class BuildScopeFullBuildTests
         var goodFile = Path.Combine(_root, "Good", "GoodValue.cs");
 
         var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
-            scope: ToolScope.file, scopeName: goodFile);
+            scope: ScopeLevel.file, scopeName: goodFile);
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result.Outcome, Is.EqualTo(BuildOutcome.Succeeded), result.StdoutTail);
@@ -160,7 +160,7 @@ public class BuildScopeFullBuildTests
         var buildEngine = TestTools.Create<BuildEngine>(_workspaceManager);
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
-            scope: ToolScope.project, scopeName: "Nope"));
+            scope: ScopeLevel.project, scopeName: "Nope"));
 
         Assert.That(ex.Facts, Has.Count.EqualTo(1));
         Assert.That((ex.Facts[0] as RoslynSentinel.Engines.BuildTest.BuildHint)?.Key, Is.EqualTo(RoslynSentinel.Engines.BuildTest.BuildHintKey.ScopeResolvedNothing));
@@ -175,6 +175,6 @@ public class BuildScopeFullBuildTests
         var buildEngine = TestTools.Create<BuildEngine>(_workspaceManager);
 
         await Assert.ThrowsAsync<InvalidArgumentException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
-            scope: ToolScope.project, scopeName: null));
+            scope: ScopeLevel.project, scopeName: null));
     }
 }

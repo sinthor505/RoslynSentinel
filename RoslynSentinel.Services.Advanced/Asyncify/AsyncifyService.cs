@@ -69,7 +69,7 @@ public class AsyncifyService
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: projectName is required when scope=project; filePath is required when scope=file (and skips the flag phase). Enforced at runtime, not by the schema.
     public async Task<object> ScanAsyncMigrationCandidatesTool(
         ToolCallReason reason,
-        ToolScope scope = ToolScope.solution,
+        ScopeLevel scope = ScopeLevel.solution,
         string? projectName = null,
         string? filePath = null,
         AsyncMigrationPattern? pattern = null,
@@ -91,14 +91,14 @@ public class AsyncifyService
         await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
 
         // ── auto-flag phase (skipped for file scope or when forceRescan=false) ──
-        var scopedProjectName = scope == ToolScope.project ? projectName : null;
-        if (scope == ToolScope.file && string.IsNullOrEmpty(filePath))
+        var scopedProjectName = scope == ScopeLevel.project ? projectName : null;
+        if (scope == ScopeLevel.file && string.IsNullOrEmpty(filePath))
         {
             throw new InvalidArgumentException("scope=\"file\" requires a filePath.");
         }
         FilePathWrapper scopedFilePath = resolvedFilePath;
         BatchResultSummary? flagPhaseResult = null;
-        if (forceRescan && scope != ToolScope.file)
+        if (forceRescan && scope != ScopeLevel.file)
         {
             var flagInput = new FlagCandidatesInput
             {
@@ -289,7 +289,7 @@ public class AsyncifyService
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: filePath is required when scope=file; projectName only applies when scope=project (null there means the whole solution). Enforced at runtime, not by the schema.
     public async Task<BatchResultSummary> ClearAsyncMigrationCandidateFlagsTool(
         ToolCallReason reason,
-        ToolScope scope = ToolScope.project,
+        ScopeLevel scope = ScopeLevel.project,
         string? projectName = null,
         string? filePath = null,
         string? pattern = null,
@@ -301,7 +301,7 @@ public class AsyncifyService
         await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
 
         FilePathWrapper? resolvedFilePath = null;
-        if (scope == ToolScope.file)
+        if (scope == ScopeLevel.file)
         {
             if (string.IsNullOrEmpty(filePath))
                 throw new InvalidArgumentException("scope=\"file\" requires a filePath.");
@@ -309,7 +309,7 @@ public class AsyncifyService
         }
 
         var engineResult = await _asyncOptimizationEngine.RemoveMigrationCandidatesAsync(
-            projectName: scope == ToolScope.project ? projectName : null,
+            projectName: scope == ScopeLevel.project ? projectName : null,
             filePath: resolvedFilePath.HasValue ? (string)resolvedFilePath.Value : null,
             pattern: pattern,
             dryRun: dryRun,

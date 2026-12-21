@@ -237,7 +237,7 @@ public class RepoPathWorktreeTests
     {
         var impl = CreateService();
 
-        var result = await TestCall.Run(() => impl.RunTest("repoPath plain directory check", ToolScope.project, "App", repoPath: _plain));
+        var result = await TestCall.Run(() => impl.RunTest("repoPath plain directory check", ScopeLevel.project, "App", repoPath: _plain));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -250,7 +250,7 @@ public class RepoPathWorktreeTests
     {
         var impl = CreateService();
 
-        var result = await TestCall.Run(() => impl.Build("worktree without the project", BuildVerifyLevel.fullBuildThrowaway, ToolScope.project, "App", repoPath: _old));
+        var result = await TestCall.Run(() => impl.Build("worktree without the project", BuildVerifyLevel.fullBuildThrowaway, ScopeLevel.project, "App", repoPath: _old));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Does.Contain("src/App/App.csproj"));
@@ -262,7 +262,7 @@ public class RepoPathWorktreeTests
     {
         var impl = CreateService();
 
-        var result = await TestCall.Run(() => impl.RunTest("worktree without the project", ToolScope.project, "App", repoPath: _old));
+        var result = await TestCall.Run(() => impl.RunTest("worktree without the project", ScopeLevel.project, "App", repoPath: _old));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Does.Contain("src/App/App.csproj"));
@@ -274,7 +274,7 @@ public class RepoPathWorktreeTests
     {
         var impl = CreateService();
 
-        var result = await TestCall.Run(() => impl.Build("worktree full build", BuildVerifyLevel.fullBuild, ToolScope.project, "App", repoPath: _new));
+        var result = await TestCall.Run(() => impl.Build("worktree full build", BuildVerifyLevel.fullBuild, ScopeLevel.project, "App", repoPath: _new));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var build = result.SuccessData as BuildResult;

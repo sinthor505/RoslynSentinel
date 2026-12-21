@@ -49,17 +49,17 @@ public class QualifyCrefsService
     /// the caller. In a dry run, partially_applied means some projects would be rejected by the compile gate.
     /// </remarks>
     public async Task<object> QualifyAsync(
-        ToolScope scope,
+        ScopeLevel scope,
         string? scopeName,
         string? containingType,
         bool dryRun,
         bool returnDiff,
         CancellationToken cancellationToken)
     {
-        if (scope != ToolScope.solution && string.IsNullOrWhiteSpace(scopeName))
+        if (scope != ScopeLevel.solution && string.IsNullOrWhiteSpace(scopeName))
         {
             // The retry widens the scope, so it only plans: a call that asked to write must not write the whole solution unreviewed.
-            var retry = new Dictionary<string, string> { ["scope"] = nameof(ToolScope.solution) };
+            var retry = new Dictionary<string, string> { ["scope"] = nameof(ScopeLevel.solution) };
             if (!dryRun)
             {
                 retry["dryRun"] = "true";
@@ -72,14 +72,14 @@ public class QualifyCrefsService
             };
         }
 
-        var writeTarget = scope == ToolScope.file
+        var writeTarget = scope == ScopeLevel.file
             ? await WriteTargetResolver.ResolveAsync(_workspaceManager, scopeName!.Trim(), cancellationToken)
             : null;
 
         var documentScope = scope switch
         {
-            ToolScope.file => DocumentScope.ForFile(writeTarget!.Path),
-            ToolScope.project => DocumentScope.ForProject(scopeName!.Trim()),
+            ScopeLevel.file => DocumentScope.ForFile(writeTarget!.Path),
+            ScopeLevel.project => DocumentScope.ForProject(scopeName!.Trim()),
             _ => DocumentScope.WholeSolution,
         };
 

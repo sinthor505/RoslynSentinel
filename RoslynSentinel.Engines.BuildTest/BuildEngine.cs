@@ -49,13 +49,13 @@ public class BuildEngine
 
     /// <summary>Quick (in-memory) build of the scope: diagnostics only, no dotnet build.</summary>
     public async Task<BuildResult> RunQuickBuildAsync(
-        ToolScope scope, string? scopeName, CancellationToken cancellationToken = default)
+        ScopeLevel scope, string? scopeName, CancellationToken cancellationToken = default)
     {
         var start = DateTime.UtcNow;
         DiagnosticSummary? summary;
         List<string> projectsCompiled;
 
-        if (scope == ToolScope.file)
+        if (scope == ScopeLevel.file)
         {
             if (string.IsNullOrEmpty(scopeName))
             {
@@ -67,7 +67,7 @@ public class BuildEngine
             var owningProject = documentId is null ? null : solutionForFile.GetProject(documentId.ProjectId);
             projectsCompiled = owningProject is null ? [] : [owningProject.Name];
         }
-        else if (scope == ToolScope.project)
+        else if (scope == ScopeLevel.project)
         {
             if (string.IsNullOrEmpty(scopeName))
             {
@@ -96,12 +96,12 @@ public class BuildEngine
         {
             var zeroProjectsMessage =
                 $"Quick build compiled zero projects. Scope '{scope}' with scopeName '{scopeName}' resolved to nothing -- no compile verdict is available.";
-            if (scope == ToolScope.solution)
+            if (scope == ScopeLevel.solution)
             {
                 throw new NoProjectsException(zeroProjectsMessage) { Facts = [new BuildHint(BuildHintKey.ScopeResolvedNothing)] };
             }
 
-            throw new NotFoundException(zeroProjectsMessage, missingTargetKind: scope == ToolScope.file ? MissingTargetKinds.Document : MissingTargetKinds.Project, missingTargetName: scopeName) { Facts = [new BuildHint(BuildHintKey.ScopeResolvedNothing)] };
+            throw new NotFoundException(zeroProjectsMessage, missingTargetKind: scope == ScopeLevel.file ? MissingTargetKinds.Document : MissingTargetKinds.Project, missingTargetName: scopeName) { Facts = [new BuildHint(BuildHintKey.ScopeResolvedNothing)] };
         }
 
         // The engine returns every diagnostic: solution scope fetched the uncapped list (int.MaxValue) and
@@ -203,7 +203,7 @@ public class BuildEngine
     /// true is the same as level = fullBuildThrowaway (and upgrades fullBuild to it). Both levels hold the server-wide <see cref="BuildGate"/>.</summary>
     /// <param name="repoRoot">A validated git worktree root (see <see cref="RepoWorktrees.TryResolve"/>) of the loaded solution's repository, or null for the loaded tree. When set, `dotnet build` runs in that worktree against its own copy of the solution/project (same repository-relative path), so fullBuild writes the worktree's bin/obj and a throwaway build writes the worktree's .roslynsentinel/build/&lt;instance&gt;/; the loaded tree's output is untouched. Project and file scope still name the loaded solution's project/file.</param>
     public async Task<BuildResult> RunFullBuildAsync(CancellationToken cancellationToken = default, bool useScratchDir = false, BuildVerifyLevel level = BuildVerifyLevel.fullBuild,
-        ToolScope scope = ToolScope.solution, string? scopeName = null, string? repoRoot = null)
+        ScopeLevel scope = ScopeLevel.solution, string? scopeName = null, string? repoRoot = null)
     {
         var throwaway = useScratchDir || level == BuildVerifyLevel.fullBuildThrowaway;
         var usedLevel = throwaway ? BuildVerifyLevel.fullBuildThrowaway : BuildVerifyLevel.fullBuild;
@@ -236,17 +236,17 @@ public class BuildEngine
         string buildTargetPath = solutionPath;
         List<string> builtProjectNames = projectNames;
         List<string>? scopedProjectFilePaths = null;
-        if (scope is ToolScope.project or ToolScope.file)
+        if (scope is ScopeLevel.project or ScopeLevel.file)
         {
             if (string.IsNullOrEmpty(scopeName))
             {
-                throw new InvalidArgumentException(scope == ToolScope.project
+                throw new InvalidArgumentException(scope == ScopeLevel.project
                     ? "scopeName (projectName) is required when scope=project."
                     : "scopeName (filePath) is required when scope=file.");
             }
 
             Microsoft.CodeAnalysis.Project? scopedProject;
-            if (scope == ToolScope.project)
+            if (scope == ScopeLevel.project)
             {
                 scopedProject = ProjectLookup.FindProject(currentSolution!, scopeName, ignoreCase: true);
             }
@@ -260,7 +260,7 @@ public class BuildEngine
             {
                 throw new NotFoundException(
                     $"Full build compiled zero projects. Scope '{scope}' with scopeName '{scopeName}' resolved to no project in the loaded solution -- no compile verdict is available.",
-                    missingTargetKind: scope == ToolScope.file ? MissingTargetKinds.Document : MissingTargetKinds.Project,
+                    missingTargetKind: scope == ScopeLevel.file ? MissingTargetKinds.Document : MissingTargetKinds.Project,
                     missingTargetName: scopeName) { Facts = [new BuildHint(BuildHintKey.ScopeResolvedNothing)] };
             }
 

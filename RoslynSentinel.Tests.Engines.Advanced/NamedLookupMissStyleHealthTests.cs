@@ -66,6 +66,6 @@ public class NamedLookupMissStyleHealthTests
     [Test]
     public async Task FindStaleMembersAsync_UnknownProject_ThrowsNotFound()
     {
-        await Assert.ThrowsAsync<NotFoundException>(() => _commentingEngine.FindStaleMembersAsync(ToolScope.project, "NoSuchProject", null));
+        await Assert.ThrowsAsync<NotFoundException>(() => _commentingEngine.FindStaleMembersAsync(ScopeLevel.project, "NoSuchProject", null));
     }
 }

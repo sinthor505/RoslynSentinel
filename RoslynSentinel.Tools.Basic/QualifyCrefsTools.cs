@@ -41,7 +41,7 @@ public class QualifyCrefsTools
         "Returns one changeId per project batch (revertible with UndoChange) and a status of dry_run_ok, applied, partially_applied or no_changes.")]
     public Task<object> QualifyCrefsTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
-        [ExternalInputRequired(DataTag.Scope)] ToolScope scope,
+        [ExternalInputRequired(DataTag.Scope)] ScopeLevel scope,
         [Description("Required for scope=file (a file path) and scope=project (a project name). Omit for scope=solution.")][ExternalInputRequired(DataTag.SourceFilepath), ExternalInputRequired(DataTag.ProjectName)] string? scopeName = null,
         [Description("Optional. Only qualify crefs whose member belongs to this containing type (type name or display string).")] string? containerName = null,
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = true,

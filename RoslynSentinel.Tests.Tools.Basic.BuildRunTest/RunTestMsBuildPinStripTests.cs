@@ -85,7 +85,7 @@ public class RunTestMsBuildPinStripTests
     {
         var engine = new TestRunEngine(_workspaceManager);
         return engine.RunAsync(
-            ToolScope.project,
+            ScopeLevel.project,
             TestProject,
             filter: null,
             TestResultsFilter.failed,

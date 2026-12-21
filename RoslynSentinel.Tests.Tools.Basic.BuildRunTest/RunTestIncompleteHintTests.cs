@@ -24,7 +24,7 @@ public class RunTestIncompleteHintTests
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
         const string filter = "FullyQualifiedName~NoSuchTestNameAnywhere";
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ToolScope.solution, filter: filter, timeoutSeconds: 120));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, filter: filter, timeoutSeconds: 120));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         var data = (TestRunResult)result.SuccessData!;

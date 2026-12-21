@@ -107,8 +107,8 @@ public class TestSuiteFilterTests
         const string filter = "FullyQualifiedName~Foo";
 
         Assert.That(
-            TestSuiteFilter.ZeroMatchFact(TestSuite.fast, filter, totalCount: 0, ToolScope.project, "P.Tests"),
-            Is.EqualTo(new TestRunHint(TestRunHintKey.ZeroMatchFastSuite, filter, ToolScope.project, "P.Tests")));
+            TestSuiteFilter.ZeroMatchFact(TestSuite.fast, filter, totalCount: 0, ScopeLevel.project, "P.Tests"),
+            Is.EqualTo(new TestRunHint(TestRunHintKey.ZeroMatchFastSuite, filter, ScopeLevel.project, "P.Tests")));
     }
 
     [Test]
@@ -118,7 +118,7 @@ public class TestSuiteFilterTests
 
         Assert.That(
             TestSuiteFilter.ZeroMatchFact(TestSuite.fast, filter, totalCount: 0),
-            Is.EqualTo(new TestRunHint(TestRunHintKey.ZeroMatchFastSuite, filter, ToolScope.solution, null)));
+            Is.EqualTo(new TestRunHint(TestRunHintKey.ZeroMatchFastSuite, filter, ScopeLevel.solution, null)));
     }
 
     [Test]
@@ -137,8 +137,8 @@ public class TestSuiteFilterTests
         const string filter = "FullyQualifiedName~Budget_";
 
         Assert.That(
-            TestSuiteFilter.AllSkippedFact(TestSuite.fast, filter, 0, 0, 15, ToolScope.project, "P.Tests"),
-            Is.EqualTo(new TestRunHint(TestRunHintKey.AllSkipped, filter, ToolScope.project, "P.Tests")));
+            TestSuiteFilter.AllSkippedFact(TestSuite.fast, filter, 0, 0, 15, ScopeLevel.project, "P.Tests"),
+            Is.EqualTo(new TestRunHint(TestRunHintKey.AllSkipped, filter, ScopeLevel.project, "P.Tests")));
     }
 
     [Test]

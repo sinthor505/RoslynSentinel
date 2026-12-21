@@ -321,6 +321,7 @@ per batch keeps the dispatcher out of the loop.
 - Done when: `Build` 0 errors; `Tests.Server` `FullyQualifiedName~ToolSurfaceArgsTests` passes with one test fewer; `Search` for `IKnownToolClassNames` finds only the interface, its implementation and docs.
 - Defaults: unspecified behaviour is a RESCOPE.
 - Effort: S.
+- Done: 0f85758a74e8b8c0627fcaf0bd64621bc4c9e2e0
 
 ### Step 2 - Delete the interface and implementation, log the removal
 - Files: `RoslynSentinel.Common/IKnownToolClassNames.cs`, `RoslynSentinel.Server.Advanced/KnownToolClassNames.cs` (both `DeleteFile`), `docs/known-common-root-namespace-files.txt`; the dispatcher writes `docs/current/references/reference_removed_code.md`.
@@ -330,6 +331,7 @@ per batch keeps the dispatcher out of the loop.
 - Done when: `Build` 0 errors; `CommonFamilyNamespaceRatchetTests` passes (58 lines).
 - Defaults: none.
 - Effort: S.
+- Done: e0178fe02acec9b41b68e15a0abe18094744be6b
 
 ### Step 3 - Remove tool names from the `ToolEnums.cs` comments
 - Files: `RoslynSentinel.Common/ToolEnums.cs`.
@@ -352,6 +354,7 @@ per batch keeps the dispatcher out of the loop.
 - Done when: `Build` 0 errors; `Search(mode: text, fileGlob: "RoslynSentinel.Common/ToolEnums.cs", query: "//.*(GitRemote tool|Git tool|How ChangeSignature|WrapRange wraps|Declaration tool|ParameterEdit tool|ModifyModifier|ChangeAccessibility|ModifyAttribute|ModifyBaseType|MethodSignature|ConstructorParameter|claude-lean|constructor, using and|through this tool)")` has no matches.
 - Defaults: none.
 - Effort: S.
+- Done: 2c3d47fc8b2195681d6f4991993f24a3459533dd
 
 ### Step 4 - Rename `ToolScope` to `ScopeLevel`
 - Files: 62 files, one `RenameSymbol`.
@@ -406,6 +409,7 @@ per batch keeps the dispatcher out of the loop.
 - Done when: `Build` 0 errors; `Tests.Server` `FullyQualifiedName~ToolTelemetry` passes; `Common/Telemetry` holds 3 files.
 - Defaults: none.
 - Effort: S.
+- Done: ad58d4e6d6a1c2794a91163d7e099da11e461518
 
 ### Step 10 - Move the four Lifecycle test files to `Tests.Server`
 - Files: `RoslynSentinel.Tests/{LaunchBuildMarkerTests,ResponseGatedProcessExitTests}.cs`, `RoslynSentinel.Tests.Common/{IdleRestartPolicyTests,LatestBuildFileAndIdleRestartOptionsTests}.cs` -> `RoslynSentinel.Tests.Server/`.

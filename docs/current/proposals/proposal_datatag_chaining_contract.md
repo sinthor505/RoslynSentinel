@@ -184,7 +184,7 @@ that was never revisited, not a deliberate misjudgment.
   `direction` (all correctly `ToolOption` elsewhere); nothing actually "produces" a chainable
   `DetectorName` value for this to consume (`DescribeScanDetectors` documents valid ids in
   prose/JSON, not as a chainable handle). Should be `ToolOption`.
-- `SentinelScanTools.cs` `RunScanDetector`: `scope` (`ToolScope`: file/project/solution) tagged
+- `SentinelScanTools.cs` `RunScanDetector`: `scope` (`ScopeLevel`: file/project/solution) tagged
   `[ExternalInputRequired(DataTag.Scope)]` - same class of drift, a tuning/mode selector, not a
   freehand judgment value. Should be `ToolOption`.
 - `SentinelCodemodTools.cs` `ApplyMethodCodemod`: `transform` (free-text string selecting 1 of 17

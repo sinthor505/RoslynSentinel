@@ -65,7 +65,7 @@ public static class TestSuiteFilter
     /// <see cref="TestRunHintKey.ZeroMatch"/>. It carries the filter, scope and scopeName; the renderer words it.
     /// <paramref name="scope"/> and <paramref name="scopeName"/> are optional trailing parameters.
     /// </summary>
-    public static TestRunHint? ZeroMatchFact(TestSuite suite, string? filter, int totalCount, ToolScope scope = ToolScope.solution, string? scopeName = null)
+    public static TestRunHint? ZeroMatchFact(TestSuite suite, string? filter, int totalCount, ScopeLevel scope = ScopeLevel.solution, string? scopeName = null)
     {
         if (string.IsNullOrWhiteSpace(filter) || totalCount != 0)
         {
@@ -83,7 +83,7 @@ public static class TestSuiteFilter
     /// least one was skipped. Key <see cref="TestRunHintKey.AllSkipped"/>, carrying the filter, scope and scopeName; the
     /// renderer words it.
     /// </summary>
-    public static TestRunHint? AllSkippedFact(TestSuite suite, string? filter, int passedCount, int failedCount, int skippedCount, ToolScope scope = ToolScope.solution, string? scopeName = null)
+    public static TestRunHint? AllSkippedFact(TestSuite suite, string? filter, int passedCount, int failedCount, int skippedCount, ScopeLevel scope = ScopeLevel.solution, string? scopeName = null)
     {
         if (suite != TestSuite.fast || string.IsNullOrWhiteSpace(filter) || IsExactSingleTestFilter(filter) || passedCount != 0 || failedCount != 0 || skippedCount == 0)
         {

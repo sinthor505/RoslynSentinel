@@ -61,7 +61,7 @@ public class TestSolutionFixtureRestoreTests
             var buildEngine = Support.Basic.TestTools.Create<BuildEngine>(workspaceManager);
             try
             {
-                return await buildEngine.RunQuickBuildAsync(ToolScope.solution, null, CancellationToken.None);
+                return await buildEngine.RunQuickBuildAsync(ScopeLevel.solution, null, CancellationToken.None);
             }
             catch (BuildNotRunException ex)
             {

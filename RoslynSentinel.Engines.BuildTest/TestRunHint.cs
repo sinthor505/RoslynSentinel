@@ -26,4 +26,4 @@ public enum TestRunHintKey
 }
 
 /// <summary>An engine fact about a RunTest outcome; the Rendering layer renders it into next-call hints.</summary>
-public sealed record TestRunHint(TestRunHintKey Key, string Filter, ToolScope Scope = ToolScope.solution, string? ScopeName = null) : IEngineHint;
+public sealed record TestRunHint(TestRunHintKey Key, string Filter, ScopeLevel Scope = ScopeLevel.solution, string? ScopeName = null) : IEngineHint;

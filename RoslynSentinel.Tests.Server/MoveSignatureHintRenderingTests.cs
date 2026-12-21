@@ -226,16 +226,16 @@ public class MoveSignatureHintRenderingTests
         using var workspace = InMemoryWorkspace.Create(("Alpha.cs", source));
         using var container = TestTools.ToolContainer(workspace.Manager);
         var tools = ActivatorUtilities.CreateInstance<QualifyCrefsTools>(container);
-        SetCall("QualifyCrefs", new() { ["scope"] = nameof(ToolScope.solution) });
+        SetCall("QualifyCrefs", new() { ["scope"] = nameof(ScopeLevel.solution) });
 
-        using var wire = await RunAsync("QualifyCrefs", async () => await tools.QualifyCrefsTool(reason: "test message", ToolScope.solution));
+        using var wire = await RunAsync("QualifyCrefs", async () => await tools.QualifyCrefsTool(reason: "test message", ScopeLevel.solution));
 
         AssertSucceeded(wire);
         var arguments = SingleCall(wire, "QualifyCrefs");
-        Assert.That(arguments.GetProperty("scope").GetString(), Is.EqualTo(nameof(ToolScope.solution)));
+        Assert.That(arguments.GetProperty("scope").GetString(), Is.EqualTo(nameof(ScopeLevel.solution)));
         Assert.That(arguments.GetProperty("dryRun").ToString(), Is.EqualTo("false").IgnoreCase);
 
-        using var replay = await RunAsync("QualifyCrefs", async () => await tools.QualifyCrefsTool(reason: "test message", ToolScope.solution, dryRun: false));
+        using var replay = await RunAsync("QualifyCrefs", async () => await tools.QualifyCrefsTool(reason: "test message", ScopeLevel.solution, dryRun: false));
 
         AssertSucceeded(replay);
         Assert.That(workspace.ReadText("Alpha.cs"), Does.Contain("cref=\"Alpha.Count\""));

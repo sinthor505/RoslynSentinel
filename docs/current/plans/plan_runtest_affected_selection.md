@@ -34,7 +34,7 @@ Not yet designed.
 
 - `RunTest`: `Tools.Basic/WorkspaceTools.cs:256-274` -> `WorkspaceBuildTestService.cs:458` -> `TestRunEngine.cs:138`.
   Projects run one after another; no call runs several named projects. One `suite` value per run, filter composed per
-  project. `ToolScope` (`ToolEnums.cs:100-103`) is shared with Build, GetDiagnostics and other tools.
+  project. `ScopeLevel` (`ToolEnums.cs:100-103`) is shared with Build, GetDiagnostics and other tools.
 - Transitive reference closure selects 20 of 20 loaded test projects for `Common`, 19 for `Git`, `Engines.Core`,
   `Engines.Basic`, `Services.Core/Basic`, `Tools.Core/Basic`, 10 for `AgentLoop`, 9 for `Engines/Tools.Advanced`
   (computed by hand, not checked against the Roslyn graph).

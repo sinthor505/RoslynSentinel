@@ -87,7 +87,7 @@ public class RunTestTests
         await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingOutputTests.cs"), FailingTestWithOutputSource, reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ToolScope.solution, resultsType: TestResultsFilter.all, timeoutSeconds: 120, includeOutput: true));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, resultsType: TestResultsFilter.all, timeoutSeconds: 120, includeOutput: true));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TestRunFailed));
@@ -115,7 +115,7 @@ public class RunTestTests
         await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource, reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ToolScope.solution, timeoutSeconds: 120, includeOutput: true));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, timeoutSeconds: 120, includeOutput: true));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TestRunFailed));
@@ -139,7 +139,7 @@ public class RunTestTests
         using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ToolScope.solution, timeoutSeconds: 120));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, timeoutSeconds: 120));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         var data = (TestRunResult)result.SuccessData!;
@@ -159,7 +159,7 @@ public class RunTestTests
         workspaceManager.SolutionPath = fixture.SolutionPath;
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ToolScope.project, scopeName: "DoesNotExist"));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.project, scopeName: "DoesNotExist"));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -173,7 +173,7 @@ public class RunTestTests
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ToolScope.file));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.file));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -191,7 +191,7 @@ public class RunTestTests
         await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource, reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ToolScope.solution, filter: "FullyQualifiedName~AlwaysFails", timeoutSeconds: 120));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, filter: "FullyQualifiedName~AlwaysFails", timeoutSeconds: 120));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TestRunFailed));
@@ -214,7 +214,7 @@ public class RunTestTests
         using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ToolScope.solution, filter: "FullyQualifiedName~NoSuchTestNameAnywhere", timeoutSeconds: 120));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, filter: "FullyQualifiedName~NoSuchTestNameAnywhere", timeoutSeconds: 120));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         var data = (TestRunResult)result.SuccessData!;
@@ -265,7 +265,7 @@ public class RunTestTests
         await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "SharedFailureTests.cs"), sharedFailureSource, reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ToolScope.solution, resultsType: TestResultsFilter.skipped, timeoutSeconds: 120));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, resultsType: TestResultsFilter.skipped, timeoutSeconds: 120));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TestRunFailed));
@@ -285,7 +285,7 @@ public class RunTestTests
         await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource, reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ToolScope.solution, resultsType: TestResultsFilter.failed, timeoutSeconds: 120));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, resultsType: TestResultsFilter.failed, timeoutSeconds: 120));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TestRunFailed));
@@ -302,7 +302,7 @@ public class RunTestTests
         await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource, reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ToolScope.solution, resultsType: TestResultsFilter.all, summary: true, timeoutSeconds: 120));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, resultsType: TestResultsFilter.all, summary: true, timeoutSeconds: 120));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TestRunFailed));
@@ -327,7 +327,7 @@ public class RunTestTests
         await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource, reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ToolScope.solution, summary: true, timeoutSeconds: 120));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, summary: true, timeoutSeconds: 120));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TestRunFailed));
@@ -345,7 +345,7 @@ public class RunTestTests
         await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingOutputTests.cs"), FailingTestWithOutputSource, reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ToolScope.solution, maxDetails: 1, timeoutSeconds: 120));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, maxDetails: 1, timeoutSeconds: 120));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TestRunFailed));
@@ -363,7 +363,7 @@ public class RunTestTests
         await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource, reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ToolScope.solution, timeoutSeconds: 120, includeOutput: true));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, timeoutSeconds: 120, includeOutput: true));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TestRunFailed));
@@ -381,7 +381,7 @@ public class RunTestTests
         await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource, reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ToolScope.solution, timeoutSeconds: 120));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, timeoutSeconds: 120));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(result.ErrorData, Is.Null);
@@ -404,7 +404,7 @@ public class RunTestTests
         using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ToolScope.solution, timeoutSeconds: 120, includeOutput: true));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, timeoutSeconds: 120, includeOutput: true));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         var data = (TestRunResult)result.SuccessData!;
@@ -418,7 +418,7 @@ public class RunTestTests
         using var workspaceManager = FakeWorkspaceManager.ReadWrite();
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ToolScope.solution));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.Not.EqualTo("Exception"));
@@ -439,7 +439,7 @@ public class RunTestTests
 
         Assert.That(rateLimitError, Is.Not.Null, "expected CheckRateLimit to start rejecting within 15 calls at a limit of 10.");
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ToolScope.solution));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.RateLimited));
@@ -454,7 +454,7 @@ public class RunTestTests
         using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ToolScope.solution, timeoutSeconds: 120));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, timeoutSeconds: 120));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         var data = (TestRunResult)result.SuccessData!;
@@ -476,7 +476,7 @@ public class RunTestTests
             "namespace ContosoOrders.Tests; public class BrokenTests { this does not compile }", reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ToolScope.project, scopeName: "ContosoOrders.Tests", summary: summary, timeoutSeconds: 120));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.project, scopeName: "ContosoOrders.Tests", summary: summary, timeoutSeconds: 120));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Null);
@@ -551,7 +551,7 @@ public class RunTestTests
         await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "EnvPassthroughTests.cs"), envProbeSource, reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ToolScope.solution, filter: "FullyQualifiedName~EnvironmentVariableReachesTestProcess", timeoutSeconds: 120, environment: new Dictionary<string, string> { ["ROSLYNSENTINEL_TEST_ENV_PASSTHROUGH"] = "passthrough-ok" }));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, filter: "FullyQualifiedName~EnvironmentVariableReachesTestProcess", timeoutSeconds: 120, environment: new Dictionary<string, string> { ["ROSLYNSENTINEL_TEST_ENV_PASSTHROUGH"] = "passthrough-ok" }));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         var data = (TestRunResult)result.SuccessData!;

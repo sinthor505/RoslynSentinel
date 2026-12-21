@@ -62,7 +62,7 @@ public class TestRunHintRendererTests
     [Test]
     public void Render_ScopeNotSolution_AddsScopeAndScopeName()
     {
-        var scoped = Render(new TestRunHint(TestRunHintKey.AllSkipped, Filter, ToolScope.project, "My.Tests"), _ => true).Single();
+        var scoped = Render(new TestRunHint(TestRunHintKey.AllSkipped, Filter, ScopeLevel.project, "My.Tests"), _ => true).Single();
         var defaults = Render(new TestRunHint(TestRunHintKey.AllSkipped, Filter), _ => true).Single();
 
         Assert.That(scoped.Arguments, Is.EquivalentTo(ParseArguments("suite=full;filter=" + Filter + ";scope=project;scopeName=My.Tests")));

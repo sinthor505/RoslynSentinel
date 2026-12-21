@@ -21,7 +21,7 @@ public sealed class QualifyCrefsProjectMissTests
 
     private static Task<SentinelCallToolResult<object>> QualifyProjectAsync(QualifyCrefsService tool, string scopeName) =>
         TestCall.Run(() => tool.QualifyAsync(
-            scope: ToolScope.project,
+            scope: ScopeLevel.project,
             scopeName: scopeName,
             containingType: null,
             dryRun: false,

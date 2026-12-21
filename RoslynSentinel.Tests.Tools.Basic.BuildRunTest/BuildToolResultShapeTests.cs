@@ -92,7 +92,7 @@ public class BuildToolResultShapeTests
     {
         SetSource(ManyErrorsSource(3), "Many.cs");
 
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild, scope: ToolScope.project, scopeName: "TestProj"));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild, scope: ScopeLevel.project, scopeName: "TestProj"));
 
         Assert.That(result.IsError, Is.True);
         var data = (BuildResult)result.SuccessData!;
@@ -108,7 +108,7 @@ public class BuildToolResultShapeTests
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", Path.Combine(_tempDir, "TestProj.csproj"), [("Many.cs", ManyErrorsSource(3), filePath)]);
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild, scope: ToolScope.file, scopeName: filePath));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild, scope: ScopeLevel.file, scopeName: filePath));
 
         Assert.That(result.IsError, Is.True);
         var data = (BuildResult)result.SuccessData!;

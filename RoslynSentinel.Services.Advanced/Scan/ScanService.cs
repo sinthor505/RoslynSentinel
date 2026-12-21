@@ -65,7 +65,7 @@ public class ScanService
     }
 
     [Produces(DataTag.ResultId)]
-    public async Task<object> RunScanDetectorTool(ToolCallReason reason, [Consumes(DataTag.DetectorName)] DetectorId detector, [ExternalInputRequired(DataTag.Scope)] ToolScope scope, [Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null, [Consumes(DataTag.ProjectName, required: false)] string? scopeName = null, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> RunScanDetectorTool(ToolCallReason reason, [Consumes(DataTag.DetectorName)] DetectorId detector, [ExternalInputRequired(DataTag.Scope)] ScopeLevel scope, [Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null, [Consumes(DataTag.ProjectName, required: false)] string? scopeName = null, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
         var result = await RunScanDetectorCoreAsync(detector, scope, filePath, scopeName, cancellationToken);
@@ -94,14 +94,14 @@ public class ScanService
         return $"{subject}: {string.Join(", ", disabledRules)}. {findings} absent from this result.";
     }
 
-    private async Task<object> RunScanDetectorCoreAsync(DetectorId detector, ToolScope scope, string? filePath, string? scopeName, CancellationToken cancellationToken)
+    private async Task<object> RunScanDetectorCoreAsync(DetectorId detector, ScopeLevel scope, string? filePath, string? scopeName, CancellationToken cancellationToken)
     {
         //string? resolvedFilePath = scope == "file" ? scopeName : null;
-        string? projectName = scope == ToolScope.project ? scopeName : null;
+        string? projectName = scope == ScopeLevel.project ? scopeName : null;
         try
         {
             // TODO: scope=file with no filePath leaves resolvedFilePath empty, so detectors with an optional file scan the whole solution instead of refusing.
-            FilePathWrapper resolvedFilePath = String.IsNullOrEmpty(filePath) && scope == ToolScope.file ? default : _workspaceManager.ResolveFromWire(filePath!);
+            FilePathWrapper resolvedFilePath = String.IsNullOrEmpty(filePath) && scope == ScopeLevel.file ? default : _workspaceManager.ResolveFromWire(filePath!);
             switch (detector)
             {
                 // ── async ──────────────────────────────────────────────────────────
@@ -473,16 +473,16 @@ public class ScanService
         }
     }
 
-    private static FilePathWrapper RequireFile(ToolScope scope, string? scopeName)
+    private static FilePathWrapper RequireFile(ScopeLevel scope, string? scopeName)
     {
-        if (scope != ToolScope.file || string.IsNullOrEmpty(scopeName))
+        if (scope != ScopeLevel.file || string.IsNullOrEmpty(scopeName))
             throw new ArgumentException($"This detector requires scope=\"file\" with a valid resolvedFilePath as scopeName. " + $"Received scope=\"{scope}\", scopeName={(scopeName == null ? "null" : $"\"{scopeName}\"")}.");
         return scopeName;
     }
 
-    private static string RequireProject(ToolScope scope, string? scopeName)
+    private static string RequireProject(ScopeLevel scope, string? scopeName)
     {
-        if (scope != ToolScope.project || string.IsNullOrEmpty(scopeName))
+        if (scope != ScopeLevel.project || string.IsNullOrEmpty(scopeName))
             throw new ArgumentException($"This detector requires scope=\"project\" with a valid projectName as scopeName. " + $"Received scope=\"{scope}\", scopeName={(scopeName == null ? "null" : $"\"{scopeName}\"")}.");
         return scopeName;
     }

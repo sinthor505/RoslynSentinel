@@ -361,7 +361,7 @@ public class ServiceHintRenderingTests
             BreakerCase.BulkComment => async () => await new CommentingTools(
                     new CommentingEngine(_workspace, new SummaryCommentEditor(_workspace), new FakeLlmClient()),
                     _workspace, NullLogger<CommentingTools>.Instance)
-                .BulkCommentTool(reason: "test message", scope: ToolScope.file, filePath: path, dryRun: false),
+                .BulkCommentTool(reason: "test message", scope: ScopeLevel.file, filePath: path, dryRun: false),
             _ => async () => await TestToolsAdvanced.Create<AsyncifyTools>(_workspace).FlagAsyncMigrationCandidates(
                 scope: "targets",
                 flagTargets: [new FlagCandidateTarget { FilePath = path, MethodName = "M", Pattern = "AsyncBridgeCandidate", Score = 55, Reason = "blocking call" }]),

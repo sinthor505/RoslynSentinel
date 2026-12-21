@@ -24,7 +24,7 @@ public class CommentFilePerItemFailureTests
         var summaryCommentEditor = new SummaryCommentEditor(workspaceManager);
         var engine = new CommentingEngine(workspaceManager, summaryCommentEditor, new FakeLlmClient());
 
-        var stale = await engine.FindStaleMembersAsync(ToolScope.project, "TestProj", null);
+        var stale = await engine.FindStaleMembersAsync(ScopeLevel.project, "TestProj", null);
         var real = stale.Single(s => s.MemberName == "Count");
         var missing = real with { MemberName = "DoesNotExist" };
 

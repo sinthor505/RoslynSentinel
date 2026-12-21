@@ -49,7 +49,7 @@ public sealed class DiagnosticMissTests
     {
         var message = await RunMissAsync(async w =>
         {
-            var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(w.Manager).WorkspaceBuildTest.GetDiagnostics(reason: "test message", scope: ToolScope.file, scopeName: w.PathOf("Calcs.cs")));
+            var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(w.Manager).WorkspaceBuildTest.GetDiagnostics(reason: "test message", scope: ScopeLevel.file, scopeName: w.PathOf("Calcs.cs")));
             return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
         });
         Assert.That(message, Does.Contain("was not found in the loaded solution"));
@@ -64,7 +64,7 @@ public sealed class DiagnosticMissTests
     {
         var message = await RunMissAsync(async w =>
         {
-            var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(w.Manager).WorkspaceBuildTest.GetDiagnostics(reason: "test message", scope: ToolScope.file, scopeName: w.PathOf("Zzzqqq.cs")));
+            var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(w.Manager).WorkspaceBuildTest.GetDiagnostics(reason: "test message", scope: ScopeLevel.file, scopeName: w.PathOf("Zzzqqq.cs")));
             return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
         });
         Assert.That(message, Does.Contain("No file in the solution has a similar name."));
@@ -80,7 +80,7 @@ public sealed class DiagnosticMissTests
     {
         var message = await RunMissAsync(async w =>
         {
-            var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(w.Manager).WorkspaceBuildTest.GetDiagnostics(reason: "test message", scope: ToolScope.project, scopeName: "InMemoryProjct"));
+            var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(w.Manager).WorkspaceBuildTest.GetDiagnostics(reason: "test message", scope: ScopeLevel.project, scopeName: "InMemoryProjct"));
             return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
         });
         Assert.That(message, Does.Contain("Did you mean 'InMemoryProject'? Retry with projectName: 'InMemoryProject'."));
@@ -95,7 +95,7 @@ public sealed class DiagnosticMissTests
     {
         var message = await RunMissAsync(async w =>
         {
-            var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(w.Manager).WorkspaceBuildTest.GetDiagnostics(reason: "test message", scope: ToolScope.project, scopeName: "Zzz.Missing"));
+            var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(w.Manager).WorkspaceBuildTest.GetDiagnostics(reason: "test message", scope: ScopeLevel.project, scopeName: "Zzz.Missing"));
             return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
         });
         Assert.That(message, Does.Contain("No loaded project has a similar name to 'Zzz.Missing'."));

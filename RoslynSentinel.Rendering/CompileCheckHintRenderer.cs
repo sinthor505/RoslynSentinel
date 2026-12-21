@@ -25,7 +25,7 @@ public sealed class CompileCheckHintRenderer : FactRenderer<CompileCheckHint>
         var hint = CallBuilder.Call(
             context,
             Purpose,
-            BuildCallArgs.Scope(ToolScope.file),
+            BuildCallArgs.Scope(ScopeLevel.file),
             BuildCallArgs.ScopeName(fact.FilePath));
         return hint is null ? [] : [hint];
     }

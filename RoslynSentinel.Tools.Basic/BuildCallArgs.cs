@@ -13,7 +13,7 @@ public sealed class BuildCallArgs : IToolCallArgs
     public static CallArg<BuildCallArgs> Level(BuildVerifyLevel value) => new("level", value.ToString());
 
     /// <summary>The <c>scope</c> argument, spelled as the enum's wire name.</summary>
-    public static CallArg<BuildCallArgs> Scope(ToolScope value) => new("scope", value.ToString());
+    public static CallArg<BuildCallArgs> Scope(ScopeLevel value) => new("scope", value.ToString());
 
     /// <summary>The <c>scopeName</c> argument.</summary>
     public static CallArg<BuildCallArgs> ScopeName(string value) => new("scopeName", value);

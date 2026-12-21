@@ -1496,7 +1496,7 @@ public static class DataHelper
         SetSource(LoadListFlaggedSource);
         var path = PathOf("RegionForm.cs");
 
-        var result = await TestCall.Run(() => _asyncifyTools.ClearAsyncMigrationCandidateFlagsTool(reason: "test message", scope: ToolScope.file, filePath: path));
+        var result = await TestCall.Run(() => _asyncifyTools.ClearAsyncMigrationCandidateFlagsTool(reason: "test message", scope: ScopeLevel.file, filePath: path));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.ToString());
         Assert.That(result.SuccessData!.Succeeded, Is.GreaterThan(0));
@@ -1509,7 +1509,7 @@ public static class DataHelper
         UseRealManager();
         SetSource(LoadListFlaggedSource);
 
-        var result = await TestCall.Run(() => _asyncifyTools.ClearAsyncMigrationCandidateFlagsTool(reason: "test message", scope: ToolScope.file));
+        var result = await TestCall.Run(() => _asyncifyTools.ClearAsyncMigrationCandidateFlagsTool(reason: "test message", scope: ScopeLevel.file));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument), result.ErrorData.ToString());

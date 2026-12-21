@@ -26,7 +26,7 @@ public class BuildEngineTests
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
         var buildEngine = TestTools.Create<BuildEngine>(workspaceManager);
 
-        await Assert.ThrowsAsync<NoProjectsException>(async () => await buildEngine.RunQuickBuildAsync(ToolScope.solution, null, CancellationToken.None));
+        await Assert.ThrowsAsync<NoProjectsException>(async () => await buildEngine.RunQuickBuildAsync(ScopeLevel.solution, null, CancellationToken.None));
 
         workspaceManager.Dispose();
     }
@@ -53,7 +53,7 @@ public class BuildEngineTests
         var buildEngine = TestTools.Create<BuildEngine>(workspaceManager);
 
         var exception = await Assert.ThrowsAsync<BuildNotRunException>(async () =>
-            await buildEngine.RunFullBuildAsync(CancellationToken.None, scope: ToolScope.project, scopeName: "PathlessProject"));
+            await buildEngine.RunFullBuildAsync(CancellationToken.None, scope: ScopeLevel.project, scopeName: "PathlessProject"));
 
         Assert.That(exception!.ErrorCode, Is.EqualTo(FailureCode.BuildNotRun));
     }

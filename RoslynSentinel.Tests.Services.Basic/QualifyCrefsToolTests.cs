@@ -135,7 +135,7 @@ public class QualifyCrefsToolTests
         (await _workspaceManager.GetDocumentTextAsync(path, ReadSource.Committed, CancellationToken.None))!;
 
     private Task<SentinelCallToolResult<object>> QualifyAsync(
-        ToolScope scope,
+        ScopeLevel scope,
         string? scopeName = null,
         string? containingType = null,
         bool dryRun = true,
@@ -165,7 +165,7 @@ public class QualifyCrefsToolTests
             (QualifyProject, CleanPath, CleanSource)));
         var before = await TextAsync(AlphaPath);
 
-        var summary = Summary(await QualifyAsync(ToolScope.solution, returnDiff: true));
+        var summary = Summary(await QualifyAsync(ScopeLevel.solution, returnDiff: true));
 
         Assert.That(summary.Status, Is.EqualTo("dry_run_ok"));
         Assert.That(summary.DryRun, Is.True);
@@ -192,7 +192,7 @@ public class QualifyCrefsToolTests
             (QualifyProject, CleanPath, CleanSource)));
         var cleanBefore = await TextAsync(CleanPath);
 
-        var summary = Summary(await QualifyAsync(ToolScope.solution, dryRun: false));
+        var summary = Summary(await QualifyAsync(ScopeLevel.solution, dryRun: false));
 
         Assert.That(summary.Status, Is.EqualTo("applied"));
         Assert.That(summary.DryRun, Is.False);
@@ -214,13 +214,13 @@ public class QualifyCrefsToolTests
         _workspaceManager.SetTestSolution(BuildSolution((QualifyProject, AlphaPath, AlphaSource)));
         var original = await TextAsync(AlphaPath);
 
-        var first = Summary(await QualifyAsync(ToolScope.solution, dryRun: false));
+        var first = Summary(await QualifyAsync(ScopeLevel.solution, dryRun: false));
         Assert.That(first.Status, Is.EqualTo("applied"));
         var afterFirst = await TextAsync(AlphaPath);
         Assert.That(afterFirst, Is.Not.EqualTo(original), "the first apply must have changed the file, or the second run proves nothing");
         Assert.That(afterFirst, Does.Contain("cref=\"Alpha.Count\""));
 
-        var second = Summary(await QualifyAsync(ToolScope.solution, dryRun: false));
+        var second = Summary(await QualifyAsync(ScopeLevel.solution, dryRun: false));
 
         Assert.That(second.Status, Is.EqualTo("no_changes"));
         Assert.That(second.ChangeId, Is.Null);
@@ -236,7 +236,7 @@ public class QualifyCrefsToolTests
         _workspaceManager.SetTestSolution(new AdhocWorkspace().CurrentSolution
             .AddProject("Empty", "Empty", LanguageNames.CSharp).Solution);
 
-        var summary = Summary(await QualifyAsync(ToolScope.solution, dryRun: false));
+        var summary = Summary(await QualifyAsync(ScopeLevel.solution, dryRun: false));
 
         Assert.That(summary.Status, Is.EqualTo("no_changes"));
         Assert.That(summary.ChangeId, Is.Null);
@@ -244,9 +244,9 @@ public class QualifyCrefsToolTests
         Assert.That(summary.Projects, Is.Empty);
     }
 
-    [TestCase(ToolScope.file)]
-    [TestCase(ToolScope.project)]
-    public async Task ScopeFileOrProject_WithoutScopeName_ReturnsInvalidArgument(ToolScope scope)
+    [TestCase(ScopeLevel.file)]
+    [TestCase(ScopeLevel.project)]
+    public async Task ScopeFileOrProject_WithoutScopeName_ReturnsInvalidArgument(ScopeLevel scope)
     {
         _workspaceManager.SetTestSolution(BuildSolution((QualifyProject, AlphaPath, AlphaSource)));
         var before = await TextAsync(AlphaPath);
@@ -260,7 +260,7 @@ public class QualifyCrefsToolTests
         var retry = result.ErrorData.Facts.OfType<RetryInputsHint>().Single();
         Assert.That(
             retry.Set,
-            Is.EquivalentTo(new Dictionary<string, string> { ["scope"] = nameof(ToolScope.solution), ["dryRun"] = "true" }),
+            Is.EquivalentTo(new Dictionary<string, string> { ["scope"] = nameof(ScopeLevel.solution), ["dryRun"] = "true" }),
             "a refused apply must not be retried as an unreviewed solution-wide write");
         Assert.That(await TextAsync(AlphaPath), Is.EqualTo(before));
     }
@@ -273,7 +273,7 @@ public class QualifyCrefsToolTests
             (OtherProject, GammaPath, GammaSource)));
         var gammaBefore = await TextAsync(GammaPath);
 
-        var summary = Summary(await QualifyAsync(ToolScope.project, scopeName: QualifyProject, dryRun: false));
+        var summary = Summary(await QualifyAsync(ScopeLevel.project, scopeName: QualifyProject, dryRun: false));
 
         Assert.That(summary.Status, Is.EqualTo("applied"));
         Assert.That(summary.Projects.Select(p => p.Project), Is.EqualTo(new[] { QualifyProject }));
@@ -288,7 +288,7 @@ public class QualifyCrefsToolTests
         _workspaceManager.SetTestSolution(BuildSolution((QualifyProject, AlphaPath, AlphaSource)));
         var before = await TextAsync(AlphaPath);
 
-        var result = await QualifyAsync(ToolScope.project, scopeName: "NoSuchProject", dryRun: false);
+        var result = await QualifyAsync(ScopeLevel.project, scopeName: "NoSuchProject", dryRun: false);
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
@@ -304,7 +304,7 @@ public class QualifyCrefsToolTests
         _workspaceManager.SetTestSolution(BuildSolution((QualifyProject, AlphaPath, AlphaSource)));
         var before = await TextAsync(AlphaPath);
 
-        var result = await QualifyAsync(ToolScope.file, scopeName: @"C:\fake\Qualify\NoSuchFile.cs", dryRun: false);
+        var result = await QualifyAsync(ScopeLevel.file, scopeName: @"C:\fake\Qualify\NoSuchFile.cs", dryRun: false);
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -320,7 +320,7 @@ public class QualifyCrefsToolTests
             (QualifyProject, GammaPath, GammaSource)));
         var gammaBefore = await TextAsync(GammaPath);
 
-        var summary = Summary(await QualifyAsync(ToolScope.file, scopeName: AlphaPath, dryRun: false));
+        var summary = Summary(await QualifyAsync(ScopeLevel.file, scopeName: AlphaPath, dryRun: false));
 
         Assert.That(summary.Status, Is.EqualTo("applied"));
         Assert.That(summary.Projects.Single().AffectedFiles, Is.EqualTo(new[] { AlphaPath }));
@@ -337,7 +337,7 @@ public class QualifyCrefsToolTests
             (QualifyProject, GammaPath, GammaSource)));
         var gammaBefore = await TextAsync(GammaPath);
 
-        var summary = Summary(await QualifyAsync(ToolScope.file, scopeName: "Alpha.cs", dryRun: false));
+        var summary = Summary(await QualifyAsync(ScopeLevel.file, scopeName: "Alpha.cs", dryRun: false));
 
         Assert.That(summary.Status, Is.EqualTo("applied"));
         var root = JsonDocument.Parse(JsonSerializer.Serialize(summary, new JsonSerializerOptions(JsonSerializerDefaults.Web))).RootElement;
@@ -354,7 +354,7 @@ public class QualifyCrefsToolTests
         _workspaceManager.SetTestSolution(BuildSolution((QualifyProject, MembersPath, MembersSource)));
 
         var summary = Summary(await QualifyAsync(
-            ToolScope.file, scopeName: MembersPath, containingType: "Delta", dryRun: false));
+            ScopeLevel.file, scopeName: MembersPath, containingType: "Delta", dryRun: false));
 
         Assert.That(summary.Status, Is.EqualTo("applied"));
         var text = await TextAsync(MembersPath);
@@ -373,7 +373,7 @@ public class QualifyCrefsToolTests
         // Only a project with edits reaches the write, so only that one fails.
         _workspaceManager.ApplyException = new SessionHaltedException("halted for this test");
 
-        var result = await QualifyAsync(ToolScope.solution, dryRun: false);
+        var result = await QualifyAsync(ScopeLevel.solution, dryRun: false);
 
         Assert.That(result.ErrorData, Is.Null);
         var summary = Summary(result);
@@ -393,7 +393,7 @@ public class QualifyCrefsToolTests
             (OtherProject, GammaPath, GammaSource)));
         _workspaceManager.ApplyException = new SessionHaltedException("halted for this test");
 
-        var result = await QualifyAsync(ToolScope.solution, dryRun: false);
+        var result = await QualifyAsync(ScopeLevel.solution, dryRun: false);
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SessionHalted));

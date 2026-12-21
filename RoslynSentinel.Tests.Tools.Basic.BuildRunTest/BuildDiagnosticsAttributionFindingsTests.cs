@@ -73,7 +73,7 @@ public class BuildDiagnosticsAttributionFindingsTests
     {
         var impl = CreateService("agent-b");
 
-        var result = await TestCall.Run(() => impl.GetDiagnostics("diagnostics attribution check", ToolScope.solution));
+        var result = await TestCall.Run(() => impl.GetDiagnostics("diagnostics attribution check", ScopeLevel.solution));
 
         var summary = (DiagnosticSummary)result.SuccessData!;
         var attribution = (summary.OtherData ?? []).Where(f => f.Source == "EditAttribution").ToList();
@@ -86,7 +86,7 @@ public class BuildDiagnosticsAttributionFindingsTests
     {
         var impl = CreateService(null);
 
-        var result = await TestCall.Run(() => impl.GetDiagnostics("diagnostics attribution check", ToolScope.solution));
+        var result = await TestCall.Run(() => impl.GetDiagnostics("diagnostics attribution check", ScopeLevel.solution));
 
         var summary = (DiagnosticSummary)result.SuccessData!;
         Assert.That((summary.OtherData ?? []).Any(f => f.Source == "EditAttribution"), Is.False);
@@ -97,7 +97,7 @@ public class BuildDiagnosticsAttributionFindingsTests
     {
         var impl = CreateService("agent-b");
 
-        var result = await TestCall.Run(() => impl.Build("build attribution check", BuildVerifyLevel.quickBuild, ToolScope.solution));
+        var result = await TestCall.Run(() => impl.Build("build attribution check", BuildVerifyLevel.quickBuild, ScopeLevel.solution));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.Code, Is.EqualTo(FailureCode.BuildFailed));
@@ -111,7 +111,7 @@ public class BuildDiagnosticsAttributionFindingsTests
     {
         var impl = CreateService(null);
 
-        var result = await TestCall.Run(() => impl.Build("build attribution check", BuildVerifyLevel.quickBuild, ToolScope.solution));
+        var result = await TestCall.Run(() => impl.Build("build attribution check", BuildVerifyLevel.quickBuild, ScopeLevel.solution));
 
         Assert.That(result.IsError, Is.True);
         var build = (RoslynSentinel.Common.BuildModel.BuildResult)result.SuccessData!;
