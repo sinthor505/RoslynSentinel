@@ -379,6 +379,8 @@ needed 1 and 7 hand-fix files and 2 and 7 iterations.
 - Done when: every class has an outcome; the set records exist for the classes done.
 - Defaults: the 10-file cap counts hand-edited files only, not scripted ones. Effort: L
 - Lane: orchestrator; hand fixes implementer-senior.
+- Done: 68ec3bdb7. Both tier 2 classes have an outcome (Class outcomes); `WorkspaceReadNavigationTools` had nothing to
+  retarget. All four retargeted `ListAll` calls name `includeTests`.
 
 ### Step 8 - Tier 3 classes (Advanced, Experimental, Server.Advanced)
 - Files: the in-scope files of every tier 3 class.
@@ -494,6 +496,14 @@ Tests are filtered `RunTest` counts per project at `suite: full`, before and aft
 | SymbolNavigationTools | 1 | DONE | 4 | 0 | Tools.Basic 36 -> 36; Tools.Advanced 36 -> 36 | b09eea11a | 9 |
 | RefactoringStructuralTools | 1 | DONE-WITH-STAY (TestFactoryResolveTests) | 39 | 1 (MemberOutcomeFollowsCauseTests) | Tools.Basic 551 -> 551; Tools.Advanced 9 -> 9; Tests 16 -> 16 | ccac2bcce | 17 |
 | TypedMemberTools | 1 | DONE-WITH-STAY (UsingDocsTypedMemberTests, its only file; no call sites, driver not run) | 0 | 0 | none run | none | 0 |
+| WorkspaceReadNavigationTools | 2 | DONE-WITH-STAY (nothing to retarget: its only file reflects on the class; driver not run) | 0 | 0 | none run | none | 0 |
+| WorkspaceTools | 2 | DONE-WITH-STAY (MoveFileSetTests, RoleInjectionTests, TestFactoryResolveTests, ToolClassRegistrationTests, ToolsBasicProjectContentTests) | 73 | 6 (AnalyzerRulesToolLevelTests, BatteryTwentyTests, ComprehensiveToolTests, GetFileOutlineNestedShapeTests, MigrationScanResultTests, ReplaceSnippetSizeGuardTests) plus new WorkspaceServiceSetFactory | Tools.Basic 811 -> 811; Tests 93 -> 93; Asyncify 20 -> 20; Tools.Advanced 10 -> 10; BuildRunTest 37 -> 37 | 68ec3bdb7 | 45 |
+
+**Step 7:** first real run of the set-record path (`WorkspaceServiceSet`, six services; four builds: 77, 40, 547, 5
+errors). Hand fixes: five sites of the 11-argument `WorkspaceTools` factory now call a hand-written
+`Tests.Support.Basic/WorkspaceServiceSetFactory.cs` with the same engines, and one
+`ActivatorUtilities.CreateInstance<WorkspaceTools>(provider, manager)` had been token-swapped to the set record, which
+compiles and throws at run time (driver gap, one site, not fixed in the script).
 
 **Step 6, last five classes:** hand fixes were three driver gaps, none fixed in the script: a target-typed `new(service)`
 that wrapped the service in the tool is not unwrapped (Signature); a `reason: new ToolCallReason("...")` argument is not
