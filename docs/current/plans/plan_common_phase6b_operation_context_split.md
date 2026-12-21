@@ -376,9 +376,10 @@ builds once at a time (no two `Build`/`RunTest` calls at once).
 - **Overlap.**
   - `plan_pwm_p3_workspace_kernel_and_lock_api.md` (not in progress) rewrites `PersistentWorkspaceManager.cs` (9 context references):
     file overlap only, so do not run both at once.
-  - `plan_common_phase6a_independent_moves.md` (DRAFT) runs first: 6b does not start until 6a is committed. Its Step 15 adds five files to
-    `Common/CallGuards/` (15 then; the Anchors count excludes those five, so it stays 10) and its moves update `using` lines in files this plan
-    also edits. Re-run `Verify-PlanAnchors` after 6a lands and update any CHANGED row before the first dispatch.
+  - [plan_common_phase6a_independent_moves.md](closed/plan_common_phase6a_independent_moves.md) is IMPLEMENTED (2026-12-21,
+    0f85758a7..f18b7b910). Its Step 15 added five files to `Common/CallGuards/` (15 now; the Anchors count excludes those five, so it
+    stays 10) and its moves updated `using` lines in files this plan also edits. Re-run `Verify-PlanAnchors` and update any CHANGED row
+    before the first dispatch.
   - `plan_tool_tests_to_services.md` (DRAFT) moves and rewrites test files in `Tests.Tools.Basic`, `Tests.Services.Basic` and others. `RenameSymbol`
     and `MoveFile` resolve by symbol, so a moved test file is renamed wherever it sits; Steps 5b and 6 name test files by class, re-resolved at
     dispatch. The two must not run in the same batch window on the same test files.

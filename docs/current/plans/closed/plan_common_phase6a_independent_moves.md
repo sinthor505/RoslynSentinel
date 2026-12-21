@@ -1,8 +1,8 @@
 # Plan: Common Phase 6a - the moves out of Common that depend on nothing else
 
-**Status:** APPROVED 2026-12-20. Passed the independent readiness review at 94b7f5eb6; runs before slice 6b.
+**Status:** IMPLEMENTED 2026-12-21. Steps 1-18, commits 0f85758a7..f18b7b910 (per-step hashes under each step). No wire or golden change.
 
-**Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 6 ("Rest of Common"), slice 6a.
+**Part of:** [plan_roadmap_layering_and_project_splits.md](../plan_roadmap_layering_and_project_splits.md), Phase 6 ("Rest of Common"), slice 6a.
 
 ## Problem
 `RoslynSentinel.Common` still holds code that belongs to one user or one higher layer. Phase 6 of the roadmap
@@ -41,7 +41,7 @@ move. Measured 2026-12-20:
   unchanged except where a step lists it.
 - Aim: the root-namespace baseline shrinks; unblock the DTO ownership proposal as far as the data allows.
 - Parent target state: Common holds only what two or more layers genuinely share, each in a sub-namespace for its
-  target home ([roadmap](plan_roadmap_layering_and_project_splits.md), Phase 6).
+  target home ([roadmap](../plan_roadmap_layering_and_project_splits.md), Phase 6).
 - Interim parts: `ResultContract.cs` (contract plus the delivery types that cannot move yet) stays in the root
   namespace until the 6d work; `ToolTelemetry`, `ServerActivityTracker`, `ServerBinaryStaleness`,
   `ServerInstanceIdentity`, `StoppedByScriptMarker`, `RuntimeStateRetention`, `ServerBuildInfo` stay in Common with a
@@ -69,7 +69,7 @@ Owner decisions (2026-12-20, recorded as given):
 - **Original intent:** the owner accepted both rewordings ("every commit compiles green" and the "Interim parts" bullet
   about `ResultContract.cs`).
 - Out of scope per owner Q5 = B: the `AgentLoop` namespace rename.
-- Slices 0-1 of [plan_tool_tests_to_services.md](closed/plan_tool_tests_to_services.md) gate 6d only.
+- Slices 0-1 of [plan_tool_tests_to_services.md](plan_tool_tests_to_services.md) gate 6d only.
 
 Dispatcher decision (2026-12-20):
 
@@ -89,7 +89,7 @@ Dispatcher decision (2026-12-20):
 
 Design decisions (2026-12-20, from the measured consumers; each a default the owner can overturn):
 
-1. **Delivery types, per the type-home table** of [plan_tool_boundary_design.md](plan_tool_boundary_design.md):
+1. **Delivery types, per the type-home table** of [plan_tool_boundary_design.md](../plan_tool_boundary_design.md):
    `ToolOptionsResult` moves to `Tools.Core` now (all users are above it). `SentinelCallToolResult<T>`,
    `LargeResultInfo`, `ServerBuildInfo` and `IErrorItemsEnvelope` go to `Common/Envelope/` (existing folder, namespace
    `RoslynSentinel.Common.Envelope`), a holding sub-namespace. Their final homes are 6d territory: `Server.Advanced`
@@ -268,7 +268,7 @@ Run mode: Batched. Eighteen steps over many projects with ratchet and golden run
 per batch keeps the dispatcher out of the loop.
 
 - **Run 6a before 6b** (Decision, "Order"). Do not dispatch any 6b step until this plan is closed.
-- **Overlap with [plan_pwm_p3_workspace_kernel_and_lock_api.md](closed/plan_pwm_p3_workspace_kernel_and_lock_api.md)
+- **Overlap with [plan_pwm_p3_workspace_kernel_and_lock_api.md](plan_pwm_p3_workspace_kernel_and_lock_api.md)
   (APPROVED).** Both edit `PersistentWorkspaceManager.cs` (here Step 16 removes a stale `using`), and its Step 3 also
   edits test files that Step 7 rewrites. Its Step 3 must not run while 6a does (check `ListAgents` and `Git status`).
   Whichever runs second re-reads those files; if P3 landed first, rerun `Verify-PlanAnchors.ps1`.

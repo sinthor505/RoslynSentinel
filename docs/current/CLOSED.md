@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Phase 6a: independent moves out of Common - resolved (2026-12-21)
+
+Phase 6a: the independent moves out of `Common` (2026-12-20) - runs before Phase 6b - [plan](plans/closed/plan_common_phase6a_independent_moves.md)
+
+Evidence: IMPLEMENTED 2026-12-21, 0f85758a7..f18b7b910; docs/current/plans/closed/plan_common_phase6a_independent_moves.md
+
 ## Phase 5.5 navigation slice into Services.Core and Tools.Core - resolved (2026-12-21)
 
 Phase 5.5 navigation slice into `Services.Core` and `Tools.Core` (2026-12-20) - Part A is runnable now, Part B after tool boundary plan 4 Steps 1-6 - [plan](plans/plan_services_core_tools_core_navigation.md)
