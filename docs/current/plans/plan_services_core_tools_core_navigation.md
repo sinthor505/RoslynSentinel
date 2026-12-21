@@ -604,6 +604,11 @@ Run mode: Batched (orchestrator per batch). Part A is one batch, Part B another;
   (`Tests.Server` one more, from B6).
 - Defaults: a count below the B0 baseline is a lost test and blocks the close.
 - Lane: dispatcher. Effort: S
+- Result (2026-12-21): no stub hit; Solution build 0 errors, no new warning; 0 failures. Passed/skipped against the B0 pins:
+  `Tests.Services.Basic` 1980/0, `Tests.Tools.Basic` 242/0, `Tests.Engines.Basic` 1987/1, `Tests.Engines.Core` 392/0,
+  `Tests.Ratchets` 139/1, `Tests.Server` 1936/35 (one more, from B6), `Tests.Services.Advanced` 207/0. The first `Tests.Server` run had one
+  stale assertion (four tool assemblies, now five with `Tools.Core`), fixed in the step commit.
+- Done: 7b67d7fc73da268e76116e93c3c3e796d6b78a21
 
 ## Test table
 Existing tests carry the behaviour (the plan is text-neutral); rows marked "new" are written by Step B6, "extended" ones change in the step
