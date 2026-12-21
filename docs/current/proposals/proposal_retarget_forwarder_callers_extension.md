@@ -61,10 +61,11 @@ Extend the tool, then run it per tool class. Decisions already taken by the owne
   points goes to the owner; a class with more than 40% unresolved is skipped; per-class floor 80%.
 - **Not gating:** this work does not gate the roadmap move of delivery and tool-surface types (Q8).
 
-### Prerequisite: fix the shipped defect
-[blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md](../blockers/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md):
-a call on one holder is rewritten to the field introduced for another, silently. Fix it before any design below that
-introduces holders.
+### Prerequisite: the shipped defect (fixed in d4ea7a69e)
+[blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md](../blockers/closed/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md):
+a call on one holder was rewritten to the field introduced for another, silently. Fixed in d4ea7a69e: a plan matches
+a site only when its receiver binds to the plan's old field (`IntroductionPlan.OldField`, an `IFieldSymbol` that this
+design widens to locals).
 
 ### Generator additions (for the plan's `scripts/Get-ToolTestInventory.ps1`)
 - Forwarder shape per tool method (A, B, C, block) and the service method it calls, in `tool-classes.csv`.
@@ -207,7 +208,7 @@ The blocker adds a further regression test (two holders, one plannable).
 - **Hand edits or agent sweeps over the call sites:** excluded by the hard requirement.
 
 ## Open questions
-- How to fix the holder-confusion defect (the blocker's suggested direction is one option).
+- (Settled 2026-12-20: the holder-confusion defect is fixed in d4ea7a69e by matching plans on the old field.)
 - The design gaps in the blocker's "Other gaps" list are all unresolved.
 - Helper-method holders (312 declarations, 31% of initializers) may not be trivial pass-throughs.
 - Whether E and U as defined above are the right measures; neither has been computed by a script.
@@ -226,7 +227,7 @@ class in a worktree before approving a design.
   flavor, `{arg1}` not always a workspace manager, the custom-argument rule per factory, dropped tool parameters,
   `RefusedMembers` as strings, `DeriveRetryFactsAsync` ignoring scopes, no two-hop rule, cleanup adding `[Obsolete]`,
   no template apply tried). They are listed with detail in the
-  [blocker](../blockers/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md); read it
+  [blocker](../blockers/closed/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md); read it
   first.
 - The review also asked how E is computed; the definition is under "Generator additions" and is untested.
 

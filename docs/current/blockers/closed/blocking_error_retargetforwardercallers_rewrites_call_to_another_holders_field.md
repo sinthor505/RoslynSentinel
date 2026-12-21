@@ -1,13 +1,15 @@
 # `RetargetForwarderCallers` rewrites a call on one holder to the field introduced for another
 
-**Status:** OPEN 2026-12-20. Root cause traced to source; not reproduced by running the tool. Fix planned and
-approved: [plan_retarget_forwarder_callers_holder_identity_fix.md](../plans/plan_retarget_forwarder_callers_holder_identity_fix.md). Found by the readiness review of
-[plan_tool_tests_to_services.md](../plans/plan_tool_tests_to_services.md).
+**Status:** RESOLVED 2026-12-20 by d4ea7a69e (`IntroductionPlan.OldField`; a site whose receiver is not the planned
+old field gets no edit and a `HolderNotSupported` row with the planned field in `RelatedNames`; regression tests
+T1-T6 were red on the unfixed tree and are green). Plan:
+[plan_retarget_forwarder_callers_holder_identity_fix.md](../../plans/plan_retarget_forwarder_callers_holder_identity_fix.md). Found by the readiness review of
+[plan_tool_tests_to_services.md](../../plans/plan_tool_tests_to_services.md).
 
 ## What was being attempted
 Planning to extend `RetargetForwarderCallers` (Engines.Basic) so tool tests can be moved onto services
 (formerly plan 4, Steps 7-13; parked in
-[proposal_retarget_forwarder_callers_extension.md](../proposals/proposal_retarget_forwarder_callers_extension.md)).
+[proposal_retarget_forwarder_callers_extension.md](../../proposals/proposal_retarget_forwarder_callers_extension.md)).
 The defect is in the tool as it ships today, independent of that extension.
 
 Trigger (all of):
@@ -61,19 +63,19 @@ a site is silently overridden by another holder's plan.
   for a second-holder site (`HolderNotSupported` has 4 matches in `Tests.Engines.Basic`, not opened).
 - Related, suspected: with exactly one member of type `T` already in scope, the same method rewrites to
   it without looking at the old receiver either. The closed design
-  [plan_retarget_forwarder_callers_tool.md](../plans/closed/plan_retarget_forwarder_callers_tool.md)
+  [plan_retarget_forwarder_callers_tool.md](../../plans/closed/plan_retarget_forwarder_callers_tool.md)
   intends this; whether it should, when old holders differ, is a question for the design session.
 
 ## Why this matters
 A silent wrong write: the result compiles, `removeForwarders` and the holder-field cleanup make it look
-finished, and tests can keep passing against the wrong workspace. Exposure is limited because the tool
-is on-demand (not in the claude-lean default set) and needs an initializer option.
+finished, and tests can keep passing against the wrong workspace. Exposure was wider than first written (found
+while designing the fix): `MoveMember(unresolvedSites: introduceThenForward)`, a default Basic tool, runs the same
+retarget phase applied and its dry run does not preview it; and `this._b.Foo()` produced no `unresolved` row at
+all, because the introducer skips a non-identifier receiver while the retargeter accepted `this.` receivers.
+Fixed by d4ea7a69e; the single-candidate branch (exactly one member of the service type in scope) still does not
+compare the old receiver, by design of the closed plan, and carries a `// TODO:` (INBOX line).
 
-Until fixed: run `dryRun` with `returnDiff` and reject any site that appears in both `retargeted` and
-`unresolved`; do not use the initializer options on a type with more than one holder of the old class.
-The fixup-preemption case does not show in both lists.
-
-## Suggested direction (not implemented)
+## Suggested direction (implemented in d4ea7a69e)
 - Put the old holder symbol on `IntroductionPlan` and have `FindPlan` match the call's receiver symbol
   against it (field, and locals if they become plannable). A site the introducer refused must produce no
   edit.
@@ -95,4 +97,4 @@ Inputs for the same design session, from the plan 4 review. Only the defect abov
 - No template-based apply has been tried; apply one small class in a worktree before approving a design.
 
 See also the PARKED `TOOL-GAP` item on retargeting instance-method calls in
-[TODO.md](../TODO.md).
+[TODO.md](../../TODO.md).

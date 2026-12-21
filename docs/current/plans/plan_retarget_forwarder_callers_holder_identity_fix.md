@@ -1,6 +1,6 @@
 # Plan: RetargetForwarderCallers never rewrites a call to a field planned for a different holder
 
-**Status:** APPROVED 2026-12-20. A site whose receiver is not the planned old holder gets no edit and a `HolderNotSupported` refusal; four steps, three tests-and-fix steps in one commit, then docs.
+**Status:** IN PROGRESS 2026-12-20. Steps 1-3 done (d4ea7a69e); Step 4 (documents) in the second commit. A site whose receiver is not the planned old holder gets no edit and a `HolderNotSupported` refusal.
 
 This plan is a prerequisite of the parked
 [extension](../proposals/proposal_retarget_forwarder_callers_extension.md), which tool boundary plan 4 and roadmap
@@ -11,7 +11,7 @@ it has no `Part of` line and no parent Progress row.
 `ForwarderSiteRetargeter.FindPlan` matches an introduction plan by (holder type, service type) only. A call
 through one old-class receiver of a type is rewritten to the field introduced for another old-class receiver of
 the same type, with no error, and the site appears in `retargeted`. Source:
-[blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md](../blockers/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md)
+[blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md](../blockers/closed/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md)
 (traced to source and re-verified at HEAD on 2026-12-20; not reproduced by a run: the first action of Step 1 is
 to run the new tests on the unfixed tree).
 
@@ -90,7 +90,7 @@ Confirmed by the owner 2026-12-20 (Q1).
 | path | `RoslynSentinel.Engines.Basic/TestRefactor/FixtureFieldIntroducer.cs` | exists |
 | path | `RoslynSentinel.Tests.Engines.Basic/ForwarderIntroduceTests.cs` | exists |
 | path | `RoslynSentinel.Tests.Engines.Basic/ForwarderDeriveInitializerTests.cs` | exists |
-| path | `docs/current/blockers/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md` | exists |
+| path | `docs/current/blockers/closed/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md` | exists |
 | path | `docs/current/proposals/proposal_retarget_forwarder_callers_extension.md` | exists |
 | type | `RoslynSentinel.Engines.Basic.IntroductionPlan` | exists; public |
 | type | `RoslynSentinel.Engines.Basic.TestRefactor.FixtureFieldIntroducer` | exists; public |
@@ -182,6 +182,7 @@ if the engine plans `_old2` instead, swap the declaration and call order and rep
   `EngineTypes` and `Templates()`; do not change `EngineTypes`. A shape that cannot be built with them is a
   RESCOPE, not an extra change. Never assert on message text; assert on `Reason`, `RelatedNames`, counts and document text.
 - Effort: S
+- Done: d4ea7a69e
 
 ### Step 2 - Regression test in `ForwarderDeriveInitializerTests` (red first)
 - Files: `RoslynSentinel.Tests.Engines.Basic/ForwarderDeriveInitializerTests.cs`
@@ -197,6 +198,7 @@ if the engine plans `_old2` instead, swap the declaration and call order and rep
   fails T6 and passes every pre-existing test.
 - Defaults: as Step 1.
 - Effort: S
+- Done: d4ea7a69e
 
 ### Step 3 - Match plans by old receiver
 - Files: `RoslynSentinel.Engines.Basic/ForwarderSiteRetargeter.cs`, `RoslynSentinel.Engines.Basic/TestRefactor/FixtureFieldIntroducer.cs`, `RoslynSentinel.Engines.Basic/ForwarderRetargetResult.cs` (doc comment only)
@@ -236,9 +238,10 @@ if the engine plans `_old2` instead, swap the declaration and call order and rep
   other unspecified behaviour is a RESCOPE. Do not add a `RetargetRefusalReason` value or change the hint renderer.
   No tool description, parameter or golden change (no schema budget delta).
 - Effort: S
+- Done: d4ea7a69e
 
 ### Step 4 - Documents
-- Files: the blocker (`docs/current/blockers/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md`), `docs/current/proposals/proposal_retarget_forwarder_callers_extension.md`, `docs/current/TODO.md`, `docs/current/INBOX.md`
+- Files: the blocker (`docs/current/blockers/closed/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md`), `docs/current/proposals/proposal_retarget_forwarder_callers_extension.md`, `docs/current/TODO.md`, `docs/current/INBOX.md`
 - Depends on: Step 3 (the commit hash).
 - Effect: text-neutral.
 - Change:
