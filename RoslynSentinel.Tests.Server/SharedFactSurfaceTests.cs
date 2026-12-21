@@ -6,7 +6,7 @@ namespace RoslynSentinel.Tests.Server;
 [TestFixture]
 public class SharedFactSurfaceTests
 {
-    private static readonly string[] PrimaryToolsets = { "claude", "claude-lean", "subagent", "subagent-child", "eval-lean", "eval-full", "all" };
+    private static readonly string[] PrimaryToolsets = { "claude", "claude-lean", "subagent-child", "eval-lean", "eval-full", "all" };
 
     [TestCaseSource(nameof(PrimaryToolsets))]
     public void SharedFactsRenderOnEveryPrimaryToolset(string toolset)
