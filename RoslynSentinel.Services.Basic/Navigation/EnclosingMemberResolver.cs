@@ -7,7 +7,7 @@ namespace RoslynSentinel.Services.Basic.Navigation;
 /// Resolves the member declaration that encloses a source position. Shared by the read-side
 /// text search (match annotation) and the write-side snippet selectors.
 /// </summary>
-internal static class EnclosingMemberResolver
+public static class EnclosingMemberResolver
 {
     /// <summary>
     /// Walks up from <paramref name = "position"/> to the nearest named member declaration
@@ -15,7 +15,7 @@ internal static class EnclosingMemberResolver
     /// Returns null if the position isn't inside any member -> e.g. a using directive, a
     /// namespace-level comment, or a type declaration's own header.
     /// </summary>
-    internal static string? GetEnclosingMemberName(SyntaxNode root, int position)
+    public static string? GetEnclosingMemberName(SyntaxNode root, int position)
     {
         if (position < root.FullSpan.Start || position > root.FullSpan.End)
         {

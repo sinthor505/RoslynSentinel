@@ -10,7 +10,7 @@ namespace RoslynSentinel.Services.Basic.FileEdits;
 
 /// <summary>Builds the member-read result shared by ReadFile(memberName) and Member(view): cuts the source at a whole
 /// line when over the inline budget and names the file line to continue at.</summary>
-internal static class MemberSourcePaging
+public static class MemberSourcePaging
 {
     /// <summary><paramref name="member"/> as one page. NextStartLine is set when the budget cuts the source here or the
     /// engine's line cap already did, together with Member.ReturnedStartLine/ReturnedEndLine; Member.MemberEndLine stays
