@@ -462,3 +462,4 @@ Tests are filtered `RunTest` counts per project at `suite: full`, before and aft
 | Class | Tier | Outcome | Files changed | Hand-fixed files | Tests before -> after | Commit | Minutes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | CoreRefactoringTools | 0 | DONE | 24 | 1 (ChangeNamespaceToolTests) | Tools.Basic 226 -> 226 | 315f61aad | 11 |
+| NamedArgumentsTools | 0 | DONE | 2 | 0 | Tools.Basic 14 -> 14 | ba0b08dac | 6 |
