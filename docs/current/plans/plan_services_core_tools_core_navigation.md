@@ -579,6 +579,7 @@ Run mode: Batched (orchestrator per batch). Part A is one batch, Part B another;
 - Done when: the dry-run result and the member lists are in the tracker; `Search(mode: text, query: "workspace-management slice into Services.Core")` returns 2 hits.
 - Defaults: no code moves; the follow-up is a plan-design session (effort DS) when the owner asks for it.
 - Lane: dispatcher (measure), implementer (two markers). Effort: S
+- Done: d0d2850a32fa3b5ca31fc8ab6d2c0c593f5afa5f
 - Measured (2026-12-21, `MoveFile` dry runs into `Services.Core/WorkspaceManagement/`, nothing written):
   - `LoadSolutionResult.cs` and `SolutionItemsHint.cs` alone: clean (9 files rewritten, 25 references, no new project reference).
   - with `WorkspaceHealthMiscService.cs`: refused. `Services.Core` would need a reference to `Engines.BuildTest`, and the file calls

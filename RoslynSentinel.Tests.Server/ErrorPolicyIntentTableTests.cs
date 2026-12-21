@@ -38,9 +38,9 @@ public class ErrorPolicyIntentTableTests
     {
         var declared = DeclaredTools();
 
-        // About 121 tools today; the bound only has to prove Basic, Advanced, Experimental and the server assembly were all scanned.
+        // About 121 tools today; the bound only has to prove Basic, Advanced, Experimental, Tools.Core and the server assembly were all scanned.
         Assert.That(declared.Count, Is.GreaterThanOrEqualTo(110));
-        Assert.That(declared.Select(t => t.ToolType.Assembly.GetName().Name).Distinct().Count(), Is.EqualTo(4));
+        Assert.That(declared.Select(t => t.ToolType.Assembly.GetName().Name).Distinct().Count(), Is.EqualTo(5));
     }
 
     [Test]
