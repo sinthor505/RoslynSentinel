@@ -652,6 +652,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Change: the services and tools for workspace management and simple navigation move into `Services.Core` and `Tools.Core`,
   so each of the two capabilities is a vertical `*.Core` slice (Q18).
 - Done when: set by the navigation plan for its slice; to be set for workspace management.
+- Note (2026-12-21): workspace management measured, not designed (navigation plan Step B7): it needs a split of
+  `WorkspaceProjectManagementService`, and `WorkspaceHealthMiscService` depends on `Services.Basic.BuildTest`.
 - Effort: not estimated
 
 ### Phase 6 - Rest of Common

@@ -39,6 +39,7 @@ namespace RoslynSentinel.Tools.Basic;
 /// registered twice. See docs/current/plans/closed/plan_split_workspace_refactoring_tools_for_di.md.
 /// </summary>
 [McpServerToolType]
+// TODO: workspace-management slice into Services.Core/Tools.Core (needs a split of WorkspaceProjectManagementService; plan_services_core_tools_core_navigation Step B7)
 public class WorkspaceTools
 {
     private readonly SymbolNavigationEngine _symbolNavigationEngine;    // Added by AddConstructorParameter

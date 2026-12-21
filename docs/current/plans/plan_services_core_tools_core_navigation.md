@@ -560,6 +560,7 @@ Run mode: Batched (orchestrator per batch). Part A is one batch, Part B another;
 - Done when: `Build` 0 errors; `RunTest(Tests.Server, filter: FullyQualifiedName~DeclaredToolCatalogTests|FullyQualifiedName~ArchitectureDocFreshnessTests)` passes.
 - Defaults: wording in the map follows the existing row style (no new section).
 - Lane: test-writer (test), implementer (map), dispatcher (script, roadmap, TODO). Effort: S
+- Done: c0a118be0e333d4850a8eb8fd79fe2f9b858b14c (`docs/current/TODO.md` left to the main session)
 
 ### Step B7 - Workspace-management slice: outline and measurement only
 - Files: `RoslynSentinel.Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs`, `RoslynSentinel.Tools.Basic/WorkspaceTools.cs`
@@ -578,6 +579,17 @@ Run mode: Batched (orchestrator per batch). Part A is one batch, Part B another;
 - Done when: the dry-run result and the member lists are in the tracker; `Search(mode: text, query: "workspace-management slice into Services.Core")` returns 2 hits.
 - Defaults: no code moves; the follow-up is a plan-design session (effort DS) when the owner asks for it.
 - Lane: dispatcher (measure), implementer (two markers). Effort: S
+- Measured (2026-12-21, `MoveFile` dry runs into `Services.Core/WorkspaceManagement/`, nothing written):
+  - `LoadSolutionResult.cs` and `SolutionItemsHint.cs` alone: clean (9 files rewritten, 25 references, no new project reference).
+  - with `WorkspaceHealthMiscService.cs`: refused. `Services.Core` would need a reference to `Engines.BuildTest`, and the file calls
+    `Services.Basic.BuildTest.WorkspaceBuildTestService` (a reference there would close a project cycle), so it cannot move before that call is moved or inverted.
+- Members of `WorkspaceProjectManagementService` (983-line file): load/list/restore: `ListSolutionItems`, `SourceFilesOf`,
+  `ListWorkspaceSolutions`, `IsAlreadyLoadedPath`, `LoadSolution`, `ListProjectFrameworkTargets` and the restore helpers (`BuildPostLoadHint`,
+  `FindUnrestoredProjects`, `BuildUnrestoredHint`, `AnalyzeRestoreState`, `FindUnadvisedUnrestoredProjects`, `RestoreBeforeLoadAsync`,
+  `RunRestoreAsync`, `ResolveSolutionPathForRestore`, `DescribeRestoreResult`, `BuildStillUnrestoredFindings`, `SearchDirectoryFor`, the
+  `Read*` and `Find*Mismatch` readers); project-edit: `CreateProject`, `SplitProjectByFolder`, `DeleteUnusedSymbol`, `DescribeMissingParameterAsync`.
+- Tool side (`WorkspaceTools`): `ListSolutionItemsTool`, `ListWorkspaceSolutionsTool`, `LoadSolutionTool`, `GetWorkspaceHealthTool`,
+  `ListProjectFrameworkTargetsTool`.
 
 ### Step B8 - Close: stubs, full area runs, roadmap
 - Files: none changed (record only).

@@ -41,6 +41,7 @@ public record SolutionFileInfo(string Path, string Format);
 /// Plain DI-constructed implementation backing the project-management tools on WorkspaceTools. Methods return the
 /// payload and throw on a refusal; WorkspaceTools builds the result envelope.
 /// </summary>
+// TODO: workspace-management slice into Services.Core/Tools.Core (needs a split of WorkspaceProjectManagementService; plan_services_core_tools_core_navigation Step B7)
 public class WorkspaceProjectManagementService
 {
     private readonly IWorkspaceManager _workspaceManager;
