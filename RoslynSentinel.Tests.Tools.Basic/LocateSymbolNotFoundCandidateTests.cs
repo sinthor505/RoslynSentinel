@@ -290,7 +290,7 @@ public class LocateSymbolNotFoundCandidateTests
 
             using var provider = TestTools.ToolContainer(_workspaceManager);
             var result = viaLocateSymbol
-                ? await TestCall.Run(() => provider.GetRequiredService<SymbolNavigationTools>().LocateSymbolTool(reason: "test message", symbolName: "CalcDsc", filePath: file))
+                ? await TestCall.Run(() => Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.Navigation.SymbolNavigationService>(provider).LocateSymbol(reason: "test message", symbolName: "CalcDsc", filePath: file))
                 : await TestCall.Run(() => provider.GetRequiredService<WorkspaceTools>().SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "CalcDsc", filePath: file, includeTests: true));
 
             var found = MissOf(result);

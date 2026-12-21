@@ -26,7 +26,7 @@ public class BatteryTwentyTwoTests
     private IWorkspaceManager _workspaceManager;
     private IntelligenceTools _tools;
     private SymbolRelationshipService _symbolRelationshipTools;
-    private SymbolNavigationTools _symbolNavigationTools;
+    private SymbolNavigationService _symbolNavigationTools;
     private ScanTools _scanTools;
     private static readonly string RichSource = Sources.RichOrderService;
 
@@ -37,7 +37,7 @@ public class BatteryTwentyTwoTests
         _tools = BatteryToolFactory.CreateIntelligenceTools(_workspaceManager);
         // Symbol-level tools moved to SymbolNavigationTools (Basic) in the server split.
         _symbolRelationshipTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Navigation.SymbolRelationshipService>(_workspaceManager);
-        _symbolNavigationTools = BatteryToolFactory.CreateSymbolNavigationTools(_workspaceManager);
+        _symbolNavigationTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Navigation.SymbolNavigationService>(_workspaceManager);
         // GetPublicApiSurfaceTool moved to ScanTools (Advanced).
         _scanTools = BatteryToolFactory.CreateScanTools(_workspaceManager);
 
@@ -89,7 +89,7 @@ public class BatteryTwentyTwoTests
     {
         const string fieldSource = "using System.Collections.Generic;\nclass C { public static readonly IReadOnlySet<string> Names = new HashSet<string>(new[] { \"a\" }); void M() { var n = Names; } }";
         SetSource(fieldSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolNavigationTools.InspectSymbolTool(reason: "test message", "Test.cs", "public static readonly IReadOnlySet<string> Names = new HashSet<string>(", InspectSymbolAspect.blastRadius));
+        var result = await TestCall.Run(() => _symbolNavigationTools.InspectSymbol(reason: "test message", filePath: "Test.cs", contextSnippet: "public static readonly IReadOnlySet<string> Names = new HashSet<string>(", aspect: InspectSymbolAspect.blastRadius));
         Assert.That(result, Is.Not.Null);
         Assert.That(!result.IsError, Is.True);
         var report = (ImpactReport)result.SuccessData!;
@@ -104,7 +104,7 @@ public class BatteryTwentyTwoTests
     public async Task GetBlastRadius_ValidMethod_ReturnsReport()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolNavigationTools.InspectSymbolTool(reason: "test message", "Test.cs", "ProcessAsync", InspectSymbolAspect.blastRadius));
+        var result = await TestCall.Run(() => _symbolNavigationTools.InspectSymbol(reason: "test message", filePath: "Test.cs", contextSnippet: "ProcessAsync", aspect: InspectSymbolAspect.blastRadius));
         Assert.That(result, Is.Not.Null);
         Assert.That(!result.IsError, Is.True);
         var report = (ImpactReport)result.SuccessData!;
@@ -117,7 +117,7 @@ public class BatteryTwentyTwoTests
     public async Task GetBlastRadius_ValidMethod_ReportHasNoErrorAndNamesSymbol()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolNavigationTools.InspectSymbolTool(reason: "test message", "Test.cs", "ProcessAsync", InspectSymbolAspect.blastRadius));
+        var result = await TestCall.Run(() => _symbolNavigationTools.InspectSymbol(reason: "test message", filePath: "Test.cs", contextSnippet: "ProcessAsync", aspect: InspectSymbolAspect.blastRadius));
         Assert.That(result, Is.Not.Null);
         Assert.That(!result.IsError, Is.True);
         var report = (ImpactReport)result.SuccessData!;
@@ -130,7 +130,7 @@ public class BatteryTwentyTwoTests
     public async Task GetBlastRadius_UnresolvableSnippet_ReturnsNotFoundError()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolNavigationTools.InspectSymbolTool(reason: "test message", "Test.cs", "ThisTextDoesNotExistAnywhere", InspectSymbolAspect.blastRadius));
+        var result = await TestCall.Run(() => _symbolNavigationTools.InspectSymbol(reason: "test message", filePath: "Test.cs", contextSnippet: "ThisTextDoesNotExistAnywhere", aspect: InspectSymbolAspect.blastRadius));
         Assert.That(result, Is.Not.Null);
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
@@ -143,8 +143,8 @@ public class BatteryTwentyTwoTests
     public async Task InspectSymbol_UnresolvableSnippet_InfoAndBlastRadiusAgree()
     {
         SetSource(RichSource, "Test.cs");
-        var resultInfo = await TestCall.Run(() => _symbolNavigationTools.InspectSymbolTool(reason: "test message", "Test.cs", "ThisTextDoesNotExistAnywhere", InspectSymbolAspect.info));
-        var resultBlastRadius = await TestCall.Run(() => _symbolNavigationTools.InspectSymbolTool(reason: "test message", "Test.cs", "ThisTextDoesNotExistAnywhere", InspectSymbolAspect.blastRadius));
+        var resultInfo = await TestCall.Run(() => _symbolNavigationTools.InspectSymbol(reason: "test message", filePath: "Test.cs", contextSnippet: "ThisTextDoesNotExistAnywhere", aspect: InspectSymbolAspect.info));
+        var resultBlastRadius = await TestCall.Run(() => _symbolNavigationTools.InspectSymbol(reason: "test message", filePath: "Test.cs", contextSnippet: "ThisTextDoesNotExistAnywhere", aspect: InspectSymbolAspect.blastRadius));
         Assert.That(resultInfo.IsError, Is.True);
         Assert.That(resultBlastRadius.IsError, Is.True);
         Assert.That(resultInfo.ErrorData, Is.Not.Null);
@@ -243,7 +243,7 @@ public class BatteryTwentyTwoTests
     public async Task GetSymbolInfo_ValidSymbolSnippet_ReturnsInfo()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolNavigationTools.InspectSymbolTool(reason: "test message", "Test.cs", "ProcessAsync", InspectSymbolAspect.info));
+        var result = await TestCall.Run(() => _symbolNavigationTools.InspectSymbol(reason: "test message", filePath: "Test.cs", contextSnippet: "ProcessAsync", aspect: InspectSymbolAspect.info));
         Assert.That(result, Is.Not.Null);
         //Assert.That(result.TotalRecords > 0);
     }
@@ -275,7 +275,7 @@ public class BatteryTwentyTwoTests
     public async Task GetTypeMembersDetail_ValidType_ReturnsList()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolNavigationTools.GetTypeInfoTool(reason: "test message", "Order", include: TypeInfoInclude.members));
+        var result = await TestCall.Run(() => _symbolNavigationTools.GetTypeInfo(reason: "test message", typeName: "Order", include: TypeInfoInclude.members));
         Assert.That(result, Is.Not.Null);
         //Assert.That(result.TotalRecords > 0);
     }
