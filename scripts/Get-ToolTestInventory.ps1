@@ -12,6 +12,8 @@
                   project. The script fails when a class declares [McpServerTool] without it.
   Service type  = a class named *Service declared in a RoslynSentinel.Services.* project. Matched by simple name.
   Held          = the type appears in a field or primary-constructor parameter of a tool class.
+  Set type      = a type declared under RoslynSentinel.Tests.Support.Basic/ToolServiceSets/, or in the hand-written
+                  RoslynSentinel.Tests.Support.Basic/WorkspaceServiceSetFactory.cs. Matched by simple name.
 
   Files:
     tool-classes.csv       one row per tool class.
@@ -26,8 +28,9 @@
                            already exists in the destination project.
 
   Move rule: (b) at least one test attribute; (c) names no tool class, BatteryToolFactory or TestToolsAdvanced;
-  (d) names at least one service type. Destination is Tests.Services.Advanced when any named service is declared in
-  Services.Advanced, else Tests.Services.Basic, at the same relative path.
+  (d) names at least one service type or set type. Destination is Tests.Services.Advanced when any named service is
+  declared in Services.Advanced, else Tests.Services.Basic (also for a file that names only set types: sets hold Basic
+  services), at the same relative path.
 
 .PARAMETER Mode
   Inventory (default) writes all files except move-list.csv. MoveList writes all of them.
@@ -122,6 +125,14 @@ foreach ($pd in ($productionDirs | Where-Object { $_.Name -like 'RoslynSentinel.
     }
 }
 
+# ---- set types ----------------------------------------------------------------------------------------------
+$setNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+$setFiles = @(Get-CsFiles 'RoslynSentinel.Tests.Support.Basic/ToolServiceSets' | ForEach-Object { $_.FullName })
+$setFiles += Join-Path $repoRoot 'RoslynSentinel.Tests.Support.Basic/WorkspaceServiceSetFactory.cs'
+foreach ($path in $setFiles) {
+    foreach ($t in Get-TypeDeclarations (Get-SyntaxRoot $path)) { [void]$setNames.Add($t.Identifier.ValueText) }
+}
+
 # ---- tool classes -------------------------------------------------------------------------------------------
 $candidates = @{}   # full name -> aggregate over partial declarations
 $toolDirs = $productionDirs | Where-Object { $_.Name -like 'RoslynSentinel.Tools.*' -or $_.Name -eq 'RoslynSentinel.Server.Advanced' }
@@ -204,6 +215,7 @@ foreach ($td in (Get-ChildItem $repoRoot -Directory -Filter 'RoslynSentinel.Test
             ToolClasses = @($names | Where-Object { $toolNames.Contains($_) })
             HarnessNamed = @($names | Where-Object { $harnessNames -ccontains $_ })
             Services = @($names | Where-Object { $services.ContainsKey($_) })
+            SetTypes = @($names | Where-Object { $setNames.Contains($_) })
         })
     }
 }
@@ -232,7 +244,7 @@ if ($Mode -eq 'MoveList') {
         if ($t.ToolClasses.Count -gt 0 -or $t.HarnessNamed.Count -gt 0) {
             $failed += "c: names $(Join-Names (@($t.ToolClasses) + @($t.HarnessNamed)))"
         }
-        if ($t.Services.Count -eq 0) { $failed += 'd: names no service type' }
+        if ($t.Services.Count -eq 0 -and $t.SetTypes.Count -eq 0) { $failed += 'd: names no service type or set type' }
 
         $destination = ''; $destinationProject = ''; $collision = ''
         if ($failed.Count -eq 0) {
