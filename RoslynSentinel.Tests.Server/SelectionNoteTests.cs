@@ -55,9 +55,9 @@ public class SelectionNoteTests
         return new SelectionFact("Ns.Box", SelectionRules.Arity, [other], trace);
     }
 
-    private static OperationContext StartCall()
+    private static ToolCallContext StartCall()
     {
-        var context = new OperationContext(null, null, "GetTypeInfo", null, 0)
+        var context = new ToolCallContext(null, null, "GetTypeInfo", null, 0)
         {
             Arguments = new Dictionary<string, JsonElement> { ["typeName"] = JsonSerializer.SerializeToElement("Box") },
         };

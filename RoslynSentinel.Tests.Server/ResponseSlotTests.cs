@@ -34,7 +34,7 @@ public sealed class ResponseSlotTests
 
         ToolResultMarshaller.Passthrough(envelope, Options);
 
-        Assert.That(OperationContext.Current!.Response, Is.SameAs(envelope));
+        Assert.That(ToolCallContext.Current!.Response, Is.SameAs(envelope));
     }
 
     [Test]
@@ -44,7 +44,7 @@ public sealed class ResponseSlotTests
 
         CallToolFailureHandler.ToFailureResult(new InvalidArgumentException("m"), "X");
 
-        var response = OperationContext.Current!.Response;
+        var response = ToolCallContext.Current!.Response;
         Assert.That(response, Is.Not.Null);
         Assert.That(response!.IsError, Is.True);
         Assert.That(response.Code, Is.EqualTo(FailureCode.InvalidArgument));
@@ -57,7 +57,7 @@ public sealed class ResponseSlotTests
 
         BreakerFilters.BuildErrorResult(new ResultError(FailureCode.TargetIneligible, "m"));
 
-        Assert.That(OperationContext.Current!.Response?.Code, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(ToolCallContext.Current!.Response?.Code, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]
@@ -78,11 +78,11 @@ public sealed class ResponseSlotTests
 
         EnvelopeWire.Serialize(new PlainData("x"), Options);
 
-        Assert.That(OperationContext.Current!.Response, Is.Null);
+        Assert.That(ToolCallContext.Current!.Response, Is.Null);
     }
 
     private static void SetFreshContext() =>
-        OperationContext.Set(new OperationContext("agent", "agentType", "ProbeTool", "reason for the test", 1));
+        OperationContext.Set(new ToolCallContext("agent", "agentType", "ProbeTool", "reason for the test", 1));
 
     private sealed record PlainData(string Name);
 }

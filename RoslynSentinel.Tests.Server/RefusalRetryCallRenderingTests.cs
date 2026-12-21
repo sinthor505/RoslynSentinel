@@ -132,7 +132,7 @@ public class RefusalRetryCallRenderingTests
             null);
         if (callArguments is not null)
         {
-            OperationContext.Set(new OperationContext(null, null, toolName, "miss text test", 0)
+            OperationContext.Set(new ToolCallContext(null, null, toolName, "miss text test", 0)
             {
                 Arguments = callArguments.ToDictionary(pair => pair.Key, pair => JsonSerializer.SerializeToElement(pair.Value), StringComparer.Ordinal),
             });

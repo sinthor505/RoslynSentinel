@@ -411,7 +411,7 @@ public class ServiceHintRenderingTests
 
     // The caller's own call, which a retry hint repeats with inputs changed.
     private static void SetCallArguments(string toolName, Dictionary<string, string> arguments) =>
-        OperationContext.Set(new OperationContext(null, null, toolName, null, 0)
+        OperationContext.Set(new ToolCallContext(null, null, toolName, null, 0)
         {
             Arguments = arguments.ToDictionary(pair => pair.Key, pair => JsonSerializer.SerializeToElement(pair.Value)),
         });

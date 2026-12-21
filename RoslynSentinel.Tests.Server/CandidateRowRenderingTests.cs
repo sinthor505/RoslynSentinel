@@ -39,7 +39,7 @@ public class CandidateRowRenderingTests
     {
         _previousMode = Environment.GetEnvironmentVariable(ModeVariable);
         Environment.SetEnvironmentVariable(ModeVariable, null);
-        OperationContext.Set(new OperationContext(null, null, "Member", null, 0)
+        OperationContext.Set(new ToolCallContext(null, null, "Member", null, 0)
         {
             Arguments = new Dictionary<string, JsonElement>
             {

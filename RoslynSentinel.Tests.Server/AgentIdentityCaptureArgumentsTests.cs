@@ -41,7 +41,7 @@ public class AgentIdentityCaptureArgumentsTests
         arguments["symbolName"] = JsonSerializer.SerializeToElement("Changed");
         arguments["added"] = JsonSerializer.SerializeToElement(true);
 
-        var snapshot = OperationContext.Current!.Arguments!;
+        var snapshot = ToolCallContext.Current!.Arguments!;
         Assert.That(snapshot.Keys, Is.EquivalentTo(new[] { "symbolName", "maxResults" }));
         Assert.That(snapshot["symbolName"].GetString(), Is.EqualTo("Run"));
         Assert.That(snapshot["maxResults"].GetInt32(), Is.EqualTo(5));

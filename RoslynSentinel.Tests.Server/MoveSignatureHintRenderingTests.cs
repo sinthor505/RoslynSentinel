@@ -266,7 +266,7 @@ public class MoveSignatureHintRenderingTests
     }
 
     private static void SetCall(string toolName, Dictionary<string, object> arguments) =>
-        OperationContext.Set(new OperationContext(null, null, toolName, "test message", 0)
+        OperationContext.Set(new ToolCallContext(null, null, toolName, "test message", 0)
         {
             Arguments = arguments.ToDictionary(pair => pair.Key, pair => JsonSerializer.SerializeToElement(pair.Value, ReplayOptions)),
         });

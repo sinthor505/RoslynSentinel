@@ -116,7 +116,7 @@ public class MemberEditHintRenderingTests
     }
 
     private static void SetCall(Dictionary<string, string> arguments) =>
-        OperationContext.Set(new OperationContext(null, null, "Member", "test message", 0)
+        OperationContext.Set(new ToolCallContext(null, null, "Member", "test message", 0)
         {
             Arguments = arguments.ToDictionary(pair => pair.Key, pair => JsonSerializer.SerializeToElement(pair.Value)),
         });
