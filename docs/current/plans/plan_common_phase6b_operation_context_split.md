@@ -526,6 +526,7 @@ Tier numbers are read from `.claude/implementer-tiers.json` (D1 = depth tier 1: 
   `Tests.Common` `FullyQualifiedName~ChangedContentOffload|FullyQualifiedName~AppliedChangeSummary` (unchanged, green).
 - Defaults: the two refusals use the message of today's duplicate-name refusal.
 - Effort: S. Lane: implementer, tier D1.
+- Done: 9d7af7f78.
 
 ### Step 5b - Switch the producer, the hint and their tests to the neutral record (one dispatch)
 - Files: `RoslynSentinel.Common/EditApplication/ValidateAndApplyHelper.cs`, `ValidateAndApplyService.cs` (the rename follows), `AppliedChangeSummary.cs`;
@@ -549,6 +550,7 @@ Tier numbers are read from `.claude/implementer-tiers.json` (D1 = depth tier 1: 
   new delivery).
 - Defaults: the batch-append behaviour of a second apply in one call is kept by `RecordChangedFiles`.
 - Effort: S. Lane: implementer-senior (10 files, one rename and a different edit per file: over D1 and not a sweep).
+- Done: 9c85a721c.
 
 ### Step 6 - Move the delivery test files to the derived type
 - Files (all `RoslynSentinel.Tests.Server/`): `AgentIdentityCaptureArgumentsTests.cs`, `CandidateRowRenderingTests.cs`, `MemberEditHintRenderingTests.cs`,
@@ -564,6 +566,7 @@ Tier numbers are read from `.claude/implementer-tiers.json` (D1 = depth tier 1: 
 - Done when: `Build` 0 errors. Dispatcher tests: those 11 classes pass.
 - Defaults: `OperationContext.Set` calls stay (the inherited static).
 - Effort: S. Lane: implementer-sweep, tier S2. Pairs with: Step 11.
+- Done: 58d9a1df2.
 
 ### Step 7 - Move the production delivery sites to the derived type
 - Files: `RoslynSentinel.Common/Envelope/EnvelopeWire.cs`, `RoslynSentinel.Common/Envelope/WirePaths.cs`, `RoslynSentinel.Common/ToolResultMarshaller.cs`,
@@ -581,6 +584,7 @@ Tier numbers are read from `.claude/implementer-tiers.json` (D1 = depth tier 1: 
 - Defaults: a site that reads both neutral and delivery members uses `ToolCallContext.Current`; a null receiver (test or in-process host) keeps
   today's null check.
 - Effort: S. Lane: implementer-sweep, tier S2, operation: repeated `ReplaceSnippet` batch.
+- Done: 6a94ccdb6.
 
 ### Step 8 - Move the delivery members down to `ToolCallContext`
 - Files: `OperationContext.cs`, `ToolCallContext.cs`, `RoslynSentinel.Common/DetachedPayloads.cs`, `RoslynSentinel.Common/ToolResultMarshaller.cs`.
@@ -601,6 +605,7 @@ Tier numbers are read from `.claude/implementer-tiers.json` (D1 = depth tier 1: 
 - Defaults: if the compile gate reports a reader left on the base type, fix that site to `ToolCallContext` (a Step 6 or 7 miss) rather than
   re-adding a member to the base.
 - Effort: S. Lane: implementer-senior (4 files, over D1's 3). Pairs with: Step 10b.
+- Done: 5a9af8aa9.
 
 ### Step 9 - Test helper, context tests, renamed test classes
 - Files: `RoslynSentinel.Tests.Support.Basic/OperationContextScope.cs` (new), `RoslynSentinel.Tests.Common/OperationContextShapeTests.cs` (new),
@@ -631,6 +636,7 @@ Tier numbers are read from `.claude/implementer-tiers.json` (D1 = depth tier 1: 
   `Tests.Ratchets` `FullyQualifiedName~ToolCallContextReferenceRatchetTests|FullyQualifiedName~MessageTextRatchet` pass.
 - Defaults: the parallel-scope test uses 8 `Task.Run` children (small, in-process, no sleeps beyond `Task.Yield`).
 - Effort: M. Lane: test-writer.
+- Done: 9c54db5dd.
 
 ### Step 10a - Carve the loop-latch refusal contract out of `ToolLoopLatch` and `LoopLatchOptions`
 - Files: `RoslynSentinel.Common/CallGuards/ToolLoopLatch.cs`, `LoopLatchOptions.cs`, `LoopLatchRefusal.cs` (new, created by the tool),
@@ -662,6 +668,7 @@ Tier numbers are read from `.claude/implementer-tiers.json` (D1 = depth tier 1: 
   Dispatcher tests: `Tests.Server` `FullyQualifiedName~LoopLatch|FullyQualifiedName~WireGolden|FullyQualifiedName~ArchitectureDocFreshness`, `Tests.Harness` `FullyQualifiedName~LoopLatchRunner`, `-WithRatchets`.
 - Defaults: a project reference the tool only reports is added with `addProjectReferences: true` and noted.
 - Effort: S. Lane: implementer-senior (cross-project relocation). Pairs with: Step 8.
+- Done: c92020d44.
 
 ### Step 11 - Split the unrecoverable-breaker attribute from its reflection policy
 - Files: `RoslynSentinel.Common/CallGuards/UnrecoverableBreakerAttribute.cs` (split by `MoveType`), then `RoslynSentinel.Server.Advanced/UnrecoverableBreakerPolicy.cs`,
@@ -684,6 +691,7 @@ Tier numbers are read from `.claude/implementer-tiers.json` (D1 = depth tier 1: 
   `Tests.Server` `FullyQualifiedName~ArchitectureDocFreshness` (regenerate with `scripts/Generate-ArchitectureMap.ps1` if it fails).
 - Defaults: the `toolName` rename itself is not done here.
 - Effort: M. Lane: implementer-senior. Pairs with: Step 6.
+- Done: 3adb87e24.
 
 ### Step 12 - Baseline, roadmap and architecture docs
 - Files: `docs/known-tool-call-context-references.txt` (regenerated), `docs/current/plans/plan_roadmap_layering_and_project_splits.md`,

@@ -109,7 +109,7 @@ error only     {"isError":true, "errorCode":"NotFound", "message":"...", "hints"
 | The tool method builds `SentinelCallToolResult<T>` through `ToolCall.RunAsync` | to be designed (open point 1) | 5.4 |
 | Thrown errors skip path shortening and the size limit | one route for results and errors | 5.4 |
 | `IToolFailureMapper`, `ErrorRouteAIFunction` and `PlainReturn` in `Common` (namespace `RoslynSentinel.Common.Server`) | deleted or moved with the `SentinelToolFactory` move (Phase 6) | 6 |
-| Engines, Git and services read and write `ToolCallContext` (12 files): caller identity, edit effects, write state | a neutral per-operation context; only `Rendering` and `Server` see tool-call data | 6 |
+| Engines, Git and services read and write `ToolCallContext` (12 files): caller identity, edit effects, write state | a neutral per-operation context; only `Rendering` and `Server` see tool-call data (done by plan_common_phase6b_operation_context_split, commits c75ec765b..9c54db5dd: `OperationContext` in `Common`, the derived `ToolCallContext` companion still in `Common` until 6d) | 6 |
 | `Services.Advanced` runs sub-agents through `AgentLoop` | above the library, behind an interface | 6 |
 | Envelope, marshaller, tool surface and the MCP SDK reference in `Common` | `Server`, `Rendering` or `Tools.Core` | 6 |
 | 59 files in the root `RoslynSentinel.Common` namespace (`docs/known-common-root-namespace-files.txt`, 2026-12-20; the 61 of 2026-12-13 is the older figure) | an area namespace, or a higher layer | 6 |
@@ -662,9 +662,9 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   | Slice | Content | State and preconditions |
   | --- | --- | --- |
   | 6a | Independent moves out of `Common` ([plan](closed/plan_common_phase6a_independent_moves.md)) | done 2026-12-21 (0f85758a7..f18b7b910) |
-  | 6b | Neutral `OperationContext` and the `CallGuards` split ([plan](plan_common_phase6b_operation_context_split.md)) | APPROVED 2026-12-20; after 6a |
-  | 6c | Hub files (about 122) into `Engines.Core` slices, line-ending policy with them | sketch; after 6b |
-  | 6d | Delivery move: result delivery and tool-surface types | sketch; after 6b and plan 4 Steps 1-6; decide first how `Rendering` gets `Arguments` (6b plan, Risks) |
+  | 6b | Neutral `OperationContext` and the `CallGuards` split ([plan](plan_common_phase6b_operation_context_split.md)) | done 2026-12-21 (c75ec765b..9c54db5dd) |
+  | 6c | Hub files (about 122) into `Engines.Core` slices, line-ending policy with them | sketch; prerequisite plan_common_phase6b_operation_context_split is done (no hub file reads a delivery member of the context any more) |
+  | 6d | Delivery move: result delivery and tool-surface types, and one `MoveFile` of `Common/CallContext/ToolCallContext.cs` to `Server.Advanced` together with `WirePaths`, `EnvelopeWire` and `ToolResultMarshaller` (the four files left in the `ToolCallContext` ratchet baseline `docs/known-tool-call-context-references.txt`; the baseline then becomes empty) | sketch; after 6b and plan 4 Steps 1-6; decide first how `Rendering` gets `Arguments` (6b plan, Risks, item 2) |
   | 6e | The rest of Common: hint rendering last, leftover single-user moves, the "Done when" check | sketch; after 6d |
   | 6f | SubAgent feature into `Services.SubAgent` / `Tools.SubAgent`: the sub-agent logic reaches the loop through an interface and `Tools.SubAgent` supplies the AgentLoop implementation, so nothing at or below `Services.*` references AgentLoop (a leaf harness) | sketch; not designed |
 

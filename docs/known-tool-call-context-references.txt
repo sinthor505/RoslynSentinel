@@ -4,36 +4,8 @@
 # Refresh after lowering counts: set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run
 # ToolCallContextReferenceRatchetTests.ToolCallContextReferences_NeverExceedTheBaseline.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
-# Total: 71
-AppliedChangeSummary.cs | 1
-CoreRefactoringService.cs | 2
-DocumentLookup.cs | 2
-EdgeGateLease.cs | 2
-EditAttributionFindings.cs | 2
-EditAttributionLedger.cs | 1
-EditEffectEmitters.cs | 4
-EditEffectEvidence.cs | 4
+# Total: 7
 EnvelopeWire.cs | 1
-FileNotFoundMessage.cs | 2
-GitEngine.cs | 2
-GitService.cs | 1
-NotFoundEvidence.cs | 4
-NotFoundMemberInventory.cs | 1
-ObservedHashLedger.cs | 1
-OpenerTrackingLedger.cs | 2
-OperationBlobWriter.cs | 4
-PersistentWorkspaceManager.cs | 9
-RefactoringSignatureService.cs | 2
-SpeculativeAdvice.cs | 2
-SymbolNotFoundDetail.cs | 1
-ToolCall.cs | 1
-ToolCallContext.cs | 5
-ToolErrorDetail.cs | 1
-ToolResultMarshaller.cs | 2
-ValidateAndApplyHelper.cs | 1
-ValidateAndApplyService.cs | 1
-WholeFileWriteService.cs | 2
+ToolCallContext.cs | 4
+ToolResultMarshaller.cs | 1
 WirePaths.cs | 1
-WorkspaceFileEditService.cs | 3
-WriteRefusal.cs | 2
-ZeroHitEvidence.cs | 2
