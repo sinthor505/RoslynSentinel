@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.Telemetry;
 
 namespace RoslynSentinel.Tests.Server;
 

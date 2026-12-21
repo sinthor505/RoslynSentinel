@@ -22,6 +22,7 @@ using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Server.Advanced.Response;
+using RoslynSentinel.Server.Advanced.Telemetry;
 
 namespace RoslynSentinel.Server.Advanced;
 

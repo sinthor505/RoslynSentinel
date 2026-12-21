@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Hosting;
-using RoslynSentinel.Common.Telemetry;
+using RoslynSentinel.Server.Advanced.Telemetry;
 
 namespace RoslynSentinel.Server.Advanced;
 

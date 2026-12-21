@@ -2,7 +2,7 @@
 
 # Code TODO markers
 
-158 markers in 106 files. Links are relative to this file.
+207 markers in 148 files. Links are relative to this file.
 
 ## .claude/hooks/enforce-dogfood.ps1 (1)
 
@@ -10,9 +10,9 @@
 
 ## RoslynSentinel.Common/EditApplication/ValidateAndApplyService.cs (3)
 
-- [61](../../RoslynSentinel.Common/EditApplication/ValidateAndApplyService.cs#L61) `// TODO: no caller passes tryAutoCorrect yet: the helper-based tools (Member, MethodSignature, MoveMember, refactorings) call EditImpactGate.Describer only; wire them like ReplaceSnippet (NearMissAutoCorrector) if the eval arms need auto-correction there`
-- [83](../../RoslynSentinel.Common/EditApplication/ValidateAndApplyService.cs#L83) `// TODO: cancellation: ToolErrorMapper maps OCE to a Cancelled result; decide rethrow vs result; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
-- [161](../../RoslynSentinel.Common/EditApplication/ValidateAndApplyService.cs#L161) `// TODO: cancellation: ToolErrorMapper maps OCE to a Cancelled result; decide rethrow vs result; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
+- [60](../../RoslynSentinel.Common/EditApplication/ValidateAndApplyService.cs#L60) `// TODO: no caller passes tryAutoCorrect yet: the helper-based tools (Member, MethodSignature, MoveMember, refactorings) call EditImpactGate.Describer only; wire them like ReplaceSnippet (NearMissAutoCorrector) if the eval arms need auto-correction there`
+- [82](../../RoslynSentinel.Common/EditApplication/ValidateAndApplyService.cs#L82) `// TODO: cancellation: ToolErrorMapper maps OCE to a Cancelled result; decide rethrow vs result; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
+- [163](../../RoslynSentinel.Common/EditApplication/ValidateAndApplyService.cs#L163) `// TODO: cancellation: ToolErrorMapper maps OCE to a Cancelled result; decide rethrow vs result; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
 
 ## RoslynSentinel.Common/IToolFailureMapper.cs (1)
 
@@ -26,92 +26,105 @@
 
 - [583](../../RoslynSentinel.Common/McpToolSchemaPatcher.cs#L583) `// TODO: remove ReplaceSnippet's lineBefore/lineAfter parameters and SnippetEdit.LineBefore/LineAfter once no caller sends them (hidden from the schema 2026-11-09; widen oldContent or use matchLine instead).`
 
-## RoslynSentinel.Common/Migration/MigrationEnvelope.cs (1)
-
-- [63](../../RoslynSentinel.Common/Migration/MigrationEnvelope.cs#L63) `// TODO: FlagPhase drops the inner BatchResultSummary's Facts (this record is not an IHasFacts); carry them when the scan result reports facts (plan_shared_text_builders_typed_facts Step 15).`
-
 ## RoslynSentinel.Common/OperationLedger/OperationBlobWriter.cs (1)
 
 - [157](../../RoslynSentinel.Common/OperationLedger/OperationBlobWriter.cs#L157) `// TODO: cancellation: propagating OCE would report cancelled for a change already applied with no undo blob; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
 
+## RoslynSentinel.Common/Telemetry/ResponseErrorCode.cs (1)
+
+- [10](../../RoslynSentinel.Common/Telemetry/ResponseErrorCode.cs#L10) `// TODO: Move out of Common when its reader, AgentLoop AgentTranscript, moves; it stays until then because AgentTranscript reads it.`
+
+## RoslynSentinel.Common/Telemetry/ToolTelemetry.cs (1)
+
+- [18](../../RoslynSentinel.Common/Telemetry/ToolTelemetry.cs#L18) `// TODO: Move ToolTelemetry out of Common once its users move: BuildTest and PlanStepRunner read its instance-id constants, and ToolGuidanceCollector (Phase 6d) feeds it.`
+
+## RoslynSentinel.Common/Telemetry/ToolTelemetrySnapshot.cs (1)
+
+- [14](../../RoslynSentinel.Common/Telemetry/ToolTelemetrySnapshot.cs#L14) `// TODO: Move with ToolTelemetry (Snapshot() returns it) once ToolGuidanceCollector (Phase 6d) and the BuildTest/PlanStepRunner instance-id readers move.`
+
 ## RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs (5)
 
-- [794](../../RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs#L794) `// TODO: migration flags written into source keep the diagnosis and lose the next step (plan_shared_text_builders_typed_facts Q21)`
-- [827](../../RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs#L827) `// TODO: cancellation: logs an error and persists a NeedsManualReview flag for a candidate that never failed on cancellation; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
-- [2061](../../RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs#L2061) `// TODO: cancellation: batch loop records Failed on cancellation and the entry point loses partial results; decide a StopReason or propagate; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
-- [2101](../../RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs#L2101) `// TODO: cancellation: batch loop records Failed on cancellation and the entry point loses partial results; decide a StopReason or propagate; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
-- [2277](../../RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs#L2277) `// TODO: cancellation: batch loop records Failed on cancellation and the entry point loses partial results; decide a StopReason or propagate; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
+- [795](../../RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs#L795) `// TODO: migration flags written into source keep the diagnosis and lose the next step (plan_shared_text_builders_typed_facts Q21)`
+- [828](../../RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs#L828) `// TODO: cancellation: logs an error and persists a NeedsManualReview flag for a candidate that never failed on cancellation; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
+- [2069](../../RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs#L2069) `// TODO: cancellation: batch loop records Failed on cancellation and the entry point loses partial results; decide a StopReason or propagate; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
+- [2109](../../RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs#L2109) `// TODO: cancellation: batch loop records Failed on cancellation and the entry point loses partial results; decide a StopReason or propagate; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
+- [2286](../../RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs#L2286) `// TODO: cancellation: batch loop records Failed on cancellation and the entry point loses partial results; decide a StopReason or propagate; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
+
+## RoslynSentinel.Engines.Advanced/AsyncOptimizationEngine.cs (2)
+
+- [1721](../../RoslynSentinel.Engines.Advanced/AsyncOptimizationEngine.cs#L1721) `// TODO: a containing type matching no candidate is ignored here (AddCancellationToken and FlagMigrationCandidate refuse it)`
+- [1992](../../RoslynSentinel.Engines.Advanced/AsyncOptimizationEngine.cs#L1992) `// TODO: "already defined" is decided by file name only; a MigrationCandidateAttribute declared in another file gets a duplicate and the validated write fails.`
+
+## RoslynSentinel.Engines.Advanced/CodeAugmentEngine.cs (1)
+
+- [93](../../RoslynSentinel.Engines.Advanced/CodeAugmentEngine.cs#L93) `// TODO: grab-bag, the SwitchToPattern and ForeachToLinq analyses belong in Modernization`
 
 ## RoslynSentinel.Engines.Advanced/CodeGenerationEngine.cs (1)
 
-- [1065](../../RoslynSentinel.Engines.Advanced/CodeGenerationEngine.cs#L1065) `// TODO: first-match: a single name candidate is taken without verifying it is the intended property (plan_resolver_writing_tools Step 18)`
+- [1052](../../RoslynSentinel.Engines.Advanced/CodeGenerationEngine.cs#L1052) `// TODO: first-match: a single name candidate is taken without verifying it is the intended property (plan_resolver_writing_tools Step 18)`
 
-## RoslynSentinel.Engines.Advanced/ResultUnwrapEngine.cs (1)
+## RoslynSentinel.Engines.Advanced/SemanticRefactoringEngine.cs (1)
 
-- [279](../../RoslynSentinel.Engines.Advanced/ResultUnwrapEngine.cs#L279) `// TODO: the converted code still throws ResultErrorException; switch it to a typed SentinelException subtype when Phase 5 removes ResultErrorException (plan_exception_taxonomy, "Out of scope").`
+- [229](../../RoslynSentinel.Engines.Advanced/SemanticRefactoringEngine.cs#L229) `// TODO: a property miss can suggest a nested type's property, which the retry then refuses; rank only the class's direct properties.`
 
-## RoslynSentinel.Engines.Basic/EditImpactGate.cs (1)
+## RoslynSentinel.Engines.Advanced/SolutionStructureEngine.cs (2)
 
-- [69](../../RoslynSentinel.Engines.Basic/EditImpactGate.cs#L69) `// TODO: the diagnostics inside verdicts[].BrokenUses and the analyzer text (EditImpactAnalyzer.SourceLineOf) are not redacted under Hide; they describe errors in unedited files, not the slipped name`
+- [17](../../RoslynSentinel.Engines.Advanced/SolutionStructureEngine.cs#L17) `// TODO: grab-bag, analysis members belong in Analysis`
+- [136](../../RoslynSentinel.Engines.Advanced/SolutionStructureEngine.cs#L136) `// TODO: the refusal says "projectName"; the scan tools call it scopeName`
 
-## RoslynSentinel.Engines.Basic/EditValidation/EditImpactAnalyzer.cs (2)
+## RoslynSentinel.Engines.Advanced/StructuralRefactoringEngine.cs (1)
 
-- [293](../../RoslynSentinel.Engines.Basic/EditValidation/EditImpactAnalyzer.cs#L293) `// TODO: GetFirstSymbolForDeclarationId takes the first match; should use DocCommentIdResolver (plan_resolver_writing_tools Step 18)`
-- [621](../../RoslynSentinel.Engines.Basic/EditValidation/EditImpactAnalyzer.cs#L621) `// TODO: also mark unverified when the only evidence is other unattributed CS0246/CS0103/CS0234 in the member's call-site files (not only a renamed owner type)`
+- [1017](../../RoslynSentinel.Engines.Advanced/StructuralRefactoringEngine.cs#L1017) `// TODO: classNode is never null now (RequireClass throws); drop this check and the trailing return when this member is next rewritten.`
 
-## RoslynSentinel.Engines.Basic/ImpactAnalyzer.cs (1)
+## RoslynSentinel.Engines.Analysis/ControlFlowEngine.cs (1)
 
-- [68](../../RoslynSentinel.Engines.Basic/ImpactAnalyzer.cs#L68) `// TODO: offer ranked candidates (SymbolNotFoundDetail.FindCandidatesAsync over the solution's source symbols) next to this fact`
+- [62](../../RoslynSentinel.Engines.Analysis/ControlFlowEngine.cs#L62) `// TODO: ControlFlowSummary/DataFlowSummary and their methods duplicate the RSDEAD001 AnalyzeMethodControlFlowAsync/AnalyzeMethodDataFlowAsync; keep one.`
+
+## RoslynSentinel.Engines.Basic/ForwarderSiteRetargeter.cs (1)
+
+- [158](../../RoslynSentinel.Engines.Basic/ForwarderSiteRetargeter.cs#L158) `// TODO: uses the lone candidate without comparing it to the old receiver; with two old holders and one service member in the type a call is rewritten to the wrong one (plan_retarget_forwarder_callers_holder_identity_fix.md, D3).`
 
 ## RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs (1)
 
-- [166](../../RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs#L166) `// TODO: names Member outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)`
+- [943](../../RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs#L943) `// TODO: for an enum's last member the ModifyEnum route cannot help: it replaces the list but cannot empty it.`
 
 ## RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs (1)
 
-- [1726](../../RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs#L1726) `// TODO: Q8: carried tuple return; consider a result record`
+- [1853](../../RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs#L1853) `// TODO: Q8: carried tuple return; consider a result record`
 
 ## RoslynSentinel.Engines.Basic/NearMissAutoCorrector.cs (1)
 
-- [59](../../RoslynSentinel.Engines.Basic/NearMissAutoCorrector.cs#L59) `// TODO: ambiguous near-miss hints are recorded (NearMissDetector.RecordAmbiguous) only with AutoCorrect on; record them for the hide-only arm too if the eval needs them, and CreateFile/WriteFile to a new path get no near-miss items (not baseline documents)`
+- [60](../../RoslynSentinel.Engines.Basic/NearMissAutoCorrector.cs#L60) `// TODO: ambiguous near-miss hints are recorded (NearMissDetector.RecordAmbiguous) only with AutoCorrect on; record them for the hide-only arm too if the eval needs them, and CreateFile/WriteFile to a new path get no near-miss items (not baseline documents)`
 
-## RoslynSentinel.Engines.Basic/ProjectStructure/SolutionStructureEngine.cs (2)
+## RoslynSentinel.Engines.Basic/ProjectStructure/ProjectSetupEngine.cs (1)
 
-- [19](../../RoslynSentinel.Engines.Basic/ProjectStructure/SolutionStructureEngine.cs#L19) `// TODO: grab-bag, analysis members belong in Analysis`
-- [1805](../../RoslynSentinel.Engines.Basic/ProjectStructure/SolutionStructureEngine.cs#L1805) `// TODO: implement SplitProjectByFolderAsync: create the target project, move the folder's documents with references, IVT and package references`
-
-## RoslynSentinel.Engines.Basic/Queries/DiscoveryEngine.cs (1)
-
-- [24](../../RoslynSentinel.Engines.Basic/Queries/DiscoveryEngine.cs#L24) `// TODO: grab-bag, FindBestInsertionPoint belongs in Core`
+- [196](../../RoslynSentinel.Engines.Basic/ProjectStructure/ProjectSetupEngine.cs#L196) `// TODO: implement SplitProjectByFolderAsync: create the target project, move the folder's documents with references, IVT and package references`
 
 ## RoslynSentinel.Engines.Basic/SemanticReplace/InvocationReplacer.cs (1)
 
-- [141](../../RoslynSentinel.Engines.Basic/SemanticReplace/InvocationReplacer.cs#L141) `// TODO: which difference refused the request (and why a site was skipped) is message text only; no typed reason field.`
-
-## RoslynSentinel.Engines.Basic/SemanticReplace/SemanticReplaceEngine.cs (1)
-
-- [547](../../RoslynSentinel.Engines.Basic/SemanticReplace/SemanticReplaceEngine.cs#L547) `// TODO: only same-type members are followed, so an early read reached through another type (a helper calling back in) is missed.`
+- [129](../../RoslynSentinel.Engines.Basic/SemanticReplace/InvocationReplacer.cs#L129) `// TODO: which difference refused the request (and why a site was skipped) is message text only; no typed reason field.`
 
 ## RoslynSentinel.Engines.Basic/SignatureEdit/ChangeSignatureEngine.cs (1)
 
-- [252](../../RoslynSentinel.Engines.Basic/SignatureEdit/ChangeSignatureEngine.cs#L252) `// TODO: fold ChangeSignatureAsync and RemoveMethodParameterAsync overlap (see RemoveMethodParameterAsync doc comment)`
+- [257](../../RoslynSentinel.Engines.Basic/SignatureEdit/ChangeSignatureEngine.cs#L257) `// TODO: fold ChangeSignatureAsync and RemoveMethodParameterAsync overlap (see RemoveMethodParameterAsync doc comment)`
 
 ## RoslynSentinel.Engines.Basic/SignatureEdit/ChangeSignatureWrapper.cs (1)
 
-- [33](../../RoslynSentinel.Engines.Basic/SignatureEdit/ChangeSignatureWrapper.cs#L33) `// TODO: the declared method names are not in scope here (the declaration is already located, only its symbol is missing); when ChangeSignature's lookup passes the file's method names, add the ranked candidates or the no-similar-name fact.`
+- [30](../../RoslynSentinel.Engines.Basic/SignatureEdit/ChangeSignatureWrapper.cs#L30) `// TODO: the declared method names are not in scope here (the declaration is already located, only its symbol is missing); when ChangeSignature's lookup passes the file's method names, add the ranked candidates or the no-similar-name fact.`
 
-## RoslynSentinel.Engines.Basic/SmallRefactors/MsToolAugmentEngine.cs (1)
+## RoslynSentinel.Engines.Basic/SignatureEdit/SignatureEditEngine.cs (2)
 
-- [112](../../RoslynSentinel.Engines.Basic/SmallRefactors/MsToolAugmentEngine.cs#L112) `// TODO: grab-bag, SwitchToPattern/StringFormatToInterpolated/ForeachToLinq belong in Modernization`
+- [843](../../RoslynSentinel.Engines.Basic/SignatureEdit/SignatureEditEngine.cs#L843) `// TODO: delegates are not collected by SyntaxTargetResolver.ResolveCandidates, so their accessibility cannot be changed here.`
+- [946](../../RoslynSentinel.Engines.Basic/SignatureEdit/SignatureEditEngine.cs#L946) `// TODO: change every declaring part of a partial type instead of refusing when another part declares accessibility.`
 
 ## RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs (1)
 
-- [122](../../RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs#L122) `// TODO: grab-bag, rename and extraction members belong in Rename/Extraction (proposal_engines_basic_regrouping.md)`
+- [71](../../RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs#L71) `// TODO: grab-bag, rename and extraction members belong in Rename/Extraction (proposal_engines_basic_regrouping.md)`
 
 ## RoslynSentinel.Engines.BuildTest/TestInstanceLauncher.cs (2)
 
-- [46](../../RoslynSentinel.Engines.BuildTest/TestInstanceLauncher.cs#L46) `// TODO: IKnownToolClassNames has no reader since includeTools went; keep it for JSON toolsets P4, then remove.`
-- [674](../../RoslynSentinel.Engines.BuildTest/TestInstanceLauncher.cs#L674) `// TODO: server-source project list is hand-kept in four places (see INBOX 2026-12-03)`
+- [673](../../RoslynSentinel.Engines.BuildTest/TestInstanceLauncher.cs#L673) `// TODO: server-source project list is hand-kept in four places (see INBOX 2026-12-03)`
+- [783](../../RoslynSentinel.Engines.BuildTest/TestInstanceLauncher.cs#L783) `// TODO: this JSON-RPC example names McpServerStatus in an engine (data for an HTTP client); pass the tool name in from above.`
 
 ## RoslynSentinel.Engines.BuildTest/TestInstanceModels.cs (1)
 
@@ -121,29 +134,53 @@
 
 - [116](../../RoslynSentinel.Engines.Core.Workspace/CrossProcessWriteLock.cs#L116) `// TODO: wire startup arg per the LlmOptions pattern`
 
+## RoslynSentinel.Engines.Core.Workspace/MutationCircuitBreaker.cs (1)
+
+- [219](../../RoslynSentinel.Engines.Core.Workspace/MutationCircuitBreaker.cs#L219) `// TODO: a tripped-breaker BatchResultSummary.Directive carries the block reason only; it has no reset hint`
+
 ## RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs (4)
 
-- [840](../../RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs#L840) `// TODO: a load failure is not a lookup miss (inventory C5b); it is coded NotFound through NotFoundException; reclassify when a load-failure code exists.`
-- [923](../../RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs#L923) `// TODO: a load failure is not a lookup miss (inventory C5b); it is coded NotFound through NotFoundException; reclassify when a load-failure code exists.`
-- [2337](../../RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs#L2337) `// TODO: cancellation: rethrowing mid-loop would skip rollbackOnPartialFailure and workspace sync and leave written files on disk; decide cancel-vs-rollback semantics; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
-- [2454](../../RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs#L2454) `// TODO: cancellation: rethrowing mid-loop would skip rollbackOnPartialFailure and workspace sync and leave written files on disk; decide cancel-vs-rollback semantics; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
+- [837](../../RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs#L837) `// TODO: a load failure is not a lookup miss (inventory C5b); it is coded NotFound through NotFoundException; reclassify when a load-failure code exists.`
+- [920](../../RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs#L920) `// TODO: a load failure is not a lookup miss (inventory C5b); it is coded NotFound through NotFoundException; reclassify when a load-failure code exists.`
+- [2320](../../RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs#L2320) `// TODO: cancellation: rethrowing mid-loop would skip rollbackOnPartialFailure and workspace sync and leave written files on disk; decide cancel-vs-rollback semantics; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
+- [2437](../../RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs#L2437) `// TODO: cancellation: rethrowing mid-loop would skip rollbackOnPartialFailure and workspace sync and leave written files on disk; decide cancel-vs-rollback semantics; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
 
-## RoslynSentinel.Engines.Core/Navigation/SymbolNavigationEngine.cs (2)
+## RoslynSentinel.Engines.Core/EditValidation/EditImpactAnalyzer.cs (2)
 
-- [2490](../../RoslynSentinel.Engines.Core/Navigation/SymbolNavigationEngine.cs#L2490) `// TODO: Member(replace/remove) and other memberName consumers still take the bare enum member name only (qualified form accepted for view/ReadFile only)`
-- [2633](../../RoslynSentinel.Engines.Core/Navigation/SymbolNavigationEngine.cs#L2633) `// TODO: move the MemberRefactoringTests, MemberReadScenarioTests and MemberNotFoundDetailTests calls to ReadMemberSourceAsync, then remove this wrapper`
+- [286](../../RoslynSentinel.Engines.Core/EditValidation/EditImpactAnalyzer.cs#L286) `// TODO: GetFirstSymbolForDeclarationId takes the first match; should use DocCommentIdResolver (plan_resolver_writing_tools Step 18)`
+- [658](../../RoslynSentinel.Engines.Core/EditValidation/EditImpactAnalyzer.cs#L658) `// TODO: also mark unverified when the only evidence is other unattributed CS0246/CS0103/CS0234 in the member's call-site files (not only a renamed owner type)`
+
+## RoslynSentinel.Engines.Core/EditValidation/EditImpactGate.cs (1)
+
+- [68](../../RoslynSentinel.Engines.Core/EditValidation/EditImpactGate.cs#L68) `// TODO: the diagnostics inside verdicts[].BrokenUses and the analyzer text (EditImpactAnalyzer.SourceLineOf) are not redacted under Hide; they describe errors in unedited files, not the slipped name`
+
+## RoslynSentinel.Engines.Core/Navigation/ImpactAnalyzer.cs (1)
+
+- [67](../../RoslynSentinel.Engines.Core/Navigation/ImpactAnalyzer.cs#L67) `// TODO: offer ranked candidates (SymbolNotFoundDetail.FindCandidatesAsync over the solution's source symbols) next to this fact`
+
+## RoslynSentinel.Engines.Core/Navigation/OutlineGrouper.cs (1)
+
+- [29](../../RoslynSentinel.Engines.Core/Navigation/OutlineGrouper.cs#L29) `// TODO: a top-level delegate (declared in a namespace, not in a type) has no type row to attach to, so GetFileOutline silently omits it; ListAll lists it. Add a row or a namespace-level member list.`
+
+## RoslynSentinel.Engines.Core/Navigation/OutlineWalker.cs (1)
+
+- [232](../../RoslynSentinel.Engines.Core/Navigation/OutlineWalker.cs#L232) `// TODO: AnnotateOverloads handles only methods and constructors, so overloaded operators, indexers and conversions get no Signature or ContextSnippet to tell them apart.`
+
+## RoslynSentinel.Engines.Core/Navigation/SymbolNavigationEngine.cs (1)
+
+- [2506](../../RoslynSentinel.Engines.Core/Navigation/SymbolNavigationEngine.cs#L2506) `// TODO: Member(replace/remove) and other memberName consumers still take the bare enum member name only (qualified form accepted for view/ReadFile only)`
 
 ## RoslynSentinel.Engines.Core/NotFound/DeclarationNotFound.cs (1)
 
-- [40](../../RoslynSentinel.Engines.Core/NotFound/DeclarationNotFound.cs#L40) `// TODO: report each similar name as RetryTargetHint(Name = similar, FailedValue = wanted, CorrectedValue = similar) and drop "Retry with" from the text; deferred from plan_navigation_typed_facts Step 10b because Describe is shared by ~50 declaration lookups in Engines.Advanced and Engines.Basic (not only container misses), so it is its own area-plan slice.`
+- [36](../../RoslynSentinel.Engines.Core/NotFound/DeclarationNotFound.cs#L36) `// TODO: paramName is unused since candidates became RetryTargetHint facts; remove it and its callers' arguments.`
 
-## RoslynSentinel.Engines.Core/NotFound/MemberRefactoringNotFound.cs (1)
+## RoslynSentinel.Engines.Core/Resolution/MemberSelection.cs (1)
 
-- [350](../../RoslynSentinel.Engines.Core/NotFound/MemberRefactoringNotFound.cs#L350) `// TODO: names Member outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)`
+- [272](../../RoslynSentinel.Engines.Core/Resolution/MemberSelection.cs#L272) `// TODO: a suggested name that is overloaded makes this retry refuse as Ambiguous; that refusal then carries the signature retry`
 
 ## RoslynSentinel.Engines.Core/Resolution/NameTargetLookup.cs (1)
 
-- [13](../../RoslynSentinel.Engines.Core/Resolution/NameTargetLookup.cs#L13) `// TODO: other Basic callers keep "first part" (plan_resolver_write_residue design review item 5)`
+- [12](../../RoslynSentinel.Engines.Core/Resolution/NameTargetLookup.cs#L12) `// TODO: other Basic callers keep "first part" (plan_resolver_write_residue design review item 5)`
 
 ## RoslynSentinel.Engines.Core/SnippetMatching/SnippetErrorFormatter.cs (4)
 
@@ -151,6 +188,14 @@
 - [342](../../RoslynSentinel.Engines.Core/SnippetMatching/SnippetErrorFormatter.cs#L342) `// TODO: parameter-name advice belongs in Rendering`
 - [496](../../RoslynSentinel.Engines.Core/SnippetMatching/SnippetErrorFormatter.cs#L496) `// TODO: C6f: an invalid selector is an InvalidArgument condition (a malformed matchLine/lineBefore/lineAfter), not a lookup miss;`
 - [649](../../RoslynSentinel.Engines.Core/SnippetMatching/SnippetErrorFormatter.cs#L649) `// TODO: The model reads this text and the file JSON-encoded, so "plain quotes (\")" arrives as (\") and the file's line as .\"; - the example shows the escaped form as the plain one (thinking smoke 192447 T8-T13: reasoning "has \"; instead of \";", oldContent kept .\"; on the line); name the characters instead of showing them, or give the corrected line in a form that survives JSON encoding`
+
+## RoslynSentinel.Engines.Core/Support/CompilerErrorLookupHelper.cs (1)
+
+- [368](../../RoslynSentinel.Engines.Core/Support/CompilerErrorLookupHelper.cs#L368) `// TODO: the arity hint names another tool's batchEdits parameter in engine text; reword it or move it to a fact`
+
+## RoslynSentinel.Engines.Core/Support/DiscoveryEngine.cs (1)
+
+- [22](../../RoslynSentinel.Engines.Core/Support/DiscoveryEngine.cs#L22) `// TODO: grab-bag, FindBestInsertionPoint belongs in Core`
 
 ## RoslynSentinel.Engines.Core/Support/RoslynFormattingHelper.cs (2)
 
@@ -165,9 +210,25 @@
 
 - [1495](../../RoslynSentinel.Git/GitEngine.cs#L1495) `// TODO: the line re-join below reproduces the old BeginOutputReadLine/AppendLine output (every line ends in`
 
+## RoslynSentinel.Rendering/BatchEditHintRenderer.cs (1)
+
+- [25](../../RoslynSentinel.Rendering/BatchEditHintRenderer.cs#L25) `// TODO: a surface with EditSnippets but no ReplaceSnippet gets no batch hint; today's service text covers both.`
+
+## RoslynSentinel.Rendering/ExistingFileEditHintRenderer.cs (1)
+
+- [53](../../RoslynSentinel.Rendering/ExistingFileEditHintRenderer.cs#L53) `// TODO: whether the snippet tools edit a non-.cs file is unverified; a whole-file write may be the only route there.`
+
+## RoslynSentinel.Rendering/ExtensionLookupHintRenderer.cs (1)
+
+- [53](../../RoslynSentinel.Rendering/ExtensionLookupHintRenderer.cs#L53) `// TODO: a framework type name (Int32) misses extensions written with its keyword alias (this int); add the alias as an alternative.`
+
 ## RoslynSentinel.Server.Advanced/ServerControl/ServerControlTools.cs (1)
 
 - [94](../../RoslynSentinel.Server.Advanced/ServerControl/ServerControlTools.cs#L94) `// TODO: retire the string-returning wrapper once the tests assert the envelope (Phase 4.2)`
+
+## RoslynSentinel.Server.Advanced/ServerControl/ServerStatusTools.cs (1)
+
+- [115](../../RoslynSentinel.Server.Advanced/ServerControl/ServerStatusTools.cs#L115) `// TODO: non-status views still carry the non-nullable status fields (breakers, toolSurface, counts); omitting them needs nullable McpServerStatusResult members.`
 
 ## RoslynSentinel.Server.Advanced/ServerHttp.cs (1)
 
@@ -175,83 +236,109 @@
 
 ## RoslynSentinel.Server.Advanced/ServerStdio.cs (1)
 
-- [44](../../RoslynSentinel.Server.Advanced/ServerStdio.cs#L44) `// TODO: symbol member inventory untested (plan_error_policy_pointer arm I never reached a container); decide default after an eval that exercises containingType/filePath misses`
+- [45](../../RoslynSentinel.Server.Advanced/ServerStdio.cs#L45) `// TODO: symbol member inventory untested (plan_error_policy_pointer arm I never reached a container); decide default after an eval that exercises containingType/filePath misses`
 
 ## RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs (1)
 
-- [151](../../RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs#L151) `// TODO: P4: the claude-lean-only registrations and ActiveToolSurface should read the surface, not a mode name.`
+- [131](../../RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs#L131) `// TODO: P4: the claude-lean-only registrations and ActiveToolSurface should read the surface, not a mode name.`
 
-## RoslynSentinel.Server.Advanced/ToolArgumentValidator.cs (1)
+## RoslynSentinel.Server.Advanced/ToolArgumentValidator.cs (2)
 
-- [1489](../../RoslynSentinel.Server.Advanced/ToolArgumentValidator.cs#L1489) `// TODO: per-value option hint for near-miss enum values, first case Search(mode: "file"/"files"/"filename")`
+- [476](../../RoslynSentinel.Server.Advanced/ToolArgumentValidator.cs#L476) `// TODO: this ListWorkspaceSolutions() call lacks its required workspacePath, so it is not a valid call.`
+- [1490](../../RoslynSentinel.Server.Advanced/ToolArgumentValidator.cs#L1490) `// TODO: per-value option hint for near-miss enum values, first case Search(mode: "file"/"files"/"filename")`
+
+## RoslynSentinel.Services.Advanced/Analysis/QualityService.cs (1)
+
+- [19](../../RoslynSentinel.Services.Advanced/Analysis/QualityService.cs#L19) `// TODO: remove unused constructor parameters antiPatternEngine, codeStyleAnalysisEngine, stackOverflowEngine`
 
 ## RoslynSentinel.Services.Advanced/Asyncify/AsyncifyService.cs (2)
 
-- [2925](../../RoslynSentinel.Services.Advanced/Asyncify/AsyncifyService.cs#L2925) `// TODO: migration flags written into source keep the diagnosis and lose the next step (plan_shared_text_builders_typed_facts Q21)`
-- [2967](../../RoslynSentinel.Services.Advanced/Asyncify/AsyncifyService.cs#L2967) `// TODO: migration flags written into source keep the diagnosis and lose the next step (plan_shared_text_builders_typed_facts Q21)`
+- [2846](../../RoslynSentinel.Services.Advanced/Asyncify/AsyncifyService.cs#L2846) `// TODO: migration flags written into source keep the diagnosis and lose the next step (plan_shared_text_builders_typed_facts Q21)`
+- [2888](../../RoslynSentinel.Services.Advanced/Asyncify/AsyncifyService.cs#L2888) `// TODO: migration flags written into source keep the diagnosis and lose the next step (plan_shared_text_builders_typed_facts Q21)`
 
-## RoslynSentinel.Services.Basic/FileEdits/ExternalFileDriftService.cs (3)
+## RoslynSentinel.Services.Advanced/Scan/ScanService.cs (1)
 
-- [102](../../RoslynSentinel.Services.Basic/FileEdits/ExternalFileDriftService.cs#L102) `// TODO: tool-name hint in a service (Phase 5 moves ToolCallHint lines to the tool layer).`
-- [129](../../RoslynSentinel.Services.Basic/FileEdits/ExternalFileDriftService.cs#L129) `// TODO: tool-name hint in a service (Phase 5 moves ToolCallHint lines to the tool layer).`
-- [178](../../RoslynSentinel.Services.Basic/FileEdits/ExternalFileDriftService.cs#L178) `// TODO: tool-name hint in a service (Phase 5 moves ToolCallHint lines to the tool layer).`
+- [103](../../RoslynSentinel.Services.Advanced/Scan/ScanService.cs#L103) `// TODO: scope=file with no filePath leaves resolvedFilePath empty, so detectors with an optional file scan the whole solution instead of refusing.`
 
-## RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs (2)
+## RoslynSentinel.Services.Advanced/SubAgent/SubAgentEvalService.cs (1)
 
-- [207](../../RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs#L207) `// TODO: names DeleteFile and Search itself; move these next steps to Rendering hints (plan_shared_text_builders_typed_facts Step 21, advice outside the builders).`
-- [1084](../../RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs#L1084) `// TODO: SIGNAL-GAP: the removed percent is message text only; OtherDataItem has no numeric field.`
+- [103](../../RoslynSentinel.Services.Advanced/SubAgent/SubAgentEvalService.cs#L103) `// TODO: report run id and log folder as a typed fact, then delete this wrapper (it puts a local path and the unsanitised exception text on the wire).`
 
-## RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs (2)
+## RoslynSentinel.Services.Advanced/SubAgent/SubAgentService.cs (1)
 
-- [729](../../RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs#L729) `// TODO: names LoadSolution outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)`
-- [1162](../../RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs#L1162) `// TODO: the lift's rewritten rows are still prose in Note; type them like RenameSymbol.callSites`
+- [115](../../RoslynSentinel.Services.Advanced/SubAgent/SubAgentService.cs#L115) `// TODO: report run id and log folder as a typed fact, then delete this wrapper (it puts a local path and the unsanitised exception text on the wire).`
+
+## RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs (1)
+
+- [1061](../../RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs#L1061) `// TODO: SIGNAL-GAP: the removed percent is message text only; OtherDataItem has no numeric field.`
+
+## RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs (1)
+
+- [1156](../../RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs#L1156) `// TODO: the lift's rewritten rows are still prose in Note; type them like RenameSymbol.callSites`
+
+## RoslynSentinel.Services.Basic/Navigation/EnvelopePageResult.cs (1)
+
+- [7](../../RoslynSentinel.Services.Basic/Navigation/EnvelopePageResult.cs#L7) `// TODO: no user found; remove or use`
 
 ## RoslynSentinel.Services.Basic/Navigation/SearchService.cs (1)
 
-- [216](../../RoslynSentinel.Services.Basic/Navigation/SearchService.cs#L216) `// TODO: fileGlob for references/callers/implementations/attribute modes (post-filter would also need the ListSummary byFile counts recomputed)`
-
-## RoslynSentinel.Services.Basic/Navigation/WorkspaceReadNavigationService.cs (1)
-
-- [154](../../RoslynSentinel.Services.Basic/Navigation/WorkspaceReadNavigationService.cs#L154) `// TODO: case-only local function suggestions are text only, not rows`
+- [227](../../RoslynSentinel.Services.Basic/Navigation/SearchService.cs#L227) `// TODO: fileGlob for references/callers/implementations/attribute modes (post-filter would also need the ListSummary byFile counts recomputed)`
 
 ## RoslynSentinel.Services.Basic/ProjectAdmin/LoadSolutionResult.cs (1)
 
-- [8](../../RoslynSentinel.Services.Basic/ProjectAdmin/LoadSolutionResult.cs#L8) `// TODO: SIGNAL-GAP no typed field for already-loaded/loaded/reloaded or the restore outcome, so tests pin Message text.`
+- [9](../../RoslynSentinel.Services.Basic/ProjectAdmin/LoadSolutionResult.cs#L9) `// TODO: SIGNAL-GAP no typed field for already-loaded/loaded/reloaded or the restore outcome, so tests pin Message text.`
 
 ## RoslynSentinel.Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs (2)
 
-- [815](../../RoslynSentinel.Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs#L815) `// TODO: Phase 5 of plan_exception_taxonomy turns the ListWorkspaceSolutions advice above into facts`
-- [844](../../RoslynSentinel.Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs#L844) `// TODO: the target project this creates (engine CreateProjectAsync) is not restored the way CreateProject restores its project (punchlist #19 follow-up)`
+- [44](../../RoslynSentinel.Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs#L44) `// TODO: workspace-management slice into Services.Core/Tools.Core (needs a split of WorkspaceProjectManagementService; plan_services_core_tools_core_navigation Step B7)`
+- [885](../../RoslynSentinel.Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs#L885) `// TODO: the target project this creates (engine CreateProjectAsync) is not restored the way CreateProject restores its project (punchlist #19 follow-up)`
 
 ## RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs (5)
 
-- [747](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L747) `// TODO: dryRun of a forwarding mode shows phase 1 only; which call sites stay on forwarders is unknown until the move applies.`
-- [748](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L748) `// TODO: moved-effect recording is skipped in keep mode (phase 1 keeps a forwarder under the old name), so a later lookup does not see the member as moved.`
-- [749](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L749) `// TODO: LineChanges, EditSpans and Diff of a forwarding mode cover phase 1 only; the phase 2 edits are listed through AffectedFiles.`
-- [750](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L750) `// TODO: signature-form memberNames (for example "Save(int)") are passed to the retarget phase as given; the engine may not match them to the forwarder.`
-- [799](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L799) `// TODO: remove the now-unused receiver field instead of only naming it (parked in TODO.md): keep the IFieldSymbol on ForwarderMethod (ForwarderShapeReader.TryReadForwarder), then in ForwarderCleanup.CleanUpForwardersAsync reuse MemberEditEngine.RemoveMemberSetAsync, which refuses while references remain.`
+- [813](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L813) `// TODO: dryRun of a forwarding mode shows phase 1 only; which call sites stay on forwarders is unknown until the move applies.`
+- [814](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L814) `// TODO: moved-effect recording is skipped in keep mode (phase 1 keeps a forwarder under the old name), so a later lookup does not see the member as moved.`
+- [815](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L815) `// TODO: LineChanges, EditSpans and Diff of a forwarding mode cover phase 1 only; the phase 2 edits are listed through AffectedFiles.`
+- [816](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L816) `// TODO: signature-form memberNames (for example "Save(int)") are passed to the retarget phase as given; the engine may not match them to the forwarder.`
+- [888](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L888) `// TODO: remove the now-unused receiver field instead of only naming it (parked in TODO.md): keep the IFieldSymbol on ForwarderMethod (ForwarderShapeReader.TryReadForwarder), then in ForwarderCleanup.CleanUpForwardersAsync reuse MemberEditEngine.RemoveMemberSetAsync, which refuses while references remain.`
 
-## RoslynSentinel.Services.Basic/Refactoring/RefactoringSignatureService.cs (3)
+## RoslynSentinel.Services.Basic/Refactoring/RefactoringStructuralService.cs (2)
 
-- [139](../../RoslynSentinel.Services.Basic/Refactoring/RefactoringSignatureService.cs#L139) `// TODO: migrate to Hints (typed hints slot)`
-- [286](../../RoslynSentinel.Services.Basic/Refactoring/RefactoringSignatureService.cs#L286) `// TODO: migrate to Hints (typed hints slot)`
-- [297](../../RoslynSentinel.Services.Basic/Refactoring/RefactoringSignatureService.cs#L297) `// TODO: migrate to Hints (typed hints slot)`
+- [221](../../RoslynSentinel.Services.Basic/Refactoring/RefactoringStructuralService.cs#L221) `// TODO: the view results (Member, UsingDirective, SummaryComment, MethodSignature, ConstructorParameter) have no other-data list, so a bare-name view carries no FileResolved finding; adding one is a wire-shape change.`
+- [867](../../RoslynSentinel.Services.Basic/Refactoring/RefactoringStructuralService.cs#L867) `// TODO: for an interface member the caller list may include implementing members' callers; it refuses on the implementations anyway.`
 
-## RoslynSentinel.Services.Basic/Refactoring/RefactoringStructuralService.cs (1)
+## RoslynSentinel.Services.Core/Navigation/SymbolNavigationService.cs (1)
 
-- [224](../../RoslynSentinel.Services.Basic/Refactoring/RefactoringStructuralService.cs#L224) `// TODO: the view results (Member, UsingDirective, SummaryComment, MethodSignature, ConstructorParameter) have no other-data list, so a bare-name view carries no FileResolved finding; adding one is a wire-shape change.`
+- [165](../../RoslynSentinel.Services.Core/Navigation/SymbolNavigationService.cs#L165) `// TODO: a not-loaded InspectSymbol reports InvalidArgument; it should be SolutionNotLoadedException like the other tools.`
+
+## RoslynSentinel.Services.Core/Navigation/WorkspaceReadNavigationService.cs (1)
+
+- [153](../../RoslynSentinel.Services.Core/Navigation/WorkspaceReadNavigationService.cs#L153) `// TODO: case-only local function suggestions are text only, not rows`
 
 ## RoslynSentinel.Services.Core/ToolErrorMapper.cs (1)
 
 - [63](../../RoslynSentinel.Services.Core/ToolErrorMapper.cs#L63) `// TODO: the facts of ex are dropped on the bare-string route (no fact producer reaches it today); Phase 5 owns per-item facts.`
 
-## RoslynSentinel.Tests.Asyncify/MsToolAugmentExtractMethodMissTests.cs (1)
+## RoslynSentinel.Tests.Asyncify/MigrationScanResultTests.cs (1)
 
-- [142](../../RoslynSentinel.Tests.Asyncify/MsToolAugmentExtractMethodMissTests.cs#L142) `// TODO: SIGNAL-GAP: the batch failure keeps only Reason (FailureDetail, RoslynSentinel.Common/Migration/BatchTypes.cs:222), so the`
+- [43](../../RoslynSentinel.Tests.Asyncify/MigrationScanResultTests.cs#L43) `// TODO: stays on AsyncifyTools: custom construction, a direct service call would skip ThrowIfOpen() (plan_tool_tests_codemod_retarget)`
+
+## RoslynSentinel.Tests.Asyncify/MsToolAugmentExtractMethodMissTests.cs (3)
+
+- [26](../../RoslynSentinel.Tests.Asyncify/MsToolAugmentExtractMethodMissTests.cs#L26) `// TODO: stays on AsyncifyTools: custom construction, a direct service call would skip ThrowIfOpen() (plan_tool_tests_codemod_retarget)`
+- [131](../../RoslynSentinel.Tests.Asyncify/MsToolAugmentExtractMethodMissTests.cs#L131) `// TODO SIGNAL-GAP: the batch failure keeps only Reason (FailureDetail, RoslynSentinel.Common/Migration/BatchTypes.cs:222), so the RetryTargetHint facts of the near name do not reach it; assert them (ErrorAssert-style fact list and the rendered contextSnippet call) once the batch failure carries Facts.`
+- [145](../../RoslynSentinel.Tests.Asyncify/MsToolAugmentExtractMethodMissTests.cs#L145) `// TODO: SIGNAL-GAP: the batch failure keeps only Reason (FailureDetail, RoslynSentinel.Common/Migration/BatchTypes.cs:222), so the`
+
+## RoslynSentinel.Tests.Asyncify/SentinelAsyncifyToolsTests.cs (1)
+
+- [44](../../RoslynSentinel.Tests.Asyncify/SentinelAsyncifyToolsTests.cs#L44) `// TODO: stays on AsyncifyTools: custom construction, a direct service call would skip ThrowIfOpen() (plan_tool_tests_codemod_retarget)`
+
+## RoslynSentinel.Tests.Asyncify/StaleReadAsyncifyTests.cs (1)
+
+- [26](../../RoslynSentinel.Tests.Asyncify/StaleReadAsyncifyTests.cs#L26) `// TODO: stays on AsyncifyTools: custom construction, a direct service call would skip ThrowIfOpen() (plan_tool_tests_codemod_retarget)`
 
 ## RoslynSentinel.Tests.Engines.Advanced/BugFixTests.cs (1)
 
-- [2088](../../RoslynSentinel.Tests.Engines.Advanced/BugFixTests.cs#L2088) `// TODO: SIGNAL-GAP: RetryTargetHint carries no tool kind, so a callers retry and an implementations retry look alike (production: SymbolNavigationEngine.cs:2335, RetryForDeclaration). Suggest a Kind field on RetryTargetHint.`
+- [2083](../../RoslynSentinel.Tests.Engines.Advanced/BugFixTests.cs#L2083) `// TODO: SIGNAL-GAP: RetryTargetHint carries no tool kind, so a callers retry and an implementations retry look alike (production: SymbolNavigationEngine.cs:2335, RetryForDeclaration). Suggest a Kind field on RetryTargetHint.`
 
 ## RoslynSentinel.Tests.Engines.Advanced/ComprehensiveToolTests.cs (1)
 
@@ -259,15 +346,19 @@
 
 ## RoslynSentinel.Tests.Engines.Advanced/OrchestrationTests.cs (1)
 
-- [81](../../RoslynSentinel.Tests.Engines.Advanced/OrchestrationTests.cs#L81) `// TODO SIGNAL-GAP: ComprehensiveHealthReport has no typed field that tells a timed-out report from a completed one.`
+- [80](../../RoslynSentinel.Tests.Engines.Advanced/OrchestrationTests.cs#L80) `// TODO SIGNAL-GAP: ComprehensiveHealthReport has no typed field that tells a timed-out report from a completed one.`
 
 ## RoslynSentinel.Tests.Engines.Advanced/SolutionWideFunctionalTests.cs (1)
 
-- [75](../../RoslynSentinel.Tests.Engines.Advanced/SolutionWideFunctionalTests.cs#L75) `// TODO SIGNAL-GAP: ComprehensiveHealthReport has no typed field that tells a timed-out report from a completed one.`
+- [74](../../RoslynSentinel.Tests.Engines.Advanced/SolutionWideFunctionalTests.cs#L74) `// TODO SIGNAL-GAP: ComprehensiveHealthReport has no typed field that tells a timed-out report from a completed one.`
 
-## RoslynSentinel.Tests.Engines.Advanced/ToolForwarderUnwrapEngineTests.cs (1)
+## RoslynSentinel.Tests.Engines.Basic/CallBindingCheckTests.cs (1)
 
-- [690](../../RoslynSentinel.Tests.Engines.Advanced/ToolForwarderUnwrapEngineTests.cs#L690) `// TODO: still finds no site through the emitted image even with an OutputFilePath on the fixture project.`
+- [491](../../RoslynSentinel.Tests.Engines.Basic/CallBindingCheckTests.cs#L491) `// TODO: SIGNAL-GAP: CallBindingDiscrepancy (CallBindingCheck.cs:115) has no typed before/after occurrence counts; OccurrenceCountMismatch (CallBindingCheck.cs:465) carries them only in Detail text.`
+
+## RoslynSentinel.Tests.Engines.Basic/ChangeSignatureCallBindingTests.cs (1)
+
+- [152](../../RoslynSentinel.Tests.Engines.Basic/ChangeSignatureCallBindingTests.cs#L152) `// TODO: SIGNAL-GAP: RefusalException (CallBindingCheck.cs:532) puts only the first site in Facts and has no site count field; the second site and the count are text-only (ChangeSignatureEngine.cs:1476 is the caller).`
 
 ## RoslynSentinel.Tests.Engines.Basic/GenericContainerNameTests.cs (4)
 
@@ -276,16 +367,24 @@
 - [130](../../RoslynSentinel.Tests.Engines.Basic/GenericContainerNameTests.cs#L130) `// TODO: SIGNAL-GAP: SyntaxTargetMessages.cs (DescribeContainerNotFoundCore) - the "no file declares it" sentence has no fact of its own.`
 - [400](../../RoslynSentinel.Tests.Engines.Basic/GenericContainerNameTests.cs#L400) `// TODO: SIGNAL-GAP: SyntaxTargetMessages.cs (DescribeContainerNotFoundCore) - the list of declared type names has no fact or candidate row.`
 
+## RoslynSentinel.Tests.Engines.Basic/OutlineWalkerTests.cs (1)
+
+- [11](../../RoslynSentinel.Tests.Engines.Basic/OutlineWalkerTests.cs#L11) `// TODO: move the tests of the types lifted to Engines.Core (outline, impact analysis) to Tests.Engines.Core (plan_services_core_tools_core_navigation Step A5)`
+
 ## RoslynSentinel.Tests.Engines.Basic/PathCaseCallerSuppliedTests.cs (1)
 
-- [54](../../RoslynSentinel.Tests.Engines.Basic/PathCaseCallerSuppliedTests.cs#L54) `// TODO: SIGNAL-GAP: SyntaxTargetMessages.cs (DescribeContainerNotFoundAsync) - an other-file hit is text only; no fact or candidate row carries the declaring path.`
+- [51](../../RoslynSentinel.Tests.Engines.Basic/PathCaseCallerSuppliedTests.cs#L51) `// TODO: SIGNAL-GAP: SyntaxTargetMessages.cs (DescribeContainerNotFoundAsync) - an other-file hit is text only; no fact or candidate row carries the declaring path.`
+
+## RoslynSentinel.Tests.Engines.Basic/RefactoringToolHelpersTests.cs (1)
+
+- [189](../../RoslynSentinel.Tests.Engines.Basic/RefactoringToolHelpersTests.cs#L189) `// TODO SIGNAL-GAP: no typed field carries the engine reason or the tool hint; EditRefusedException.Detail is null here. Production: RefactoringToolHelpers.cs EngineFailure.`
 
 ## RoslynSentinel.Tests.Engines.Core/MemberNotFoundDetailTests.cs (4)
 
-- [74](../../RoslynSentinel.Tests.Engines.Core/MemberNotFoundDetailTests.cs#L74) `// TODO: SIGNAL-GAP: MemberNotFoundDetail.cs (DescribeAsync) - the member listing by kind has no fact or candidate row.`
-- [125](../../RoslynSentinel.Tests.Engines.Core/MemberNotFoundDetailTests.cs#L125) `// TODO: SIGNAL-GAP: MemberNotFoundDetail.cs (DescribeAsync, other-file hint) - the declaring type "Helper" is text only; the ReadTargetHint carries no ContainerName.`
-- [149](../../RoslynSentinel.Tests.Engines.Core/MemberNotFoundDetailTests.cs#L149) `// TODO: SIGNAL-GAP: MemberNotFoundDetail.cs (DescribeAsync) - the per-type member listing has no fact or candidate row.`
-- [162](../../RoslynSentinel.Tests.Engines.Core/MemberNotFoundDetailTests.cs#L162) `// TODO: SIGNAL-GAP: SyntaxTargetMessages.cs (DescribeContainerNotFoundCore) - the list of declared type names has no fact or candidate row.`
+- [73](../../RoslynSentinel.Tests.Engines.Core/MemberNotFoundDetailTests.cs#L73) `// TODO: SIGNAL-GAP: MemberNotFoundDetail.cs (DescribeAsync) - the member listing by kind has no fact or candidate row.`
+- [124](../../RoslynSentinel.Tests.Engines.Core/MemberNotFoundDetailTests.cs#L124) `// TODO: SIGNAL-GAP: MemberNotFoundDetail.cs (DescribeAsync, other-file hint) - the declaring type "Helper" is text only; the ReadTargetHint carries no ContainerName.`
+- [148](../../RoslynSentinel.Tests.Engines.Core/MemberNotFoundDetailTests.cs#L148) `// TODO: SIGNAL-GAP: MemberNotFoundDetail.cs (DescribeAsync) - the per-type member listing has no fact or candidate row.`
+- [161](../../RoslynSentinel.Tests.Engines.Core/MemberNotFoundDetailTests.cs#L161) `// TODO: SIGNAL-GAP: SyntaxTargetMessages.cs (DescribeContainerNotFoundCore) - the list of declared type names has no fact or candidate row.`
 
 ## RoslynSentinel.Tests.Engines.Core/SymbolNavigationEngineGapTests.cs (1)
 
@@ -294,6 +393,10 @@
 ## RoslynSentinel.Tests.Harness/EvalRunStamp.cs (1)
 
 - [27](../../RoslynSentinel.Tests.Harness/EvalRunStamp.cs#L27) `// TODO: symbol member inventory untested (plan_error_policy_pointer arm I never reached a container); decide default after an eval that exercises containingType/filePath misses`
+
+## RoslynSentinel.Tests.Harness/ToolSurfaceParityTests.cs (1)
+
+- [144](../../RoslynSentinel.Tests.Harness/ToolSurfaceParityTests.cs#L144) `// TODO: stale comment - no DefaultIncludeTools found in any .cs/.ps1, and PlanStepRunnerSurfaceTests asserts no --include-tools`
 
 ## RoslynSentinel.Tests.ModelEval.ErrorVariants/ErrorVariantLoader.cs (1)
 
@@ -305,119 +408,171 @@
 
 ## RoslynSentinel.Tests.Server/SequenceLargeResultPagingTests.cs (3)
 
-- [140](../../RoslynSentinel.Tests.Server/SequenceLargeResultPagingTests.cs#L140) `// TODO: SIGNAL-GAP: the next-call hint has no typed field on EnvelopePageResult; it is only in the page item message`
-- [192](../../RoslynSentinel.Tests.Server/SequenceLargeResultPagingTests.cs#L192) `// TODO: SIGNAL-GAP: no typed file-line range on EnvelopePageResult for Unit "lines"; the range is only in the page item message`
-- [338](../../RoslynSentinel.Tests.Server/SequenceLargeResultPagingTests.cs#L338) `// TODO: SIGNAL-GAP: no typed field says the requested path was ignored; the note is only in the page item message`
+- [141](../../RoslynSentinel.Tests.Server/SequenceLargeResultPagingTests.cs#L141) `// TODO: SIGNAL-GAP: the next-call hint has no typed field on EnvelopePageResult; it is only in the page item message`
+- [193](../../RoslynSentinel.Tests.Server/SequenceLargeResultPagingTests.cs#L193) `// TODO: SIGNAL-GAP: no typed file-line range on EnvelopePageResult for Unit "lines"; the range is only in the page item message`
+- [339](../../RoslynSentinel.Tests.Server/SequenceLargeResultPagingTests.cs#L339) `// TODO: SIGNAL-GAP: no typed field says the requested path was ignored; the note is only in the page item message`
+
+## RoslynSentinel.Tests.Services.Advanced/BatteryTwentyTwoTests.cs (1)
+
+- [170](../../RoslynSentinel.Tests.Services.Advanced/BatteryTwentyTwoTests.cs#L170) `// TODO: SIGNAL-GAP: a typed hidden test-project name on the excluded-hit note; the tests that named TestsProj now only check the note's Source (QuerySymbolRelationships).`
 
 ## RoslynSentinel.Tests.Services.Basic/BatteryTwentyTwoTests.cs (1)
 
-- [46](../../RoslynSentinel.Tests.Services.Basic/BatteryTwentyTwoTests.cs#L46) `// TODO: SIGNAL-GAP: a typed hidden test-project name on the excluded-hit note; the tests that named TestsProj now only check the note's Source (QuerySymbolRelationships).`
+- [47](../../RoslynSentinel.Tests.Services.Basic/BatteryTwentyTwoTests.cs#L47) `// TODO: SIGNAL-GAP: a typed hidden test-project name on the excluded-hit note; the tests that named TestsProj now only check the note's Source (QuerySymbolRelationships).`
 
 ## RoslynSentinel.Tests.Services.Basic/ConstructionSiteFindingsTests.cs (1)
 
-- [124](../../RoslynSentinel.Tests.Services.Basic/ConstructionSiteFindingsTests.cs#L124) `// TODO: SIGNAL-GAP: a typed construction-site kind and line on OtherDataItem; LinesOf parses the kind label and line out of Message (ConstructionSiteFinder.cs AddKind).`
+- [123](../../RoslynSentinel.Tests.Services.Basic/ConstructionSiteFindingsTests.cs#L123) `// TODO: SIGNAL-GAP: a typed construction-site kind and line on OtherDataItem; LinesOf parses the kind label and line out of Message (ConstructionSiteFinder.cs AddKind).`
+
+## RoslynSentinel.Tests.Services.Basic/CreateFileDeleteFileTests.cs (3)
+
+- [1064](../../RoslynSentinel.Tests.Services.Basic/CreateFileDeleteFileTests.cs#L1064) `// TODO: SIGNAL-GAP: PersistentWorkspaceManager.cs:2891 the unobserved-target finding shares Source WriteChokepoint with the EOL finding; a distinct Source would replace the text split.`
+- [1088](../../RoslynSentinel.Tests.Services.Basic/CreateFileDeleteFileTests.cs#L1088) `// TODO: SIGNAL-GAP: PersistentWorkspaceManager.cs:2891 the unobserved-target finding shares Source WriteChokepoint with the EOL finding; a distinct Source would replace the text split.`
+- [1261](../../RoslynSentinel.Tests.Services.Basic/CreateFileDeleteFileTests.cs#L1261) `// TODO: SIGNAL-GAP: PersistentWorkspaceManager.cs:2891 the unobserved-target finding shares Source WriteChokepoint with the EOL finding; a distinct Source would replace the text split.`
+
+## RoslynSentinel.Tests.Services.Basic/GetMethodSourceTests.cs (3)
+
+- [170](../../RoslynSentinel.Tests.Services.Basic/GetMethodSourceTests.cs#L170) `// TODO: SIGNAL-GAP: MethodSourceResult has no typed field for the enclosing method of a resolved local function; "Outer" is only in the item message`
+- [452](../../RoslynSentinel.Tests.Services.Basic/GetMethodSourceTests.cs#L452) `// TODO: SIGNAL-GAP: AmbiguousCandidate carries no end line; the range end below is the fixture's known last line (5)`
+- [851](../../RoslynSentinel.Tests.Services.Basic/GetMethodSourceTests.cs#L851) `// TODO: the Selects assertions on candidate rows in this file are vacuous: a direct tool call returns raw rows (Selects null).`
 
 ## RoslynSentinel.Tests.Services.Basic/ListAllIncludeTestsTests.cs (1)
 
-- [36](../../RoslynSentinel.Tests.Services.Basic/ListAllIncludeTestsTests.cs#L36) `// TODO: SIGNAL-GAP: the hidden-declaration count and project are only in the Search note; no typed field on SymbolListResult carries them.`
+- [37](../../RoslynSentinel.Tests.Services.Basic/ListAllIncludeTestsTests.cs#L37) `// TODO: SIGNAL-GAP: the hidden-declaration count and project are only in the Search note; no typed field on SymbolListResult carries them.`
 
 ## RoslynSentinel.Tests.Services.Basic/LocateSymbolIncludeTestsTests.cs (2)
 
 - [163](../../RoslynSentinel.Tests.Services.Basic/LocateSymbolIncludeTestsTests.cs#L163) `// TODO SIGNAL-GAP: the hidden-declaration count and its test project have no typed field on SymbolSearchResult or its OtherData item; only the text carries them.`
 - [182](../../RoslynSentinel.Tests.Services.Basic/LocateSymbolIncludeTestsTests.cs#L182) `// TODO SIGNAL-GAP: the excluded test-project count and the "hold no match" diagnosis have no typed field on SymbolSearchResult or its OtherData item.`
 
+## RoslynSentinel.Tests.Services.Basic/LocateSymbolNotFoundCandidateTests.cs (5)
+
+- [93](../../RoslynSentinel.Tests.Services.Basic/LocateSymbolNotFoundCandidateTests.cs#L93) `// TODO SIGNAL-GAP: the scope count (1 project searched) has no typed field on SymbolSearchResult or its otherData item.`
+- [148](../../RoslynSentinel.Tests.Services.Basic/LocateSymbolNotFoundCandidateTests.cs#L148) `// TODO SIGNAL-GAP: the member inventory of the containing type has no typed field; only the otherData text carries it.`
+- [170](../../RoslynSentinel.Tests.Services.Basic/LocateSymbolNotFoundCandidateTests.cs#L170) `// TODO SIGNAL-GAP: the member inventory has no typed field, so its absence is checked on the otherData text.`
+- [234](../../RoslynSentinel.Tests.Services.Basic/LocateSymbolNotFoundCandidateTests.cs#L234) `// TODO SIGNAL-GAP: the count of excluded test projects has no typed field; only the otherData text carries it.`
+- [259](../../RoslynSentinel.Tests.Services.Basic/LocateSymbolNotFoundCandidateTests.cs#L259) `// TODO SIGNAL-GAP: the hidden-declaration count and its test project have no typed field; only the otherData text carries them.`
+
+## RoslynSentinel.Tests.Services.Basic/MemberInsertAnchorTests.cs (1)
+
+- [252](../../RoslynSentinel.Tests.Services.Basic/MemberInsertAnchorTests.cs#L252) `// TODO: SIGNAL-GAP: the declared-type listing ("Types declared here") is message text only; no fact carries the type names (SyntaxTargetMessages.cs:286).`
+
+## RoslynSentinel.Tests.Services.Basic/MemberRefactoringMissClassEnumTests.cs (2)
+
+- [75](../../RoslynSentinel.Tests.Services.Basic/MemberRefactoringMissClassEnumTests.cs#L75) `// TODO: SIGNAL-GAP: MemberRefactoringNotFound.ScopedMessage sets no RetryTargetHint fact for its candidate; add one (FailedValue, CorrectedValue).`
+- [97](../../RoslynSentinel.Tests.Services.Basic/MemberRefactoringMissClassEnumTests.cs#L97) `// TODO: SIGNAL-GAP: these routes set no Facts (DeclarationNotFoundHint); pin the shared sentence's head until they do.`
+
+## RoslynSentinel.Tests.Services.Basic/MemberRefactoringMissTargetTests.cs (2)
+
+- [65](../../RoslynSentinel.Tests.Services.Basic/MemberRefactoringMissTargetTests.cs#L65) `// TODO: SIGNAL-GAP: BatchDetail drops its RetryTargetHint facts and ScopedMessage sets none; add a fact that names the failing entry or the scoped candidate.`
+- [77](../../RoslynSentinel.Tests.Services.Basic/MemberRefactoringMissTargetTests.cs#L77) `// TODO: SIGNAL-GAP: these routes set no Facts (DeclarationNotFoundHint); pin the shared sentence's head until they do.`
+
+## RoslynSentinel.Tests.Services.Basic/MoveFileProjectEdgeTests.cs (2)
+
+- [271](../../RoslynSentinel.Tests.Services.Basic/MoveFileProjectEdgeTests.cs#L271) `// TODO: SIGNAL-GAP: WholeFileWriteService.LiftMoveFacts drops MoveFact.Kind, so the added-edge fact is only identifiable by its message; a per-fact Source or code would replace this text check.`
+- [445](../../RoslynSentinel.Tests.Services.Basic/MoveFileProjectEdgeTests.cs#L445) `// TODO: SIGNAL-GAP: WholeFileWriteService.LiftMoveFacts drops MoveFact.Kind; WorkspaceChangedDuringGate is told apart from other MoveFile warnings only by message text.`
+
+## RoslynSentinel.Tests.Services.Basic/ReadFileTests.cs (5)
+
+- [162](../../RoslynSentinel.Tests.Services.Basic/ReadFileTests.cs#L162) `// TODO SIGNAL-GAP: ReadFile note has no typed kind; the 'not verbatim' text is its only marker (WorkspaceFileEditService.ReadFile)`
+- [475](../../RoslynSentinel.Tests.Services.Basic/ReadFileTests.cs#L475) `// TODO SIGNAL-GAP: no-solution explanation has no typed kind; the 'No solution is loaded' text is its only marker (WorkspaceFileEditService.ReadFileWithoutSolutionAsync)`
+- [540](../../RoslynSentinel.Tests.Services.Basic/ReadFileTests.cs#L540) `// TODO SIGNAL-GAP: the no-solution explanation and the line-ending note are one ReadFile item; only their text tells them apart (WorkspaceFileEditService.ReadFileWithoutSolutionAsync)`
+- [899](../../RoslynSentinel.Tests.Services.Basic/ReadFileTests.cs#L899) `// TODO SIGNAL-GAP: mixed-ending item has no count field; its '(CRLF): 2' text is the only carrier (WorkspaceFileEditService.ReadFile)`
+- [982](../../RoslynSentinel.Tests.Services.Basic/ReadFileTests.cs#L982) `// TODO SIGNAL-GAP: the preferredTarget hint has no typed field; only the MemberSource note text carries it (Engines.Basic production)`
+
+## RoslynSentinel.Tests.Services.Basic/SearchRetryProbeTests.cs (2)
+
+- [159](../../RoslynSentinel.Tests.Services.Basic/SearchRetryProbeTests.cs#L159) `// TODO: flaky on parallel runs - failed once with "Assert.That(zeroBudget, Is.Empty)" and passed alone on rerun.`
+- [176](../../RoslynSentinel.Tests.Services.Basic/SearchRetryProbeTests.cs#L176) `// TODO: flaky on parallel runs - the zero-budget probe has returned a retry there; it passes alone.`
+
 ## RoslynSentinel.Tests.Services.Basic/SearchSolutionTextIncludeTestsTests.cs (1)
 
-- [25](../../RoslynSentinel.Tests.Services.Basic/SearchSolutionTextIncludeTestsTests.cs#L25) `// TODO: SIGNAL-GAP: BuildHiddenTestMatchHint (WorkspaceReadNavigationService.cs) has no typed hidden count or per-project list; the "+N ... (Project M)" pins are note text only.`
+- [26](../../RoslynSentinel.Tests.Services.Basic/SearchSolutionTextIncludeTestsTests.cs#L26) `// TODO: SIGNAL-GAP: BuildHiddenTestMatchHint (WorkspaceReadNavigationService.cs) has no typed hidden count or per-project list; the "+N ... (Project M)" pins are note text only.`
 
 ## RoslynSentinel.Tests.Services.Basic/SearchSolutionTextRecoveryHintTests.cs (1)
 
-- [50](../../RoslynSentinel.Tests.Services.Basic/SearchSolutionTextRecoveryHintTests.cs#L50) `// TODO: SIGNAL-GAP: WorkspaceReadNavigationService.BuildRecoveryHintAsync has no typed per-candidate count or project list; the counts are only in the warning text.`
+- [51](../../RoslynSentinel.Tests.Services.Basic/SearchSolutionTextRecoveryHintTests.cs#L51) `// TODO: SIGNAL-GAP: WorkspaceReadNavigationService.BuildRecoveryHintAsync has no typed per-candidate count or project list; the counts are only in the warning text.`
+
+## RoslynSentinel.Tests.Services.Basic/UndoChangeCreatedAndValidationTests.cs (1)
+
+- [222](../../RoslynSentinel.Tests.Services.Basic/UndoChangeCreatedAndValidationTests.cs#L222) `// TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.UndoChange builds UndoChangeResult, which has only Message; suggest a typed alreadyAbsent count or list on the result`
+
+## RoslynSentinel.Tests.Services.Basic/UndoChangeTests.cs (1)
+
+- [128](../../RoslynSentinel.Tests.Services.Basic/UndoChangeTests.cs#L128) `// TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.UndoChange builds UndoChangeResult, which has only Message; suggest typed counts (reverted, deleted, no-op, already absent) and a typed skipped-item list on OtherData`
 
 ## RoslynSentinel.Tests.Support.Basic/TestEngines.cs (1)
 
-- [56](../../RoslynSentinel.Tests.Support.Basic/TestEngines.cs#L56) `// TODO: AddRoslynSentinelToolServicesBasic lives in Tools.Basic, so Tests.Services.Basic depends on the tool layer transitively.`
+- [55](../../RoslynSentinel.Tests.Support.Basic/TestEngines.cs#L55) `// TODO: AddRoslynSentinelToolServicesBasic lives in Tools.Basic, so Tests.Services.Basic depends on the tool layer transitively.`
 
-## RoslynSentinel.Tests.Tools.Advanced/BatteryTwentyTwoTests.cs (1)
+## RoslynSentinel.Tests.Tools.Advanced/AdvancedToolsBareNameTests.cs (1)
 
-- [169](../../RoslynSentinel.Tests.Tools.Advanced/BatteryTwentyTwoTests.cs#L169) `// TODO: SIGNAL-GAP: a typed hidden test-project name on the excluded-hit note; the tests that named TestsProj now only check the note's Source (QuerySymbolRelationships).`
+- [43](../../RoslynSentinel.Tests.Tools.Advanced/AdvancedToolsBareNameTests.cs#L43) `// TODO: GenerateMapping has no service method, so this call stays on GenerationTools (plan_tool_tests_codemod_retarget).`
 
-## RoslynSentinel.Tests.Tools.Advanced/ScanDetectorRuleMapTests.cs (2)
+## RoslynSentinel.Tests.Tools.Advanced/DescribeAdvancedToolOptionsToolTests.cs (1)
 
-- [142](../../RoslynSentinel.Tests.Tools.Advanced/ScanDetectorRuleMapTests.cs#L142) `// TODO SIGNAL-GAP: no typed field lists the disabled rules or carries the re-enable call; only the note text does.`
-- [170](../../RoslynSentinel.Tests.Tools.Advanced/ScanDetectorRuleMapTests.cs#L170) `// TODO SIGNAL-GAP: no typed field lists the disabled rules; only the note text does.`
+- [15](../../RoslynSentinel.Tests.Tools.Advanced/DescribeAdvancedToolOptionsToolTests.cs#L15) `// TODO: stays on the tool class: DescribeAdvancedToolOptionsTool has no service method (plan_tool_tests_codemod_retarget)`
 
-## RoslynSentinel.Tests.Tools.Basic.BuildRunTest/RunTestRerunAdapterProbeTests.cs (1)
+## RoslynSentinel.Tests.Tools.Advanced/RoleInjectionAdvancedTests.cs (1)
 
-- [137](../../RoslynSentinel.Tests.Tools.Basic.BuildRunTest/RunTestRerunAdapterProbeTests.cs#L137) `// TODO: TestRunEngine reports a FailFast crash as "per-test hang timeout" and can name the test before the crashing one.`
+- [80](../../RoslynSentinel.Tests.Tools.Advanced/RoleInjectionAdvancedTests.cs#L80) `// TODO: stays on SubAgentTools/SubAgentEvalTools: the test reflects over those instances (plan_tool_tests_codemod_retarget)`
+
+## RoslynSentinel.Tests.Tools.Advanced/TestFactoryResolveAdvancedTests.cs (1)
+
+- [20](../../RoslynSentinel.Tests.Tools.Advanced/TestFactoryResolveAdvancedTests.cs#L20) `// TODO: stays on the tool classes: this tests the tool factories themselves (plan_tool_tests_codemod_retarget)`
+
+## RoslynSentinel.Tests.Tools.Advanced/ToolsAdvancedProjectContentTests.cs (1)
+
+- [10](../../RoslynSentinel.Tests.Tools.Advanced/ToolsAdvancedProjectContentTests.cs#L10) `// TODO: stays on typeof(ScanTools): the test reflects on the tool assembly (plan_tool_tests_codemod_retarget)`
+
+## RoslynSentinel.Tests.Tools.Advanced/WrapRangeAndGenerationTests.cs (1)
+
+- [176](../../RoslynSentinel.Tests.Tools.Advanced/WrapRangeAndGenerationTests.cs#L176) `// TODO: GenerateMapping has no service method, so these calls stay on GenerationTools (plan_tool_tests_codemod_retarget).`
+
+## RoslynSentinel.Tests.Tools.Basic/AdminToolsTests.cs (1)
+
+- [15](../../RoslynSentinel.Tests.Tools.Basic/AdminToolsTests.cs#L15) `// TODO: tests the tool surface by reflection, so plan_tool_tests_codemod_retarget leaves these tests on AdminTools.`
 
 ## RoslynSentinel.Tests.Tools.Basic/BatteryTwentyTests.cs (1)
 
-- [103](../../RoslynSentinel.Tests.Tools.Basic/BatteryTwentyTests.cs#L103) `// TODO: SIGNAL-GAP: no typed field separates a no-match note, a glob-matched-nothing note or a cap-truncation note from one another; only the note text does, so the text checks stay.`
+- [106](../../RoslynSentinel.Tests.Tools.Basic/BatteryTwentyTests.cs#L106) `// TODO: SIGNAL-GAP: no typed field separates a no-match note, a glob-matched-nothing note or a cap-truncation note from one another; only the note text does, so the text checks stay.`
 
-## RoslynSentinel.Tests.Tools.Basic/CreateFileDeleteFileTests.cs (3)
+## RoslynSentinel.Tests.Tools.Basic/DocumentationWireShapeTests.cs (1)
 
-- [1064](../../RoslynSentinel.Tests.Tools.Basic/CreateFileDeleteFileTests.cs#L1064) `// TODO: SIGNAL-GAP: PersistentWorkspaceManager.cs:2891 the unobserved-target finding shares Source WriteChokepoint with the EOL finding; a distinct Source would replace the text split.`
-- [1088](../../RoslynSentinel.Tests.Tools.Basic/CreateFileDeleteFileTests.cs#L1088) `// TODO: SIGNAL-GAP: PersistentWorkspaceManager.cs:2891 the unobserved-target finding shares Source WriteChokepoint with the EOL finding; a distinct Source would replace the text split.`
-- [1261](../../RoslynSentinel.Tests.Tools.Basic/CreateFileDeleteFileTests.cs#L1261) `// TODO: SIGNAL-GAP: PersistentWorkspaceManager.cs:2891 the unobserved-target finding shares Source WriteChokepoint with the EOL finding; a distinct Source would replace the text split.`
+- [13](../../RoslynSentinel.Tests.Tools.Basic/DocumentationWireShapeTests.cs#L13) `// TODO: stays on DocumentationTools: it reflects on the tool class (typeof/nameof/GetMethod), so plan_tool_tests_codemod_retarget did not retarget it.`
 
-## RoslynSentinel.Tests.Tools.Basic/GetMethodSourceTests.cs (2)
+## RoslynSentinel.Tests.Tools.Basic/MoveFileSetTests.cs (2)
 
-- [169](../../RoslynSentinel.Tests.Tools.Basic/GetMethodSourceTests.cs#L169) `// TODO: SIGNAL-GAP: MethodSourceResult has no typed field for the enclosing method of a resolved local function; "Outer" is only in the item message`
-- [451](../../RoslynSentinel.Tests.Tools.Basic/GetMethodSourceTests.cs#L451) `// TODO: SIGNAL-GAP: AmbiguousCandidate carries no end line; the range end below is the fixture's known last line (5)`
+- [39](../../RoslynSentinel.Tests.Tools.Basic/MoveFileSetTests.cs#L39) `// TODO: stays on WholeFileWriteTools: a test reflects over MoveFileTool (typeof/nameof/GetMethod), so plan_tool_tests_codemod_retarget did not retarget this file.`
+- [250](../../RoslynSentinel.Tests.Tools.Basic/MoveFileSetTests.cs#L250) `// TODO: SIGNAL-GAP: removed, left-in-place and would-remove folder facts differ only by message text (WholeFileWriteService.ResolveSourceFolderFacts); a typed fact code would replace these text checks.`
 
-## RoslynSentinel.Tests.Tools.Basic/LocateSymbolNotFoundCandidateTests.cs (5)
+## RoslynSentinel.Tests.Tools.Basic/RoleInjectionTests.cs (1)
 
-- [92](../../RoslynSentinel.Tests.Tools.Basic/LocateSymbolNotFoundCandidateTests.cs#L92) `// TODO SIGNAL-GAP: the scope count (1 project searched) has no typed field on SymbolSearchResult or its otherData item.`
-- [147](../../RoslynSentinel.Tests.Tools.Basic/LocateSymbolNotFoundCandidateTests.cs#L147) `// TODO SIGNAL-GAP: the member inventory of the containing type has no typed field; only the otherData text carries it.`
-- [169](../../RoslynSentinel.Tests.Tools.Basic/LocateSymbolNotFoundCandidateTests.cs#L169) `// TODO SIGNAL-GAP: the member inventory has no typed field, so its absence is checked on the otherData text.`
-- [233](../../RoslynSentinel.Tests.Tools.Basic/LocateSymbolNotFoundCandidateTests.cs#L233) `// TODO SIGNAL-GAP: the count of excluded test projects has no typed field; only the otherData text carries it.`
-- [258](../../RoslynSentinel.Tests.Tools.Basic/LocateSymbolNotFoundCandidateTests.cs#L258) `// TODO SIGNAL-GAP: the hidden-declaration count and its test project have no typed field; only the otherData text carries them.`
+- [87](../../RoslynSentinel.Tests.Tools.Basic/RoleInjectionTests.cs#L87) `// TODO: stays on the tool classes: this test reflects over the tool instances, so plan_tool_tests_codemod_retarget did not retarget it.`
 
-## RoslynSentinel.Tests.Tools.Basic/MemberInsertAnchorTests.cs (1)
+## RoslynSentinel.Tests.Tools.Basic/TestCategoryTaggingToolTests.cs (1)
 
-- [251](../../RoslynSentinel.Tests.Tools.Basic/MemberInsertAnchorTests.cs#L251) `// TODO: SIGNAL-GAP: the declared-type listing ("Types declared here") is message text only; no fact carries the type names (SyntaxTargetMessages.cs:286).`
+- [66](../../RoslynSentinel.Tests.Tools.Basic/TestCategoryTaggingToolTests.cs#L66) `// TODO: stays on TestCategoryTaggingTools: tests reflect over TagTestCategoriesTool (typeof/nameof/GetMethod), so plan_tool_tests_codemod_retarget did not retarget this file.`
 
-## RoslynSentinel.Tests.Tools.Basic/MemberRefactoringMissClassEnumTests.cs (1)
+## RoslynSentinel.Tests.Tools.Basic/TestFactoryResolveTests.cs (1)
 
-- [84](../../RoslynSentinel.Tests.Tools.Basic/MemberRefactoringMissClassEnumTests.cs#L84) `// TODO: SIGNAL-GAP: these routes set no Facts (DeclarationNotFoundHint); pin the shared sentence's head until they do.`
+- [282](../../RoslynSentinel.Tests.Tools.Basic/TestFactoryResolveTests.cs#L282) `// TODO: stays on the tool classes: these tests assert the factory returns the tool instance (Is.TypeOf), so plan_tool_tests_codemod_retarget did not retarget this file.`
 
-## RoslynSentinel.Tests.Tools.Basic/MemberRefactoringMissTargetTests.cs (1)
+## RoslynSentinel.Tests.Tools.Basic/ToolClassRegistrationTests.cs (1)
 
-- [74](../../RoslynSentinel.Tests.Tools.Basic/MemberRefactoringMissTargetTests.cs#L74) `// TODO: SIGNAL-GAP: these routes set no Facts (DeclarationNotFoundHint); pin the shared sentence's head until they do.`
+- [20](../../RoslynSentinel.Tests.Tools.Basic/ToolClassRegistrationTests.cs#L20) `// TODO: stays on WorkspaceTools: the tests reflect on tool class registration (plan_tool_tests_codemod_retarget)`
 
-## RoslynSentinel.Tests.Tools.Basic/MoveFileProjectEdgeTests.cs (2)
+## RoslynSentinel.Tests.Tools.Basic/ToolsBasicProjectContentTests.cs (1)
 
-- [269](../../RoslynSentinel.Tests.Tools.Basic/MoveFileProjectEdgeTests.cs#L269) `// TODO: SIGNAL-GAP: WholeFileWriteService.LiftMoveFacts drops MoveFact.Kind, so the added-edge fact is only identifiable by its message; a per-fact Source or code would replace this text check.`
-- [443](../../RoslynSentinel.Tests.Tools.Basic/MoveFileProjectEdgeTests.cs#L443) `// TODO: SIGNAL-GAP: WholeFileWriteService.LiftMoveFacts drops MoveFact.Kind; WorkspaceChangedDuringGate is told apart from other MoveFile warnings only by message text.`
+- [10](../../RoslynSentinel.Tests.Tools.Basic/ToolsBasicProjectContentTests.cs#L10) `// TODO: stays on typeof(WorkspaceTools): the test reflects on the tool assembly content (plan_tool_tests_codemod_retarget)`
 
-## RoslynSentinel.Tests.Tools.Basic/MoveFileSetTests.cs (1)
+## RoslynSentinel.Tests.Tools.Basic/ToolServiceFactoryCoverageTests.cs (1)
 
-- [248](../../RoslynSentinel.Tests.Tools.Basic/MoveFileSetTests.cs#L248) `// TODO: SIGNAL-GAP: removed, left-in-place and would-remove folder facts differ only by message text (WholeFileWriteService.ResolveSourceFolderFacts); a typed fact code would replace these text checks.`
+- [15](../../RoslynSentinel.Tests.Tools.Basic/ToolServiceFactoryCoverageTests.cs#L15) `// TODO: DeclarationTools coverage here stays on the tool class (reflects over tool types) for plan_tool_tests_codemod_retarget.`
 
-## RoslynSentinel.Tests.Tools.Basic/ReadFileTests.cs (5)
+## RoslynSentinel.Tests.Tools.Basic/UsingDocsTypedMemberTests.cs (1)
 
-- [160](../../RoslynSentinel.Tests.Tools.Basic/ReadFileTests.cs#L160) `// TODO SIGNAL-GAP: ReadFile note has no typed kind; the 'not verbatim' text is its only marker (WorkspaceFileEditService.ReadFile)`
-- [472](../../RoslynSentinel.Tests.Tools.Basic/ReadFileTests.cs#L472) `// TODO SIGNAL-GAP: no-solution explanation has no typed kind; the 'No solution is loaded' text is its only marker (WorkspaceFileEditService.ReadFileWithoutSolutionAsync)`
-- [536](../../RoslynSentinel.Tests.Tools.Basic/ReadFileTests.cs#L536) `// TODO SIGNAL-GAP: the no-solution explanation and the line-ending note are one ReadFile item; only their text tells them apart (WorkspaceFileEditService.ReadFileWithoutSolutionAsync)`
-- [895](../../RoslynSentinel.Tests.Tools.Basic/ReadFileTests.cs#L895) `// TODO SIGNAL-GAP: mixed-ending item has no count field; its '(CRLF): 2' text is the only carrier (WorkspaceFileEditService.ReadFile)`
-- [978](../../RoslynSentinel.Tests.Tools.Basic/ReadFileTests.cs#L978) `// TODO SIGNAL-GAP: the preferredTarget hint has no typed field; only the MemberSource note text carries it (Engines.Basic production)`
-
-## RoslynSentinel.Tests.Tools.Basic/StaleReadWriteToolsTests.cs (1)
-
-- [270](../../RoslynSentinel.Tests.Tools.Basic/StaleReadWriteToolsTests.cs#L270) `// TODO: SIGNAL-GAP: OtherDataItem has no path field, so the file name is only in the message (PersistentWorkspaceManager.cs:2891 BuildUnobservedTargetFinding); a path or Source of its own would replace the text check.`
-
-## RoslynSentinel.Tests.Tools.Basic/SymbolNavigationMissTests.cs (1)
-
-- [185](../../RoslynSentinel.Tests.Tools.Basic/SymbolNavigationMissTests.cs#L185) `// TODO SIGNAL-GAP: a RetryTargetHint (Selection.Name, FailedValue, CorrectedValue) for the near container name. DeclarationNotFound.Describe (RoslynSentinel.Engines.Core/NotFound/DeclarationNotFound.cs:40) returns the "Did you mean" retry as text with no facts, so only the text pins it.`
-
-## RoslynSentinel.Tests.Tools.Basic/UndoChangeCreatedAndValidationTests.cs (1)
-
-- [221](../../RoslynSentinel.Tests.Tools.Basic/UndoChangeCreatedAndValidationTests.cs#L221) `// TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.UndoChange builds UndoChangeResult, which has only Message; suggest a typed alreadyAbsent count or list on the result`
-
-## RoslynSentinel.Tests.Tools.Basic/UndoChangeTests.cs (1)
-
-- [127](../../RoslynSentinel.Tests.Tools.Basic/UndoChangeTests.cs#L127) `// TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.UndoChange builds UndoChangeResult, which has only Message; suggest typed counts (reverted, deleted, no-op, already absent) and a typed skipped-item list on OtherData`
+- [18](../../RoslynSentinel.Tests.Tools.Basic/UsingDocsTypedMemberTests.cs#L18) `// TODO: reflects on the tool surface, so plan_tool_tests_codemod_retarget leaves this class on RefactoringExtractionDocsTools.`
 
 ## RoslynSentinel.Tests/CompileGateRejectionSizeTests.cs (1)
 
@@ -425,11 +580,11 @@
 
 ## RoslynSentinel.Tests/EditImpactSpanAttributionTests.cs (1)
 
-- [465](../../RoslynSentinel.Tests/EditImpactSpanAttributionTests.cs#L465) `// TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs (WithLiftFinding) the lifted EditImpact verdict is one text line with no typed fields; suggest typed Verdict/Kind/OldName/NewName/BrokenUseCount on the item`
+- [470](../../RoslynSentinel.Tests/EditImpactSpanAttributionTests.cs#L470) `// TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs (WithLiftFinding) the lifted EditImpact verdict is one text line with no typed fields; suggest typed Verdict/Kind/OldName/NewName/BrokenUseCount on the item`
 
 ## RoslynSentinel.Tests/NearMissAutoCorrectTests.cs (1)
 
-- [209](../../RoslynSentinel.Tests/NearMissAutoCorrectTests.cs#L209) `// TODO: SIGNAL-GAP: RoslynSentinel.Engines.Basic/Support/NearMissDetector.cs:148 the NearMiss item has no typed name or corrected-line field; suggest typed WrongName/CorrectedName/CorrectedLine on the item so Hide mode can be checked without text`
+- [209](../../RoslynSentinel.Tests/NearMissAutoCorrectTests.cs#L209) `// TODO: SIGNAL-GAP: RoslynSentinel.Engines.Core/NotFound/NearMissDetector.cs:148 the NearMiss item has no typed name or corrected-line field; suggest typed WrongName/CorrectedName/CorrectedLine on the item so Hide mode can be checked without text`
 
 ## RoslynSentinel.Tests/NotFoundInventoryTests.cs (1)
 
@@ -441,7 +596,7 @@
 
 ## RoslynSentinel.Tests/ReplaceSnippetRenameLiftTests.cs (1)
 
-- [526](../../RoslynSentinel.Tests/ReplaceSnippetRenameLiftTests.cs#L526) `// TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs (WithLiftFinding) the lifted EditImpact verdict is one text line with no typed fields; suggest typed OldName/NewName/BrokenUseCount on the item`
+- [530](../../RoslynSentinel.Tests/ReplaceSnippetRenameLiftTests.cs#L530) `// TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs (WithLiftFinding) the lifted EditImpact verdict is one text line with no typed fields; suggest typed OldName/NewName/BrokenUseCount on the item`
 
 ## RoslynSentinel.Tests/SpeculativeAdviceTests.cs (2)
 
@@ -454,23 +609,36 @@
 
 ## RoslynSentinel.Tools.Advanced/QualityTools.cs (1)
 
-- [77](../../RoslynSentinel.Tools.Advanced/QualityTools.cs#L77) `// TODO: convert (plan_tool_migration): the uncovered-tool Caveat hint below is built here on the envelope; once hints are facts (Phase 5) this becomes a plain return.`
+- [69](../../RoslynSentinel.Tools.Advanced/QualityTools.cs#L69) `// TODO: convert (plan_tool_migration): the uncovered-tool Caveat hint below is built here on the envelope; once hints are facts (Phase 5) this becomes a plain return.`
 
 ## RoslynSentinel.Tools.Advanced/ToolServiceCollectionExtensionsAdvanced.cs (1)
 
-- [39](../../RoslynSentinel.Tools.Advanced/ToolServiceCollectionExtensionsAdvanced.cs#L39) `// TODO: the other Tools.Advanced and Tools.Basic classes still build their *Service in the constructor; register and inject them the same way`
+- [42](../../RoslynSentinel.Tools.Advanced/ToolServiceCollectionExtensionsAdvanced.cs#L42) `// TODO: the other Tools.Advanced and Tools.Basic classes still build their *Service in the constructor; register and inject them the same way`
 
 ## RoslynSentinel.Tools.Basic/EditSnippetsTools.cs (1)
 
 - [29](../../RoslynSentinel.Tools.Basic/EditSnippetsTools.cs#L29) `// TODO: remove EditSnippets or replace ReplaceSnippet after the A/B decision`
 
-## RoslynSentinel.Tools.Experimental/CodeTransformTools.cs (1)
+## RoslynSentinel.Tools.Basic/ToolServiceCollectionExtensionsBasic.cs (1)
 
-- [661](../../RoslynSentinel.Tools.Experimental/CodeTransformTools.cs#L661) `// TODO: no selector picks an overload for this transform`
+- [44](../../RoslynSentinel.Tools.Basic/ToolServiceCollectionExtensionsBasic.cs#L44) `// TODO: a Services.Core registration extension should register the moved services`
+
+## RoslynSentinel.Tools.Basic/WorkspaceTools.cs (1)
+
+- [42](../../RoslynSentinel.Tools.Basic/WorkspaceTools.cs#L42) `// TODO: workspace-management slice into Services.Core/Tools.Core (needs a split of WorkspaceProjectManagementService; plan_services_core_tools_core_navigation Step B7)`
+
+## RoslynSentinel.Tools.Experimental/CodeTransformTools.cs (2)
+
+- [62](../../RoslynSentinel.Tools.Experimental/CodeTransformTools.cs#L62) `// TODO: unused since the surface parameters went; drop the field and the constructor parameter`
+- [658](../../RoslynSentinel.Tools.Experimental/CodeTransformTools.cs#L658) `// TODO: no selector picks an overload for this transform`
 
 ## scripts/Get-TodoMarkers.ps1 (1)
 
 - [7](../../scripts/Get-TodoMarkers.ps1#L7) `("// TODO", "# TODO", "<!-- TODO") and writes a Markdown list grouped by file. In C# and PowerShell files`
+
+## scripts/Invoke-WorktreeTests.ps1 (1)
+
+- [294](../../scripts/Invoke-WorktreeTests.ps1#L294) `# TODO: a Tests.Services.Basic run can leave an orphaned BuildHost holding its log, so the next -RepoPath run fails here`
 
 ## scripts/roslynsentinel-interrogate.ps1 (1)
 
@@ -479,3 +647,10 @@
 ## scripts/roslynsentinel-playbook.ps1 (1)
 
 - [236](../../scripts/roslynsentinel-playbook.ps1#L236) `# TODO: a throw from the two handshake messages below leaves the server process running (the caller never gets $server).`
+
+## scripts/Verify-PlanAnchors.ps1 (4)
+
+- [195](../../scripts/Verify-PlanAnchors.ps1#L195) `# TODO: also look in Directory.Build.props and [assembly: InternalsVisibleTo] attributes; only the project file is read.`
+- [277](../../scripts/Verify-PlanAnchors.ps1#L277) `# TODO: McpToolsetControl is never served by the private playbook server, so a row for it is a false MISS.`
+- [291](../../scripts/Verify-PlanAnchors.ps1#L291) `# TODO: a tool whose Name is a constant (Name = ToolName) has no literal to search for; the toolset clause is SKIPped.`
+- [454](../../scripts/Verify-PlanAnchors.ps1#L454) `# TODO: probe: check the probe record exists (re-run with dryRun only when the tool supports it).`

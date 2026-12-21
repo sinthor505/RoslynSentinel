@@ -4,9 +4,10 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common.Locking;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Common.Utilities;
 
-namespace RoslynSentinel.Common.Telemetry;
+namespace RoslynSentinel.Server.Advanced.Telemetry;
 
 /// <summary>
 /// Persists <see cref="ToolTelemetry.Snapshot"/> to <c>server-telemetry_&lt;instanceId&gt;.json</c> in the instance working
