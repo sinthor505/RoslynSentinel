@@ -1,6 +1,6 @@
 # Plan: Phase 5 tail - a reason on every hint-gap baseline line, CS0618 sweep, SIGNAL-GAP lines leave the gate
 
-**Status:** IN PROGRESS 2026-12-20. Steps 1-8 done (3a7b3e401, e78a9339d, 1304d57ef, 9dcc5c404, e5b37bae8, 8bd8333d8, 9d9f50e61, ad5f71dd3); independent readiness review clean at 94b7f5eb6.
+**Status:** IN PROGRESS 2026-12-20. Steps 1-13 done (3a7b3e401, e78a9339d, 1304d57ef, 9dcc5c404, e5b37bae8, 8bd8333d8, 9d9f50e61, ad5f71dd3, d64f93113, 62abce175, 2db78a19b, 515b155cd, f3690df3c); independent readiness review clean at 94b7f5eb6.
 
 **Part of:** [layering roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5 tail (the strict dead-end test of Phase 5.0 and the
 SIGNAL-GAP INBOX lines named in its "Done when").
@@ -419,6 +419,7 @@ text or tool descriptions (Effect lines below).
   - E, 9 sites (6 in `MemberRefactoringTests`, 2 in `MemberReadScenarioTests`, 1 in `MemberNotFoundDetailTests`): a call inside an `Assert.ThrowsAsync` lambda or another delegate: rename only.
   One `ReplaceSnippet` batch per file (limit 20 edits per call; `MemberRefactoringTests.cs` needs two calls), edits that resolve against the original file text, each with `withinMember` (the test method name from the Search listing) so repeated snippets are unambiguous (probe P3). A remaining `info!` null-forgiving use stays as is.
 - Done when: `Build(scope: project, scopeName: RoslynSentinel.Tests.Engines.Basic)` and `(scopeName: RoslynSentinel.Tests.Engines.Core)` 0 errors, with `includeWarnings: true` listing no CS0618 for `GetMemberSourceAsync`; `Search(mode: references, query: <the wrapper's docCommentId from the Anchors row>)` returns exactly one reference, the `nameof` in `DescribeReadSelection` (removed in Step 13). Tests (dispatcher): `RunTest(scope: project, scopeName: RoslynSentinel.Tests.Engines.Basic, filter: FullyQualifiedName~MemberRefactoringTests)` and `RunTest(scope: project, scopeName: RoslynSentinel.Tests.Engines.Core, filter: FullyQualifiedName~MemberReadScenarioTests|FullyQualifiedName~MemberNotFoundDetailTests)` pass.
+- Done: d64f93113 (2026-12-20).
 - Defaults: a site of a sixth shape, or an assert on `outcome`, `message` or `errorCode` that the shapes above do not cover, is reported and left for the dispatcher; do not rewrite assertions to fit. Escalate to `implementer-senior` if more than 3 sites deviate.
 - Effort: M
 
@@ -428,6 +429,7 @@ text or tool descriptions (Effect lines below).
 - Effect: text-neutral (tests register the same tools; the surface is built by the same expression the obsolete overload used).
 - Change: tool route: `ReplaceSnippet` batch per file, one edit per site. Operation 1 (Basic sites) and operation 2 (Advanced sites) are the same wrap: in `X.AddRoslynSentinelToolsBasic(services, A[, B[, C[, D]]])` or `X.AddRoslynSentinelToolsAdvanced(services, A[, ...])` (the legacy overload: third argument a `HashSet<string>`), wrap the arguments after `services` as `LegacyModeToolset.ForModes(A[, B[, C[, D]]])`, keeping argument order and any named argument (`hideTools: hideTools`). Add `using RoslynSentinel.Server.Advanced;` to a file that lacks it. A call that already passes a `ToolsetResolveResult` (for example `BuildSurfaceHost` in `CallToolFailureFilterTests.cs`) is not a site and is left alone. Find each site with `Search(mode: callers)` or the file's text hits, not by line number.
 - Done when: `Build(scope: project, scopeName: RoslynSentinel.Tests.Server)` and `(scopeName: RoslynSentinel.Tests.Harness)` 0 errors with `includeWarnings: true` showing no CS0618 in the 18 files. Tests (dispatcher, after the commit): `RunTest(scope: project, scopeName: RoslynSentinel.Tests.Server, filter: <the slice's class names, plus MsToolAugmentGenerateToStringMissTests, SyntaxUpgradeEngineMissTests and ThreadSafetyEngineMissTests (they derive from CodeTransformMissFixtureBase), joined as FullyQualifiedName~A|FullyQualifiedName~B...>)` and `RunTest(scope: project, scopeName: RoslynSentinel.Tests.Harness, filter: FullyQualifiedName~ToolSurface|FullyQualifiedName~ToolManifest|FullyQualifiedName~SubAgentRegistration|FullyQualifiedName~TranscriptReplay|FullyQualifiedName~UmbrellaIncludeToolsTests)` pass (`UmbrellaIncludeToolsTests` calls `ToolSurfaceParityTests.ListToolsForArgvAsync`).
+- Done: 62abce175 (2026-12-20).
 - Defaults: a red test or a golden difference after the wrap is a RESCOPE: stop, report the test and the diff, do not regenerate a golden and do not revert the wrap to the obsolete overload. A file with a legacy site that is not in this list is reported, not edited.
 - Effort: M
 
@@ -437,6 +439,7 @@ text or tool descriptions (Effect lines below).
 - Effect: text-neutral.
 - Change: as Step 10 (same wrap, same tool route).
 - Done when: `Build(scope: project, scopeName: RoslynSentinel.Tests.Server)` 0 errors, no CS0618 in the 21 files (`includeWarnings: true`); tests (dispatcher): `RunTest(scope: project, scopeName: RoslynSentinel.Tests.Server, filter: <the slice's class names joined as FullyQualifiedName~A|...>)` passes (class names are the file names; check with `GetFileOutline` when a file holds another class).
+- Done: 2db78a19b (2026-12-20).
 - Defaults: as Step 10.
 - Effort: M
 
@@ -446,6 +449,7 @@ text or tool descriptions (Effect lines below).
 - Effect: text-neutral.
 - Change: as Step 10.
 - Done when: as Step 11 for these 23 files, and the test filter also names `WireGoldenTests` and `TransportStampFilterTests` (both use `WireGoldenRig`, which this step edits). After Steps 10 to 12, `Search(mode: references)` on each of the two legacy overloads (docCommentIds in the Anchors table) returns only doc-comment crefs; `Build` of the whole solution (`includeWarnings: true`) reports no CS0618 from these families (the final check is Step 15).
+- Done: 515b155cd (2026-12-20).
 - Defaults: as Step 10.
 - Effort: M
 
@@ -455,6 +459,7 @@ text or tool descriptions (Effect lines below).
 - Effect: one behaviour change outside responses: the resolver name `DescribeReadSelection` records in its `ResolutionTrace` changes from `GetMemberSourceAsync` to `ReadMemberSourceAsync` (no test asserts it). Otherwise text-neutral.
 - Change, operation 1 (replace the name): in `DescribeReadSelection`, `resolver: nameof(GetMemberSourceAsync));` becomes `resolver: nameof(ReadMemberSourceAsync));`; in the five `.cs` files each comment mention of `GetMemberSourceAsync` outside the wrapper itself becomes `ReadMemberSourceAsync` (one mention per file; find them with `Search(mode: text, query: "GetMemberSourceAsync", includeTests: true)`). One `ReplaceSnippet` batch. Operation 2 (remove): `Member(operation: remove, filePath: ..., memberName: GetMemberSourceAsync, containerName: SymbolNavigationEngine)` (probe P1), which should also remove the `// TODO:` comment and the `[Obsolete]` attribute above it (read the area afterwards and delete a left-over comment line with `ReplaceSnippet`). Add one entry to `reference_removed_code.md` (member, why, last commit hash from `Git(log)`).
 - Done when: before the removal, `Search(mode: references)` on the wrapper returns nothing; after it, `Build` of the solution 0 errors and `Search(mode: symbol, query: GetMemberSourceAsync, includeTests: true)` finds no declaration.
+- Done: f3690df3c (2026-12-20).
 - Defaults: if the removal is refused or `Build` reports a caller outside the Step 9 files, leave the member and report the caller. A comment mention in a file not listed is updated too only if it is in a `.cs` file; docs are not edited.
 - Effort: S
 
