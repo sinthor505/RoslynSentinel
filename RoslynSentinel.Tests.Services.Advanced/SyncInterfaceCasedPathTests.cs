@@ -7,7 +7,7 @@ using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Support.Basic;
 
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Services.Advanced;
 
 // Guards the cross-file branch of SyncInterface action=sync: the class path is passed in a different letter case than the workspace holds it,
 // and the interface file must still be the one that receives the synced member (path compares go through PathComparison, not raw string ==).

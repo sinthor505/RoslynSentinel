@@ -8,7 +8,7 @@ using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
 
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Services.Advanced;
 
 [TestFixture]
 public class ScanToolsFailureTests

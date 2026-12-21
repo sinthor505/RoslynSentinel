@@ -10,7 +10,7 @@ using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Common.EngineHints;
 
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Services.Advanced;
 
 // In-memory (InMemoryWorkspace) refusal tests proving that name-keyed tools refuse an ambiguous name with a
 // structured Ambiguous error and leave the file untouched. Each source holds exactly two candidates for the name.

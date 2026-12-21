@@ -18,7 +18,7 @@ using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Common.EngineHints;
 
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Services.Advanced;
 
 [TestFixture]
 public class ScanDetectorRuleMapTests

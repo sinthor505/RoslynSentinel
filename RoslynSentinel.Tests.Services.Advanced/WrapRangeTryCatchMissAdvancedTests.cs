@@ -6,7 +6,7 @@ using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Services.Advanced.Refactoring;
 
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Services.Advanced;
 
 // Not-found text of BasicRefactoringEngine.WrapInTryCatchAsync (plan_not_found_error_orientation, Step 5e slice 4), driven through WrapRange(wrapper: tryCatch),
 // the tool that hosts both overloads. Line-range form: a range inside no block body, and a range inside a block body that holds no statement. Snippet form:

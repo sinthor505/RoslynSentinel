@@ -5,7 +5,7 @@ using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tests.Support.Basic;
 
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Services.Advanced;
 
 // Dry-run LineChanges coverage. A dry run builds its AppliedChangeSummary through AppliedChangeSummary.From, so LineChanges
 // must be filled with real counts and the workspace must stay untouched. autoStage is hardcoded true on these tools now,

@@ -5,7 +5,7 @@ using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
 
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Services.Advanced;
 
 // Not-found text of the InventoryEngine file lookups that moved onto the shared helpers (plan_not_found_error_orientation, Step 5e slice 2).
 // GetCodeInventoryAsync is driven through GetCodeInventory, the tool that hosts it (IntelligenceTools, Advanced): a near-miss path gets the ranked

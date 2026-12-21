@@ -7,7 +7,7 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Services.Advanced.Analysis;
 
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Services.Advanced;
 
 // Not-found text of the SymbolNavigationEngine lookups whose hosting tool is an Advanced tool (IntelligenceTools): plan_not_found_error_orientation,
 // Step 5e slice 1. A near-miss name gets the ranked "Did you mean" candidate with its retry, an unrelated name gets the no-similar-name fact and

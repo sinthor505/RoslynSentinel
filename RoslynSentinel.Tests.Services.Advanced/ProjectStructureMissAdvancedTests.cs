@@ -4,7 +4,7 @@ using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
 
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Services.Advanced;
 
 // Not-found text of the project lookups in SolutionStructureEngine and DiscoveryEngine whose hosting tool is an Advanced tool (ScanTools):
 // plan_not_found_error_orientation, Step 5e slice 1. A near-miss project name gets the ranked "Did you mean" candidate with its retry and the

@@ -7,7 +7,7 @@ using RoslynSentinel.Tools.Core;
 using static RoslynSentinel.Tests.Support.NotFoundTextAssert;
 using RoslynSentinel.Tests.Support.Basic;
 
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Services.Advanced;
 
 // Not-found text of the SemanticRefactoringEngine lookups that moved onto the shared helpers (plan_not_found_error_orientation, Step 5e slice 2).
 // WrapInUsingAsync (line-range form) is driven through WrapRange(wrapper: using), the tool that hosts it: a range holding no statement states the

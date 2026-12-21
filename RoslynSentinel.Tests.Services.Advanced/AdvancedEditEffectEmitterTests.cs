@@ -5,7 +5,7 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Services.Advanced;
 
 // Moves and removals made through the Advanced wrappers record an EditEffect. The FakeWorkspaceManager behind InMemoryWorkspace has no
 // real write chokepoint, so the effects stay pending on the context and TakePendingEffects shows exactly what the emitter recorded.

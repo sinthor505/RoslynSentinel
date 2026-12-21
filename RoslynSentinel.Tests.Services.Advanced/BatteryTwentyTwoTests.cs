@@ -19,7 +19,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Services.Advanced.Analysis;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Services.Advanced;
 
 [TestFixture]
 public class BatteryTwentyTwoTests

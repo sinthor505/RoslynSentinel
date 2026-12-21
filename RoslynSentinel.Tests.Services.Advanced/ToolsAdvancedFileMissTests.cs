@@ -4,7 +4,7 @@ using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
 
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Services.Advanced;
 
 // File-not-found text of the advanced tools that take a file path. A near-miss file name gets the "Did you mean"
 // candidate; an unrelated name gets the no-similar-name fact. Facts and options only: no policy wording.

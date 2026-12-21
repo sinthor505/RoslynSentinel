@@ -4,7 +4,7 @@ using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
 
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Services.Advanced;
 
 // Inline selects among same-named declarations with containerName or contextSnippet; in-memory (InMemoryWorkspace) tool tests.
 [TestFixture]
