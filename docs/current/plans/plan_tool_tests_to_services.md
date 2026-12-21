@@ -254,12 +254,12 @@ Pairs: Step 1 with Step 2 (disjoint files); Step 3 with Step 4.
 
 | Step | State | Commit |
 | --- | --- | --- |
-| Step 1 - generator script | not started | |
-| Step 2 - shared helpers | not started | |
-| Step 3 - service factories | not started | |
-| Step 4 - rename fixtures | not started | |
-| Step 5 - move list | not started | |
-| Step 6 - ratchet | not started | |
+| Step 1 - generator script | done | c11c5c2d1 |
+| Step 2 - shared helpers | done | 3fb7cd19b |
+| Step 3 - service factories | done | 43eab313b |
+| Step 4 - rename fixtures | done | fea17d6f1 |
+| Step 5 - move list | done | b4942059d |
+| Step 6 - ratchet | done | 9a3739cd1 |
 | Close-out (dispatcher) | not started | |
 
 ## Steps
@@ -288,6 +288,8 @@ Pairs: Step 1 with Step 2 (disjoint files); Step 3 with Step 4.
 - Defaults: the generator is the only source of the move list; no hand-kept list in a test. A number that differs from
   the Grounding because the tree changed is reported with the file that caused it. Effort: M
 - Lane: implementer-senior. Tool: file write (`.ps1`, not C#).
+- Done: c11c5c2d1. `Tests.Tools.Basic` has 1773 test attributes, not 1790: the script counts syntax attributes, the
+  design-time count also matched `[Test]` inside string literals.
 
 ### Step 2 - Shared helpers move to `RoslynSentinel.Tests`
 - Files: `Tests.Tools.Basic/ContosoOrdersInMemory.cs`, `SeededContosoOrders.cs` (move to
@@ -309,6 +311,9 @@ Pairs: Step 1 with Step 2 (disjoint files); Step 3 with Step 4.
 - Lane: implementer-sweep (S3). Tools: `Declaration` (on demand: `McpToolsetControl(names: ["Declaration"])`),
   `MoveFile`, `DeleteFile`, `UsingDirective`. The two repeated operations are the move and the using directive; the
   three accessibility edits and two deletes are one-offs.
+- Done: 3fb7cd19b. The three types were made public with `ReplaceSnippet`: `Declaration` cannot target a type
+  ([blocker](../blockers/blocking_error_accessibility_change_excludes_type_declarations.md)). `MoveFile` took one call
+  per destination namespace.
 
 ### Step 3 - Service factories and their coverage tests
 - Files: new `Tests.Support.Basic/TestServices.cs`, new `Tests.Support.Advanced/TestServicesAdvanced.cs`, new
@@ -328,6 +333,8 @@ Pairs: Step 1 with Step 2 (disjoint files); Step 3 with Step 4.
   or `ILlmClient`), register that parameter in the factory or pass a fake through `configure`, with a comment naming the
   service; do not add a per-service hand factory. Existing per-service factories in `TestTools` stay. Effort: M
 - Lane: implementer-senior; tests by test-writer (T5, T6). Tools: `CreateFile`, `Member`.
+- Done: 43eab313b. Only `CommentingService` needs a fake (`ILlmClient` through `configure`); T5 builds 23 service
+  types and T6 builds 9.
 
 ### Step 4 - Rename the two colliding `Tests.Tools.Basic` fixtures
 - Files: `Tests.Tools.Basic/FoldOnReadToolTests.cs`, `Tests.Tools.Basic/SearchUsageSelectorTests.cs`,
@@ -340,6 +347,7 @@ Pairs: Step 1 with Step 2 (disjoint files); Step 3 with Step 4.
 - Done when: Build 0 errors; `Tests.Ratchets` passes; the two old `Tests.Tools.Basic` file names no longer exist.
 - Defaults: none. Effort: S
 - Lane: implementer-sweep (S1). Tools: `RenameSymbol`, `MoveFile`, `ReplaceSnippet` for the path list.
+- Done: fea17d6f1. `RenameSymbol` renamed the files with the classes, so `MoveFile` was not needed.
 
 ### Step 5 - Move the tool-free files into `Tests.Services.*`
 - Files: the files in `move-list.csv` (6 today, listed in the Grounding).
@@ -353,6 +361,9 @@ Pairs: Step 1 with Step 2 (disjoint files); Step 3 with Step 4.
 - Defaults: a file the dry run refuses (collision, unresolved symbol) stays and is reported with the refusal text, not
   hand-fixed. Effort: S
 - Lane: implementer-sweep (S3). Tool: `MoveFile`.
+- Done: b4942059d. All 6 files (81 tests) moved, none refused. Passing tests over `Tests.Services.Basic`,
+  `Tests.Services.Advanced`, `Tests.Tools.Basic` and `Tests.Asyncify`: 2,383 before and after (451+0+1767+165 to
+  514+18+1704+147).
 
 ### Step 6 - Ratchet: `Tests.Services.*` names no tool class
 - Files: new `Tests.Ratchets/ServiceTestsNameNoToolClassRatchetTests.cs`.
@@ -366,6 +377,8 @@ Pairs: Step 1 with Step 2 (disjoint files); Step 3 with Step 4.
 - Defaults: the failure message names the file, the tool class and the one-call retry (`MoveFile` of the file back to
   its tool test project). Effort: S
 - Lane: test-writer.
+- Done: 9a3739cd1. After Step 6 `scripts/build.ps1 -Flavor Solution` passed and `suite: fast` on the eight touched test
+  projects had 0 failures.
 
 ## Close-out (dispatcher, after Step 6)
 Compare per-project passing test counts with the counts before Step 2. Then, in docs:
