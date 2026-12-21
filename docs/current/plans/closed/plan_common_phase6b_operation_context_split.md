@@ -1,10 +1,10 @@
 # Plan: Phase 6b - a neutral OperationContext replaces ToolCallContext below the tool layer, and CallGuards is split
 
-**Status:** IN PROGRESS 2026-12-21. Steps 1-4 and 10a done (c75ec765b..c4d6e635f). Passed the independent readiness review at 94b7f5eb6.
+**Status:** IMPLEMENTED 2026-12-21. Steps 1-13, commits c75ec765b..2e0694ca8 (per-step hashes under each step). No wire, golden or operation-blob change.
 
-**Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 6 ("Rest of Common"), slice 6b
+**Part of:** [plan_roadmap_layering_and_project_splits.md](../plan_roadmap_layering_and_project_splits.md), Phase 6 ("Rest of Common"), slice 6b
 (the per-operation context split plus the `CallGuards` carve-out). Slice 6a runs before this one (Decision, "Order"). The delivery move
-(slice 6d: result delivery and tool surface types) is gated by slices 0-1 of [plan_tool_tests_to_services.md](closed/plan_tool_tests_to_services.md)
+(slice 6d: result delivery and tool surface types) is gated by slices 0-1 of [plan_tool_tests_to_services.md](plan_tool_tests_to_services.md)
 and by this plan.
 
 ## Problem
@@ -376,7 +376,7 @@ builds once at a time (no two `Build`/`RunTest` calls at once).
 - **Overlap.**
   - `plan_pwm_p3_workspace_kernel_and_lock_api.md` (not in progress) rewrites `PersistentWorkspaceManager.cs` (9 context references):
     file overlap only, so do not run both at once.
-  - [plan_common_phase6a_independent_moves.md](closed/plan_common_phase6a_independent_moves.md) is IMPLEMENTED (2026-12-21,
+  - [plan_common_phase6a_independent_moves.md](plan_common_phase6a_independent_moves.md) is IMPLEMENTED (2026-12-21,
     0f85758a7..f18b7b910). Its Step 15 added five files to `Common/CallGuards/` (15 now; the Anchors count excludes those five, so it
     stays 10) and its moves updated `using` lines in files this plan also edits. Re-run `Verify-PlanAnchors` and update any CHANGED row
     before the first dispatch.

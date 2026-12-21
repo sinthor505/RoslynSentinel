@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Phase 6b: neutral OperationContext below the tool layer and the CallGuards split - resolved (2026-12-21)
+
+Phase 6b: neutral `OperationContext` below the tool layer and the `CallGuards` split (2026-12-20) - runs after Phase 6a is committed - [plan](plans/plan_common_phase6b_operation_context_split.md)
+
+Evidence: IMPLEMENTED 2026-12-21, c75ec765b..2e0694ca8; docs/current/plans/closed/plan_common_phase6b_operation_context_split.md
+
 ## Phase 6a: independent moves out of Common - resolved (2026-12-21)
 
 Phase 6a: the independent moves out of `Common` (2026-12-20) - runs before Phase 6b - [plan](plans/closed/plan_common_phase6a_independent_moves.md)

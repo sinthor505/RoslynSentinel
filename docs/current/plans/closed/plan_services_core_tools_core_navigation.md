@@ -257,7 +257,7 @@ Run mode: Batched (orchestrator per batch). Part A is one batch, Part B another;
 - **Overlap.**
   - [plan_tool_tests_to_services.md](plan_tool_tests_to_services.md) edits `using` lines in the same test files as Part B; its Steps 1-6 are
     committed before Step B0.
-  - [plan_common_phase6b_operation_context_split.md](../plan_common_phase6b_operation_context_split.md) Step 11 moves the unrecoverable-breaker
+  - [plan_common_phase6b_operation_context_split.md](plan_common_phase6b_operation_context_split.md) Step 11 moves the unrecoverable-breaker
     attribute to `Tools.Core/CallGuards/` and rewrites `using` lines in `WorkspaceReadNavigationTools.cs`, `WorkspaceTools.cs` and
     `UnrecoverableBreakerPolicyTests.cs` (that plan calls the two plans' files disjoint; for these `using` lines they are not). Do not run it
     in the same window as Steps A6, B4 or B5; whichever goes second re-runs `Verify-PlanAnchors.ps1`.

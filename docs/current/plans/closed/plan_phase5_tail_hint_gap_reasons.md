@@ -260,7 +260,7 @@ Run mode: Batched (nineteen steps, five pairs, a 62-file sweep in three slices, 
   on the current text and re-run `Verify-PlanAnchors`; never run a step of one of them on a shared file at the same time.
   - [plan_common_phase6a_independent_moves](../plan_common_phase6a_independent_moves.md): `ToolSurfaceArgs.cs` (Step 6),
     `ServiceRegistrationExtensionsBasic.cs` (Step 14), `reference_removed_code.md` and the warning baselines (Steps 13 to 15).
-  - [plan_common_phase6b_operation_context_split](../plan_common_phase6b_operation_context_split.md): many `Tests.Server` files, among them
+  - [plan_common_phase6b_operation_context_split](plan_common_phase6b_operation_context_split.md): many `Tests.Server` files, among them
     `AgentIdentityFilterTests` and `TasksResponseSlotTests` (Steps 10 and 12), `ServiceRegistrationExtensionsBasic.cs`, the warning
     baseline.
   - [plan_services_core_tools_core_navigation](plan_services_core_tools_core_navigation.md): `ViewResults.cs` (it moves
