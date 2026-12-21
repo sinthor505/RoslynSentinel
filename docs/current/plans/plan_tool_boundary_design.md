@@ -97,7 +97,9 @@ check and add the Server-owned server-control tools (Q3, Q10) and the four-then-
   `CodeTransformTools` and `EditSnippets`.
 - 2026-12-20, tests to services (owner; changes Q7): retarget the calls and move the files, keeping `TestCall` and the
   assertions. The assertion rewrite to DTO reads and `Assert.ThrowsAsync` stays a possible follow-up, because it needs
-  a complex one-off tool and risks weaker assertions.
+  a complex one-off tool and risks weaker assertions. Amended 2026-12-20: retargeting the calls is parked in
+  [proposal_retarget_forwarder_callers_extension](../proposals/proposal_retarget_forwarder_callers_extension.md)
+  ([plan 4](plan_tool_tests_to_services.md) is cut to Slices 0 and 1).
 - 2026-12-20, layout flip (owner): plan 5 runs at the end of the roadmap, not before the remaining phases.
 - 2026-12-17, meta-tools (owner suggestion, adopted by the designer as an enabling step of plan 2): tools that rewrite this repository's own
   conventions (`UnwrapResultEnvelope` and its new forwarder mode) are meta-tools: commented as such, in `*.Meta` namespaces
@@ -206,7 +208,7 @@ detailed plans).
 ### Step 2 - Run [plan_tool_migration.md](closed/plan_tool_migration.md) (plan 2 of 4)
 - Depends on: Step 1. Effect: wire-neutral; tools become thin wrappers; server-control tools move to `Server.Advanced`. Effort: L.
 
-### Step 3 - Plan 3, server-control tools move into `Server.Advanced` (outline; designed when plan 1 is closed)
+### Step 3 - Plan 3, server-control tools move into `Server.Advanced` (done 2026-12-19, [plan](closed/plan_server_control_tools_move.md); outline kept below)
 - Depends on: Step 1 (independent of Step 2 except shared files). Carved out of plan 2 after the readiness review found its scope under-specified.
   Known inputs from that review (2026-12-17): `GetLargeResultTool` is a method of `WorkspaceReadNavigationTools` (:119-134; `WorkspaceTools.GetLargeResultTool`
   :418-421 is a delegator), so the tool needs its own class in `Server.Advanced`; `WorkspaceTools` constructs `LargeResultReader` (:63, :96-97) and

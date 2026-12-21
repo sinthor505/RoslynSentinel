@@ -1,14 +1,15 @@
 # Plan: Roadmap for the layering fix and the project splits (Common, engines, tool layer)
 
-**Status:** DRAFT 2026-11-27, updated 2026-12-15. Master plan: it orders sub-plans and holds no implementation steps of its own. Details and
+**Status:** DRAFT 2026-11-27, updated 2026-12-20. Master plan: it orders sub-plans and holds no implementation steps of its own. Details and
 commits are in each phase under "Steps". Read "Target state" before designing any phase.
 
 - Done: Phases 0.1, 1, 2, 3, 4.0, 4.1, 4.1b, 4.1r (2026-12-04, last code 3760249e), 4.1c (2026-12-05, last code 751170d5), 5.1 and 5.2 (closed 2026-12-03); Phase 4.0b for the easy and medium families (155 files remain in the root namespace for a
   hub plan after PWM P1, and for Phase 6). Phase 0.2 dropped. Phase 4.1e (result envelope) steps 0-4 (2026-12-07).
 - Order (owner, 2026-12-07, amended 2026-12-08): Phase 4.1e step 6, then Phase 4.2, 4.2b, the 4.3 move, then
   Phase 4.1e step 7. Phase 5 does not gate the 4.3 move.
-- Todo review (2026-12-14): the ordered sequence above and all of Phase 4.1e are done. Open: 0.3, 5 (with 5.0), 5.2b,
-  6 and 7 (Progress table). The `RoslynFormattingHelper` slice has since moved past `Engines.Basic`: it is in
+- Todo review (2026-12-14): the ordered sequence above and all of Phase 4.1e are done. Open (2026-12-20): the Phase 5 tail (strict dead-end test,
+  SIGNAL-GAP INBOX lines; the lines leave the gate, owner 2026-12-20), 5.2b (folded into 5.4 plan 4), 5.4 plans 4 and 5, 5.5 and 6 (Progress table).
+  Plans for the Phase 5 tail, plan 4 (cut to Slices 0 and 1), 5.5, 6a and 6b were approved 2026-12-20. 0.3 is done; 7 is replaced by 5.3. The `RoslynFormattingHelper` slice has since moved past `Engines.Basic`: it is in
   `Engines.Core` (`Support/`, bfcdd649f, 2026-12-17).
 - Engine-layer Core lift (Q18, 2026-12-17): navigation, not-found and support code moved from `Engines.Basic` to
   `Engines.Core` (bfcdd649f, d20b7b56b, cf42aeec5; [plan](closed/plan_engines_core_navigation_support_lift.md)). The `Services`
@@ -18,7 +19,7 @@ commits are in each phase under "Steps". Read "Target state" before designing an
   tool-layer files) for Phase 4.1e step 7 and Phase 6.
 - Phase 5.4 design APPROVED 2026-12-17 ([plan_tool_boundary_design](plan_tool_boundary_design.md)): tools return the plain result, one
   server route builds every response, server-control tools move to `Server.Advanced`; five plans, plans 1 and 2 done (2026-12-18),
-  plan 3 next.
+  plan 3 done (2026-12-19, [plan](closed/plan_server_control_tools_move.md)); plans 4 and 5 open.
 
 ## Progress
 
@@ -32,14 +33,14 @@ commits are in each phase under "Steps". Read "Target state" before designing an
 | Phase 4.3: Build/RunTest move ([plan](closed/plan_isolate_build_test_area_into_own_project.md)) | done 2026-12-13 (commits 4f0e890d..c410751b) | M |
 | Phase 4.0b: Common family namespace sweep | done 2026-12-13 except the result-envelope and tool-layer families (Phase 4.1e step 7, Phase 6); hub [plan](closed/plan_common_hub_family_namespace_sweep.md) (commits 75dbe876..9ede3f6c) | L |
 | Phase 0.3: doc hygiene ([plan](closed/plan_roadmap_phase_0_3_doc_cleanup.md)) | done 2026-12-20 (9bc65f4cc..c264de076) | S |
-| Phase 5: shared text builders, engine areas by tier, services | open; first plan (shared text builders, [plan](closed/plan_shared_text_builders_typed_facts.md)) done 2026-12-16 (commits 7a18f40a1..e5e5bf7a1; Closes plan_shared_text_builders_typed_facts); nine area plans in order since 2026-12-18 (table in Phase 5): area plan 0, navigation, done 2026-12-19 ([plan](closed/plan_navigation_typed_facts.md), c6bf76e5c..516977d54); area plan 1, workspace and leftovers, done 2026-12-19 ([plan](closed/plan_workspace_leftovers_typed_facts.md), 7a55249c6..87f2c1672); area plan 2, edit validation and file edits, done 2026-12-19 ([plan](closed/plan_edit_validation_and_file_edits_typed_facts.md), 0b6971144..bdde24bff); area plan 3, member, declaration and semantic edits, done 2026-12-19 ([plan](closed/plan_member_and_semantic_edits_typed_facts.md), 23400e775..a9e51572d); area plan 4, move, signature, extraction and rename, done 2026-12-20 ([plan](closed/plan_move_signature_rename_typed_facts.md), 15ae220be..28561a000); area plan 5, type files and project structure, done 2026-12-20 ([plan](closed/plan_type_files_and_project_structure_typed_facts.md), 130c59ca2..819c58e9b); area plans 6 and 7, shared lookup helpers and Advanced typed facts, done 2026-12-20 ([plan](closed/plan_lookup_helpers_and_advanced_typed_facts.md), ae5d6c68c..32c6ee508); area plan 8, remove the `Engines.Basic` references, done 2026-12-20 ([plan](closed/plan_remove_engines_basic_references.md), 5ab9af486..c77ff6d87); all nine area plans are done | L (several plans) |
-| Phase 5.0: dead-end checks ([plan](closed/plan_dead_end_checks.md)) | done 2026-12-16 (commits 5f462dc39..dc87cbdf4 plus a step 10 docs commit; Closes dead_end_checks) | M |
-| Phase 5.2b: service tests into `*Service` test projects | partial: projects created, direct-call files moved 2026-12-10 | DS |
+| Phase 5: shared text builders, engine areas by tier, services | open; first plan (shared text builders, [plan](closed/plan_shared_text_builders_typed_facts.md)) done 2026-12-16 (commits 7a18f40a1..e5e5bf7a1; Closes plan_shared_text_builders_typed_facts); nine area plans in order since 2026-12-18 (table in Phase 5): area plan 0, navigation, done 2026-12-19 ([plan](closed/plan_navigation_typed_facts.md), c6bf76e5c..516977d54); area plan 1, workspace and leftovers, done 2026-12-19 ([plan](closed/plan_workspace_leftovers_typed_facts.md), 7a55249c6..87f2c1672); area plan 2, edit validation and file edits, done 2026-12-19 ([plan](closed/plan_edit_validation_and_file_edits_typed_facts.md), 0b6971144..bdde24bff); area plan 3, member, declaration and semantic edits, done 2026-12-19 ([plan](closed/plan_member_and_semantic_edits_typed_facts.md), 23400e775..a9e51572d); area plan 4, move, signature, extraction and rename, done 2026-12-20 ([plan](closed/plan_move_signature_rename_typed_facts.md), 15ae220be..28561a000); area plan 5, type files and project structure, done 2026-12-20 ([plan](closed/plan_type_files_and_project_structure_typed_facts.md), 130c59ca2..819c58e9b); area plans 6 and 7, shared lookup helpers and Advanced typed facts, done 2026-12-20 ([plan](closed/plan_lookup_helpers_and_advanced_typed_facts.md), ae5d6c68c..32c6ee508); area plan 8, remove the `Engines.Basic` references, done 2026-12-20 ([plan](closed/plan_remove_engines_basic_references.md), 5ab9af486..c77ff6d87); all nine area plans are done; tail [plan](plan_phase5_tail_hint_gap_reasons.md) APPROVED 2026-12-20 (a reason on every hint-gap baseline line, CS0618 sweep; SIGNAL-GAP lines leave the gate) | L (several plans) |
+| Phase 5.0: dead-end checks ([plan](closed/plan_dead_end_checks.md)) | done 2026-12-16 (commits 5f462dc39..dc87cbdf4 plus a step 10 docs commit; Closes dead_end_checks); the tests and `docs/known-hint-surface-gaps.txt` exist, and the "strict at the end of Phase 5" end state (remaining markers and baseline lines documented as no real next step) is a Phase 5 done-when item | M |
+| Phase 5.2b: service tests into `*Service` test projects | partial: projects created, direct-call files moved 2026-12-10; [plan 4, Steps 1-6](plan_tool_tests_to_services.md) APPROVED 2026-12-20 moves 6 more files, so this stays open (about 172 `Tests.Tools.*` files still test services through tools) | DS |
 | `Services.Advanced` extraction (outside the phase order): [part 1](closed/plan_extract_advanced_services.md), [rewrite tool](closed/plan_envelope_unwrap_tool.md), [part 2](closed/plan_move_advanced_services_into_services_advanced.md) | done 2026-12-13: part 1 (5788357a), tool (6f11374b), part 2 (32858838) | L |
-| Phase 5.3: exception taxonomy ([plan](closed/plan_exception_taxonomy.md)) | done 2026-12-16 (commits 1e0ae8267..5ea22c018; Closes plan_exception_taxonomy); 187 passed-on `ResultErrorException` sites in 30 files convert inside Phase 5 | L |
-| Phase 5.4: tool boundary design ([design](plan_tool_boundary_design.md)) | design APPROVED 2026-12-17: [plan 1 response route](closed/plan_tool_response_route.md) done 2026-12-17 (a12831608..be20ff99e); [plan 2 tool migration](closed/plan_tool_migration.md) done 2026-12-18 (edb13daf3..a2153f5cd; 117 of 128 tool methods return the plain result); plans 3 (server-control tools into `Server.Advanced`), 4 (tests to services, merges 5.2b) and 5 (layout flip) are outlines in the design. Plan 4 has a [draft](plan_tool_tests_to_services.md) that failed its readiness review; plan 5 ([draft](plan_single_data_wire_layout.md)) runs at the end of the roadmap, after Phase 6 (owner, 2026-12-20) | L (five plans) |
-| Phase 5.5: `Services.Core` and `Tools.Core` slices of the foundation (Q18) | open; engine layer done 2026-12-17 ([plan](closed/plan_engines_core_navigation_support_lift.md)) | not estimated |
-| Phase 6: rest of Common | open, after Phase 5; the workspace manager was pulled ahead and no longer belongs to this phase: [plan](closed/plan_move_persistent_workspace_manager_into_own_project.md) moved it into `Engines.Workspace` 2026-12-13 (968fb0b0, closed) | L (several plans) |
+| Phase 5.3: exception taxonomy ([plan](closed/plan_exception_taxonomy.md)) | done 2026-12-16 (commits 1e0ae8267..5ea22c018; Closes plan_exception_taxonomy); the 187 passed-on `ResultErrorException` sites in 30 files converted inside Phase 5 (6 sites left on 2026-12-20, none in `Engines.*` or `Services.*`) | L |
+| Phase 5.4: tool boundary design ([design](plan_tool_boundary_design.md)) | design APPROVED 2026-12-17: [plan 1 response route](closed/plan_tool_response_route.md) done 2026-12-17 (a12831608..be20ff99e); [plan 2 tool migration](closed/plan_tool_migration.md) done 2026-12-18 (edb13daf3..a2153f5cd; 117 of 128 tool methods return the plain result); [plan 3 server-control tools into `Server.Advanced`](closed/plan_server_control_tools_move.md) done 2026-12-19 (124b363e3..023a6ffe5); plans 4 (tests to services, merges 5.2b) and 5 (layout flip) are outlines in the design. [Plan 4](plan_tool_tests_to_services.md) is cut to Slices 0 and 1 (Steps 1-6), APPROVED 2026-12-20; its retargeting is parked in a [proposal](../proposals/proposal_retarget_forwarder_callers_extension.md) and plan 4's wider goal stays open; plan 5 ([draft](plan_single_data_wire_layout.md)) runs at the end of the roadmap, after Phase 6 (owner, 2026-12-20) | L (five plans) |
+| Phase 5.5: `Services.Core` and `Tools.Core` slices of the foundation (Q18) | open; projects `Services.Core` (1 file) and `Tools.Core` (8 files) exist (2026-12-20); engine layer done 2026-12-17 ([plan](closed/plan_engines_core_navigation_support_lift.md)); navigation slice [plan](plan_services_core_tools_core_navigation.md) APPROVED 2026-12-20 (Part B waits for plan 4 Steps 1-6); workspace-management slice not designed | not estimated |
+| Phase 6: rest of Common | open; [6a](plan_common_phase6a_independent_moves.md) and [6b](plan_common_phase6b_operation_context_split.md) APPROVED 2026-12-20 (6a first), 6c to 6f are sketches; the workspace manager was pulled ahead and no longer belongs to this phase: [plan](closed/plan_move_persistent_workspace_manager_into_own_project.md) moved it into `Engines.Workspace` 2026-12-13 (968fb0b0, closed) | L (several plans) |
 | Phase 7: `ToolException` family rename | replaced by Phase 5.3 | - |
 | Phase 0.2: agent-loop support files leave Common | dropped | - |
 
@@ -100,10 +101,10 @@ error only     {"isError":true, "errorCode":"NotFound", "message":"...", "hints"
 
 | Today (measured 2026-12-15) | Target | Phase |
 | --- | --- | --- |
-| About 160 lines in `Engines.*` and 120 in `Services.*` use `ToolCallHint` (138 and 96 on 2026-12-19, after navigation) | facts | 5 |
+| About 160 lines in `Engines.*` and 120 in `Services.*` use `ToolCallHint` (138 and 96 on 2026-12-19, after navigation); by 2026-12-20 the service tool-name baseline is 0 uses and the engine one 16 (tool-layer code in `Common`) | facts | 5 |
 | `CandidateCallRenderer` in `Common` renders retry calls | `Rendering` | 5 |
-| `Engines.Advanced`, `Services.Advanced`, `Tools.Advanced` and `Tools.Experimental` reference `Engines.Basic` | no reference | 5 |
-| `ResultErrorException` carries a ready-made `ResultError` out of services and a few engines | typed exceptions | 5.3 |
+| `Engines.Advanced`, `Services.Advanced`, `Tools.Advanced` and `Tools.Experimental` reference `Engines.Basic` | no reference (done 2026-12-20, area plan 8: no Advanced or Experimental project references a Basic project, held by `FlavorReferenceRatchetTests`; `Server.Advanced`, `Rendering` and test projects still do) | 5 |
+| `ResultErrorException` carries a ready-made `ResultError` out of services and a few engines (6 sites on 2026-12-20, none in `Engines.*` or `Services.*`) | typed exceptions | 5.3 |
 | 25 exception types derive from `ToolException`, a name that describes the server | neutral taxonomy | 5.3 |
 | The tool method builds `SentinelCallToolResult<T>` through `ToolCall.RunAsync` | to be designed (open point 1) | 5.4 |
 | Thrown errors skip path shortening and the size limit | one route for results and errors | 5.4 |
@@ -111,7 +112,7 @@ error only     {"isError":true, "errorCode":"NotFound", "message":"...", "hints"
 | Engines, Git and services read and write `ToolCallContext` (12 files): caller identity, edit effects, write state | a neutral per-operation context; only `Rendering` and `Server` see tool-call data | 6 |
 | `Services.Advanced` runs sub-agents through `AgentLoop` | above the library, behind an interface | 6 |
 | Envelope, marshaller, tool surface and the MCP SDK reference in `Common` | `Server`, `Rendering` or `Tools.Core` | 6 |
-| 59 files in the root `RoslynSentinel.Common` namespace | an area namespace, or a higher layer | 6 |
+| 59 files in the root `RoslynSentinel.Common` namespace (`docs/known-common-root-namespace-files.txt`, 2026-12-20; the 61 of 2026-12-13 is the older figure) | an area namespace, or a higher layer | 6 |
 
 ### Open points
 
@@ -234,6 +235,21 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   and live in the Server project (Target state, Server row, amended). The envelope, marshaller, factory and error mapping move to
   the Server side, one error mapper (the `ToolErrorMapper` in `Services.Core` goes). The pager stays in the server for now. No marker for
   plain-return tools. Order: response route, tool migration (wire-neutral), then the layout flip, rename and deletion of `default`.
+- **2026-12-20, Phase 6 decomposition and related decisions (owner; plans [6a](plan_common_phase6a_independent_moves.md),
+  [6b](plan_common_phase6b_operation_context_split.md)).**
+  - Slices: 6a the independent moves; 6b the operation context split; 6c the hub files (about 122) into `Engines.Core` slices,
+    after 6b; 6d the delivery move; 6e the rest of Common; 6f the SubAgent feature into `Services.SubAgent` / `Tools.SubAgent`.
+    Only 6a and 6b are designed now; 6c to 6f are sketches.
+  - A neutral `OperationContext` stays in `Common`, with a server companion (`ToolCallContext`).
+  - In 6a, `ToolScope` is renamed `ScopeLevel` and the `ToolVocabulary` batch-item DTOs move to `Services.Basic`. The enums are
+    split later: about 17 engine and Git enums to a `Common.Vocabulary` sub-namespace, about 33 service-only enums to
+    `Services.Core`. `ToolOption`, `ToolOptionTag` and `SupportsBatching` are kept as they are.
+  - AgentLoop stays a leaf harness (`PlanStepRunner` and many tests use it too). The sub-agent logic in `Services.SubAgent`
+    reaches the loop through an interface and `Tools.SubAgent` supplies the AgentLoop implementation, so nothing at or below
+    `Services.*` references AgentLoop. This keeps the runner interface of 2026-12-13 and changes who composes it.
+  - Only plan 4 Slices 0 and 1 ([Steps 1-6](plan_tool_tests_to_services.md)) gate the 6d delivery move. Plan 4 moves only 6 test
+    files, so Phase 5.2b and plan 4's wider goal stay open (about 172 `Tests.Tools.*` files still test services through tools).
+  - 6b keeps most of `CallGuards` in `Common`, an accepted deviation from the planned move to `Server` (6b plan, D8).
 
 ## Execution rules
 
@@ -464,6 +480,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 
 ### Phase 5 - Shared text builders, then engine areas by tier
 - Doc: several plans, written one at a time after Phase 4.2.
+- Tail: [plan_phase5_tail_hint_gap_reasons.md](plan_phase5_tail_hint_gap_reasons.md) (APPROVED 2026-12-20).
 - Depends on: Phase 3; each plan on the previous one's result.
 - Effect: same information (Decision, 2026-12-14).
 - Change: first the shared builders (`FileNotFoundMessage`/`RequireDocument`, `DeclarationNotFoundDetail`, `SnippetErrorFormatter`, the
@@ -488,7 +505,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   or to `Engines.Core` when several areas use it; a Basic engine member that Advanced still needs sits behind an
   interface in `Engines.Core`); no `ResultErrorException` in `Services.*` or `Engines.*`
   (moved here from Phase 5.3). `EngineError` is already folded into the exception family (Phase 5.3, 2026-12-16, 53116f480).
-- Exception work left for this phase (measured at the end of Phase 5.3, 2026-12-16): 187 `new ResultErrorException` sites in 30 product
+- Exception work left for this phase (measured at the end of Phase 5.3, 2026-12-16; resolved by area plans 0-8, 6 sites left on 2026-12-20): 187 `new ResultErrorException` sites in 30 product
   files, held by `ResultErrorExceptionRatchetTests` against `docs/known-result-error-exceptions.txt` (top files:
   `AdvancedRefactoringService` 29, `RefactoringStructuralService` 24, `WholeFileWriteService` 21, `WorkspaceFileEditService` 21). They pass on an
   error another call returned, and each converts to a family exception together with the engine area that produces it. 18 of them re-raise a
@@ -591,7 +608,9 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   `ContosoOrdersInMemory`), and the `Tests.Git` files. The Advanced service tests that still sit in the `*Tools`
   test projects also move into `Tests.Services.Advanced` (project exists, empty). Since the 2026-12-17 tool boundary
   design this is carried by its plan 4 (tests to services, merges 5.2b, [outline](plan_tool_boundary_design.md)); TODO.md
-  tracks it in the "Tool boundary plans 3-5" entry (todo review 2026-12-19, which closed the separate 5.2b entry).
+  tracks it in the "Tool boundary plan 4" entries (todo review 2026-12-19, which closed the separate 5.2b entry).
+- 2026-12-20: [plan 4](plan_tool_tests_to_services.md) is cut to Steps 1-6 (APPROVED), which moves 6 test files; this phase stays
+  open, and retargeting is parked in a [proposal](../proposals/proposal_retarget_forwarder_callers_extension.md).
 - Effort: DS
 
 ### Phase 5.3 - Exception taxonomy: scope review, then design (owner, 2026-12-15)
@@ -605,7 +624,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   shared, which live with their area, names that do not mention tools; (c) migrate, including `ResultErrorException`.
 - Input to the design: rewrapping at a layer boundary loses details (the busy-build error lost its typed slots that way, Phase 4.2 Q23).
 - Done when: every exception follows the taxonomy, and `ResultErrorException` is left only where an error is passed on from another
-  result (187 sites in 30 files at the end of this phase, held by `ResultErrorExceptionRatchetTests`). Those convert with their engine area
+  result (187 sites in 30 files at the end of this phase, held by `ResultErrorExceptionRatchetTests`; resolved by area plans 0-8, 6 sites on 2026-12-20). Those convert with their engine area
   in Phase 5; the "none in `Services.*` or `Engines.*`" condition moved to the end of Phase 5.
 - Effort: L
 
@@ -624,16 +643,31 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effort: DS
 
 ### Phase 5.5 - `Services.Core` and `Tools.Core` slices of the foundation (owner, 2026-12-17, Q18a)
-- Doc: to be written.
-- Depends on: the engine-layer Core lift (done 2026-12-17).
+- Doc: [plan_services_core_tools_core_navigation.md](plan_services_core_tools_core_navigation.md) (simple navigation, APPROVED
+  2026-12-20); the workspace-management slice has no design (that plan only measures it). The projects `Services.Core` (about 1 file)
+  and `Tools.Core` (about 8 files) already exist.
+- Depends on: the engine-layer Core lift (done 2026-12-17); the plan's Part B also on plan 4 Steps 1-6. Order (owner, 2026-12-20):
+  Phase 5 tail and Part A, then plan 4 Steps 1-6, then Part B.
 - Effect: text-neutral.
 - Change: the services and tools for workspace management and simple navigation move into `Services.Core` and `Tools.Core`,
   so each of the two capabilities is a vertical `*.Core` slice (Q18).
-- Done when: to be set by the plan.
+- Done when: set by the navigation plan for its slice; to be set for workspace management.
 - Effort: not estimated
 
 ### Phase 6 - Rest of Common
-- Doc: several plans, written after Phase 5 shows which inbound uses are gone.
+- Doc: several plans. Slices (owner, 2026-12-20; 6c to 6f are sketches, each has a TODO.md line):
+
+  | Slice | Content | State and preconditions |
+  | --- | --- | --- |
+  | 6a | Independent moves out of `Common` ([plan](plan_common_phase6a_independent_moves.md)) | APPROVED 2026-12-20; runs before 6b |
+  | 6b | Neutral `OperationContext` and the `CallGuards` split ([plan](plan_common_phase6b_operation_context_split.md)) | APPROVED 2026-12-20; after 6a |
+  | 6c | Hub files (about 122) into `Engines.Core` slices, line-ending policy with them | sketch; after 6b |
+  | 6d | Delivery move: result delivery and tool-surface types | sketch; after 6b and plan 4 Steps 1-6; decide first how `Rendering` gets `Arguments` (6b plan, Risks) |
+  | 6e | The rest of Common: hint rendering last, leftover single-user moves, the "Done when" check | sketch; after 6d |
+  | 6f | SubAgent feature into `Services.SubAgent` / `Tools.SubAgent`: the sub-agent logic reaches the loop through an interface and `Tools.SubAgent` supplies the AgentLoop implementation, so nothing at or below `Services.*` references AgentLoop (a leaf harness) | sketch; not designed |
+
+- **Gate note (owner, 2026-12-20):** of [plan 4](plan_tool_tests_to_services.md), only Slices 0 and 1 (Steps 1-6) gate the 6d
+  delivery move. Retargeting the remaining tool callers does not gate it, and Phase 5.2b and plan 4's wider goal stay open.
 - Depends on: Phase 3 for the homes; Phase 5 for `ToolCallHint`.
 - Effect: same information (Decision, 2026-12-14).
 - Change: tool-layer code moves up (result delivery 17 files, in the shape Phase 4.1e sets; tool surface 18 files: Common no longer references the MCP SDK; hint rendering last);
@@ -648,6 +682,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   design: `Services.Advanced` owns a small runner interface, AgentLoop implements it, `Server.Advanced` composes them; AgentLoop
   reads responses only through the client wire reader (plan 3 of Phase 4.1e step 8, D49), not through server key constants.
   The envelope family and `WireKeys` move up with result delivery here.
+  Amended 2026-12-20 (Decision, slice 6f): the interface is owned by the sub-agent logic in `Services.SubAgent`, and
+  `Tools.SubAgent`, not `Server.Advanced`, supplies the AgentLoop implementation.
 - Done when: `Common` holds only what "Target state" lists for it, no longer references the MCP SDK, and nothing at or below `Services.*`
   uses `ToolCallContext` or `AgentLoop`.
 - Effort: L (several plans)
@@ -671,7 +707,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 
 1. **`Engines.Core` must not become a second Common** (follows Q42). Phase 2 writes its admission rule and keeps one folder and namespace per area;
    Phase 3 confirms or adjusts the rule when it settles what else goes there.
-2. **Q43 (settled 2026-11-28, layering proposal D-Q43: yes, through Phase 5):** does `Engines.Advanced` stop referencing `Engines.Basic` once a shared engine project exists? It uses
+2. **Q43 (settled 2026-11-28, layering proposal D-Q43: yes, through Phase 5):** does `Engines.Advanced` stop referencing `Engines.Basic` once a shared engine project exists? (Resolved 2026-12-20 by area plans 6 to 8: no Advanced or Experimental project references `Engines.Basic`.) It used
    `DeclarationNotFoundDetail` (in `Engines.Core` since 2026-12-17), constructs `SymbolNavigationEngine` and is injected with `BasicRefactoringEngine`.
 3. **Q44 (settled 2026-11-27, owner cut):** Phase 1 became the minimal nightly full run ([plan_nightly_full_test_run.md](closed/plan_nightly_full_test_run.md));
    the area watch list, marker changes and debt check were cut, so the earlier constraints (watch list names project directories, Step 1 before
@@ -757,7 +793,7 @@ The MCP SDK is used by 13 Common files: tool surface 9, result delivery 2, `Resp
 | plans/closed/plan_common_family_namespace_sweep.md | IMPLEMENTED 2026-12-01 (98df24d4..f2e87011, close e45803e1) | 4.0b | done; hub families go to a later plan |
 | plans/closed/plan_services_docs_engine_pilot.md | IMPLEMENTED 2026-12-02 | 4.1 | done; the first user of the Services layer |
 | plans/closed/plan_services_exception_channel_pilot.md | IMPLEMENTED 2026-12-02 (close e608373b) | 4.1b | done; 4.1c and 4.2 unblocked |
-| plans/plan_render_hints_at_top_layer.md | built 2026-12-04 (3760249e) | 4.1r | done |
+| plans/closed/plan_render_hints_at_top_layer.md | built 2026-12-04 (3760249e) | 4.1r | done |
 | plans/closed/plan_git_hints_onto_fact_channel.md | IMPLEMENTED 2026-12-05 (last code 751170d5) | 4.1c | done; 4.1e and 4.2 unblocked |
 | plans/closed/plan_stateless_http_toolset_enablement.md | IMPLEMENTED 2026-12-08 (70d3659f) | ordered against 4.2 | done |
 | references/reference_tool_error_text_facts_options_policy.md | CURRENT | 3 | rule 2 states which layer holds the callable check |

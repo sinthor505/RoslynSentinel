@@ -2,6 +2,8 @@
 
 **Status:** IMPLEMENTED 2026-11-30. All 14 run steps: affecad0, 9cb63e6f, ef84cf4b, d67b3e76, edf1db9c, b2f7294f, 8b72a252, 028a321d, 6c9bc51d, bb5648dd, a32dcc8a, 31b2358e, 0926d8c2, eccedbf8, 9b9fb5b0, 8d6f6741; full suite green at 8d6f6741. PWM 3,975 -> 3,551 lines. Deferred designs F1-F7 (kernel, stateful helpers, partial files, watcher, chokepoint stages, cleanup, _compilationCache removal) remain below and are tracked in TODO.md.
 
+**Status note 2026-12-20:** the helpers and PWM now live in `RoslynSentinel.Engines.Core.Workspace/` (moved by [plan_move_persistent_workspace_manager_into_own_project](plan_move_persistent_workspace_manager_into_own_project.md)); PWM is about 3,430 lines (class ends at line 3431). F5 (`_compilationCache`) was removed in cf7142aed. Later PWM P2 plans (`plan_pwm_p2_role_interface_removal`, `plan_pwm_p2_followup_ledger_and_symbol_resolver`) removed the breaker, rate limiter, observed-ledger, scoped-ledger and symbol-resolver interfaces from PWM, so the API snapshot baseline moved. Deferred F1-F4 (residual), F6 and F7 are tracked in `docs/current/TODO.md` and `proposals/proposal_pwm_composition_facade.md`.
+
 ## Problem
 
 `RoslynSentinel.Common/PersistentWorkspaceManager.cs` is 3,975 lines, 209 members, and implements 18

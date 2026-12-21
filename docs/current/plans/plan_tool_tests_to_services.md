@@ -1,35 +1,90 @@
-# Plan: Tool tests move to service tests (tool boundary plan 4, includes roadmap Phase 5.2b)
+# Plan: Service-test groundwork and the first move into `Tests.Services.*` (tool boundary plan 4, cut to Slices 0 and 1)
 
-**Status:** DRAFT 2026-12-20. plan-design phase 8: readiness round 1 failed (see "Readiness round 1"); 1 owner question
-open (Q13, in or out of this run). Not runnable.
-**Design review:** checklist items 1-7, 14, 15 pass. Simplest version: move files and keep calling tools; rejected,
-it does not make services the test surface.
+**Status:** APPROVED 2026-12-20. Cut to Steps 1-6; passed the independent readiness review at 94b7f5eb6.
 
 **Part of:** [plan_tool_boundary_design.md](plan_tool_boundary_design.md), Step 4 (plan 4, tests to services), under
-[the roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5.2b.
+[the roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5.4 (plan 4) and Phase 5.2b (service tests in
+`*Service` test projects). This plan delivers only part of both; the rest is parked in
+[proposal_retarget_forwarder_callers_extension.md](../proposals/proposal_retarget_forwarder_callers_extension.md).
 
 ## Problem
-Tests reach services through tool classes and read `.SuccessData`/`.ErrorData` through `TestCall`. Source: tool boundary
-design, Step 4 outline and Decision Q7.
+Tests reach services through tool classes and read `.SuccessData`/`.ErrorData` through `TestCall`, so `Tests.Services.*`
+is almost empty (65 files in `Tests.Services.Basic`, none naming a tool class; 2 files in `Tests.Services.Advanced`,
+no tests). Some test files already test services only but sit in tool test projects, shared helpers are trapped in
+those projects (one copied three times), most services have no test factory, and nothing stops a new file in
+`Tests.Services.*` from reaching a tool class.
 
 ## Original intent
-- **Goal:** tool-class tests that only check a service call the service and move into `Tests.Services.*`; MCP
+- **Goal:** tool-class tests that only check a service call the service and live in `Tests.Services.*`; MCP
   correctness stays in `Tests.Server`. Assertions and `TestCall` stay (owner, 2026-12-20, Q4).
+- **Goal of this cut plan (owner, 2026-12-20):** the groundwork (helpers, factories, fixture names), the move of the
+  files that already call services, and a ratchet. Retargeting the remaining tool callers is not in this plan.
 - **Follow-up, not in this plan:** assertions read DTOs and use `Assert.ThrowsAsync`, and `TestCall` is retired.
-- **Non-goals:** changing product behaviour or wire output; writing new coverage.
-- **Hard requirements:** no test coverage lost; 0 failures; every slice leaves a building solution so the run can stop
-  after any slice.
-- **Aim:** the bulk is done by a playbook through the tools, edge cases by hand.
-- **Parent target state:** roadmap "Target state", Layers table (`Services.*` is the main test surface).
+- **Non-goals:** changing service or tool behaviour (Steps 1 to 6 change none: tests and one script only); writing new
+  product coverage.
+- **Hard requirements:** no test coverage lost; 0 failures; every step leaves a building solution so the run can stop
+  after any step; no hundreds or thousands of repeated hand or agent edits (a tool or script does the bulk).
+- **Aim:** the bulk is done through the tools, edge cases by hand.
+- **Parent target state:** roadmap "Target state", Layers table (`Services.*` is the main test surface; tool tests check
+  MCP correctness only). This plan does not reach it (see Decision, "Service tests that stay in tool and area
+  projects").
 
 ## Decision
-- 2026-12-20, scope (owner): part of an overnight run with roadmap area plans 6 to 8. After the plans, ready TODO items
-  as filler, leaving out anything that needs a model host or an action from the owner.
-- 2026-12-20, Q4 (owner): retarget the calls and move the files now; keep `TestCall` and the assertions. The assertion
-  rewrite stays a possible follow-up. Why: it needs a complex one-off tool and risks weaker assertions. Changes
-  boundary design Q7.
-- 2026-12-20, hard requirement (owner): no hundreds or thousands of repeated hand or agent edits; a tool or script does
-  the bulk. The number of affected call sites is not a concern.
+All dated 2026-12-20.
+- **Cut (owner): plan 4 is cut to Slices 0 and 1 (Steps 1-6).** Slice 2 (extend `RetargetForwarderCallers`) and Slice 3
+  (retarget per tool class), the former Steps 7-14, are parked in
+  [proposal_retarget_forwarder_callers_extension.md](../proposals/proposal_retarget_forwarder_callers_extension.md);
+  the owner designs that in a separate session. Context: the readiness review found that the tool as shipped can
+  rewrite a call to another holder's field
+  ([blocker](../blockers/closed/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md)). No step
+  of this plan calls that tool.
+- **Scope (owner):** part of an overnight run with roadmap area plans 6 to 8. After the plans, ready TODO items as
+  filler, leaving out anything that needs a model host or an action from the owner.
+- **Q4 (owner):** retarget the calls and move the files now; keep `TestCall` and the assertions. The assertion rewrite
+  stays a possible follow-up. Why: it needs a complex one-off tool and risks weaker assertions. Changes boundary design
+  Q7. (The retargeting half is parked by the cut.)
+- **Hard requirement (owner):** no hundreds or thousands of repeated hand or agent edits; a tool or script does the
+  bulk. The number of affected call sites is not a concern.
+- **Q1 (owner): replace the failed draft with a SMALLER plan, not patch it.** Why: readiness round 1 found eight gaps
+  and the first draft tried to move about 190 files in one run.
+  - **Slice 0 (tests only):** move shared test helpers to the right homes (fix the Step 1 reference cycle of the first
+    draft: `RoslynSentinel.Tests` and `Tests.Fakes` already reference `Tests.Support.Basic` and need NUnit), rename the
+    two colliding fixtures, add service factories.
+  - **Slice 1 (tests only):** move the test files that already name no `*Tools` class into `Tests.Services.*` with
+    `MoveFile`, plus a ratchet that `Tests.Services.*` names no `*Tools` class.
+- **Q8 (owner): only Slice 0 and Slice 1 of this plan gate the roadmap move of delivery and tool-surface types
+  (Phase 6, "Rest of Common": result delivery 17 files, tool surface 18 files; the owner calls it Phase 6d).** Why: the
+  gate needs service tests free of tool classes, not every call retargeted. After the cut that is the whole plan. The
+  roadmap has no literal "6d" heading; the dispatcher adds the gating note there.
+- **Service tests that stay in tool and area projects, against the roadmap's "tool tests check MCP correctness only":**
+  - Accepted by the owner ("as recommended"): the 11 `GitService`-only files in `Tests.Git` (273 tests) are a later
+    follow-up, not part of Slice 1.
+  - Implementer default, not owner-confirmed: `Tests.Git.ProcessState`, `Tests.Tools.Basic.BuildRunTest` (2
+    service-only files, 22 tests) and `RoslynSentinel.Tests` keep their service tests too.
+  - Consequence of the cut: every file in `Tests.Tools.*` that names a tool class (about 141 Basic and 31 Advanced
+    files) keeps testing services through tools until the parked extension or other work retargets it. Phase 5.2b and
+    plan 4 stay open in the roadmap.
+- **Move rule (implementer default):** a test file moves when it (a) is in `Tests.Tools.Basic`, `Tests.Tools.Advanced`
+  or `Tests.Asyncify`, (b) has at least one test attribute, (c) names no tool class, no `BatteryToolFactory` and no
+  `TestToolsAdvanced`, and (d) names at least one `*Service` class declared in a production
+  `RoslynSentinel.Services.*` project. It goes to `Tests.Services.Advanced` when any service it names is declared in
+  `Services.Advanced`, else to `Tests.Services.Basic`. (d) keeps infrastructure and engine-only tests where they are.
+- **Probe record (2026-12-20, dry run only, private playbook server on build 10ec86d5, no repo writes):** `MoveFile`
+  (`namespaceHandling: update`) `Tests.Tools.Basic/DeclarationServiceTests.cs` to `Tests.Services.Basic/`: `dry_run_ok`,
+  validated, "1 file(s) rewritten, 0 reference(s) updated". A cross-test-project move works. Later the same day, dry
+  run on the shared server (HEAD 24b3e9022, no writes), all 6 candidates: `dry_run_ok`, validated, 4 to
+  `Tests.Services.Basic` and 2 to `Tests.Services.Advanced`.
+- **Readiness round 1 findings that concern Steps 1-6:**
+  1. Reference cycle: Step 2 homes (`DeclarationNotFoundAssert` and the Contoso fakes into `RoslynSentinel.Tests`,
+     which already has NUnit and `Tests.Fakes`); `BatteryToolFactory` is used by one project only
+     (`Tests.Tools.Advanced`) so it stays and the placement ratchet constants stay unchanged.
+  2. Tool-class list and move list: Step 1 generates both.
+  3. The findings about templates, factory-call receivers, path scopes and apply behaviour belong to the parked proposal.
+- **Later review findings, fixed here:** service factory calls are written fully qualified and per flavor (Steps 1
+  and 3), because `Tests.Git`, `Tests.Git.ProcessState`, `Tests.Tools.Advanced` and `Tests.Asyncify` lack the `Support`
+  global using; the move rule requires a named `*Service` class and drops the undefined "engine-only type" and "mixed
+  flavor" categories; Step 1 no longer depends on Step 4; Step 5 needs no new project reference.
+- **Readiness (plan-design): independent review clean at 94b7f5eb6** (2026-12-20).
 
 ## Anchors
 
@@ -37,186 +92,329 @@ design, Step 4 outline and Decision Q7.
 | --- | --- | --- |
 | path | `RoslynSentinel.Tests.Support.Basic/TestCall.cs` | exists |
 | path | `RoslynSentinel.Tests.Support.Basic/TestTools.cs` | exists |
-| path | `RoslynSentinel.Tools.Core/ToolCall.cs` | exists |
-| path | `docs/known-envelope-returning-tools.txt` | exists |
-| path | `RoslynSentinel.Engines.Basic/ForwarderRetargetEngine.cs` | exists |
-| path | `RoslynSentinel.Engines.Basic/CopyAndObsolete/ForwarderShapeReader.cs` | exists |
-| path | `RoslynSentinel.Engines.Basic/CopyAndObsolete/ForwarderCleanup.cs` | exists |
-| path | `RoslynSentinel.Engines.Basic/ForwarderSiteRetargeter.cs` | exists |
+| path | `RoslynSentinel.Tests.Support.Basic/TestEngines.cs` | exists |
+| path | `RoslynSentinel.Tests.Support.Advanced/TestToolsAdvanced.cs` | exists |
+| path | `docs/known-misplaced-core-tests.txt` | exists |
+| path | `scripts/Get-ToolMigrationInventory.ps1` | exists |
+| path | `scripts/Get-ToolTestInventory.ps1` | absent (new); not git-ignored |
+| path | `RoslynSentinel.Tests.Support.Basic/TestServices.cs` | absent (new); not git-ignored |
+| path | `RoslynSentinel.Tests.Support.Advanced/TestServicesAdvanced.cs` | absent (new); not git-ignored |
+| path | `RoslynSentinel.Tests/DeclarationNotFoundAssert.cs` | absent (new); not git-ignored |
+| path | `RoslynSentinel.Tests/Fakes/ContosoOrdersInMemory.cs` | absent (new); not git-ignored |
+| path | `RoslynSentinel.Tests/Fakes/SeededContosoOrders.cs` | absent (new); not git-ignored |
+| path | `RoslynSentinel.Tests/Fakes/InMemoryWorkspace.cs` | exists |
 | path | `RoslynSentinel.Tests.Tools.Basic/ContosoOrdersInMemory.cs` | exists |
+| path | `RoslynSentinel.Tests.Tools.Basic/SeededContosoOrders.cs` | exists |
+| path | `RoslynSentinel.Tests.Tools.Basic/DeclarationNotFoundAssert.cs` | exists |
+| path | `RoslynSentinel.Tests.Tools.Advanced/DeclarationNotFoundAssert.cs` | exists |
+| path | `RoslynSentinel.Tests.Server/DeclarationNotFoundAssert.cs` | exists |
 | path | `RoslynSentinel.Tests.Tools.Advanced/BatteryToolFactory.cs` | exists |
+| path | `RoslynSentinel.Tests.Tools.Basic/FoldOnReadToolTests.cs` | exists |
+| path | `RoslynSentinel.Tests.Tools.Basic/SearchUsageSelectorTests.cs` | exists |
+| path | `RoslynSentinel.Tests.Services.Basic/FoldOnReadToolTests.cs` | exists |
+| path | `RoslynSentinel.Tests.Services.Basic/SearchUsageSelectorTests.cs` | exists |
+| path | `RoslynSentinel.Tests.Tools.Basic/DeclarationServiceTests.cs` | exists |
+| path | `RoslynSentinel.Tests.Tools.Basic/ExternalFileDriftServiceTests.cs` | exists |
+| path | `RoslynSentinel.Tests.Tools.Basic/SearchServiceTests.cs` | exists |
+| path | `RoslynSentinel.Tests.Tools.Basic/SurfaceAwareHintsBuildTestingTests.cs` | exists |
+| path | `RoslynSentinel.Tests.Asyncify/UpliftDirectiveTests.cs` | exists |
+| path | `RoslynSentinel.Tests.Asyncify/UpliftSkipClassificationTests.cs` | exists |
+| path | `RoslynSentinel.Tests.Ratchets/TestPlacementRatchetTests.cs` | exists |
+| path | `RoslynSentinel.Tests.Ratchets/RealWorkspaceManagerRatchetTests.cs` | exists |
+| path | `RoslynSentinel.Tests.Ratchets/ServiceTestsNameNoToolClassRatchetTests.cs` | absent (new); not git-ignored |
+| type | `RoslynSentinel.Tests.Support.Basic.TestTools` | exists; public |
+| type | `RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced` | exists; public |
+| type | `RoslynSentinel.Tests.Fakes.InMemoryWorkspace` | exists; public |
+| tool | `MoveFile.namespaceHandling` | parameter exists |
+| tool | `MoveFile.moves` | parameter exists |
+| refs | `T:RoslynSentinel.Tests.Tools.Advanced.BatteryToolFactory` | 115 (tests) |
+| refs | `T:RoslynSentinel.Tests.Tools.Basic.DeclarationNotFoundAssert` | 21 (tests) |
+| refs | `T:RoslynSentinel.Tests.Tools.Advanced.DeclarationNotFoundAssert` | 5 (tests) |
+| refs | `T:RoslynSentinel.Tests.Server.DeclarationNotFoundAssert` | 9 (tests) |
+| refs | `T:RoslynSentinel.Tests.Tools.Basic.ContosoOrdersInMemory` | 18 (tests) |
+| refs | `T:RoslynSentinel.Tests.Tools.Basic.SeededContosoOrders` | 39 (tests) |
+| snippet | `RoslynSentinel.Tests.Support.Basic/TestEngines.cs`: `TODO: AddRoslynSentinelToolServicesBasic lives in Tools.Basic` | 1 match |
+| snippet | `RoslynSentinel.Tests.Support.Basic/TestTools.cs`: `public static ServiceProvider ToolContainer(` | 1 match |
+| snippet | `RoslynSentinel.Tests.Support.Advanced/TestToolsAdvanced.cs`: `public static ServiceProvider ToolContainer(` | 1 match |
+| snippet | `RoslynSentinel.Tests.Ratchets/TestPlacementRatchetTests.cs`: `BatteryToolFactory.cs` | 1 match |
+| snippet | `RoslynSentinel.Tests.Ratchets/RealWorkspaceManagerRatchetTests.cs`: `"RoslynSentinel.Tests.Tools.Basic/FoldOnReadToolTests.cs",` | 1 match |
+| snippet | `RoslynSentinel.Services.Advanced/Asyncify/AsyncifyService.cs`: `public static string BuildUpliftDirective(` | 1 match |
+| snippet | `RoslynSentinel.Services.Advanced/Asyncify/AsyncifyService.cs`: `public static (ItemOutcome Outcome, FailureReason Reason) ClassifyUpliftSkipReason(` | 1 match |
+| snippet | `RoslynSentinel.Tests.Services.Advanced/RoslynSentinel.Tests.Services.Advanced.csproj`: `RoslynSentinel.Tests.Support.Advanced.csproj` | 1 match |
+| snippet | `docs/current/plans/plan_roadmap_layering_and_project_splits.md`: `tests check MCP correctness only` | 1 match |
+| slice | Step 2: 30 files, 100 call sites, 4 projects, 2 operations | within tier S3 |
+| slice | Step 4: 3 files, 6 call sites, 2 projects, 2 operations | within tier S1 |
+| slice | Step 5: 6 files, 10 call sites, 4 projects, 1 operations | within tier S3 |
+| slice | Step 6: 1 files, 6 edits | within tier D1 |
+| probe | `MoveFile` cross-test-project move, dry run | probe record: Decision "Probe record" |
+| number | `(Get-ChildItem RoslynSentinel.Tests.Services.Basic -Filter *.cs).Count` | 65 |
+| number | `(Get-ChildItem RoslynSentinel.Tests.Services.Advanced -Filter *.cs).Count` | 2 |
+| number | `(Get-ChildItem RoslynSentinel.Tests.Tools.Basic -Filter *.cs).Count` | >= 150 |
+| number | `(Get-ChildItem RoslynSentinel.Tests.Tools.Advanced -Filter *.cs).Count` | >= 30 |
+| number | `(Get-ChildItem RoslynSentinel.Tests.Asyncify -Filter *.cs).Count` | >= 10 |
+| number | `(Get-ChildItem RoslynSentinel.Tests.Support.Basic -Filter *.cs).Count` | 7 |
+| number | `(Get-ChildItem RoslynSentinel.Tests.Support.Advanced -Filter *.cs).Count` | 2 |
+| number | `(Get-ChildItem RoslynSentinel.Tools.Basic,RoslynSentinel.Tools.Advanced,RoslynSentinel.Tools.Experimental,RoslynSentinel.Server.Advanced -Recurse -Filter *.cs \| Select-String -Pattern '^\s*\[McpServerToolType').Count` | 37 |
 
-## Grounding (2026-12-20, text counts)
-- About 3,970 test lines read `.SuccessData`/`.ErrorData`; 2,242 `TestCall.Run` lines in 250 files (1,782 name a tool
-  variable); 214 of them are already in `Tests.Services.Basic`. `Tests.Services.Advanced` is empty.
-- About 85% of tool-using test files only check a service; 5-15 files check the MCP surface; about 20 are mixed.
-  Roughly 130 files move; the rest of about 190 are retargeted in place.
-- `RetargetForwarderCallers` exists (Basic, off by default). It swaps only the receiver: same method name, arguments are
-  the tool's own parameters in order, holder is a field. `ToolForwarderUnwrapEngine` selects nothing on today's
-  forwarders.
-- Probe, 2026-12-20, dry run on `CoreRefactoringTools` (`MoveAllTypesToFilesTool`, `MoveMemberTool`,
-  `ChangeSignatureTool`): 0 retargeted, 131 unresolved, the listed ones all `HolderNotSupported` (test holders are
-  `var tools` locals). `ChangeSignatureTool` was in `refusedMembers`. Kept forwarders would gain `[Obsolete]`.
-- Inside `TestCall.Run` a direct service call loses nothing (same `ToolCall` mapping and hint lift). Only
-  `FlagAsyncMigrationCandidates` would lose its `ThrowIfOpen`.
-- Silent risks of a receiver-only rewrite: `ListAll`, `SearchSolutionText` and `FindReferences` default `includeTests`
-  false in the tool and true in the service; `autoStage` precedes `dryRun` in 11 service methods; `Member`,
-  `RenameSymbol` and `ConstructorParameter` order parameters differently.
-- Services take `reason` first and every forwarded-to service class is public. No tool exposes its service;
-  `TestTools.Create<T>` resolves registered services, others need a factory. In Advanced only `AsyncifyService` is
-  registered.
-- `WorkspaceTools` forwards `GetMethodSource`, `GetFileOutline`, `ListAll`, `SearchSolution`, `GetOperationDetail` to
-  another tool class (two hops).
-- Not one-call forwarders: `ApplyFileCodeTransform`, `ApplyMethodCodeTransform`, `ApplyClassCodeTransform`,
-  `Generate`, `GenerateMapping`, `DescribeAdvancedToolOptionsTool`, `UnwrapResultEnvelope`, `EditSnippetsTool`,
-  `TypeConsumersTool`, `FlagAsyncMigrationCandidates`, and the server-control tools.
-- Shared helpers in the tool test projects that moved files need: `ContosoOrdersInMemory`, `SeededContosoOrders`,
-  `DeclarationNotFoundAssert`, `BatteryToolFactory` (189 lines in 47 files).
-- Hard-coded paths: `TestPlacementRatchetTests` (reads `Tests.Tools.Advanced/BatteryToolFactory.cs`),
-  `RealWorkspaceManagerRatchetTests`, `ProcessStateWriteRatchetTests`.
-- `MoveFile` refuses an existing destination. Duplicate names: `FoldOnReadToolTests`, `SearchUsageSelectorTests`.
-- `Tests.Support.Basic` references `Tools.Basic`, so the compiler does not catch a moved file that still uses a tool.
+## Grounding (2026-12-20, measured)
+- **Files:** `Tests.Services.Basic` 65 `.cs` (63 with tests, 466 test attributes); `Tests.Services.Advanced` 2
+  (`AssemblyInfo.cs`, `LeakDetectorSetUp.cs`; no tests); `Tests.Tools.Basic` 154 (149 with tests, 1,790);
+  `Tests.Tools.Advanced` 36 (32, 239); `Tests.Asyncify` 12 (10, 165).
+- **Tool classes:** 37 production classes with `[McpServerToolType]` (Server.Advanced 5, Tools.Advanced 9, Tools.Basic 22,
+  Tools.Experimental 1).
+- **Files naming a tool class** (identifier token, the 37 classes plus `BatteryToolFactory` and `TestToolsAdvanced`;
+  `TestTools` excluded because `TestTools.Create<T>` returns services): `Tests.Services.Basic` 0 of 63 (the ratchet
+  baseline starts empty); `Tests.Tools.Basic` none 8 / one 100 / many 41; `Tests.Tools.Advanced` 1/19/12;
+  `Tests.Asyncify` 6/3/1.
+- **Move list today** (the move rule): `Tests.Tools.Basic` 4 files (`DeclarationServiceTests` 6 tests,
+  `ExternalFileDriftServiceTests` 27, `SearchServiceTests` 26, `SurfaceAwareHintsBuildTestingTests` 4 = 63 tests) to
+  `Tests.Services.Basic`; `Tests.Asyncify` 2 files (`UpliftDirectiveTests` 2, `UpliftSkipClassificationTests` 16, both
+  name `AsyncifyService`) to `Tests.Services.Advanced` = 81 tests in 6 files. None is listed in a ratchet path list.
+  `Tests.Tools.Basic` also has 4 infrastructure test files that name no tool and no service and so stay
+  (`TestCallTests`, `ThreadPoolMinimumTests`, `ToolCallTests`, `ToolSignatureCatalogReflectionTests`).
+- **Step 5 references:** none to add. `Tests.Services.Advanced` already references `RoslynSentinel.Tests` and
+  `Tests.Support.Advanced`, which bring `Services.Advanced` transitively; the two `AsyncifyService` members the Asyncify
+  files call are `public static`; `Services.Advanced` grants `InternalsVisibleTo` to `Tools.Advanced` only.
+- **Global usings:** `RoslynSentinel.Tests.Support.Basic` is a global using in `Tests.Services.Basic`,
+  `Tests.Tools.Basic`, `BuildRunTest`, `Tests.Server`, `Tests.Ratchets`, `Tests.Common` and the `Tests.Engines.*` projects;
+  not in `Tests.Git`, `Tests.Git.ProcessState`, `Tests.Tools.Advanced`, `Tests.Asyncify`, `Tests.Services.Advanced` or
+  `RoslynSentinel.Tests`. No test project has one for `Support.Advanced`.
+- **Service construction:** `TestTools.Create<T>` and `TestToolsAdvanced.Create<T>` resolve only registered types
+  (`GetRequiredService`). Services held by tool classes and not registered: `CoreRefactoringService`,
+  `DocumentationService`, `NamedArgumentsService`, `SemanticFindReplaceService`, `GitService`, `GitRemoteService`,
+  `WholeFileWriteService`, `AdvancedRefactoringService`, `CommentingService`, `GenerationService`,
+  `IntelligenceService`, `QualityService`, `ScanService`. The Advanced container needs a fake `ILlmClient` through
+  `configure` for a type that uses it.
+- **Helpers:** `DeclarationNotFoundAssert` has 3 identical copies (`Tests.Tools.Basic`, `Tests.Tools.Advanced`,
+  `Tests.Server`; 20 files, 35 sites); `ContosoOrdersInMemory` is used in 6 files and `SeededContosoOrders` in 9 (all
+  `Tests.Tools.Basic`). The cycle: `RoslynSentinel.Tests` references `Tests.Support.Basic` and has NUnit, so
+  `Support.Basic` cannot reference it.
+- **Hand-kept path lists:** `RealWorkspaceManagerRatchetTests.AllowedGroups` lists both
+  `Tests.Tools.Basic/FoldOnReadToolTests.cs` and `Tests.Services.Basic/FoldOnReadToolTests.cs`; neither colliding
+  `SearchUsageSelectorTests` nor any move candidate is listed. The placement ratchet reads
+  `docs/known-misplaced-core-tests.txt` (stale lines only warn).
+- **Collisions:** `FoldOnReadToolTests` and `SearchUsageSelectorTests` exist in both `Tests.Tools.Basic` and
+  `Tests.Services.Basic`; `MoveFile` refuses an existing destination. The two `Tests.Tools.Basic` files are not on
+  today's move list; the rename (owner, Q1) keeps the names distinct for a later move.
+- **Known TODO, stays out of scope:** `TestEngines.CreateProvider` registers `AddRoslynSentinelToolServicesBasic`, so
+  `Tests.Services.Basic` still reaches `Tools.Basic` transitively (TODO line in the file).
 
 ## Current design
-1. Move the shared test helpers into the test Support projects; add service factories there; add
-   `Tests.Services.Advanced` references and global usings.
-2. Extend `RetargetForwarderCallers` (same tool name, no new mandatory parameter): local-variable holders; a different
-   service method name; arguments mapped by meaning (reorder, constants, tool default written where the service
-   default differs), emitted named; no `[Obsolete]` on `[McpServerTool]` methods.
-3. Retarget in place by tool class and commit (two-hop classes outermost first), run through `run-playbook` on a private
-   server so the new build is live.
-4. Rename the two colliding fixtures, then move files with `MoveFile` in a separate commit; update the ratchet paths.
-5. A check that `Tests.Services.*` names no tool class.
+1. **Slice 0 (Steps 1 to 4):** a generator script for the tool-class list, move list and service factory list; shared
+   helpers to `RoslynSentinel.Tests`; `TestServices.Create<T>` and `TestServicesAdvanced.Create<T>` with coverage tests;
+   the two colliding fixtures renamed.
+2. **Slice 1 (Steps 5 and 6):** `MoveFile` the generator's move list; a ratchet that `Tests.Services.*` names no tool
+   class.
 
-Implementer defaults:
-- One service field or local per holder, on the same manager as the tool; a fixture that passes custom engines or
-  loggers into the tool constructor stays on the tool with a `// TODO:`.
-- Methods that are not one-call forwarders stay on the tool; so do tests of tool descriptions, the marshaller and the
-  tool surface.
-- Basic service-only files move to `Tests.Services.Basic`, Advanced to `Tests.Services.Advanced`; `Tests.Asyncify`,
-  `Tools.Basic.BuildRunTest`, `Tests.Git`, `Tests.Server` and `RoslynSentinel.Tests` keep their files (retarget in
-  place); `MoveFileProjectEdgeTests` stays.
-- Argument forwarding stays covered by a generated check over the tool forwarders (every tool parameter reaches the
-  service call), not by hand-kept smoke tests.
-- 11 tools still return the envelope; their assertions stay.
-- A refusal pattern that repeats in more than about 10 places extends the tool; it is not hand-edited.
+Simplest version considered: move the 6 files by hand and add the ratchet. The script stays because the move list and
+the tool-class set must not be hand-kept, and the helpers and factories are owner-ordered Slice 0 content (Q1).
+
+Implementer defaults (all steps):
+- **Tool class** = a class with `[McpServerToolType]` in a production `Tools.*` or `Server.Advanced` project. The
+  generator also reports any class declaring `[McpServerTool]` without it.
+- **Service type** = a class named `*Service` declared in a `RoslynSentinel.Services.*` project. Tool-class fields also
+  hold other tool classes and `ToolsetService` (from `Common`); neither is a service type.
+- **Which files move:** the move rule in Decision. A file the `MoveFile` dry run refuses stays and is reported.
+- **Factory calls in code a tool or script writes** are fully qualified and chosen by the service's declaring project:
+  `RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<T>` for `Services.Advanced` types,
+  `RoslynSentinel.Tests.Support.Basic.TestServices.Create<T>` for all others.
 
 ## Execution rules
-Run mode: Batched (orchestrator per batch).
+Run mode: Batched (part of an overnight run; one orchestrator batch covers the six steps).
 
-- **Precondition:** `plan_move_signature_rename_typed_facts` closed, then
-  `plan_lookup_helpers_and_advanced_typed_facts` and `plan_remove_engines_basic_references` implemented.
-- **Build:** 0 errors before every commit; one `Build`/`RunTest` at a time. One commit per step or tool class.
-- **No lost coverage:** after each retarget or move commit, the passing test count of the touched projects does not
-  drop.
-- **Defaults for every step:** the lower-risk option on a tie; a call that cannot be retargeted stays on the tool with
-  a `// TODO:`; behaviour the step does not specify is a RESCOPE.
+- **Preconditions:** none open.
+- **Overlap:** other sessions share the tree; re-check with `ListAgents` and `Git(operation: "status")` before Step 2.
+- **Build:** 0 errors before every commit; one `Build`/`RunTest` at a time. Implementers never run tests; the
+  dispatcher does. One commit per step.
+- **Tests:** a filtered `RunTest` by the dispatcher for the new or touched fixtures; per batch `suite: fast` for each
+  touched test project; no solution-wide run (the nightly covers it).
+- **No lost coverage:** after Steps 2, 4 and 5 the passing test count of the touched projects, summed over the
+  projects, does not drop (counted before the step and after it).
+- **Layering:** `scripts/build.ps1 -Flavor Solution` once after Step 6.
+- **Wire changes:** none.
+- **Defaults for every step:** the lower-risk option on a tie; a file that cannot be moved or changed stays, with a
+  `// TODO:` and an `INBOX.md` line when it is more than local; behaviour a step does not specify is a RESCOPE.
+
+Slice map (plan-writer section 3; tiers from `.claude/implementer-tiers.json`, depth tier D1 and sweep tier S3 today):
+
+| Step | Slice | Files | Edits or call sites | Projects | Lane | Depends on |
+| --- | --- | --- | --- | --- | --- | --- |
+| Step 1 - generator script | 0 | 1 new `.ps1` | about 200 lines | none | implementer-senior | none |
+| Step 2 - shared helpers | 0 | 30 | 100 call sites, 2 operations | 4 | implementer-sweep (S3) | none |
+| Step 3 - service factories | 0 | 4 new | new code | 4 | implementer-senior; tests by test-writer | 1 |
+| Step 4 - rename fixtures | 0 | 3 | 6 call sites, 2 operations | 2 | implementer-sweep (S1) | none |
+| Step 5 - move list | 1 | 6 | 10 call sites, 1 operation | 4 | implementer-sweep (S3) | 1, 2 |
+| Step 6 - ratchet | 1 | 1 new | new code | 1 | test-writer | 5 |
+
+Pairs: Step 1 with Step 2 (disjoint files); Step 3 with Step 4.
+
+## Progress
+
+| Step | State | Commit |
+| --- | --- | --- |
+| Step 1 - generator script | not started | |
+| Step 2 - shared helpers | not started | |
+| Step 3 - service factories | not started | |
+| Step 4 - rename fixtures | not started | |
+| Step 5 - move list | not started | |
+| Step 6 - ratchet | not started | |
+| Close-out (dispatcher) | not started | |
 
 ## Steps
 
-### Step 1 - Shared test helpers move to the Support projects
-- Files: `ContosoOrdersInMemory.cs`, `SeededContosoOrders.cs` (Tests.Tools.Basic); `BatteryToolFactory.cs`
-  (Tests.Tools.Advanced); the three copies of `DeclarationNotFoundAssert.cs` (Tests.Tools.Basic, .Advanced, .Server);
-  `Tests.Support.Basic`/`.Advanced`; `Tests.Services.Basic`/`.Advanced` project files and global usings;
-  `TestPlacementRatchetTests` (factory path)
+### Step 1 - Generator script for tool classes, move list and service factories
+- Files: new `scripts/Get-ToolTestInventory.ps1` (modelled on `scripts/Get-ToolMigrationInventory.ps1`, ported from the
+  scratch prototype `measure.ps1` under `plan_tool_tests_to_services` in the scratch root).
+- Depends on: none
+- Effect: text-neutral; writes CSV only under the scratch root, nothing in the repo besides the script.
+- Change: one script, parameters `-Mode Inventory|MoveList`, output under `<scratch>\tool-test-inventory\`. It parses
+  sources with Roslyn syntax (the built-in pwsh Roslyn used by the prototype; token kind check `RawKind -eq 8508`, not
+  `IsKind`) and writes:
+  - `tool-classes.csv`: class, project, file, the service types held in its fields (see Implementer defaults); fails if
+    a class declaring `[McpServerTool]` lacks `[McpServerToolType]`.
+  - `test-files.csv`: project, file, tool classes named (identifier tokens, `TestTools.XTools` member names included,
+    string and comment text ignored), `*Service` classes named with their declaring project, test attribute count.
+  - `move-list.csv` (mode MoveList): source, destination project, collision flag (destination file or top-level fixture
+    class name already exists), and for each excluded file of the three source projects the move-rule clause it fails.
+  - `service-factories.csv`: every service type held by a tool class, full name, declaring project, and the fully
+    qualified factory call for it (see Implementer defaults).
+- Done when: the script runs from the repo root; `tool-classes.csv` has 37 rows; `move-list.csv` lists exactly the 6
+  files in the Grounding; `test-files.csv` shows 0 files in `Tests.Services.Basic` naming a tool class;
+  `service-factories.csv` names each of the 13 unregistered services in the Grounding. No unit test: it is a planning
+  tool checked against measured numbers (the repo's `Get-ToolMigrationInventory.ps1` has none either); a wrong move
+  list is caught by the `MoveFile` dry run and the ratchet.
+- Defaults: the generator is the only source of the move list; no hand-kept list in a test. A number that differs from
+  the Grounding because the tree changed is reported with the file that caused it. Effort: M
+- Lane: implementer-senior. Tool: file write (`.ps1`, not C#).
+
+### Step 2 - Shared helpers move to `RoslynSentinel.Tests`
+- Files: `Tests.Tools.Basic/ContosoOrdersInMemory.cs`, `SeededContosoOrders.cs` (move to
+  `RoslynSentinel.Tests/Fakes/`); the three `DeclarationNotFoundAssert.cs` copies (one public copy at
+  `RoslynSentinel.Tests/DeclarationNotFoundAssert.cs`, the `Tests.Tools.Advanced` and `Tests.Server` copies deleted);
+  the 20 files using the assert, the 6 using `ContosoOrdersInMemory` and the 9 using `SeededContosoOrders`.
 - Depends on: none
 - Effect: tests only.
-- Change: `MoveFile` each helper into the matching Support project, make it public, one `DeclarationNotFoundAssert`;
-  add service factories for unregistered services (Advanced has only `AsyncifyService` registered).
-- Done when: Build 0 errors; `Tests.Ratchets` passes.
-- Defaults: a helper used by one flavor goes to that flavor's Support. Lane: implementer-senior.
-- Effort: M
+- Change: the three helper types are `internal` and `RoslynSentinel.Tests` grants no `InternalsVisibleTo`, so **first
+  make them public** (`Declaration(operation: "accessibility", accessibility: "public")`) in `Tests.Tools.Basic`,
+  **then** `MoveFile` (`namespaceHandling: update`): the two Contoso fakes into `RoslynSentinel.Tests/Fakes/`
+  (namespace `RoslynSentinel.Tests.Fakes`) and the assert to `RoslynSentinel.Tests/` (namespace
+  `RoslynSentinel.Tests`; every `RoslynSentinel.Tests.*` namespace sees it without a using). `DeleteFile` the
+  `Tests.Tools.Advanced` and `Tests.Server` copies (identical modulo namespace). `BatteryToolFactory` stays.
+- Done when: Build 0 errors; `Search(mode: symbol, includeTests: true)` finds one `DeclarationNotFoundAssert`; filtered
+  `RunTest` over the fixtures that use the moved helpers and `Tests.Ratchets` pass with the same counts as before.
+- Defaults: if a name is still unresolved after the move, add the namespace using in that file; do not move the helper
+  again. Effort: M
+- Lane: implementer-sweep (S3). Tools: `Declaration` (on demand: `McpToolsetControl(names: ["Declaration"])`),
+  `MoveFile`, `DeleteFile`, `UsingDirective`. The two repeated operations are the move and the using directive; the
+  three accessibility edits and two deletes are one-offs.
 
-### Step 2 - `RetargetForwarderCallers` handles local-variable holders
-- Files: `Engines.Basic/ForwarderRetargetEngine.cs`, `ForwarderSiteRetargeter.cs`; engine tests
+### Step 3 - Service factories and their coverage tests
+- Files: new `Tests.Support.Basic/TestServices.cs`, new `Tests.Support.Advanced/TestServicesAdvanced.cs`, new
+  `Tests.Tools.Basic/ToolServiceFactoryCoverageTests.cs`, new `Tests.Tools.Advanced/ToolServiceFactoryCoverageTests.cs`.
+- Depends on: 1 (`service-factories.csv` is the worklist)
+- Effect: tests only. Pairs with: Step 4.
+- Change: contract first. `public static T Create<T>(IWorkspaceManager workspaceManager, Action<IServiceCollection>?
+  configure = null) where T : notnull` on `RoslynSentinel.Tests.Support.Basic.TestServices` and on
+  `RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced`. Each takes the container from the matching
+  `TestTools.ToolContainer` / `TestToolsAdvanced.ToolContainer` and returns the registered instance, or builds an
+  unregistered type with `ActivatorUtilities`. The coverage tests (T5, T6) enumerate by reflection every service type
+  (see Implementer defaults) a tool class holds in a field and build each; other field types are skipped. Each coverage test also has one compile-time call written in the fully
+  qualified form, so that form is compiler-checked with (`Tests.Tools.Basic`) and without (`Tests.Tools.Advanced`) the
+  `Support` global using.
+- Done when: Build 0 errors; T5 and T6 pass.
+- Defaults: if a type cannot be built (a constructor parameter is not in the container, such as a non-generic `ILogger`
+  or `ILlmClient`), register that parameter in the factory or pass a fake through `configure`, with a comment naming the
+  service; do not add a per-service hand factory. Existing per-service factories in `TestTools` stay. Effort: M
+- Lane: implementer-senior; tests by test-writer (T5, T6). Tools: `CreateFile`, `Member`.
+
+### Step 4 - Rename the two colliding `Tests.Tools.Basic` fixtures
+- Files: `Tests.Tools.Basic/FoldOnReadToolTests.cs`, `Tests.Tools.Basic/SearchUsageSelectorTests.cs`,
+  `Tests.Ratchets/RealWorkspaceManagerRatchetTests.cs`.
 - Depends on: none
-- Effect: behaviour-changing: sites held in locals are retargeted instead of listed `HolderNotSupported`.
-- Change: for a `var x = <tool construction or factory>` local, introduce a sibling local from
-  `introduceInitializers` and point the call at it; remove the old local when unused.
-- Done when: new tests (local holder, local still used elsewhere, no template) pass.
-- Defaults: no new parameter; a holder shape not covered stays listed with its typed reason. Lane:
-  implementer-senior and test-writer.
-- Effort: M
-
-### Step 3 - `RetargetForwarderCallers` maps arguments
-- Files: `ForwarderShapeReader.cs`, `ForwarderSiteRetargeter.cs`, `ForwarderCleanup.cs`; tests
-- Depends on: 2
-- Effect: behaviour-changing: reordered, renamed and constant arguments are accepted.
-- Change: accept a forwarder that is one invocation with a different method name or argument list; bind each caller
-  argument to a tool parameter and emit named arguments with the service's names; write the tool's default where the
-  caller omitted it and the service default differs; add no `[Obsolete]` to a kept `[McpServerTool]` method.
-- Done when: tests for reorder, constant, differing default, and MCP method pass; dry run on `CoreRefactoringTools`
-  lists no `HolderNotSupported`.
-- Defaults: an argument expression that uses a tool-only value refuses that forwarder. Lane: implementer-senior and
-  test-writer.
-- Effort: M
-
-### Step 4 - Retarget the Basic tool callers
-- Files: test files only, one commit per tool class
-- Depends on: 1, 3
 - Effect: tests only.
-- Change: run `RetargetForwarderCallers` per tool class in `Tools.Basic` through `run-playbook` (private server built
-  from the Step 3 commit). Two-hop forwarders (`WorkspaceTools`) before their target class.
-- Done when: Build 0 errors; touched test projects pass; the unresolved list is in the run report.
-- Defaults: an unresolved pattern in more than about 10 places extends the tool (back to Step 3), it is not
-  hand-edited. Forwarder tools are not removed (`removeForwarders: false`). Lane: implementer-senior.
-- Effort: M
+- Change: `RenameSymbol` the two `Tests.Tools.Basic` fixture classes to `FoldOnReadServiceForwardingTests` and
+  `SearchUsageSelectorServiceForwardingTests`, `MoveFile` each file to the new name (same folder), and repoint the
+  `Tests.Tools.Basic/FoldOnReadToolTests.cs` entry in the ratchet path list (the `Tests.Services.Basic` entry stays).
+- Done when: Build 0 errors; `Tests.Ratchets` passes; the two old `Tests.Tools.Basic` file names no longer exist.
+- Defaults: none. Effort: S
+- Lane: implementer-sweep (S1). Tools: `RenameSymbol`, `MoveFile`, `ReplaceSnippet` for the path list.
 
-### Step 5 - Retarget the Advanced tool callers
-- Files: test files only, one commit per tool class
-- Depends on: 4
+### Step 5 - Move the tool-free files into `Tests.Services.*`
+- Files: the files in `move-list.csv` (6 today, listed in the Grounding).
+- Depends on: 1, 2 (moved files may use the helpers)
 - Effect: tests only.
-- Change: as Step 4 for `Tools.Advanced` classes.
-- Done when: as Step 4.
-- Defaults: as Step 4. Lane: implementer-senior.
-- Effort: M
+- Change: run the generator `-Mode MoveList` again and use that output. `MoveFile` (`namespaceHandling: update`) in one
+  call per destination project, dry run first. No project reference changes (see Grounding).
+- Done when: Build 0 errors; `Tests.Services.Basic`, `Tests.Services.Advanced`, `Tests.Tools.Basic`, `Tests.Asyncify`
+  and `Tests.Ratchets` pass; the tests in the files actually moved are counted before the move and run in the
+  destination projects after it (81 if all 6 move); the total across the first four projects is unchanged.
+- Defaults: a file the dry run refuses (collision, unresolved symbol) stays and is reported with the refusal text, not
+  hand-fixed. Effort: S
+- Lane: implementer-sweep (S3). Tool: `MoveFile`.
 
-### Step 6 - Move the service-only files
-- Files: retargeted files in `Tests.Tools.Basic` and `Tests.Tools.Advanced`; the two colliding fixtures;
-  `RealWorkspaceManagerRatchetTests`, `ProcessStateWriteRatchetTests` path lists
+### Step 6 - Ratchet: `Tests.Services.*` names no tool class
+- Files: new `Tests.Ratchets/ServiceTestsNameNoToolClassRatchetTests.cs`.
 - Depends on: 5
 - Effect: tests only.
-- Change: `RenameSymbol` the `Tools.Basic` `FoldOnReadToolTests` and `SearchUsageSelectorTests` fixtures (and files)
-  to `...ServiceForwardingTests`; `MoveFile` (`update`) every file that names no tool class to `Tests.Services.Basic`
-  or `.Advanced`.
-- Done when: Build 0 errors; `Tests.Services.*`, `Tests.Tools.*` and `Tests.Ratchets` pass.
-- Defaults: a file that still names a tool class stays; `MoveFileProjectEdgeTests` stays. Lane: implementer-sweep.
-- Effort: M
+- Change: the tool-class set is scanned from production sources (every class with `[McpServerToolType]` under the
+  production `Tools.*` projects and `Server.Advanced`), plus `BatteryToolFactory` and `TestToolsAdvanced`; the test
+  scans identifier tokens of every `.cs` under `RoslynSentinel.Tests.Services.*` (the Roslyn syntax approach of
+  `TestPlacementRatchetTests`) and fails listing offenders with file and class name. Baseline empty. T1 to T4.
+- Done when: T1 to T4 pass.
+- Defaults: the failure message names the file, the tool class and the one-call retry (`MoveFile` of the file back to
+  its tool test project). Effort: S
+- Lane: test-writer.
 
-### Step 7 - Guards and docs
-- Files: two new tests in `Tests.Ratchets`; `TODO.md`; `plan_tool_boundary_design.md`; the roadmap
-- Depends on: 6
-- Effect: tests and docs.
-- Change: (a) no file under `Tests.Services.*` names a `*Tools` class; (b) every tool parameter of a one-call
-  forwarder reaches the service call. Add the follow-up line (assertion rewrite) and the Q4 Decision line.
-- Done when: `Tests.Ratchets` passes.
-- Defaults: (b) reads the tool sources; a forwarder it cannot parse is listed by the test, not silently skipped. Lane:
-  test-writer, then implementer.
-- Effort: S
+## Close-out (dispatcher, after Step 6)
+Compare per-project passing test counts with the counts before Step 2. Then, in docs:
+- `TODO.md`: move the `[READY] Tool boundary plan 4, Steps 1-6` line to `CLOSED.md` (at finalization it replaced the
+  plan 4 part of the old "Tool boundary plans 4-5" line; plan 5 has its own line). On the existing "service tests still
+  outside `Tests.Services.*`" line, add the service tests left in `Tests.Git.ProcessState`,
+  `Tests.Tools.Basic.BuildRunTest` and `RoslynSentinel.Tests`. The assertion-rewrite follow-up line exists; do not add a
+  second one. Repoint the links to this plan at `plans/closed/`.
+- Boundary design: nothing to do, the Q4 amendment was made 2026-12-20.
+- Roadmap: the Slice 0 and 1 gate note (Q8) was added 2026-12-20; only change the plan 4 mentions from APPROVED to
+  done, with Phase 5.2b and plan 4's wider goal still open.
+
+Then close this plan.
+
+## Test table
+
+| # | Test (class.method) | Layer | Behaviour | Fixture | Asserts | Pass criterion | Heavy? |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| T1 | `ServiceTestsNameNoToolClassRatchetTests.ServiceTests_NameNoToolClass` | ratchet | no identifier token in `Tests.Services.*` names a tool class | scans the repo sources | offender list empty | 0 offenders | no |
+| T2 | `ServiceTestsNameNoToolClassRatchetTests.ToolClassSet_IsScannedNotListed` | ratchet | the scanned set holds at least 37 classes incl. `CoreRefactoringTools` and every class declaring `[McpServerTool]` | scans production sources | count and membership | >= 37, all present | no |
+| T3 | `ServiceTestsNameNoToolClassRatchetTests.Detector_FlagsToolNameToken` | ratchet | a synthetic source naming `CoreRefactoringTools` is flagged | in-memory source text | one offender | flagged | no |
+| T4 | `ServiceTestsNameNoToolClassRatchetTests.Detector_IgnoresStringAndComment` | ratchet | the name inside a string or comment is not flagged | in-memory source text | zero offenders | not flagged | no |
+| T5 | `ToolServiceFactoryCoverageTests.EveryBasicToolServiceIsConstructible` | integration | every service type held by a `Tools.Basic` class builds through `TestServices.Create<T>` | `InMemoryWorkspace` manager | non-null instance per type | all build | no |
+| T6 | `ToolServiceFactoryCoverageTests.EveryAdvancedToolServiceIsConstructible` | integration | same for `Tools.Advanced` and `TestServicesAdvanced` | `InMemoryWorkspace` manager, fake `ILlmClient` through `configure` | non-null instance per type | all build | no |
+
+Not new tests: the existing ratchets (`RealWorkspaceManagerRatchetTests`, `TestPlacementRatchetTests`) and every moved
+fixture keep running. Step 1 has no unit test (see its Done when). Nothing needs MSBuild or a model host.
 
 ## Out of scope
-Rewriting assertions; removing `TestCall`; changing tools or services.
-
-## Readiness round 1 (2026-12-20, open)
-- Step 1 as written makes a reference cycle: `ContosoOrdersInMemory` and `SeededContosoOrders` use `Tests.Fakes`, and
-  `RoslynSentinel.Tests` already references `Tests.Support.Basic`; the assert needs NUnit. Likely home:
-  `RoslynSentinel.Tests`, only `BatteryToolFactory` to `Support.Advanced` (excluded there from the placement ratchet's
-  symbol collection).
-- Step 4 would retarget nothing: no `introduceInitializers` templates per holder shape, and no minimum-count check.
-- Factory-call receivers (`Create<X>().M()`, `BuildTools(m).M()`, at least 181 lines in 41 files) are refused
-  `NonSimpleReceiver`; not handled.
-- The tool works solution-wide with no file or holder exclusion: it would rewrite `Tools.Basic/WorkspaceTools.cs` and
-  Tests.Server files; needs include/exclude and refusal of holders built with custom engines or loggers.
-- One bad holder aborts a whole tool class (apply is all-or-nothing).
-- Steps 2 and 3 name the wrong or too few files (`TestRefactor/FixtureFieldIntroducer.cs`, `CoreRefactoringTools.cs`
-  description, goldens) and do not define holder shapes, accepted argument expressions, dropped parameters or the
-  dry-run call.
-- The tool extension is a wire change that "Out of scope" rules out; it must be allowed and listed.
-- Steps 4 to 7 need a tool-class list, a definition of "tool class" (declares `[McpServerTool]`) and a way to produce
-  the move list.
+- Extending `RetargetForwarderCallers` and retargeting tool callers onto services: parked in
+  [proposal_retarget_forwarder_callers_extension.md](../proposals/proposal_retarget_forwarder_callers_extension.md).
+- Fixing the shipped `RetargetForwarderCallers` defect
+  ([blocker](../blockers/closed/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md)).
+- Rewriting assertions to read DTOs, retiring `TestCall`, `Assert.ThrowsAsync` conversion.
+- `Tests.Services.Basic` depending on `Tools.Basic` through `TestEngines.CreateProvider` (the TODO in `TestEngines.cs`).
+- Moving files out of `Tests.Server`, `Tests.Git`, `Tests.Git.ProcessState`, `Tests.Tools.Basic.BuildRunTest` and
+  `RoslynSentinel.Tests`.
+- Changing a service's or a tool's behaviour.
+- Hand-written per-service factories; a hand-maintained tool-class list.
 
 ## Risks and open decisions
-- Q13 (owner): rework and include in this run, or leave out.
-- Forwarder shapes were measured on a sample; Step 3's dry runs show the real set.
-- How many of the about 190 files still name a tool class after retargeting is not measured.
-- At finalize: a TODO line for the follow-up, and a Decision line in the boundary design for Q4.
+- **Small payoff:** the move is 6 files (81 tests). The factories have no user besides T5 and T6 until service tests are
+  written or retargeted; they are Slice 0 content by the owner's Q1.
+- **Internal access across the move:** `Engines.Basic` and `Engines.BuildTest` grant `InternalsVisibleTo` to
+  `Tests.Tools.Basic` but not to `Tests.Services.Basic`. Checked 2026-12-20: the dry run of all four Basic moves
+  validated, so none (incl. `SearchServiceTests`, `SurfaceAwareHintsBuildTestingTests`) uses such a member today. A
+  later edit could add one; Step 5's dry run then refuses that file and it stays.
+- **Phase 5.2b and plan 4 stay open** after this plan; the roadmap note must say so.
+- **Accepted (owner, 2026-12-20):** service tests stay in `Tests.Git.ProcessState`, `BuildRunTest` and
+  `RoslynSentinel.Tests` until Phase 5.2b.
+- **Roadmap wording:** no literal "Phase 6d"; Q8 refers to Phase 6 "Rest of Common".
+- **Hand-kept ratchet path list** (`RealWorkspaceManagerRatchetTests`) is repointed by hand in Step 4.
+- **Hook bypass during design:** counts over about 700 `.cs` test files used `[IO.File]::ReadAllLines` in scratch
+  PowerShell because no MCP tool counts identifier tokens or lines across files.
