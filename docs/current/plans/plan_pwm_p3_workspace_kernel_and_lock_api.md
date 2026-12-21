@@ -66,6 +66,8 @@ assume a held lock and only `SwapInFreshWorkspaceLocked` is named for it. Eviden
   question 6: the warm-up hooks run under the lock and do not re-enter PWM (verified 2026-12-20); unchanged here.
 - 2026-12-20: Readiness (plan-design): independent review clean at `10ec86d57` (two rounds; round 2 findings fixed).
   Final direction check: no change of direction from the Original intent.
+- 2026-12-20: run settings (owner): away, Batched (batch A = Steps 1-2, batch B = Step 3, then Step 4 in the main
+  session). Anchors re-verified at `4a0ed11f2` (12 MATCH); no commit touched the workspace files since `10ec86d57`.
 
 ## Anchors
 
