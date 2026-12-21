@@ -1,13 +1,13 @@
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Fakes;
 
 /// <summary>
 /// ContosoOrdersInMemory plus a temp-directory copy of every seeded file, for tests whose tool reads the disk (MoveFile's
 /// planner, non-project files) but which refuse, dry-run or only read: the manager is a FakeWorkspaceManager, so nothing
 /// the tool applies ever reaches those disk copies. Assert writes through the manager (committed text, WorkspaceVersion).
 /// </summary>
-internal sealed class SeededContosoOrders : IDisposable
+public sealed class SeededContosoOrders : IDisposable
 {
     private const string CoreCsproj = "<Project Sdk=\"Microsoft.NET.Sdk\">\n</Project>\n";
 

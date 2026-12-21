@@ -4,11 +4,11 @@ using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Common.NotFound;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests;
 
 // Structured asserts for the declaration not-found fact (DeclarationNotFoundHint) carried on a failure's Facts. The fact is the
 // signal; the shared builder sentence is not pinned here.
-internal static class DeclarationNotFoundAssert
+public static class DeclarationNotFoundAssert
 {
     public static void HasHint(IReadOnlyList<IEngineHint> facts, DeclarationNotFoundHintKey key, string filePath)
     {

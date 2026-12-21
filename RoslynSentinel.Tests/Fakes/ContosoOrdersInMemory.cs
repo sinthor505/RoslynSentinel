@@ -3,14 +3,14 @@ using Microsoft.CodeAnalysis.CSharp;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Fakes;
 
 /// <summary>
 /// In-memory workspace shaped like Samples/ContosoOrders: ContosoOrders.Core, and ContosoOrders.Tests referencing it.
 /// It holds only the caller's files, none of the sample's types. The Tests project file is written to a temp
 /// directory because TestProjectDetector reads it from disk (Microsoft.NET.Test.Sdk); Dispose deletes that directory.
 /// </summary>
-internal sealed class ContosoOrdersInMemory : IDisposable
+public sealed class ContosoOrdersInMemory : IDisposable
 {
     public const string CoreProject = "ContosoOrders.Core";
 

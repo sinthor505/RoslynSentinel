@@ -1,5 +1,6 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
