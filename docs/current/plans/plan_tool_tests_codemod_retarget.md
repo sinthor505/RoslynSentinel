@@ -435,6 +435,8 @@ needed 1 and 7 hand-fix files and 2 and 7 iterations.
 - Done when: `Build` 0 errors; per-project counts equal to before; docs updated.
 - Defaults: unspecified behaviour is a RESCOPE. Effort: S
 - Lane: direct.
+- Done: a0c603db3. `scripts/build.ps1 -Flavor Solution` passed afterwards. The plan's Status line, the move to `closed/`,
+  its TODO.md line and the roadmap are left to the main session.
 
 ## Tests
 
