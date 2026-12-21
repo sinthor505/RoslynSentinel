@@ -10,7 +10,7 @@ using RoslynSentinel.Tools.Core;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
-/// Tool-level tests for TypePlacementTools over an in-memory workspace: typed result fields and placement values for
+/// Tests for TypePlacementService over an in-memory workspace: typed result fields and placement values for
 /// type_consumers and suggest_type_placement, plus structured error codes for unknown projects, invalid kinds and an
 /// empty project list.
 /// </summary>
@@ -40,9 +40,9 @@ public class TypePlacementToolsTests
     [Description("type_consumers on an unknown project returns a NotFound error")]
     public async Task TypeConsumers_UnknownProject_ReturnsNotFoundError()
     {
-        var tool =Support.Basic.TestTools.TypePlacementTools(_workspaceManager);
+        var tool =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.TypePlacementService>(_workspaceManager);
 
-        var result = await TestCall.Run(() => tool.TypeConsumersTool(new ToolCallReason("testing the TypeConsumers tool"), "NoSuchProject"));
+        var result = await TestCall.Run(() => tool.TypeConsumersAsync("NoSuchProject", kinds: null, includeTests: false, treatAsTestProjects: null, progress: null, cancellationToken: default));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -52,12 +52,15 @@ public class TypePlacementToolsTests
     [Description("type_consumers with a method kind returns an InvalidArgument error")]
     public async Task TypeConsumers_InvalidKind_ReturnsInvalidArgument()
     {
-        var tool =Support.Basic.TestTools.TypePlacementTools(_workspaceManager);
+        var tool =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.TypePlacementService>(_workspaceManager);
 
-        var result = await TestCall.Run(() => tool.TypeConsumersTool(
-            new ToolCallReason("testing the TypeConsumers tool"),
+        var result = await TestCall.Run(() => tool.TypeConsumersAsync(
             "ProjA",
-            kinds: [ListAllKind.method]));
+            kinds: [ListAllKind.method],
+            includeTests: false,
+            treatAsTestProjects: null,
+            progress: null,
+            cancellationToken: default));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -67,9 +70,9 @@ public class TypePlacementToolsTests
     [Description("type_consumers on ProjA returns typed groups and type rows with Stays and Unused placements")]
     public async Task TypeConsumers_ValidProject_ReturnsGroupsAndTypesWithPlacementEnum()
     {
-        var tool =Support.Basic.TestTools.TypePlacementTools(_workspaceManager);
+        var tool =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.TypePlacementService>(_workspaceManager);
 
-        var result = await TestCall.Run(() => tool.TypeConsumersTool(new ToolCallReason("testing the TypeConsumers tool"), "ProjA"));
+        var result = await TestCall.Run(() => tool.TypeConsumersAsync("ProjA", kinds: null, includeTests: false, treatAsTestProjects: null, progress: null, cancellationToken: default));
 
         Assert.That(result.IsError, Is.False);
         var data = result.SuccessData!;
@@ -86,11 +89,10 @@ public class TypePlacementToolsTests
     [Description("suggest_type_placement for two projects that both reference the shared type suggests ProjA")]
     public async Task SuggestTypePlacement_TwoProjectsReferencingShared_ReturnsShared()
     {
-        var tool =Support.Basic.TestTools.TypePlacementTools(_workspaceManager);
+        var tool =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.TypePlacementService>(_workspaceManager);
 
-        var result = await TestCall.Run(() => tool.SuggestTypePlacementTool(
-            new ToolCallReason("testing the SuggestTypePlacement tool"),
-            ["ProjB", "ProjC"]));
+        var result = await TestCall.Run(() => tool.SuggestTypePlacementAsync(
+            projects: ["ProjB", "ProjC"], cancellationToken: default));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(result.SuccessData!.PlacementCandidates, Is.Not.Empty);
@@ -101,11 +103,10 @@ public class TypePlacementToolsTests
     [Description("suggest_type_placement with an unknown project in the list returns a NotFound error")]
     public async Task SuggestTypePlacement_UnknownProject_ReturnsNotFoundError()
     {
-        var tool =Support.Basic.TestTools.TypePlacementTools(_workspaceManager);
+        var tool =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.TypePlacementService>(_workspaceManager);
 
-        var result = await TestCall.Run(() => tool.SuggestTypePlacementTool(
-            new ToolCallReason("testing the SuggestTypePlacement tool"),
-            ["ProjB", "NoSuchProject"]));
+        var result = await TestCall.Run(() => tool.SuggestTypePlacementAsync(
+            projects: ["ProjB", "NoSuchProject"], cancellationToken: default));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -115,11 +116,10 @@ public class TypePlacementToolsTests
     [Description("suggest_type_placement with an empty project list returns an InvalidArgument error")]
     public async Task SuggestTypePlacement_EmptyList_ReturnsInvalidArgument()
     {
-        var tool =Support.Basic.TestTools.TypePlacementTools(_workspaceManager);
+        var tool =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.TypePlacementService>(_workspaceManager);
 
-        var result = await TestCall.Run(() => tool.SuggestTypePlacementTool(
-            new ToolCallReason("testing the SuggestTypePlacement tool"),
-            []));
+        var result = await TestCall.Run(() => tool.SuggestTypePlacementAsync(
+            projects: [], cancellationToken: default));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
