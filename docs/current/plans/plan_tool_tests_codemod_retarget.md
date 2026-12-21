@@ -364,6 +364,8 @@ needed 1 and 7 hand-fix files and 2 and 7 iterations.
 - Done when: every class has an outcome.
 - Defaults: a class whose repair loop reaches iteration 8 is SKIPPED-OVER-CAP. Effort: L
 - Lane: orchestrator; hand fixes implementer-senior.
+- Done: ccac2bcce (last class commit). Every tier 1 class has an outcome (Class outcomes). `ListAll` belongs to the tier 2
+  classes, so its `includeTests` is checked in Step 7; `FindReferences` calls name it.
 
 ### Step 7 - Tier 2 classes (more than one service type)
 - Files: the in-scope files of every tier 2 class (`WorkspaceReadNavigationTools` first as the pilot, then `WorkspaceTools`, about 70
@@ -486,6 +488,18 @@ Tests are filtered `RunTest` counts per project at `suite: full`, before and aft
 | ParameterEditTools | 1 | DONE | 1 | 1 (ParameterEditToolTests) | Tools.Basic 20 -> 20 | 788987936 | 7 |
 | DeclarationTools | 1 | DONE-WITH-STAY (ToolServiceFactoryCoverageTests) | 2 | 1 (DeclarationToolTests; 1 TODO comment) | Tools.Basic 30 -> 30 | 9a432f4f5 | 7 |
 | SymbolRelationshipTools | 1 | DONE | 5 | 3 (DiscoveryMissTests, DocCommentIdNotFoundCandidateTests, SymbolNavigationMissTests) | Tools.Basic 34 -> 34; Tools.Advanced 36 -> 36 | ff8e975a7 | 10 |
+| WholeFileWriteTools (rerun, 25-file cap) | 0 | DONE-WITH-STAY (MoveFileSetTests, RoleInjectionTests, TestFactoryResolveTests) | 23 | 0 (2 TODO comments) | Tools.Basic 335 -> 335; Tests 33 -> 33 | 4f66f3c8b | 13 |
+| RefactoringSignatureTools | 1 | DONE | 16 | 4 (ConstructorParameterCallSiteFixupTests, MemberRefactoringMissClassEnumTests, MemberRefactoringMissMethodTypeTests, MemberRefactoringMissTargetTests) | Tools.Basic 210 -> 210; Tools.Advanced 9 -> 9 | 02586e386 | 10 |
+| TestCategoryTaggingTools | 1 | DONE-WITH-STAY (TestCategoryTaggingToolTests, TestFactoryResolveTests) | 4 | 3 (TestCategoryApplyProjectsTests, TestCategoryApplyTests, TestCategoryTaggingMissTests; 1 TODO comment) | Tools.Basic 64 -> 64 | 5bf378d55 | 7 |
+| SymbolNavigationTools | 1 | DONE | 4 | 0 | Tools.Basic 36 -> 36; Tools.Advanced 36 -> 36 | b09eea11a | 9 |
+| RefactoringStructuralTools | 1 | DONE-WITH-STAY (TestFactoryResolveTests) | 39 | 1 (MemberOutcomeFollowsCauseTests) | Tools.Basic 551 -> 551; Tools.Advanced 9 -> 9; Tests 16 -> 16 | ccac2bcce | 17 |
+| TypedMemberTools | 1 | DONE-WITH-STAY (UsingDocsTypedMemberTests, its only file; no call sites, driver not run) | 0 | 0 | none run | none | 0 |
+
+**Step 6, last five classes:** hand fixes were three driver gaps, none fixed in the script: a target-typed `new(service)`
+that wrapped the service in the tool is not unwrapped (Signature); a `reason: new ToolCallReason("...")` argument is not
+dropped, since only a literal or a name is (Tagging); a tool factory around a helper that returns the service becomes
+`TestServices.Create<S>(service)` (Structural). Outside the plan's in-scope projects,
+`Tests.Engines.Advanced/MassiveRefactoringTests.cs` still builds `RefactoringSignatureTools` over a service.
 
 **Tier 1, first six classes:** after each class no in-scope file builds the tool through a factory form the script did not
 swap (dead `TestTools` and `BatteryToolFactory` factories are left for Step 11). `UsingDocsTypedMemberTests` still counts
