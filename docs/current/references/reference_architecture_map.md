@@ -188,14 +188,14 @@ the `ActiveToolSurface` explicitly, so an uncallable tool yields no hint; mode `
 
 One outgoing-message filter sits beside them (`AddResponseGatedExitMessageFilter`, `WithMessageFilters` / `AddOutgoingFilter`, also in
 `AddRoslynSentinelToolsBasic`, so both flavors and both transports get it): it sends every outgoing JSON-RPC message through the rest of the pipeline
-and, when the message answers the request id that `McpServerControl(StopServer)` registered on `Common/Lifecycle/ResponseGatedProcessExit.cs`, exits the process
+and, when the message answers the request id that `McpServerControl(StopServer)` registered on `Server.Advanced/Lifecycle/ResponseGatedProcessExit.cs`, exits the process
 ~200 ms after the write (a 10 s fallback timer exits anyway if the response is never seen). The tool builds its whole response before registering,
 and the blind-timer `ProcessExitScheduler` remains only for `IdleRestartMonitor`.
 
 A tool may return its plain result or throw. `SentinelToolFactory`'s `ErrorRouteAIFunction` and `PlainReturn` build every
 response: a thrown error is mapped by `IToolFailureMapper` (`ToolFailureMapping.Map`), and both paths go through the same
 marshaller. Converted tools (all but the ones in `docs/known-envelope-returning-tools.txt`, 11 methods on 2026-12-18) return the
-plain `Task<T>`; the rest still return `SentinelCallToolResult<T>` (`Common/SentinelCallToolResult.cs`) with
+plain `Task<T>`; the rest still return `SentinelCallToolResult<T>` (`Common/Envelope/SentinelCallToolResult.cs`) with
 `IsError=true`, which `ToolCall` (`Tools.Core/ToolCall.cs`) builds; see the CLAUDE.md rule on `ResultError`. Their tool classes still
 build their service from engines in the constructor and hold an unused `_logger` (constructor-injection cleanup, INBOX).
 
@@ -347,7 +347,7 @@ call `RecordObserved` explicitly, because the reader is solution-granular and ca
 | See every tool, its class, modes and breaker status | `docs/generated/architecture_tools.md` (generated; do not edit) |
 | See project-to-project references | `docs/generated/architecture_projects.md` (generated; do not edit) |
 | Add a startup option | Static options class in `Common` + `Configure(args)` at every `ServerStdio`/`ServerHttp` entry point |
-| Understand a tool's result/error shape | `Common/SentinelCallToolResult.cs`, `FailureCode`; the exception family: `Common/ErrorVocabulary/SentinelException.cs`; size and `largeResult`: [reference_tool_response_pipeline.md](reference_tool_response_pipeline.md) |
+| Understand a tool's result/error shape | `Common/Envelope/SentinelCallToolResult.cs`, `Common/ResultContract.cs` (`FailureCode`, `ResultError`); the exception family: `Common/ErrorVocabulary/SentinelException.cs`; size and `largeResult`: [reference_tool_response_pipeline.md](reference_tool_response_pipeline.md) |
 | See what the server exposes right now | `McpToolSearch(mode: showList)` (live snapshot, includes runtime toolsets; `showSchemas` for input schemas) or the `tool_list_<mode>.json` in the server bin folder (startup only) |
 | Change which parameters a schema hides | A rule in a `ParameterSurface` (`--hide-params`/`--schema-profile` at startup, or a host/harness registration of its own surface) |
 | Change how a schema is patched | An `IToolSchemaPatch` (`Common/ToolSurface/`): register it in DI, or replace the defaults with `RemoveAll<IToolSchemaPatch>()` plus your list |

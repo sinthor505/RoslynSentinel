@@ -202,7 +202,7 @@ has no `outputSchema`, so a new hint needs a server restart, not a `/mcp` reconn
 ### `isError` and the error code
 
 `isError:true` means the operation did not do what it exists to do. The envelope derives it
-(`Common/SentinelCallToolResult.cs`): `ErrorData is not null`, else the payload's `IOperationResult.IsError`, else the
+(`Common/Envelope/SentinelCallToolResult.cs`): `ErrorData is not null`, else the payload's `IOperationResult.IsError`, else the
 flag the tool set. The payload outranks the flag. A result with neither payload nor error is an error (`UnknownError`).
 
 - A response with `errorData` carries the code in `errorData.errorCode`. A failed response without `errorData` carries a

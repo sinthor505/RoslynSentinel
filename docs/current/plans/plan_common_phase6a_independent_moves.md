@@ -492,12 +492,13 @@ per batch keeps the dispatcher out of the loop.
 - Done when: `Build` 0 errors; `Tests.Engines.Advanced` and `Tests.Tools.Advanced` `FullyQualifiedName~Comment` pass.
 - Defaults: none.
 - Effort: S.
+- Done: 59ac90931b8875cca084eb96d72bb55ffd1e51ec (`Tests.Tools.Advanced` has no `~Comment` test in the current tree; ran `ToolServiceFactoryCoverage` there and the `Tests.Server` rendering and registration tests instead)
 
 ### Step 18 - Docs sync and final verification (dispatcher)
 - Files: `docs/current/references/reference_architecture_map.md` (the line naming `Common/Lifecycle/ResponseGatedProcessExit.cs`), `reference_common_family_map.md` (rows this plan touches only), `docs/generated/todo_markers.md` and `architecture_*.md` (regenerate if changed), the path in the header comment of `scripts/Get-ToolResultFormatArmTable.ps1`.
 - Depends on: Steps 1-17.
 - Effect: text-neutral.
-- Change: edit the docs; run `scripts/Get-TodoMarkers.ps1`; `Build` once (0 errors, compare warnings with `docs/known-build-warnings.*.txt`); `scripts/build.ps1 -Flavor Solution`; then the filtered runs of Execution rules one at a time. The dispatcher writes the TODO.md items: BuildModel move (owner 6a.3), the 6d sweep of `FailureCode`/`ResultError`, the enum split by home, the `ToolTelemetry`/`ServerBinaryStaleness`/`ServerActivityTracker` extraction, and tells plan 6b that 6a is closed. INBOX line for the `MoveAllTypesToFiles` forward-slash refusal.
+- Change: edit the docs; run `scripts/Get-TodoMarkers.ps1`; `Build` once (0 errors, compare warnings with `docs/known-build-warnings.*.txt`); `scripts/build.ps1 -Flavor Solution`; then the filtered runs of Execution rules one at a time. The dispatcher writes the TODO.md items (batch 2 run: left to the main session, not yet written): BuildModel move (owner 6a.3), the 6d sweep of `FailureCode`/`ResultError`, the enum split by home, the `ToolTelemetry`/`ServerBinaryStaleness`/`ServerActivityTracker` extraction, and tells plan 6b that 6a is closed. INBOX line for the `MoveAllTypesToFiles` forward-slash refusal.
 - Done when: every Tests row passes; no Basic <-> Advanced reference.
 - Defaults: none.
 - Effort: S.

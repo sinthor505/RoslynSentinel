@@ -27,9 +27,9 @@
     counts once. escapeCopyCalls = calls with at least one counted line.
 
     Argument failures (Q20). A call counts when its ArgumentsJson does not parse as JSON, or its result's
-    error code (Get-ResponseErrorCode) is an argument or validation code of ToolErrorCode (RoslynSentinel.Common/SentinelCallToolResult.cs):
-      InvalidArgument   (line 80)
-      ValidationFailed  (line 137)
+    error code (Get-ResponseErrorCode) is an argument or validation code of FailureCode (RoslynSentinel.Common/ResultContract.cs):
+      InvalidArgument   (line 16)
+      ValidationFailed  (line 74)
 
     modelFacingChars is the ModelFacingChars of each tool call; blank where the transcript predates the field.
     Columns: runs; pass; otherOutcomes (a missing outcome shows as none); stopReasons; escapeCopyLines; escapeCopyCalls;
