@@ -1,6 +1,6 @@
 # Plan: Navigation services and tools move into Services.Core and Tools.Core (roadmap Phase 5.5, navigation slice)
 
-**Status:** APPROVED 2026-12-20. Part A (baseline and enabling lifts) is runnable now and Part B (the moves) after plan 4 (tool tests to services) Steps 1-6 (its Slices 0 and 1) land.
+**Status:** IN PROGRESS 2026-12-21. Steps A1-A6 done (788d8dd28, 0b3916160, 5436d40b7, f9748f177, a8b053011; A1 is a baseline with no commit). Part B (the moves) waits for plan 4 (tool tests to services) Steps 1-6 (its Slices 0 and 1).
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 5.5 (`Services.Core`
 and `Tools.Core` slices of the foundation, Q18). Runs in the owner's order of 2026-12-20: Phase 5 tail and this plan's Part A, then

@@ -181,7 +181,8 @@ folder. Notes are the ledger Note column; consumer detail is in the CSV only (sc
 | MoveMemberCallBindingCheck | 304 | member-move | Basic (follows MemberMoveEngine) | internal helper |
 | NestedTypeReferenceLifter | 301 | type-placement | Basic (follows BasicRefactoringEngine) | used by LiftNestedTypeReferences |
 
-Not covered by any Note: the 17 types in `RoslynSentinel.Engines.Basic.Data` and the DI extension type in
+Not covered by any Note: the 17 types then in `RoslynSentinel.Engines.Basic.Data` (moved to
+`RoslynSentinel.Engines.Core/Navigation` on 2026-12-21, a8b053011) and the DI extension type in
 `Microsoft.Extensions.DependencyInjection` are not dispositioned (they are in the unlabelled 356).
 
 ### Tests
