@@ -21,6 +21,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
+using RoslynSentinel.Services.Advanced.Refactoring;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Advanced;
@@ -47,7 +48,7 @@ public class BlobIntegrityInvariantTests
         """;
 
     private InMemoryWorkspace _workspace;
-    private AdvancedRefactoringTools _advancedRefactoringTools;
+    private AdvancedRefactoringService _advancedRefactoringTools;
     private string _targetFile;
 
     private void CreateWorkspace(string fileName, string source)
@@ -55,7 +56,7 @@ public class BlobIntegrityInvariantTests
         _workspace = InMemoryWorkspace.Create((fileName, source));
         // Blobs are written under GetSolutionRoot(); without a solution path every blob write is skipped and the invariant is vacuous.
         _workspace.Manager.SolutionPath = _workspace.PathOf("BlobProbe.sln");
-        _advancedRefactoringTools = BatteryToolFactory.CreateAdvancedRefactoringTools(_workspace.Manager);
+        _advancedRefactoringTools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(_workspace.Manager);
         _targetFile = _workspace.PathOf(fileName);
     }
 
@@ -102,7 +103,7 @@ public class BlobIntegrityInvariantTests
         var firstBodyLine = Array.FindIndex(lines, l => l.Contains("var value")) + 1;
 
         var result = await TestCall.Run(() => _advancedRefactoringTools.WrapRangeTool(
-            reason: "test message", _targetFile, startLine: firstBodyLine, endLine: firstBodyLine + 1,
+            reason: "test message", filePath: _targetFile, startLine: firstBodyLine, endLine: firstBodyLine + 1,
             wrapper: WrapRangeWrapper.region, name: "TestRegion", dryRun: false));
 
         AssertChangeIdIsRedeemable(result, "WrapRange");
@@ -114,7 +115,7 @@ public class BlobIntegrityInvariantTests
         CreateWorkspace("OrderProbe.cs", ProbeSource);
 
         var result = await TestCall.Run(() => _advancedRefactoringTools.MoveTypeTool(
-            reason: "test message", _targetFile, "SecondProbe", destination: "ownFile", dryRun: false));
+            reason: "test message", filePath: _targetFile, typeName: "SecondProbe", destination: "ownFile", dryRun: false));
 
         AssertChangeIdIsRedeemable(result, "MoveType");
     }
@@ -126,7 +127,7 @@ public class BlobIntegrityInvariantTests
             "public class BlobExtractProbe { public int Value() { return 1; } public void Run() { } }\n");
 
         var result = await TestCall.Run(() => _advancedRefactoringTools.ExtractMembersTool(
-            reason: "test message", _targetFile, "BlobExtractProbe", ExtractAsType.@interface,
+            reason: "test message", filePath: _targetFile, className: "BlobExtractProbe", newType: ExtractAsType.@interface,
             newTypeName: "IExtractedForTest", dryRun: false));
 
         AssertChangeIdIsRedeemable(result, "ExtractMembers");
@@ -140,7 +141,7 @@ public class BlobIntegrityInvariantTests
             "public interface IBlobSyncProbe { void A(); }\npublic class BlobSyncProbeImpl : IBlobSyncProbe { public void A() { } public void B() { } }\n");
 
         var result = await TestCall.Run(() => _advancedRefactoringTools.SyncInterfaceTool(
-            reason: "test message", _targetFile, interfaceName: "IBlobSyncProbe", action: SyncInterfaceAction.sync,
+            reason: "test message", filePath: _targetFile, interfaceName: "IBlobSyncProbe", action: SyncInterfaceAction.sync,
             className: "BlobSyncProbeImpl", dryRun: false));
 
         AssertChangeIdIsRedeemable(result, "SyncInterface");
@@ -152,7 +153,7 @@ public class BlobIntegrityInvariantTests
         CreateWorkspace("OrderProbe.cs", ProbeSource);
 
         var result = await TestCall.Run(() => _advancedRefactoringTools.InlineSymbolTool(
-            reason: "test message", _targetFile, targetName: "value", kind: InlineKind.variable, dryRun: false));
+            reason: "test message", filePath: _targetFile, targetName: "value", kind: InlineKind.variable, dryRun: false));
 
         AssertChangeIdIsRedeemable(result, "Inline");
     }

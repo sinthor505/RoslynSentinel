@@ -39,8 +39,8 @@ public sealed class MoveTypeAndExtractTests
     public async Task ExtractSuperclass_DogWithAnimalBase_RefusesAsNotImplemented()
     {
         using var workspace = InMemoryWorkspace.Create(("Dog.cs", CrlfRefactorSource));
-        var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ExtractMembersTool(reason: "test message", workspace.PathOf("Dog.cs"), "Dog", ExtractAsType.superclass, "AnimalBase"));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ExtractMembersTool(reason: "test message", filePath: workspace.PathOf("Dog.cs"), className: "Dog", newType: ExtractAsType.superclass, newTypeName: "AnimalBase"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotImplemented));
         Assert.That(result.ErrorData?.Facts, Does.Contain(new ExtractMembersAlternativeHint(ExtractMembersAlternativeKey.Superclass)));
@@ -53,8 +53,8 @@ public sealed class MoveTypeAndExtractTests
     public async Task ExtractInterface_OrderClass_CreatesIOrderInterface()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ExtractMembersTool(reason: "test message", workspace.PathOf("Order.cs"), "Order", ExtractAsType.@interface, "IOrder"));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ExtractMembersTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), className: "Order", newType: ExtractAsType.@interface, newTypeName: "IOrder"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(AllText(workspace), Does.Contain("interface IOrder"));
     }
@@ -65,8 +65,8 @@ public sealed class MoveTypeAndExtractTests
     public async Task MoveTypeToFile_StatusEnum_MovesEnumToOwnFile()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveTypeTool(reason: "test message", workspace.PathOf("Order.cs"), "Status", "ownFile"));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveTypeTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), typeName: "Status", destination: "ownFile"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Status.cs"), Does.Contain("enum Status"));
         Assert.That(workspace.ReadText("Order.cs"), Does.Not.Contain("enum Status"));
@@ -78,8 +78,8 @@ public sealed class MoveTypeAndExtractTests
     public async Task ExtractMembersToPartial_GetLabel_MovesMemberAndMakesOriginalPartial()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ExtractMembersTool(reason: "test message", workspace.PathOf("Order.cs"), "Order", ExtractAsType.partialClass, memberNames: ["GetLabel"]));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ExtractMembersTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), className: "Order", newType: ExtractAsType.partialClass, memberNames: ["GetLabel"]));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Order.Partial.cs"), Does.Contain("GetLabel"));
         Assert.That(workspace.ReadText("Order.Partial.cs"), Does.Contain("partial class Order"));
@@ -96,8 +96,8 @@ public sealed class MoveTypeAndExtractTests
     public async Task MoveTypeToOuterScope_NestedInner_MovesInnerOutOfOuter()
     {
         using var workspace = InMemoryWorkspace.Create(("Outer.cs", "namespace TestProj; public class Outer { public class Inner {} }".ReplaceLineEndings("\r\n")));
-        var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveTypeTool(reason: "test message", workspace.PathOf("Outer.cs"), "Inner", "outerScope"));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveTypeTool(reason: "test message", filePath: workspace.PathOf("Outer.cs"), typeName: "Inner", destination: "outerScope"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(AllText(workspace), Does.Contain("class Inner"));
         Assert.That(AllText(workspace), Does.Not.Match(@"class Outer\s*\{\s*public class Inner"));
@@ -109,8 +109,8 @@ public sealed class MoveTypeAndExtractTests
     {
         var source = "namespace TestProj; public class Outer { }".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Outer.cs", source));
-        var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveTypeTool(reason: "test message", workspace.PathOf("Outer.cs"), "Outer", "outerScope"));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveTypeTool(reason: "test message", filePath: workspace.PathOf("Outer.cs"), typeName: "Outer", destination: "outerScope"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var summary = (AppliedChangeSummary)result.SuccessData!;
         Assert.That(summary.AffectedFiles, Is.Empty);

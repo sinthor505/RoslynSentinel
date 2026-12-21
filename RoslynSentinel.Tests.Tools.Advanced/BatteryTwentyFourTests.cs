@@ -14,6 +14,7 @@ using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
+using RoslynSentinel.Services.Advanced.Refactoring;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Advanced;
@@ -25,7 +26,7 @@ public class BatteryTwentyFourTests
     private RefactoringStructuralService _refactoringStructuralTools;
     private RefactoringSignatureService _refactoringSignatureTools;
     private RefactoringExtractionDocsService _refactoringExtractionDocsTools;
-    private AdvancedRefactoringTools _advTools;
+    private AdvancedRefactoringService _advTools;
     private static readonly string SimpleSource = Sources.Order;
     [SetUp]
     public void Setup()
@@ -35,7 +36,7 @@ public class BatteryTwentyFourTests
         _refactoringStructuralTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(_workspaceManager);
         _refactoringSignatureTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(_workspaceManager);
         _refactoringExtractionDocsTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringExtractionDocsService>(_workspaceManager);
-        _advTools = BatteryToolFactory.CreateAdvancedRefactoringTools(_workspaceManager);
+        _advTools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(_workspaceManager);
     }
 
     [TearDown]
@@ -236,7 +237,7 @@ public class BatteryTwentyFourTests
     {
         const string src = @"namespace TestProj; public class C { public string GetLabel() { return ""hello""; } }";
         SetSource(src, "C.cs");
-        var result = await TestCall.Run(() => _advTools.IntroduceSymbolTool(reason: "test message", "C.cs", @"""hello""", "HelloLabel", IntroduceAsType.@constant, returnDiff: true));
+        var result = await TestCall.Run(() => _advTools.IntroduceSymbolTool(reason: "test message", filePath: "C.cs", contextSnippet: @"""hello""", newName: "HelloLabel", newType: IntroduceAsType.@constant, returnDiff: true));
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
         Assert.That(System.Text.Json.JsonSerializer.Serialize(result), Does.Contain("const string HelloLabel"));
     }

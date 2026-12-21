@@ -27,8 +27,8 @@ public sealed class AmbiguousNameTargetToolTests
     {
         var original = "public class First\n{\n    public int Calc() => 1;\n}\n\npublic class Second\n{\n    public int Calc() => 2;\n    public int Use() => Calc();\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.InlineSymbolTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Calc", InlineKind.method));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.InlineSymbolTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), targetName: "Calc", kind: InlineKind.method));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData?.StructuredDetail, Has.Count.EqualTo(2), "Both declarations are listed as typed candidates.");
@@ -41,8 +41,8 @@ public sealed class AmbiguousNameTargetToolTests
     {
         var original = "public class First\n{\n    private int _value = 1;\n    public int Get() => _value;\n}\n\npublic class Second\n{\n    private int _value = 2;\n    public int Get() => _value;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.InlineSymbolTool(reason: "test message", workspace.PathOf("Refactor.cs"), "_value", InlineKind.field));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.InlineSymbolTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), targetName: "_value", kind: InlineKind.field));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData?.Message, Does.Contain("_value"));
@@ -56,8 +56,8 @@ public sealed class AmbiguousNameTargetToolTests
         // Substitute for ExtractInterface: no ExtractInterface tool is reachable from this project's factory.
         var original = "namespace A\n{\n    public interface IService\n    {\n        int Run();\n    }\n}\n\nnamespace B\n{\n    public interface IService\n    {\n        int Run();\n    }\n}\n\npublic class Impl\n{\n    public int Run() => 1;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.SyncInterfaceTool(reason: "test message", workspace.PathOf("Refactor.cs"), "IService", SyncInterfaceAction.sync, className: "Impl"));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.SyncInterfaceTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), interfaceName: "IService", action: SyncInterfaceAction.sync, className: "Impl"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData?.Message, Does.Contain("IService"));
@@ -71,8 +71,8 @@ public sealed class AmbiguousNameTargetToolTests
         // Substitute for ClassToRecord: ClassToRecord lives in Tools.Experimental, which this factory cannot reach.
         var original = "namespace A\n{\n    public class Dto\n    {\n    }\n}\n\nnamespace B\n{\n    public class Dto\n    {\n    }\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveTypeTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Dto", "ownFile"));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveTypeTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), typeName: "Dto", destination: "ownFile"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData?.Message, Does.Contain("Dto"));
@@ -85,8 +85,8 @@ public sealed class AmbiguousNameTargetToolTests
     {
         var original = "public interface IHandler\n{\n    void Handle();\n}\n\nnamespace A\n{\n    public class Worker : IHandler\n    {\n    }\n}\n\nnamespace B\n{\n    public class Worker : IHandler\n    {\n    }\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.SyncInterfaceTool(reason: "test message", workspace.PathOf("Refactor.cs"), "IHandler", SyncInterfaceAction.implement, className: "Worker"));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.SyncInterfaceTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), interfaceName: "IHandler", action: SyncInterfaceAction.implement, className: "Worker"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData?.Message, Does.Contain("Worker"));
@@ -222,8 +222,8 @@ public sealed class AmbiguousNameTargetToolTests
     {
         var original = "public class Dto\r\n{\r\n}\r\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveTypeTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Dto", "sideways"));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveTypeTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), typeName: "Dto", destination: "sideways"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
@@ -248,8 +248,8 @@ public sealed class AmbiguousNameTargetToolTests
     {
         var original = "public class Worker\r\n{\r\n    public int Run(int a, int b) => a + b;\r\n}\r\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.IntroduceParameterObjectTool(reason: "test message", workspace.PathOf("Missing.cs"), "Run"));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.IntroduceParameterObjectTool(reason: "test message", filePath: workspace.PathOf("Missing.cs"), methodName: "Run"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }

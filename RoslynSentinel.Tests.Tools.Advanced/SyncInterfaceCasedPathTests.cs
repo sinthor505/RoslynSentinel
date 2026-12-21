@@ -25,8 +25,8 @@ public interface IWorker { void Work(); }";
         using var workspace = InMemoryWorkspace.Create(
             ("Worker.cs", workerSrc.ReplaceLineEndings("\r\n")),
             ("IWorker.cs", ifaceSrc.ReplaceLineEndings("\r\n")));
-        var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.SyncInterfaceTool(reason: "test message", workspace.PathOf("Worker.cs").ToUpperInvariant(), "IWorker", SyncInterfaceAction.sync, "Worker"));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.SyncInterfaceTool(reason: "test message", filePath: workspace.PathOf("Worker.cs").ToUpperInvariant(), interfaceName: "IWorker", action: SyncInterfaceAction.sync, className: "Worker"));
 
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("IWorker.cs"), Does.Contain("void Extra()"));

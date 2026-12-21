@@ -39,10 +39,10 @@ public sealed class AdvancedEditEffectEmitterTests
     public async Task MoveType_OwnFile_RecordsAMovedEffectNamingTheNewFile()
     {
         using var workspace = InMemoryWorkspace.Create(("Keep.cs", TwoTypesSource));
-        var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
         var context = StartCall("MoveType");
 
-        var result = await TestCall.Run(() => tools.MoveTypeTool(reason: "move a type out", workspace.PathOf("Keep.cs"), "Mover", "ownFile"));
+        var result = await TestCall.Run(() => tools.MoveTypeTool(reason: "move a type out", filePath: workspace.PathOf("Keep.cs"), typeName: "Mover", destination: "ownFile"));
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
         var effects = context.TakePendingEffects();
@@ -61,10 +61,10 @@ public sealed class AdvancedEditEffectEmitterTests
     public async Task MoveType_OuterScope_RecordsAMovedEffectWithTheNamespaceAsNewContainer()
     {
         using var workspace = InMemoryWorkspace.Create(("Outer.cs", NestedSource));
-        var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
         var context = StartCall("MoveType");
 
-        var result = await TestCall.Run(() => tools.MoveTypeTool(reason: "unnest a type", workspace.PathOf("Outer.cs"), "Inner", "outerScope"));
+        var result = await TestCall.Run(() => tools.MoveTypeTool(reason: "unnest a type", filePath: workspace.PathOf("Outer.cs"), typeName: "Inner", destination: "outerScope"));
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
         var effects = context.TakePendingEffects();
@@ -84,10 +84,10 @@ public sealed class AdvancedEditEffectEmitterTests
     public async Task ExtractMembers_Partial_RecordsAMovedEffectPerMember()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", MembersSource));
-        var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
         var context = StartCall("ExtractMembers");
 
-        var result = await TestCall.Run(() => tools.ExtractMembersTool(reason: "split the class", workspace.PathOf("Order.cs"), "Order", ExtractAsType.partialClass, memberNames: ["Get"]));
+        var result = await TestCall.Run(() => tools.ExtractMembersTool(reason: "split the class", filePath: workspace.PathOf("Order.cs"), className: "Order", newType: ExtractAsType.partialClass, memberNames: ["Get"]));
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
         var effects = context.TakePendingEffects();
@@ -106,10 +106,10 @@ public sealed class AdvancedEditEffectEmitterTests
     public async Task MoveType_DryRun_RecordsNothing()
     {
         using var workspace = InMemoryWorkspace.Create(("Keep.cs", TwoTypesSource));
-        var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
         var context = StartCall("MoveType");
 
-        var result = await TestCall.Run(() => tools.MoveTypeTool(reason: "dry run move", workspace.PathOf("Keep.cs"), "Mover", "ownFile", dryRun: true));
+        var result = await TestCall.Run(() => tools.MoveTypeTool(reason: "dry run move", filePath: workspace.PathOf("Keep.cs"), typeName: "Mover", destination: "ownFile", dryRun: true));
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
         Assert.That(context.TakePendingEffects(), Is.Empty, "a dry run writes nothing, so it records nothing");
@@ -120,10 +120,10 @@ public sealed class AdvancedEditEffectEmitterTests
     public async Task InlineField_Apply_ReportsValidatedAndRecordsARemovedEffect()
     {
         using var workspace = InMemoryWorkspace.Create(("Calc.cs", FieldSource));
-        var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
         var context = StartCall("Inline");
 
-        var result = await TestCall.Run(() => tools.InlineSymbolTool(reason: "inline a constant", workspace.PathOf("Calc.cs"), "Size", InlineKind.field));
+        var result = await TestCall.Run(() => tools.InlineSymbolTool(reason: "inline a constant", filePath: workspace.PathOf("Calc.cs"), targetName: "Size", kind: InlineKind.field));
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
         Assert.That(((AppliedChangeSummary)result.SuccessData!).Validated, Is.True, "a real apply ran the compile gate");

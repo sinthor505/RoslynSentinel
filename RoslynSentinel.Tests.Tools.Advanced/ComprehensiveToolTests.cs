@@ -23,6 +23,7 @@ using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 using RoslynSentinel.Services.Advanced.Analysis;
 using RoslynSentinel.Services.Advanced.Generation;
+using RoslynSentinel.Services.Advanced.Refactoring;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Advanced;
@@ -64,7 +65,7 @@ public class ComprehensiveToolTests
     private SolutionStructureEngine _solutionStructureEngine;
     private QualityService _qualityTools;
     private BasicRefactoringEngine _refactoringEngine;
-    private AdvancedRefactoringTools _advancedRefactoringTools;
+    private AdvancedRefactoringService _advancedRefactoringTools;
     private SecurityEngine _securityEngine;
     private SemanticRefactoringEngine _semanticRefactoringEngine;
     private DiscoveryEngine _semanticSearchEngine;
@@ -119,7 +120,7 @@ public class ComprehensiveToolTests
         _testingEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.TestingEngine(_workspaceManager);
         _validationEngine = Support.Basic.TestEngines.ValidationEngine(_workspaceManager, _diffEngine, NullLogger<ValidationEngine>.Instance);
 
-        _advancedRefactoringTools = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.AdvancedRefactoringTools(_workspaceManager);
+        _advancedRefactoringTools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(_workspaceManager);
 
         _workspaceTools = Support.Basic.WorkspaceServiceSetFactory.Create(_workspaceManager, _validationEngine, _diffEngine, _diagnosticEngine, _structuralRefinementEngine, _config, NullLogger<WorkspaceTools>.Instance, Support.Basic.TestEngines.BuildEngine(_workspaceManager, _diagnosticEngine), _symbolNavigationEngine, Support.Basic.TestEngines.TestRunEngine(_workspaceManager), Support.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance));
 

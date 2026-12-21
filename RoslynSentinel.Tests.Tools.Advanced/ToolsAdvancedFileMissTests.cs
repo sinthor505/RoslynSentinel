@@ -108,7 +108,7 @@ public sealed class ToolsAdvancedFileMissTests
     {
         FileMissTool.GenerateHttpClient => TestCall.Run(() => RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Generation.GenerationService>(workspace.Manager).GenerateHttpClientTool(reason: "test message", filePath: path, controllerName: "OrderPricingCalculator")),
         FileMissTool.InterpolateStringSafe => TestCall.Run(() => RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Generation.GenerationService>(workspace.Manager).InterpolateStringSafeTool(reason: "test message", filePath: path, contextSnippet: "string.Format(")),
-        FileMissTool.IntroduceParameterObject => TestCall.Run(() => BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager).IntroduceParameterObjectTool(reason: "test message", path, "Price")),
-        _ => TestCall.Run(() => BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager).SyncInterfaceTool(reason: "test message", path, "IOrderPricingCalculator", SyncInterfaceAction.implement, "OrderPricingCalculator")),
+        FileMissTool.IntroduceParameterObject => TestCall.Run(() => RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager).IntroduceParameterObjectTool(reason: "test message", filePath: path, methodName: "Price")),
+        _ => TestCall.Run(() => RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager).SyncInterfaceTool(reason: "test message", filePath: path, interfaceName: "IOrderPricingCalculator", action: SyncInterfaceAction.implement, className: "OrderPricingCalculator")),
     };
 }

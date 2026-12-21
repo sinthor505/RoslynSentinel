@@ -30,8 +30,8 @@ public sealed class ExtractInterfaceNotFoundTests
     {
         var original = SourceFixture();
         using var workspace = InMemoryWorkspace.Create(("Source.cs", original));
-        var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ExtractMembersTool(reason: "test message", workspace.PathOf("Source.cs"), "OrderPricingCalculater", ExtractAsType.@interface, newTypeName: "IOrderPricingCalculator"));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ExtractMembersTool(reason: "test message", filePath: workspace.PathOf("Source.cs"), className: "OrderPricingCalculater", newType: ExtractAsType.@interface, newTypeName: "IOrderPricingCalculator"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData?.Message, Does.Contain("'OrderPricingCalculator'"));
@@ -46,8 +46,8 @@ public sealed class ExtractInterfaceNotFoundTests
     {
         var original = SourceFixture();
         using var workspace = InMemoryWorkspace.Create(("Source.cs", original));
-        var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ExtractMembersTool(reason: "test message", workspace.PathOf("Source.cs"), "ShippingLabelPrinter", ExtractAsType.@interface, newTypeName: "IShippingLabelPrinter"));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ExtractMembersTool(reason: "test message", filePath: workspace.PathOf("Source.cs"), className: "ShippingLabelPrinter", newType: ExtractAsType.@interface, newTypeName: "IShippingLabelPrinter"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         DeclarationNotFoundAssert.HasHint(result.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf("Source.cs"));

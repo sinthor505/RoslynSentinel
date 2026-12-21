@@ -43,10 +43,10 @@ public sealed class SemanticRefactoringMissAdvancedTests
     {
         using var workspace = InMemoryWorkspace.Create((InvoiceFile, InvoiceSource));
         var before = workspace.ReadText(InvoiceFile);
-        var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
 
         // Lines 5-6 are two property declarations: no statement of a block body lies inside them.
-        var result = await TestCall.Run(() => tools.WrapRangeTool(reason: "test message", workspace.PathOf(InvoiceFile), 5, 6, WrapRangeWrapper.@using, "resource"));
+        var result = await TestCall.Run(() => tools.WrapRangeTool(reason: "test message", filePath: workspace.PathOf(InvoiceFile), startLine: 5, endLine: 6, wrapper: WrapRangeWrapper.@using, name: "resource"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), result.ErrorData.Message);

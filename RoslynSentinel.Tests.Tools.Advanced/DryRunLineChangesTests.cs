@@ -62,8 +62,8 @@ public sealed class DryRunLineChangesTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var before = workspace.ReadText("Order.cs");
-        var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.WrapRangeTool(reason: "test message", workspace.PathOf("Order.cs"), 11, 12, WrapRangeWrapper.tryCatch, dryRun: true));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.WrapRangeTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), startLine: 11, endLine: 12, wrapper: WrapRangeWrapper.tryCatch, dryRun: true));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         AssertPlausibleDryRunLineChanges(result.SuccessData!);
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(before), "A dry run must not write the file.");

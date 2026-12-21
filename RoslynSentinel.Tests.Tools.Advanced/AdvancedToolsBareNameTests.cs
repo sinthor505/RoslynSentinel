@@ -20,9 +20,9 @@ public sealed class AdvancedToolsBareNameTests
     {
         using var workspace = InMemoryWorkspace.Create(("Sub/Order.cs", CrlfSource));
         workspace.Manager.SolutionPath = workspace.PathOf("Test.sln");
-        var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.InvertAssignmentsTool(reason: "bare name test", "Order.cs", 8, 12));
+        var result = await TestCall.Run(() => tools.InvertAssignmentsTool(reason: "bare name test", filePath: "Order.cs", startLine: 8, endLine: 12));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.ErrorCode.ToString());
         var summary = (AppliedChangeSummary)result.SuccessData!;
