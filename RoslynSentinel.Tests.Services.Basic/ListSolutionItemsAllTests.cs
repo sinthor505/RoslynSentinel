@@ -7,7 +7,7 @@
 
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Services.Basic.Data;
+using RoslynSentinel.Services.Core.Data;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;

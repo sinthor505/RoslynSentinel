@@ -24,8 +24,8 @@ using RoslynSentinel.Engines.Basic.DeclarationEdit;
 using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Basic.Data;
 using RoslynSentinel.Services.Core;
+using RoslynSentinel.Services.Core.Data;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Services.Basic.Docs;
 

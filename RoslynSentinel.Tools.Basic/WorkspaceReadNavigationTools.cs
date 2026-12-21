@@ -7,8 +7,8 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Services.Basic.Data;
 using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Services.Core.Data;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tools.Basic;

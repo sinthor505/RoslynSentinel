@@ -1,6 +1,6 @@
 using RoslynSentinel.Engines.Core.Navigation;
 
-namespace RoslynSentinel.Services.Basic.Data;
+namespace RoslynSentinel.Services.Core.Data;
 
 /// <summary>
 /// One project's aggregated files and dependencies, as returned within ListSolutionItems(kind: all). ListSolutionItems(kind: files)

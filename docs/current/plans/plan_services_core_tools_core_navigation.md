@@ -427,6 +427,7 @@ Run mode: Batched (orchestrator per batch). Part A is one batch, Part B another;
 - Re-pin scan (input of B5): tool-class enumerations of `Tools.Basic` are `ToolServiceFactoryCoverageTests` (Tools.Basic; B5 item 5) and
   `ToolClassRegistrationTests` (already includes `Tools.Core`, A6); `ToolsBasicProjectContentTests` scans type names, not tool classes,
   and is left alone. `WorkspaceServiceSetFactory` (plan codemod) builds no navigation tool class, so B4's constructor change does not reach it.
+- Done: ec9fd79ee428a13de2bcfcf21bee021a9e594697
 
 ### Step B1 - `Services.Basic/Data` moves to `Services.Core/Data`
 - Files: the nine files of `RoslynSentinel.Services.Basic/Data` (`FileOutlineResult`, `ProjectFilesAndDependencies`, `ProjectInfoEntry`,

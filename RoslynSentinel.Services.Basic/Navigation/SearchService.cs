@@ -7,7 +7,7 @@ using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Utilities;
-using RoslynSentinel.Services.Basic.Data;
+using RoslynSentinel.Services.Core.Data;
 
 namespace RoslynSentinel.Services.Basic.Navigation;
 

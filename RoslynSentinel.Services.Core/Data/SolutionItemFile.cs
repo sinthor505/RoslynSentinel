@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Services.Basic.Data;
+namespace RoslynSentinel.Services.Core.Data;
 
 /// <summary>
 /// A file attached to the solution via a .sln Solution Folder (ProjectSection(SolutionItems)),

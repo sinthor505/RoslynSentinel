@@ -1,8 +1,8 @@
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Navigation;
-using RoslynSentinel.Services.Basic.Data;
 using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Services.Core.Data;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
@@ -723,7 +723,7 @@ public class SearchModeTests
             containerName: "NoSuchContainerType", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        var notes = ((RoslynSentinel.Services.Basic.Data.SymbolListResult)result.SuccessData!).OtherData ?? new List<RoslynSentinel.Common.OtherDataItem>();
+        var notes = ((RoslynSentinel.Services.Core.Data.SymbolListResult)result.SuccessData!).OtherData ?? new List<RoslynSentinel.Common.OtherDataItem>();
         Assert.That(notes, Has.Some.Matches<RoslynSentinel.Common.OtherDataItem>(
             i => i.Source == RoslynSentinel.Common.OtherDataItem.Sources.Search && i.Severity == RoslynSentinel.Common.FindingSeverity.Info),
             "the no-declaration explanation is a Search note at Info");

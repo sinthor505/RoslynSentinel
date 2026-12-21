@@ -1,6 +1,6 @@
 using RoslynSentinel.Common;
 
-namespace RoslynSentinel.Services.Basic.Data;
+namespace RoslynSentinel.Services.Core.Data;
 
 /// <summary>
 /// Return payload for <c>SearchSolutionText</c>. <see cref="Summary"/> counts every matching line, including rows the

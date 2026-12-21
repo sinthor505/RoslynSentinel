@@ -7,8 +7,8 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Services.Basic.Data;
 using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Services.Core.Data;
 using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618

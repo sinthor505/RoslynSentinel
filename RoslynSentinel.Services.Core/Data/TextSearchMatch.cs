@@ -1,7 +1,7 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Services.Basic.Data;
+namespace RoslynSentinel.Services.Core.Data;
 
 /// <summary>
 /// Single matching line returned by search_solution_text. <c>Column</c> and <c>MatchedAs</c> describe the leftmost match on

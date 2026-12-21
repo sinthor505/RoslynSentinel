@@ -23,8 +23,8 @@ using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Basic.Data;
 using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Services.Core.Data;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Services.Basic.Navigation;

@@ -29,7 +29,7 @@ public static class GuardStages
         }
 
         // Typed read: the envelope recorded for this call carries the ListAll payload itself.
-        if (ToolCallContext.Current?.Response?.UntypedSuccessData is RoslynSentinel.Services.Basic.Data.SymbolListResult list)
+        if (ToolCallContext.Current?.Response?.UntypedSuccessData is RoslynSentinel.Services.Core.Data.SymbolListResult list)
         {
             return list.Symbols.Count == 0;
         }
@@ -43,7 +43,7 @@ public static class GuardStages
                 if (root.ValueKind == System.Text.Json.JsonValueKind.Object &&
                     root.TryGetProperty(WireKeys.SuccessData, out var data) &&
                     data.ValueKind == System.Text.Json.JsonValueKind.Object &&
-                    data.TryGetProperty(System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(nameof(RoslynSentinel.Services.Basic.Data.SymbolListResult.Symbols)), out var symbols) &&
+                    data.TryGetProperty(System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(nameof(RoslynSentinel.Services.Core.Data.SymbolListResult.Symbols)), out var symbols) &&
                     symbols.ValueKind == System.Text.Json.JsonValueKind.Array &&
                     symbols.GetArrayLength() == 0)
                 {

@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Core.Navigation;
 
-namespace RoslynSentinel.Services.Basic.Data;
+namespace RoslynSentinel.Services.Core.Data;
 
 /// <summary>Return payload for <c>GetFileOutline</c>.</summary>
 public record FileOutlineResult : IOtherDataResult
