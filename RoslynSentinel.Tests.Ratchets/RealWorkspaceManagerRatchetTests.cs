@@ -202,7 +202,7 @@ public class RealWorkspaceManagerRatchetTests
             "RoslynSentinel.Tests.Services.Basic/FoldOnReadToolTests.cs",
             "RoslynSentinel.Tests/DebounceFoldWriteLockTests.cs",
             "RoslynSentinel.Tests/PersistentWorkspaceManagerLinkedFileTests.cs",
-            "RoslynSentinel.Tests.Tools.Basic/FoldOnReadToolTests.cs",
+            "RoslynSentinel.Tests.Tools.Basic/FoldOnReadServiceForwardingTests.cs",
             "RoslynSentinel.Tests.Tools.Basic/StaleReadEngineToolsTests.cs",
             "RoslynSentinel.Tests.Tools.Basic/StaleReadWriteToolsTests.cs",
             "RoslynSentinel.Tests/WorkspaceBuildConfigAndFoldTests.cs",

@@ -8,7 +8,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 /// <summary>Search passes symbolKind to the usage modes.</summary>
 [TestFixture]
 [Category("WorkspaceTools")]
-public class SearchUsageSelectorTests
+public class SearchUsageSelectorServiceForwardingTests
 {
     private const string Source = """
         namespace ContosoOrders.Core;

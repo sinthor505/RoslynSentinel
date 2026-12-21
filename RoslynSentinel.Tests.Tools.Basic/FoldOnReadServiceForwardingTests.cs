@@ -28,7 +28,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 // Text-mode SearchSolutionText is covered in Tests.Services.Basic. Each test uses a real PersistentWorkspaceManager rooted
 // in its own temp directory.
 [TestFixture]
-public class FoldOnReadToolTests
+public class FoldOnReadServiceForwardingTests
 {
     private const string Original = "namespace T;\r\npublic class A\r\n{\r\n    public int X() => 1;\r\n}\r\n";
     private const string AgentId = "agent-fold-reader";
