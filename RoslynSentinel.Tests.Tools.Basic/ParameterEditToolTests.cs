@@ -7,12 +7,13 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 // ParameterEditTool (slice 4a-2) merges MethodSignatureTool and ConstructorParameterTool behind an 'operation' enum and delegates to
 // the same Impl methods, so each operation/action must behave exactly like its original tool on the same input. Every case
-// runs the original on one InMemoryWorkspace and ParameterEditTool on a second, identical one, then compares outcome and file text.
+// runs the original on one InMemoryWorkspace and RefactoringSignatureService.ParameterEdit (what ParameterEditTool forwards to) on a second, identical one, then compares outcome and file text.
 [TestFixture]
 [Parallelizable(ParallelScope.All)]
 [Category("ParameterEditTools")] // sentinel:auto-category
@@ -45,12 +46,12 @@ public class ParameterEditToolTests
     }
     """;
 
-    private sealed record Tools(RefactoringSignatureTools Signature, ParameterEditTools ParameterEdit);
+    private sealed record Tools(RefactoringSignatureTools Signature, RefactoringSignatureService ParameterEdit);
 
     private static Tools BuildTools(IWorkspaceManager workspaceManager)
     {
         var signatureImpl = TestTools.RefactoringSignatureService(workspaceManager);
-        return new Tools(new RefactoringSignatureTools(signatureImpl), new ParameterEditTools(signatureImpl));
+        return new Tools(new RefactoringSignatureTools(signatureImpl), signatureImpl);
     }
 
     // ---- operation 'method' (MethodSignatureTool) ----
@@ -61,8 +62,8 @@ public class ParameterEditToolTests
         var text = await AssertParityAsync(
             (t, ws) => TestCall.Run(() => t.Signature.MethodSignatureTool(reason: "parity original", filePath: ws.PathOf(FixtureRelativePath), operation: MethodParameterAction.add, methodName: "Compute",
                 paramName: "third", paramType: "int", defaultValue: "3", cancellationToken: default)),
-            (t, ws) => TestCall.Run(() => t.ParameterEdit.ParameterEditTool(reason: "parity merged", operation: ParameterEditOperation.method, filePath: ws.PathOf(FixtureRelativePath), action: MethodParameterAction.add,
-                methodName: "Compute", paramName: "third", paramType: "int", defaultValue: "3", cancellationToken: default)));
+            (t, ws) => TestCall.Run(() => t.ParameterEdit.ParameterEdit(reason: "parity merged", operation: ParameterEditOperation.method, filePath: ws.PathOf(FixtureRelativePath), action: MethodParameterAction.add,
+                methodName: "Compute", paramName: "third", paramType: "int", defaultValue: "3", ct: default, className: null, fieldName: null, nullDefault: false, callSiteFixups: null, contextSnippet: null, lineBefore: null, lineAfter: null, dryRun: false, returnDiff: false)));
 
         Assert.That(text, Does.Contain("int third = 3"));
     }
@@ -73,8 +74,8 @@ public class ParameterEditToolTests
         var text = await AssertParityAsync(
             (t, ws) => TestCall.Run(() => t.Signature.MethodSignatureTool(reason: "parity original", filePath: ws.PathOf(FixtureRelativePath), operation: MethodParameterAction.add, methodName: "Compute",
                 paramName: "third", paramType: "string", nullDefault: true, cancellationToken: default)),
-            (t, ws) => TestCall.Run(() => t.ParameterEdit.ParameterEditTool(reason: "parity merged", operation: ParameterEditOperation.method, filePath: ws.PathOf(FixtureRelativePath), action: MethodParameterAction.add,
-                methodName: "Compute", paramName: "third", paramType: "string", nullDefault: true, cancellationToken: default)));
+            (t, ws) => TestCall.Run(() => t.ParameterEdit.ParameterEdit(reason: "parity merged", operation: ParameterEditOperation.method, filePath: ws.PathOf(FixtureRelativePath), action: MethodParameterAction.add,
+                methodName: "Compute", paramName: "third", paramType: "string", nullDefault: true, ct: default, className: null, fieldName: null, defaultValue: null, callSiteFixups: null, contextSnippet: null, lineBefore: null, lineAfter: null, dryRun: false, returnDiff: false)));
 
         Assert.That(text, Does.Contain("string third = null"));
     }
@@ -86,8 +87,8 @@ public class ParameterEditToolTests
         var text = await AssertParityAsync(
             (t, ws) => TestCall.Run(() => t.Signature.MethodSignatureTool(reason: "parity original", filePath: ws.PathOf(FixtureRelativePath), operation: MethodParameterAction.remove, methodName: "Compute",
                 paramName: "second", cancellationToken: default)),
-            (t, ws) => TestCall.Run(() => t.ParameterEdit.ParameterEditTool(reason: "parity merged", operation: ParameterEditOperation.method, filePath: ws.PathOf(FixtureRelativePath), action: MethodParameterAction.remove,
-                methodName: "Compute", paramName: "second", cancellationToken: default)),
+            (t, ws) => TestCall.Run(() => t.ParameterEdit.ParameterEdit(reason: "parity merged", operation: ParameterEditOperation.method, filePath: ws.PathOf(FixtureRelativePath), action: MethodParameterAction.remove,
+                methodName: "Compute", paramName: "second", ct: default, className: null, paramType: null, fieldName: null, defaultValue: null, nullDefault: false, callSiteFixups: null, contextSnippet: null, lineBefore: null, lineAfter: null, dryRun: false, returnDiff: false)),
             (CallerRelativePath, MethodCallerSource));
 
         Assert.That(text, Does.Not.Contain("string second"));
@@ -98,8 +99,8 @@ public class ParameterEditToolTests
     {
         await AssertParityAsync(
             (t, ws) => TestCall.Run(() => t.Signature.MethodSignatureTool(reason: "parity original", filePath: ws.PathOf(FixtureRelativePath), operation: MethodParameterAction.view, methodName: "Compute", cancellationToken: default)),
-            (t, ws) => TestCall.Run(() => t.ParameterEdit.ParameterEditTool(reason: "parity merged", operation: ParameterEditOperation.method, filePath: ws.PathOf(FixtureRelativePath), action: MethodParameterAction.view,
-                methodName: "Compute", cancellationToken: default)));
+            (t, ws) => TestCall.Run(() => t.ParameterEdit.ParameterEdit(reason: "parity merged", operation: ParameterEditOperation.method, filePath: ws.PathOf(FixtureRelativePath), action: MethodParameterAction.view,
+                methodName: "Compute", ct: default, className: null, paramName: null, paramType: null, fieldName: null, defaultValue: null, nullDefault: false, callSiteFixups: null, contextSnippet: null, lineBefore: null, lineAfter: null, dryRun: false, returnDiff: false)));
     }
 
     [Test]
@@ -108,8 +109,8 @@ public class ParameterEditToolTests
         var text = await AssertParityAsync(
             (t, ws) => TestCall.Run(() => t.Signature.MethodSignatureTool(reason: "parity original", filePath: ws.PathOf(FixtureRelativePath), operation: MethodParameterAction.add, methodName: "Compute",
                 paramName: "third", paramType: "int", defaultValue: "3", dryRun: true, cancellationToken: default)),
-            (t, ws) => TestCall.Run(() => t.ParameterEdit.ParameterEditTool(reason: "parity merged", operation: ParameterEditOperation.method, filePath: ws.PathOf(FixtureRelativePath), action: MethodParameterAction.add,
-                methodName: "Compute", paramName: "third", paramType: "int", defaultValue: "3", dryRun: true, cancellationToken: default)));
+            (t, ws) => TestCall.Run(() => t.ParameterEdit.ParameterEdit(reason: "parity merged", operation: ParameterEditOperation.method, filePath: ws.PathOf(FixtureRelativePath), action: MethodParameterAction.add,
+                methodName: "Compute", paramName: "third", paramType: "int", defaultValue: "3", dryRun: true, ct: default, className: null, fieldName: null, nullDefault: false, callSiteFixups: null, contextSnippet: null, lineBefore: null, lineAfter: null, returnDiff: false)));
 
         Assert.That(text, Does.Not.Contain("third"));
     }
@@ -122,8 +123,8 @@ public class ParameterEditToolTests
         var text = await AssertParityAsync(
             (t, ws) => TestCall.Run(() => t.Signature.ConstructorParameterTool(reason: "parity original", filePath: ws.PathOf(FixtureRelativePath), operation: AddRemoveViewAction.add, className: "ParameterTarget",
                 paramName: "name", paramType: "string", fieldName: "_label", cancellationToken: default)),
-            (t, ws) => TestCall.Run(() => t.ParameterEdit.ParameterEditTool(reason: "parity merged", operation: ParameterEditOperation.constructor, filePath: ws.PathOf(FixtureRelativePath), action: MethodParameterAction.add,
-                className: "ParameterTarget", paramName: "name", paramType: "string", fieldName: "_label", cancellationToken: default)));
+            (t, ws) => TestCall.Run(() => t.ParameterEdit.ParameterEdit(reason: "parity merged", operation: ParameterEditOperation.constructor, filePath: ws.PathOf(FixtureRelativePath), action: MethodParameterAction.add,
+                className: "ParameterTarget", paramName: "name", paramType: "string", fieldName: "_label", ct: default, methodName: null, defaultValue: null, nullDefault: false, callSiteFixups: null, contextSnippet: null, lineBefore: null, lineAfter: null, dryRun: false, returnDiff: false)));
 
         Assert.That(text, Does.Contain("string name").And.Contain("_label"));
     }
@@ -147,9 +148,9 @@ public class ParameterEditToolTests
         var expected = await TestCall.Run(() => BuildTools(original.Manager).Signature.ConstructorParameterTool(
             reason: "parity original", filePath: original.PathOf(FixtureRelativePath), operation: AddRemoveViewAction.add, className: "ParameterTarget",
             paramName: "name", paramType: "string", callSiteFixups: new Dictionary<string, string> { ["*"] = "\"n\"" }, cancellationToken: default));
-        var actual = await TestCall.Run(() => BuildTools(merged.Manager).ParameterEdit.ParameterEditTool(
+        var actual = await TestCall.Run(() => BuildTools(merged.Manager).ParameterEdit.ParameterEdit(
             reason: "parity merged", operation: ParameterEditOperation.constructor, filePath: merged.PathOf(FixtureRelativePath), action: MethodParameterAction.add, className: "ParameterTarget",
-            paramName: "name", paramType: "string", callSiteFixups: new Dictionary<string, string> { ["*"] = "\"n\"" }, cancellationToken: default));
+            paramName: "name", paramType: "string", callSiteFixups: new Dictionary<string, string> { ["*"] = "\"n\"" }, ct: default, methodName: null, fieldName: null, defaultValue: null, nullDefault: false, contextSnippet: null, lineBefore: null, lineAfter: null, dryRun: false, returnDiff: false));
 
         AssertSameOutcome(original, merged, expected, actual);
         Assert.That(original.ReadText(callerRelativePath), Is.EqualTo(merged.ReadText(callerRelativePath)));
@@ -162,8 +163,8 @@ public class ParameterEditToolTests
         var text = await AssertParityAsync(
             (t, ws) => TestCall.Run(() => t.Signature.ConstructorParameterTool(reason: "parity original", filePath: ws.PathOf(FixtureRelativePath), operation: AddRemoveViewAction.remove, className: "ParameterTarget",
                 paramName: "a", cancellationToken: default)),
-            (t, ws) => TestCall.Run(() => t.ParameterEdit.ParameterEditTool(reason: "parity merged", operation: ParameterEditOperation.constructor, filePath: ws.PathOf(FixtureRelativePath), action: MethodParameterAction.remove,
-                className: "ParameterTarget", paramName: "a", cancellationToken: default)));
+            (t, ws) => TestCall.Run(() => t.ParameterEdit.ParameterEdit(reason: "parity merged", operation: ParameterEditOperation.constructor, filePath: ws.PathOf(FixtureRelativePath), action: MethodParameterAction.remove,
+                className: "ParameterTarget", paramName: "a", ct: default, methodName: null, paramType: null, fieldName: null, defaultValue: null, nullDefault: false, callSiteFixups: null, contextSnippet: null, lineBefore: null, lineAfter: null, dryRun: false, returnDiff: false)));
 
         Assert.That(text, Does.Not.Contain("int a)"));
     }
@@ -173,8 +174,8 @@ public class ParameterEditToolTests
     {
         await AssertParityAsync(
             (t, ws) => TestCall.Run(() => t.Signature.ConstructorParameterTool(reason: "parity original", filePath: ws.PathOf(FixtureRelativePath), operation: AddRemoveViewAction.view, className: "ParameterTarget", cancellationToken: default)),
-            (t, ws) => TestCall.Run(() => t.ParameterEdit.ParameterEditTool(reason: "parity merged", operation: ParameterEditOperation.constructor, filePath: ws.PathOf(FixtureRelativePath), action: MethodParameterAction.view,
-                className: "ParameterTarget", cancellationToken: default)));
+            (t, ws) => TestCall.Run(() => t.ParameterEdit.ParameterEdit(reason: "parity merged", operation: ParameterEditOperation.constructor, filePath: ws.PathOf(FixtureRelativePath), action: MethodParameterAction.view,
+                className: "ParameterTarget", ct: default, methodName: null, paramName: null, paramType: null, fieldName: null, defaultValue: null, nullDefault: false, callSiteFixups: null, contextSnippet: null, lineBefore: null, lineAfter: null, dryRun: false, returnDiff: false)));
     }
 
     [Test]
@@ -183,8 +184,8 @@ public class ParameterEditToolTests
         var text = await AssertParityAsync(
             (t, ws) => TestCall.Run(() => t.Signature.ConstructorParameterTool(reason: "parity original", filePath: ws.PathOf(FixtureRelativePath), operation: AddRemoveViewAction.add, className: "ParameterTarget",
                 paramName: "name", paramType: "string", dryRun: true, cancellationToken: default)),
-            (t, ws) => TestCall.Run(() => t.ParameterEdit.ParameterEditTool(reason: "parity merged", operation: ParameterEditOperation.constructor, filePath: ws.PathOf(FixtureRelativePath), action: MethodParameterAction.add,
-                className: "ParameterTarget", paramName: "name", paramType: "string", dryRun: true, cancellationToken: default)));
+            (t, ws) => TestCall.Run(() => t.ParameterEdit.ParameterEdit(reason: "parity merged", operation: ParameterEditOperation.constructor, filePath: ws.PathOf(FixtureRelativePath), action: MethodParameterAction.add,
+                className: "ParameterTarget", paramName: "name", paramType: "string", dryRun: true, ct: default, methodName: null, fieldName: null, defaultValue: null, nullDefault: false, callSiteFixups: null, contextSnippet: null, lineBefore: null, lineAfter: null, returnDiff: false)));
 
         Assert.That(text, Does.Not.Contain("string name"));
     }
@@ -196,9 +197,9 @@ public class ParameterEditToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).ParameterEdit.ParameterEditTool(
+        var result = await TestCall.Run(() => BuildTools(workspace.Manager).ParameterEdit.ParameterEdit(
             reason: "mixed params", operation: ParameterEditOperation.method, filePath: workspace.PathOf(FixtureRelativePath), action: MethodParameterAction.add, methodName: "Compute",
-            className: "ParameterTarget", fieldName: "_x", paramName: "third", paramType: "int", cancellationToken: default));
+            className: "ParameterTarget", fieldName: "_x", paramName: "third", paramType: "int", ct: default, defaultValue: null, nullDefault: false, callSiteFixups: null, contextSnippet: null, lineBefore: null, lineAfter: null, dryRun: false, returnDiff: false));
 
         AssertInvalidArgument(result, "does not take 'className', 'fieldName'");
         Assert.That(workspace.ReadText(FixtureRelativePath), Does.Not.Contain("third"));
@@ -209,9 +210,9 @@ public class ParameterEditToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).ParameterEdit.ParameterEditTool(
+        var result = await TestCall.Run(() => BuildTools(workspace.Manager).ParameterEdit.ParameterEdit(
             reason: "mixed params", operation: ParameterEditOperation.constructor, filePath: workspace.PathOf(FixtureRelativePath), action: MethodParameterAction.add, className: "ParameterTarget",
-            methodName: "Compute", paramName: "name", paramType: "string", cancellationToken: default));
+            methodName: "Compute", paramName: "name", paramType: "string", ct: default, fieldName: null, defaultValue: null, nullDefault: false, callSiteFixups: null, contextSnippet: null, lineBefore: null, lineAfter: null, dryRun: false, returnDiff: false));
 
         AssertInvalidArgument(result, "does not take 'methodName'");
         Assert.That(workspace.ReadText(FixtureRelativePath), Does.Not.Contain("string name"));
@@ -222,8 +223,8 @@ public class ParameterEditToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).ParameterEdit.ParameterEditTool(
-            reason: "missing name", operation: ParameterEditOperation.method, filePath: workspace.PathOf(FixtureRelativePath), action: MethodParameterAction.view, cancellationToken: default));
+        var result = await TestCall.Run(() => BuildTools(workspace.Manager).ParameterEdit.ParameterEdit(
+            reason: "missing name", operation: ParameterEditOperation.method, filePath: workspace.PathOf(FixtureRelativePath), action: MethodParameterAction.view, ct: default, methodName: null, className: null, paramName: null, paramType: null, fieldName: null, defaultValue: null, nullDefault: false, callSiteFixups: null, contextSnippet: null, lineBefore: null, lineAfter: null, dryRun: false, returnDiff: false));
 
         AssertInvalidArgument(result, "operation 'method' requires 'methodName'");
     }
@@ -233,8 +234,8 @@ public class ParameterEditToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).ParameterEdit.ParameterEditTool(
-            reason: "missing name", operation: ParameterEditOperation.constructor, filePath: workspace.PathOf(FixtureRelativePath), action: MethodParameterAction.view, cancellationToken: default));
+        var result = await TestCall.Run(() => BuildTools(workspace.Manager).ParameterEdit.ParameterEdit(
+            reason: "missing name", operation: ParameterEditOperation.constructor, filePath: workspace.PathOf(FixtureRelativePath), action: MethodParameterAction.view, ct: default, methodName: null, className: null, paramName: null, paramType: null, fieldName: null, defaultValue: null, nullDefault: false, callSiteFixups: null, contextSnippet: null, lineBefore: null, lineAfter: null, dryRun: false, returnDiff: false));
 
         AssertInvalidArgument(result, "operation 'constructor' requires 'className'");
     }
@@ -245,8 +246,8 @@ public class ParameterEditToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).ParameterEdit.ParameterEditTool(
-            reason: "missing params", operation: ParameterEditOperation.method, filePath: workspace.PathOf(FixtureRelativePath), action: action, methodName: "Compute", cancellationToken: default));
+        var result = await TestCall.Run(() => BuildTools(workspace.Manager).ParameterEdit.ParameterEdit(
+            reason: "missing params", operation: ParameterEditOperation.method, filePath: workspace.PathOf(FixtureRelativePath), action: action, methodName: "Compute", ct: default, className: null, paramName: null, paramType: null, fieldName: null, defaultValue: null, nullDefault: false, callSiteFixups: null, contextSnippet: null, lineBefore: null, lineAfter: null, dryRun: false, returnDiff: false));
 
         AssertInvalidArgument(result, $"action '{action}' requires {expected}");
     }
@@ -259,8 +260,8 @@ public class ParameterEditToolTests
 
         var expected = await TestCall.Run(() => tools.Signature.MethodSignatureTool(reason: "exclusive defaults", filePath: workspace.PathOf(FixtureRelativePath), operation: MethodParameterAction.add, methodName: "Compute",
             paramName: "third", paramType: "string", defaultValue: "\"x\"", nullDefault: true, cancellationToken: default));
-        var actual = await TestCall.Run(() => tools.ParameterEdit.ParameterEditTool(reason: "exclusive defaults", operation: ParameterEditOperation.method, filePath: workspace.PathOf(FixtureRelativePath), action: MethodParameterAction.add,
-            methodName: "Compute", paramName: "third", paramType: "string", defaultValue: "\"x\"", nullDefault: true, cancellationToken: default));
+        var actual = await TestCall.Run(() => tools.ParameterEdit.ParameterEdit(reason: "exclusive defaults", operation: ParameterEditOperation.method, filePath: workspace.PathOf(FixtureRelativePath), action: MethodParameterAction.add,
+            methodName: "Compute", paramName: "third", paramType: "string", defaultValue: "\"x\"", nullDefault: true, ct: default, className: null, fieldName: null, callSiteFixups: null, contextSnippet: null, lineBefore: null, lineAfter: null, dryRun: false, returnDiff: false));
 
         Assert.That(!expected.IsError, Is.False);
         Assert.That(!actual.IsError, Is.False);
@@ -277,7 +278,7 @@ public class ParameterEditToolTests
         using var merged = InMemoryWorkspace.Create((path, source));
 
         var expected = await TestCall.Run(() => BuildTools(original.Manager).Signature.MethodSignatureTool(reason: "parity original", filePath: original.PathOf(path), operation: MethodParameterAction.addParams, methodName: "Sum"));
-        var actual = await TestCall.Run(() => BuildTools(merged.Manager).ParameterEdit.ParameterEditTool(reason: "parity merged", operation: ParameterEditOperation.method, filePath: merged.PathOf(path), action: MethodParameterAction.addParams, methodName: "Sum"));
+        var actual = await TestCall.Run(() => BuildTools(merged.Manager).ParameterEdit.ParameterEdit(reason: "parity merged", operation: ParameterEditOperation.method, filePath: merged.PathOf(path), action: MethodParameterAction.addParams, methodName: "Sum", className: null, paramName: null, paramType: null, fieldName: null, defaultValue: null, nullDefault: false, callSiteFixups: null, contextSnippet: null, lineBefore: null, lineAfter: null, dryRun: false, returnDiff: false, ct: default));
 
         Assert.That(expected.IsError, Is.False, expected.ErrorData?.Message);
         Assert.That(actual.IsError, Is.False, actual.ErrorData?.Message);
@@ -289,8 +290,8 @@ public class ParameterEditToolTests
     public async Task ParameterEdit_ConstructorParamsAction_IsInvalidArgumentAsync(MethodParameterAction action)
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).ParameterEdit.ParameterEditTool(
-            reason: "params on ctor", operation: ParameterEditOperation.constructor, filePath: workspace.PathOf(FixtureRelativePath), action: action, className: "ParameterTarget"));
+        var result = await TestCall.Run(() => BuildTools(workspace.Manager).ParameterEdit.ParameterEdit(
+            reason: "params on ctor", operation: ParameterEditOperation.constructor, filePath: workspace.PathOf(FixtureRelativePath), action: action, className: "ParameterTarget", methodName: null, paramName: null, paramType: null, fieldName: null, defaultValue: null, nullDefault: false, callSiteFixups: null, contextSnippet: null, lineBefore: null, lineAfter: null, dryRun: false, returnDiff: false, ct: default));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -304,7 +305,7 @@ public class ParameterEditToolTests
         Assert.That(result.ErrorData.Message, Does.Contain(expectedMessagePart));
     }
 
-    // Runs the original tool on one InMemoryWorkspace and ParameterEditTool on a second identical one, asserts the same outcome
+    // Runs the original tool on one InMemoryWorkspace and the service ParameterEdit on a second identical one, asserts the same outcome
     // and file text, and returns the merged workspace's file text for operation-specific assertions.
     private static async Task<string> AssertParityAsync(
         Func<Tools, InMemoryWorkspace, Task<SentinelCallToolResult<object>>> runOriginal,
