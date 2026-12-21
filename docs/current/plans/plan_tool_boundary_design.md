@@ -12,7 +12,7 @@
 | Plan 1: [response route](closed/plan_tool_response_route.md) | done 2026-12-17 (a12831608..be20ff99e) | M |
 | Plan 2: [tool migration](closed/plan_tool_migration.md) | done 2026-12-18 (edb13daf3..a2153f5cd) | L |
 | Plan 3: [server-control tools](closed/plan_server_control_tools_move.md) into `Server.Advanced` | done 2026-12-19 (124b363e3..023a6ffe5) | L |
-| Plan 4: tests to services (merges Phase 5.2b) | open, after plan 2: tool migration | L |
+| Plan 4: tests to services (merges Phase 5.2b) | open; [Steps 1-6](closed/plan_tool_tests_to_services.md) done 2026-12-21 (c11c5c2d1..9a3739cd1), the rest is plan 4b | L |
 | Plan 4b: [codemod retarget](plan_tool_tests_codemod_retarget.md) of the 25 tool-test classes onto services (rest of plan 4) | approved 2026-12-20, runs after plan 4 Steps 1-3 | L |
 | Plan 5: layout flip and deletion of `default` | open, after plan 2: tool migration | L |
 
@@ -100,7 +100,7 @@ check and add the Server-owned server-control tools (Q3, Q10) and the four-then-
   assertions. The assertion rewrite to DTO reads and `Assert.ThrowsAsync` stays a possible follow-up, because it needs
   a complex one-off tool and risks weaker assertions. Amended 2026-12-20: retargeting the calls is parked in
   [proposal_retarget_forwarder_callers_extension](../proposals/proposal_retarget_forwarder_callers_extension.md)
-  ([plan 4](plan_tool_tests_to_services.md) is cut to Slices 0 and 1).
+  ([plan 4](closed/plan_tool_tests_to_services.md) is cut to Slices 0 and 1).
 - 2026-12-20, layout flip (owner): plan 5 runs at the end of the roadmap, not before the remaining phases.
 - 2026-12-17, meta-tools (owner suggestion, adopted by the designer as an enabling step of plan 2): tools that rewrite this repository's own
   conventions (`UnwrapResultEnvelope` and its new forwarder mode) are meta-tools: commented as such, in `*.Meta` namespaces

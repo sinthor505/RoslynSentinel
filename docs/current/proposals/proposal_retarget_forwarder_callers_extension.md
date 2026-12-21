@@ -3,7 +3,7 @@
 **Status:** APPROVED 2026-12-20. Plan: plans/plan_tool_tests_codemod_retarget.md. The engine extension itself is
 superseded: the plan-design session found it failed its own static gate (31.4% unretargetable against the 15% rule) and
 the owner chose a scripted codemod with a compiler-driven repair loop instead (Q7 in the plan). Cut from
-[plan_tool_tests_to_services.md](../plans/plan_tool_tests_to_services.md) (owner decision, Q2 in
+[plan_tool_tests_to_services.md](../plans/closed/plan_tool_tests_to_services.md) (owner decision, Q2 in
 [plan_retarget_forwarder_callers_holder_identity_fix.md](../plans/closed/plan_retarget_forwarder_callers_holder_identity_fix.md)).
 
 This is the former Slice 2 and Slice 3 (Steps 7 to 14) of that plan, carried over so the design work is not lost. The
@@ -233,7 +233,7 @@ class in a worktree before approving a design.
 - The review also asked how E is computed; the definition is under "Generator additions" and is untested.
 
 ## Related
-- [plan_tool_tests_to_services.md](../plans/plan_tool_tests_to_services.md) (Slices 0 and 1)
+- [plan_tool_tests_to_services.md](../plans/closed/plan_tool_tests_to_services.md) (Slices 0 and 1)
 - [plan_tool_boundary_design.md](../plans/plan_tool_boundary_design.md), Step 4 and Q7
 - [plan_retarget_forwarder_callers_tool.md](../plans/closed/plan_retarget_forwarder_callers_tool.md) (the tool as built)
 - [TODO.md](../TODO.md): the PARKED `TOOL-GAP` item on retargeting instance-method calls

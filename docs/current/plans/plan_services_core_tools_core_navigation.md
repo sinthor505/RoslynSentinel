@@ -1,10 +1,10 @@
 # Plan: Navigation services and tools move into Services.Core and Tools.Core (roadmap Phase 5.5, navigation slice)
 
-**Status:** IN PROGRESS 2026-12-21. Steps A1-A6 done (788d8dd28, 0b3916160, 5436d40b7, f9748f177, a8b053011; A1 is a baseline with no commit). Part B (the moves) waits for plan 4 (tool tests to services) Steps 1-6 (its Slices 0 and 1).
+**Status:** IN PROGRESS 2026-12-21. Steps A1-A6 done (788d8dd28, 0b3916160, 5436d40b7, f9748f177, a8b053011; A1 is a baseline with no commit). Part B (the moves) is runnable: plan 4 (tool tests to services) Steps 1-6 were done 2026-12-21.
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 5.5 (`Services.Core`
 and `Tools.Core` slices of the foundation, Q18). Runs in the owner's order of 2026-12-20: Phase 5 tail and this plan's Part A, then
-[plan_tool_tests_to_services.md](plan_tool_tests_to_services.md) Steps 1-6, then this plan's Part B.
+[plan_tool_tests_to_services.md](closed/plan_tool_tests_to_services.md) Steps 1-6, then this plan's Part B.
 
 ## Problem
 `RoslynSentinel.Services.Core` holds one file (`ToolErrorMapper.cs`) and `RoslynSentinel.Tools.Core` eight (`CodeTransformCatalogues.cs`,
@@ -37,7 +37,7 @@ Dated Decision log (newest last).
   `WorkspaceReadNavigationTools` can move to `Tools.Core`; only the class name changes on the wire. The fallback of moving only
   `SymbolNavigationTools` is not chosen.
 - 2026-12-20, sequencing (owner): the order is Phase 5 tail and this plan's Part A first, then
-  [plan_tool_tests_to_services.md](plan_tool_tests_to_services.md) Steps 1-6 (the owner's "slices 0-1": Slice 0 = Steps 1-4, shared test helpers
+  [plan_tool_tests_to_services.md](closed/plan_tool_tests_to_services.md) Steps 1-6 (the owner's "slices 0-1": Slice 0 = Steps 1-4, shared test helpers
   move and fixtures are renamed; Slice 1 = Steps 5-6, tool-free test files move plus a ratchet), then the rest of this plan (Part B). Why: Part B
   rewrites `using` directives in about 30 test files that plan 4 Steps 1-6 also touch. Confirmed by the owner 2026-12-20 ("as recommended").
 - 2026-12-20, lift first (decided from the target state, not asked): the `Engines.Basic` types the navigation files use move to
@@ -255,7 +255,7 @@ Run mode: Batched (orchestrator per batch). Part A is one batch, Part B another;
 - **Pins.** Step A1 pins Part A; Step B0 re-pins for Part B (plan 4 moves tests between projects, so Part A's counts do not carry over).
   "No lost coverage" means each later run of a project reports at least the pinned number of passed tests.
 - **Overlap.**
-  - [plan_tool_tests_to_services.md](plan_tool_tests_to_services.md) edits `using` lines in the same test files as Part B; its Steps 1-6 are
+  - [plan_tool_tests_to_services.md](closed/plan_tool_tests_to_services.md) edits `using` lines in the same test files as Part B; its Steps 1-6 are
     committed before Step B0.
   - [plan_common_phase6b_operation_context_split.md](plan_common_phase6b_operation_context_split.md) Step 11 moves the unrecoverable-breaker
     attribute to `Tools.Core/CallGuards/` and rewrites `using` lines in `WorkspaceReadNavigationTools.cs`, `WorkspaceTools.cs` and

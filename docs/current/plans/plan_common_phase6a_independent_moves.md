@@ -69,7 +69,7 @@ Owner decisions (2026-12-20, recorded as given):
 - **Original intent:** the owner accepted both rewordings ("every commit compiles green" and the "Interim parts" bullet
   about `ResultContract.cs`).
 - Out of scope per owner Q5 = B: the `AgentLoop` namespace rename.
-- Slices 0-1 of [plan_tool_tests_to_services.md](plan_tool_tests_to_services.md) gate 6d only.
+- Slices 0-1 of [plan_tool_tests_to_services.md](closed/plan_tool_tests_to_services.md) gate 6d only.
 
 Dispatcher decision (2026-12-20):
 

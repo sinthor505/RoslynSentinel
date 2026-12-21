@@ -1,13 +1,13 @@
 # Plan: Service-test groundwork and the first move into `Tests.Services.*` (tool boundary plan 4, cut to Slices 0 and 1)
 
-**Status:** APPROVED 2026-12-20. Cut to Steps 1-6; passed the independent readiness review at 94b7f5eb6.
+**Status:** IMPLEMENTED 2026-12-21. c11c5c2d1, 3fb7cd19b, 43eab313b, fea17d6f1, b4942059d, 9a3739cd1 (Steps 1-6; 6 files, 81 tests moved; no test lost).
 
-**Part of:** [plan_tool_boundary_design.md](plan_tool_boundary_design.md), Step 4 (plan 4, tests to services), under
-[the roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5.4 (plan 4) and Phase 5.2b (service tests in
+**Part of:** [plan_tool_boundary_design.md](../plan_tool_boundary_design.md), Step 4 (plan 4, tests to services), under
+[the roadmap](../plan_roadmap_layering_and_project_splits.md), Phase 5.4 (plan 4) and Phase 5.2b (service tests in
 `*Service` test projects). This plan delivers only part of both; the rest is planned in
-[plan_tool_tests_codemod_retarget.md](plan_tool_tests_codemod_retarget.md) (APPROVED 2026-12-20; it runs after this
+[plan_tool_tests_codemod_retarget.md](../plan_tool_tests_codemod_retarget.md) (APPROVED 2026-12-20; it runs after this
 plan's Steps 1 to 3, and its Steps 9 and 10 after Steps 5 and 6), which replaced the parked
-[proposal_retarget_forwarder_callers_extension.md](../proposals/proposal_retarget_forwarder_callers_extension.md).
+[proposal_retarget_forwarder_callers_extension.md](../../proposals/proposal_retarget_forwarder_callers_extension.md).
 
 ## Problem
 Tests reach services through tool classes and read `.SuccessData`/`.ErrorData` through `TestCall`, so `Tests.Services.*`
@@ -35,10 +35,10 @@ those projects (one copied three times), most services have no test factory, and
 All dated 2026-12-20.
 - **Cut (owner): plan 4 is cut to Slices 0 and 1 (Steps 1-6).** Slice 2 (extend `RetargetForwarderCallers`) and Slice 3
   (retarget per tool class), the former Steps 7-14, are parked in
-  [proposal_retarget_forwarder_callers_extension.md](../proposals/proposal_retarget_forwarder_callers_extension.md);
+  [proposal_retarget_forwarder_callers_extension.md](../../proposals/proposal_retarget_forwarder_callers_extension.md);
   the owner designs that in a separate session. Context: the readiness review found that the tool as shipped can
   rewrite a call to another holder's field
-  ([blocker](../blockers/closed/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md)). No step
+  ([blocker](../../blockers/closed/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md)). No step
   of this plan calls that tool.
 - **Scope (owner):** part of an overnight run with roadmap area plans 6 to 8. After the plans, ready TODO items as
   filler, leaving out anything that needs a model host or an action from the owner.
@@ -260,7 +260,7 @@ Pairs: Step 1 with Step 2 (disjoint files); Step 3 with Step 4.
 | Step 4 - rename fixtures | done | fea17d6f1 |
 | Step 5 - move list | done | b4942059d |
 | Step 6 - ratchet | done | 9a3739cd1 |
-| Close-out (dispatcher) | not started | |
+| Close-out (dispatcher) | done 2026-12-21 | this commit |
 
 ## Steps
 
@@ -312,7 +312,7 @@ Pairs: Step 1 with Step 2 (disjoint files); Step 3 with Step 4.
   `MoveFile`, `DeleteFile`, `UsingDirective`. The two repeated operations are the move and the using directive; the
   three accessibility edits and two deletes are one-offs.
 - Done: 3fb7cd19b. The three types were made public with `ReplaceSnippet`: `Declaration` cannot target a type
-  ([blocker](../blockers/blocking_error_accessibility_change_excludes_type_declarations.md)). `MoveFile` took one call
+  ([blocker](../../blockers/blocking_error_accessibility_change_excludes_type_declarations.md)). `MoveFile` took one call
   per destination namespace.
 
 ### Step 3 - Service factories and their coverage tests
@@ -409,9 +409,9 @@ fixture keep running. Step 1 has no unit test (see its Done when). Nothing needs
 
 ## Out of scope
 - Extending `RetargetForwarderCallers` and retargeting tool callers onto services: parked in
-  [proposal_retarget_forwarder_callers_extension.md](../proposals/proposal_retarget_forwarder_callers_extension.md).
+  [proposal_retarget_forwarder_callers_extension.md](../../proposals/proposal_retarget_forwarder_callers_extension.md).
 - Fixing the shipped `RetargetForwarderCallers` defect
-  ([blocker](../blockers/closed/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md)).
+  ([blocker](../../blockers/closed/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md)).
 - Rewriting assertions to read DTOs, retiring `TestCall`, `Assert.ThrowsAsync` conversion.
 - `Tests.Services.Basic` depending on `Tools.Basic` through `TestEngines.CreateProvider` (the TODO in `TestEngines.cs`).
 - Moving files out of `Tests.Server`, `Tests.Git`, `Tests.Git.ProcessState`, `Tests.Tools.Basic.BuildRunTest` and

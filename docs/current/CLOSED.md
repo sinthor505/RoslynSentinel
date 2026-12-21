@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Tool boundary plan 4, Steps 1-6 - resolved (2026-12-21)
+
+Tool boundary plan 4, Steps 1-6: shared test helpers, service factories, tool-free test files into `Tests.Services.*` and a ratchet (2026-12-20) - runs after the Phase 5 tail and Phase 5.5 Part A, and gates Phase 5.5 Part B and Phase 6d - [plan](plans/plan_tool_tests_to_services.md)
+
+Evidence: c11c5c2d1..9a3739cd1; ServiceTestsNameNoToolClassRatchetTests
+
 ## Phase 5 tail: hint-gap reasons - resolved (2026-12-21)
 
 Phase 5 tail: a reason on every hint-gap baseline line, and the CS0618 sweep (2026-12-20) - SIGNAL-GAP lines leave the Phase 5 gate, and the owner reviews the reason groups once before Phase 5 is written as done - [plan](plans/closed/plan_phase5_tail_hint_gap_reasons.md)

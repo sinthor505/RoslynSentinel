@@ -4,7 +4,7 @@
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 6 ("Rest of Common"), slice 6b
 (the per-operation context split plus the `CallGuards` carve-out). Slice 6a runs before this one (Decision, "Order"). The delivery move
-(slice 6d: result delivery and tool surface types) is gated by slices 0-1 of [plan_tool_tests_to_services.md](plan_tool_tests_to_services.md)
+(slice 6d: result delivery and tool surface types) is gated by slices 0-1 of [plan_tool_tests_to_services.md](closed/plan_tool_tests_to_services.md)
 and by this plan.
 
 ## Problem
