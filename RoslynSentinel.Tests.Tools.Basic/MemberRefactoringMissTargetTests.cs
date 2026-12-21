@@ -89,8 +89,8 @@ public sealed class MemberRefactoringMissTargetTests
     private static RefactoringSignatureService SignatureTools(InMemoryWorkspace workspace) =>
         Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
 
-    private static RefactoringStructuralTools StructuralTools(InMemoryWorkspace workspace) =>
-       Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+    private static RefactoringStructuralService StructuralTools(InMemoryWorkspace workspace) =>
+       RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
     private static ModifierEditEngine CreateModifierEditEngine(InMemoryWorkspace workspace)
     {
@@ -157,22 +157,22 @@ public sealed class MemberRefactoringMissTargetTests
     [Test]
     [Category("RefactoringStructuralTools")]
     public Task ModifyModifierAdd_MisspeltTarget_OffersTheNearTargetAndWritesNothingAsync() =>
-        AssertTargetMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyModifierTool(reason: "test message", filePath: w.PathOf(FileName), targetName: "ComputeTotl", modifier: NonAccessibilityModifier.@virtual, action: AddRemoveAction.add)), "ComputeTotl", "ComputeTotal");
+        AssertTargetMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyModifier(reason: "test message", filePath: w.PathOf(FileName), targetName: "ComputeTotl", modifier: NonAccessibilityModifier.@virtual, action: AddRemoveAction.add, autoStage: true)), "ComputeTotl", "ComputeTotal");
 
     [Test]
     [Category("RefactoringStructuralTools")]
     public Task ModifyModifierAdd_NoSimilarTarget_StatesTheNoCandidateFactAndWritesNothingAsync() =>
-        AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyModifierTool(reason: "test message", filePath: w.PathOf(FileName), targetName: AlienName, modifier: NonAccessibilityModifier.@virtual, action: AddRemoveAction.add)), null, "targetName");
+        AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyModifier(reason: "test message", filePath: w.PathOf(FileName), targetName: AlienName, modifier: NonAccessibilityModifier.@virtual, action: AddRemoveAction.add, autoStage: true)), null, "targetName");
 
     [Test]
     [Category("RefactoringStructuralTools")]
     public Task ModifyModifierRemove_MisspeltTarget_OffersTheNearTargetAndWritesNothingAsync() =>
-        AssertTargetMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyModifierTool(reason: "test message", filePath: w.PathOf(FileName), targetName: "ApplyDiscont", modifier: NonAccessibilityModifier.@static, action: AddRemoveAction.remove)), "ApplyDiscont", "ApplyDiscount");
+        AssertTargetMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyModifier(reason: "test message", filePath: w.PathOf(FileName), targetName: "ApplyDiscont", modifier: NonAccessibilityModifier.@static, action: AddRemoveAction.remove, autoStage: true)), "ApplyDiscont", "ApplyDiscount");
 
     [Test]
     [Category("RefactoringStructuralTools")]
     public Task ModifyModifierRemove_NoSimilarTarget_StatesTheNoCandidateFactAndWritesNothingAsync() =>
-        AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyModifierTool(reason: "test message", filePath: w.PathOf(FileName), targetName: AlienName, modifier: NonAccessibilityModifier.@static, action: AddRemoveAction.remove)), null, "targetName");
+        AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyModifier(reason: "test message", filePath: w.PathOf(FileName), targetName: AlienName, modifier: NonAccessibilityModifier.@static, action: AddRemoveAction.remove, autoStage: true)), null, "targetName");
 
     // ---- ModifyModifier remove: RemoveModifierAsync (modifier the target does not carry) ----
 
@@ -182,7 +182,7 @@ public sealed class MemberRefactoringMissTargetTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var result = await TestCall.Run(() => StructuralTools(workspace).ModifyModifierTool(reason: "test message", filePath: workspace.PathOf(FileName), targetName: "ComputeTotal", modifier: NonAccessibilityModifier.@static, action: AddRemoveAction.remove));
+        var result = await TestCall.Run(() => StructuralTools(workspace).ModifyModifier(reason: "test message", filePath: workspace.PathOf(FileName), targetName: "ComputeTotal", modifier: NonAccessibilityModifier.@static, action: AddRemoveAction.remove, autoStage: true));
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = result.SuccessData as AppliedChangeSummary;
         Assert.That(summary, Is.Not.Null);
@@ -212,104 +212,104 @@ public sealed class MemberRefactoringMissTargetTests
     [Test]
     [Category("RefactoringStructuralTools")]
     public Task ModifyAttributeAdd_MisspeltTarget_OffersTheNearTargetAndWritesNothingAsync() =>
-        AssertTargetMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyAttributeTool(reason: "test message", filePath: w.PathOf(FileName), targetName: "ComputeTotl", existingAttribute: "Serializable", action: AttributeModifyAction.add)), "ComputeTotl", "ComputeTotal");
+        AssertTargetMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyAttribute(reason: "test message", filePath: w.PathOf(FileName), targetName: "ComputeTotl", existingAttribute: "Serializable", action: AttributeModifyAction.add, autoStage: true)), "ComputeTotl", "ComputeTotal");
 
     [Test]
     [Category("RefactoringStructuralTools")]
     public Task ModifyAttributeAdd_NoSimilarTarget_StatesTheNoCandidateFactAndWritesNothingAsync() =>
-        AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyAttributeTool(reason: "test message", filePath: w.PathOf(FileName), targetName: AlienName, existingAttribute: "Serializable", action: AttributeModifyAction.add)), null, "targetName");
+        AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyAttribute(reason: "test message", filePath: w.PathOf(FileName), targetName: AlienName, existingAttribute: "Serializable", action: AttributeModifyAction.add, autoStage: true)), null, "targetName");
 
     [Test]
     [Category("RefactoringStructuralTools")]
     public Task ModifyAttributeReplace_MisspeltTarget_OffersTheNearTargetAndWritesNothingAsync() =>
-        AssertTargetMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyAttributeTool(reason: "test message", filePath: w.PathOf(FileName), targetName: "ComputeTotl", existingAttribute: "Obsolete", action: AttributeModifyAction.replace, newAttribute: "Obsolete(\"x\")")), "ComputeTotl", "ComputeTotal");
+        AssertTargetMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyAttribute(reason: "test message", filePath: w.PathOf(FileName), targetName: "ComputeTotl", existingAttribute: "Obsolete", action: AttributeModifyAction.replace, newAttribute: "Obsolete(\"x\")", autoStage: true)), "ComputeTotl", "ComputeTotal");
 
     [Test]
     [Category("RefactoringStructuralTools")]
     public Task ModifyAttributeReplace_NoSimilarTarget_StatesTheNoCandidateFactAndWritesNothingAsync() =>
-        AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyAttributeTool(reason: "test message", filePath: w.PathOf(FileName), targetName: AlienName, existingAttribute: "Obsolete", action: AttributeModifyAction.replace, newAttribute: "Obsolete(\"x\")")), null, "targetName");
+        AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyAttribute(reason: "test message", filePath: w.PathOf(FileName), targetName: AlienName, existingAttribute: "Obsolete", action: AttributeModifyAction.replace, newAttribute: "Obsolete(\"x\")", autoStage: true)), null, "targetName");
 
     [Test]
     [Category("RefactoringStructuralTools")]
     public Task ModifyAttributeRemove_MisspeltTarget_OffersTheNearTargetAndWritesNothingAsync() =>
-        AssertTargetMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyAttributeTool(reason: "test message", filePath: w.PathOf(FileName), targetName: "ComputeTotl", existingAttribute: "Obsolete", action: AttributeModifyAction.remove)), "ComputeTotl", "ComputeTotal");
+        AssertTargetMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyAttribute(reason: "test message", filePath: w.PathOf(FileName), targetName: "ComputeTotl", existingAttribute: "Obsolete", action: AttributeModifyAction.remove, autoStage: true)), "ComputeTotl", "ComputeTotal");
 
     [Test]
     [Category("RefactoringStructuralTools")]
     public Task ModifyAttributeRemove_NoSimilarTarget_StatesTheNoCandidateFactAndWritesNothingAsync() =>
-        AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyAttributeTool(reason: "test message", filePath: w.PathOf(FileName), targetName: AlienName, existingAttribute: "Obsolete", action: AttributeModifyAction.remove)), null, "targetName");
+        AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyAttribute(reason: "test message", filePath: w.PathOf(FileName), targetName: AlienName, existingAttribute: "Obsolete", action: AttributeModifyAction.remove, autoStage: true)), null, "targetName");
 
     // ---- ModifyAttribute replace: ReplaceAttributeAsync (attribute lookup on a located target) ----
 
     [Test]
     [Category("RefactoringStructuralTools")]
     public Task ModifyAttributeReplace_MisspeltAttribute_OffersTheNearAttributeAndWritesNothingAsync() =>
-        AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyAttributeTool(reason: "test message", filePath: w.PathOf(FileName), targetName: "ComputeTotal", existingAttribute: "Obsolet", action: AttributeModifyAction.replace, newAttribute: "Obsolete(\"x\")")), "Obsolete", "existingAttribute");
+        AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyAttribute(reason: "test message", filePath: w.PathOf(FileName), targetName: "ComputeTotal", existingAttribute: "Obsolet", action: AttributeModifyAction.replace, newAttribute: "Obsolete(\"x\")", autoStage: true)), "Obsolete", "existingAttribute");
 
     [Test]
     [Category("RefactoringStructuralTools")]
     [Category("MessageTextSubject")]
     public Task ModifyAttributeReplace_NoSimilarAttribute_StatesTheNoCandidateFactAndWritesNothingAsync() =>
-        AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyAttributeTool(reason: "test message", filePath: w.PathOf(FileName), targetName: "ComputeTotal", existingAttribute: "Serializable", action: AttributeModifyAction.replace, newAttribute: "Obsolete(\"x\")")), null, "existingAttribute", factCarried: false);
+        AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyAttribute(reason: "test message", filePath: w.PathOf(FileName), targetName: "ComputeTotal", existingAttribute: "Serializable", action: AttributeModifyAction.replace, newAttribute: "Obsolete(\"x\")", autoStage: true)), null, "existingAttribute", factCarried: false);
 
     [Test]
     [Category("RefactoringStructuralTools")]
     [Category("MessageTextSubject")]
     public Task ModifyAttributeRemove_AbsentAttribute_StatesTheNoCandidateFactAndWritesNothingAsync() =>
-    AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyAttributeTool(reason: "test message", filePath: w.PathOf(FileName), targetName: "ComputeTotal", existingAttribute: "Serializable", action: AttributeModifyAction.remove)), null, "existingAttribute", factCarried: false);
+    AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyAttribute(reason: "test message", filePath: w.PathOf(FileName), targetName: "ComputeTotal", existingAttribute: "Serializable", action: AttributeModifyAction.remove, autoStage: true)), null, "existingAttribute", factCarried: false);
 
     // ---- Batch forms: ApplyModifierBatchAsync, ApplyAttributeBatchAsync, ApplyBaseTypeBatchAsync ----
 
     [Test]
     [Category("RefactoringStructuralTools")]
     public Task ModifyModifierBatch_MisspeltTarget_OffersTheNearTargetForTheFailingEntryAndWritesNothingAsync() =>
-        AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyModifierTool(reason: "test message", batchEdits:
+        AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyModifier(reason: "test message", batchEdits:
         [
             new ModifierEdit { FilePath = w.PathOf(FileName), TargetName = "ApplyDiscount", Modifier = NonAccessibilityModifier.@sealed, Action = AddRemoveAction.add },
             new ModifierEdit { FilePath = w.PathOf(FileName), TargetName = "ComputeTotl", Modifier = NonAccessibilityModifier.@virtual, Action = AddRemoveAction.add },
-        ])), "ComputeTotal", "batchEdits[1].targetName");
+        ], autoStage: true)), "ComputeTotal", "batchEdits[1].targetName");
 
     [Test]
     [Category("RefactoringStructuralTools")]
     public Task ModifyModifierBatch_NoSimilarTarget_StatesTheNoCandidateFactAndWritesNothingAsync() =>
-        AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyModifierTool(reason: "test message", batchEdits:
+        AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyModifier(reason: "test message", batchEdits:
         [
             new ModifierEdit { FilePath = w.PathOf(FileName), TargetName = AlienName, Modifier = NonAccessibilityModifier.@virtual, Action = AddRemoveAction.add },
-        ])), null, "batchEdits[0].targetName");
+        ], autoStage: true)), null, "batchEdits[0].targetName");
 
     [Test]
     [Category("RefactoringStructuralTools")]
     public Task ModifyAttributeBatch_MisspeltTarget_OffersTheNearTargetForTheFailingEntryAndWritesNothingAsync() =>
-        AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyAttributeTool(reason: "test message", batchEdits:
+        AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyAttribute(reason: "test message", batchEdits:
         [
             new AttributeEdit { FilePath = w.PathOf(FileName), TargetName = "ApplyDiscount", Action = AttributeModifyAction.add, ExistingAttribute = "Serializable" },
             new AttributeEdit { FilePath = w.PathOf(FileName), TargetName = "ComputeTotl", Action = AttributeModifyAction.add, ExistingAttribute = "Serializable" },
-        ])), "ComputeTotal", "batchEdits[1].targetName");
+        ], autoStage: true)), "ComputeTotal", "batchEdits[1].targetName");
 
     [Test]
     [Category("RefactoringStructuralTools")]
     public Task ModifyAttributeBatch_NoSimilarTarget_StatesTheNoCandidateFactAndWritesNothingAsync() =>
-        AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyAttributeTool(reason: "test message", batchEdits:
+        AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyAttribute(reason: "test message", batchEdits:
         [
             new AttributeEdit { FilePath = w.PathOf(FileName), TargetName = AlienName, Action = AttributeModifyAction.add, ExistingAttribute = "Serializable" },
-        ])), null, "batchEdits[0].targetName");
+        ], autoStage: true)), null, "batchEdits[0].targetName");
 
     [Test]
     [Category("RefactoringStructuralTools")]
     public Task ModifyBaseTypeBatch_MisspeltType_OffersTheNearTypeForTheFailingEntryAndWritesNothingAsync() =>
-        AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyBaseTypeTool(reason: "test message", batchEdits:
+        AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyBaseType(reason: "test message", batchEdits:
         [
             new BaseTypeEdit { FilePath = w.PathOf(FileName), TypeName = "PlainHolder", BaseTypeName = "IDisposable", Action = AddRemoveAction.add },
             new BaseTypeEdit { FilePath = w.PathOf(FileName), TypeName = "OrderPricingCalculater", BaseTypeName = "IDisposable", Action = AddRemoveAction.add },
-        ])), "OrderPricingCalculator", "batchEdits[1].typeName");
+        ], autoStage: true)), "OrderPricingCalculator", "batchEdits[1].typeName");
 
     [Test]
     [Category("RefactoringStructuralTools")]
     public Task ModifyBaseTypeBatch_NoSimilarType_StatesTheNoCandidateFactAndWritesNothingAsync() =>
-        AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyBaseTypeTool(reason: "test message", batchEdits:
+        AssertMissAsync(w => TestCall.Run(() => StructuralTools(w).ModifyBaseType(reason: "test message", batchEdits:
         [
             new BaseTypeEdit { FilePath = w.PathOf(FileName), TypeName = AlienName, BaseTypeName = "IDisposable", Action = AddRemoveAction.add },
-        ])), null, "batchEdits[0].typeName");
+        ], autoStage: true)), null, "batchEdits[0].typeName");
 
     // ---- ModifyBaseType remove: RemoveBaseTypeAsync (type without a base list) ----
 
@@ -319,7 +319,7 @@ public sealed class MemberRefactoringMissTargetTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var result = await TestCall.Run(() => StructuralTools(workspace).ModifyBaseTypeTool(reason: "test message", filePath: workspace.PathOf(FileName), typeName: "PlainHolder", baseTypeName: "IPriced", action: AddRemoveAction.remove));
+        var result = await TestCall.Run(() => StructuralTools(workspace).ModifyBaseType(reason: "test message", filePath: workspace.PathOf(FileName), typeName: "PlainHolder", baseTypeName: "IPriced", action: AddRemoveAction.remove, autoStage: true));
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = result.SuccessData as AppliedChangeSummary;
         Assert.That(summary, Is.Not.Null);
@@ -336,7 +336,7 @@ public sealed class MemberRefactoringMissTargetTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, "public interface IPriced { }\r\npublic class PricedHolder : IPriced { }\r\n"));
         var before = workspace.ReadText(FileName);
-        var result = await TestCall.Run(() => StructuralTools(workspace).ModifyBaseTypeTool(reason: "test message", filePath: workspace.PathOf(FileName), typeName: "PricedHolder", baseTypeName: "IDisposable", action: AddRemoveAction.remove));
+        var result = await TestCall.Run(() => StructuralTools(workspace).ModifyBaseType(reason: "test message", filePath: workspace.PathOf(FileName), typeName: "PricedHolder", baseTypeName: "IDisposable", action: AddRemoveAction.remove, autoStage: true));
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = result.SuccessData as AppliedChangeSummary;
         Assert.That(summary, Is.Not.Null);

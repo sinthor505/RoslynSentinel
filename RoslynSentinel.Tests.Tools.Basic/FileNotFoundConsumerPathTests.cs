@@ -5,6 +5,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -42,7 +43,7 @@ public class FileNotFoundConsumerPathTests
 
     private FakeWorkspaceManager _workspaceManager = null!;
     private WorkspaceTools _tools = null!;
-    private RefactoringStructuralTools _structuralTools = null!;
+    private RefactoringStructuralService _structuralTools = null!;
 
     [SetUp]
     public void Setup()
@@ -54,7 +55,7 @@ public class FileNotFoundConsumerPathTests
             ("CustomerRepository.cs", CustomerRepositorySource),
         ]));
         _tools = TestTools.WorkspaceTools(_workspaceManager);
-        _structuralTools = TestTools.RefactoringStructuralTools(_workspaceManager);
+        _structuralTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(_workspaceManager);
     }
 
     [TearDown]
@@ -227,12 +228,12 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task MemberAddMember_MisspeltFile_ReturnsCandidateText()
     {
-        var result = await TestCall.Run(() => _structuralTools.MemberTool(
+        var result = await TestCall.Run(() => _structuralTools.Member(
             reason: "test message",
             operation: MemberAction.addMember,
             filePath: NearPath,
             containerName: "OrderPricingCalculator",
-            newMemberSource: "public void Noop() { }"));
+            newMemberSource: "public void Noop() { }", autoStage: true));
 
         Assert.That(result.IsError, Is.True);
         AssertCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
@@ -241,12 +242,12 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task MemberAddMember_NonExistentFile_ReturnsNoCandidateText()
     {
-        var result = await TestCall.Run(() => _structuralTools.MemberTool(
+        var result = await TestCall.Run(() => _structuralTools.Member(
             reason: "test message",
             operation: MemberAction.addMember,
             filePath: NonePath,
             containerName: "OrderPricingCalculator",
-            newMemberSource: "public void Noop() { }"));
+            newMemberSource: "public void Noop() { }", autoStage: true));
 
         Assert.That(result.IsError, Is.True);
         AssertNoCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));

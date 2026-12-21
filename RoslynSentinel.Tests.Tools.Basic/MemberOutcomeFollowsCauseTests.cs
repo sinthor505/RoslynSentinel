@@ -10,7 +10,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 /// Tool-level regression tests for plan_error_codes_follow_cause slice A: the tool result follows the engine's
 /// real outcome. A failure is IsError with the outcome-derived code and writes nothing; AlreadyInTargetState is
 /// a success. Runs on an InMemoryWorkspace, so the file on disk is the workspace text.
-/// autoStage is exposed only on the Impl classes, so the autoStage:false cases call them directly.
+/// All cases call the services directly; some pass autoStage:false.
 /// </summary>
 [TestFixture]
 [Category("RefactoringStructuralTools")] // sentinel:auto-category
@@ -57,15 +57,15 @@ public class MemberOutcomeFollowsCauseTests
     public async Task Member_Replace_EnumMemberIdenticalSource_IsSuccessAsync()
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
-        var tools = TestTools.RefactoringStructuralTools(BuildStructuralService(workspace.Manager));
+        var tools = BuildStructuralService(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.MemberTool(
+        var result = await TestCall.Run(() => tools.Member(
             reason: "test enum replace identical source outcome",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
             memberName: "Pending",
-            newMemberSource: "Pending"));
+            newMemberSource: "Pending", autoStage: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "an already-in-state replace must not write");
@@ -75,15 +75,15 @@ public class MemberOutcomeFollowsCauseTests
     public async Task Member_Replace_EnumMemberInvalidValue_ReturnsInvalidArgumentAndWritesNothingAsync()
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
-        var tools = TestTools.RefactoringStructuralTools(BuildStructuralService(workspace.Manager));
+        var tools = BuildStructuralService(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.MemberTool(
+        var result = await TestCall.Run(() => tools.Member(
             reason: "test enum replace invalid value outcome",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
             memberName: "Pending",
-            newMemberSource: "Pending = notanint"));
+            newMemberSource: "Pending = notanint", autoStage: true));
 
         using (Assert.EnterMultipleScope())
         {
@@ -119,14 +119,14 @@ public class MemberOutcomeFollowsCauseTests
     public async Task Member_Replace_EnumMemberInvalidValue_ErrorPointsAtModifyEnumAsync()
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
-        var tools = TestTools.RefactoringStructuralTools(BuildStructuralService(workspace.Manager));
+        var tools = BuildStructuralService(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MemberTool(
+        var result = await TestCall.Run(() => tools.Member(
             reason: "test enum replace invalid value recovery hint",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
             memberName: "Pending",
-            newMemberSource: "Pending = notanint"));
+            newMemberSource: "Pending = notanint", autoStage: true));
 
         using (Assert.EnterMultipleScope())
         {
@@ -141,15 +141,15 @@ public class MemberOutcomeFollowsCauseTests
     {
         const string methodFixture = "namespace ContosoOrders.Core;\n\npublic class OrderTarget\n{\n    public int Existing() => 1;\n}\n";
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, methodFixture));
-        var tools = TestTools.RefactoringStructuralTools(BuildStructuralService(workspace.Manager));
+        var tools = BuildStructuralService(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.MemberTool(
+        var result = await TestCall.Run(() => tools.Member(
             reason: "test method replace identical source outcome",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
             memberName: "Existing",
-            newMemberSource: "public int Existing() => 1;"));
+            newMemberSource: "public int Existing() => 1;", autoStage: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "an already-in-state replace must not write");
@@ -159,16 +159,16 @@ public class MemberOutcomeFollowsCauseTests
     public async Task Member_AddMemberAfterUnparsableSource_ReturnsInvalidArgumentAndWritesNothingAsync()
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
-        var tools = TestTools.RefactoringStructuralTools(BuildStructuralService(workspace.Manager));
+        var tools = BuildStructuralService(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.MemberTool(
+        var result = await TestCall.Run(() => tools.Member(
             reason: "test addMember unparsable source outcome",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "OrderTarget",
             newMemberSource: "public int Broken( =>",
-            insertAfterMemberName: "Existing"));
+            insertAfterMemberName: "Existing", autoStage: true));
 
         using (Assert.EnterMultipleScope())
         {

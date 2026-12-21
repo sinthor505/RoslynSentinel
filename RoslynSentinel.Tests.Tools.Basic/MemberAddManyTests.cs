@@ -6,6 +6,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -47,20 +48,20 @@ public class MemberAddManyTests
     }
     """;
 
-    private static RefactoringStructuralTools BuildTools(IWorkspaceManager workspaceManager)
+    private static RefactoringStructuralService BuildTools(IWorkspaceManager workspaceManager)
     {
-        return TestTools.RefactoringStructuralTools(workspaceManager);
+        return RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspaceManager);
     }
 
     private static Task<SentinelCallToolResult<object>> AddAsync(
-        RefactoringStructuralTools tools,
+        RefactoringStructuralService tools,
         InMemoryWorkspace workspace,
         string containerName,
         string newMemberSource,
         string? insertAfterMemberName = null,
         string? insertBeforeMemberName = null,
         bool dryRun = false) =>
-        TestCall.Run(() => tools.MemberTool(
+        TestCall.Run(() => tools.Member(
             reason: "test multi member add",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
@@ -68,7 +69,7 @@ public class MemberAddManyTests
             newMemberSource: newMemberSource,
             insertAfterMemberName: insertAfterMemberName,
             insertBeforeMemberName: insertBeforeMemberName,
-            dryRun: dryRun));
+            dryRun: dryRun, autoStage: true));
 
     private static void AssertInOrder(string text, params string[] fragments)
     {

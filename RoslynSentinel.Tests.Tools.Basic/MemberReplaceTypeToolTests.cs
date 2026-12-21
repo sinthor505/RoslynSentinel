@@ -24,9 +24,9 @@ public sealed class MemberReplaceTypeToolTests
     public async Task Member_Replace_TypeOmittingAMember_ReportsItInOtherDataAsync(string source, string newMemberSource, bool dryRun)
     {
         using var workspace = InMemoryWorkspace.Create(("Totals.cs", source));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Totals.cs"), MemberAction.replace, memberName: "Totals", newMemberSource: newMemberSource, dryRun: dryRun));
+        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Totals.cs"), operation: MemberAction.replace, memberName: "Totals", newMemberSource: newMemberSource, dryRun: dryRun, autoStage: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var notes = MemberNotes(result.SuccessData);
@@ -41,9 +41,9 @@ public sealed class MemberReplaceTypeToolTests
     public async Task Member_Replace_TypeKeepingEveryMember_ReportsNoneAsync(string source, string newMemberSource)
     {
         using var workspace = InMemoryWorkspace.Create(("Totals.cs", source));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Totals.cs"), MemberAction.replace, memberName: "Totals", newMemberSource: newMemberSource));
+        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Totals.cs"), operation: MemberAction.replace, memberName: "Totals", newMemberSource: newMemberSource, autoStage: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(MemberNotes(result.SuccessData), Is.Empty);
@@ -55,9 +55,9 @@ public sealed class MemberReplaceTypeToolTests
     {
         const string source = "namespace ContosoOrders.Core;\r\n\r\npublic struct Totals { }\r\n";
         using var workspace = InMemoryWorkspace.Create(("Totals.cs", source));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var refusal = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Totals.cs"), MemberAction.replace, memberName: "Totals", newMemberSource: "public struct Totals { public int Count; }"));
+        var refusal = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Totals.cs"), operation: MemberAction.replace, memberName: "Totals", newMemberSource: "public struct Totals { public int Count; }", autoStage: true));
 
         ErrorAssert.Is(refusal.ErrorData, FailureCode.TargetIneligible);
         Assert.That(workspace.ReadText("Totals.cs"), Is.EqualTo(source));

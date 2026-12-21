@@ -104,7 +104,7 @@ public sealed class StructuralRefinementMissAdvancedTests
 
     private static async Task<(bool IsError, string? Code, string? Message, IReadOnlyList<IEngineHint> Facts)> SyncAsync(InMemoryWorkspace w, string relativePath, string? targetTypeName = null)
     {
-        var r = await TestCall.Run(() => Support.Basic.TestTools.RefactoringStructuralTools(w.Manager).SyncTypeAndFilenameTool(reason: "test message", w.PathOf(relativePath), targetTypeName: targetTypeName));
+        var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(w.Manager).SyncTypeAndFilename(reason: "test message", filePath: w.PathOf(relativePath), targetTypeName: targetTypeName));
         return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message, r.Facts);
     }
 
@@ -158,7 +158,7 @@ public sealed class StructuralRefinementMissAdvancedTests
     {
         using var workspace = InMemoryWorkspace.Create((Mismatched, MismatchedSource));
         var before = workspace.ReadText(Mismatched);
-        var r = await TestCall.Run(() => Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager).SyncTypeAndFilenameTool(reason: "test message", workspace.PathOf(Mismatched), targetTypeName: "Zzzqqq"));
+        var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager).SyncTypeAndFilename(reason: "test message", filePath: workspace.PathOf(Mismatched), targetTypeName: "Zzzqqq"));
         Assert.That(r.IsError, Is.True);
         Assert.That(r.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = r.ErrorData?.Message ?? string.Empty;

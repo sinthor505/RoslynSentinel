@@ -11,6 +11,7 @@ using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -49,9 +50,9 @@ public class ModifyBaseTypeBatchTests
     }
     """;
 
-    private static RefactoringStructuralTools BuildTools(IWorkspaceManager workspaceManager)
+    private static RefactoringStructuralService BuildTools(IWorkspaceManager workspaceManager)
     {
-        return TestTools.RefactoringStructuralTools(workspaceManager);
+        return RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspaceManager);
     }
 
     [Test]
@@ -61,14 +62,14 @@ public class ModifyBaseTypeBatchTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseType(
             reason: "batch test same file two batchEdits",
             batchEdits:
             [
                 new BaseTypeEdit { FilePath = path, TypeName = "BaseTypeBatchTargetA", BaseTypeName = "IBaseTypeBatchMarker", Action = AddRemoveAction.add },
                 new BaseTypeEdit { FilePath = path, TypeName = "BaseTypeBatchTargetB", BaseTypeName = "IBaseTypeBatchMarker", Action = AddRemoveAction.remove },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
 
@@ -86,14 +87,14 @@ public class ModifyBaseTypeBatchTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource), (SecondFixtureRelativePath, SecondFixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseType(
             reason: "batch test across two files",
             batchEdits:
             [
                 new BaseTypeEdit { FilePath = workspace.PathOf(FixtureRelativePath), TypeName = "BaseTypeBatchTargetA", BaseTypeName = "IBaseTypeBatchMarker", Action = AddRemoveAction.add },
                 new BaseTypeEdit { FilePath = workspace.PathOf(SecondFixtureRelativePath), TypeName = "BaseTypeBatchTargetC", BaseTypeName = "IBaseTypeBatchMarker", Action = AddRemoveAction.add },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
 
@@ -113,14 +114,14 @@ public class ModifyBaseTypeBatchTests
 
         var beforeContent = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseType(
             reason: "batch test same node collision",
             batchEdits:
             [
                 new BaseTypeEdit { FilePath = path, TypeName = "BaseTypeBatchTargetB", BaseTypeName = "IBaseTypeBatchMarker", Action = AddRemoveAction.remove },
                 new BaseTypeEdit { FilePath = path, TypeName = "BaseTypeBatchTargetB", BaseTypeName = "IDisposable", Action = AddRemoveAction.add },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.Message, Does.Contain("same target"), "must be rejected for the collision, not for an unrelated reason");
@@ -136,14 +137,14 @@ public class ModifyBaseTypeBatchTests
 
         var beforeContent = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseType(
             reason: "batch test target not found",
             batchEdits:
             [
                 new BaseTypeEdit { FilePath = path, TypeName = "BaseTypeBatchTargetA", BaseTypeName = "IBaseTypeBatchMarker", Action = AddRemoveAction.add },
                 new BaseTypeEdit { FilePath = path, TypeName = "BaseTypeBatchTargetDoesNotExist", BaseTypeName = "IBaseTypeBatchMarker", Action = AddRemoveAction.add },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(beforeContent));
@@ -156,14 +157,14 @@ public class ModifyBaseTypeBatchTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseType(
             reason: "batch test both supplied",
             filePath: path,
             typeName: "BaseTypeBatchTargetA",
             baseTypeName: "IBaseTypeBatchMarker",
             action: AddRemoveAction.add,
             batchEdits: [new BaseTypeEdit { FilePath = path, TypeName = "BaseTypeBatchTargetB", BaseTypeName = "IBaseTypeBatchMarker", Action = AddRemoveAction.remove }],
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.Message, Does.Contain("not both"));
@@ -175,9 +176,9 @@ public class ModifyBaseTypeBatchTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseType(
             reason: "batch test neither supplied",
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.Message, Does.Contain("batchEdits"));
@@ -189,10 +190,10 @@ public class ModifyBaseTypeBatchTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseType(
             reason: "batch test empty batchEdits array",
             batchEdits: [],
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.Message, Does.Contain("empty"));
@@ -209,7 +210,7 @@ public class ModifyBaseTypeBatchTests
             .Select(i => new BaseTypeEdit { FilePath = path, TypeName = $"NonexistentType{i}", BaseTypeName = "IBaseTypeBatchMarker", Action = AddRemoveAction.add })
             .ToList();
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(reason: "batch test over cap", batchEdits: edits, dryRun: false, returnDiff: false, cancellationToken: default));
+        var result = await TestCall.Run(() => tools.ModifyBaseType(reason: "batch test over cap", batchEdits: edits, dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.Message, Does.Contain("20"));
@@ -268,10 +269,10 @@ public class ModifyBaseTypeBatchTests
         var outerEdit = new BaseTypeEdit { FilePath = path, TypeName = "OuterHost", BaseTypeName = "IOuterMarker", Action = AddRemoveAction.add };
         var innerEdit = new BaseTypeEdit { FilePath = path, TypeName = "InnerNested", BaseTypeName = "IInnerMarker", Action = AddRemoveAction.add };
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseType(
             reason: "regression: ancestor/descendant type targets in one batch",
             batchEdits: outerFirst ? [outerEdit, innerEdit] : [innerEdit, outerEdit],
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
 
@@ -319,7 +320,7 @@ public class ModifyBaseTypeBatchTests
         var path = workspace.PathOf(FormattingFixtureRelativePath);
         var before = workspace.ReadText(FormattingFixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseType(
             reason: "regression: base-list batchEdits must not reformat the rest of the type",
             batchEdits:
             [
@@ -327,7 +328,7 @@ public class ModifyBaseTypeBatchTests
                 new BaseTypeEdit { FilePath = path, TypeName = "Keeper", BaseTypeName = "IOtherFormatMarker", Action = AddRemoveAction.remove },
                 new BaseTypeEdit { FilePath = path, TypeName = "Solo", BaseTypeName = "IFormatMarker", Action = AddRemoveAction.remove },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
 
@@ -346,14 +347,14 @@ public class ModifyBaseTypeBatchTests
         var path = workspace.PathOf(FixtureRelativePath);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseType(
             reason: "regression: a remove that matches nothing must not be reported as applied",
             batchEdits:
             [
                 new BaseTypeEdit { FilePath = path, TypeName = "BaseTypeBatchTargetA", BaseTypeName = "IBaseTypeBatchMarker", Action = AddRemoveAction.add },
                 new BaseTypeEdit { FilePath = path, TypeName = "BaseTypeBatchTargetB", BaseTypeName = "INotThere", Action = AddRemoveAction.remove },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(!result.IsError, Is.False);
         using (Assert.EnterMultipleScope())
@@ -372,14 +373,14 @@ public class ModifyBaseTypeBatchTests
         var path = workspace.PathOf(OverlapFixtureRelativePath);
         var before = workspace.ReadText(OverlapFixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseType(
             reason: "overlapping edits: two removes rewrite the same base list and must be rejected as a whole",
             batchEdits:
             [
                 new BaseTypeEdit { FilePath = path, TypeName = "OverlapHost", BaseTypeName = "IOverlapA", Action = AddRemoveAction.remove },
                 new BaseTypeEdit { FilePath = path, TypeName = "OverlapHost", BaseTypeName = "IOverlapB", Action = AddRemoveAction.remove },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(result.IsError, Is.True);
         using (Assert.EnterMultipleScope())
@@ -457,13 +458,13 @@ public class ModifyBaseTypeBatchTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(MatchFixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseType(
             reason: "regression: removing IFoo must not remove IFooBar",
             filePath: path,
             typeName: "BaseTypeMatchA",
             baseTypeName: "IFoo",
             action: AddRemoveAction.remove,
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(workspace.ReadText(MatchFixtureRelativePath), Does.Match(@"BaseTypeMatchA\s*:\s*IFooBar\s*\{"));
@@ -476,13 +477,13 @@ public class ModifyBaseTypeBatchTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(MatchFixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseType(
             reason: "regression: batch removing IFoo must not remove IFooBar",
             batchEdits:
             [
                 new BaseTypeEdit { FilePath = path, TypeName = "BaseTypeMatchA", BaseTypeName = "IFoo", Action = AddRemoveAction.remove },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(workspace.ReadText(MatchFixtureRelativePath), Does.Match(@"BaseTypeMatchA\s*:\s*IFooBar\s*\{"));
@@ -495,13 +496,13 @@ public class ModifyBaseTypeBatchTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(MatchFixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseType(
             reason: "regression: adding IFoo must not be skipped because IFooBar is listed",
             filePath: path,
             typeName: "BaseTypeMatchB",
             baseTypeName: "IFoo",
             action: AddRemoveAction.add,
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(workspace.ReadText(MatchFixtureRelativePath), Does.Match(@"BaseTypeMatchB\s*:\s*(IFoo\s*,\s*IFooBar|IFooBar\s*,\s*IFoo)\s*\{"));
@@ -514,13 +515,13 @@ public class ModifyBaseTypeBatchTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(MatchFixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseType(
             reason: "regression: batch adding IFoo must not be skipped because IFooBar is listed",
             batchEdits:
             [
                 new BaseTypeEdit { FilePath = path, TypeName = "BaseTypeMatchB", BaseTypeName = "IFoo", Action = AddRemoveAction.add },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(workspace.ReadText(MatchFixtureRelativePath), Does.Match(@"BaseTypeMatchB\s*:\s*(IFoo\s*,\s*IFooBar|IFooBar\s*,\s*IFoo)\s*\{"));
@@ -533,13 +534,13 @@ public class ModifyBaseTypeBatchTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(MatchFixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseType(
             reason: "regression: a bare generic name matches the only generic instantiation",
             filePath: path,
             typeName: "BaseTypeMatchC",
             baseTypeName: "IComparable",
             action: AddRemoveAction.remove,
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(workspace.ReadText(MatchFixtureRelativePath), Does.Match(@"BaseTypeMatchC\s*\{"));
@@ -553,13 +554,13 @@ public class ModifyBaseTypeBatchTests
         var path = workspace.PathOf(MatchFixtureRelativePath);
         var before = workspace.ReadText(MatchFixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseType(
             reason: "regression: a bare generic name is ambiguous when two instantiations are listed",
             filePath: path,
             typeName: "BaseTypeMatchD",
             baseTypeName: "IComparable",
             action: AddRemoveAction.remove,
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(workspace.ReadText(MatchFixtureRelativePath), Is.EqualTo(before), "A no-op remove must not write the file.");
@@ -572,13 +573,13 @@ public class ModifyBaseTypeBatchTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(MatchFixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseType(
             reason: "regression: adding bare IComparable must not be skipped because IComparable<int> is listed",
             filePath: path,
             typeName: "BaseTypeMatchE",
             baseTypeName: "IComparable",
             action: AddRemoveAction.add,
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(workspace.ReadText(MatchFixtureRelativePath), Does.Match(@"BaseTypeMatchE\s*:\s*(System\.IComparable<int>\s*,\s*IComparable|IComparable\s*,\s*System\.IComparable<int>)\s*\{"));
@@ -591,13 +592,13 @@ public class ModifyBaseTypeBatchTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(MatchFixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseType(
             reason: "regression: batch adding bare IComparable must not be skipped because IComparable<int> is listed",
             batchEdits:
             [
                 new BaseTypeEdit { FilePath = path, TypeName = "BaseTypeMatchE", BaseTypeName = "IComparable", Action = AddRemoveAction.add },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(workspace.ReadText(MatchFixtureRelativePath), Does.Match(@"BaseTypeMatchE\s*:\s*(System\.IComparable<int>\s*,\s*IComparable|IComparable\s*,\s*System\.IComparable<int>)\s*\{"));
@@ -610,13 +611,13 @@ public class ModifyBaseTypeBatchTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(MatchFixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseType(
             reason: "regression: batch removing a bare generic name matches the only generic instantiation",
             batchEdits:
             [
                 new BaseTypeEdit { FilePath = path, TypeName = "BaseTypeMatchC", BaseTypeName = "IComparable", Action = AddRemoveAction.remove },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(workspace.ReadText(MatchFixtureRelativePath), Does.Match(@"BaseTypeMatchC\s*\{"));
@@ -671,13 +672,13 @@ public class ModifyBaseTypeBatchTests
         var path = workspace.PathOf(IdempotencyFixtureRelativePath);
         var before = workspace.ReadText(IdempotencyFixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseType(
             reason: "regression: adding IDisposable must be skipped when System.IDisposable is already listed",
             filePath: path,
             typeName: "DisposableBySystemName",
             baseTypeName: "IDisposable",
             action: AddRemoveAction.add,
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(workspace.ReadText(IdempotencyFixtureRelativePath), Is.EqualTo(before));
@@ -691,13 +692,13 @@ public class ModifyBaseTypeBatchTests
         var path = workspace.PathOf(IdempotencyFixtureRelativePath);
         var before = workspace.ReadText(IdempotencyFixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseType(
             reason: "regression: adding System.IDisposable must be skipped when IDisposable is already listed",
             filePath: path,
             typeName: "DisposableByBareName",
             baseTypeName: "System.IDisposable",
             action: AddRemoveAction.add,
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(workspace.ReadText(IdempotencyFixtureRelativePath), Is.EqualTo(before));
@@ -711,13 +712,13 @@ public class ModifyBaseTypeBatchTests
         var path = workspace.PathOf(IdempotencyFixtureRelativePath);
         var before = workspace.ReadText(IdempotencyFixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseType(
             reason: "regression: batch adding IDisposable must be reported as already present when System.IDisposable is listed",
             batchEdits:
             [
                 new BaseTypeEdit { FilePath = path, TypeName = "DisposableBySystemName", BaseTypeName = "IDisposable", Action = AddRemoveAction.add },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(result.IsError, Is.True);
         using (Assert.EnterMultipleScope())
@@ -734,13 +735,13 @@ public class ModifyBaseTypeBatchTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(IdempotencyFixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseType(
             reason: "regression: adding ContosoOrders.Beta.IFoo must not be skipped because ContosoOrders.Alpha.IFoo is listed",
             filePath: path,
             typeName: "AlphaFooHolder",
             baseTypeName: "ContosoOrders.Beta.IFoo",
             action: AddRemoveAction.add,
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(workspace.ReadText(IdempotencyFixtureRelativePath), Does.Match(@"AlphaFooHolder\s*:\s*(ContosoOrders\.Alpha\.IFoo\s*,\s*ContosoOrders\.Beta\.IFoo|ContosoOrders\.Beta\.IFoo\s*,\s*ContosoOrders\.Alpha\.IFoo)\s*\{"));
@@ -754,13 +755,13 @@ public class ModifyBaseTypeBatchTests
         var path = workspace.PathOf(IdempotencyFixtureRelativePath);
         var before = workspace.ReadText(IdempotencyFixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseType(
             reason: "regression: bare IFoo does not bind without a using, so the listed ContosoOrders.Alpha.IFoo covers it",
             filePath: path,
             typeName: "AlphaFooHolder",
             baseTypeName: "IFoo",
             action: AddRemoveAction.add,
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(workspace.ReadText(IdempotencyFixtureRelativePath), Is.EqualTo(before));
@@ -833,7 +834,7 @@ public class ModifyBaseTypeBatchTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(
+        var result = await TestCall.Run(() => tools.ModifyBaseType(
             reason: "batch test target not found keeps facts",
             batchEdits:
             [
@@ -841,7 +842,7 @@ public class ModifyBaseTypeBatchTests
                 // A name with nothing similar in the file (a near name gets Did-you-mean text and no fact).
                 new BaseTypeEdit { FilePath = path, TypeName = "QuuxWidget", BaseTypeName = "IBaseTypeBatchMarker", Action = AddRemoveAction.add },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(result.IsError, Is.True);
         DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, path);

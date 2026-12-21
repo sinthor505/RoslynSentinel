@@ -12,6 +12,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -54,21 +55,21 @@ public class CompactResultDefaultTests
         return sb.ToString();
     }
 
-    private static RefactoringStructuralTools BuildTools(IWorkspaceManager workspaceManager)
+    private static RefactoringStructuralService BuildTools(IWorkspaceManager workspaceManager)
     {
-        return TestTools.RefactoringStructuralTools(workspaceManager);
+        return RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspaceManager);
     }
 
     private static Task<SentinelCallToolResult<AppliedChangeSummary>> AddVirtualAsync(
-        RefactoringStructuralTools tools, InMemoryWorkspace workspace, bool dryRun = false, bool returnDiff = false) =>
-        TestCall.Run(() => tools.ModifyModifierTool(
+        RefactoringStructuralService tools, InMemoryWorkspace workspace, bool dryRun = false, bool returnDiff = false) =>
+        TestCall.Run(() => tools.ModifyModifier(
             reason: "test compact result default",
             filePath: workspace.PathOf(FixtureRelativePath),
             targetName: "Target",
             modifier: NonAccessibilityModifier.@virtual,
             action: AddRemoveAction.add,
             dryRun: dryRun,
-            returnDiff: returnDiff));
+            returnDiff: returnDiff, autoStage: true));
 
     [Test]
     public async Task ModifyModifier_Applied_ResultHasNoChangedContentHasLineChangesAndNoteAsync()

@@ -34,9 +34,9 @@ public sealed class MemberBareNameTests
     public async Task MemberReplace_BareFileName_EditsTheRealFileAndReportsFileResolvedAsync()
     {
         using var workspace = CreateWorkspace(("Sub/Target.cs", TargetSource));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MemberTool(reason: "bare name test", "Target.cs", MemberAction.replace, memberName: "Y", newMemberSource: "public int Y() => 2;"));
+        var result = await TestCall.Run(() => tools.Member(reason: "bare name test", filePath: "Target.cs", operation: MemberAction.replace, memberName: "Y", newMemberSource: "public int Y() => 2;", autoStage: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = (AppliedChangeSummary)result.SuccessData!;
@@ -53,9 +53,9 @@ public sealed class MemberBareNameTests
     public async Task MemberReplace_FullPath_HasNoFileResolvedFindingAsync()
     {
         using var workspace = CreateWorkspace(("Sub/Target.cs", TargetSource));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MemberTool(reason: "full path test", workspace.PathOf("Sub/Target.cs"), MemberAction.replace, memberName: "Y", newMemberSource: "public int Y() => 2;"));
+        var result = await TestCall.Run(() => tools.Member(reason: "full path test", filePath: workspace.PathOf("Sub/Target.cs"), operation: MemberAction.replace, memberName: "Y", newMemberSource: "public int Y() => 2;", autoStage: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = (AppliedChangeSummary)result.SuccessData!;
@@ -86,16 +86,16 @@ public sealed class MemberBareNameTests
             }
             """;
         using var workspace = CreateWorkspace(("Sub/A.cs", sourceA), ("Sub/B.cs", sourceB));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.ModifyAttributeTool(
+        var result = await TestCall.Run(() => tools.ModifyAttribute(
             reason: "bare name batch test",
             batchEdits:
             [
                 new AttributeEdit { FilePath = "A.cs", TargetName = "A", ExistingAttribute = "Obsolete", Action = AttributeModifyAction.remove },
                 new AttributeEdit { FilePath = "B.cs", TargetName = "B", ExistingAttribute = "Obsolete", Action = AttributeModifyAction.remove },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = result.SuccessData!;

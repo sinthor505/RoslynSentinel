@@ -26,8 +26,8 @@ public sealed class MemberAddReplaceViewTests
     public async Task Member_Add_OnEnumContainer_AddsEnumMemberToEnum()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.addMember, "Status", newMemberSource: "Cancelled"));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.addMember, containerName: "Status", newMemberSource: "Cancelled", autoStage: true));
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("Cancelled"));
     }
@@ -37,8 +37,8 @@ public sealed class MemberAddReplaceViewTests
     public async Task Member_Remove_OnEnumMember_RemovesPendingFromEnum()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.remove, memberName: "Pending", skipPrecheck: true));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.remove, memberName: "Pending", skipPrecheck: true, autoStage: true));
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var text = workspace.ReadText("Order.cs");
         Assert.That(text, Does.Not.Contain("Pending = 2"));
@@ -50,8 +50,8 @@ public sealed class MemberAddReplaceViewTests
     public async Task Member_Replace_OnEnumMember_ReplacesPendingWithInProgress()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "Pending", newMemberSource: "InProgress=2"));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.replace, memberName: "Pending", newMemberSource: "InProgress=2", autoStage: true));
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var text = workspace.ReadText("Order.cs");
         Assert.That(text, Does.Not.Contain("Pending = 2"));
@@ -79,9 +79,9 @@ public sealed class MemberAddReplaceViewTests
             "}",
         ];
         using var workspace = InMemoryWorkspace.Create(("Totals.cs", string.Join("\n", lines) + "\n"));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var refusal = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Totals.cs"), MemberAction.replace, memberName: "OrderTotals", newMemberSource: "public struct OrderTotals { }"));
+        var refusal = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Totals.cs"), operation: MemberAction.replace, memberName: "OrderTotals", newMemberSource: "public struct OrderTotals { }", autoStage: true));
 
         RoslynSentinel.Tests.Support.ErrorAssert.Is(refusal.ErrorData, FailureCode.TargetIneligible);
         // The ready ReplaceRange call is the Range-keyed TypeReplaceHint: the key names the tool, the fields are its arguments.
@@ -109,9 +109,9 @@ public sealed class MemberAddReplaceViewTests
     public async Task Member_Remove_OnMultiVariableField_IsRefusedWithSplitFact_SplitThenRemovalSucceedsAsync()
     {
         using var workspace = InMemoryWorkspace.Create(("Counters.cs", TwoVariableFieldSource));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var refusal = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Counters.cs"), MemberAction.remove, memberName: "_first"));
+        var refusal = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Counters.cs"), operation: MemberAction.remove, memberName: "_first", autoStage: true));
 
         RoslynSentinel.Tests.Support.ErrorAssert.Is(refusal.ErrorData, FailureCode.TargetIneligible);
         Assert.That(workspace.ReadText("Counters.cs"), Is.EqualTo(TwoVariableFieldSource));
@@ -140,7 +140,7 @@ public sealed class MemberAddReplaceViewTests
         Assert.That(fields.Select(f => f.AttributeLists.Count), Is.All.EqualTo(1));
         Assert.That(fields.Select(f => f.GetLeadingTrivia().ToFullString()), Is.All.Contains("Running counts."));
 
-        var retried = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Counters.cs"), MemberAction.remove, memberName: "_first"));
+        var retried = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Counters.cs"), operation: MemberAction.remove, memberName: "_first", autoStage: true));
 
         Assert.That(retried.IsError, Is.False, retried.ErrorData?.Message);
         Assert.That(workspace.ReadText("Counters.cs"), Does.Not.Contain("_first").And.Contain("_second = 2"));
@@ -154,9 +154,9 @@ public sealed class MemberAddReplaceViewTests
     {
         var source = $"namespace ContosoOrders.Core;\n\npublic class Counters\n{{\n    {declaration}\n}}\n";
         using var workspace = InMemoryWorkspace.Create(("Counters.cs", source));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var refusal = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Counters.cs"), MemberAction.remove, memberName: "_first"));
+        var refusal = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Counters.cs"), operation: MemberAction.remove, memberName: "_first", autoStage: true));
 
         RoslynSentinel.Tests.Support.ErrorAssert.Is(refusal.ErrorData, FailureCode.TargetIneligible);
         Assert.That(refusal.ErrorData!.Facts.OfType<FieldSplitHint>(), Is.Empty, "a split would drop the comment or directive, so no split fact is offered");
@@ -169,9 +169,9 @@ public sealed class MemberAddReplaceViewTests
     public async Task Member_Replace_DroppingASiblingVariable_IsRefusedAndWritesNothingAsync(string newMemberSource)
     {
         using var workspace = InMemoryWorkspace.Create(("Counters.cs", TwoVariableFieldSource));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Counters.cs"), MemberAction.replace, memberName: "_first", newMemberSource: newMemberSource));
+        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Counters.cs"), operation: MemberAction.replace, memberName: "_first", newMemberSource: newMemberSource, autoStage: true));
 
         RoslynSentinel.Tests.Support.ErrorAssert.Is(result.ErrorData, FailureCode.TargetIneligible);
         Assert.That(workspace.ReadText("Counters.cs"), Is.EqualTo(TwoVariableFieldSource));
@@ -183,9 +183,9 @@ public sealed class MemberAddReplaceViewTests
     public async Task Member_Replace_KeepingEverySiblingVariable_IsAppliedAsync(string newMemberSource)
     {
         using var workspace = InMemoryWorkspace.Create(("Counters.cs", TwoVariableFieldSource));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Counters.cs"), MemberAction.replace, memberName: "_first", newMemberSource: newMemberSource));
+        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Counters.cs"), operation: MemberAction.replace, memberName: "_first", newMemberSource: newMemberSource, autoStage: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(workspace.ReadText("Counters.cs"), Does.Contain("_first = 10").And.Contain("_second = 20"));
@@ -198,8 +198,8 @@ public sealed class MemberAddReplaceViewTests
     public async Task Member_View_WithMemberName_ReturnsThatMembersSource()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.view, memberName: "GetStatus"));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.view, memberName: "GetStatus", autoStage: true));
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var view = result.SuccessData as MemberSourceViewResult;
         Assert.That(view, Is.Not.Null);
@@ -217,8 +217,8 @@ public sealed class MemberAddReplaceViewTests
     public async Task Member_View_WithMemberNameNamingAnInterface_ReturnsTheWholeTypeSource()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.view, memberName: "IService"));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.view, memberName: "IService", autoStage: true));
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var view = result.SuccessData as MemberSourceViewResult;
         Assert.That(view, Is.Not.Null);
@@ -236,8 +236,8 @@ public sealed class MemberAddReplaceViewTests
     {
         // The type wins over its own same-named constructor, and the pick is recorded for the note.
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.view, memberName: "Order"));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.view, memberName: "Order", autoStage: true));
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var view = result.SuccessData as MemberSourceViewResult;
         Assert.That(view, Is.Not.Null);
@@ -254,8 +254,8 @@ public sealed class MemberAddReplaceViewTests
     {
         // With preferredTarget: class the type declaration wins over the same-named constructor, and no hint is raised.
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.view, memberName: "Order", preferredTarget: RoslynSentinel.Common.PreferredTarget.@class));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.view, memberName: "Order", preferredTarget: RoslynSentinel.Common.PreferredTarget.@class, autoStage: true));
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var view = result.SuccessData as MemberSourceViewResult;
         Assert.That(view, Is.Not.Null);
@@ -269,8 +269,8 @@ public sealed class MemberAddReplaceViewTests
     public async Task Member_View_WithMissingMemberName_ReturnsNotFound()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.view, memberName: "NoSuchMember"));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.view, memberName: "NoSuchMember", autoStage: true));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
@@ -280,9 +280,9 @@ public sealed class MemberAddReplaceViewTests
     public async Task Member_View_OnEnumContainer_ReturnsEnumMembers()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
         // A container-only view (no memberName) returns MemberViewResult with the container's direct members, not MemberSourceViewResult.
-        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.view, "Status"));
+        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.view, containerName: "Status", autoStage: true));
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var view = result.SuccessData as MemberViewResult;
         Assert.That(view, Is.Not.Null);
@@ -296,8 +296,8 @@ public sealed class MemberAddReplaceViewTests
     public async Task InsertMemberAfter_GetLabel_PlacesNewMemberAfterGetLabel()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.addMember, "Order", newMemberSource: "public string Description => \"\";", insertAfterMemberName: "GetLabel"));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.addMember, containerName: "Order", newMemberSource: "public string Description => \"\";", insertAfterMemberName: "GetLabel", autoStage: true));
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var text = workspace.ReadText("Order.cs");
         Assert.That(text, Does.Contain("public string Description => \"\";"));
@@ -310,8 +310,8 @@ public sealed class MemberAddReplaceViewTests
     public async Task InsertMemberBefore_GetLabel_PlacesNewMemberBeforeGetLabel()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.addMember, "Order", newMemberSource: "public string Tag => \"\";", insertBeforeMemberName: "GetLabel"));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.addMember, containerName: "Order", newMemberSource: "public string Tag => \"\";", insertBeforeMemberName: "GetLabel", autoStage: true));
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var text = workspace.ReadText("Order.cs");
         Assert.That(text, Does.Contain("public string Tag => \"\";"));
@@ -324,8 +324,8 @@ public sealed class MemberAddReplaceViewTests
     public async Task AddAttribute_SerializableOnOrder_AddsAttributeToClass()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ModifyAttributeTool(reason: "test message", workspace.PathOf("Order.cs"), "Order", "[System.Serializable]", AttributeModifyAction.add, contextSnippet: "public class Order"));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ModifyAttribute(reason: "test message", filePath: workspace.PathOf("Order.cs"), targetName: "Order", existingAttribute: "[System.Serializable]", action: AttributeModifyAction.add, contextSnippet: "public class Order", autoStage: true));
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(workspace.ReadText("Order.cs"), Does.Match(@"\[System\.Serializable\]\s*\r?\npublic class Order"));
     }
@@ -336,8 +336,8 @@ public sealed class MemberAddReplaceViewTests
     public async Task AddBaseType_OrderClass_AddsIServiceBaseType()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(reason: "test message", workspace.PathOf("Order.cs"), "Order", "IService", AddRemoveAction.add));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ModifyBaseType(reason: "test message", filePath: workspace.PathOf("Order.cs"), typeName: "Order", baseTypeName: "IService", action: AddRemoveAction.add, autoStage: true));
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         // The tool may place the colon on the line after the class name, so the separator is matched loosely.
         Assert.That(workspace.ReadText("Order.cs"), Does.Match(@"class Order\s*:\s*IService"));
@@ -350,8 +350,8 @@ public sealed class MemberAddReplaceViewTests
     {
         var source = CrlfSimpleSource.Replace("public class Order", "[Serializable]\r\npublic class Order", StringComparison.Ordinal);
         using var workspace = InMemoryWorkspace.Create(("Order.cs", source));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ModifyAttributeTool(reason: "test message", workspace.PathOf("Order.cs"), "Order", "Serializable", AttributeModifyAction.remove, contextSnippet: "public class Order"));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ModifyAttribute(reason: "test message", filePath: workspace.PathOf("Order.cs"), targetName: "Order", existingAttribute: "Serializable", action: AttributeModifyAction.remove, contextSnippet: "public class Order", autoStage: true));
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var text = workspace.ReadText("Order.cs");
         Assert.That(text, Does.Not.Contain("[Serializable]"));
@@ -365,8 +365,8 @@ public sealed class MemberAddReplaceViewTests
     {
         var source = CrlfSimpleSource.Replace("public class Order", "public class Order : IService", StringComparison.Ordinal);
         using var workspace = InMemoryWorkspace.Create(("Order.cs", source));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(reason: "test message", workspace.PathOf("Order.cs"), "Order", "IService", AddRemoveAction.remove));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ModifyBaseType(reason: "test message", filePath: workspace.PathOf("Order.cs"), typeName: "Order", baseTypeName: "IService", action: AddRemoveAction.remove, autoStage: true));
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var text = workspace.ReadText("Order.cs");
         Assert.That(text, Does.Contain("public class Order"));

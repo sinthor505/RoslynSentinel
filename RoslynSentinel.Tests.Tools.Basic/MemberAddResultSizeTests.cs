@@ -8,6 +8,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -43,29 +44,29 @@ public class MemberAddResultSizeTests
         return sb.ToString();
     }
 
-    private static RefactoringStructuralTools BuildTools(IWorkspaceManager workspaceManager)
+    private static RefactoringStructuralService BuildTools(IWorkspaceManager workspaceManager)
     {
-        return TestTools.RefactoringStructuralTools(workspaceManager);
+        return RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspaceManager);
     }
 
     private static Task<SentinelCallToolResult<object>> AddMemberAsync(
-        RefactoringStructuralTools tools, InMemoryWorkspace workspace, bool dryRun = false) =>
-        TestCall.Run(() => tools.MemberTool(
+        RefactoringStructuralService tools, InMemoryWorkspace workspace, bool dryRun = false) =>
+        TestCall.Run(() => tools.Member(
             reason: "test add member result size",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "MemberAddTarget",
             newMemberSource: "public int Added() => 42;",
-            dryRun: dryRun));
+            dryRun: dryRun, autoStage: true));
 
     private static Task<SentinelCallToolResult<object>> AddTopLevelTypeAsync(
-        RefactoringStructuralTools tools, InMemoryWorkspace workspace, bool dryRun = false) =>
-        TestCall.Run(() => tools.MemberTool(
+        RefactoringStructuralService tools, InMemoryWorkspace workspace, bool dryRun = false) =>
+        TestCall.Run(() => tools.Member(
             reason: "test add top level type result size",
             operation: MemberAction.addTopLevelType,
             filePath: workspace.PathOf(FixtureRelativePath),
             newMemberSource: "public class AddedTopLevelType\n{\n    public int Value => 7;\n}",
-            dryRun: dryRun));
+            dryRun: dryRun, autoStage: true));
 
     [Test]
     public async Task Member_AddMember_AppliedResultDoesNotEchoWholeFileAsync()

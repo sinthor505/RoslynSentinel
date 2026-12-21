@@ -163,8 +163,8 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var tools =Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(reason: "test message", workspace.PathOf(FileName), "OrderPricingCalculater", "IDisposable", AddRemoveAction.add));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ModifyBaseType(reason: "test message", filePath: workspace.PathOf(FileName), typeName: "OrderPricingCalculater", baseTypeName: "IDisposable", action: AddRemoveAction.add, autoStage: true));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertRetryTarget(result.ErrorData?.Message ?? string.Empty, result.ErrorData?.Facts, "OrderPricingCalculater", "OrderPricingCalculator");
@@ -177,8 +177,8 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var tools =Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(reason: "test message", workspace.PathOf(FileName), AlienName, "IDisposable", AddRemoveAction.add));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ModifyBaseType(reason: "test message", filePath: workspace.PathOf(FileName), typeName: AlienName, baseTypeName: "IDisposable", action: AddRemoveAction.add, autoStage: true));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
@@ -191,8 +191,8 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var tools =Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(reason: "test message", workspace.PathOf(FileName), "OrderPricingCalculater", "IPriced", AddRemoveAction.remove));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ModifyBaseType(reason: "test message", filePath: workspace.PathOf(FileName), typeName: "OrderPricingCalculater", baseTypeName: "IPriced", action: AddRemoveAction.remove, autoStage: true));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertRetryTarget(result.ErrorData?.Message ?? string.Empty, result.ErrorData?.Facts, "OrderPricingCalculater", "OrderPricingCalculator");
@@ -205,8 +205,8 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var tools =Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ModifyBaseTypeTool(reason: "test message", workspace.PathOf(FileName), AlienName, "IPriced", AddRemoveAction.remove));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ModifyBaseType(reason: "test message", filePath: workspace.PathOf(FileName), typeName: AlienName, baseTypeName: "IPriced", action: AddRemoveAction.remove, autoStage: true));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
@@ -221,8 +221,8 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var tools =Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.addTopLevelType, namespaceName: "Billing.Ordrs", newMemberSource: "public class Gadget { }"));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf(FileName), operation: MemberAction.addTopLevelType, namespaceName: "Billing.Ordrs", newMemberSource: "public class Gadget { }", autoStage: true));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
@@ -238,8 +238,8 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var tools =Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.addTopLevelType, namespaceName: AlienName, newMemberSource: "public class Gadget { }"));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf(FileName), operation: MemberAction.addTopLevelType, namespaceName: AlienName, newMemberSource: "public class Gadget { }", autoStage: true));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;

@@ -185,7 +185,7 @@ public sealed class SymbolNavigationMissTests
     [Category("SymbolNavigationEngine")]
     public async Task MemberView_MisspeltContainer_OffersTheNearContainerAndNamesWhatWasSearchedAsync()
     {
-        var (message, facts, _) = await RunMissWithFactsAsync(w => TestCall.Run(() => Support.Basic.TestTools.RefactoringStructuralTools(w.Manager).MemberTool(reason: "test message", w.PathOf(FileName), MemberAction.view, containerName: "OrderPricingCalculatr")));
+        var (message, facts, _) = await RunMissWithFactsAsync(w => TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(w.Manager).Member(reason: "test message", filePath: w.PathOf(FileName), operation: MemberAction.view, containerName: "OrderPricingCalculatr", autoStage: true)));
         var retry = facts.OfType<RetryTargetHint>().Single(r => r.Selection.Name == "OrderPricingCalculator");
         Assert.That(retry.FailedValue, Is.EqualTo("OrderPricingCalculatr"));
         Assert.That(retry.CorrectedValue, Is.EqualTo("OrderPricingCalculator"));
@@ -197,7 +197,7 @@ public sealed class SymbolNavigationMissTests
     [Category("SymbolNavigationEngine")]
     public async Task MemberView_NoSimilarContainer_StatesTheNoCandidateFactAsync()
     {
-        var (message, facts, filePath) = await RunMissWithFactsAsync(w =>TestCall.Run(() => Support.Basic.TestTools.RefactoringStructuralTools(w.Manager).MemberTool(reason: "test message", w.PathOf(FileName), MemberAction.view, containerName: AlienName)));
+        var (message, facts, filePath) = await RunMissWithFactsAsync(w =>TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(w.Manager).Member(reason: "test message", filePath: w.PathOf(FileName), operation: MemberAction.view, containerName: AlienName, autoStage: true)));
         DeclarationNotFoundAssert.HasHint(facts, DeclarationNotFoundHintKey.NoSimilarName, filePath);
         Assert.That(message, Does.Not.Contain("Did you mean"));
         Assert.That(message, Does.Contain("Searched: class, interface, struct, record and enum declarations"));

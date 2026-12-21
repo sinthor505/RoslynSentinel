@@ -15,6 +15,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -108,8 +109,8 @@ public class StaleReadEngineToolsTests
             Does.Contain(fileName));
     }
 
-    private static RefactoringStructuralTools BuildStructuralTools(IWorkspaceManager manager) =>
-        TestTools.RefactoringStructuralTools(manager);
+    private static RefactoringStructuralService BuildStructuralTools(IWorkspaceManager manager) =>
+        RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(manager);
 
     [Test]
     public async Task Member_ObservedThenChangedOnDisk_RefusesWithStaleReadAndWritesNothingAsync()
@@ -125,9 +126,9 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(file, External);
             var tools = BuildStructuralTools(manager);
 
-            var result = await TestCall.Run(() => tools.MemberTool(
+            var result = await TestCall.Run(() => tools.Member(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
-                memberName: "X", newMemberSource: "public int X() => 2;"));
+                memberName: "X", newMemberSource: "public int X() => 2;", autoStage: true));
 
             AssertStaleRead(result, Path.GetFileName(file));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(External), "the externally written disk text must be left untouched");
@@ -152,9 +153,9 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(file, External);
             var tools = BuildStructuralTools(manager);
 
-            var result = await TestCall.Run(() => tools.ModifyModifierTool(
+            var result = await TestCall.Run(() => tools.ModifyModifier(
                 reason: "test message", filePath: file, targetName: "X",
-                modifier: NonAccessibilityModifier.@virtual, action: AddRemoveAction.add));
+                modifier: NonAccessibilityModifier.@virtual, action: AddRemoveAction.add, autoStage: true));
 
             AssertStaleRead(result, Path.GetFileName(file));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(External), "the externally written disk text must be left untouched");
@@ -208,9 +209,9 @@ public class StaleReadEngineToolsTests
             AsAgent("agentA");
             var tools = BuildStructuralTools(manager);
 
-            var result = await TestCall.Run(() => tools.MemberTool(
+            var result = await TestCall.Run(() => tools.Member(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
-                memberName: "X", newMemberSource: "public int X() => 2;"));
+                memberName: "X", newMemberSource: "public int X() => 2;", autoStage: true));
 
             Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
@@ -240,9 +241,9 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(file, External);
             var tools = BuildStructuralTools(manager);
 
-            var result = await TestCall.Run(() => tools.MemberTool(
+            var result = await TestCall.Run(() => tools.Member(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
-                memberName: "X", newMemberSource: "public int X() => 2;", dryRun: true));
+                memberName: "X", newMemberSource: "public int X() => 2;", dryRun: true, autoStage: true));
 
             Assert.That(result.ErrorData == null || result.ErrorData.ErrorCode != FailureCode.StaleRead, Is.True,
                 "dryRun never reaches the chokepoint, so it must not be refused as StaleRead");
@@ -269,17 +270,17 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(file, External);
             var tools = BuildStructuralTools(manager);
 
-            var refused = await TestCall.Run(() => tools.MemberTool(
+            var refused = await TestCall.Run(() => tools.Member(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
-                memberName: "X", newMemberSource: "public int X() => 2;"));
+                memberName: "X", newMemberSource: "public int X() => 2;", autoStage: true));
 
             AssertStaleRead(refused, Path.GetFileName(file));
             
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), External);
             SyncWorkspaceText(manager, file, External);
-            var retry = await TestCall.Run(() => tools.MemberTool(
+            var retry = await TestCall.Run(() => tools.Member(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
-                memberName: "X", newMemberSource: "public int X() => 2;"));
+                memberName: "X", newMemberSource: "public int X() => 2;", autoStage: true));
 
             Assert.That(retry.IsError, Is.False, retry.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
@@ -304,15 +305,15 @@ public class StaleReadEngineToolsTests
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             var tools = BuildStructuralTools(manager);
 
-            var first = await TestCall.Run(() => tools.MemberTool(
+            var first = await TestCall.Run(() => tools.Member(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
-                memberName: "X", newMemberSource: "public int X() => 2;"));
+                memberName: "X", newMemberSource: "public int X() => 2;", autoStage: true));
             Assert.That(first.IsError, Is.False, first.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
 
-            var second = await TestCall.Run(() => tools.MemberTool(
+            var second = await TestCall.Run(() => tools.Member(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
-                memberName: "X", newMemberSource: "public int X() => 3;"));
+                memberName: "X", newMemberSource: "public int X() => 3;", autoStage: true));
 
             Assert.That(second.IsError, Is.False, second.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(External));
@@ -343,9 +344,9 @@ public class StaleReadEngineToolsTests
             Assert.That(snippet.IsError, Is.False, snippet.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
 
-            var member = await TestCall.Run(() => BuildStructuralTools(manager).MemberTool(
+            var member = await TestCall.Run(() => BuildStructuralTools(manager).Member(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
-                memberName: "X", newMemberSource: "public int X() => 3;"));
+                memberName: "X", newMemberSource: "public int X() => 3;", autoStage: true));
 
             Assert.That(member.IsError, Is.False, member.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(External));
@@ -369,9 +370,9 @@ public class StaleReadEngineToolsTests
             AsAgent("agentA");
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
 
-            var member = await TestCall.Run(() => BuildStructuralTools(manager).MemberTool(
+            var member = await TestCall.Run(() => BuildStructuralTools(manager).Member(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
-                memberName: "X", newMemberSource: "public int X() => 2;"));
+                memberName: "X", newMemberSource: "public int X() => 2;", autoStage: true));
             Assert.That(member.IsError, Is.False, member.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
 

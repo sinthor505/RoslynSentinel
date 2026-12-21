@@ -6,6 +6,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -37,9 +38,9 @@ public class MemberSingleDeclarationTests
     }
     """;
 
-    private static RefactoringStructuralTools BuildTools(IWorkspaceManager workspaceManager)
+    private static RefactoringStructuralService BuildTools(IWorkspaceManager workspaceManager)
     {
-        return TestTools.RefactoringStructuralTools(workspaceManager);
+        return RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspaceManager);
     }
 
     [Test]
@@ -48,12 +49,12 @@ public class MemberSingleDeclarationTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MemberTool(
+        var result = await TestCall.Run(() => tools.Member(
             reason: "test replace with extra members",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
             memberName: "Alpha",
-            newMemberSource: "public int Alpha() => 10;\n\npublic int Gamma() => 3;\n\nprivate string _delta = \"d\";"));
+            newMemberSource: "public int Alpha() => 10;\n\npublic int Gamma() => 3;\n\nprivate string _delta = \"d\";", autoStage: true));
 
         Assert.That(result.IsError, Is.False);
         var text = workspace.ReadText(FixtureRelativePath);
@@ -79,12 +80,12 @@ public class MemberSingleDeclarationTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.MemberTool(
+        var result = await TestCall.Run(() => tools.Member(
             reason: "test two same-name replace",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
             memberName: "Alpha",
-            newMemberSource: "public int Alpha() => 10;\n\npublic int Alpha(int extra) => extra;"));
+            newMemberSource: "public int Alpha() => 10;\n\npublic int Alpha(int extra) => extra;", autoStage: true));
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData!.Message;
@@ -105,12 +106,12 @@ public class MemberSingleDeclarationTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MemberTool(
+        var result = await TestCall.Run(() => tools.Member(
             reason: "test malformed single replace",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
             memberName: "Alpha",
-            newMemberSource: "public int Alpha() { return ; + }"));
+            newMemberSource: "public int Alpha() { return ; + }", autoStage: true));
 
         Assert.That(!result.IsError, Is.False);
         using (Assert.EnterMultipleScope())
@@ -132,12 +133,12 @@ public class MemberSingleDeclarationTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.MemberTool(
+        var result = await TestCall.Run(() => tools.Member(
             reason: "test stray brace replace",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
             memberName: "Alpha",
-            newMemberSource: "public string Alpha() { return \"}\"; }\n}"));
+            newMemberSource: "public string Alpha() { return \"}\"; }\n}", autoStage: true));
 
         Assert.That(!result.IsError, Is.False);
         using (Assert.EnterMultipleScope())
@@ -157,12 +158,12 @@ public class MemberSingleDeclarationTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.MemberTool(
+        var result = await TestCall.Run(() => tools.Member(
             reason: "test stray brace add",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "SingleDeclTarget",
-            newMemberSource: "public int Gamma() { return 3; }\n}"));
+            newMemberSource: "public int Gamma() { return 3; }\n}", autoStage: true));
 
         Assert.That(!result.IsError, Is.False);
         using (Assert.EnterMultipleScope())
@@ -181,14 +182,14 @@ public class MemberSingleDeclarationTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MemberTool(
+        var result = await TestCall.Run(() => tools.Member(
             reason: "test multi member add",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "SingleDeclTarget",
             insertAfterMemberName: insertAfterMemberName,
             insertBeforeMemberName: insertBeforeMemberName,
-            newMemberSource: "public int Gamma() => 3;\n\npublic string Name { get; set; } = \"\";"));
+            newMemberSource: "public int Gamma() => 3;\n\npublic string Name { get; set; } = \"\";", autoStage: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var text = workspace.ReadText(FixtureRelativePath);

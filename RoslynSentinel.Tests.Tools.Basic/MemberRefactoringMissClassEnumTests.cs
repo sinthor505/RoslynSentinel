@@ -262,8 +262,8 @@ public sealed class MemberRefactoringMissClassEnumTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var tools =Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ModifyEnumTool(reason: "test message", workspace.PathOf(FileName), "OrderStatu", "Pending,Shipped,Delivered"));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ModifyEnum(reason: "test message", filePath: workspace.PathOf(FileName), enumName: "OrderStatu", values: "Pending,Shipped,Delivered", autoStage: true));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertRetryTarget(result.ErrorData?.Message ?? string.Empty, result.ErrorData?.Facts, "OrderStatu", "OrderStatus");
@@ -276,8 +276,8 @@ public sealed class MemberRefactoringMissClassEnumTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var tools =Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ModifyEnumTool(reason: "test message", workspace.PathOf(FileName), AlienName, "Pending"));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ModifyEnum(reason: "test message", filePath: workspace.PathOf(FileName), enumName: AlienName, values: "Pending", autoStage: true));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));

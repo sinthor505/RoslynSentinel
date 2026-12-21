@@ -17,9 +17,9 @@ public sealed class DryRunWordingTests
     public async Task MemberAdd_DryRun_SaysWouldAddAsync()
     {
         using var workspace = InMemoryWorkspace.Create(("Foo.cs", Source));
-        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Foo.cs"), MemberAction.addMember, containerName: "Foo", newMemberSource: "public int Y() => 1;", dryRun: true));
+        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Foo.cs"), operation: MemberAction.addMember, containerName: "Foo", newMemberSource: "public int Y() => 1;", dryRun: true, autoStage: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = (AppliedChangeSummary)result.SuccessData!;

@@ -48,8 +48,8 @@ public sealed class DryRunLineChangesTests
         var fieldSource = "namespace TestProj;\n\npublic class Widget\n{\n    public int Count;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Widget.cs", fieldSource));
         var before = workspace.ReadText("Widget.cs");
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ModifyModifierTool(reason: "test message", workspace.PathOf("Widget.cs"), "Count", NonAccessibilityModifier.@readonly, AddRemoveAction.add, dryRun: true));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ModifyModifier(reason: "test message", filePath: workspace.PathOf("Widget.cs"), targetName: "Count", modifier: NonAccessibilityModifier.@readonly, action: AddRemoveAction.add, dryRun: true));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         AssertPlausibleDryRunLineChanges(result.SuccessData!);
         Assert.That(workspace.ReadText("Widget.cs"), Is.EqualTo(before), "A dry run must not write the file.");

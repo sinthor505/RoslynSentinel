@@ -108,7 +108,7 @@ public sealed class MemberSourcePagingTests
             return (MemberSourceViewResult)read.SuccessData!;
         }
 
-        var viewed = await TestCall.Run(() => Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager).MemberTool(reason: "test message", path, MemberAction.view, memberName: "Big"));
+        var viewed = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager).Member(reason: "test message", filePath: path, operation: MemberAction.view, memberName: "Big", autoStage: true));
         Assert.That(viewed.IsError, Is.False, viewed.ErrorData?.Message);
         return (MemberSourceViewResult)viewed.SuccessData!;
     }

@@ -917,7 +917,7 @@ public class CreateFileDeleteFileTests
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
         var workspaceTools = provider.GetRequiredService<WorkspaceTools>();
-        var refactoringStructuralTools = provider.GetRequiredService<RefactoringStructuralTools>();
+        var refactoringStructuralTools = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(provider);
 
         var existingProjectDir = Path.GetDirectoryName(Directory.EnumerateFiles(fixture.SolutionDirectory, "*.csproj", SearchOption.AllDirectories).First())!;
         var newFile = Path.Combine(existingProjectDir, "Populated.cs");
@@ -929,20 +929,20 @@ public class CreateFileDeleteFileTests
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
         // Populate a member inside the type CreateFileTool seeded.
-        var populateResult = await TestCall.Run(() => refactoringStructuralTools.MemberTool(
+        var populateResult = await TestCall.Run(() => refactoringStructuralTools.Member(
             reason: "test message",
             operation: MemberAction.addMember,
             filePath: newFile,
             containerName: "Foo",
-            newMemberSource: "public int Value { get; set; }"));
+            newMemberSource: "public int Value { get; set; }", autoStage: true));
         Assert.That(!populateResult.IsError, Is.True, populateResult.ErrorData?.Message);
 
         // Add a second top-level type -> CreateFileTool only seeds the first.
-        var secondTypeResult = await TestCall.Run(() => refactoringStructuralTools.MemberTool(
+        var secondTypeResult = await TestCall.Run(() => refactoringStructuralTools.Member(
             reason: "test message",
             operation: MemberAction.addTopLevelType,
             filePath: newFile,
-            newMemberSource: "public class Bar { }"));
+            newMemberSource: "public class Bar { }", autoStage: true));
         Assert.That(!secondTypeResult.IsError, Is.True, secondTypeResult.ErrorData?.Message);
 
         var content = await File.ReadAllTextAsync(newFile);
@@ -1029,13 +1029,13 @@ public class CreateFileDeleteFileTests
         await File.WriteAllTextAsync(sourceFile, "namespace MyApp.Eol;\npublic class Foo\n{\n}\n");
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
-        var refactoringStructuralTools = Support.Basic.TestTools.Create<RefactoringStructuralTools>(workspaceManager);
+        var refactoringStructuralTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspaceManager);
 
-        var result = await TestCall.Run(() => refactoringStructuralTools.MemberTool(
+        var result = await TestCall.Run(() => refactoringStructuralTools.Member(
             reason: "test message",
             operation: MemberAction.addTopLevelType,
             filePath: sourceFile,
-            newMemberSource: "public class Bar { }"));
+            newMemberSource: "public class Bar { }", autoStage: true));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         var bytes = await File.ReadAllBytesAsync(sourceFile);
@@ -1104,13 +1104,13 @@ public class CreateFileDeleteFileTests
         await File.WriteAllTextAsync(sourceFile, "namespace MyApp.Eol;\r\npublic class Foo\n{\r\n}\n");
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
-        var refactoringStructuralTools = Support.Basic.TestTools.Create<RefactoringStructuralTools>(workspaceManager);
+        var refactoringStructuralTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspaceManager);
 
-        var result = await TestCall.Run(() => refactoringStructuralTools.MemberTool(
+        var result = await TestCall.Run(() => refactoringStructuralTools.Member(
             reason: "test message",
             operation: MemberAction.addTopLevelType,
             filePath: sourceFile,
-            newMemberSource: "public class Bar { }"));
+            newMemberSource: "public class Bar { }", autoStage: true));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         var summary = result.SuccessData as AppliedChangeSummary;
