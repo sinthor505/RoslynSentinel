@@ -17,9 +17,9 @@ public class ChangedContentOffloadTests
     [TearDown]
     public void ResetContext() => OperationContext.Set(null);
 
-    private static OperationContext NewContext()
+    private static ToolCallContext NewContext()
     {
-        var context = new OperationContext("agent-1", "implementer", "Member", "detach changed files", 0);
+        var context = new ToolCallContext("agent-1", "implementer", "Member", "detach changed files", 0);
         OperationContext.Set(context);
         return context;
     }

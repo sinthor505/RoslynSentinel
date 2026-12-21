@@ -16,7 +16,7 @@ internal interface IDetachedPayloadSource
 /// <summary>
 /// The rules a detached payload must meet (proposal_side_stores_never_inline.md, slice 2): a plain name that is one
 /// property under <c>successData</c>, and a value that serializes to a JSON array or string so <c>GetLargeResult</c>
-/// can page it by <c>path</c>. Shared by <c>SentinelCallToolResult.Detach</c> and <see cref="OperationContext.Detach"/>.
+/// can page it by <c>path</c>. Shared by <c>SentinelCallToolResult.Detach</c> and <see cref="ToolCallContext.Detach"/>.
 /// </summary>
 internal static class DetachedPayloads
 {

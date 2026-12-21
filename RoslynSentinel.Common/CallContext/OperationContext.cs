@@ -1,4 +1,3 @@
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
@@ -12,10 +11,9 @@ namespace RoslynSentinel.Common.CallContext;
 /// not depend on the server. <see cref="Current"/> is null when no host set one (engines, tests, other hosts).
 /// The reference flows into awaits and <c>Task.Run</c> children, so a mutation such as <see cref="MarkGatePassed"/>
 /// made deep in an operation is visible to later code in that operation without a slot assignment having to flow
-/// back up. The MCP tool-call companion that derives from this class is ToolCallContext. The delivery members are
-/// still declared here for now; a later step moves them.
+/// back up. The MCP tool-call companion that derives from this class is ToolCallContext, which carries the delivery members.
 /// </summary>
-public class OperationContext : IDetachedPayloadSource
+public class OperationContext
 {
     private static readonly AsyncLocal<OperationContext?> Slot = new();
 
@@ -30,9 +28,6 @@ public class OperationContext : IDetachedPayloadSource
     private readonly Lock _effectsLock = new();
     private readonly List<EditEffect> _pendingEffects = [];
     private readonly List<(EditEffectIndex Index, EditEffect Effect)> _committedUnstamped = [];
-
-    private readonly Lock _detachedLock = new();
-    private readonly List<(string Name, object Payload)> _detached = [];
 
     private readonly Lock _changedFilesLock = new();
     private readonly List<ChangedFile> _changedFiles = [];
@@ -78,17 +73,8 @@ public class OperationContext : IDetachedPayloadSource
     /// <summary>Records the call id the echo filter generated for this call; the first assignment wins.</summary>
     public void AssignOperationId(string operationId) => OperationId ??= operationId;
 
-    /// <summary>Snapshot of the call's arguments without the identity keys, for rendering retry calls; null when the request had none.</summary>
-    public IReadOnlyDictionary<string, System.Text.Json.JsonElement>? Arguments { get; init; }
-
     /// <summary>Host session id from the request, or null when the host does not supply one.</summary>
     public string? SessionId { get; init; }
-
-    /// <summary>The wire shape of this call's response, set by the host; null when none was, and then the startup setting applies (see <see cref="WirePaths.Current"/>).</summary>
-    public WireShapeKind? WireShape { get; init; }
-
-    /// <summary>The last envelope serialized for this call, set by EnvelopeWire; read by the response stages of a later plan.</summary>
-    public IErrorItemsEnvelope? Response { get; set; }
 
     /// <summary>The call's filePath argument, for the not-found notes (NotFoundEvidence); null when the tool has none.</summary>
     public string? TargetFilePath { get; init; }
@@ -255,46 +241,6 @@ public class OperationContext : IDetachedPayloadSource
     }
 
     /// <summary>
-    /// A snapshot of the payloads detached during this call (see <see cref="Detach"/>), for code that cannot reach the result
-    /// object. The marshaller reads it from <see cref="Current"/>; in mode <c>on</c> it handles them like
-    /// <c>SentinelCallToolResult.Detached</c>, in <c>off</c> and <c>passthrough</c> they are dropped.
-    /// </summary>
-    public IReadOnlyList<(string Name, object Payload)> Detached
-    {
-        get
-        {
-            lock (_detachedLock)
-            {
-                return _detached.Count == 0 ? [] : _detached.ToArray();
-            }
-        }
-    }
-
-    /// <summary>
-    /// Declares <paramref name="payload"/> (a list or a string) as stored, not inline, under <c>successData.&lt;name&gt;</c> of this
-    /// call's result. Safe from concurrent continuations of the call. Throws <see cref="ArgumentException"/> for a bad name or payload
-    /// or a name already detached in this call. Use <see cref="DetachCurrent"/> where the context may be absent.
-    /// </summary>
-    public void Detach(string name, object payload)
-    {
-        DetachedPayloads.Validate(name, payload);
-        lock (_detachedLock)
-        {
-            if (_detached.Exists(d => d.Name == name))
-            {
-                throw new ArgumentException($"A payload named '{name}' is already detached in this call.", nameof(name));
-            }
-
-            if (name == ChangedFile.PayloadName && ChangedFiles.Count > 0)
-            {
-                throw new ArgumentException($"A payload named '{name}' is already detached in this call.", nameof(name));
-            }
-
-            _detached.Add((name, payload));
-        }
-    }
-
-    /// <summary>
     /// A snapshot of the changed-file rows recorded in this call (see <see cref="RecordChangedFiles"/>); empty when none were recorded.
     /// </summary>
     public IReadOnlyList<ChangedFile> ChangedFiles
@@ -310,8 +256,8 @@ public class OperationContext : IDetachedPayloadSource
 
     /// <summary>
     /// Records the changed files of an apply, appended across batches of the same call. The result marshaller delivers them as
-    /// <c>successData.changedFiles</c>. An empty collection records nothing. Throws <see cref="ArgumentException"/> when a payload
-    /// named <c>changedFiles</c> was already detached explicitly in this call.
+    /// <c>successData.changedFiles</c>. An empty collection records nothing. ToolCallContext overrides this to refuse after an
+    /// explicit detach of that name.
     /// </summary>
     public virtual void RecordChangedFiles(IReadOnlyCollection<ChangedFile> files)
     {
@@ -320,23 +266,9 @@ public class OperationContext : IDetachedPayloadSource
             return;
         }
 
-        lock (_detachedLock)
+        lock (_changedFilesLock)
         {
-            if (_detached.Exists(d => d.Name == ChangedFile.PayloadName))
-            {
-                throw new ArgumentException($"A payload named '{ChangedFile.PayloadName}' is already detached in this call.", nameof(files));
-            }
-
-            lock (_changedFilesLock)
-            {
-                _changedFiles.AddRange(files);
-            }
+            _changedFiles.AddRange(files);
         }
     }
-
-    /// <summary>
-    /// <see cref="Detach"/> on <see cref="Current"/>; a no-op (no validation, no throw) when no filter set a context, as when an
-    /// engine or test calls the code directly.
-    /// </summary>
-    public static void DetachCurrent(string name, object payload) => Current?.Detach(name, payload);
 }
