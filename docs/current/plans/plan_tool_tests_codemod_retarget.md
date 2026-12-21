@@ -466,6 +466,7 @@ Tests are filtered `RunTest` counts per project at `suite: full`, before and aft
 | SemanticFindReplaceTools | 0 | DONE | 5 | 0 | Tools.Basic 84 -> 84 | 570cab22e | 6 |
 | DocumentationTools | 0 | DONE-WITH-STAY (DocumentationWireShapeTests) | 6 | 0 (1 TODO comment) | Tools.Basic 42 -> 42; Asyncify 20 -> 20 | bcd053b73 | 9 |
 | WholeFileWriteTools | 0 | SKIPPED-OVER-CAP (restored) | 0 (run touched 24) | 0 | Tools.Basic 335, Tests 33 before; not run after (build failed) | none | 10 |
+| GitRemoteTools | 0 | DONE | 10 | 0 | Tests.Git 238 -> 238 | 1f9573100 | 7 |
 
 **WholeFileWriteTools remaining errors** (driver exit 2 after 4 builds: 13 CS1503, 3 CS0029; report under
 `<scratch>\tool-test-retarget\WholeFileWriteTools-20261221-041135\report.json`). Cause: factory forms with more than
