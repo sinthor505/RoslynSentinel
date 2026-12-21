@@ -9,7 +9,6 @@ RoslynSentinel.Common/DetachedPayloads.cs
 RoslynSentinel.Common/ExternalInputRequiredAttribute.cs
 RoslynSentinel.Common/FailureRouter.cs
 RoslynSentinel.Common/OtherDataItem.cs
-RoslynSentinel.Common/IKnownToolClassNames.cs
 RoslynSentinel.Common/IOperationError.cs
 RoslynSentinel.Common/IOperationResult.cs
 RoslynSentinel.Common/IResultStatus.cs

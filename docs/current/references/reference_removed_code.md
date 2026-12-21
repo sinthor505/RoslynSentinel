@@ -32,6 +32,14 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### IKnownToolClassNames and KnownToolClassNames
+- Removed: 2026-12-21
+- Was: `RoslynSentinel.Common/IKnownToolClassNames.cs`, `RoslynSentinel.Server.Advanced/KnownToolClassNames.cs`
+- Did: exposed the claude-lean tool class names to `TestInstanceLauncher`.
+- Why removed: no reader since `includeTools` went.
+- Bring back if: a launcher option selects tool classes by name again.
+- Last commit containing it: 2c3d47fc8b2195681d6f4991993f24a3459533dd
+
 ### Test-retarget codemod scripts and the tool factories they left unused
 - Removed: 2026-12-21
 - Was: `scripts/Get-ToolServiceMap.ps1`, `scripts/Get-ToolServiceMap.Tests.ps1`, `scripts/Invoke-ToolTestRetarget.ps1`,
