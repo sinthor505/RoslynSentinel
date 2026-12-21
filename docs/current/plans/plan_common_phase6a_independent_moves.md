@@ -444,6 +444,7 @@ per batch keeps the dispatcher out of the loop.
 - Done when: `Build` 0 errors; Step 10's filtered run passes with the same count; `Tests.Ratchets` passes; `Common/Lifecycle` holds 5 files.
 - Defaults: if the dry run names an inaccessible member, stop and report the names; do not widen it.
 - Effort: M.
+- Done: c4eaff605f810da3a7b5335b37a3e6128b202888
 
 ### Step 13 - Move the Advanced-only status tests to the Advanced test project
 - Files: `RoslynSentinel.Tests.Engines.Basic/ResultStatusTests.cs`, `RoslynSentinel.Tests.Engines.Advanced/AdvancedResultStatusTests.cs`.

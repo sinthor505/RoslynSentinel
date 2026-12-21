@@ -5,7 +5,6 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EngineHints;
-using RoslynSentinel.Common.Migration;
 
 namespace RoslynSentinel.Engines.Core.Workspace;
 

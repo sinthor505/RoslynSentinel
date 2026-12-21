@@ -1,6 +1,5 @@
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Common.Migration;
 
 namespace RoslynSentinel.Common.CallGuards;
 

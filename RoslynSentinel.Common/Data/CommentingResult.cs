@@ -1,4 +1,4 @@
-using RoslynSentinel.Common.Migration;
+using RoslynSentinel.Common.CallGuards;
 
 namespace RoslynSentinel.Common.Data;
 

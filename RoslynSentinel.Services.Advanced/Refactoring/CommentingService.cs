@@ -3,7 +3,6 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;

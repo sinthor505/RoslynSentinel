@@ -1,7 +1,7 @@
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.OperationLedger;
 
-namespace RoslynSentinel.Common.Migration;
+namespace RoslynSentinel.Common.CallGuards;
 
 /// <summary>Per-failure detail included inline in BatchResultSummary (capped at 10 when Failed>10).</summary>
 public class FailureDetail

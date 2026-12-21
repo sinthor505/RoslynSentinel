@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common.Migration;
+namespace RoslynSentinel.Common.CallGuards;
 
 /// <summary>
 /// Collapses a failure/skip list down to a reason->count breakdown. Per-item file/method detail

@@ -1,6 +1,7 @@
 using System.Text.Json;
 
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Tools.Core;

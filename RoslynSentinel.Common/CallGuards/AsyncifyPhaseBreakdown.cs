@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common.Migration;
+namespace RoslynSentinel.Common.CallGuards;
 
 /// <summary>
 /// Per-phase breakdown of an Asyncify run. All phases are present; counts are zero when

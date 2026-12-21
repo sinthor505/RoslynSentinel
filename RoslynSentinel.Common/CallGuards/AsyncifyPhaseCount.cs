@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common.Migration;
+namespace RoslynSentinel.Common.CallGuards;
 
 /// <summary>Operation counts for a single Asyncify phase.</summary>
 public record AsyncifyPhaseCount

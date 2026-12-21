@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Common.Paths;

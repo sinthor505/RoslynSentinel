@@ -2,7 +2,7 @@ using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.OperationLedger;
 
-namespace RoslynSentinel.Common.Migration;
+namespace RoslynSentinel.Common.CallGuards;
 
 /// <summary>Agent-facing return from every batch-first mutation tool.</summary>
 public record BatchResultSummary : IOperationResult
