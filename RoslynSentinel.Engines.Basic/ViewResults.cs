@@ -12,27 +12,6 @@ namespace RoslynSentinel.Engines.Basic;
 public record MemberViewResult(IReadOnlyList<SymbolNavigationEngine.ContainerMemberInfo> Members);
 
 /// <summary>
-/// Result shape for Member(operation: view, memberName: ...) - one member's declaration source
-/// (doc comment, attributes, body/initializer) plus its line range. Mirrors the record
-/// ReadMemberSourceAsync returns (SymbolNavigationEngine.MemberSourceInfo), unchanged rather than
-/// reprojected. Source is capped at 200 lines and cut at a whole line when over the inline budget;
-/// Member.IsComplete is false when it was truncated either way, and NextStartLine is the file line to continue at
-/// with ReadFile(startLine). The ReadFile paging switch (ReadFilePagingOptions) does not affect member reads.
-/// </summary>
-public record MemberSourceViewResult(
-    SymbolNavigationEngine.MemberSourceInfo Member,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<RoslynSentinel.Common.OtherDataItem>? OtherData = null,
-    [property: System.Text.Json.Serialization.JsonPropertyOrder(-1), System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] int? NextStartLine = null,
-    [property: System.Text.Json.Serialization.JsonPropertyOrder(-1), System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] RoslynSentinel.Common.Paging.ReadNotice? Notice = null) : RoslynSentinel.Common.IOtherDataResult, RoslynSentinel.Common.Resolution.ISelectionResult
-{
-    /// <summary>The automatic pick the read made; null when there was none.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public RoslynSentinel.Common.Resolution.SelectionFact? Selection { get; init; }
-
-    public object WithOtherData(IReadOnlyList<RoslynSentinel.Common.OtherDataItem> items) => this with { OtherData = RoslynSentinel.Common.OtherDataItem.Merge(OtherData, items) };
-}
-
-/// <summary>
 /// Result shape for UsingDirective(operation: view) - lists a file's using directives. Element
 /// type is UsingDirectiveInfo (Name/IsStatic/Alias, declared in BasicRefactoringEngine.cs), the actual return
 /// element of GetUsingDirectivesAsync - not a bare string as originally planned; confirmed by a
