@@ -84,6 +84,7 @@ public class RoleInjectionTests
     {
         var manager = _provider.GetRequiredService<PersistentWorkspaceManager>();
 
+        // TODO: stays on the tool classes: this test reflects over the tool instances, so plan_tool_tests_codemod_retarget did not retarget it.
         var toolInstances = new object[]
         {
             _provider.GetRequiredService<WorkspaceTools>(),

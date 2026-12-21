@@ -24,7 +24,7 @@ public class GitHintTableGoldenHunksTests
     private const string RejectingPreCommitHook = "#!/bin/sh\necho the hook says no >&2\nexit 1\n";
 
     private string _repoDir = null!;
-    private GitTools _gitTools = null!;
+    private GitService _gitTools = null!;
     private GitRemoteService _gitRemote = null!;
 
     [SetUp]
@@ -37,7 +37,7 @@ public class GitHintTableGoldenHunksTests
 
         // Same wiring as GitToolsSmokeTests: the tools only need the fake solution path to find the git root.
         var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(_repoDir, "Fake.sln") };
-        _gitTools = new GitTools(workspaceManager, NullLogger<GitTools>.Instance);
+        _gitTools = new GitService(workspaceManager, NullLogger<GitService>.Instance);
         _gitRemote = new GitRemoteService(workspaceManager, NullLogger<GitRemoteService>.Instance);
     }
 
@@ -187,7 +187,7 @@ public class GitHintTableGoldenHunksTests
 
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden hunks untracked",
-            GitOperation.hunks,
+            operation: GitOperation.hunks,
             paths: "new.txt"));
 
         AssertGolden(
@@ -206,7 +206,7 @@ public class GitHintTableGoldenHunksTests
 
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden hunks two paths",
-            GitOperation.hunks,
+            operation: GitOperation.hunks,
             paths: "a.txt,b.txt"));
 
         AssertGolden(
@@ -228,7 +228,7 @@ public class GitHintTableGoldenHunksTests
 
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden commit index locked",
-            GitOperation.commit,
+            operation: GitOperation.commit,
             message: "should not land"));
 
         // Git prints the lock path with forward slashes; GitService joins the git dir (forward slashes) with a backslash.
@@ -260,7 +260,7 @@ public class GitHintTableGoldenHunksTests
 
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden commit hook rejected",
-            GitOperation.commit,
+            operation: GitOperation.commit,
             message: "should not land"));
 
         AssertGolden(
@@ -279,7 +279,7 @@ public class GitHintTableGoldenHunksTests
 
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden stage stale fingerprint",
-            GitOperation.stage,
+            operation: GitOperation.stage,
             paths: "a.txt",
             hunkIds: "1",
             hunkFingerprint: "not-the-fingerprint"));

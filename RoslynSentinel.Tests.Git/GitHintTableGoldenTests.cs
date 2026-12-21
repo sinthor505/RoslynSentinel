@@ -21,7 +21,7 @@ namespace RoslynSentinel.Tests.Git;
 public class GitHintTableGoldenTests
 {
     private string _repoDir = null!;
-    private GitTools _gitTools = null!;
+    private GitService _gitTools = null!;
     private GitRemoteService _gitRemote = null!;
 
     [SetUp]
@@ -34,7 +34,7 @@ public class GitHintTableGoldenTests
 
         // Same wiring as GitToolsSmokeTests: the tools only need the fake solution path to find the git root.
         var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(_repoDir, "Fake.sln") };
-        _gitTools = new GitTools(workspaceManager, NullLogger<GitTools>.Instance);
+        _gitTools = new GitService(workspaceManager, NullLogger<GitService>.Instance);
         _gitRemote = new GitRemoteService(workspaceManager, NullLogger<GitRemoteService>.Instance);
     }
 
@@ -60,7 +60,7 @@ public class GitHintTableGoldenTests
     {
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden path not found",
-            GitOperation.stage,
+            operation: GitOperation.stage,
             scope: GitStageScope.listed,
             paths: "missing.txt"));
 
@@ -81,7 +81,7 @@ public class GitHintTableGoldenTests
 
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden ignored path",
-            GitOperation.stage,
+            operation: GitOperation.stage,
             scope: GitStageScope.listed,
             paths: "ignored/file.txt"));
 
@@ -99,7 +99,7 @@ public class GitHintTableGoldenTests
 
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden nothing to commit",
-            GitOperation.commit,
+            operation: GitOperation.commit,
             message: "nothing here"));
 
         AssertGolden(
@@ -124,7 +124,7 @@ public class GitHintTableGoldenTests
         // Reverting "two" after "three" conflicts on a.txt and leaves the repo mid-revert.
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden revert conflict",
-            GitOperation.revert,
+            operation: GitOperation.revert,
             @ref: twoHash));
 
         AssertGolden(
@@ -147,7 +147,7 @@ public class GitHintTableGoldenTests
     {
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden reset without ref",
-            GitOperation.reset,
+            operation: GitOperation.reset,
             mode: GitResetMode.soft));
 
         AssertGolden(
@@ -163,7 +163,7 @@ public class GitHintTableGoldenTests
     {
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden revert without ref",
-            GitOperation.revert));
+            operation: GitOperation.revert));
 
         AssertGolden(
             result,

@@ -24,7 +24,7 @@ public class GitHintInlineGoldenCommitMiscTests
     private const string RejectingHook = "#!/bin/sh\necho the hook says no >&2\nexit 1";
 
     private string _repoDir = null!;
-    private GitTools _gitTools = null!;
+    private GitService _gitTools = null!;
     private GitRemoteService _gitRemote = null!;
 
     [SetUp]
@@ -37,7 +37,7 @@ public class GitHintInlineGoldenCommitMiscTests
 
         // Same wiring as GitToolsSmokeTests: the tools only need the fake solution path to find the git root.
         var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(_repoDir, "Fake.sln") };
-        _gitTools = new GitTools(workspaceManager, NullLogger<GitTools>.Instance);
+        _gitTools = new GitService(workspaceManager, NullLogger<GitService>.Instance);
         _gitRemote = new GitRemoteService(workspaceManager, NullLogger<GitRemoteService>.Instance);
     }
 
@@ -71,7 +71,7 @@ public class GitHintInlineGoldenCommitMiscTests
 
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden commit listed hook",
-            GitOperation.commit,
+            operation: GitOperation.commit,
             message: "should not land",
             paths: "n.txt"));
 
@@ -104,7 +104,7 @@ public class GitHintInlineGoldenCommitMiscTests
 
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden commit mid rebase",
-            GitOperation.commit,
+            operation: GitOperation.commit,
             message: "should not land"));
 
         AssertGolden(
@@ -130,7 +130,7 @@ public class GitHintInlineGoldenCommitMiscTests
         // Reverting "two" after "three" conflicts on a.txt and leaves the repo mid-revert.
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden revert conflict",
-            GitOperation.revert,
+            operation: GitOperation.revert,
             @ref: twoHash));
 
         AssertGolden(

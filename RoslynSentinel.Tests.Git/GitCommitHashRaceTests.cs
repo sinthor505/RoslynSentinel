@@ -10,6 +10,7 @@ using RoslynSentinel.Git;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Services.Basic.GitOps;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Git;
@@ -36,7 +37,7 @@ public class GitCommitHashRaceTests
         """;
 
     private string _repoDir = null!;
-    private GitTools _gitTools = null!;
+    private GitService _gitTools = null!;
 
     [TearDown]
     public void TearDown() => DeleteDirectoryTree(_repoDir);
@@ -75,7 +76,7 @@ public class GitCommitHashRaceTests
         }
 
         var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(_repoDir, "Fake.sln") };
-        _gitTools = new GitTools(workspaceManager, NullLogger<GitTools>.Instance);
+        _gitTools = new GitService(workspaceManager, NullLogger<GitService>.Instance);
     }
 
     private string HooksDir => Path.Combine(_repoDir, ".git", "hooks");
@@ -109,7 +110,7 @@ public class GitCommitHashRaceTests
 
     private async Task<GitCommitResult> CommitAsync(string message, string? paths = null, GitStageScope? scope = null, bool amend = false)
     {
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "race test", GitOperation.commit, message: message, paths: paths, scope: scope, amend: amend));
+        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "race test", operation: GitOperation.commit, message: message, paths: paths, scope: scope, amend: amend));
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         return (GitCommitResult)result.SuccessData!;
     }
@@ -228,7 +229,7 @@ public class GitCommitHashRaceTests
         var toRevert = Git("rev-parse", "HEAD");
         InstallHook("post-commit", ForeignCommitHook);
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "race test", GitOperation.revert, @ref: toRevert));
+        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "race test", operation: GitOperation.revert, @ref: toRevert));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var revert = (GitRevertResult)result.SuccessData!;
@@ -250,7 +251,7 @@ public class GitCommitHashRaceTests
         Git("commit", "-m", "commit to revert");
         var toRevert = Git("rev-parse", "HEAD");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "race test", GitOperation.revert, @ref: toRevert, noCommit: true));
+        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "race test", operation: GitOperation.revert, @ref: toRevert, noCommit: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var revert = (GitRevertResult)result.SuccessData!;

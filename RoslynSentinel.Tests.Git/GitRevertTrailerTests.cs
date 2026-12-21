@@ -13,6 +13,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.GitOps;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Git;
@@ -39,7 +40,7 @@ public class GitRevertTrailerTests
         """;
 
     private string _repoDir = null!;
-    private GitTools _gitTools = null!;
+    private GitService _gitTools = null!;
 
     [TearDown]
     public void TearDown()
@@ -81,7 +82,7 @@ public class GitRevertTrailerTests
         Git("commit", "-m", "add b", "-m", "body line");
 
         var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(_repoDir, "Fake.sln") };
-        _gitTools = new GitTools(workspaceManager, NullLogger<GitTools>.Instance);
+        _gitTools = new GitService(workspaceManager, NullLogger<GitService>.Instance);
         return Git("rev-parse", "HEAD");
     }
 
@@ -123,7 +124,7 @@ public class GitRevertTrailerTests
     }
 
     private async Task<SentinelCallToolResult<object>> RevertAsync(string sha, int? mainline = null, bool noCommit = false) =>
-        await TestCall.Run(() => _gitTools.GitTool(reason: "revert trailer test", GitOperation.revert, @ref: sha, mainline: mainline, noCommit: noCommit));
+        await TestCall.Run(() => _gitTools.GitTool(reason: "revert trailer test", operation: GitOperation.revert, @ref: sha, mainline: mainline, noCommit: noCommit));
 
     private string MessageOf(string commit) => Git("log", "-1", "--format=%B", commit);
 
@@ -285,12 +286,12 @@ public class GitRevertTrailerTests
 
         var on = await RevertAsync(target);
         var observedOn = Observe(on);
-        var status = await TestCall.Run(() => _gitTools.GitTool(reason: "revert trailer test", GitOperation.status));
+        var status = await TestCall.Run(() => _gitTools.GitTool(reason: "revert trailer test", operation: GitOperation.status));
         Assert.That(on.IsError, Is.True);
         Assert.That(((GitStatusResult)status.SuccessData!).InProgress, Is.EqualTo("revert"));
         Assert.That(Git("status", "--porcelain"), Does.Contain("UU a.txt"));
 
-        var abort = await TestCall.Run(() => _gitTools.GitTool(reason: "revert trailer test", GitOperation.abort));
+        var abort = await TestCall.Run(() => _gitTools.GitTool(reason: "revert trailer test", operation: GitOperation.abort));
         Assert.That(abort.IsError, Is.False, abort.ErrorData?.Message);
         Assert.That(Git("status", "--porcelain"), Is.Empty, "abort restores the clean tree.");
 
@@ -312,7 +313,7 @@ public class GitRevertTrailerTests
         Assert.That(conflicted.IsError, Is.True);
 
         WriteFile("a.txt", "resolved\n");
-        var commit = await TestCall.Run(() => _gitTools.GitTool(reason: "revert trailer test", GitOperation.commit, message: "Resolve the revert", scope: GitStageScope.all));
+        var commit = await TestCall.Run(() => _gitTools.GitTool(reason: "revert trailer test", operation: GitOperation.commit, message: "Resolve the revert", scope: GitStageScope.all));
 
         Assert.That(commit.IsError, Is.False, commit.ErrorData?.Message);
         var hash = ((GitCommitResult)commit.SuccessData!).CommitHash;

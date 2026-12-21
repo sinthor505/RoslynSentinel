@@ -23,7 +23,7 @@ namespace RoslynSentinel.Tests.Git;
 public class GitHintNoteGoldenTests
 {
     private string _repoDir = null!;
-    private GitTools _gitTools = null!;
+    private GitService _gitTools = null!;
     private GitRemoteService _gitRemote = null!;
 
     [SetUp]
@@ -36,7 +36,7 @@ public class GitHintNoteGoldenTests
 
         // Same wiring as GitToolsSmokeTests: the tools only need the fake solution path to find the git root.
         var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(_repoDir, "Fake.sln") };
-        _gitTools = new GitTools(workspaceManager, NullLogger<GitTools>.Instance);
+        _gitTools = new GitService(workspaceManager, NullLogger<GitService>.Instance);
         _gitRemote = new GitRemoteService(workspaceManager, NullLogger<GitRemoteService>.Instance);
     }
 
@@ -200,7 +200,7 @@ public class GitHintNoteGoldenTests
 
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden hunks note",
-            GitOperation.hunks,
+            operation: GitOperation.hunks,
             paths: "README.md"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);

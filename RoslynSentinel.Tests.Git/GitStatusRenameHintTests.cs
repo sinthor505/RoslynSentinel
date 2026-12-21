@@ -31,7 +31,7 @@ public class GitStatusRenameHintTests
 
     private string _repoDir = "";
     private FakeWorkspaceManager _manager = null!;
-    private GitTools _gitTools = null!;
+    private GitService _gitTools = null!;
 
     [SetUp]
     public void SetUp()
@@ -49,7 +49,7 @@ public class GitStatusRenameHintTests
         // GitTool finds the git root from the manager's solution root, so point the manager at the temp repo.
         _manager = FakeWorkspaceManager.ReadWrite();
         _manager.SolutionPath = Path.Combine(_repoDir, "Fake.sln");
-        _gitTools = new GitTools(_manager, NullLogger<GitTools>.Instance);
+        _gitTools = new GitService(_manager, NullLogger<GitService>.Instance);
     }
 
     [TearDown]
@@ -180,7 +180,7 @@ public class GitStatusRenameHintTests
     {
         CommitThenMoveOnDisk(Content);
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", GitOperation.status));
+        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", operation: GitOperation.status));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(GitMessages(result), Is.EqualTo(new[] { $"{OldPath} -> {NewPath}: renamed (identical content); stage both to record the rename" }));
@@ -192,7 +192,7 @@ public class GitStatusRenameHintTests
         CommitThenMoveOnDisk(Content);
         await WriteMoveBlobAsync("abcd1234", Content);
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", GitOperation.status));
+        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", operation: GitOperation.status));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(GitMessages(result), Is.EqualTo(new[] { $"{OldPath} -> {NewPath}: moved by MoveFile (changeId abcd1234); git shows it as D plus untracked until both are staged" }));
@@ -204,7 +204,7 @@ public class GitStatusRenameHintTests
         CommitThenMoveOnDisk(Content + "// edited after the move\n");
         await WriteMoveBlobAsync("abcd1234", Content);
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", GitOperation.status));
+        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", operation: GitOperation.status));
 
         Assert.That(GitMessages(result), Is.EqualTo(new[] { $"{OldPath} -> {NewPath}: moved by MoveFile (changeId abcd1234); git shows it as D plus untracked until both are staged" }), "The operation record names the move even when the content no longer matches HEAD.");
     }
@@ -216,7 +216,7 @@ public class GitStatusRenameHintTests
         var blobPath = await WriteMoveBlobAsync("abcd1234", Content);
         OperationBlobWriter.MarkUndone(blobPath);
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", GitOperation.status));
+        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", operation: GitOperation.status));
 
         Assert.That(GitMessages(result), Is.Empty);
     }
@@ -227,7 +227,7 @@ public class GitStatusRenameHintTests
         CommitThenMoveOnDisk(Content);
         await WriteMoveBlobAsync("abcd1234", Content);
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", GitOperation.status, repoPath: _repoDir));
+        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", operation: GitOperation.status, repoPath: _repoDir));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(GitMessages(result), Is.EqualTo(new[] { $"{OldPath} -> {NewPath}: renamed (identical content); stage both to record the rename" }));
@@ -239,7 +239,7 @@ public class GitStatusRenameHintTests
         CommitThenMoveOnDisk(Content + "// edited after the move\n");
         await WriteMoveBlobAsync("abcd1234", Content);
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", GitOperation.status, repoPath: _repoDir));
+        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", operation: GitOperation.status, repoPath: _repoDir));
 
         Assert.That(GitMessages(result), Is.Empty, "repoPath names another repo, so this server's MoveFile record is not consulted.");
     }

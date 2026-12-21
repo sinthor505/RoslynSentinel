@@ -23,7 +23,7 @@ public class GitHintInlineGoldenGapTests
 {
     private string _repoDir = null!;
     private string _worktreeRoot = null!;
-    private GitTools _gitTools = null!;
+    private GitService _gitTools = null!;
     private GitRemoteService _gitRemote = null!;
 
     [SetUp]
@@ -38,7 +38,7 @@ public class GitHintInlineGoldenGapTests
 
         // Same wiring as GitToolsSmokeTests: the tools only need the fake solution path to find the git root.
         var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(_repoDir, "Fake.sln") };
-        _gitTools = new GitTools(workspaceManager, NullLogger<GitTools>.Instance);
+        _gitTools = new GitService(workspaceManager, NullLogger<GitService>.Instance);
         _gitRemote = new GitRemoteService(workspaceManager, NullLogger<GitRemoteService>.Instance);
     }
 
@@ -103,7 +103,7 @@ public class GitHintInlineGoldenGapTests
 
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden stage line range cut would join",
-            GitOperation.stage,
+            operation: GitOperation.stage,
             paths: "f.txt",
             lineRange: "10-11"));
 

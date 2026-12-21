@@ -5,6 +5,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.GitOps;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Git;
@@ -21,7 +22,7 @@ namespace RoslynSentinel.Tests.Git;
 public class GitHintInlineGoldenHunkStageTests
 {
     private string _repoDir = null!;
-    private GitTools _gitTools = null!;
+    private GitService _gitTools = null!;
 
     [SetUp]
     public void SetUp()
@@ -33,7 +34,7 @@ public class GitHintInlineGoldenHunkStageTests
 
         // Same wiring as GitHintTableGoldenHunksTests: the tools only need the fake solution path to find the git root.
         var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(_repoDir, "Fake.sln") };
-        _gitTools = new GitTools(workspaceManager, NullLogger<GitTools>.Instance);
+        _gitTools = new GitService(workspaceManager, NullLogger<GitService>.Instance);
     }
 
     [TearDown]
@@ -58,7 +59,7 @@ public class GitHintInlineGoldenHunkStageTests
     {
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden hunks no unstaged changes",
-            GitOperation.hunks,
+            operation: GitOperation.hunks,
             paths: "README.md"));
 
         AssertGolden(
@@ -76,7 +77,7 @@ public class GitHintInlineGoldenHunkStageTests
 
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden hunks untracked",
-            GitOperation.hunks,
+            operation: GitOperation.hunks,
             paths: "new.txt"));
 
         AssertGolden(
@@ -95,7 +96,7 @@ public class GitHintInlineGoldenHunkStageTests
 
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden hunks two paths",
-            GitOperation.hunks,
+            operation: GitOperation.hunks,
             paths: "a.txt,b.txt"));
 
         AssertGolden(
@@ -115,7 +116,7 @@ public class GitHintInlineGoldenHunkStageTests
 
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden stage hunkIds no fingerprint",
-            GitOperation.stage,
+            operation: GitOperation.stage,
             paths: "a.txt",
             hunkIds: "1"));
 
@@ -136,7 +137,7 @@ public class GitHintInlineGoldenHunkStageTests
 
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden stage stale fingerprint",
-            GitOperation.stage,
+            operation: GitOperation.stage,
             paths: "a.txt",
             hunkIds: "1",
             hunkFingerprint: "not-the-fingerprint"));
@@ -158,7 +159,7 @@ public class GitHintInlineGoldenHunkStageTests
 
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden stage hunkIds out of range",
-            GitOperation.stage,
+            operation: GitOperation.stage,
             paths: "a.txt",
             hunkIds: "9",
             hunkFingerprint: "82a8e5e4cb0c"));
@@ -180,7 +181,7 @@ public class GitHintInlineGoldenHunkStageTests
 
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden stage lineRange not numbers",
-            GitOperation.stage,
+            operation: GitOperation.stage,
             paths: "a.txt",
             lineRange: "abc"));
 

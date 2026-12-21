@@ -26,7 +26,7 @@ public class GitHintSinkGoldenTests
 {
     private string _repoDir = null!;
     private string _pullRoot = null!;
-    private GitTools _gitTools = null!;
+    private GitService _gitTools = null!;
     private GitRemoteService _gitRemote = null!;
 
     [SetUp]
@@ -40,7 +40,7 @@ public class GitHintSinkGoldenTests
 
         // Same wiring as GitHintInlineGoldenHunkStageTests: the tools only need the fake solution path to find the git root.
         var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(_repoDir, "Fake.sln") };
-        _gitTools = new GitTools(workspaceManager, NullLogger<GitTools>.Instance);
+        _gitTools = new GitService(workspaceManager, NullLogger<GitService>.Instance);
         _gitRemote = new GitRemoteService(workspaceManager, NullLogger<GitRemoteService>.Instance);
     }
 
@@ -72,7 +72,7 @@ public class GitHintSinkGoldenTests
 
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden sink commit mid rebase",
-            GitOperation.commit,
+            operation: GitOperation.commit,
             message: "should not land"));
 
         AssertGolden(
@@ -98,7 +98,7 @@ public class GitHintSinkGoldenTests
         // Reverting "two" after "three" conflicts on a.txt and leaves the repo mid-revert.
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden sink revert conflict",
-            GitOperation.revert,
+            operation: GitOperation.revert,
             @ref: twoHash));
 
         AssertGolden(
@@ -156,7 +156,7 @@ public class GitHintSinkGoldenTests
 
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden sink stage untracked hunks",
-            GitOperation.stage,
+            operation: GitOperation.stage,
             paths: "new.txt",
             hunkIds: "1",
             hunkFingerprint: "unused"));
@@ -179,7 +179,7 @@ public class GitHintSinkGoldenTests
 
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden sink stage hunkIds no fingerprint",
-            GitOperation.stage,
+            operation: GitOperation.stage,
             paths: "a.txt",
             hunkIds: "1"));
 
@@ -201,7 +201,7 @@ public class GitHintSinkGoldenTests
 
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden sink stage wrong fingerprint",
-            GitOperation.stage,
+            operation: GitOperation.stage,
             paths: "a.txt",
             hunkIds: "1",
             hunkFingerprint: "not-the-fingerprint"));
@@ -222,7 +222,7 @@ public class GitHintSinkGoldenTests
 
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden sink hunks untracked",
-            GitOperation.hunks,
+            operation: GitOperation.hunks,
             paths: "new.txt"));
 
         AssertGolden(
@@ -243,7 +243,7 @@ public class GitHintSinkGoldenTests
 
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden sink commit index locked",
-            GitOperation.commit,
+            operation: GitOperation.commit,
             message: "should not land",
             scope: GitStageScope.tracked));
 
@@ -261,7 +261,7 @@ public class GitHintSinkGoldenTests
     {
         var result = await TestCall.Run(() => _gitTools.GitTool(
             reason: "golden commit missing path",
-            GitOperation.commit,
+            operation: GitOperation.commit,
             message: "should not land",
             paths: "nope.txt"));
 

@@ -10,6 +10,7 @@ using RoslynSentinel.Git;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Services.Basic.GitOps;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Git;
@@ -37,7 +38,7 @@ public class GitCommitTrailerTests
         """;
 
     private string _repoDir = null!;
-    private GitTools _gitTools = null!;
+    private GitService _gitTools = null!;
 
     [TearDown]
     public void TearDown()
@@ -82,7 +83,7 @@ public class GitCommitTrailerTests
         }
 
         var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(_repoDir, "Fake.sln") };
-        _gitTools = new GitTools(workspaceManager, NullLogger<GitTools>.Instance);
+        _gitTools = new GitService(workspaceManager, NullLogger<GitService>.Instance);
     }
 
     private string HooksDir => Path.Combine(_repoDir, ".git", "hooks");
@@ -115,7 +116,7 @@ public class GitCommitTrailerTests
 
     private async Task<GitCommitResult> CommitAsync(string? message, string? paths = null, GitStageScope? scope = null, bool amend = false)
     {
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "trailer test", GitOperation.commit, message: message, paths: paths, scope: scope, amend: amend));
+        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "trailer test", operation: GitOperation.commit, message: message, paths: paths, scope: scope, amend: amend));
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         return (GitCommitResult)result.SuccessData!;
     }
