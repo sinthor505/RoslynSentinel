@@ -121,6 +121,58 @@ public class DeclarationToolTests
     }
 
     [Test]
+    [Category("RefactoringSignatureTools")]
+    public async Task Declaration_Accessibility_TypeTarget_WritesTheTypeAsync()
+    {
+        using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
+
+        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.DeclarationTool(
+            reason: "type target", operation: DeclarationOperation.accessibility, filePath: workspace.PathOf(FixtureRelativePath), targetName: "DeclarationTarget",
+            accessibility: AccessibilityLevel.@internal, cancellationToken: default));
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(workspace.ReadText(FixtureRelativePath), Does.Contain("internal class DeclarationTarget"));
+    }
+
+    [TestCase("class", "public class Holder")]
+    [TestCase("constructor", "public Holder()")]
+    [Category("RefactoringSignatureTools")]
+    public async Task Declaration_Accessibility_TypeAndConstructor_EachCandidateSnippetRetriesAsync(string kind, string expectedText)
+    {
+        using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, "internal class Holder\n{\n    private Holder()\n    {\n    }\n}\n"));
+        Task<SentinelCallToolResult<AppliedChangeSummary>> Call(string? snippet) => TestCall.Run(() => BuildTools(workspace.Manager).Declaration.DeclarationTool(
+            reason: "type or constructor", operation: DeclarationOperation.accessibility, filePath: workspace.PathOf(FixtureRelativePath), targetName: "Holder",
+            accessibility: AccessibilityLevel.@public, contextSnippet: snippet, cancellationToken: default));
+
+        var refused = await Call(null);
+
+        Assert.That(refused.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous), refused.ErrorData?.Message);
+        var row = refused.ErrorData!.StructuredDetail!.OfType<RoslynSentinel.Common.Lookup.AmbiguousCandidate>().Single(c => c.Kind == kind);
+        var retried = await Call(row.Selections!.Select(s => s.ContextSnippet).Single(s => s is not null));
+
+        Assert.That(retried.IsError, Is.False, retried.ErrorData?.Message);
+        Assert.That(workspace.ReadText(FixtureRelativePath), Does.Contain(expectedText));
+    }
+
+    [Test]
+    [Category("RefactoringSignatureTools")]
+    public async Task Declaration_Accessibility_InvalidLevelForTopLevelType_RefusesWithRetryAndDoesNotWriteAsync()
+    {
+        using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
+        var before = workspace.ReadText(FixtureRelativePath);
+
+        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.DeclarationTool(
+            reason: "invalid level", operation: DeclarationOperation.accessibility, filePath: workspace.PathOf(FixtureRelativePath), targetName: "DeclarationTarget",
+            accessibility: AccessibilityLevel.@private, cancellationToken: default));
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument), result.ErrorData.Message);
+        var retry = result.ErrorData.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single();
+        Assert.That(retry.Set["accessibility"], Is.EqualTo("internal"));
+        Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before));
+    }
+
+    [Test]
     [Category("RefactoringSignatureTools")] // sentinel:auto-category
     public async Task Declaration_Accessibility_DryRun_MatchesAndDoesNotWriteAsync()
     {

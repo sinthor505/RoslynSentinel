@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Lookup;
@@ -808,6 +809,11 @@ public class SignatureEditEngine
         };
     }
 
+    /// <summary>
+    /// Sets the accessibility of a type or member declaration, replacing any current access modifiers. A type and its
+    /// same-named constructor are told apart by the snippet anchors; without them the lookup is ambiguous.
+    /// A level the target cannot take is refused before anything is produced.
+    /// </summary>
     public async Task<DocumentEditResult> ChangeAccessibilityAsync(FilePathWrapper filePath, string targetName, AccessibilityLevel accessibility, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -820,17 +826,33 @@ public class SignatureEditEngine
         }
 
         var sourceText = await document.GetTextAsync(cancellationToken);
-        MemberDeclarationSyntax? target = null;
-        // TODO: this filter drops every type kind, so accessibility cannot target a type; docs/current/blockers/blocking_error_accessibility_change_excludes_type_declarations.md
-        var memberCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, targetName, cancellationToken)
-            .Where(c => c.Kind is not (CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum or CandidateKind.EnumMember)).ToList();
-        target = SyntaxTargetResolver.ResolveBySnippetOrThrow(memberCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
-            (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode), filePath: filePath.ToString())?.Node as MemberDeclarationSyntax;
+        var allCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, targetName, cancellationToken);
+        // Own constructors are ordered before the type, so a snippet inside a constructor picks it and not the enclosing type.
+        var candidates = SyntaxTargetResolver.SelectForRead(
+            allCandidates.Where(c => c.Kind != CandidateKind.EnumMember).ToList(), preferredTarget: null, hasSnippet: true).Candidates;
+        var target = SyntaxTargetResolver.ResolveBySnippetOrThrow(candidates, sourceText, contextSnippet, lineBefore, lineAfter,
+            (found, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(found, matches, failureMode), filePath: filePath.ToString())?.Node as MemberDeclarationSyntax;
 
         if (target == null)
         {
+            if (allCandidates.Any(c => c.Kind == CandidateKind.EnumMember))
+            {
+                throw new TargetIneligibleException($"'{targetName}' is an enum member; enum members have no accessibility of their own and take their enum's.");
+            }
+
+            // TODO: delegates are not collected by SyntaxTargetResolver.ResolveCandidates, so their accessibility cannot be changed here.
+            var delegates = root.DescendantNodes().OfType<DelegateDeclarationSyntax>().Where(d => d.Identifier.Text == targetName).ToList();
+            if (delegates.Count > 0)
+            {
+                var lines = string.Join(", ", delegates.Select(d => sourceText.Lines.GetLineFromPosition(d.Identifier.SpanStart).LineNumber + 1));
+                throw new TargetIneligibleException($"'{targetName}' is a delegate (line {lines}); changing a delegate's accessibility is not supported here. Change the keyword on its declaration line as a text edit.");
+            }
+
             throw MemberRefactoringNotFound.Target(targetName, root, filePath.ToString());
         }
+
+        RequireAccessibilityAllowed(target, targetName, accessibility);
+        await RequireNoAccessibilityOnOtherPartsAsync(document, target, targetName, cancellationToken);
 
         SyntaxKind[] newKinds = accessibility switch
         {
@@ -842,23 +864,110 @@ public class SignatureEditEngine
             AccessibilityLevel.privateProtected => [SyntaxKind.PrivateKeyword, SyntaxKind.ProtectedKeyword],
             _ => throw new ArgumentOutOfRangeException(nameof(accessibility), accessibility, null)
         };
-        var accessModifierKinds = new HashSet<SyntaxKind>
+        var keywords = string.Join(" ", newKinds.Select(SyntaxFacts.GetText));
+
+        // Only the modifier keywords are edited as text: reformatting a whole type would touch every member in it.
+        // The new keywords go where the first modifier or the declaration keyword starts, after any attribute lists.
+        var anchor = target.AttributeLists.Count == 0 ? target.GetFirstToken() : target.AttributeLists[^1].GetLastToken().GetNextToken();
+        var oldModifiers = target.Modifiers.Where(m => m.Kind() is SyntaxKind.PublicKeyword or SyntaxKind.PrivateKeyword or SyntaxKind.InternalKeyword or SyntaxKind.ProtectedKeyword).ToList();
+        var changes = new List<TextChange>();
+        if (!oldModifiers.Any(m => m.SpanStart == anchor.SpanStart))
         {
-            SyntaxKind.PublicKeyword,
-            SyntaxKind.PrivateKeyword,
-            SyntaxKind.InternalKeyword,
-            SyntaxKind.ProtectedKeyword
-        };
-        var remaining = target.Modifiers.Where(m => !accessModifierKinds.Contains(m.Kind())).ToList();
-        var newTokens = newKinds.Select(k => SyntaxFactory.Token(k).WithTrailingTrivia(SyntaxFactory.Space));
-        var newModifiers = SyntaxFactory.TokenList(newTokens.Concat(remaining));
-        var updatedText = await RoslynFormattingHelper.ReplaceNodeAndFormatReplacementAsync(document, root, target, target.WithModifiers(newModifiers), await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken);
+            changes.Add(new TextChange(new TextSpan(anchor.SpanStart, 0), keywords + " "));
+        }
+
+        foreach (var modifier in oldModifiers)
+        {
+            if (modifier.SpanStart == anchor.SpanStart)
+            {
+                changes.Add(new TextChange(modifier.Span, keywords));
+                continue;
+            }
+
+            var end = modifier.Span.End;
+            while (end < sourceText.Length && sourceText[end] is ' ' or '\t')
+            {
+                end++;
+            }
+
+            changes.Add(new TextChange(TextSpan.FromBounds(modifier.SpanStart, end), string.Empty));
+        }
+
         return new DocumentEditResult
         {
             Outcome = EditOutcome.Modified,
             FilePath = filePath,
-            UpdatedText = updatedText
+            UpdatedText = sourceText.WithChanges(changes.OrderBy(c => c.Span.Start)).ToString()
         };
+    }
+
+    // Refuses a level (or any level) the language does not allow on this declaration, naming the reason.
+    private static void RequireAccessibilityAllowed(MemberDeclarationSyntax target, string targetName, AccessibilityLevel accessibility)
+    {
+        if (target is ConstructorDeclarationSyntax && target.Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword)))
+        {
+            throw new TargetIneligibleException($"'{targetName}' is a static constructor, which cannot have an accessibility modifier.");
+        }
+
+        if (target.Modifiers.Any(m => m.IsKind(SyntaxKind.FileKeyword)))
+        {
+            throw new TargetIneligibleException($"'{targetName}' is a file-local type, which cannot have an accessibility modifier. Remove the 'file' modifier first.");
+        }
+
+        var needsDerivation = accessibility is AccessibilityLevel.@protected or AccessibilityLevel.protectedInternal or AccessibilityLevel.privateProtected;
+        if (target is BaseTypeDeclarationSyntax && target.Parent is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax)
+        {
+            if (needsDerivation || accessibility == AccessibilityLevel.@private)
+            {
+                throw LevelNotAllowed($"'{targetName}' is a top-level type; the valid levels are public and internal.", AccessibilityLevel.@internal);
+            }
+
+            return;
+        }
+
+        var containerCannotBeDerived = target.Parent is StructDeclarationSyntax
+            || target.Parent is RecordDeclarationSyntax record && record.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword)
+            || target.Parent is ClassDeclarationSyntax container && container.Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword));
+        if (needsDerivation && containerCannotBeDerived)
+        {
+            throw LevelNotAllowed(
+                $"'{targetName}' is declared in a struct or static class, which cannot have protected members; the valid levels are public, internal and private.",
+                accessibility == AccessibilityLevel.protectedInternal ? AccessibilityLevel.@internal : AccessibilityLevel.@private);
+        }
+    }
+
+    private static InvalidArgumentException LevelNotAllowed(string reason, AccessibilityLevel allowed) =>
+        new(reason + " Nothing was changed.")
+        {
+            Facts = [new RetryInputsHint(new Dictionary<string, string> { ["accessibility"] = allowed.ToString() }, [])],
+        };
+
+    // Parts of one partial type must not declare different accessibility (CS0262).
+    // TODO: change every declaring part of a partial type instead of refusing when another part declares accessibility.
+    private static async Task RequireNoAccessibilityOnOtherPartsAsync(Document document, MemberDeclarationSyntax target, string targetName, CancellationToken cancellationToken)
+    {
+        if (target is not TypeDeclarationSyntax type || !type.Modifiers.Any(m => m.IsKind(SyntaxKind.PartialKeyword)))
+        {
+            return;
+        }
+
+        var model = await document.GetSemanticModelAsync(cancellationToken);
+        if (model?.GetDeclaredSymbol(type, cancellationToken) is not { } symbol)
+        {
+            return;
+        }
+
+        foreach (var reference in symbol.DeclaringSyntaxReferences.Where(r => r.SyntaxTree != type.SyntaxTree || r.Span != type.Span))
+        {
+            if (await reference.GetSyntaxAsync(cancellationToken) is MemberDeclarationSyntax part
+                && part.Modifiers.Any(m => m.Kind() is SyntaxKind.PublicKeyword or SyntaxKind.PrivateKeyword or SyntaxKind.InternalKeyword or SyntaxKind.ProtectedKeyword))
+            {
+                var position = part.GetLocation().GetLineSpan();
+                throw new TargetIneligibleException(
+                    $"'{targetName}' is partial and another part also declares accessibility ({position.Path}:{position.StartLinePosition.Line + 1}); " +
+                    "changing one part would conflict with it, and changing all parts is not supported.");
+            }
+        }
     }
 
     /// <summary>

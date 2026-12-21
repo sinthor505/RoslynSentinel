@@ -312,7 +312,7 @@ Pairs: Step 1 with Step 2 (disjoint files); Step 3 with Step 4.
   `MoveFile`, `DeleteFile`, `UsingDirective`. The two repeated operations are the move and the using directive; the
   three accessibility edits and two deletes are one-offs.
 - Done: 3fb7cd19b. The three types were made public with `ReplaceSnippet`: `Declaration` cannot target a type
-  ([blocker](../../blockers/blocking_error_accessibility_change_excludes_type_declarations.md)). `MoveFile` took one call
+  ([blocker](../../blockers/closed/blocking_error_accessibility_change_excludes_type_declarations.md)). `MoveFile` took one call
   per destination namespace.
 
 ### Step 3 - Service factories and their coverage tests

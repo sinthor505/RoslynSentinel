@@ -1,6 +1,21 @@
 # `Declaration(operation: accessibility)` cannot target a type declaration
 
-**Status:** OPEN 2026-12-21. Root cause traced to source (a candidate filter drops every type kind); not fixed, no regression test yet. The run is not blocked (workaround below).
+**Status:** CLOSED 2026-12-21. Fixed; see Resolution. The sections below describe the state before the fix.
+
+## Resolution
+- **Root cause:** `SignatureEditEngine.ChangeAccessibilityAsync` filtered every type kind out of the candidates.
+  Reproduced with failing tests before the fix (the ambiguity and the NotFound described here).
+- **Fix:** types are candidates; a type's own constructors are ordered before it (`SelectForRead`), so the snippet
+  anchors pick the one they point at and, without them, the call is refused Ambiguous with a snippet per row.
+  Levels the target cannot take are refused (top-level type: public or internal; struct or static class member: no
+  protected levels) with a retry level. Static constructors, file-local types, enum members, delegates and a partial
+  type whose other part declares accessibility are refused with the cause. Only the modifier keywords are edited, so
+  a type's members are not reformatted.
+- **Other kind filters:** `MemberEditEffectFacts.DescribeExistingAsync` and `StaticConversionEngine` resolve their own
+  candidates and do not depend on this path.
+- **Left open (`// TODO:` in the engine):** delegates; changing all parts of a partial type.
+- **Tests:** `ChangeAccessibilityTypeTargetTests` (Tests.Engines.Basic), `DeclarationToolTests` (Tests.Tools.Basic).
+- **Commit:** the one carrying `Closes: blocking_error_accessibility_change_excludes_type_declarations`.
 
 ## What was being attempted
 An implementer subagent tried to make three test-support types `public` with `Declaration`. Server build
