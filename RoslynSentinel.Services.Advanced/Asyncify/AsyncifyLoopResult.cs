@@ -1,7 +1,8 @@
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.EngineHints;
 
-namespace RoslynSentinel.Common.Migration;
+namespace RoslynSentinel.Services.Advanced.Asyncify;
 
 /// <summary>Return type for <c>AsyncifyLoop</c> -> aggregates per-iteration Asyncify results.</summary>
 public record AsyncifyLoopResult : IOperationResult

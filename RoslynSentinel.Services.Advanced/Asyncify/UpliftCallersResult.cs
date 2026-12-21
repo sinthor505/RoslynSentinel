@@ -1,8 +1,9 @@
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.OperationLedger;
 
-namespace RoslynSentinel.Common.Migration;
+namespace RoslynSentinel.Services.Advanced.Asyncify;
 
 /// <summary>
 /// Return type for <c>uplift_callers</c>. Wraps <see cref="BatchResultSummary"/> and adds

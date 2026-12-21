@@ -5,7 +5,6 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Advanced.Migration;

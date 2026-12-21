@@ -1,7 +1,8 @@
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.EngineHints;
 
-namespace RoslynSentinel.Common.Migration;
+namespace RoslynSentinel.Services.Advanced.Asyncify;
 
 /// <summary>
 /// Return type for <c>bridge_async_methods</c>. Wraps <see cref="BatchResultSummary"/> and adds

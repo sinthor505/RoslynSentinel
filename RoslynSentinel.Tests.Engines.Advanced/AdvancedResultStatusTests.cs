@@ -4,9 +4,9 @@ using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Analysis;
+using RoslynSentinel.Services.Advanced.Asyncify;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Common.Data;
-using RoslynSentinel.Common.Migration;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
 

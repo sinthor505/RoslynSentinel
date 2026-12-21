@@ -3,7 +3,7 @@ using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.OperationLedger;
 
-namespace RoslynSentinel.Common.Migration;
+namespace RoslynSentinel.Services.Advanced.Asyncify;
 
 /// <summary>Canonical batch input -> used by all batch-first mutation tools.</summary>
 public class BatchTargetInput

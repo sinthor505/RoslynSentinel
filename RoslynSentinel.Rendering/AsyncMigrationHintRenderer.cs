@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
-using RoslynSentinel.Common.Migration;
+using RoslynSentinel.Services.Advanced.Asyncify;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core.CallArgs;
 

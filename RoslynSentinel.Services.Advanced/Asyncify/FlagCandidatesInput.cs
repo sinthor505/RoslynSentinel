@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common.Migration;
+namespace RoslynSentinel.Services.Advanced.Asyncify;
 
 /// <summary>Canonical input for <c>flag_migration_candidates</c>.</summary>
 public class FlagCandidatesInput

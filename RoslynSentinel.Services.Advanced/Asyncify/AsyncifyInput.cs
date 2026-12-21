@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common.Migration;
+namespace RoslynSentinel.Services.Advanced.Asyncify;
 
 /// <summary>Canonical input for the <c>asyncify</c> macro-workflow tool.</summary>
 public class AsyncifyInput

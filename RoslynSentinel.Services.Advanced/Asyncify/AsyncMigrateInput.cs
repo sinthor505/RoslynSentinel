@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common.Migration;
+namespace RoslynSentinel.Services.Advanced.Asyncify;
 
 /// <summary>
 /// Combined input for <c>async_migrate</c>. Only populate the fields relevant to

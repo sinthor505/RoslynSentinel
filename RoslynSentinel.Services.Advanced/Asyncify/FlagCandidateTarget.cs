@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common.Migration;
+namespace RoslynSentinel.Services.Advanced.Asyncify;
 
 /// <summary>One target in a <c>flag_migration_candidates</c> call (scope="targets").</summary>
 public class FlagCandidateTarget

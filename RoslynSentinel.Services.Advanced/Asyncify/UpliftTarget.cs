@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common.Migration;
+namespace RoslynSentinel.Services.Advanced.Asyncify;
 
 /// <summary>A single bridged-method target for <c>run_uplift</c>.</summary>
 public class UpliftTarget

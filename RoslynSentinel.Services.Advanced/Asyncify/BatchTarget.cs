@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common.Migration;
+namespace RoslynSentinel.Services.Advanced.Asyncify;
 
 /// <summary>One unit of batch work: a file path plus an optional method-name filter (null = whole file).</summary>
 public class BatchTarget

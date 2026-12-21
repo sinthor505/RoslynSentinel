@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common.Migration;
+namespace RoslynSentinel.Services.Advanced.Asyncify;
 
 /// <summary>One target in a <c>handler_extract</c> call.</summary>
 public class HandlerExtractTarget
