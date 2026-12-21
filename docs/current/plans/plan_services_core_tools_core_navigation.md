@@ -340,6 +340,7 @@ Run mode: Batched (orchestrator per batch). Part A is one batch, Part B another;
 - Done when: `Build` 0 errors.
 - Defaults: if Step B2's dry run later names another member used by a non-test project, widen that member the same way and re-run.
 - Lane: implementer. Pairs with: Step A4. Effort: S
+- Done: 5436d40b75e8851e82c593ca50379a4cf442c5e2
 
 ### Step A4 - Split `MemberSourceViewResult` out of `ViewResults.cs`
 - Files: `RoslynSentinel.Engines.Basic/ViewResults.cs`, `RoslynSentinel.Engines.Basic/MemberSourceViewResult.cs` (new)
@@ -351,6 +352,7 @@ Run mode: Batched (orchestrator per batch). Part A is one batch, Part B another;
 - Done when: `Build` 0 errors; `MemberSourceViewResult.cs` exists and `ViewResults.cs` no longer declares it.
 - Defaults: a doc comment travels with its type; `MemberViewResult` stays (it is not needed by the Navigation set).
 - Lane: implementer. Pairs with: Step A3. Effort: S
+- Done: f9748f17742c88e758f0ced891af33f1198eef3f
 
 ### Step A5 - Lift the `Engines.Basic` navigation types to `Engines.Core`
 - Files: 15 moved files (list below); users are rewritten by the tool (67 changed files in R4); `docs/known-services-namespace-users.txt`.
