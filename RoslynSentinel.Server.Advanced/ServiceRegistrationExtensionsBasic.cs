@@ -420,8 +420,6 @@ public static class RoslynSentinelServiceExtensionsBasic
         // Registered in every mode (Q25): ToolsetControlTools is now constructed in every host, so its ToolsetService must resolve.
         if (activeModes.Contains(ToolClassRegistry.ClaudeLeanMode))
         {
-            services.AddSingleton<IKnownToolClassNames, KnownToolClassNames>();
-
             if (surfaceToolClasses.Contains("ToolsetControlTools"))
             {
                 // Per-tab toolset persistence (toolsets.json in the tab state dir). Only when the tab dir is known;

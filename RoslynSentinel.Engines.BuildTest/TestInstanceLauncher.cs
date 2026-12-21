@@ -43,19 +43,16 @@ public sealed class TestInstanceLauncher
     private readonly IWorkspaceManager _workspaceManager;
     private readonly BuildEngine _buildEngine;
     private readonly ServerInstancePaths _paths;
-    // TODO: IKnownToolClassNames has no reader since includeTools went; keep it for JSON toolsets P4, then remove.
-    private readonly IKnownToolClassNames? _knownToolClasses;
     private readonly ConcurrentDictionary<int, TestInstanceHandle> _instances = new();
     private readonly HttpClient _http = new() { Timeout = Timeout.InfiniteTimeSpan };
     private int _launchCounter;
     private int _exitHookRegistered;
 
-    public TestInstanceLauncher(IWorkspaceManager workspaceManager, BuildEngine buildEngine, ServerInstancePaths? paths = null, IKnownToolClassNames? knownToolClasses = null)
+    public TestInstanceLauncher(IWorkspaceManager workspaceManager, BuildEngine buildEngine, ServerInstancePaths? paths = null)
     {
         _workspaceManager = workspaceManager;
         _buildEngine = buildEngine;
         _paths = paths ?? ServerInstancePaths.Current;
-        _knownToolClasses = knownToolClasses;
     }
 
     // ---- launch ----
