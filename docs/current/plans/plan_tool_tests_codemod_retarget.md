@@ -331,6 +331,7 @@ needed 1 and 7 hand-fix files and 2 and 7 iterations.
 - Done when: outcome DONE with the baseline test counts equal before and after (PROBE3: 226 of 226 on 25 files), `Build` 0 errors, one commit.
 - Defaults: if more than 3 files need hand fixes, stop the run and report (scripts diverge from PROBE3). Effort: M
 - Lane: orchestrator; hand fixes implementer-senior.
+- Done: 315f61aad. DONE, 226 of 226 before and after, 1 hand fix (Class outcomes).
 
 ### Step 5 - Tier 0 classes
 - Files: the in-scope files of every tier 0 class in `class-tiers.csv`, per class.
@@ -453,3 +454,11 @@ thresholds, no tool description, parameter or wire change (so no schema-budget o
 - Prerequisites (parent plan Steps 1 to 3, and 5 to 6 for Steps 9 and 10) are not built yet; this plan cannot start before them.
 - The census is syntax-only; Step 1 re-measures against the sources at run time and reports differences.
 - `NamedArguments` needs `scopeName` and `minParameters` passed although its schema says omit `scopeName` (INBOX line).
+
+## Class outcomes
+
+Tests are filtered `RunTest` counts per project at `suite: full`, before and after (passed, 0 failed unless said).
+
+| Class | Tier | Outcome | Files changed | Hand-fixed files | Tests before -> after | Commit | Minutes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CoreRefactoringTools | 0 | DONE | 24 | 1 (ChangeNamespaceToolTests) | Tools.Basic 226 -> 226 | 315f61aad | 11 |
