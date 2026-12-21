@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;

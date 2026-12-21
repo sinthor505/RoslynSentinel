@@ -5,6 +5,7 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.WorkspaceManagement;

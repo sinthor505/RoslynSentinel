@@ -12,6 +12,7 @@ using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Server;
 
 namespace RoslynSentinel.Common;

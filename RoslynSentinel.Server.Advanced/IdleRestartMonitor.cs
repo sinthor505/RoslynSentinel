@@ -2,7 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.WorkspaceManagement;

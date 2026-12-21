@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;

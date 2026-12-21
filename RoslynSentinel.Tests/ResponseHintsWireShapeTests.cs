@@ -2,6 +2,7 @@ using System.Text.Json;
 
 using NUnit.Framework;
 
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.Rename;
 using RoslynSentinel.Tests.Fakes;

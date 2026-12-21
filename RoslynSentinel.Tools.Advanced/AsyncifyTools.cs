@@ -11,6 +11,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Common.NotFound;

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Hosting;
 
 using ModelContextProtocol.Protocol;
 
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.ToolSurface;

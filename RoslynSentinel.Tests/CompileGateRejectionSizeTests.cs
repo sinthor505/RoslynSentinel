@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol;
 
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.WorkspaceManagement;
 
 using RoslynSentinel.Engines.Core.EditValidation;

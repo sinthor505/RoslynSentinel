@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Server.Advanced;

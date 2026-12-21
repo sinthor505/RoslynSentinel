@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using NUnit.Framework;
 
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.NotFound;
 

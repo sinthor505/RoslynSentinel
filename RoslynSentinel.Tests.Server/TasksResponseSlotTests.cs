@@ -11,6 +11,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Engines.Advanced;
 using RoslynSentinel.Tests.Fakes;

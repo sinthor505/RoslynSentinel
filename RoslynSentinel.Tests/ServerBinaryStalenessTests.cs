@@ -3,6 +3,7 @@ using System.Reflection.PortableExecutable;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.RepoQuery;

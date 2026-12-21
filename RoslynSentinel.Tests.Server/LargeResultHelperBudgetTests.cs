@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json.Nodes;
 
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Server;

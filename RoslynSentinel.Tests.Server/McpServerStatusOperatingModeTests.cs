@@ -1,5 +1,6 @@
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Tests.Fakes;

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Tools.Core;

@@ -55,7 +55,7 @@ public class OperationResultCodeSweepTests
         // Common: the offload pointer carries the nested error body on purpose (plan_result_envelope_status_rules Step 2).
         "RoslynSentinel.Common.OffloadPointerResult.ErrorData",
         // Common: the tool response envelope's own error slot; the one place a ResultError is meant to be on the wire.
-        "RoslynSentinel.Common.SentinelCallToolResult`1.ErrorData",
+        "RoslynSentinel.Common.Envelope.SentinelCallToolResult`1.ErrorData",
         // Engines.Basic: engine-internal records, not wire payloads.
         "RoslynSentinel.Engines.Basic.CallerRewriteResult.Refusal",
         "RoslynSentinel.Engines.Basic.CopyAndObsoleteCheckResult.Refusal",

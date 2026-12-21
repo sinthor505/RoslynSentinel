@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 
 using ModelContextProtocol.Server;
 
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced.ServerControl;

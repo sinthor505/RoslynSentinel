@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using ModelContextProtocol;
 
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;

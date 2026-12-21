@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Engines.Core.Navigation;

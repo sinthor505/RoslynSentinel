@@ -374,6 +374,7 @@ per batch keeps the dispatcher out of the loop.
 - Done when: `Build` 0 errors; `Tests.Tools.Basic` `FullyQualifiedName~Declaration|FullyQualifiedName~EditSnippets`, `Tests.Services.Basic` and `Tests.Server` `FullyQualifiedName~SnippetHintReachesResponse` pass; schema/golden runs pass; `Common/ToolVocabulary` is empty.
 - Defaults: a refusal naming a stale `using RoslynSentinel.Common.ToolVocabulary;`: remove that line (`UsingDirective`) and repeat; other refusals are `TOOL-GAP:`.
 - Effort: M.
+- Done: 4b4c5d9de9a9adcd243ea27b35ef215d13aa60df
 
 ### Step 6 - Split the envelope out of the result file (commit together with Step 7)
 - Files: `RoslynSentinel.Common/SentinelCallToolResult.cs` -> `ResultContract.cs`, new `RoslynSentinel.Common/SentinelCallToolResult.cs`.

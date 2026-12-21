@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Core.Navigation;

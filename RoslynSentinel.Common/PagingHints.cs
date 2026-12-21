@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.Envelope;
+
 namespace RoslynSentinel.Common;
 
 /// <summary>

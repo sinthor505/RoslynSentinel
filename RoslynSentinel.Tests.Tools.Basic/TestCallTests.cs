@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Core;
 

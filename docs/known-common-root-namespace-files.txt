@@ -34,7 +34,7 @@ RoslynSentinel.Common/ResultMarshallerOptions.cs
 RoslynSentinel.Common/ResultPager.cs
 RoslynSentinel.Common/ResultRecordsAttribute.cs
 RoslynSentinel.Common/SchemaOptions.cs
-RoslynSentinel.Common/SentinelCallToolResult.cs
+RoslynSentinel.Common/ResultContract.cs
 RoslynSentinel.Common/SentinelToolFactory.cs
 RoslynSentinel.Common/SequenceMessages.cs
 RoslynSentinel.Common/SequencePager.cs
