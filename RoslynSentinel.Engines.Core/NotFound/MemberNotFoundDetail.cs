@@ -10,7 +10,7 @@ using RoslynSentinel.Services.Core.Hints;
 namespace RoslynSentinel.Engines.Core.NotFound;
 
 /// <summary>
-/// Builds the text of a member-not-found error for the shared member read (<c>SymbolNavigationEngine.GetMemberSourceAsync</c>,
+/// Builds the text of a member-not-found error for the shared member read (<c>SymbolNavigationEngine.ReadMemberSourceAsync</c>,
 /// behind ReadFile(memberName) and Member(view)). A bare "Member 'X' not found" left a model to guess: this states what was
 /// searched (the file, and the containerName when given), lists the file's own member names by kind (up to
 /// <see cref="MaxListed"/>, a similar name first), says when the name is declared in another file of the same project

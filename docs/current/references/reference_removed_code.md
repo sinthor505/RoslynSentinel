@@ -32,6 +32,15 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### SymbolNavigationEngine.GetMemberSourceAsync (obsolete member-read wrapper)
+- Removed: 2026-12-20
+- Was: `RoslynSentinel.Engines.Core/Navigation/SymbolNavigationEngine.cs` (method `GetMemberSourceAsync`, marked
+  `[Obsolete("Use ReadMemberSourceAsync")]`, returning the tuple (EditOutcome, Message, ErrorCode, Source) around `ReadMemberSourceAsync`)
+- Did: forwarded a member source read to `ReadMemberSourceAsync` and returned its note as the message with `EditOutcome.Modified`.
+- Why removed: all callers moved to `ReadMemberSourceAsync` in the Phase 5 tail Step 9 (plan_phase5_tail_hint_gap_reasons).
+- Bring back if: never; `ReadMemberSourceAsync` is the one member-read path.
+- Last commit containing it: 515b155cd033992c1c70fe278643eca51b228992
+
 ### MsToolAugmentEngine encapsulate-field, switch-to-pattern and string.Format converters
 - Removed: 2026-12-20
 - Was: `EncapsulateFieldSafeAsync`, `ConvertSwitchToPatternSafeAsync`, `ConvertStringFormatToInterpolatedSmartAsync`

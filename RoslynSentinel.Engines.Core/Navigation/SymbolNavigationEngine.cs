@@ -2377,7 +2377,7 @@ public class SymbolNavigationEngine
 
     /// <summary>
     /// One member's declaration as written (leading doc comment, attributes, body/initializer),
-    /// as returned by GetMemberSourceAsync. MemberStartLine/MemberEndLine are the 1-based extent of
+    /// as returned by ReadMemberSourceAsync. MemberStartLine/MemberEndLine are the 1-based extent of
     /// the member, unchanged when Source was truncated (IsComplete == false).
     /// </summary>
     public record MemberSourceInfo(string? Name, string Kind, string Source, int MemberStartLine, int MemberEndLine, bool IsComplete)
@@ -2646,14 +2646,6 @@ public class SymbolNavigationEngine
         return info with { Note = hint };
     }
 
-    // TODO: move the MemberRefactoringTests, MemberReadScenarioTests and MemberNotFoundDetailTests calls to ReadMemberSourceAsync, then remove this wrapper
-    [Obsolete("Use ReadMemberSourceAsync")]
-    public async Task<(EditOutcome Outcome, string? Message, string? ErrorCode, MemberSourceInfo? Source)> GetMemberSourceAsync(FilePathWrapper filePath, string memberName, string? containerName = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, PreferredTarget? preferredTarget = null, CancellationToken cancellationToken = default)
-    {
-        var info = await ReadMemberSourceAsync(filePath, memberName, containerName, contextSnippet, lineBefore, lineAfter, preferredTarget, cancellationToken);
-        return (EditOutcome.Modified, info.Note, null, info);
-    }
-
     // A row whose retry must ask for the constructor: an omitted preferredTarget reads the type.
     private static AmbiguousCandidate SelectingTheConstructor(AmbiguousCandidate row)
         => row.Kind != "constructor"
@@ -2681,7 +2673,7 @@ public class SymbolNavigationEngine
             ResolutionOutcomes.Resolved,
             rule,
             passedOver.Select(c => new ExcludedCandidate(c.Preview, rule)).ToList(),
-            resolver: nameof(GetMemberSourceAsync));
+            resolver: nameof(ReadMemberSourceAsync));
         return new SelectionFact(chosenSymbol, rule, others, trace);
     }
 

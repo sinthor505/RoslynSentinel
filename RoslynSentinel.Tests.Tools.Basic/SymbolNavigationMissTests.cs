@@ -19,7 +19,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 // the file text is compared before and after).
 // Producers covered: FindCallersAsync (file-pinned miss, solution-wide miss), FindImplementationsForMemberAsync (file-pinned miss,
 // solution-wide miss), GetContainerMembersAsync (through Member view), GetTypeHierarchyAsync (through GetTypeInfo).
-// Not covered: GetMemberSourceAsync's defensive miss (resolved == null cannot occur once memberCandidates.Count > 0, so no tool reaches it).
+// Not covered: ReadMemberSourceAsync's defensive miss (resolved == null cannot occur once memberCandidates.Count > 0, so no tool reaches it).
 // The call-graph and variable-lifetime producers live in Tests.Tools.Advanced (SymbolNavigationMissAdvancedTests) because their tools are Advanced.
 [TestFixture]
 [Parallelizable(ParallelScope.All)]

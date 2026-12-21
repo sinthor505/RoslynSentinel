@@ -8,7 +8,7 @@ using RoslynSentinel.Tools.Core;
 namespace RoslynSentinel.Tests.Engines.Core;
 
 /// <summary>
-/// The member-read scenario map (Q31/Q34): what <c>GetMemberSourceAsync</c> returns for the name <c>Widget</c> with
+/// The member-read scenario map (Q31/Q34): what <c>ReadMemberSourceAsync</c> returns for the name <c>Widget</c> with
 /// <c>preferredTarget</c> omitted (the strict column) and <c>class</c> (the class column).
 /// </summary>
 [TestFixture]
