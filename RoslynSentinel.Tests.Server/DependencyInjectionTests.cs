@@ -49,7 +49,7 @@ public class DependencyInjectionTests
         // Basic's modes via AddRoslynSentinelToolsBasic.
         var allModes = new HashSet<string>(ToolClassRegistry.ModeToToolClasses.Keys, StringComparer.OrdinalIgnoreCase);
         var mcpBuilder = services.AddMcpServer();
-        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, allModes);
+        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, LegacyModeToolset.ForModes(allModes));
 
         _serviceProvider = services.BuildServiceProvider();
     }

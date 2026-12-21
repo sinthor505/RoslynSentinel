@@ -36,7 +36,7 @@ public class IMethodExtractorRegistrationTests
 
         var allModes = new HashSet<string>(ToolClassRegistry.ModeToToolClasses.Keys, StringComparer.OrdinalIgnoreCase);
         var mcpBuilder = services.AddMcpServer();
-        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, allModes);
+        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, LegacyModeToolset.ForModes(allModes));
         // Registered after the tool surface: the last registration wins.
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 

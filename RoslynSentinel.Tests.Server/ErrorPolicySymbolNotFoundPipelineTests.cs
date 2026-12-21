@@ -116,7 +116,7 @@ public class ErrorPolicySymbolNotFoundPipelineTests
 
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
-        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, ActiveModes);
+        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, LegacyModeToolset.ForModes(ActiveModes));
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         var hostBuilder = Host.CreateApplicationBuilder();

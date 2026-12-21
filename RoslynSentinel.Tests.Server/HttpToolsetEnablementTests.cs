@@ -117,8 +117,9 @@ public class HttpToolsetEnablementTests
                 .WithHttpTransport(McpHttpTransportSetup.Configure)
                 .AddRoslynSentinelToolsAdvanced(
                     builder.Services,
-                    new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "claude-lean" },
-                    new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+                    LegacyModeToolset.ForModes(
+                        new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "claude-lean" },
+                        new HashSet<string>(StringComparer.OrdinalIgnoreCase)));
 
             var app = builder.Build();
             app.MapMcp("/mcp");

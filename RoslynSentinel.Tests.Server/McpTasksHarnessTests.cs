@@ -53,7 +53,7 @@ public class McpTasksHarnessTests
         mcpBuilder.WithTasks(
             new InMemoryMcpTaskStore(),
             o => o.ExecutionModeSelector = TaskEnabledToolsHelper.SelectExecutionMode);
-        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, ActiveModes);
+        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, LegacyModeToolset.ForModes(ActiveModes));
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 

@@ -84,7 +84,7 @@ public class HaltStampFilterTests
 
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, ActiveModes);
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(ActiveModes));
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
         services.AddSingleton(new ToolCallEchoSettings(true));
         if (registerResetMutationBreakerProbe)

@@ -52,7 +52,7 @@ public class OrientationBreakerFilterTests
 
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, ActiveModes);
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(ActiveModes));
         // This fixture asserts trip-at-3 behaviour; the fake pins the threshold to 3.
         services.AddWorkspaceRoles(new FakeWorkspaceManager(WorkspaceAccess.ReadWrite, orientationBreakerThreshold: 3));
 

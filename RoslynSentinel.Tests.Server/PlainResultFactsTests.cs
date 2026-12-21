@@ -52,7 +52,7 @@ public sealed class PlainResultFactsTests
         services.AddRoslynSentinelEnginesBasic();
         var mcp = services.AddMcpServer();
         mcp.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
-        mcp.AddRoslynSentinelToolsBasic(services, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Workspace" });
+        mcp.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Workspace" }));
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         MethodInfo method = typeof(PlainFactsProbeTools).GetMethod(nameof(PlainFactsProbeTools.Probe))!;

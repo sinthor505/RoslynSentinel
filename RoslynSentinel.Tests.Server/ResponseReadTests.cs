@@ -241,7 +241,7 @@ public class ResponseReadTests
 
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
-        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, ActiveModes);
+        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, LegacyModeToolset.ForModes(ActiveModes));
 
         // Probe registered after the server's own filters, so it lands innermost, inside the stage pipeline where
         // ToolCallContext.Current is set. It records the context object itself, because Current is null once the call returns.
