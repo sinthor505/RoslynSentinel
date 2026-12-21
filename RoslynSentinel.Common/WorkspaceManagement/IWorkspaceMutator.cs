@@ -47,8 +47,8 @@ public interface IWorkspaceMutator : IEolResolver
     Task<ApplyChangesResult> RetryFailedChangesAsync(List<string>? specificFiles = null, int retryCount = 3, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Read-path fold for one file: when its in-memory text differs from disk, folds the disk text in under _solutionLock and the
-    /// cross-process write lock (FoldOnReadWait, fails open when busy). Never throws on IO errors. Lock rules: (a) _solutionLock first,
+    /// Read-path fold for one file: when its in-memory text differs from disk, folds the disk text in under the workspace write lock and the
+    /// cross-process write lock (FoldOnReadWait, fails open when busy). Never throws on IO errors. Lock rules: (a) the workspace write lock first,
     /// then the OS write lock, never the reverse; (b) the OS lock is not re-entrant, so it is taken only at this entry point, never inside
     /// ApplyInMemoryDocumentUpdatesAsync and never from a region already holding it; (c) never held across compile validation or a full MSBuild reload.
     /// </summary>

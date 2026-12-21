@@ -4,7 +4,7 @@ namespace RoslynSentinel.Common.WorkspaceManagement;
 
 /// <summary>
 /// Receives workspace lifecycle events and runs the compilation warm-up pass in the background. Every method returns at
-/// once (the caller holds _solutionLock) and a method never throws.
+/// once (the caller holds the workspace write lock) and a method never throws.
 /// </summary>
 public interface IWorkspaceWarmup
 {

@@ -6,7 +6,7 @@ namespace RoslynSentinel.Engines.Core.Workspace;
 /// <summary>
 /// Cross-process write lock for the solution's write chokepoint, held as a FileShare.None lock file under
 /// <c>&lt;solutionRoot&gt;/.roslynsentinel/write.lock</c>. Rules:
-/// (a) callers take _solutionLock first, then this lock, never the reverse;
+/// (a) callers take the workspace write lock first, then this lock, never the reverse;
 /// (b) the lock is a FileShare.None FileStream and NOT re-entrant: a second acquire from the same process fails
 ///     like another process's, so acquire only at entry points and never inside ApplyInMemoryDocumentUpdatesAsync;
 /// (c) never hold it across compile validation or a full MSBuild reload;
