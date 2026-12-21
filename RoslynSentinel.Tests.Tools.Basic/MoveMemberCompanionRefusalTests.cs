@@ -31,8 +31,8 @@ public sealed class MoveMemberCompanionRefusalTests
     {
         var original = ChainFixture();
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Run"], "Target"));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Run"], targetClassName: "Target"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.Message, Does.Contain("reference private/internal member(s) [A, B]"));
         Assert.That(result.ErrorData?.Message, Does.Contain("[\"A\",\"B\"]"));
@@ -44,12 +44,12 @@ public sealed class MoveMemberCompanionRefusalTests
     public async Task RetryWithExactlyListedNames_Succeeds()
     {
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", ChainFixture()));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
         var path = workspace.PathOf("Refactor.cs");
-        var refused = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", path, "Source", ["Run"], "Target"));
+        var refused = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: path, sourceClassName: "Source", memberNames: ["Run"], targetClassName: "Target"));
         Assert.That(refused.IsError, Is.True);
 
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", path, "Source", ["Run", "A", "B"], "Target"));
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: path, sourceClassName: "Source", memberNames: ["Run", "A", "B"], targetClassName: "Target"));
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
 
         var text = workspace.ReadText("Refactor.cs");
@@ -78,14 +78,14 @@ public sealed class MoveMemberCompanionRefusalTests
             "{",
             "}");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Run"], "Target"));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Run"], targetClassName: "Target"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.Message, Does.Contain("also used by members that stay in 'Source'"));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original));
 
         // B is static, so moving it with the others is a valid retry: the staying user Other is requalified and B widened.
-        var retry = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Run", "A", "B"], "Target"));
+        var retry = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Run", "A", "B"], targetClassName: "Target"));
         Assert.That(retry.IsError, Is.False, retry.ErrorData?.Message);
     }
 
@@ -105,8 +105,8 @@ public sealed class MoveMemberCompanionRefusalTests
             "{",
             "}");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Run"], "Target"));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Run"], targetClassName: "Target"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.Message, Does.Contain("[\"Helper(int)\"]"));
         Assert.That(result.ErrorData?.Message, Does.Not.Contain("Helper(string)"));
@@ -128,8 +128,8 @@ public sealed class MoveMemberCompanionRefusalTests
             "{",
             "}");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Total"], "Target"));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Total"], targetClassName: "Target"));
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var text = workspace.ReadText("Refactor.cs");
         Assert.That(TargetPart(text), Does.Contain("int Total(int count)"));
@@ -152,8 +152,8 @@ public sealed class MoveMemberCompanionRefusalTests
             "{",
             "}");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Total"], "Target"));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Total"], targetClassName: "Target"));
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var text = workspace.ReadText("Refactor.cs");
         Assert.That(TargetPart(text), Does.Contain("int Total()"));

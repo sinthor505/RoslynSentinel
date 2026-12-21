@@ -24,8 +24,8 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
     public async Task ChangeSignature_ReversesConstructorParameters()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Order.cs"), "Order", new[] { new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0) }));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), methodName: "Order", parameters: new[] { new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0) }));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("Order(string customerName, int orderId)"));
     }
@@ -36,9 +36,9 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
     public async Task ChangeSignature_KeepAsDeprecatedWrapper_DryRun_ReportsWrapperAndLeavesFileUnchanged()
     {
         using var workspace = InMemoryWorkspace.Create(("Calc.cs", "public class Calc\r\n{\r\n    public int Add(int a, string b) => a + b.Length;\r\n}"));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
         var before = workspace.ReadText("Calc.cs");
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Add", new[] { new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0) }, dryRun: true, oldSignature: ChangeSignatureOldSignature.keepAsDeprecatedWrapper));
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Calc.cs"), methodName: "Add", parameters: new[] { new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0) }, dryRun: true, oldSignature: ChangeSignatureOldSignature.keepAsDeprecatedWrapper));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(result.SuccessData?.Description, Does.Contain("wrapper"));
         Assert.That(workspace.ReadText("Calc.cs"), Is.EqualTo(before));
@@ -54,8 +54,8 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
         var parameters = new[] { new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0) };
 
         using var dryWorkspace = InMemoryWorkspace.Create(("Saver.cs", saverSource), ("Caller.cs", callerSource));
-        var dryTools =Support.Basic.TestTools.CoreRefactoringTools(dryWorkspace.Manager);
-        var dryResult = await TestCall.Run(() => dryTools.ChangeSignatureTool(reason: "test message", dryWorkspace.PathOf("Saver.cs"), "Save", parameters, dryRun: true));
+        var dryTools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(dryWorkspace.Manager);
+        var dryResult = await TestCall.Run(() => dryTools.ChangeSignatureTool(reason: "test message", filePath: dryWorkspace.PathOf("Saver.cs"), methodName: "Save", parameters: parameters, dryRun: true));
 
         Assert.That(dryResult.IsError, Is.False, $"error: {dryResult.ErrorData?.Message}");
         Assert.That(dryResult.SuccessData?.Description, Does.Contain("as an [Obsolete] wrapper"));
@@ -64,8 +64,8 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
         Assert.That(dryWorkspace.ReadText("Caller.cs"), Is.EqualTo(callerSource));
 
         using var applyWorkspace = InMemoryWorkspace.Create(("Saver.cs", saverSource), ("Caller.cs", callerSource));
-        var applyTools =Support.Basic.TestTools.CoreRefactoringTools(applyWorkspace.Manager);
-        var applyResult = await TestCall.Run(() => applyTools.ChangeSignatureTool(reason: "test message", applyWorkspace.PathOf("Saver.cs"), "Save", parameters, dryRun: false));
+        var applyTools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(applyWorkspace.Manager);
+        var applyResult = await TestCall.Run(() => applyTools.ChangeSignatureTool(reason: "test message", filePath: applyWorkspace.PathOf("Saver.cs"), methodName: "Save", parameters: parameters, dryRun: false));
 
         Assert.That(applyResult.IsError, Is.False, $"error: {applyResult.ErrorData?.Message}");
         Assert.That(applyResult.SuccessData?.Description, Is.EqualTo(dryResult.SuccessData?.Description));
@@ -84,9 +84,9 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
         const string callerSource = "public class Caller\r\n{\r\n    public void Run(Saver s) { System.Func<int, string, int> f = s.Save; }\r\n}";
         using var workspace = InMemoryWorkspace.Create(("Saver.cs", saverSource), ("Caller.cs", callerSource));
         workspace.Manager.ApplyOtherData = [new OtherDataItem("WriteChokepoint", "chokepoint item")];
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
         var parameters = new[] { new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0) };
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Saver.cs"), "Save", parameters, dryRun: false));
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Saver.cs"), methodName: "Save", parameters: parameters, dryRun: false));
 
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var sources = ((AppliedChangeSummary)result.SuccessData!).OtherData!.Select(item => item.Source).ToList();
@@ -98,8 +98,8 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
     private static async Task<string?> ChangeSignatureDescriptionAsync(string fileName, string source, string methodName, params ChangeSignatureParameterInput[] parameters)
     {
         using var workspace = InMemoryWorkspace.Create((fileName, source));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf(fileName), methodName, parameters));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf(fileName), methodName: methodName, parameters: parameters));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         return result.SuccessData?.Description;
     }
@@ -170,8 +170,8 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
     {
         const string source = "public class Calc\r\n{\r\n    public int Add(int a, int b) => a + b;\r\n}";
         using var workspace = InMemoryWorkspace.Create(("Calc.cs", source));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Add", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0) }, dryRun: dryRun));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Calc.cs"), methodName: "Add", parameters: new[] { new ChangeSignatureParameterInput(OriginalIndex: 0) }, dryRun: dryRun));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(result.ErrorData?.Message, Does.Contain("Cannot remove parameter 'b' (originalIndex 1)"));
@@ -184,8 +184,8 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
     public async Task ChangeSignature_EmptyParameterList_IsTargetIneligibleAndWritesNothing()
     {
         using var workspace = InMemoryWorkspace.Create(("Calc.cs", TwoParameterCalc));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Add", Array.Empty<ChangeSignatureParameterInput>()));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Calc.cs"), methodName: "Add", parameters: Array.Empty<ChangeSignatureParameterInput>()));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(result.ErrorData?.Message, Does.Contain("Edit the declaration and its call sites directly."));
@@ -200,8 +200,8 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
     public async Task ChangeSignature_OriginalIndexWithDifferentType_IsRefusedNamingTheExistingParameterAndWritesNothing(bool dryRun)
     {
         using var workspace = InMemoryWorkspace.Create(("Calc.cs", TwoParameterCalc));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Add", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0, Type: "string"), new ChangeSignatureParameterInput(OriginalIndex: 1) }, dryRun: dryRun));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Calc.cs"), methodName: "Add", parameters: new[] { new ChangeSignatureParameterInput(OriginalIndex: 0, Type: "string"), new ChangeSignatureParameterInput(OriginalIndex: 1) }, dryRun: dryRun));
         Assert.That(result.IsError, Is.True);
         ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument, "asks for type string");
         Assert.That(result.ErrorData?.Message, Does.Contain("is int a"));
@@ -215,8 +215,8 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
     public async Task ChangeSignature_OriginalIndexWithDifferentName_ReordersAndRenames()
     {
         using var workspace = InMemoryWorkspace.Create(("Calc.cs", TwoParameterCalc));
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Add", new[] { new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0, Name: "first") }));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Calc.cs"), methodName: "Add", parameters: new[] { new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0, Name: "first") }));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(ParameterNames(workspace.ReadText("Calc.cs")), Is.EqualTo(new[] { "b", "first" }));
     }
@@ -228,8 +228,8 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
     public async Task ChangeSignature_OriginalIndexWithNewName_RenamesTheParameter()
     {
         using var workspace = InMemoryWorkspace.Create(("Calc.cs", TwoParameterCalc));
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Add", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0, Name: "first"), new ChangeSignatureParameterInput(OriginalIndex: 1) }));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Calc.cs"), methodName: "Add", parameters: new[] { new ChangeSignatureParameterInput(OriginalIndex: 0, Name: "first"), new ChangeSignatureParameterInput(OriginalIndex: 1) }));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(result.SuccessData?.ChangeId, Is.Not.Null);
         Assert.That(ParameterNames(workspace.ReadText("Calc.cs")), Is.EqualTo(new[] { "first", "b" }));
@@ -241,8 +241,8 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
     public async Task ChangeSignature_OriginalIndexWithMatchingTypeAndName_StillReorders()
     {
         using var workspace = InMemoryWorkspace.Create(("Calc.cs", TwoParameterCalc));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Add", new[] { new ChangeSignatureParameterInput(OriginalIndex: 1, Type: "i n t", Name: "b"), new ChangeSignatureParameterInput(OriginalIndex: 0, Type: "int", Name: "a") }));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Calc.cs"), methodName: "Add", parameters: new[] { new ChangeSignatureParameterInput(OriginalIndex: 1, Type: "i n t", Name: "b"), new ChangeSignatureParameterInput(OriginalIndex: 0, Type: "int", Name: "a") }));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Calc.cs"), Does.Contain("Add(int b, int a)"));
     }
@@ -254,8 +254,8 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
     public async Task ChangeSignature_IdentityParameterList_IsRefusedAndWritesNothing()
     {
         using var workspace = InMemoryWorkspace.Create(("Calc.cs", TwoParameterCalc));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Add", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(OriginalIndex: 1, Type: "int", Name: "b") }));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Calc.cs"), methodName: "Add", parameters: new[] { new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(OriginalIndex: 1, Type: "int", Name: "b") }));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.Message, Does.Contain("equals the current one").And.Contain("nothing would change"));
         Assert.That(workspace.ReadText("Calc.cs"), Is.EqualTo(TwoParameterCalc));
@@ -268,8 +268,8 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
     {
         const string source = "public class Calc\r\n{\r\n    public void Reset() { }\r\n}";
         using var workspace = InMemoryWorkspace.Create(("Calc.cs", source));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Reset", new[] { new ChangeSignatureParameterInput(Name: "x", Type: "int", DefaultValue: "0") }));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Calc.cs"), methodName: "Reset", parameters: new[] { new ChangeSignatureParameterInput(Name: "x", Type: "int", DefaultValue: "0") }));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(result.ErrorData?.Message, Does.Contain("declares no parameters"));
@@ -303,8 +303,8 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
     private static async Task AssertPairGainsParameterAsync(string fileName, string source, string methodName)
     {
         using var workspace = InMemoryWorkspace.Create((fileName, source));
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf(fileName), methodName, new[] { new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(Name: "c", Type: "int", DefaultValue: "0") }));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf(fileName), methodName: methodName, parameters: new[] { new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(Name: "c", Type: "int", DefaultValue: "0") }));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
 
         var tree = CSharpSyntaxTree.ParseText(workspace.ReadText(fileName));

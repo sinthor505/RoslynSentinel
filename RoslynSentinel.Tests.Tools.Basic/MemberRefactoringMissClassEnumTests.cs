@@ -291,8 +291,8 @@ public sealed class MemberRefactoringMissClassEnumTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "OrderPricingCalculater", ["Total"], "Target"));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "OrderPricingCalculater", memberNames: ["Total"], targetClassName: "Target"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertRetryTarget(result.ErrorData?.Message ?? string.Empty, result.ErrorData?.Facts, "OrderPricingCalculater", "OrderPricingCalculator");
@@ -305,8 +305,8 @@ public sealed class MemberRefactoringMissClassEnumTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), AlienName, ["Total"], "Target"));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: AlienName, memberNames: ["Total"], targetClassName: "Target"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));

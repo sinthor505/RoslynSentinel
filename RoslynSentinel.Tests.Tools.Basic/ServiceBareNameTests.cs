@@ -99,13 +99,13 @@ public sealed class ServiceBareNameTests
     public async Task ChangeSignature_BareFileName_EditsTheRealFileAsync()
     {
         using var workspace = CreateWorkspace(("Sub/Target.cs", FooSource));
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
         var result = await TestCall.Run(() => tools.ChangeSignatureTool(
             reason: "bare name test",
-            "Target.cs",
-            "Add",
-            [new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0)]));
+            filePath: "Target.cs",
+            methodName: "Add",
+            parameters: [new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0)]));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = result.SuccessData!;
@@ -122,9 +122,9 @@ public sealed class ServiceBareNameTests
     public async Task MoveMember_BareFileName_MovesInTheRealFileAndCreatesTheNewClassBesideItAsync()
     {
         using var workspace = CreateWorkspace(("Sub/Refactor.cs", StaticSource));
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "bare name test", "Refactor.cs", "Src", ["Foo"], "NewTarget"));
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "bare name test", sourceFilePath: "Refactor.cs", sourceClassName: "Src", memberNames: ["Foo"], targetClassName: "NewTarget"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = result.SuccessData!;
@@ -142,9 +142,9 @@ public sealed class ServiceBareNameTests
     public async Task MoveMember_SameBareNameForSourceAndTarget_ReportsOneFileResolvedFindingAsync()
     {
         using var workspace = CreateWorkspace(("Sub/Refactor.cs", StaticSource + "\n\npublic class NewTarget\n{\n}\n"));
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "bare name test", "Refactor.cs", "Src", ["Foo"], "NewTarget", "Refactor.cs"));
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "bare name test", sourceFilePath: "Refactor.cs", sourceClassName: "Src", memberNames: ["Foo"], targetClassName: "NewTarget", targetFilePath: "Refactor.cs"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(result.SuccessData!.OtherData!.Count(item => item.Source == OtherDataItem.Sources.FileResolved), Is.EqualTo(1));

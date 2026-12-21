@@ -22,8 +22,8 @@ public sealed class MoveMemberTargetFilePathTests
         using var workspace = InMemoryWorkspace.Create(("Source.cs", SourceStatic), ("Target.cs", TargetDeclared));
         var targetBefore = workspace.ReadText("Target.cs");
         var sourceBefore = workspace.ReadText("Source.cs");
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf("Source.cs"), "Source", ["Price"], "Target", workspace.PathOf("Targets.cs")));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Source.cs"), sourceClassName: "Source", memberNames: ["Price"], targetClassName: "Target", targetFilePath: workspace.PathOf("Targets.cs")));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText("Target.cs"), Is.EqualTo(targetBefore), "Target.cs must be unchanged after a refused move.");
@@ -41,8 +41,8 @@ public sealed class MoveMemberTargetFilePathTests
         using var workspace = InMemoryWorkspace.Create(("Source.cs", SourceStatic));
         var sourceBefore = workspace.ReadText("Source.cs");
         var subTargetPath = workspace.PathOf(Path.Combine("Sub", "Target.cs"));
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf("Source.cs"), "Source", ["Price"], "Target", subTargetPath));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Source.cs"), sourceClassName: "Source", memberNames: ["Price"], targetClassName: "Target", targetFilePath: subTargetPath));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(sourceBefore), "Source.cs must be unchanged after a refused move.");
@@ -57,8 +57,8 @@ public sealed class MoveMemberTargetFilePathTests
     public async Task MoveMember_TargetFilePathIsNewClassPath_ClassDeclaredNowhere_CreatesClass()
     {
         using var workspace = InMemoryWorkspace.Create(("Source.cs", SourceStatic));
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf("Source.cs"), "Source", ["Price"], "Target", workspace.PathOf("Target.cs")));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Source.cs"), sourceClassName: "Source", memberNames: ["Price"], targetClassName: "Target", targetFilePath: workspace.PathOf("Target.cs")));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False);

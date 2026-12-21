@@ -24,8 +24,8 @@ public sealed class MoveMemberFileMissTests
     {
         using var workspace = InMemoryWorkspace.Create(("OrderPricingCalculator.cs", Fixture));
         var before = workspace.ReadText("OrderPricingCalculator.cs");
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf("OrderPricingCalculater.cs"), "OrderPricingCalculator", ["Price"], "Target"));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("OrderPricingCalculater.cs"), sourceClassName: "OrderPricingCalculator", memberNames: ["Price"], targetClassName: "Target"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
@@ -40,8 +40,8 @@ public sealed class MoveMemberFileMissTests
     {
         using var workspace = InMemoryWorkspace.Create(("OrderPricingCalculator.cs", Fixture));
         var before = workspace.ReadText("OrderPricingCalculator.cs");
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf("ShippingLabelPrinter.cs"), "OrderPricingCalculator", ["Price"], "Target"));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("ShippingLabelPrinter.cs"), sourceClassName: "OrderPricingCalculator", memberNames: ["Price"], targetClassName: "Target"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;

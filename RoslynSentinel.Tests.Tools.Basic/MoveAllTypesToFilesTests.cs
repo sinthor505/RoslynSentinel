@@ -18,8 +18,8 @@ public sealed class MoveAllTypesToFilesTests
     public async Task MoveAllTypesToFiles_FileScope_EachTypeGetsOwnFile()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveAllTypesToFilesTool(reason: "test message", ToolScope.file, workspace.PathOf("Order.cs")));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveAllTypesToFilesTool(reason: "test message", scope: ToolScope.file, target: workspace.PathOf("Order.cs")));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Status.cs"), Does.Contain("enum Status"));
         Assert.That(workspace.ReadText("IService.cs"), Does.Contain("interface IService"));
@@ -32,8 +32,8 @@ public sealed class MoveAllTypesToFilesTests
     public async Task MoveAllTypesToFilesInProject_ProjectScope_MovesStatusToOwnFile()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveAllTypesToFilesTool(reason: "test message", ToolScope.project, "InMemoryProject"));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveAllTypesToFilesTool(reason: "test message", scope: ToolScope.project, target: "InMemoryProject"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Status.cs"), Does.Contain("enum Status"));
     }
@@ -44,8 +44,8 @@ public sealed class MoveAllTypesToFilesTests
     public async Task MoveAllTypesToFilesInSolution_SolutionScope_MovesStatusToOwnFile()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveAllTypesToFilesTool(reason: "test message", ToolScope.solution));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveAllTypesToFilesTool(reason: "test message", scope: ToolScope.solution));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Status.cs"), Does.Contain("enum Status"));
     }

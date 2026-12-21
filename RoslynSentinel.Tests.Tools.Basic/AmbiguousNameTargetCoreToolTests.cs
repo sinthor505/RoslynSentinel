@@ -20,8 +20,8 @@ public sealed class AmbiguousNameTargetCoreToolTests
     {
         var original = "namespace A\n{\n    public class Target\n    {\n    }\n}\n\nnamespace B\n{\n    public class Target\n    {\n    }\n\n    public class Source\n    {\n        public int Get() => 1;\n    }\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Get"], "Target"));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Get"], targetClassName: "Target"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData?.Message, Does.Contain("Target"));
@@ -35,8 +35,8 @@ public sealed class AmbiguousNameTargetCoreToolTests
         // Substitute for AddGuardClauses: AddGuardClauses lives in Tools.Experimental, which this factory cannot reach.
         var original = "public class Worker\n{\n    public int Run(int a) => a;\n    public int Run(string s) => s.Length;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run", [new ChangeSignatureParameterInput(OriginalIndex: 0)]));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Run", parameters: [new ChangeSignatureParameterInput(OriginalIndex: 0)]));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData?.Message, Does.Contain("Run"));
@@ -51,8 +51,8 @@ public sealed class AmbiguousNameTargetCoreToolTests
         // refusal shape, with the two single-statement candidates in different classes.
         var original = "public class First\n{\n    public int Calc(int a) { return a; }\n}\n\npublic class Second\n{\n    public int Calc(string s) { return s.Length; }\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Calc", [new ChangeSignatureParameterInput(OriginalIndex: 0)]));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Calc", parameters: [new ChangeSignatureParameterInput(OriginalIndex: 0)]));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData?.Message, Does.Contain("Calc"));
@@ -65,8 +65,8 @@ public sealed class AmbiguousNameTargetCoreToolTests
     {
         var original = "public class Worker\n{\n    public int Run(int a, int b) => a - b;\n    public int Run(string s, string t) => s.Length - t.Length;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run", [new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0)], contextSnippet: "public int Run(string s, string t)"));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Run", parameters: [new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0)], contextSnippet: "public int Run(string s, string t)"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var updated = workspace.ReadText("Refactor.cs");
         Assert.That(updated, Does.Contain("Run(string t, string s)"), "The selected overload must be reordered.");
@@ -79,8 +79,8 @@ public sealed class AmbiguousNameTargetCoreToolTests
     {
         var original = "public class Box\n{\n    public Box(int a, int b) { }\n    public Box(string s, string t) { }\n    public Box(double d, double e) { }\n    public Box(long x, long y) { }\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Box", [new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0)], contextSnippet: "public Box(double d, double e)"));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Box", parameters: [new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0)], contextSnippet: "public Box(double d, double e)"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var updated = workspace.ReadText("Refactor.cs");
         Assert.That(updated, Does.Contain("Box(double e, double d)"), "The selected constructor must be reordered.");
@@ -93,8 +93,8 @@ public sealed class AmbiguousNameTargetCoreToolTests
     {
         var original = "public class Worker\n{\n    public int Run(int a, int b) => a - b;\n    public int Run(string s, string t) => s.Length - t.Length;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run", [new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0)]));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Run", parameters: [new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0)]));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         var rows = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
@@ -110,8 +110,8 @@ public sealed class AmbiguousNameTargetCoreToolTests
     {
         var original = "public class Worker\n{\n    public int Run(int a, int b) => a - b;\n    public int Run(string s, string t) => s.Length - t.Length;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run", [new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0)], contextSnippet: "public int Run(double d, double e)"));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Run", parameters: [new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0)], contextSnippet: "public int Run(double d, double e)"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData?.Message, Does.Contain("contextSnippet"));
@@ -124,8 +124,8 @@ public sealed class AmbiguousNameTargetCoreToolTests
     {
         var original = "public class Worker\n{\n    public int Run(int a) => a;\n    public int Run(string s) => s.Length;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run(string)", [new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(Name: "t", Type: "int", DefaultValue: "0")]));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Run(string)", parameters: [new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(Name: "t", Type: "int", DefaultValue: "0")]));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
         var updated = workspace.ReadText("Refactor.cs");
         Assert.That(updated, Does.Contain("public int Run(int a) => a;"), "The int overload must be untouched.");
@@ -139,8 +139,8 @@ public sealed class AmbiguousNameTargetCoreToolTests
         // First.Calc and Second.Calc share their first line; only containerName separates them.
         var original = "public class First\n{\n    public int Calc(int a)\n    {\n        return a;\n    }\n}\n\npublic class Second\n{\n    public int Calc(int a)\n    {\n        return a * 2;\n    }\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Calc", [new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(Name: "b", Type: "int", DefaultValue: "0")], containerName: "Second"));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Calc", parameters: [new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(Name: "b", Type: "int", DefaultValue: "0")], containerName: "Second"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
         var updated = workspace.ReadText("Refactor.cs");
         var secondStart = original.IndexOf("public class Second", StringComparison.Ordinal);
@@ -154,8 +154,8 @@ public sealed class AmbiguousNameTargetCoreToolTests
     {
         var original = "public class First\n{\n    public int Run(int a) => a;\n    public int Run(string s) => s.Length;\n}\n\npublic class Second\n{\n    public int Run(int a) => a;\n    public int Run(string s) => s.Length;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run(string)", [new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(Name: "t", Type: "int", DefaultValue: "0")], containerName: "Second"));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Run(string)", parameters: [new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(Name: "t", Type: "int", DefaultValue: "0")], containerName: "Second"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
         var updated = workspace.ReadText("Refactor.cs");
         var secondStart = original.IndexOf("public class Second", StringComparison.Ordinal);
@@ -170,8 +170,8 @@ public sealed class AmbiguousNameTargetCoreToolTests
     {
         var original = "public class Worker\n{\n    public int Run(int a) => a;\n    public int Run(string s) => s.Length;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run", [new ChangeSignatureParameterInput(OriginalIndex: 0)], containerName: "Worker"));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Run", parameters: [new ChangeSignatureParameterInput(OriginalIndex: 0)], containerName: "Worker"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
@@ -183,8 +183,8 @@ public sealed class AmbiguousNameTargetCoreToolTests
     {
         var original = "public class Worker\n{\n    public int Run(int a) => a;\n    public int Run(string s) => s.Length;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run(double)", [new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(Name: "t", Type: "int", DefaultValue: "0")]));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Run(double)", parameters: [new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(Name: "t", Type: "int", DefaultValue: "0")]));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData?.StructuredDetail, Is.Not.Null);
@@ -198,8 +198,8 @@ public sealed class AmbiguousNameTargetCoreToolTests
     {
         var original = "public class Svc\n{\n    public Svc(int a) { }\n    public Svc(string s) { }\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Svc(int)", [new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(Name: "b", Type: "int", DefaultValue: "0")]));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Svc(int)", parameters: [new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(Name: "b", Type: "int", DefaultValue: "0")]));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
         var updated = workspace.ReadText("Refactor.cs");
         Assert.That(updated, Does.Contain("Svc(int a, int b"), "The int constructor must gain the new parameter.");
@@ -212,8 +212,8 @@ public sealed class AmbiguousNameTargetCoreToolTests
     {
         var original = "public class First\n{\n    public int Calc(int a) => a;\n}\n\npublic class Second\n{\n    public int Calc(int a) => a;\n    public int Calc(string s) => s.Length;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Calc", [new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(Name: "t", Type: "int", DefaultValue: "0")], contextSnippet: "public int Calc(string s)", containerName: "Second"));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Calc", parameters: [new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(Name: "t", Type: "int", DefaultValue: "0")], contextSnippet: "public int Calc(string s)", containerName: "Second"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
         var updated = workspace.ReadText("Refactor.cs");
         var secondStart = original.IndexOf("public class Second", StringComparison.Ordinal);
@@ -228,8 +228,8 @@ public sealed class AmbiguousNameTargetCoreToolTests
     {
         var original = "public class Box(int a)\n{\n    public int Get() => a;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Box(int)", [new ChangeSignatureParameterInput(OriginalIndex: 0)]));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Box(int)", parameters: [new ChangeSignatureParameterInput(OriginalIndex: 0)]));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
@@ -242,9 +242,9 @@ public sealed class AmbiguousNameTargetCoreToolTests
         // Control: a signature on a misspelled name must get the same refusal code as the bare misspelled name.
         var original = "public class Worker\n{\n    public int Run(int a) => a;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var bare = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Rnu", [new ChangeSignatureParameterInput(OriginalIndex: 0)]));
-        var withSignature = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Rnu(int)", [new ChangeSignatureParameterInput(OriginalIndex: 0)]));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var bare = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Rnu", parameters: [new ChangeSignatureParameterInput(OriginalIndex: 0)]));
+        var withSignature = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Rnu(int)", parameters: [new ChangeSignatureParameterInput(OriginalIndex: 0)]));
         Assert.That(withSignature.IsError, Is.True);
         Assert.That(withSignature.ErrorData?.ErrorCode, Is.EqualTo(bare.ErrorData?.ErrorCode));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
@@ -256,8 +256,8 @@ public sealed class AmbiguousNameTargetCoreToolTests
     {
         var original = "public class First\n{\n    public int Run(int a) => a;\n}\n\npublic class Second\n{\n    public int Run(string s) => s.Length;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run(double)", [new ChangeSignatureParameterInput(OriginalIndex: 0)], containerName: "Second"));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Run(double)", parameters: [new ChangeSignatureParameterInput(OriginalIndex: 0)], containerName: "Second"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var retry = result.ErrorData!.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single();
@@ -272,8 +272,8 @@ public sealed class AmbiguousNameTargetCoreToolTests
     {
         var original = "public class First\n{\n    public int Run(int a) => a;\n}\n\npublic class Second\n{\n    public int Run(int a) => a;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run(double)", [new ChangeSignatureParameterInput(OriginalIndex: 0)]));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Run(double)", parameters: [new ChangeSignatureParameterInput(OriginalIndex: 0)]));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>(), Is.Empty, "A shared signature picks neither and the plain name would be refused as ambiguous.");

@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Basic;
 using System.Text.Json;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -40,7 +41,7 @@ public sealed class ChangeNamespaceToolTests
     public async Task DryRun_ReturnsFileCountsAndWritesNothing()
     {
         using var workspace = InMemoryWorkspace.Create((WidgetRelative, WidgetText), (ConsumerRelative, ConsumerText));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
         var widgetPath = workspace.PathOf(WidgetRelative);
 
         var result = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: widgetPath, newNamespace: NewNamespace, dryRun: true));
@@ -60,7 +61,7 @@ public sealed class ChangeNamespaceToolTests
         using var fixture = new TestSolutionFixture();
         using var manager = await LoadWithFilesAsync(fixture);
         using var provider = Support.Basic.TestTools.ToolContainer(manager);
-        var tools =provider.GetRequiredService<CoreRefactoringTools>();
+        var tools = ActivatorUtilities.CreateInstance<CoreRefactoringService>(provider);
         var workspaceTools =provider.GetRequiredService<WorkspaceTools>();
         var widgetPath = PathIn(fixture, WidgetRelative);
         var consumerPath = PathIn(fixture, ConsumerRelative);
@@ -85,7 +86,7 @@ public sealed class ChangeNamespaceToolTests
     public async Task NeitherOrBothOfNewNamespaceAndMatchFolder_InvalidArgument()
     {
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", "public class Refactor\r\n{\r\n}\r\n"));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
         var path = workspace.PathOf("Refactor.cs");
 
         var neither = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: path));
@@ -103,7 +104,7 @@ public sealed class ChangeNamespaceToolTests
         const string notes = "namespace ContosoOrders.Core.Consumers;\r\n\r\npublic class NamespaceToolNotes\r\n{\r\n    // see Legacy.NamespaceToolWidget.Size\r\n    public string Name = \"ContosoOrders.Core.Legacy.\" + \"NamespaceToolWidget\";\r\n    // NamespaceToolWidget and Other.Legacy.NamespaceToolWidget stay\r\n}\r\n";
         const string notesRelative = "ContosoOrders.Core/Consumers/NamespaceToolNotes.cs";
         using var workspace = InMemoryWorkspace.Create((WidgetRelative, WidgetText), (ConsumerRelative, ConsumerText), (notesRelative, notes));
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
         var result = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: workspace.PathOf(WidgetRelative), newNamespace: NewNamespace, dryRun: true));
 
@@ -120,7 +121,7 @@ public sealed class ChangeNamespaceToolTests
     public async Task DryRun_WithoutStaleMentions_OmitsTheReport()
     {
         using var workspace = InMemoryWorkspace.Create((WidgetRelative, WidgetText), (ConsumerRelative, ConsumerText));
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
         var result = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: workspace.PathOf(WidgetRelative), newNamespace: NewNamespace, dryRun: true));
 

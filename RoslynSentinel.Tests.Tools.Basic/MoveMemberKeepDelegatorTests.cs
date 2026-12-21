@@ -24,8 +24,8 @@ public sealed class MoveMemberKeepDelegatorTests
     {
         const string original = "public class Src\r\n{\r\n    public static int Foo(int x) { return x + 1; }\r\n}\r\n\r\npublic class Target\r\n{\r\n}\r\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Src", ["Foo"], "Target", oldMember: MoveMemberOldMember.keepDelegator));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Foo"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepDelegator));
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
         var text = workspace.ReadText("Refactor.cs");
         Assert.That(text, Does.Contain("public static int Foo(int x) => global::Target.Foo(x);"), "The forwarder is written.");
@@ -38,8 +38,8 @@ public sealed class MoveMemberKeepDelegatorTests
     {
         const string original = "public class Source\r\n{\r\n    private readonly Target _target = new Target();\r\n\r\n    public int Run(int x) => Helper(x) + 1;\r\n\r\n    internal static int Helper(int x) => x * 2;\r\n}\r\n\r\npublic class Target\r\n{\r\n}\r\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Run", "Helper"], "Target", oldMember: MoveMemberOldMember.keepDelegator));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Run", "Helper"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepDelegator));
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
         var text = workspace.ReadText("Refactor.cs");
         Assert.That(text, Does.Contain("this._target.Run(x)"), "The instance forwarder goes through the source field.");
@@ -53,8 +53,8 @@ public sealed class MoveMemberKeepDelegatorTests
     {
         const string original = "public class Source\r\n{\r\n    private readonly Target _target = new Target();\r\n\r\n    public int Run(int x) => Helper(x) + 1;\r\n\r\n    private int Helper(int x) => x * 2;\r\n}\r\n\r\npublic class Target\r\n{\r\n}\r\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Run", "Helper"], "Target", oldMember: MoveMemberOldMember.keepDelegator));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Run", "Helper"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepDelegator));
         // A successful write has passed the compile check, so no error also means the result compiles.
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
         var text = workspace.ReadText("Refactor.cs");
@@ -71,8 +71,8 @@ public sealed class MoveMemberKeepDelegatorTests
     {
         const string original = "public class Source\r\n{\r\n    private readonly Target _target = new Target();\r\n\r\n    public int Run(int x) => Helper(x) + 1;\r\n\r\n    public int Stays(int x) => Helper(x);\r\n\r\n    private int Helper(int x) => x * 2;\r\n}\r\n\r\npublic class Target\r\n{\r\n}\r\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Run", "Helper"], "Target", oldMember: MoveMemberOldMember.keepDelegator));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Run", "Helper"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepDelegator));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused keep-mode move must not write.");
@@ -85,8 +85,8 @@ public sealed class MoveMemberKeepDelegatorTests
         var original = "public class Src\n{\n    public static int Foo(int x) { return x + 1; }\n}\n\npublic class Target\n{\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")));
         var before = workspace.ReadText("Refactor.cs");
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Src", ["Foo"], "Target", dryRun: true, oldMember: MoveMemberOldMember.keepDelegator));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Foo"], targetClassName: "Target", dryRun: true, oldMember: MoveMemberOldMember.keepDelegator));
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
         AssertPlausibleDryRunLineChanges(result.SuccessData!);
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(before), "A dry run must not write the file.");

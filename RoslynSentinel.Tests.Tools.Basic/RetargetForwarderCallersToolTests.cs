@@ -87,7 +87,7 @@ public sealed class RetargetForwarderCallersToolTests
     public async Task UnknownClass_ReturnsNotFound()
     {
         using var workspace = InMemoryWorkspace.Create((ShapesFileName, ShapesSource));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
         var result = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Missing"));
 
@@ -99,7 +99,7 @@ public sealed class RetargetForwarderCallersToolTests
     public async Task ClassWithoutForwarders_ReturnsTargetIneligible()
     {
         using var workspace = InMemoryWorkspace.Create(("Plain.cs", PlainSource));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
         var original = workspace.ReadText("Plain.cs");
 
         var result = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf("Plain.cs"), className: "Plain"));
@@ -113,7 +113,7 @@ public sealed class RetargetForwarderCallersToolTests
     public async Task DryRun_WritesNothing_ReturnsDiff()
     {
         using var workspace = InMemoryWorkspace.Create((ShapesFileName, ShapesSource));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
         var original = workspace.ReadText(ShapesFileName);
 
         var result = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Old", dryRun: true, returnDiff: true));
@@ -128,7 +128,7 @@ public sealed class RetargetForwarderCallersToolTests
     public async Task Apply_WritesRetargetedFile()
     {
         using var workspace = InMemoryWorkspace.Create((ShapesFileName, ShapesSource));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
         var original = workspace.ReadText(ShapesFileName);
         var sourcePath = workspace.PathOf(ShapesFileName);
 
@@ -146,7 +146,7 @@ public sealed class RetargetForwarderCallersToolTests
     public async Task GateFailure_WritesNothing()
     {
         using var workspace = InMemoryWorkspace.Create((ShapesFileName, ShapesSourceWithoutTargetField));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
         var original = workspace.ReadText(ShapesFileName);
 
         // The introduced Target field gets an initializer that does not compile, so the compile gate rejects the whole change.
@@ -161,7 +161,7 @@ public sealed class RetargetForwarderCallersToolTests
     public async Task NoInitializerOption_CarriesDeriveRetry()
     {
         using var workspace = InMemoryWorkspace.Create((ShapesFileName, ShapesSourceWithoutTargetField));
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
         var result = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Old"));
 
@@ -185,7 +185,7 @@ public sealed class RetargetForwarderCallersToolTests
         // The receiver is a parameter, not a holder field, so there is no initializer to derive from.
         var source = ShapesSourceWithoutTargetField.Replace("public void Run()", "public void Run(Old given)").Replace("_old.M(1);", "given.M(1);");
         using var workspace = InMemoryWorkspace.Create((ShapesFileName, source));
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
         var result = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Old"));
 

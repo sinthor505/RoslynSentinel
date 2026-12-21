@@ -22,8 +22,8 @@ public sealed class ProjectNameMissTests
     {
         using var workspace = InMemoryWorkspace.Create(("Types.cs", Source));
         var before = workspace.ReadText("Types.cs");
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveAllTypesToFilesTool(reason: "test message", ToolScope.project, "InMemoryProjct"));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveAllTypesToFilesTool(reason: "test message", scope: ToolScope.project, target: "InMemoryProjct"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData.Message;
@@ -40,8 +40,8 @@ public sealed class ProjectNameMissTests
     {
         using var workspace = InMemoryWorkspace.Create(("Types.cs", Source));
         var before = workspace.ReadText("Types.cs");
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveAllTypesToFilesTool(reason: "test message", ToolScope.project, "Zzz.Missing"));
+        var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveAllTypesToFilesTool(reason: "test message", scope: ToolScope.project, target: "Zzz.Missing"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData.Message;
