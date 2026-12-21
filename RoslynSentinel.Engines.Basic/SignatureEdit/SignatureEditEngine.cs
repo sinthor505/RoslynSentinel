@@ -821,6 +821,7 @@ public class SignatureEditEngine
 
         var sourceText = await document.GetTextAsync(cancellationToken);
         MemberDeclarationSyntax? target = null;
+        // TODO: this filter drops every type kind, so accessibility cannot target a type; docs/current/blockers/blocking_error_accessibility_change_excludes_type_declarations.md
         var memberCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, targetName, cancellationToken)
             .Where(c => c.Kind is not (CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum or CandidateKind.EnumMember)).ToList();
         target = SyntaxTargetResolver.ResolveBySnippetOrThrow(memberCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
