@@ -1,6 +1,6 @@
 # Turn PersistentWorkspaceManager into a facade that composes named roles
 
-**Status:** PROPOSED 2026-11-30. P3 APPROVED 2026-12-20, narrowed to the kernel and lock API: plans/plan_pwm_p3_workspace_kernel_and_lock_api.md (lock-free reads parked in ideas/idea_lock_free_reads_and_concurrent_call_token.md). P2 done in part 2026-12-18 by plans/closed/plan_pwm_p2_role_interface_removal.md (the three breakers, `IRateLimiter` and `IObservedContentLedger` left PWM and `IWorkspaceManager`; accessors `Breakers`, `RateLimiter`, `ObservedContent`); `IScopedOperationLedger` and `ISymbolResolver` are the follow-up, done 2026-12-18 by plans/closed/plan_pwm_p2_followup_ledger_and_symbol_resolver.md (all 10 steps, commits 02b3a732d..6b16b86ad, plan closed in b9ec8abf1). P0: defects fixed 2026-12-07 (commit 68648939e); regression tests added 2026-12-17 by plans/closed/plan_pwm_p0_regression_tests.md (IMPLEMENTED). Owner adopted the composition model and lock-free reads; each phase below needs its own plan-design pass. P1: DONE 2026-11-30, implemented by plans/closed/plan_pwm_di_role_registration.md (commits 03a7f24f, 0b644cd8, 1dbee1ac, 66039949, 2f7847d1, c0feebcc, 58a53a1b, b96800ce, c4ecf846, 0e525dec, 0c244775, 9d3c96f7, d601aa50, ed034dbf, 353b20aa, aa41b309, fd9a9b6a, c697da1e, 7b1e58db, d573f95d, bde6cd51).
+**Status:** PROPOSED 2026-11-30. P3 APPROVED 2026-12-20, narrowed to the kernel and lock API: plans/plan_pwm_p3_workspace_kernel_and_lock_api.md (lock-free reads parked in ideas/idea_lock_free_reads_and_concurrent_call_token.md). P2 done in part 2026-12-18 by plans/closed/plan_pwm_p2_role_interface_removal.md (the three breakers, `IRateLimiter` and `IObservedContentLedger` left PWM and `IWorkspaceManager`; accessors `Breakers`, `RateLimiter`, `ObservedContent`); `IScopedOperationLedger` and `ISymbolResolver` are the follow-up, done 2026-12-18 by plans/closed/plan_pwm_p2_followup_ledger_and_symbol_resolver.md (all 10 steps, commits 02b3a732d..6b16b86ad, plan closed in b9ec8abf1). P0: defects fixed 2026-12-07 (commit 68648939e); regression tests added 2026-12-17 by plans/closed/plan_pwm_p0_regression_tests.md (IMPLEMENTED). Owner adopted the composition model; lock-free reads are parked (P3 is the kernel and lock API only); each phase below needs its own plan-design pass. P1: DONE 2026-11-30, implemented by plans/closed/plan_pwm_di_role_registration.md (commits 03a7f24f, 0b644cd8, 1dbee1ac, 66039949, 2f7847d1, c0feebcc, 58a53a1b, b96800ce, c4ecf846, 0e525dec, 0c244775, 9d3c96f7, d601aa50, ed034dbf, 353b20aa, aa41b309, fd9a9b6a, c697da1e, 7b1e58db, d573f95d, bde6cd51).
 
 ## Progress
 
@@ -10,7 +10,7 @@
 | P1 DI step zero (`AddPersistentWorkspace`, cast sites to injection) | done | M |
 | P2 breakers, `IRateLimiter`, `IObservedContentLedger` off PWM and `IWorkspaceManager` ([plan](../plans/closed/plan_pwm_p2_role_interface_removal.md)) | done 2026-12-18 | L |
 | P2 follow-up: `IScopedOperationLedger` and `ISymbolResolver` ([plan](../plans/closed/plan_pwm_p2_followup_ledger_and_symbol_resolver.md)) | done 2026-12-18 (opener logic in `OpenerTrackingLedger`; `SymbolResolver` reached through `Symbols`; accessor `OperationLedger`) | L |
-| P3 kernel with lock API ([plan](../plans/plan_pwm_p3_workspace_kernel_and_lock_api.md)); lock-free reads parked ([idea](../ideas/idea_lock_free_reads_and_concurrent_call_token.md)) | approved 2026-12-20, not started | M |
+| P3 kernel with lock API ([plan](../plans/closed/plan_pwm_p3_workspace_kernel_and_lock_api.md)); lock-free reads parked ([idea](../ideas/idea_lock_free_reads_and_concurrent_call_token.md)) | IMPLEMENTED, steps 1-3 commits 8ed40c4b0, 7456f689b, ac3ced9df, 2e324da64 (kernel and lock API only; helpers in `Engines.Core.Workspace`; D-Q106 closed) | M |
 | P4 state helpers | open, after P3 | DS |
 | P5 kernel-dependent role interfaces | open, after P4 | M |
 | P6 role helpers (reader, loader, watcher, folder, reload) | open, after P5 | DS |
@@ -93,8 +93,8 @@ public sealed class PersistentWorkspaceManager
   in-code cheat-sheet. Host and test helpers (`Tests.Support.Basic/TestEngines.cs:42`) call the same method.
 - **Consumer rule:** production engines and tools inject the narrow interface they need; the hub is for hosts, tests
   and orchestration code. This is a convention, not enforced.
-- **Placement:** helpers in `RoslynSentinel.Common/Workspace/`, namespace `RoslynSentinel.Common`, `internal` unless a
-  property exposes them (plan Q16).
+- **Placement:** helpers in `RoslynSentinel.Engines.Core.Workspace` beside PWM (D-Q106 closed; `WorkspaceKernel` is the first),
+  `internal` unless a property exposes them (plan Q16).
 
 ### Helper rules (decided)
 
@@ -158,16 +158,19 @@ PWM's throwing `ICircuitBreaker` members and `AmbiguousBreakerView`, and remove 
 (`ServerStatusTools`, `AsyncifyTools`). `Reset()` stays off `ICircuitBreaker` (the unrecoverable breaker keeps no reset
 path) and `IAutomaticCircuitBreaker.StateMessage(Func<string, bool>?)` stays.
 
-**P3 - Kernel with lock API and lock-free reads (L, DS, behaviour change).** `WorkspaceKernel` owns `_workspace`,
-`Solution`, version, `_solutionLock` and load timestamps (plan deferred Step 6), plus:
-- **Lock API.** `EnterWriteAsync(...)` returns a write scope that takes `_solutionLock` then the OS lock and releases
-  them nested in reverse order (fixes the unnested `finally`). Members that need the lock take the scope as a
-  parameter, so code without it cannot call them. The scope must survive `await`, so it is a class or plain struct,
-  not a `ref struct`.
-- **Lock-free reads (owner preference).** The immutable `Solution` is published with a volatile write at swap and
-  fold; `GetCurrentSolutionAsync` and the read API wait for load, then read it without `_solutionLock`. Reads during a
-  reload see the previous solution instead of stalling. Writers keep the lock; the chokepoint's version and stale-read
-  checks already run under it.
+**P3 - Kernel with lock API (M, DS). IMPLEMENTED 2026-12-20 (steps 1-3, commits 8ed40c4b0, 7456f689b, ac3ced9df, 2e324da64) by
+[plans/plan_pwm_p3_workspace_kernel_and_lock_api.md](../plans/closed/plan_pwm_p3_workspace_kernel_and_lock_api.md).** P3 is the kernel and
+the lock API only; lock-free reads are parked ([idea](../ideas/idea_lock_free_reads_and_concurrent_call_token.md)). The helpers live in
+`RoslynSentinel.Engines.Core.Workspace` (D-Q106 is closed). The chokepoint has no version checks, so the kernel adds none.
+`WorkspaceKernel` (internal sealed) owns `_workspace`, `Solution`, version, the in-process semaphore (formerly `_solutionLock`)
+and load timestamps (plan deferred Step 6), plus:
+- **Lock API.** `EnterWriteAsync(...)` returns a `WorkspaceWriteScope` that holds the semaphore; `AcquireOsLockAsync` on the scope
+  takes the OS lock, and disposing the scope releases the OS lock then the semaphore (fixes the unnested `finally`). Members that
+  need the lock take the scope as a first parameter, so code without it cannot call them. The scope must survive `await`, so it is
+  a class, not a `ref struct`.
+- **Reads (no lock-free change).** `GetCurrentSolutionAsync` reads through `ReadAfterWritersAsync`, which still waits for in-flight
+  writers and logs a warning (`SlowReadWaitEvent`) when the wait is 250 ms or more. Lock-free reads (owner preference: publish the
+  immutable `Solution` with a volatile write and read it without the lock, so reads during a reload see the previous solution) are parked.
 
 **P4 - State helpers (M-L, DS for FileBaseline).**
 - `FileBaseline`: `_knownFileHashes` and `_knownFileBomPresence` as one entry per path (`Hash`, `HasBom`), plus a
@@ -239,8 +242,8 @@ ranges, not measured).
    `EditAttribution` expose the helper type or narrow interfaces).
 2. Whether the hub properties also go on `IWorkspaceManager`, so a consumer holding the interface can reach a role
    without the concrete type. Answered 2026-12-18 the other way: `IWorkspaceManager` carries the accessors `Breakers`, `RateLimiter` and `ObservedContent` until a later phase moves consumers to the narrow role (the original recommendation was no; consumers inject the role).
-3. Lock-free reads: which readers, if any, rely on reading the solution under `_solutionLock` for consistency with a
-   following write. Not traced.
+3. Lock-free reads (parked, see the idea doc): which readers, if any, rely on reading the solution under the write lock for
+   consistency with a following write. Not traced.
 4. Pre-write registry semantics: multiple writers to one path, writes outside the chokepoint (`CreateProject` uses
    `RegisterOwnWrites`, `ProjectStructureEngine.cs:1854`), registry expiry without a time window.
 5. Whether `PathComparison.Comparer` and `OrdinalIgnoreCase` actually differ on the supported platforms. Not checked.
@@ -255,7 +258,7 @@ ranges, not measured).
 
 - **Public API:** P2 and P5 remove 13 interfaces from PWM; each needs an explicit owner exception like the plan's F5.
   P1 first makes that removal invisible to consumers.
-- **Behaviour changes:** lock-free reads (P3) and retiring `_internalChanges` (P4) change timing and drift noise. No
+- **Behaviour changes:** lock-free reads (parked, not part of P3) and retiring `_internalChanges` (P4) change timing and drift noise. No
   test pins `_internalChanges` today, so its removal will not turn the suite red by itself; P4 adds echo-suppression
   tests first.
 - **Tooling:** the stateful clusters are hand-authored (plan Q13: `MoveMember` refuses them; TOOL-GAP recorded there).
@@ -275,7 +278,7 @@ ranges, not measured).
 
 - `docs/current/plans/closed/plan_split_persistent_workspace_manager.md` (easy wins; F1-F7, Q13 probe, Q21 decision)
 - `docs/current/plans/plan_background_compilation_warmup.md` (hooks in the ctor, swap and reload paths)
-- `docs/current/plans/plan_roadmap_layering_and_project_splits.md` Phase 6 (kernel project below `Common`, D-Q106)
+- `docs/current/plans/plan_roadmap_layering_and_project_splits.md` Phase 6 (kernel project below `Common`, D-Q106: closed, the kernel lives in `Engines.Core.Workspace`)
 - `docs/current/proposals/proposal_extract_class_with_forwarding_members_tool.md`
 - `docs/current/ideas/closed/idea_external_drift_hard_blocker.md:179-189` (origin of the staged hash-gate rollout)
 - `docs/current/references/reference_file_watcher_and_drift_detection.md`, `reference_architecture_map.md`

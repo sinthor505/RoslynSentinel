@@ -221,31 +221,32 @@ default 30) is cancelled and surfaces `SolutionLoadTimeout`.
 `.cs` write must go through it, directly or via a caller that does. Order of refusals, verified in source 2026-11-09:
 dead `_sessionHalted` check (nothing sets it; cleanup pending) -> unrecoverable breaker (the only session halt) ->
 failed-reload refusal -> scoped-ledger opener and per-target block -> write/delete overlap -> optional compile validation
--> `_solutionLock` -> `CheckConcurrentEditConflict` -> `RevalidateAfterForeignWriteAsync` -> **cross-process write lock**
+-> workspace write lock (`WorkspaceKernel.EnterWriteAsync`, returns a `WorkspaceWriteScope`) -> `CheckConcurrentEditConflict` -> `RevalidateAfterForeignWriteAsync` -> **cross-process write lock**
 (`CrossProcessWriteLock`, `WriteLockBusy` on timeout) -> pre-image capture ->
 stale-read check (`StaleRead`) -> `FoldPending` guard -> EOL pre-pass -> deletes -> writes -> rollback -> create-on-write
-of the writer's observed entry -> in-memory resync -> (`finally`) release the write lock, then `_solutionLock`. The external-drift check
+of the writer's observed entry -> in-memory resync -> (`finally`) scope disposal (releases the OS write lock, then the in-process lock). The external-drift check
 that used to follow the overlap check is gone: drift never refuses a write by itself.
 
 **Lock-order and re-entrancy rules (read before changing the chokepoint, the debounce handler or a read-path fold).** There are two
-locks: the in-process `_solutionLock` (a `SemaphoreSlim`) and the OS write lock, a `FileShare.None` `FileStream` on
+locks: the in-process workspace write lock (a `SemaphoreSlim` owned by `WorkspaceKernel`, held through a `WorkspaceWriteScope`; `Engines.Core.Workspace/WorkspaceKernel.cs`) and the OS write lock (`WorkspaceWriteScope.AcquireOsLockAsync`), a `FileShare.None` `FileStream` on
 `<solution root>/.roslynsentinel/write.lock` (`Engines.Core.Workspace/CrossProcessWriteLock.cs`, section 7 of `reference_file_watcher_and_drift_detection.md`).
-- **(a) `_solutionLock` first, then the OS lock; never the reverse.** Every acquirer takes them in that order (the chokepoint, the debounce
-  fold, `SyncFileFromDiskIfStaleAsync`, `FlushPendingFoldsAsync`) and releases the OS lock before `_solutionLock`. Taking `_solutionLock` while
-  holding the OS lock deadlocks against a call that holds `_solutionLock` and waits for the OS lock: the waiter can only escape by
+- **(a) The workspace write lock first, then the OS lock; never the reverse.** Every acquirer takes them in that order (the chokepoint, the debounce
+  fold, `SyncFileFromDiskIfStaleAsync`, `FlushPendingFoldsAsync`) and releases the OS lock before the in-process lock (scope disposal does both in that order). Taking the write lock while
+  holding the OS lock deadlocks against a call that holds the write lock and waits for the OS lock: the waiter can only escape by
   timing out and refusing `WriteLockBusy`, and the lock holder never makes progress.
 - **(b) The OS lock is NOT re-entrant, and it is taken only at entry points.** The `FileShare.None` open fails for a second acquire from the
   SAME process exactly as for another process, so a nested acquire waits out its timeout against itself and then refuses `WriteLockBusy`.
   The entry points are the chokepoint, the debounce fold, `SyncFileFromDiskIfStaleAsync` and `FlushPendingFoldsAsync`.
   `ApplyInMemoryDocumentUpdatesAsync` NEVER takes it: its callers (the chokepoint resync, the inline `FoldPending` fold, the debounce fold and the
-  two read-path folds) already run under `_solutionLock` and own the decision. A new helper that is called from a region already holding the
+  two read-path folds) already run under a write scope and own the decision. A new helper that is called from a region already holding the
   OS lock must not acquire it either.
-- **(c) Never held across compile validation or a full reload.** `ValidationEngine.ValidateChangesAsync` runs before `_solutionLock`, and
-  `RevalidateAfterForeignWriteAsync` runs before the OS lock is taken. The debounce handler releases the lock right after the fold and takes
+- **(c) The OS lock is never held across compile validation or a full reload.** `ValidationEngine.ValidateChangesAsync` runs before the write lock is taken, and
+  `RevalidateAfterForeignWriteAsync` runs before the OS lock is taken. The debounce handler releases the OS lock right after the fold and takes
   none for a full MSBuild reload, and the chokepoint's background reload starts after release. A hold across either would block other
-  processes' writers for seconds.
-- Consequence to remember: the OS-lock wait (10 s chokepoint, 2 s debounce, 1 s fold-on-read) happens while `_solutionLock` is held, so a
-  foreign holder stalls this process's other `_solutionLock` users. A null lock root (no on-disk solution and no `SetTestSolutionRoot`)
+  processes' writers for seconds. The in-process lock is different: the debounce full reload holds the in-process write lock (its scope) across
+  the MSBuild open; only the OS lock is not taken.
+- Consequence to remember: the OS-lock wait (10 s chokepoint, 2 s debounce, 1 s fold-on-read) happens while the in-process write lock is held, so a
+  foreign holder stalls this process's other write-lock users. `GetCurrentSolutionAsync` reads through `WorkspaceKernel.ReadAfterWritersAsync`, which waits for in-flight writers and logs a warning (`WorkspaceKernel.SlowReadWaitEvent`) when the wait is 250 ms or more. A null lock root (no on-disk solution and no `SetTestSolutionRoot`)
   takes no OS lock, which keeps `SetTestSolution` tests off the filesystem. Source comments restating (a)-(c) sit at the chokepoint
   acquire, the debounce fold, both read-path folds and in the `CrossProcessWriteLock` class summary; keep them in step with this list. The numbered step list (pre-image capture for
 undo, EOL pre-pass, byte-identical skip, watcher-loop suppression via `_internalChanges`, IOException
@@ -281,7 +282,7 @@ reports `operatingMode`, `operatingModeSource` and `callerAgentId`. In `MultiAge
 `MoveMember` refuses unresolved call sites before writing. In `SingleAgent` a different known agent is refused while one is open.
 
 The edit attribution ledger (`Common/OperationLedger/EditAttributionLedger.cs`, in memory, per server, last 8 writes per file; not the scoped
-operation ledger) records who wrote each file. Inside `_solutionLock` (before the OS write lock), after the refusals above, the chokepoint refuses with
+operation ledger) records who wrote each file. Inside the workspace write scope (before the OS write lock), after the refusals above, the chokepoint refuses with
 `ConcurrentEditRefused` when a different known agent wrote a target after this call started (`CheckConcurrentEditConflict`), or
 wrote anywhere since the call started and re-running the compile gate now finds new errors (`RevalidateAfterForeignWriteAsync`,
 only for a call whose gate passed, `ToolCallContext.GatePassed`). `UndoChange` refuses over another agent's later write, using

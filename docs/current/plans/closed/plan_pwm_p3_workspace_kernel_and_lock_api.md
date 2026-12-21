@@ -1,8 +1,8 @@
 # Plan: PersistentWorkspaceManager P3 - WorkspaceKernel with a lock API
 
-**Status:** IN PROGRESS 2026-12-20. Steps 1-2 done (8ed40c4b0, 7456f689b). Kernel and lock API for PWM; behaviour-neutral apart from a slow-wait log.
+**Status:** IMPLEMENTED 2026-12-20. 8ed40c4b0, 7456f689b, ac3ced9df, 2e324da64, docs commit (see git log, `Closes: plan_pwm_p3_workspace_kernel_and_lock_api`). Kernel and lock API for PWM; behaviour-neutral apart from a slow-wait log.
 
-**Part of:** [proposal_pwm_composition_facade.md](../proposals/proposal_pwm_composition_facade.md), phase P3. P4 to P7 are designed in later sessions, after this plan lands.
+**Part of:** [proposal_pwm_composition_facade.md](../../proposals/proposal_pwm_composition_facade.md), phase P3. P4 to P7 are designed in later sessions, after this plan lands.
 
 ## Problem
 `PersistentWorkspaceManager` (PWM, over 3,400 lines, one file) holds `_workspace`, `_solutionLock`, `CurrentSolution`,
@@ -23,7 +23,7 @@ assume a held lock and only `SwapInFreshWorkspaceLocked` is named for it. Eviden
   code without it cannot call it; a log line records slow waits on `_solutionLock` in `GetCurrentSolutionAsync` (above
   250 ms), so a real stall leaves evidence.
 - **Non-goals:** lock-free reads and any read-intent mechanism (parked in
-  [idea_lock_free_reads_and_concurrent_call_token.md](../ideas/idea_lock_free_reads_and_concurrent_call_token.md), to be
+  [idea_lock_free_reads_and_concurrent_call_token.md](../../ideas/idea_lock_free_reads_and_concurrent_call_token.md), to be
   done only if a stall is observed); the state helpers (P4), moving role interfaces (P5), role helpers and watcher (P6),
   the write pipeline (P7).
 - **Why:** state with no boundary blocks tool-driven extraction (`MoveMember` refuses the clusters), lock rules live
@@ -216,6 +216,11 @@ internal sealed class WorkspaceWriteScope : IAsyncDisposable
   where they are today). An API-snapshot diff means the public surface changed: fix the code, not the snapshot, unless
   the only difference is the removed private setter.
 - Effort: M
+- Done: ac3ced9df (3a), 2e324da64 (3b). Deviations: `ReloadWorkspaceFromDiskAsync` opens a short `rebaselineScope` for the
+  project-load-failure rebaseline; the chokepoint sets `AfterLeaseDisposeForTest` on the scope in its `finally`;
+  `OnDebounceTimerElapsed` passes `scope!` (nullable scope declared outside the `try`); `WorkspaceBuildConfigAndFoldTests`
+  has 4 plain calls and no lambdas (the 2 lambdas are in `WorkspaceDebounceReloadTests`). Kernel extras accepted as private
+  details: `WorkspaceKernel.ReleaseSolutionLock`, `WorkspaceWriteScope.Owner`/`IsDisposed` (internal).
 
 ### Step 4 - docs
 - Files: `docs/current/references/reference_architecture_map.md`,
@@ -231,6 +236,7 @@ internal sealed class WorkspaceWriteScope : IAsyncDisposable
 - Done when: `Grep` for `_solutionLock` over `docs/current/references/` finds nothing.
 - Defaults: change only the statements this plan makes false or that the grounding found wrong.
 - Effort: S
+- Done: closing commit (see Status).
 
 ## Tests
 

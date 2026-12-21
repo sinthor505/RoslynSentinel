@@ -47,7 +47,7 @@ All symbols below are in `PersistentWorkspaceManager` (PWM) unless another file 
    `_debounceTimer` is re-armed.
 
 **3. Debounce `OnDebounceTimerElapsed`**
-Takes `_solutionLock`, snapshots the keys of `_pendingChanges` and removes only those keys (an entry queued
+Takes the workspace write lock (a `WorkspaceWriteScope` from `WorkspaceKernel.EnterWriteAsync`), snapshots the keys of `_pendingChanges` and removes only those keys (an entry queued
 meanwhile stays queued; its event has re-armed the timer; pinned by
 `WorkspaceWatcherFoldTests.DebounceHandler_PathQueuedAfterSnapshot_StaysQueued`). A change set for which `RequiresFullReload` is true (a
 `.sln`/`.slnx`, a `.csproj`, or a build config file such as `.props`/`.targets`) or a watcher overflow ->
@@ -62,7 +62,7 @@ increments. Lock busy: the changes are put back into `_pendingChanges` (and a pe
 restored), the timer is re-armed at `DebounceRetryDelayMs` (3000 ms, not the 500 ms debounce), and the handler
 returns without reading disk, without latching and without recording a reload failure. `_debounceRetryCount` is
 not touched on that path, so busy retries are not capped (a `// TODO` at the acquire marks the up-to-2-s wait
-inside `_solutionLock`). A manager with no lock root (section 7) skips the lock and folds as before. The handler
+inside the write scope). A manager with no lock root (section 7) skips the lock and folds as before. The handler
 does NOT touch `_externalChanges`.
 
 **4. The drift list (and the retired latch)**
@@ -91,10 +91,10 @@ does NOT touch `_externalChanges`.
 **5. Per-file write protection (non-latching)**
 Two checks inside `ApplyProposedChangesAsync`, in this order, after the cross-process write lock (section 7) and
 pre-image capture and before the EOL pre-pass: the stale-read check, then the `FoldPending` guard. Both refuse
-the WHOLE batch before anything is written or deleted and never latch. (Write path in full, as built: `_solutionLock` ->
+the WHOLE batch before anything is written or deleted and never latch. (Write path in full, as built: workspace write lock (`WorkspaceWriteScope`) ->
 `CheckConcurrentEditConflict` -> `RevalidateAfterForeignWriteAsync` -> OS write lock -> pre-image capture -> these two
 checks -> EOL pre-pass -> deletes and writes -> rollback decision -> create-on-write -> in-memory resync -> release the OS
-lock, then `_solutionLock`. Compile validation runs before `_solutionLock`, so it is outside both locks.)
+lock, then the in-process lock (scope disposal). Compile validation runs before the write lock is taken, so it is outside both locks.)
 
 *5a. Observed-content ledger (what an agent has seen)*
 - `_observedHashes` holds, per `(agent key, path)`, the `ContentFingerprint.Compute` hash of the whole
@@ -166,7 +166,7 @@ you last read it"). A target with no entry is allowed.
 - Ladder: (1) exact text equal -> proceed. (2) Equal after stripping a BOM, normalizing EOLs and trimming
   trailing whitespace per line (`Converged`) -> proceed with a `WriteChokepoint` Info finding. (3) Otherwise
   (`Mismatch`): if the path was not already refused since its last fold, fold the refused files from disk
-  INLINE (`ApplyInMemoryDocumentUpdatesAsync` under the `_solutionLock` and the OS write lock the chokepoint already holds
+  INLINE (`ApplyInMemoryDocumentUpdatesAsync` under the write scope and the OS write lock the chokepoint already holds
   (the fold never takes the OS lock itself, rule b of section 7), then bump `_workspaceVersion`) and refuse the whole batch with `ToolErrorCode.FoldPending` ("`<file>` is
   changing on disk; retry in a moment"); the retry then sees the fresh text. Not Roslyn syntax equivalence
   (`IsEquivalentTo`): it ignores comments, so an external comment edit would count as equal and be
@@ -204,7 +204,7 @@ processes only; an editor, `git` or a shell does not take it.
   A crash leaves a stale sidecar; it is only seen in the short window between a new holder's acquire and its
   sidecar write, so a busy message can briefly name the previous holder.
 - Root: `WriteLockRoot()` = the test seam `SetTestSolutionRoot` if set, else `GetSolutionRoot()`. Null root = NO OS
-  lock, in-process `_solutionLock` only. That is what a `SetTestSolution` manager (no on-disk solution path) gets, and a
+  lock, the in-process write lock (`WorkspaceKernel` semaphore) only. That is what a `SetTestSolution` manager (no on-disk solution path) gets, and a
   test that wants the lock sets a temp root (never the repo root).
 - Three acquisition points; waits come from `CrossProcessWriteLockOptions` (defaults only; `// TODO wire startup arg per
   the LlmOptions pattern`):
@@ -215,20 +215,20 @@ processes only; an editor, `git` or a shell does not take it.
 | Debounce fold (`OnDebounceTimerElapsed`) | 2 s | Re-queue the changes, re-arm the timer at 3 s, no disk read (section 3) |
 | Fold-on-read (`SyncFileFromDiskIfStaleAsync`, `FlushPendingFoldsAsync`) | 1 s | Fail open: fold nothing, the read proceeds on in-memory text (section 8) |
 
-- Chokepoint placement: taken after `_solutionLock`, `CheckConcurrentEditConflict` and `RevalidateAfterForeignWriteAsync`, before
+- Chokepoint placement: taken (`WorkspaceWriteScope.AcquireOsLockAsync`) after the write scope is entered, `CheckConcurrentEditConflict` and `RevalidateAfterForeignWriteAsync`, before
   pre-image capture, so the stale-read and `FoldPending` checks compare against a disk no other server process can change
-  until release. Released in the method's `finally` after the in-memory resync and before `_solutionLock.Release()`. A
+  until release. Released in the method's `finally` after the in-memory resync and before the in-process lock is released (scope disposal releases the OS lock, then the semaphore). A
   refusal that returns before the write (stale, `FoldPending`, EOL, validation) releases through the same `finally`. A
   background full reload queued by `needsFullReload` starts after both locks are released.
-- Never held across compile validation: `ValidationEngine.ValidateChangesAsync` runs before `_solutionLock`, and
-  `RevalidateAfterForeignWriteAsync` (a second compile under `_solutionLock`) runs before the OS lock is taken.
+- Never held across compile validation: `ValidationEngine.ValidateChangesAsync` runs before the write lock is taken, and
+  `RevalidateAfterForeignWriteAsync` (a second compile under the write scope) runs before the OS lock is taken.
 - Holder identity comes from `ToolCallContext.Current` (`SessionId`, `AgentId`, `ToolName`, else the chokepoint's operation
   label, and `Reason`); any part may be null and prints as "unknown". The debounce handler uses a synthetic holder (agent
   `server-debounce`, tool `DebounceFold`); fold-on-read uses the call's context with tool name `FoldOnRead` as fallback.
 - Lock-order and re-entrancy rules (the file is `FileShare.None`, so a second open from the SAME process fails like another
   process's): see `reference_architecture_map.md`, "Write chokepoint", rules (a)-(c).
-- Cost: the wait happens INSIDE `_solutionLock`, so a busy lock can stall every in-process operation that needs
-  `_solutionLock` for up to 10 s (chokepoint) or 2 s per retry (debounce, uncapped). Accepted for v1.
+- Cost: the wait happens INSIDE the in-process write lock, so a busy OS lock can stall every in-process operation that needs
+  the write lock for up to 10 s (chokepoint) or 2 s per retry (debounce, uncapped). Accepted for v1.
 - The operation blob (`OperationBlobWriter`) is written after the chokepoint returns, so it is outside the lock (accepted gap;
   `proposal_cross_session_write_journal.md` closes it by appending inside the lock).
 - Excluded writers (in-process exclusion only, each with a `// TODO`): `EolFileWriter` (class-level TODO), the format
@@ -241,19 +241,19 @@ processes only; an editor, `git` or a shell does not take it.
   with nothing written, a refusal before the write releases the lock, a null root takes no lock, a validation failure is reported even
   while another lease holds the lock (validation is outside it); a fault after the lock is taken (`AfterWriteLockAcquiredForTest`) and a
   throw from the lease dispose (`AfterWriteLeaseDisposeForTest`, `LeaseDisposeThrows_SolutionLockAndOsLockAreReleased`) both leave
-  `_solutionLock` and the OS lock released. NOT covered: the lock being held across the write and resync. `DebounceFoldWriteLockTests`
+  the write scope disposed (OS lock, then the in-process lock released). NOT covered: the lock being held across the write and resync. `DebounceFoldWriteLockTests`
   covers the debounce fold. Watcher/debounce tests that use `TestSolutionFixture` (real solution root) do take the lock.
 
 **8. Fold-on-read: read tools catch up with disk before answering**
 Problem it fixes: a read inside the 500 ms debounce window (or before the watcher event arrives) recorded in-memory text
 older than disk, so the agent's next write was refused. Two primitives on `PersistentWorkspaceManager`, declared on
 `IWorkspaceMutator` (the fake is a no-op):
-- `FlushPendingFoldsAsync(ct)`: returns at once when `_pendingChanges` is empty (usual case). Otherwise, under `_solutionLock`:
+- `FlushPendingFoldsAsync(ct)`: returns at once when `_pendingChanges` is empty (usual case). Otherwise, under a write scope:
   nothing is folded if there is no solution, the watcher overflowed, or the queued set `RequiresFullReload`; else take the OS lock
   (1 s; null root = none) and fold every queued path in one `ApplyInMemoryDocumentUpdatesAsync` call, then bump the workspace
   version. A busy lock, a fold that says it needs a full reload, or an exception re-queues/leaves the paths for the debounce
   handler. Cost scales with the number of pending changes.
-- `SyncFileFromDiskIfStaleAsync(path, ct)`: under `_solutionLock`, find the document for the path (none -> return), read disk
+- `SyncFileFromDiskIfStaleAsync(path, ct)`: under a write scope, find the document for the path (none -> return), read disk
   (missing -> return), compare with the in-memory text ordinally; equal -> return (cost: one disk read and a string compare).
   Differing -> take the OS lock (1 s), fold that one path, bump the version, remove it from `_pendingChanges`. Catches a change
   the watcher has not delivered yet. A fold that needs a full reload leaves the path queued.
@@ -355,7 +355,7 @@ Problem it fixes: a `Search` that finds nothing because another agent or session
   - Not folded at all: `GetFileOutline`, `InspectSymbol`, `ListAll` and every `Search` mode except text; text `Search` flushes the
     queue but has no per-file disk compare, so the milliseconds before the OS delivers a watcher event remain open for it (and for
     every tool in the "NO" row of section 8), while `ReadFile`/`GetMethodSource` close that gap for their one file.
-  - The lock wait runs inside `_solutionLock`: a long-held foreign lock stalls this process's other operations (up to 10 s per
+  - The lock wait runs inside the in-process write lock: a long-held foreign lock stalls this process's other operations (up to 10 s per
     write, 2 s per uncapped debounce retry).
 - A new read tool that returns file content must call `RecordObserved`, or its files stay unprotected
   (convention, not enforced). It should also call `FlushPendingFoldsAsync` (and `SyncFileFromDiskIfStaleAsync` when it

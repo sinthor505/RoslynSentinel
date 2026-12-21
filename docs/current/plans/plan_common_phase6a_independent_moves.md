@@ -268,7 +268,7 @@ Run mode: Batched. Eighteen steps over many projects with ratchet and golden run
 per batch keeps the dispatcher out of the loop.
 
 - **Run 6a before 6b** (Decision, "Order"). Do not dispatch any 6b step until this plan is closed.
-- **Overlap with [plan_pwm_p3_workspace_kernel_and_lock_api.md](plan_pwm_p3_workspace_kernel_and_lock_api.md)
+- **Overlap with [plan_pwm_p3_workspace_kernel_and_lock_api.md](closed/plan_pwm_p3_workspace_kernel_and_lock_api.md)
   (APPROVED).** Both edit `PersistentWorkspaceManager.cs` (here Step 16 removes a stale `using`), and its Step 3 also
   edits test files that Step 7 rewrites. Its Step 3 must not run while 6a does (check `ListAgents` and `Git status`).
   Whichever runs second re-reads those files; if P3 landed first, rerun `Verify-PlanAnchors.ps1`.

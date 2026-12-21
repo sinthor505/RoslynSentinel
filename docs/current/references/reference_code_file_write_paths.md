@@ -30,7 +30,7 @@ In order, the method:
    does not latch the session. Drift on a file the writer read or edited is caught per agent by step 7b, and in-memory text that lags
    disk by step 7c. `ExternalFileDrift` lists the drift for visibility only; `Acknowledge` clears that list and never gates writes.
 6. Optionally compile-validates the whole batch (`validateChanges`, via `ValidationEngine`) before taking either lock.
-7. Takes `_solutionLock`, then (under it, in this order) `CheckConcurrentEditConflict` (refuses with
+7. Enters the workspace write scope (`WorkspaceKernel.EnterWriteAsync`, a `WorkspaceWriteScope`), then (under it, in this order) `CheckConcurrentEditConflict` (refuses with
    `ToolErrorCode.ConcurrentEditRefused` when another known agent wrote a target after this call started) and
    `RevalidateAfterForeignWriteAsync` (a second compile gate when another agent wrote elsewhere), then the cross-process write
    lock (7a), then captures a **pre-image** of every target (null = file did not exist), used for
@@ -41,7 +41,7 @@ In order, the method:
    (`CrossProcessWriteLockOptions.ChokepointWait`); if still busy the whole batch is refused with the non-latching
    `ToolErrorCode.WriteLockBusy` (every target in `FailedFiles`, summary naming the holder from the sidecar
    `write.lock.holder.json`, nothing written; `WriteRefusal.TryMap` maps it). Released in the method's `finally`, after the
-   in-memory resync (step 11) and before `_solutionLock.Release()`, on success, refusal and exception alike. Root =
+   in-memory resync (step 11) and before the scope is disposed (scope disposal releases the OS lock, then the in-process lock), on success, refusal and exception alike. Root =
    `GetSolutionRoot()` or the `SetTestSolutionRoot` test seam; a null root (a `SetTestSolution` manager with no on-disk solution)
    takes no OS lock. Never held across compile validation (step 6 and `RevalidateAfterForeignWriteAsync`) or a full reload (the
    background reload for `needsFullReload` starts after release). Rules for changing this method (lock order, no re-entrancy):
@@ -67,7 +67,7 @@ In order, the method:
 7c. `FoldPending` guard (`CheckFoldPendingAsync`), directly after 7b, for every policy including `None` (deletes included; not
    `exactRestore`): if a target's in-memory document text differs from the disk pre-image just captured, it is not written over.
    Ladder: exact equal -> proceed; equal after BOM, EOL and per-line trailing-whitespace normalization -> proceed with an Info
-   finding; otherwise fold the refused files from disk inline (under the held `_solutionLock`) and refuse the whole batch once with
+   finding; otherwise fold the refused files from disk inline (under the held write scope) and refuse the whole batch once with
    `ToolErrorCode.FoldPending` ("is changing on disk; retry in a moment"). A path that still mismatches after the fold is marked
    in `_foldRefusedFiles`; its next write proceeds with a Warning finding that names `LoadSolution(forceReload: true)`. A target with
    no document or no disk pre-image is unchecked. Non-latching; `StaleRead` takes precedence.
@@ -95,7 +95,7 @@ In order, the method:
     the rename lift, the near-miss corrector, `UndoChange` and `ValidateAndApplyService`.
 11. Resyncs the in-memory workspace (`ApplyInMemoryDocumentUpdatesAsync`, bumps `_workspaceVersion`; this call never takes the OS
     lock, it runs under the one step 7a holds) and returns `ApplyChangesResult`. The `finally` then releases the OS write lock (7a)
-    and `_solutionLock`, in that order, and starts the background full reload if one is needed.
+    and the workspace write lock (`WorkspaceKernel`), in that order, and starts the background full reload if one is needed.
 
 `FileIoHelper.WriteAllTextAsync` is the low-level primitive. Production callers (checked 2026-11-09): the chokepoint (write and
 rollback restore), `EolFileWriter`, and `ToolTelemetryFlusher` (telemetry JSON, not workspace source).
@@ -214,7 +214,7 @@ reporting of the shared path; `BareFileWriteRatchetTests` fails a new bare `File
   changed since) or `FoldPending` (the workspace text lags disk; retry once); both are non-latching and the message names the
   files. Only the unrecoverable breaker still halts every write.
 - `WriteLockBusy` is a third non-latching refusal: another RoslynSentinel process holds `.roslynsentinel/write.lock`; nothing was
-  written; retry in a moment. The wait (10 s) happens inside `_solutionLock`, so it also stalls this process's other write and read-fold
+  written; retry in a moment. The wait (10 s) happens inside the in-process write lock, so it also stalls this process's other write and read-fold
   operations. A write loop that throws still releases the lock through the `finally`, but no test proves that path (a `// TODO` marks it).
 - A shell delete or edit of a tracked file bypasses the chokepoint and is reconciled later by the watcher; prefer `DeleteFile` and
   the edit tools so the workspace and observed-content entries stay consistent.

@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## PWM composition facade P3, WorkspaceKernel and lock API - resolved (2026-12-20)
+
+PWM composition facade P3, WorkspaceKernel and lock API (2026-12-20) - plan approved, not started; Step 3 must not run while `plan_common_phase6a_independent_moves` or `plan_common_phase6b_operation_context_split` edits `PersistentWorkspaceManager`; effort M - [plan](plans/plan_pwm_p3_workspace_kernel_and_lock_api.md)
+
+Evidence: 8ed40c4b0, 7456f689b, ac3ced9df, 2e324da64; WorkspaceKernelTests 11/11; Tests.Engines.Core 392, Tests.Common 850, Tests 1328 pass (fast)
+
 ## RetargetForwarderCallers rewrote a call to another holder's field - resolved (2026-12-20)
 
 `RetargetForwarderCallers` rewrites a call on one holder to the field planned for another (2026-12-20) - silent wrong write; a plan matches a site only when its receiver is the planned old field, refused sites get `HolderNotSupported` with the planned field in `RelatedNames`; the extension is wanted afterwards (own plan-design session); effort S - [plan](plans/plan_retarget_forwarder_callers_holder_identity_fix.md), [blocker](blockers/closed/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md)

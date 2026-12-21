@@ -1,6 +1,6 @@
 # Idea: lock-free solution reads, and a per-call token for the concurrent-edit check
 
-**Status:** NOT DESIGNED 2026-12-20. Parked out of `plans/plan_pwm_p3_workspace_kernel_and_lock_api.md` (the kernel plan) because no stall from locked reads has ever been observed; do it only when the slow-read log or a user report shows one.
+**Status:** NOT DESIGNED 2026-12-20. Parked out of `plans/closed/plan_pwm_p3_workspace_kernel_and_lock_api.md` (the kernel plan) because no stall from locked reads has ever been observed; do it only when the slow-read log or a user report shows one.
 
 ## What happened
 Designing phase P3 of `proposals/proposal_pwm_composition_facade.md` (2026-12-20) raised making `GetCurrentSolutionAsync` lock-free. Grounding showed:
@@ -41,7 +41,7 @@ A race of the same kind exists today without any lock-free read: call C reads, w
 **Trigger.** The kernel plan adds a log line when a wait on `_solutionLock` in `GetCurrentSolutionAsync` exceeds 250 ms. If it fires in a real run, start here.
 
 ## Related
-- `plans/plan_pwm_p3_workspace_kernel_and_lock_api.md` (its Decision log holds the dated investigation results)
+- `plans/closed/plan_pwm_p3_workspace_kernel_and_lock_api.md` (its Decision log holds the dated investigation results)
 - `proposals/proposal_pwm_composition_facade.md`
 - `proposals/proposal_staged_writes.md`, `design/design_read_chokepoint.md` (the `ReadSource` meaning)
 - `findings/finding_test_suite_degradation_under_load.md` (debounce holding `_solutionLock` while waiting for the OS lock)

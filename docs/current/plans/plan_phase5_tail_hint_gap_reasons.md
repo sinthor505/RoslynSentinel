@@ -260,7 +260,7 @@ Run mode: Batched (nineteen steps, five pairs, a 62-file sweep in three slices, 
   - [plan_services_core_tools_core_navigation](plan_services_core_tools_core_navigation.md): `ViewResults.cs` (it moves
     `MemberSourceViewResult` to its own file; Step 13 edits the comment wherever it is then), `SymbolNavigationMissTests`, the warning
     baseline.
-  - [plan_pwm_p3_workspace_kernel_and_lock_api](plan_pwm_p3_workspace_kernel_and_lock_api.md): no file of this plan is named in it.
+  - [plan_pwm_p3_workspace_kernel_and_lock_api](closed/plan_pwm_p3_workspace_kernel_and_lock_api.md): no file of this plan is named in it.
 - Code areas of this plan: `Tests.Server`, `Tests.Harness`, `Tests.Engines.Basic`, `Tests.Engines.Core`,
   `Server.Advanced/ToolSurfaceArgs.cs` and the two registration extension files, `NamedArgumentsService`, `SymbolNavigationEngine`
   (a deletion, a `nameof` and a comment; that file is over 1500 lines, so nothing is added to it), three comment lines elsewhere (Step 13).
