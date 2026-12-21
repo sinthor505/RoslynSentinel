@@ -19,6 +19,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
+using RoslynSentinel.Services.Advanced.Analysis;
 
 #pragma warning disable CS8618
 
@@ -44,7 +45,7 @@ public class MigrationScanResultTests
     private AsyncOptimizationEngine _asyncOptimizationEngine;
     private AntiPatternEngine _antiPatternEngine;
     private DiffEngine _diffEngine;
-    private QualityTools _qualityTools;
+    private QualityService _qualityTools;
     private AsyncifyTools _asyncifyTools;
     private ScanTools _scanTools;
     private WorkspaceServiceSet _workspaceTools;
@@ -69,7 +70,7 @@ public class MigrationScanResultTests
         _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
         _diffEngine = Support.Basic.TestEngines.DiffEngine();
 
-        _qualityTools = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.QualityTools(_workspaceManager);
+        _qualityTools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.QualityService>(_workspaceManager);
 
         // The async-migration scan/progress tools moved from QualityTools to
         // AsyncifyTools during the Basic/Advanced server split.

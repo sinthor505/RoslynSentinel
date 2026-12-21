@@ -21,6 +21,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
+using RoslynSentinel.Services.Advanced.Analysis;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Advanced;
@@ -60,7 +61,7 @@ public class ComprehensiveToolTests
     private SyntaxModernizationEngine _modernizationEngine;
     private PerformanceEngine _performanceEngine;
     private SolutionStructureEngine _solutionStructureEngine;
-    private QualityTools _qualityTools;
+    private QualityService _qualityTools;
     private BasicRefactoringEngine _refactoringEngine;
     private AdvancedRefactoringTools _advancedRefactoringTools;
     private SecurityEngine _securityEngine;
@@ -125,7 +126,7 @@ public class ComprehensiveToolTests
         _intelligenceTools = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.IntelligenceTools(_workspaceManager);
 
 
-        _qualityTools = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.QualityTools(_workspaceManager);
+        _qualityTools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.QualityService>(_workspaceManager);
 
         _generationTools = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.GenerationTools(_workspaceManager, NullLogger<GenerationTools>.Instance);
     }
