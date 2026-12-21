@@ -13,6 +13,7 @@
 | Plan 2: [tool migration](closed/plan_tool_migration.md) | done 2026-12-18 (edb13daf3..a2153f5cd) | L |
 | Plan 3: [server-control tools](closed/plan_server_control_tools_move.md) into `Server.Advanced` | done 2026-12-19 (124b363e3..023a6ffe5) | L |
 | Plan 4: tests to services (merges Phase 5.2b) | open, after plan 2: tool migration | L |
+| Plan 4b: [codemod retarget](plan_tool_tests_codemod_retarget.md) of the 25 tool-test classes onto services (rest of plan 4) | approved 2026-12-20, runs after plan 4 Steps 1-3 | L |
 | Plan 5: layout flip and deletion of `default` | open, after plan 2: tool migration | L |
 
 ## Problem

@@ -1,9 +1,10 @@
 # Extend `RetargetForwarderCallers` so tool tests can be retargeted onto services in bulk
 
-**Status:** WANTED 2026-12-20 (owner decision Q2 in [plan_retarget_forwarder_callers_holder_identity_fix.md](../plans/closed/plan_retarget_forwarder_callers_holder_identity_fix.md)).
-Design it in its own plan-design session after that fix lands; start with the read-only Former Step 7 measuring dry
-run as the go/no-go gate. Cut from [plan_tool_tests_to_services.md](../plans/plan_tool_tests_to_services.md) (owner
-decision). Nothing here is built or approved for build.
+**Status:** APPROVED 2026-12-20. Plan: plans/plan_tool_tests_codemod_retarget.md. The engine extension itself is
+superseded: the plan-design session found it failed its own static gate (31.4% unretargetable against the 15% rule) and
+the owner chose a scripted codemod with a compiler-driven repair loop instead (Q7 in the plan). Cut from
+[plan_tool_tests_to_services.md](../plans/plan_tool_tests_to_services.md) (owner decision, Q2 in
+[plan_retarget_forwarder_callers_holder_identity_fix.md](../plans/closed/plan_retarget_forwarder_callers_holder_identity_fix.md)).
 
 This is the former Slice 2 and Slice 3 (Steps 7 to 14) of that plan, carried over so the design work is not lost. The
 former step numbers are kept in the headings because the blocker doc refers to them. It was not reviewed to approval:
