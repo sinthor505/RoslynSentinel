@@ -13,6 +13,7 @@ using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Common.Data;
 
 namespace RoslynSentinel.Common;
 
@@ -414,12 +415,19 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
     {
         IReadOnlyList<(string Name, object Payload)> fromResult = (result as IDetachedPayloadSource)?.Detached ?? [];
         IReadOnlyList<(string Name, object Payload)> fromContext = OperationContext.Current?.Detached ?? [];
-        if (fromContext.Count == 0)
+        IReadOnlyList<ChangedFile> changedFiles = OperationContext.Current?.ChangedFiles ?? [];
+        if (fromContext.Count == 0 && changedFiles.Count == 0)
         {
             return fromResult;
         }
 
-        return fromResult.Count == 0 ? fromContext : [.. fromResult, .. fromContext];
+        List<(string Name, object Payload)> collected = [.. fromResult, .. fromContext];
+        if (changedFiles.Count > 0)
+        {
+            collected.Add((ChangedFile.PayloadName, new List<ChangedFile>(changedFiles)));
+        }
+
+        return collected;
     }
 
     // Stage 1 of a detached result (proposal_side_stores_never_inline.md slice 2): each payload is serialized with the wire options,

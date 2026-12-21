@@ -2,6 +2,7 @@ using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.Data;
 
 namespace RoslynSentinel.Common.CallContext;
 
@@ -32,6 +33,9 @@ public class OperationContext : IDetachedPayloadSource
 
     private readonly Lock _detachedLock = new();
     private readonly List<(string Name, object Payload)> _detached = [];
+
+    private readonly Lock _changedFilesLock = new();
+    private readonly List<ChangedFile> _changedFiles = [];
 
     /// <summary>Creates the context for one tool call.</summary>
     public OperationContext(string? agentId, string? agentType, string operationName, string? reason, long startSeq)
@@ -281,7 +285,52 @@ public class OperationContext : IDetachedPayloadSource
                 throw new ArgumentException($"A payload named '{name}' is already detached in this call.", nameof(name));
             }
 
+            if (name == ChangedFile.PayloadName && ChangedFiles.Count > 0)
+            {
+                throw new ArgumentException($"A payload named '{name}' is already detached in this call.", nameof(name));
+            }
+
             _detached.Add((name, payload));
+        }
+    }
+
+    /// <summary>
+    /// A snapshot of the changed-file rows recorded in this call (see <see cref="RecordChangedFiles"/>); empty when none were recorded.
+    /// </summary>
+    public IReadOnlyList<ChangedFile> ChangedFiles
+    {
+        get
+        {
+            lock (_changedFilesLock)
+            {
+                return _changedFiles.Count == 0 ? [] : _changedFiles.ToArray();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Records the changed files of an apply, appended across batches of the same call. The result marshaller delivers them as
+    /// <c>successData.changedFiles</c>. An empty collection records nothing. Throws <see cref="ArgumentException"/> when a payload
+    /// named <c>changedFiles</c> was already detached explicitly in this call.
+    /// </summary>
+    public virtual void RecordChangedFiles(IReadOnlyCollection<ChangedFile> files)
+    {
+        if (files.Count == 0)
+        {
+            return;
+        }
+
+        lock (_detachedLock)
+        {
+            if (_detached.Exists(d => d.Name == ChangedFile.PayloadName))
+            {
+                throw new ArgumentException($"A payload named '{ChangedFile.PayloadName}' is already detached in this call.", nameof(files));
+            }
+
+            lock (_changedFilesLock)
+            {
+                _changedFiles.AddRange(files);
+            }
         }
     }
 
