@@ -404,6 +404,7 @@ per batch keeps the dispatcher out of the loop.
 - Done when: `Build` 0 errors; `Tests.Ratchets`, `Tests.Server` `FullyQualifiedName~ExperimentalMode` pass.
 - Defaults: none.
 - Effort: S.
+- Done: ba5d44188a000deb4d6919cce1470238fed0b591
 
 ### Step 9 - Move `ToolTelemetryFlusher` to Server.Advanced
 - Files: `RoslynSentinel.Common/Telemetry/ToolTelemetryFlusher.cs`; users `ToolTelemetryFlushService.cs`, `ServiceRegistrationExtensionsBasic.cs`, `Tests.Server/ToolTelemetryFlusherTests.cs`.
