@@ -97,11 +97,11 @@ public class ClaudeLeanSchemaBudgetTests
         var mcpBuilder = services.AddMcpServer();
         if (advanced)
         {
-            mcpBuilder.AddRoslynSentinelToolsAdvanced(services, activeModes, include);
+            mcpBuilder.AddRoslynSentinelToolsAdvanced(services, LegacyModeToolset.ForModes(activeModes, include));
         }
         else
         {
-            mcpBuilder.AddRoslynSentinelToolsBasic(services, activeModes, include);
+            mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(activeModes, include));
         }
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());

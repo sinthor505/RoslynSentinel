@@ -79,7 +79,7 @@ public class ClaudeLeanModeTests
 
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
-        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, activeModes, hideTools: hideTools);
+        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, LegacyModeToolset.ForModes(activeModes, hideTools: hideTools));
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
@@ -380,7 +380,7 @@ public class ClaudeLeanModeTests
         services.AddRoslynSentinelEnginesBasic();
         services.AddRoslynSentinelEnginesAdvanced();
         var mcpBuilder = services.AddMcpServer();
-        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, new HashSet<string>(modes, StringComparer.OrdinalIgnoreCase), hideTools: hideTools);
+        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, LegacyModeToolset.ForModes(new HashSet<string>(modes, StringComparer.OrdinalIgnoreCase), hideTools: hideTools));
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 

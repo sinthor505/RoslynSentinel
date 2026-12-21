@@ -33,7 +33,7 @@ public class CodeTransformToolsOutcomeTests
         services.AddRoslynSentinelEnginesAdvanced();
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.AddRoslynSentinelToolsAdvanced(
-            services, new HashSet<string>(["Experimental"], StringComparer.OrdinalIgnoreCase));
+            services, LegacyModeToolset.ForModes(new HashSet<string>(["Experimental"], StringComparer.OrdinalIgnoreCase)));
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
         _provider = services.BuildServiceProvider();

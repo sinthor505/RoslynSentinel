@@ -52,7 +52,7 @@ public class AgentIdentityFilterTests
 
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, ActiveModes);
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(ActiveModes));
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
         // The fake has no edit attribution ledger; the identity filter reads its current sequence through this role.
         services.AddSingleton<IEditAttributionLedgerProvider>(new StubEditAttributionLedgerProvider());

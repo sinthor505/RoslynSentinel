@@ -88,7 +88,7 @@ public class ToolManifestListToolsTests
         var hideTools = ServerStartupHelpers.ParseHideTools(args);
 
         Func<IMcpServerBuilder, IServiceCollection, IMcpServerBuilder> registerTools =
-            (b, s) => b.AddRoslynSentinelToolsAdvanced(s, activeModes, includeTools, excludeTools, hideTools);
+            (b, s) => b.AddRoslynSentinelToolsAdvanced(s, LegacyModeToolset.ForModes(activeModes, includeTools, excludeTools, hideTools));
 
         var scratchFolder = Path.Combine(ScratchRoot.Resolve(), "stage-f");
         Directory.CreateDirectory(scratchFolder);

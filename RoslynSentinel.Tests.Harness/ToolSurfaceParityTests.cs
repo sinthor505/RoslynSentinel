@@ -85,11 +85,11 @@ public class ToolSurfaceParityTests
         {
             if (basic)
             {
-                mcpBuilder.AddRoslynSentinelToolsBasic(services, activeModes, includeTools, excludeTools, hideTools);
+                mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(activeModes, includeTools, excludeTools, hideTools));
             }
             else
             {
-                mcpBuilder.AddRoslynSentinelToolsAdvanced(services, activeModes, includeTools, excludeTools, hideTools);
+                mcpBuilder.AddRoslynSentinelToolsAdvanced(services, LegacyModeToolset.ForModes(activeModes, includeTools, excludeTools, hideTools));
             }
         });
     }
