@@ -22,8 +22,8 @@ public enum GitOperation
 }
 
 /// <summary>
-/// Operations of the GitRemote tool: branch/remote/ref-management operations split out of the Git tool
-/// so the always-loaded Git schema stays small.
+/// Branch, remote and ref-management operations, kept apart from the everyday git operations
+/// so the always-loaded schema stays small.
 /// config is declared last so the numeric values of the earlier members do not change.
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter))]
@@ -51,7 +51,7 @@ public enum MoveMemberOldMember
 }
 
 /// <summary>
-/// How ChangeSignature treats the old signature: remove it (all-or-nothing), always keep it as an [Obsolete] wrapper, or auto (the default):
+/// What happens to the old signature: remove it (all-or-nothing), always keep it as an [Obsolete] wrapper, or auto (the default):
 /// remove it when every call site migrates, otherwise keep the wrapper for the call sites that cannot be migrated (refuse like remove when a wrapper is not possible).
 /// auto is declared last so the numeric values of the earlier members do not change.
 /// </summary>
@@ -64,7 +64,7 @@ public enum ChangeSignatureOldSignature
 }
 
 /// <summary>
-/// Which block WrapRange wraps a range in.
+/// Which block a line range is wrapped in.
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum WrapRangeWrapper
@@ -219,23 +219,21 @@ public enum AccessibilityLevel
     [JsonStringEnumMemberName("private protected")] privateProtected,
 }
 
-// Operations of the Declaration tool (claude-lean, declarations toolset); each delegates to the Service of the matching
-// original tool (modifier -> ModifyModifier, accessibility -> ChangeAccessibility, attribute -> ModifyAttribute,
-// baseType -> ModifyBaseType).
+// Operations of a declaration edit: modifier, accessibility, attribute or baseType.
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum DeclarationOperation
 {
     modifier, accessibility, attribute, baseType
 }
 
-// Operations of the ParameterEdit tool (claude-lean, declarations toolset): method -> MethodSignature, constructor -> ConstructorParameter.
+// Which kind of parameter list a parameter edit changes: a method's or a constructor's.
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum ParameterEditOperation
 {
     method, constructor
 }
 
-// The 'action' of the Declaration tool: add/remove for modifier, attribute and baseType; replace for attribute only.
+// The action of a declaration edit: add/remove for modifier, attribute and baseType; replace for attribute only.
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum DeclarationAction
 {
@@ -249,7 +247,7 @@ public enum AttributeModifyAction
 }
 
 // Deliberately excludes accessibility keywords (public/private/internal/protected/...) so it is
-// impossible to pass one to ModifyModifier -> use ChangeAccessibility/AccessibilityLevel instead.
+// impossible to pass one as a modifier; accessibility is set with AccessibilityLevel instead.
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum NonAccessibilityModifier
 {
@@ -269,8 +267,8 @@ public enum AddRemoveViewAction
 }
 
 /// <summary>
-/// Actions on a method's parameter list. Separate from <see cref="AddRemoveViewAction"/>, which constructor, using and
-/// summary tools share and which has no params actions. The first three values match it by name and order.
+/// Actions on a method's parameter list. Separate from <see cref="AddRemoveViewAction"/>, which constructor, using-directive and
+/// summary edits share and which has no params actions. The first three values match it by name and order.
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum MethodParameterAction
@@ -377,7 +375,7 @@ public enum CodeTransformKind
 /// <summary>
 /// How far a <c>reset</c> operation unwinds history. Deliberately excludes <c>hard</c> -- that mode
 /// discards working-tree changes irrecoverably, matching <c>UnstageAsync</c>'s existing precedent of
-/// never exposing a destructive git mode through this tool.
+/// never exposing a destructive git mode.
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum GitResetMode
