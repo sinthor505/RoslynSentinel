@@ -13,6 +13,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -86,7 +87,7 @@ namespace FixturesP
     private static readonly JsonSerializerOptions WebOptions = new(JsonSerializerDefaults.Web);
 
     private FakeWorkspaceManager _workspaceManager;
-    private TestCategoryTaggingTools _tool;
+    private TestCategoryTaggingService _tool;
 
     private static string BuildQSource()
     {
@@ -114,7 +115,7 @@ namespace FixturesP
         _workspaceManager.SetTestSolution(BuildSolution());
         var planner = Support.Basic.TestEngines.TestCategoryTaggingEngine(_workspaceManager);
         var applier = Support.Basic.TestEngines.TestCategoryApplyEngine(_workspaceManager, Support.Basic.TestEngines.ValidationEngine(_workspaceManager));
-        _tool =Support.Basic.TestTools.TestCategoryTaggingTools(Support.Basic.TestTools.TestCategoryTaggingService(planner, applier, _workspaceManager, NullLogger.Instance));
+        _tool =Support.Basic.TestTools.TestCategoryTaggingService(planner, applier, _workspaceManager, NullLogger.Instance);
     }
 
     [TearDown]
@@ -148,9 +149,8 @@ namespace FixturesP
         bool dryRun = true,
         string? reportProject = null,
         string? applyProjects = null) =>
-        TestCall.Run(() => _tool.TagTestCategoriesTool(
-            new ToolCallReason("testing the TagTestCategories tool"),
-            "Targets",
+        TestCall.Run(() => _tool.TagAsync(
+targets: "Targets",
             testScope: testScope,
             excludedTargets: null,
             excludedTests: null,
@@ -159,7 +159,7 @@ namespace FixturesP
             framework: TestCategoryFramework.Auto,
             dryRun: dryRun,
             reportProject: reportProject,
-            applyProjects: applyProjects));
+            applyProjects: applyProjects, cancellationToken: default));
 
     private static JsonElement ToJson(SentinelCallToolResult<object> result)
     {

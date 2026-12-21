@@ -219,11 +219,11 @@ namespace FixturesBad
     public async Task Tool_DryRunFalse_PartialFailure_ReportsPerProjectOutcome()
     {
         _workspaceManager.SetTestSolution(BuildSolution(includeBad: true));
-        var tool =Support.Basic.TestTools.TestCategoryTaggingTools(Support.Basic.TestTools.TestCategoryTaggingService(_planner, _applier, _workspaceManager, NullLogger.Instance));
+        var tool =Support.Basic.TestTools.TestCategoryTaggingService(_planner, _applier, _workspaceManager, NullLogger.Instance);
 
-        var result = await TestCall.Run(() => tool.TagTestCategoriesTool(
-            new ToolCallReason("testing the TagTestCategories tool"), "Targets", null, null, null, 1.0, 0.5,
-            TestCategoryFramework.Auto, dryRun: false));
+        var result = await TestCall.Run(() => tool.TagAsync(
+            targets: "Targets", testScope: null, excludedTargets: null, excludedTests: null, maxTestShare: 1.0, classLevelThreshold: 0.5,
+            framework: TestCategoryFramework.Auto, dryRun: false, reportProject: null, applyProjects: null, cancellationToken: default));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(((IOperationResult)result.SuccessData!).Status, Is.EqualTo(ResultStatus.PartialSuccess));
@@ -253,11 +253,11 @@ namespace FixturesBad
             .AddDocument("Targets.cs", SourceText.From(TargetsSource), filePath: @"C:\fake\Targets\Targets.cs")
             .Project;
         _workspaceManager.SetTestSolution(AddTestProject(targets.Solution, targets.Id, "FixturesBad", "Tests.cs", BadSource, BadPath));
-        var tool =Support.Basic.TestTools.TestCategoryTaggingTools(Support.Basic.TestTools.TestCategoryTaggingService(_planner, _applier, _workspaceManager, NullLogger.Instance));
+        var tool =Support.Basic.TestTools.TestCategoryTaggingService(_planner, _applier, _workspaceManager, NullLogger.Instance);
 
-        var result = await TestCall.Run(() => tool.TagTestCategoriesTool(
-            new ToolCallReason("testing the TagTestCategories tool"), "Targets", null, null, null, 1.0, 0.5,
-            TestCategoryFramework.Auto, dryRun: false));
+        var result = await TestCall.Run(() => tool.TagAsync(
+            targets: "Targets", testScope: null, excludedTargets: null, excludedTests: null, maxTestShare: 1.0, classLevelThreshold: 0.5,
+            framework: TestCategoryFramework.Auto, dryRun: false, reportProject: null, applyProjects: null, cancellationToken: default));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
@@ -270,10 +270,10 @@ namespace FixturesBad
     public async Task Tool_DryRunFalse_OneFailedOneNoChanges_IsPartialSuccessNotError()
     {
         _workspaceManager.SetTestSolution(BuildSolution(includeBad: true));
-        var tool = Support.Basic.TestTools.TestCategoryTaggingTools(Support.Basic.TestTools.TestCategoryTaggingService(_planner, _applier, _workspaceManager, NullLogger.Instance));
-        Task<SentinelCallToolResult<object>> ApplyAsync() => TestCall.Run(() => tool.TagTestCategoriesTool(
-            new ToolCallReason("testing the TagTestCategories tool"), "Targets", null, null, null, 1.0, 0.5,
-            TestCategoryFramework.Auto, dryRun: false));
+        var tool = Support.Basic.TestTools.TestCategoryTaggingService(_planner, _applier, _workspaceManager, NullLogger.Instance);
+        Task<SentinelCallToolResult<object>> ApplyAsync() => TestCall.Run(() => tool.TagAsync(
+            targets: "Targets", testScope: null, excludedTargets: null, excludedTests: null, maxTestShare: 1.0, classLevelThreshold: 0.5,
+            framework: TestCategoryFramework.Auto, dryRun: false, reportProject: null, applyProjects: null, cancellationToken: default));
         await ApplyAsync(); // tags FixturesGood, so the second run has nothing to change there
 
         var result = await ApplyAsync();
@@ -295,11 +295,11 @@ namespace FixturesBad
     {
         _workspaceManager.SetTestSolution(BuildSolution(includeBad: false));
         _workspaceManager.ApplyException = new SessionHaltedException("Session halted: external file drift was detected on a tracked file.");
-        var tool =Support.Basic.TestTools.TestCategoryTaggingTools(Support.Basic.TestTools.TestCategoryTaggingService(_planner, _applier, _workspaceManager, NullLogger.Instance));
+        var tool =Support.Basic.TestTools.TestCategoryTaggingService(_planner, _applier, _workspaceManager, NullLogger.Instance);
 
-        var result = await TestCall.Run(() => tool.TagTestCategoriesTool(
-            new ToolCallReason("testing the TagTestCategories tool"), "Targets", null, null, null, 1.0, 0.5,
-            TestCategoryFramework.Auto, dryRun: false));
+        var result = await TestCall.Run(() => tool.TagAsync(
+            targets: "Targets", testScope: null, excludedTargets: null, excludedTests: null, maxTestShare: 1.0, classLevelThreshold: 0.5,
+            framework: TestCategoryFramework.Auto, dryRun: false, reportProject: null, applyProjects: null, cancellationToken: default));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SessionHalted));

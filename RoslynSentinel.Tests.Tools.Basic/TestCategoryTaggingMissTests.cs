@@ -9,6 +9,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -57,19 +58,18 @@ public class TestCategoryTaggingMissTests
         () => AllReferencePaths.Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToArray());
 
     private FakeWorkspaceManager _workspaceManager;
-    private TestCategoryTaggingTools _tool;
+    private TestCategoryTaggingService _tool;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _workspaceManager.SetTestSolution(BuildSolution());
-        _tool =Support.Basic.TestTools.TestCategoryTaggingTools(
-           Support.Basic.TestTools.TestCategoryTaggingService(
+        _tool =Support.Basic.TestTools.TestCategoryTaggingService(
                 Support.Basic.TestEngines.TestCategoryTaggingEngine(_workspaceManager),
                 Support.Basic.TestEngines.TestCategoryApplyEngine(_workspaceManager, Support.Basic.TestEngines.ValidationEngine(_workspaceManager)),
                 _workspaceManager,
-                NullLogger.Instance));
+                NullLogger.Instance);
     }
 
     [TearDown]
@@ -106,9 +106,8 @@ public class TestCategoryTaggingMissTests
     {
         var before = await _workspaceManager.GetDocumentTextAsync(@"C:\fake\Fixtures\Tests.cs", ReadSource.Committed, CancellationToken.None);
 
-        var result = await TestCall.Run(() => _tool.TagTestCategoriesTool(
-            new ToolCallReason("testing a testScope miss"),
-            "Targets",
+        var result = await TestCall.Run(() => _tool.TagAsync(
+targets: "Targets",
             testScope: testScope,
             excludedTargets: null,
             excludedTests: null,
@@ -116,7 +115,7 @@ public class TestCategoryTaggingMissTests
             classLevelThreshold: 0.5,
             framework: TestCategoryFramework.Auto,
             dryRun: false,
-            reportProject: null));
+            reportProject: null, applyProjects: null, cancellationToken: default));
 
         Assert.That(result.IsError, Is.True, "a testScope miss must be an error");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData?.Message);
