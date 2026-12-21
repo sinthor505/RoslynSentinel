@@ -327,6 +327,7 @@ Run mode: Batched (orchestrator per batch). Part A is one batch, Part B another;
 - Done when: `LoadSolution(forceReload: true)` of the same solution, `Build` 0 errors; `RunTest(Tests.Ratchets, filter: FullyQualifiedName~FlavorReferenceRatchetTests)` passes.
 - Defaults: no other reference or grant is added here.
 - Lane: implementer. Pairs with: Step A6 (disjoint files; the dispatcher builds). Effort: S
+- Done: 788d8dd283aed839410e07e98531332d37247e7c
 
 ### Step A3 - Widen the internals the Navigation set shares with `Services.Basic`
 - Files: `RoslynSentinel.Services.Basic/FileEdits/MemberSourcePaging.cs`, `RoslynSentinel.Services.Basic/Navigation/EnclosingMemberResolver.cs`
@@ -401,6 +402,7 @@ Run mode: Batched (orchestrator per batch). Part A is one batch, Part B another;
 - Defaults: a site that names `Tools.Basic` for another reason (for example a `projectName:` argument) is left alone; if a list cannot take the
   change without scanning more or less than before (beyond `Tools.Core`), report it instead of editing.
 - Lane: implementer-senior (several different edit patterns across 19 files). Pairs with: Step A2. Effort: M
+- Done: 0b39161609b59f9c3b8c72211fb19438f981d22f
 
 ### Part B - the moves (runnable after plan 4 Steps 1-6 land)
 
