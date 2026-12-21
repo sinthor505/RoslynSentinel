@@ -1,6 +1,6 @@
 # Plan: PersistentWorkspaceManager P3 - WorkspaceKernel with a lock API
 
-**Status:** APPROVED 2026-12-20. Kernel and lock API for PWM; behaviour-neutral apart from a slow-wait log; not started.
+**Status:** IN PROGRESS 2026-12-20. Steps 1-2 done (8ed40c4b0, 7456f689b). Kernel and lock API for PWM; behaviour-neutral apart from a slow-wait log.
 
 **Part of:** [proposal_pwm_composition_facade.md](../proposals/proposal_pwm_composition_facade.md), phase P3. P4 to P7 are designed in later sessions, after this plan lands.
 
@@ -162,6 +162,7 @@ internal sealed class WorkspaceWriteScope : IAsyncDisposable
 - Defaults: the block above is the contract; extra public or internal members are a RESCOPE. Private details (the
   scope's constructor, its owner and disposed state, private setters behind the getters) are the implementer's.
 - Effort: S
+- Done: 8ed40c4b0
 
 ### Step 2 - kernel tests
 - Files: `RoslynSentinel.Tests.Common/WorkspaceKernelTests.cs` (new)
@@ -172,6 +173,7 @@ internal sealed class WorkspaceWriteScope : IAsyncDisposable
 - Done when: `Build` 0 errors; the dispatcher runs `WorkspaceKernelTests`, all pass.
 - Defaults: assert on completion state, exceptions, `EventId` and values, never on message text.
 - Effort: S
+- Done: 7456f689b
 
 ### Step 3 - PWM uses the kernel, lock-held members take the scope
 - Files: `RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs`; the seven test files that call
