@@ -25,7 +25,7 @@ public class BatteryTwentyTwoTests
 {
     private IWorkspaceManager _workspaceManager;
     private IntelligenceTools _tools;
-    private SymbolRelationshipTools _symbolRelationshipTools;
+    private SymbolRelationshipService _symbolRelationshipTools;
     private SymbolNavigationTools _symbolNavigationTools;
     private ScanTools _scanTools;
     private static readonly string RichSource = Sources.RichOrderService;
@@ -36,7 +36,7 @@ public class BatteryTwentyTwoTests
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _tools = BatteryToolFactory.CreateIntelligenceTools(_workspaceManager);
         // Symbol-level tools moved to SymbolNavigationTools (Basic) in the server split.
-        _symbolRelationshipTools = BatteryToolFactory.CreateSymbolRelationshipTools(_workspaceManager);
+        _symbolRelationshipTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Navigation.SymbolRelationshipService>(_workspaceManager);
         _symbolNavigationTools = BatteryToolFactory.CreateSymbolNavigationTools(_workspaceManager);
         // GetPublicApiSurfaceTool moved to ScanTools (Advanced).
         _scanTools = BatteryToolFactory.CreateScanTools(_workspaceManager);
@@ -174,7 +174,7 @@ public class BatteryTwentyTwoTests
     [Category("SymbolRelationshipTools")] // sentinel:auto-category
     public async Task FindMethodsByReturnType_ValidType_ReturnsList()
     {
-        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationshipsTool(reason: "test message", "List<string>", FindUsagesSearchKind.methodsByReturnType));
+        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "List<string>", searchKind: FindUsagesSearchKind.methodsByReturnType));
         Assert.That(result, Is.Not.Null);
         Assert.That(result.IsError, Is.False);
         Assert.That(RelationshipRowCount(result.SuccessData), Is.EqualTo(1));
@@ -253,7 +253,7 @@ public class BatteryTwentyTwoTests
     [Category("SymbolRelationshipTools")] // sentinel:auto-category
     public async Task FindAllImplementations_ValidInterface_ReturnsList()
     {
-        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationshipsTool(reason: "test message", "IOrderService", FindUsagesSearchKind.implementorsOf));
+        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "IOrderService", searchKind: FindUsagesSearchKind.implementorsOf));
         Assert.That(result, Is.Not.Null);
         Assert.That(RelationshipRowCount(result.SuccessData), Is.GreaterThan(0));
     }
@@ -286,7 +286,7 @@ public class BatteryTwentyTwoTests
     public async Task FindExtensionMethods_ValidType_ReturnsList()
     {
         SetSource(RichSource + "\r\n\r\npublic static class OrderExtensions\r\n{\r\n    public static string Describe(this Order order) => order.CustomerName;\r\n}\r\n");
-        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationshipsTool(reason: "test message", "Order", FindUsagesSearchKind.extensionsFor));
+        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "Order", searchKind: FindUsagesSearchKind.extensionsFor));
         Assert.That(result, Is.Not.Null);
         Assert.That(result.IsError, Is.False);
         var rows = ((SymbolRelationshipsResult)result.SuccessData!).Relationships!.Cast<ExtensionMethodInfo>().ToList();
@@ -353,7 +353,7 @@ public class BatteryTwentyTwoTests
     public async Task FindObjectCreationSites_ValidType_ReturnsList()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationshipsTool(reason: "test message", "Order", FindUsagesSearchKind.objectCreations));
+        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "Order", searchKind: FindUsagesSearchKind.objectCreations));
         Assert.That(result, Is.Not.Null);
         Assert.That(RelationshipRowCount(result.SuccessData), Is.EqualTo(1));
     }
@@ -400,7 +400,7 @@ public class BatteryTwentyTwoTests
     public async Task FindBestInsertionPoint_ValidClass_ReturnsResult()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolRelationshipTools.GetBestInsertionPointTool(reason: "test message", "Test.cs", "Order", InsertionMemberKind.method));
+        var result = await TestCall.Run(() => _symbolRelationshipTools.GetBestInsertionPoint(reason: "test message", filePath: "Test.cs", containerName: "Order", memberKind: InsertionMemberKind.method));
         Assert.That(result, Is.Not.Null);
         Assert.That(!result.IsError, Is.True);
     }
@@ -411,7 +411,7 @@ public class BatteryTwentyTwoTests
     public async Task PreviewRenameImpact_ValidSymbol_ReturnsPreview()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolRelationshipTools.PreviewRenameImpactTool(reason: "test message", filePath: "Test.cs", symbolName: "ProcessAsync"));
+        var result = await TestCall.Run(() => _symbolRelationshipTools.PreviewRenameImpact(reason: "test message", filePath: "Test.cs", symbolName: "ProcessAsync"));
         Assert.That(result, Is.Not.Null);
         //Assert.That(result.TotalRecords > 0);
     }
@@ -422,7 +422,7 @@ public class BatteryTwentyTwoTests
     public async Task FindCallersSafe_ValidSymbol_ReturnsList()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolRelationshipTools.FindReferencesTool(reason: "test message", "ProcessAsync", FindReferencesKind.callers, filePath: "Test.cs"));
+        var result = await TestCall.Run(() => _symbolRelationshipTools.FindReferences(reason: "test message", symbolName: "ProcessAsync", kind: FindReferencesKind.callers, filePath: "Test.cs", includeTests: false));
         Assert.That(result, Is.Not.Null);
         //Assert.That(result.TotalRecords > 0);
     }
@@ -433,7 +433,7 @@ public class BatteryTwentyTwoTests
     public async Task FindImplementationsSafe_ValidInterface_ReturnsList()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolRelationshipTools.FindReferencesTool(reason: "test message", "IOrderService", FindReferencesKind.implementations, filePath: "Test.cs"));
+        var result = await TestCall.Run(() => _symbolRelationshipTools.FindReferences(reason: "test message", symbolName: "IOrderService", kind: FindReferencesKind.implementations, filePath: "Test.cs", includeTests: false));
         Assert.That(result, Is.Not.Null);
         //Assert.That(result.TotalRecords > 0);
     }
@@ -444,7 +444,7 @@ public class BatteryTwentyTwoTests
     public async Task FindReferences_KindAll_ReturnsBothCallersAndImplementations()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolRelationshipTools.FindReferencesTool(reason: "test message", "ProcessAsync", FindReferencesKind.all, filePath: "Test.cs"));
+        var result = await TestCall.Run(() => _symbolRelationshipTools.FindReferences(reason: "test message", symbolName: "ProcessAsync", kind: FindReferencesKind.all, filePath: "Test.cs", includeTests: false));
         Assert.That(result.IsError, Is.False);
         Assert.That(result.SuccessData, Is.Not.Null);
         var json = System.Text.Json.JsonSerializer.Serialize(result.SuccessData, ModelContextProtocol.McpJsonUtilities.DefaultOptions);
@@ -458,7 +458,7 @@ public class BatteryTwentyTwoTests
     public async Task QuerySymbolRelationships_ObjectCreationsForRealType_ReturnsResult()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationshipsTool(reason: "test message", "Order", FindUsagesSearchKind.objectCreations));
+        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "Order", searchKind: FindUsagesSearchKind.objectCreations));
         Assert.That(result, Is.Not.Null);
         Assert.That(result.IsError, Is.False);
     }
@@ -468,13 +468,13 @@ public class BatteryTwentyTwoTests
     public async Task QuerySymbolRelationships_ObjectCreationsForMethodName_ReturnsSemanticGuardError()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationshipsTool(reason: "test message", "ProcessAsync", FindUsagesSearchKind.objectCreations));
+        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "ProcessAsync", searchKind: FindUsagesSearchKind.objectCreations));
         Assert.That(!result.IsError, Is.False, "objectCreations against a method name must be rejected, not silently return [].");
         Assert.That(result.ErrorData, Is.Not.Null);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Facts, Is.EqualTo(new[] { new RoslynSentinel.Services.Basic.Navigation.MemberCallSitesHint("ProcessAsync") }));
 
-        var retry = await TestCall.Run(() => _symbolRelationshipTools.FindReferencesTool(reason: "test message", "ProcessAsync", FindReferencesKind.callers));
+        var retry = await TestCall.Run(() => _symbolRelationshipTools.FindReferences(reason: "test message", symbolName: "ProcessAsync", kind: FindReferencesKind.callers, includeTests: false));
         Assert.That(retry.IsError, Is.False, "the call-site lookup the fact stands for must run for the same name.");
     }
 
@@ -485,7 +485,7 @@ public class BatteryTwentyTwoTests
         SetSource(RichSource, "Test.cs");
         // "IOrderService" has zero attribute usages, but a real implementor exists (OrderService) ->
         // broaden-on-empty should surface that under 'implementorsOf' instead of just returning [].
-        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationshipsTool(reason: "test message", "IOrderService", FindUsagesSearchKind.attributeUsages));
+        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "IOrderService", searchKind: FindUsagesSearchKind.attributeUsages));
         Assert.That(result.IsError, Is.False);
         var payload = (SymbolRelationshipsResult)result.SuccessData!;
         Assert.That(payload.BroadenedKinds, Is.Not.Null, "a broadened result carries its per-kind lists");
@@ -498,7 +498,7 @@ public class BatteryTwentyTwoTests
     public async Task QuerySymbolRelationships_EmptyUnderAllKinds_ReturnsPlainNotFoundSignal()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationshipsTool(reason: "test message", "ThisNameAppearsNowhereInTheSolution", FindUsagesSearchKind.attributeUsages));
+        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "ThisNameAppearsNowhereInTheSolution", searchKind: FindUsagesSearchKind.attributeUsages));
         Assert.That(result.IsError, Is.False);
         Assert.That(((SymbolRelationshipsResult)result.SuccessData!).Relationships, Is.Empty, "nothing was found under any kind");
         Assert.That(HasRelationshipNote(result.SuccessData), Is.True, "the not-found note is a QuerySymbolRelationships item on the payload");
@@ -525,7 +525,7 @@ public class ProbeAttribute : Attribute { }
 public class AttributedTarget { }
 ";
         SetSource(source, "AttributeProbe.cs");
-        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationshipsTool(reason: "test message", "Probe", FindUsagesSearchKind.attributeUsages));
+        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "Probe", searchKind: FindUsagesSearchKind.attributeUsages));
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         var sites = ((SymbolRelationshipsResult)result.SuccessData!).Relationships?.Cast<object>().ToList();
         Assert.That(sites, Is.Not.Null.And.Count.EqualTo(1));

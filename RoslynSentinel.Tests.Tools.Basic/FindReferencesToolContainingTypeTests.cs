@@ -59,14 +59,14 @@ public class FindReferencesToolContainingTypeTests
     [Test]
     public async Task FindReferences_ContainingType_ResolvesTheNamedTypesMember()
     {
-        var tools = Support.Basic.TestTools.SymbolRelationshipTools(_workspaceManager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Navigation.SymbolRelationshipService>(_workspaceManager);
 
         // The fixture is a test project; without filePath its hits are hidden by default unless includeTests is set.
-        var result = await TestCall.Run(() => tools.FindReferencesTool(
+        var result = await TestCall.Run(() => tools.FindReferences(
             reason: "containerName step 8: by-name Run narrowed to First without filePath",
             symbolName: "Run",
             kind: FindReferencesKind.all,
-            containerName: "First",
+            containingType: "First",
             includeTests: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.ErrorCode + ": " + result.ErrorData?.Message);
@@ -77,14 +77,14 @@ public class FindReferencesToolContainingTypeTests
     [Test]
     public async Task FindReferences_ContainingTypeWithFilePath_ResolvesTheNamedTypesMember()
     {
-        var tools = Support.Basic.TestTools.SymbolRelationshipTools(_workspaceManager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Navigation.SymbolRelationshipService>(_workspaceManager);
 
-        var result = await TestCall.Run(() => tools.FindReferencesTool(
+        var result = await TestCall.Run(() => tools.FindReferences(
             reason: "containerName step 8: by-name Run narrowed to First with filePath pinned",
             symbolName: "Run",
             kind: FindReferencesKind.all,
             filePath: _docPath,
-            containerName: "First"));
+            containingType: "First", includeTests: false));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.ErrorCode + ": " + result.ErrorData?.Message);
         var json = JsonSerializer.Serialize(result);
@@ -94,12 +94,12 @@ public class FindReferencesToolContainingTypeTests
     [Test]
     public async Task FindReferences_NoContainingType_StillAmbiguous()
     {
-        var tools = Support.Basic.TestTools.SymbolRelationshipTools(_workspaceManager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Navigation.SymbolRelationshipService>(_workspaceManager);
 
-        var result = await TestCall.Run(() => tools.FindReferencesTool(
+        var result = await TestCall.Run(() => tools.FindReferences(
             reason: "containerName step 8 control: by-name Run without containerName stays ambiguous",
             symbolName: "Run",
-            kind: FindReferencesKind.all));
+            kind: FindReferencesKind.all, includeTests: false));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
