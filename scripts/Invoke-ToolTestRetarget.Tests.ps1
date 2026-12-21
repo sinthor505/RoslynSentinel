@@ -317,6 +317,120 @@ $t9Expected = @(
 Assert-Text ($t9Lines -join "`r`n") ($t9Expected -join "`r`n") 'T9: record, namespace and Create text of the Decision'
 Assert-That ($t9Text -cmatch 'using RoslynSentinel\.Common\.WorkspaceManagement;') 'T9: IWorkspaceManager is imported'
 
+# ---------------------------------------------------------------- T11
+# Get-ClassOutcome maps one class run to its outcome class. Precedence: excluded, over the cap, failed tests, stay, done.
+function New-TestCountRow([string]$Project, [int]$Total, [int]$Passed, [int]$Failed) {
+    return [pscustomobject]@{ Project = $Project; Total = $Total; Passed = $Passed; Failed = $Failed }
+}
+
+# Calls Get-ClassOutcome with $Arguments and checks the outcome name; a throw is recorded as the actual value.
+function Assert-Outcome([string]$Expected, [string]$Name, [hashtable]$Arguments) {
+    try { $actual = Get-ClassOutcome @Arguments }
+    catch { $actual = "threw: $($_.Exception.Message)" }
+    Assert-That ($actual -ceq $Expected) "$Name -> $Expected"
+    if ($actual -cne $Expected) { Write-Host "      actual: $actual" }
+}
+
+$t11Before = @(New-TestCountRow 'RoslynSentinel.Tests.Tools.Basic' 226 226 0)
+$t11Same = @(New-TestCountRow 'RoslynSentinel.Tests.Tools.Basic' 226 226 0)
+$t11Failed = @(New-TestCountRow 'RoslynSentinel.Tests.Tools.Basic' 226 225 1)
+$t11Fewer = @(New-TestCountRow 'RoslynSentinel.Tests.Tools.Basic' 225 225 0)
+$t11TwoProjects = @(
+    New-TestCountRow 'RoslynSentinel.Tests.Tools.Basic' 226 226 0
+    New-TestCountRow 'RoslynSentinel.Tests.Tools.Advanced' 9 9 0
+)
+
+Assert-Outcome 'SKIPPED-EXCLUDED' 'T11: excluded class' @{ ExitCode = 0; HandFixedFiles = 0; Excluded = $true }
+Assert-Outcome 'SKIPPED-OVER-CAP' 'T11: driver exit 3 (iteration cap)' @{ ExitCode = 3; HandFixedFiles = 0; Before = $t11Before; After = $t11Same }
+Assert-Outcome 'SKIPPED-OVER-CAP' 'T11: 11 hand-fixed files (one above the cap)' @{ ExitCode = 2; HandFixedFiles = 11; Before = $t11Before; After = $t11Same }
+Assert-Outcome 'FAILED-TESTS' 'T11: a test fails after the run' @{ ExitCode = 0; HandFixedFiles = 0; Before = $t11Before; After = $t11Failed }
+Assert-Outcome 'FAILED-TESTS' 'T11: total count differs (226 before, 225 after)' @{ ExitCode = 2; HandFixedFiles = 3; Before = $t11Before; After = $t11Fewer }
+Assert-Outcome 'FAILED-TESTS' 'T11: a test project missing after the run' @{ ExitCode = 2; HandFixedFiles = 3; Before = $t11TwoProjects; After = $t11Before }
+Assert-Outcome 'DONE-WITH-STAY' 'T11: files left on the tool by the reflection rule' @{ ExitCode = 0; HandFixedFiles = 0; Before = $t11Before; After = $t11Same; StayFiles = 2 }
+Assert-Outcome 'DONE' 'T11: clean run' @{ ExitCode = 0; HandFixedFiles = 0; Before = $t11Before; After = $t11Same }
+Assert-Outcome 'DONE' 'T11: 10 hand-fixed files (at the cap)' @{ ExitCode = 2; HandFixedFiles = 10; Before = $t11Before; After = $t11Same }
+Assert-Outcome 'SKIPPED-OVER-CAP' 'T11: precedence, exit 3 beats a count mismatch' @{ ExitCode = 3; HandFixedFiles = 0; Before = $t11Before; After = $t11Fewer }
+
+$t11ExitOneThrew = $false
+try { $null = Get-ClassOutcome -ExitCode 1 -HandFixedFiles 0 -Before $t11Before -After $t11Same }
+catch { $t11ExitOneThrew = $true }
+Assert-That $t11ExitOneThrew 'T11: exit code 1 (script or server failure) throws'
+
+$t11NoCountsThrew = $false
+try { $null = Get-ClassOutcome -ExitCode 0 -HandFixedFiles 0 }
+catch { $t11NoCountsThrew = $true }
+Assert-That $t11NoCountsThrew 'T11: missing counts within the caps throw'
+
+# ---------------------------------------------------------------- T12
+# Backup and restore round trip in a temp folder outside the repo. An existing file with BOM and CRLF is backed up and
+# changed, a missing one is created; report.json carries afterHashes. Restore brings the original bytes back and deletes
+# the created file. After a hand edit the restore refuses (naming the file, changing nothing); -Force then restores.
+
+function Write-T12File([string]$Path, [string]$Text) {
+    $null = New-Item -ItemType Directory -Force -Path (Split-Path $Path -Parent)
+    [System.IO.File]::WriteAllText($Path, $Text, [System.Text.UTF8Encoding]::new($true))
+}
+
+function Get-T12Base64([string]$Path) { return [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($Path)) }
+
+# One run: the existing file is backed up and rewritten, the missing file is created, report.json is written.
+function New-T12Run([string]$Root) {
+    $solution = Join-Path $Root 'sol'
+    $reportDir = Join-Path $Root 'report'
+    $existing = Join-Path $solution 'Tests\Existing.cs'
+    $created = Join-Path $solution 'Tests\Created.cs'
+    Write-T12File $existing (Join-Lines @('namespace Tests;', 'public class Existing', '{', '    // original', '}'))
+    $originalBase64 = Get-T12Base64 $existing
+
+    $backup = New-RetargetBackup -SolutionDir $solution -ReportDir $reportDir
+    Backup-RetargetFile $backup 'Tests/Existing.cs'
+    Backup-RetargetFile $backup 'Tests/Created.cs'
+    Write-T12File $existing (Join-Lines @('namespace Tests;', 'public class Existing', '{', '    // rewritten by the run', '}'))
+    Write-T12File $created (Join-Lines @('namespace Tests;', 'public class Created', '{', '}'))
+    $changes = Get-RetargetChanges $backup
+    [ordered]@{ afterHashes = $changes.afterHashes } | ConvertTo-Json -Depth 4 |
+        Set-Content -LiteralPath (Join-Path $reportDir 'report.json') -Encoding utf8
+
+    return [pscustomobject]@{
+        Solution = $solution; Report = $reportDir; Existing = $existing; Created = $created
+        OriginalBase64 = $originalBase64; Changes = $changes
+    }
+}
+
+$t12Root = Join-Path ([IO.Path]::GetTempPath()) ('toolretarget-t12-' + [guid]::NewGuid().ToString('N'))
+try {
+    $clean = New-T12Run (Join-Path $t12Root 'clean')
+    $reportData = Get-Content -LiteralPath (Join-Path $clean.Report 'report.json') -Raw | ConvertFrom-Json
+    $hashedNames = @($reportData.afterHashes.PSObject.Properties.Name)
+    Assert-That (($hashedNames -ccontains 'Tests/Existing.cs') -and ($hashedNames -ccontains 'Tests/Created.cs')) `
+        'T12: report.json afterHashes holds the changed file and the created file'
+    Assert-That ((@($clean.Changes.filesChanged) -ccontains 'Tests/Existing.cs') -and (@($clean.Changes.filesCreated) -ccontains 'Tests/Created.cs')) `
+        'T12: changes list the existing file as changed and the new file as created'
+
+    $restored = Restore-RetargetRun -ReportDir $clean.Report -SolutionDir $clean.Solution
+    Assert-That ($restored.Outcome -ceq 'Restored') 'T12: restore of an unchanged run is Restored'
+    Assert-That ((Get-T12Base64 $clean.Existing) -ceq $clean.OriginalBase64) 'T12: restored file bytes equal the original (BOM and CRLF)'
+    Assert-That (-not (Test-Path -LiteralPath $clean.Created)) 'T12: the created file is deleted'
+
+    $edited = New-T12Run (Join-Path $t12Root 'edited')
+    Write-T12File $edited.Existing (Join-Lines @('// hand edit after the run'))
+    $handEditBase64 = Get-T12Base64 $edited.Existing
+    $refused = Restore-RetargetRun -ReportDir $edited.Report -SolutionDir $edited.Solution
+    Assert-That ($refused.Outcome -ceq 'Refused') 'T12: restore after a hand edit is Refused'
+    Assert-That ((@($refused.Mismatched).Count -eq 1) -and (@($refused.Mismatched)[0] -ceq 'Tests/Existing.cs')) `
+        'T12: Refused names the edited file only'
+    Assert-That (((Get-T12Base64 $edited.Existing) -ceq $handEditBase64) -and (Test-Path -LiteralPath $edited.Created)) `
+        'T12: Refused changes nothing'
+
+    $forced = Restore-RetargetRun -ReportDir $edited.Report -SolutionDir $edited.Solution -Force
+    Assert-That ($forced.Outcome -ceq 'Restored') 'T12: -Force restores after a hand edit'
+    Assert-That (((Get-T12Base64 $edited.Existing) -ceq $edited.OriginalBase64) -and -not (Test-Path -LiteralPath $edited.Created)) `
+        'T12: -Force brings back the original bytes and deletes the created file'
+}
+finally {
+    Remove-Item -LiteralPath $t12Root -Recurse -Force -ErrorAction SilentlyContinue
+}
+
 if ($script:failures -gt 0) {
     Write-Host "$($script:failures) assertion(s) failed."
     exit 1

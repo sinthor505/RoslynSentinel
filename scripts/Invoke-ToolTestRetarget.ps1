@@ -1,5 +1,8 @@
-# Retargets tool-class tests onto services (plan_tool_tests_codemod_retarget): the text transforms (Step 2).
-# The driver (backup, pre-pass, repair loop, restore) is Step 3 and is not written yet.
+# Retargets tool-class tests onto services (plan_tool_tests_codemod_retarget): text transforms and driver.
+#
+# Run:      pwsh -File scripts\Invoke-ToolTestRetarget.ps1 -Class <ToolClass> [-SolutionPath <slnx>] [-ReportDir <dir>]
+#           exit 0 Build clean, 2 errors left for hand fixes, 3 iteration cap reached, 1 script or server failure.
+# Restore:  pwsh -File scripts\Invoke-ToolTestRetarget.ps1 -Restore <reportDir> [-Force]   (only before the commit)
 #
 # Load the functions:  . .\scripts\Invoke-ToolTestRetarget.ps1
 #
@@ -538,9 +541,417 @@ function New-ServiceSetFile {
     return ($lines -join "`r`n") + "`r`n"
 }
 
-# ---------------------------------------------------------------- driver (Step 3)
+# ---------------------------------------------------------------- backup and restore
+#
+# A run keeps <ReportDir>\backup\ (copies with the paths relative to the solution folder), backup.json (what was
+# backed up and what the run creates) and report.json (the SHA-256 of every touched file after the run).
 
+# Full path of a solution-relative path; refuses anything that leaves the solution folder.
+function Resolve-RetargetPath {
+    param([Parameter(Mandatory)][string]$SolutionDir, [Parameter(Mandatory)][string]$RelativePath)
+
+    $root = [System.IO.Path]::GetFullPath($SolutionDir).TrimEnd('\')
+    $full = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($root, $RelativePath))
+    if (-not $full.StartsWith("$root\", [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "'$RelativePath' is outside the solution folder $root."
+    }
+    return $full
+}
+
+function Get-RetargetFileHash([Parameter(Mandatory)][string]$Path) {
+    return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash
+}
+
+function Save-RetargetBackupManifest($Backup) {
+    $manifest = [ordered]@{ solutionDir = $Backup.SolutionDir; files = @($Backup.Files.Keys); created = @($Backup.Created.Keys) }
+    $manifest | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $Backup.ReportDir 'backup.json') -Encoding utf8
+}
+
+# Starts the backup of one run. Returns {SolutionDir, ReportDir, BackupDir, Files, Created}.
+function New-RetargetBackup {
+    param([Parameter(Mandatory)][string]$SolutionDir, [Parameter(Mandatory)][string]$ReportDir)
+
+    $solution = [System.IO.Path]::GetFullPath($SolutionDir).TrimEnd('\')
+    $report = [System.IO.Path]::GetFullPath($ReportDir).TrimEnd('\')
+    if (Test-Path -LiteralPath (Join-Path $report 'backup.json')) { throw "$report already holds a backup; pass another -ReportDir." }
+    $backupDir = Join-Path $report 'backup'
+    $null = New-Item -ItemType Directory -Force -Path $backupDir
+    $backup = [pscustomobject]@{
+        SolutionDir = $solution; ReportDir = $report; BackupDir = $backupDir
+        Files = [ordered]@{}; Created = [ordered]@{}
+    }
+    Save-RetargetBackupManifest $backup
+    return $backup
+}
+
+# Call before the first write to a file. An existing file is copied once; a missing one is noted as created by the run.
+function Backup-RetargetFile {
+    param([Parameter(Mandatory)]$Backup, [Parameter(Mandatory)][string]$RelativePath)
+
+    $relative = $RelativePath.Replace('\', '/')
+    if ($Backup.Files.Contains($relative) -or $Backup.Created.Contains($relative)) { return }
+    $source = Resolve-RetargetPath $Backup.SolutionDir $relative
+    if (Test-Path -LiteralPath $source -PathType Leaf) {
+        $target = Join-Path $Backup.BackupDir $relative
+        $null = New-Item -ItemType Directory -Force -Path (Split-Path $target -Parent)
+        Copy-Item -LiteralPath $source -Destination $target -Force
+        $Backup.Files[$relative] = $true
+    }
+    else { $Backup.Created[$relative] = $true }
+    Save-RetargetBackupManifest $Backup
+}
+
+# {filesChanged, filesCreated, afterHashes} of the files as they are now. A backed-up file that equals its backup
+# is not listed.
+function Get-RetargetChanges {
+    param([Parameter(Mandatory)]$Backup)
+
+    $changed = @()
+    $created = @()
+    $hashes = [ordered]@{}
+    foreach ($relative in $Backup.Files.Keys) {
+        $path = Resolve-RetargetPath $Backup.SolutionDir $relative
+        $hash = if (Test-Path -LiteralPath $path -PathType Leaf) { Get-RetargetFileHash $path } else { '' }
+        if ($hash -cne (Get-RetargetFileHash (Join-Path $Backup.BackupDir $relative))) {
+            $changed += $relative
+            $hashes[$relative] = $hash
+        }
+    }
+    foreach ($relative in $Backup.Created.Keys) {
+        $path = Resolve-RetargetPath $Backup.SolutionDir $relative
+        if (Test-Path -LiteralPath $path -PathType Leaf) {
+            $created += $relative
+            $hashes[$relative] = Get-RetargetFileHash $path
+        }
+    }
+    return [pscustomobject]@{ filesChanged = $changed; filesCreated = $created; afterHashes = $hashes }
+}
+
+# Copies the backups back and deletes the files the run created. Without -Force nothing is written unless every
+# touched file still has the hash report.json recorded (a file the run did not change must equal its backup).
+# Returns {Outcome = 'Restored' | 'Refused'; Restored; Deleted; Mismatched}. Valid only before the class commit.
+function Restore-RetargetRun {
+    param([Parameter(Mandatory)][string]$ReportDir, [switch]$Force, [string]$SolutionDir)
+
+    $report = [System.IO.Path]::GetFullPath($ReportDir).TrimEnd('\')
+    $manifestPath = Join-Path $report 'backup.json'
+    if (-not (Test-Path -LiteralPath $manifestPath)) { throw "No backup.json in $report; it is not a run's report folder." }
+    $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+    $root = [System.IO.Path]::GetFullPath($manifest.solutionDir).TrimEnd('\')
+    if ($SolutionDir -and [System.IO.Path]::GetFullPath($SolutionDir).TrimEnd('\') -ne $root) {
+        throw "The run in $report changed $root, not $SolutionDir."
+    }
+    $backupDir = Join-Path $report 'backup'
+
+    $after = @{}
+    $reportPath = Join-Path $report 'report.json'
+    if (Test-Path -LiteralPath $reportPath) {
+        $data = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
+        foreach ($property in @($data.afterHashes.PSObject.Properties)) { $after[$property.Name] = [string]$property.Value }
+    }
+    elseif (-not $Force) { throw "No report.json in $report (the run did not finish), so the files cannot be checked; -Force restores anyway." }
+
+    $mismatched = @()
+    if (-not $Force) {
+        foreach ($relative in @($manifest.files)) {
+            $path = Resolve-RetargetPath $root $relative
+            $expected = if ($after.ContainsKey($relative)) { $after[$relative] } else { Get-RetargetFileHash (Join-Path $backupDir $relative) }
+            $actual = if (Test-Path -LiteralPath $path -PathType Leaf) { Get-RetargetFileHash $path } else { '' }
+            if ($actual -cne $expected) { $mismatched += $relative }
+        }
+        foreach ($relative in @($manifest.created)) {
+            $path = Resolve-RetargetPath $root $relative
+            if ((Test-Path -LiteralPath $path -PathType Leaf) -and (Get-RetargetFileHash $path) -cne [string]$after[$relative]) { $mismatched += $relative }
+        }
+    }
+    if ($mismatched.Count) { return [pscustomobject]@{ Outcome = 'Refused'; Restored = @(); Deleted = @(); Mismatched = $mismatched } }
+
+    $restored = @()
+    $deleted = @()
+    foreach ($relative in @($manifest.files)) {
+        $path = Resolve-RetargetPath $root $relative
+        $source = Join-Path $backupDir $relative
+        if ((Test-Path -LiteralPath $path -PathType Leaf) -and (Get-RetargetFileHash $path) -ceq (Get-RetargetFileHash $source)) { continue }
+        $null = New-Item -ItemType Directory -Force -Path (Split-Path $path -Parent)
+        Copy-Item -LiteralPath $source -Destination $path -Force
+        $restored += $relative
+    }
+    foreach ($relative in @($manifest.created)) {
+        $path = Resolve-RetargetPath $root $relative
+        if (Test-Path -LiteralPath $path -PathType Leaf) {
+            Remove-Item -LiteralPath $path -Force -Confirm:$false
+            $deleted += $relative
+        }
+    }
+    return [pscustomobject]@{ Outcome = 'Restored'; Restored = $restored; Deleted = $deleted; Mismatched = @() }
+}
+
+# ---------------------------------------------------------------- class outcome
+
+# The outcome class of one class run (plan, Execution rules). -Before and -After are the RunTest counts, one
+# {Project, Total, Passed, Failed} per test project; they are not needed for the excluded and over-cap outcomes.
+# Returns 'SKIPPED-EXCLUDED', 'SKIPPED-OVER-CAP', 'FAILED-TESTS', 'DONE-WITH-STAY' or 'DONE'; exit code 1
+# (script or server failure) has no outcome class and throws.
+function Get-ClassOutcome {
+    param(
+        [int]$ExitCode,
+        [int]$HandFixedFiles,
+        [object[]]$Before,
+        [object[]]$After,
+        [int]$StayFiles,
+        [switch]$Excluded
+    )
+
+    if ($Excluded) { return 'SKIPPED-EXCLUDED' }
+    if ($ExitCode -notin 0, 2, 3) { throw "Driver exit code $ExitCode has no outcome class (script or server failure): restore and investigate." }
+    if ($ExitCode -eq 3 -or $HandFixedFiles -gt 10) { return 'SKIPPED-OVER-CAP' }
+    if (-not $Before -or -not $After) { throw 'Test counts before and after are required for a class that is within the caps.' }
+    if ($Before.Count -ne $After.Count) { return 'FAILED-TESTS' }
+    foreach ($earlier in $Before) {
+        $later = @($After | Where-Object { [string]$_.Project -ceq [string]$earlier.Project })
+        if ($later.Count -ne 1 -or $later[0].Total -ne $earlier.Total -or $later[0].Passed -ne $earlier.Passed -or $later[0].Failed -ne 0) {
+            return 'FAILED-TESTS'
+        }
+    }
+    if ($StayFiles -gt 0) { return 'DONE-WITH-STAY' }
+    return 'DONE'
+}
+
+# ---------------------------------------------------------------- driver
+
+# The successData of a tool call, read from the stored large result when the response holds only part of it.
+function Get-RetargetToolData($Result, [string]$SolutionDir, [string]$Tool) {
+    $data = $null
+    try { $data = ConvertFrom-WireShape ($Result.Raw | ConvertFrom-Json) } catch { }
+    if (-not $data.largeResult.resultId) {
+        if ($null -eq $data.successData) { throw "$Tool failed: $($Result.Code) $($Result.Message)" }
+        return $data.successData
+    }
+    $id = $data.largeResult.resultId
+    $stored = @(Get-ChildItem -Path (Join-Path $SolutionDir ".roslynsentinel\largeresults\*$id*") -File -ErrorAction SilentlyContinue)
+    if ($stored.Count -ne 1) { throw "$Tool stored its result as $id, but $($stored.Count) files under $SolutionDir\.roslynsentinel\largeresults match." }
+    $full = @(Get-Content -LiteralPath $stored[0].FullName -Raw | ConvertFrom-Json)[0].Data
+    $full = ConvertFrom-WireShape $full
+    if ($null -eq $full.successData) { throw "The stored result of $Tool ($($stored[0].FullName)) has no successData." }
+    return $full.successData
+}
+
+# One build of the given test projects; returns the errors as {Code, File, Line, Column, Message}.
+function Get-RetargetBuildErrors($Server, [string]$SolutionDir, [string[]]$Projects) {
+    $seen = [ordered]@{}
+    foreach ($project in $Projects) {
+        $result = Invoke-McpTool $Server 'Build' @{
+            reason = 'retarget codemod compile check'; level = 'fullBuildThrowaway'; scope = 'project'; scopeName = $project; maxDetails = 5000
+        }
+        $data = Get-RetargetToolData $result $SolutionDir 'Build'
+        $errors = @($data.errors | Where-Object { $_ })
+        if ($data.outcome -cne 'Succeeded' -and $errors.Count -eq 0) { throw "Build of $project reported '$($data.outcome)' without errors: $($result.Message)" }
+        if ([int]$data.errorCount -gt 0 -and $errors.Count -eq 0) { throw "Build of $project counts $($data.errorCount) errors but lists none." }
+        foreach ($item in $errors) {
+            $file = [string]$item.filePath
+            if ($file -and [System.IO.Path]::IsPathRooted($file)) { $file = [System.IO.Path]::GetRelativePath($SolutionDir, $file) }
+            $file = $file.Replace('\', '/')
+            $seen["$($item.id)|$file|$($item.startLine)|$($item.startColumn)|$($item.message)"] = [pscustomobject]@{
+                Code = [string]$item.id; File = $file; Line = [int]$item.startLine; Column = [int]$item.startColumn; Message = [string]$item.message
+            }
+        }
+    }
+    return @($seen.Values)
+}
+
+# Names every argument of the calls to the class's methods, one preview and apply per method and test project.
+function Invoke-RetargetPrePass($Server, $Backup, [string]$ToolClass, [string]$ToolProject, [string[]]$Methods, [string[]]$Projects) {
+    foreach ($method in $Methods) {
+        $found = Invoke-McpTool $Server 'Search' @{
+            reason = 'retarget codemod finds the tool method'; mode = 'symbol'; symbolKind = 'method'; exactMatch = $true; query = $method; containerName = $ToolClass
+        }
+        $matched = @((Get-RetargetToolData $found $Backup.SolutionDir 'Search').matches |
+                Where-Object { $_.containingType -ceq $ToolClass -and $_.projectName -ceq $ToolProject -and $_.docCommentId })
+        if ($matched.Count -eq 0) { throw "Search found no method $ToolClass.$method in $ToolProject." }
+        foreach ($id in @($matched.docCommentId | Select-Object -Unique)) {
+            foreach ($project in $Projects) {
+                $arguments = @{
+                    reason = 'retarget codemod names arguments'; scope = 'project'; scopeName = $project; targetSymbol = $id
+                    minParameters = 1; literalArgumentsOnly = $false; mode = 'preview'
+                }
+                $preview = Get-RetargetToolData (Invoke-McpTool $Server 'NamedArguments' $arguments) $Backup.SolutionDir 'NamedArguments'
+                $files = @($preview.files | Where-Object { $_ })
+                if ($files.Count -ne [int]$preview.filesAffected) { throw "NamedArguments preview for $method lists $($files.Count) of $($preview.filesAffected) files." }
+                if ($files.Count -eq 0) { continue }
+                foreach ($file in $files) {
+                    $path = [string]$file.file
+                    if ([System.IO.Path]::IsPathRooted($path)) { $path = [System.IO.Path]::GetRelativePath($Backup.SolutionDir, $path) }
+                    Backup-RetargetFile $Backup $path
+                }
+                $arguments.mode = 'apply'
+                $applied = Invoke-McpTool $Server 'NamedArguments' $arguments
+                if (-not $applied.Ok) { throw "NamedArguments apply for $method in $project failed: $($applied.Code) $($applied.Message)" }
+                Write-Host "  named arguments: $method in $project, $($preview.totalCallSites) call sites in $($files.Count) files"
+            }
+        }
+    }
+}
+
+function Invoke-RetargetDriver {
+    [CmdletBinding()]
+    param(
+        [string]$Class,
+        [string]$SolutionPath,
+        [string]$ReportDir,
+        [string]$Restore,
+        [switch]$Force,
+        [string]$ServerDir
+    )
+
+    $ErrorActionPreference = 'Stop'
+    . (Join-Path $PSScriptRoot 'roslynsentinel-playbook.ps1')   # also loads the scratch-root and wire-shape helpers
+    Add-Type -AssemblyName System.Net.Http
+
+    if ($Restore) {
+        $solutionDir = if ($SolutionPath) { Split-Path ((Resolve-Path -LiteralPath $SolutionPath).Path) -Parent }
+        $result = Restore-RetargetRun -ReportDir $Restore -Force:$Force -SolutionDir $solutionDir
+        if ($result.Outcome -eq 'Refused') {
+            Write-Host "Refused: these files changed after the run (-Force overwrites them): $($result.Mismatched -join ', ')"
+            return 1
+        }
+        Write-Host "Restored $($result.Restored.Count) files, deleted $($result.Deleted.Count) created files."
+        return 0
+    }
+
+    if (-not $Class) { Write-Host 'Pass -Class <ToolClass> or -Restore <reportDir>.'; return 1 }
+    $repoRoot = Split-Path $PSScriptRoot -Parent
+    if (-not $SolutionPath) { $SolutionPath = Join-Path $repoRoot 'RoslynSentinel.slnx' }
+    $SolutionPath = (Resolve-Path -LiteralPath $SolutionPath).Path
+    $solutionDir = Split-Path $SolutionPath -Parent
+    if (-not $ReportDir) {
+        $ReportDir = Join-Path (Get-RoslynSentinelScratchRoot -RepoRoot $repoRoot) ('tool-test-retarget\{0}-{1}' -f $Class, (Get-Date -Format 'yyyyMMdd-HHmmss'))
+    }
+    $ReportDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($ReportDir)
+    $null = New-Item -ItemType Directory -Force -Path $ReportDir
+    Write-Host "Solution : $SolutionPath"
+    Write-Host "Report   : $ReportDir"
+
+    $report = [ordered]@{
+        class = $Class; startedAt = (Get-Date).ToString('o'); iterations = @(); filesChanged = @(); filesCreated = @(); afterHashes = [ordered]@{}
+        remainingErrors = @(); factoryForms = @(); reflectionExcluded = @(); exitCode = 1; backupDir = ''; skippedCalls = @(); error = ''; finishedAt = ''
+    }
+    $backup = $null
+    $server = $null
+    try {
+        $backup = New-RetargetBackup -SolutionDir $solutionDir -ReportDir $ReportDir
+        $report.backupDir = $backup.BackupDir
+
+        # Mapped from the sources being edited, so a worktree or a moved HEAD never meets a stale map.
+        $mapDir = Join-Path $ReportDir 'map'
+        & (Join-Path $PSScriptRoot 'Get-ToolServiceMap.ps1') -SourceRoot $solutionDir -OutDir $mapDir | Out-Null
+        $tiersCsv = Join-Path $mapDir 'class-tiers.csv'
+        $files = @(Get-InScopeFiles -ToolClass $Class -TiersCsv $tiersCsv)
+        if ($files.Count -eq 0) { throw "$Class has no in-scope test files." }
+        $classRow = Import-Csv -LiteralPath $tiersCsv | Where-Object { $_.ToolClass -ceq $Class }
+        $mapRows = @(Import-Csv -LiteralPath (Join-Path $mapDir 'tool-service-map.csv') | Where-Object { $_.ToolClass -ceq $Class })
+        $tier = [int]$classRow.Tier
+        $report.factoryForms = @($classRow.FactoryForms -split ';' | Where-Object { $_ })
+        $excluded = @($classRow.ReflectionExcludedFiles -split ';' | Where-Object { $_ })
+        $files = @($files | Where-Object {
+                if (Test-ReflectionOnToolClass -Text (Read-SourceText (Resolve-RetargetPath $solutionDir $_)).Text -ToolClass $Class) {
+                    $excluded += $_
+                    return $false
+                }
+                return $true
+            })
+        $report.reflectionExcluded = @($excluded | Select-Object -Unique)
+        foreach ($file in $files) { Backup-RetargetFile $backup $file }
+        $projects = @($files | ForEach-Object { $_.Split('/')[0] } | Sort-Object -Unique)
+        Write-Host "Class    : $Class (tier $tier), $($files.Count) files in $($projects -join ', ')"
+
+        $serverRunDir = Join-Path $ReportDir 'server'
+        $null = New-Item -ItemType Directory -Force -Path $serverRunDir
+        $server = Start-PlaybookServer $ServerDir $SolutionPath $serverRunDir
+        $null = Invoke-PlaybookTool $server 'load' 'LoadSolution' @{ reason = 'retarget codemod loads the solution'; solutionPath = $SolutionPath; timeoutSeconds = 600 }
+
+        # Only methods some in-scope file invokes by name; the others have no call to name arguments in.
+        $invoked = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+        foreach ($file in $files) {
+            foreach ($node in (Get-SyntaxRoot (Read-SourceText (Resolve-RetargetPath $solutionDir $file)).Text).DescendantNodes()) {
+                if ($node -isnot [Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax]) { continue }
+                $name = Get-InvokedNameNode $node
+                if ($name) { $null = $invoked.Add($name.Identifier.ValueText) }
+            }
+        }
+        $methods = @($mapRows.ToolMethod | Select-Object -Unique | Where-Object { $invoked.Contains($_) })
+        Invoke-RetargetPrePass $server $backup $Class $classRow.ToolProject $methods $projects
+
+        $skipped = [System.Collections.Generic.List[object]]::new()
+        foreach ($file in $files) {
+            $path = Resolve-RetargetPath $solutionDir $file
+            $source = Read-SourceText $path
+            $inFile = [System.Collections.Generic.List[object]]::new()
+            $text = Complete-CallArguments -Text $source.Text -MapRows $mapRows -Skipped $inFile
+            foreach ($item in $inFile) { $item | Add-Member -NotePropertyName File -NotePropertyValue $file; $skipped.Add($item) }
+            $text = Convert-ToolTokens -Text $text -ToolClass $Class -Service $mapRows -Tier $tier
+            if ($text -cne $source.Text) { Write-SourceText -Path $path -Text $text -HasBom $source.HasBom }
+        }
+        $report.skippedCalls = @($skipped)
+        if ($tier -eq 2) {
+            $classBase = Get-ClassBase $Class
+            $setFile = "RoslynSentinel.Tests.Support.Basic/ToolServiceSets/${classBase}ServiceSet.cs"
+            Backup-RetargetFile $backup $setFile
+            $setPath = Resolve-RetargetPath $solutionDir $setFile
+            $null = New-Item -ItemType Directory -Force -Path (Split-Path $setPath -Parent)
+            Write-SourceText -Path $setPath -Text (New-ServiceSetFile -ClassBase $classBase -Services @($classRow.ServiceTypes -split ';')) -HasBom $false
+        }
+
+        $maxIterations = 8
+        for ($n = 1; $n -le $maxIterations; $n++) {
+            $errors = @(Get-RetargetBuildErrors $server $solutionDir $projects)
+            $byCode = [ordered]@{}
+            foreach ($group in ($errors | Group-Object Code | Sort-Object Name)) { $byCode[$group.Name] = $group.Count }
+            $report.iterations += [ordered]@{ n = $n; errorCount = $errors.Count; byCode = $byCode }
+            $report.remainingErrors = @($errors | ForEach-Object { [ordered]@{ code = $_.Code; file = $_.File; line = $_.Line; column = $_.Column; message = $_.Message } })
+            Write-Host "Build $n  : $($errors.Count) errors $(($byCode.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join ' ')"
+            if ($errors.Count -eq 0) { $report.exitCode = 0; break }
+
+            $writes = @()
+            foreach ($group in ($errors | Group-Object File)) {
+                $file = $group.Name
+                # Repairs touch test code only, and never a file that stays on the tool.
+                if (-not $file.StartsWith('RoslynSentinel.Tests') -or $excluded -ccontains $file) { continue }
+                $path = Resolve-RetargetPath $solutionDir $file
+                if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { continue }
+                $source = Read-SourceText $path
+                $text = Repair-FromDiagnostics -Text $source.Text -Diagnostics @($group.Group) -MapRows $mapRows -Tier $tier
+                if ($text -cne $source.Text) { $writes += [pscustomobject]@{ File = $file; Path = $path; Text = $text; HasBom = $source.HasBom } }
+            }
+            if ($writes.Count -eq 0) { $report.exitCode = 2; break }
+            # At the cap the last repairs are not written, so the files match the reported errors.
+            if ($n -eq $maxIterations) { $report.exitCode = 3; break }
+            foreach ($write in $writes) {
+                Backup-RetargetFile $backup $write.File
+                Write-SourceText -Path $write.Path -Text $write.Text -HasBom $write.HasBom
+            }
+        }
+    }
+    catch {
+        $report.exitCode = 1
+        $report.error = "$($_.Exception.Message) ($($_.InvocationInfo.PositionMessage))"
+        Write-Host "FAILED   : $($report.error)"
+    }
+    finally {
+        Stop-PlaybookServer $server
+        if ($backup) {
+            $changes = Get-RetargetChanges $backup
+            $report.filesChanged = $changes.filesChanged
+            $report.filesCreated = $changes.filesCreated
+            $report.afterHashes = $changes.afterHashes
+        }
+        $report.finishedAt = (Get-Date).ToString('o')
+        $report | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $ReportDir 'report.json') -Encoding utf8
+    }
+    Write-Host "Exit     : $($report.exitCode); $($report.filesChanged.Count) files changed, $($report.filesCreated.Count) created"
+    return $report.exitCode
+}
+
+# No script-level param block: it would overwrite the caller's variables on dot-source.
 if ($MyInvocation.InvocationName -ne '.') {
-    [Console]::Error.WriteLine('Invoke-ToolTestRetarget.ps1: the driver is not implemented yet (plan_tool_tests_codemod_retarget Step 3); dot-source this file to use its functions.')
-    exit 1
+    exit @(Invoke-RetargetDriver @args)[-1]
 }
