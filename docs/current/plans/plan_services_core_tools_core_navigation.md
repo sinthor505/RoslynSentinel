@@ -370,6 +370,7 @@ Run mode: Batched (orchestrator per batch). Part A is one batch, Part B another;
   Tests of the lifted types stay in `Tests.Engines.Basic` (INBOX line: move them to `Tests.Engines.Core`). The stale namespace mentions the tool
   reports in `docs/current/references/reference_common_family_map.md` are updated in Step B6.
 - Lane: implementer-sweep, `MoveFile` (one operation). Effort: M
+- Done: a8b053011ba02ca1ab1952c553e6c83a1539f7b4
 
 ### Step A6 - One tool-assembly list, and `Tools.Core` in the lists that keep their own
 - Files: `RoslynSentinel.Server.Advanced/DeclaredToolCatalog.cs`, `RoslynSentinel.Common/ToolSignatureCatalogReflection.cs`; `Tests.Server`:
