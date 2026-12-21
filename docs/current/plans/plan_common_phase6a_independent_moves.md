@@ -502,6 +502,7 @@ per batch keeps the dispatcher out of the loop.
 - Done when: every Tests row passes; no Basic <-> Advanced reference.
 - Defaults: none.
 - Effort: S.
+- Done: bf6f8ac73c44c8ef073a3817406583ed4880ce39 (fast suite over 16 test projects at that commit: 12999 passed, 78 skipped, 0 failed)
 
 ## Tests
 This plan adds no tests: every step is a move, a rename or a deletion whose guards already exist. The ratchets are
