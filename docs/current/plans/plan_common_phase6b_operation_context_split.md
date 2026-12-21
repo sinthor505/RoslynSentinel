@@ -489,6 +489,7 @@ Tier numbers are read from `.claude/implementer-tiers.json` (D1 = depth tier 1: 
   `Tests.Common` `FullyQualifiedName~EditEffect|FullyQualifiedName~OperationBlob`.
 - Defaults: if the rename touches the operation blob's `toolCallId` key or an `EditEffect` field, RESCOPE.
 - Effort: S. Lane: implementer-sweep, tier S3, operation: `RenameSymbol` x2. Pairs with: Step 10a.
+- Done: 7399f5bc8 (28 files).
 
 ### Step 4 - Unseal `OperationContext`, add the derived `ToolCallContext`, construct it at the chokepoint
 - Files: `OperationContext.cs`, `RoslynSentinel.Common/CallContext/ToolCallContext.cs` (new), `RoslynSentinel.Server.Advanced/AgentIdentityCapture.cs`.

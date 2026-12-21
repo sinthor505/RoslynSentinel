@@ -773,19 +773,19 @@ public sealed class ModelAgentRunner
                 identicalSuccessCount = 0;
                 identicalSuccessNudged = false;
 
-                if (ToolLoopLatch.RefusalMessage(toolCall.Name, resultJson) is { } refusalMessage)
+                if (LoopLatchRefusal.RefusalMessage(toolCall.Name, resultJson) is { } refusalMessage)
                 {
                     pendingSignals |= ThinkingTriggers.LatchRefusal;
                     var refusalCount = latchRefusals.GetValueOrDefault(toolCall.Name) + 1;
                     latchRefusals[toolCall.Name] = refusalCount;
                     RecordAssists(transcript, turnRecord, [new AgentAssist(AgentAssist.LatchKind, toolCall.Name, refusalCount, refusalMessage)]);
                     await WriteTranscriptAsync(transcript, transcriptDirectory, cancellationToken);
-                    if (refusalCount > LoopLatchOptions.IgnoredRefusalLimit)
+                    if (refusalCount > LoopLatchRefusal.IgnoredRefusalLimit)
                     {
                         stopReason = AgentStopReason.LoopLatchIgnored;
                         _logger.LogWarning(
                             "Turn {Turn}: {Tool} was refused by the server loop latch {Count} times and the model kept calling it (limit: {Limit} calls after the first refusal) - stopping the run.",
-                            turnNumber, toolCall.Name, refusalCount, LoopLatchOptions.IgnoredRefusalLimit);
+                            turnNumber, toolCall.Name, refusalCount, LoopLatchRefusal.IgnoredRefusalLimit);
                         break;
                     }
                 }

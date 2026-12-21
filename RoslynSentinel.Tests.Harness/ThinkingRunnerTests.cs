@@ -187,7 +187,7 @@ public class ThinkingRunnerTests
     private static CallToolResult ErrorResult() =>
         TextResult("{\"errorData\":{\"errorCode\":\"ExecutionFailed\",\"message\":\"simulated failure\"}}", isError: true);
 
-    /// <summary>The latch refusal body shape that <see cref="ToolLoopLatch.RefusalMessage"/> recognises.</summary>
+    /// <summary>The latch refusal body shape that <see cref="LoopLatchRefusal.RefusalMessage"/> recognises.</summary>
     private static CallToolResult LatchRefusalResult(string toolName) =>
         TextResult(
             JsonSerializer.Serialize(new
@@ -195,7 +195,7 @@ public class ThinkingRunnerTests
                 errorData = new
                 {
                     errorCode = "TargetIneligible",
-                    message = toolName + ToolLoopLatch.RefusalMarker + ": it failed the same way 3 times.",
+                    message = toolName + LoopLatchRefusal.RefusalMarker + ": it failed the same way 3 times.",
                 },
             }),
             isError: true);

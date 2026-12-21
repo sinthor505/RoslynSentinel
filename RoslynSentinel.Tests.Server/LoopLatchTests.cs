@@ -214,8 +214,8 @@ public class LoopLatchTests
         Assert.That(refused.IsError, Is.True);
         Assert.That(ToolTelemetryRecorder.ExtractErrorCode(refused), Is.EqualTo(FailureCode.TargetIneligible));
         var text = ((TextContentBlock)refused.Content![0]).Text;
-        Assert.That(ToolLoopLatch.RefusalMessage("ReplaceSnippet", text), Does.EndWith("Next step from its last failure: " + NextStepSentence));
-        Assert.That(ToolLoopLatch.IsRefusalBody("Search", text), Is.False, "a refusal belongs to one tool");
+        Assert.That(LoopLatchRefusal.RefusalMessage("ReplaceSnippet", text), Does.EndWith("Next step from its last failure: " + NextStepSentence));
+        Assert.That(LoopLatchRefusal.IsRefusalBody("Search", text), Is.False, "a refusal belongs to one tool");
     }
 
     [Test]
@@ -226,7 +226,7 @@ public class LoopLatchTests
         var ok = () => ValueTask.FromResult(new CallToolResult { IsError = false });
         await LoopLatchFilter.InvokeAsync(latch, "a", "ReplaceSnippet", null, failing);
         await LoopLatchFilter.InvokeAsync(latch, "a", "ReplaceSnippet", null, failing);
-        Assume.That(ToolLoopLatch.IsRefusalBody("ReplaceSnippet", Text(await LoopLatchFilter.InvokeAsync(latch, "a", "ReplaceSnippet", null, failing))), Is.True);
+        Assume.That(LoopLatchRefusal.IsRefusalBody("ReplaceSnippet", Text(await LoopLatchFilter.InvokeAsync(latch, "a", "ReplaceSnippet", null, failing))), Is.True);
 
         await LoopLatchFilter.InvokeAsync(latch, "a", "ReadFile", null, ok);
 
@@ -272,7 +272,7 @@ public class LoopLatchTests
         for (var i = 0; i < 4; i++)
         {
             var result = await LoopLatchFilter.InvokeAsync(latch, "a", "ReplaceSnippet", null, Failing);
-            Assert.That(ToolLoopLatch.IsRefusalBody("ReplaceSnippet", Text(result)), Is.False);
+            Assert.That(LoopLatchRefusal.IsRefusalBody("ReplaceSnippet", Text(result)), Is.False);
         }
 
         Assert.That(runs, Is.EqualTo(4));
@@ -315,7 +315,7 @@ public class LoopLatchTests
         Assert.That(runs, Is.EqualTo(2), "the refused call must not execute");
         Assert.That(refused.IsError, Is.True);
         Assert.That(ToolTelemetryRecorder.ExtractErrorCode(refused), Is.EqualTo(FailureCode.TargetIneligible));
-        Assert.That(ToolLoopLatch.RefusalMessage("ReplaceSnippet", Text(refused)), Does.Contain("RenameSymbol(symbolName: \"Foo\")"));
+        Assert.That(LoopLatchRefusal.RefusalMessage("ReplaceSnippet", Text(refused)), Does.Contain("RenameSymbol(symbolName: \"Foo\")"));
     }
 
     [Test]
@@ -329,7 +329,7 @@ public class LoopLatchTests
         var refused = await LoopLatchFilter.InvokeAsync(latch, "a", "ReplaceSnippet", null, Failing);
 
         Assert.That(ToolTelemetryRecorder.ExtractErrorCode(refused), Is.EqualTo(FailureCode.TargetIneligible));
-        Assert.That(ToolLoopLatch.RefusalMessage("ReplaceSnippet", Text(refused)), Does.Not.Contain("ReplaceSnippet(").And.Not.Contain("A.cs"));
+        Assert.That(LoopLatchRefusal.RefusalMessage("ReplaceSnippet", Text(refused)), Does.Not.Contain("ReplaceSnippet(").And.Not.Contain("A.cs"));
     }
 
     [Test]

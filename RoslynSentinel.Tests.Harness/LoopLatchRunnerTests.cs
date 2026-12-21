@@ -80,7 +80,7 @@ public class LoopLatchRunnerTests
             Assert.That(turns[2].Assists![0].Text, Does.StartWith("LocateSymbol is DISABLED until another tool succeeds: it failed the same way 2 times."));
 
             Assert.That(turns[1].ToolCalls.Single().ResultJson, Does.Not.Contain("DISABLED"), "the second failure still executed");
-            Assert.That(ToolLoopLatch.IsRefusalBody("LocateSymbol", turns[2].ToolCalls.Single().ResultJson), Is.True);
+            Assert.That(LoopLatchRefusal.IsRefusalBody("LocateSymbol", turns[2].ToolCalls.Single().ResultJson), Is.True);
 
             Assert.That(doc.RootElement.GetProperty("AssistCount").GetInt32(), Is.EqualTo(3));
             Assert.That(doc.RootElement.GetProperty("Turns")[2].GetProperty("Assists")[0].GetProperty("Kind").GetString(), Is.EqualTo("latch"));

@@ -21,8 +21,8 @@ public class WireShapeReaderTests
     [Test]
     public void LatchRefusal_ShapedBody_IsDetected()
     {
-        string? fromDefault = ToolLoopLatch.RefusalMessage("ReadFile", LatchDefaultBody);
-        string? fromShaped = ToolLoopLatch.RefusalMessage("ReadFile", LatchShapedBody);
+        string? fromDefault = LoopLatchRefusal.RefusalMessage("ReadFile", LatchDefaultBody);
+        string? fromShaped = LoopLatchRefusal.RefusalMessage("ReadFile", LatchShapedBody);
 
         using (Assert.EnterMultipleScope())
         {

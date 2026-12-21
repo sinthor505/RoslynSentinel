@@ -30,12 +30,6 @@ public sealed class ToolLoopLatch
     /// <summary>Key shared by every call that carries no agent id.</summary>
     public const string DefaultAgentKey = "default";
 
-    /// <summary>
-    /// Stable text a refusal message carries right after the tool name; the harness detects a refusal by it
-    /// (plus the TargetIneligible code), so do not reword it without changing <see cref="IsRefusalBody"/>'s callers.
-    /// </summary>
-    public const string RefusalMarker = " is DISABLED until another tool succeeds";
-
     private const string NextStepDirective = "Next step from its last failure: ";
 
     private static readonly Regex DiagnosticId = new(@"\b[A-Z]{2,4}\d{4}\b", RegexOptions.CultureInvariant | RegexOptions.Compiled);
@@ -166,7 +160,7 @@ public sealed class ToolLoopLatch
     /// </summary>
     public static string BuildRefusal(string toolName, int failureCount, string? nextStep, Func<string, bool>? isCallable = null)
     {
-        var lead = $"{toolName}{RefusalMarker}: it failed the same way {failureCount} times. ";
+        var lead = $"{toolName}{LoopLatchRefusal.RefusalMarker}: it failed the same way {failureCount} times. ";
         if (!string.IsNullOrWhiteSpace(nextStep) && !Regex.IsMatch(nextStep, @"\b" + Regex.Escape(toolName) + @"\b"))
         {
             return lead + NextStepDirective + nextStep;
@@ -180,46 +174,5 @@ public sealed class ToolLoopLatch
             _ => "Read the current code first with " + string.Join(", ", names.Take(names.Count - 1)) + " or " + names[^1],
         };
         return lead + readFirst + ", then choose a different approach.";
-    }
-
-    /// <summary>
-    /// True when <paramref name="resultJson"/> is this latch's refusal of <paramref name="toolName"/> (see <see cref="RefusalMessage"/>).
-    /// </summary>
-    public static bool IsRefusalBody(string toolName, string resultJson) => RefusalMessage(toolName, resultJson) is not null;
-
-    /// <summary>
-    /// The refusal message when <paramref name="resultJson"/> is this latch's refusal of <paramref name="toolName"/>: a failure
-    /// body whose <c>errorData.errorCode</c> is <see cref="FailureCode.TargetIneligible"/> and whose message starts with
-    /// "{toolName}" + <see cref="RefusalMarker"/>. Null for anything else, including text that is not JSON. Used by the harness.
-    /// </summary>
-    public static string? RefusalMessage(string toolName, string resultJson)
-    {
-        if (string.IsNullOrWhiteSpace(resultJson))
-        {
-            return null;
-        }
-
-        try
-        {
-            using var doc = JsonDocument.Parse(WireShapeConverter.ToDefaultShape(resultJson));
-            if (doc.RootElement.ValueKind == JsonValueKind.Object
-                && doc.RootElement.TryGetProperty(WireKeys.ErrorData, out var errorData)
-                && errorData.ValueKind == JsonValueKind.Object
-                && errorData.TryGetProperty(WireKeys.ErrorCode, out var code)
-                && code.ValueKind == JsonValueKind.String
-                && code.GetString() == FailureCode.TargetIneligible
-                && errorData.TryGetProperty("message", out var message)
-                && message.ValueKind == JsonValueKind.String
-                && (message.GetString() ?? "").StartsWith(toolName + RefusalMarker, StringComparison.Ordinal))
-            {
-                return message.GetString();
-            }
-        }
-        catch (JsonException)
-        {
-            // Not JSON: not a refusal.
-        }
-
-        return null;
     }
 }

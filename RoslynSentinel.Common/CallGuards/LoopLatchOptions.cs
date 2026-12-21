@@ -17,12 +17,6 @@ public static class LoopLatchOptions
     /// <summary>The same tool failing the same way this many times, with no successful call of a different tool in between, latches it.</summary>
     public const int TripThreshold = 2;
 
-    /// <summary>
-    /// Harness side: after the first latch refusal of a tool, this many further calls of the same tool (each refused too) end the run
-    /// with <c>AgentStopReason.LoopLatchIgnored</c>.
-    /// </summary>
-    public const int IgnoredRefusalLimit = 2;
-
     public static bool Enabled => EnabledSetting.Value;
 
     /// <summary>Parses --loop-latch (falling back to ROSLYNSENTINEL_LOOP_LATCH) into <see cref="Enabled"/>. Call once at process startup, before DI is built.</summary>
