@@ -20,13 +20,13 @@ public sealed class ExternalFileDriftMissTests
     private const string TrackedPath = "C:\\fake\\OrderService.cs";
 
     private FakeWorkspaceManager _manager = null!;
-    private AdminTools _tools = null!;
+    private ExternalFileDriftService _tools = null!;
 
     [SetUp]
     public void SetUp()
     {
         _manager = FakeWorkspaceManager.ReadWrite();
-        _tools = new AdminTools(_manager);
+        _tools = new ExternalFileDriftService(_manager);
     }
 
     [TearDown]
@@ -50,7 +50,7 @@ public sealed class ExternalFileDriftMissTests
     {
         _manager.ExternalFileChanges.Add(TrackedPath);
 
-        var result = TestCall.Run(() => _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Acknowledge, files: "OrderServise.cs"));
+        var result = TestCall.Run(() => _tools.ExternalFileDrift(operation: ExternalFileDriftOperation.Acknowledge, files: "OrderServise.cs", acknowledgeScope: RoslynSentinel.Services.Basic.FileEdits.ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles, entryIds: null));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -69,7 +69,7 @@ public sealed class ExternalFileDriftMissTests
     {
         _manager.ExternalFileChanges.Add(TrackedPath);
 
-        var result = TestCall.Run(() => _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Acknowledge, files: "Zzz.cs"));
+        var result = TestCall.Run(() => _tools.ExternalFileDrift(operation: ExternalFileDriftOperation.Acknowledge, files: "Zzz.cs", acknowledgeScope: RoslynSentinel.Services.Basic.FileEdits.ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles, entryIds: null));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));

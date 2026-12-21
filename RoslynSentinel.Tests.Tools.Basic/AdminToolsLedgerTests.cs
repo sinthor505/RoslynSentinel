@@ -21,13 +21,13 @@ public class AdminToolsLedgerTests
     private const string FileB = "C:\\fake\\Caller2.cs";
 
     private IWorkspaceManager _workspaceManager = null!;
-    private AdminTools _tools = null!;
+    private ExternalFileDriftService _tools = null!;
 
     [SetUp]
     public void SetUp()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _tools = new AdminTools(_workspaceManager);
+        _tools = new ExternalFileDriftService(_workspaceManager);
     }
 
     [TearDown]
@@ -60,7 +60,7 @@ public class AdminToolsLedgerTests
     [Test]
     public void LedgerList_NoLedgerOpen_SaysNoneOpen()
     {
-        var result = TestCall.Run(() => _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.LedgerList));
+        var result = TestCall.Run(() => _tools.ExternalFileDrift(operation: ExternalFileDriftOperation.LedgerList, files: null, acknowledgeScope: RoslynSentinel.Services.Basic.FileEdits.ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles, entryIds: null));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(result.SuccessData!.LedgerOperation, Is.Null);
@@ -76,7 +76,7 @@ public class AdminToolsLedgerTests
     [TestCase(ExternalFileDriftOperation.LedgerRelease)]
     public void EntryIds_OnNonLedgerFixOperation_IsInvalidArgumentRefusal(ExternalFileDriftOperation operation)
     {
-        var result = TestCall.Run(() => _tools.ExternalFileDriftTool(reason: "test message", operation: operation, entryIds: "entry-1"));
+        var result = TestCall.Run(() => _tools.ExternalFileDrift(operation: operation, entryIds: "entry-1", files: null, acknowledgeScope: RoslynSentinel.Services.Basic.FileEdits.ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
