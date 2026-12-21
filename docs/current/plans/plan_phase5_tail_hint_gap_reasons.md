@@ -1,6 +1,6 @@
 # Plan: Phase 5 tail - a reason on every hint-gap baseline line, CS0618 sweep, SIGNAL-GAP lines leave the gate
 
-**Status:** IN PROGRESS 2026-12-20. Steps 1-5 done (3a7b3e401, e78a9339d, 1304d57ef, 9dcc5c404, e5b37bae8); independent readiness review clean at 94b7f5eb6.
+**Status:** IN PROGRESS 2026-12-20. Steps 1-8 done (3a7b3e401, e78a9339d, 1304d57ef, 9dcc5c404, e5b37bae8, 8bd8333d8, 9d9f50e61, ad5f71dd3); independent readiness review clean at 94b7f5eb6.
 
 **Part of:** [layering roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5 tail (the strict dead-end test of Phase 5.0 and the
 SIGNAL-GAP INBOX lines named in its "Done when").
@@ -383,6 +383,7 @@ text or tool descriptions (Effect lines below).
   returning `Build(activeModes, includeTools ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase), excludeTools ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase), hideTools ?? new HashSet<string>(StringComparer.Ordinal), DeclaredToolCatalog.Instance)`
   with a `<summary>` saying it builds the surface the obsolete registration overloads built from mode sets, and that new code names a toolset instead. The parameter order and types are exactly those of the obsolete overloads, so each Step 10 to 12 site wraps its existing arguments unchanged. This is the same expression the obsolete overloads use today (`ServiceRegistrationExtensionsBasic.cs`).
 - Done when: `Build(scope: project, scopeName: RoslynSentinel.Server.Advanced)` 0 errors.
+- Done: 8bd8333d8 (2026-12-20).
 - Defaults: `Build` itself and the obsolete overloads are not touched here (Step 14 removes the overloads). The overload resolution of the existing 5-argument `Build` must stay unambiguous: the new member has a different name on purpose.
 - Effort: S
 
@@ -392,6 +393,7 @@ text or tool descriptions (Effect lines below).
 - Effect: text-neutral (tests only).
 - Change: T7, T8 and T9 of the test table in the first file; T13 in the second. T13 needs `#pragma warning disable CS0618` because it calls the obsolete overloads.
 - Done when: `RunTest(scope: project, scopeName: RoslynSentinel.Tests.Server, filter: FullyQualifiedName~LegacyModeToolsetForModesTests|FullyQualifiedName~LegacyOverloadEquivalenceTests)` passes; then the dispatcher removes `LegacyOverloadEquivalenceTests.cs` with `DeleteFile` and records its result in the commit message of this step. It runs before Steps 10 to 12.
+- Done: 9d9f50e61 (2026-12-20).
 - Defaults: T7 has three cases: `claude-lean`, `Workspace`, and one combined case with every key of `ToolClassRegistry.ModeToToolClasses` together (not one case per key). `hideTools` uses one name taken from the resolved enabled set of the `Workspace` case, not a literal tool name. For T9 pick an include class from a mode other than `Workspace` and an exclude class from `Workspace`, both with at least one tool the `Build` result enables; if a picked class is locked out by `Build`, pick another. A red T13 is a RESCOPE: do not start the sweeps.
 - Effort: S
 
@@ -401,6 +403,7 @@ text or tool descriptions (Effect lines below).
 - Effect: text-neutral (`ReadSource.IncludeStaged` and the obsolete `GetCurrentSolutionAsync` return the same solution until staging exists; D6).
 - Change: one `ReplaceSnippet`: `var solution = await _workspaceManager.GetCurrentSolutionAsync(cancellationToken);` becomes `var solution = await _workspaceManager.GetSolutionAsync(ReadSource.IncludeStaged, cancellationToken);` (`_workspaceManager` is an `IWorkspaceManager`, which inherits `IWorkspaceReader`; `ReadSource` is in `RoslynSentinel.Common.WorkspaceManagement`, a namespace the file already imports for `IWorkspaceManager`).
 - Done when: `Build(scope: project, scopeName: RoslynSentinel.Services.Basic)` 0 errors and no CS0618 for `NamedArgumentsService.cs` (`includeWarnings: true`).
+- Done: ad5f71dd3 (2026-12-20).
 - Defaults: no test added (D6); any other `GetCurrentSolutionAsync` call found is left alone and reported.
 - Effort: S
 
