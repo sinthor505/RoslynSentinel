@@ -1,14 +1,14 @@
 # Plan: Phase 5 tail - a reason on every hint-gap baseline line, CS0618 sweep, SIGNAL-GAP lines leave the gate
 
-**Status:** IN PROGRESS 2026-12-21. Steps 1-16 done (3a7b3e401, e78a9339d, 1304d57ef, 9dcc5c404, e5b37bae8, 8bd8333d8, 9d9f50e61, ad5f71dd3, d64f93113, 62abce175, 2db78a19b, 515b155cd, f3690df3c, 764b63a15, 183a8a237, a6ec10ee6); Step 17 checks pass and the review table is presented, awaiting the owner; independent readiness review clean at 94b7f5eb6.
+**Status:** IMPLEMENTED 2026-12-21. 3a7b3e401, e78a9339d, 1304d57ef, 9dcc5c404, e5b37bae8, 8bd8333d8, 9d9f50e61, ad5f71dd3, d64f93113, 62abce175, 2db78a19b, 515b155cd, f3690df3c, 764b63a15, 183a8a237, a6ec10ee6, 92da07efa, 433867eda, 5354128ea.
 
-**Part of:** [layering roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5 tail (the strict dead-end test of Phase 5.0 and the
+**Part of:** [layering roadmap](../plan_roadmap_layering_and_project_splits.md), Phase 5 tail (the strict dead-end test of Phase 5.0 and the
 SIGNAL-GAP INBOX lines named in its "Done when").
 
 ## Problem
 
 Phase 5's "Done when" still lists "the strict dead-end test of Phase 5.0 passes". Phase 5.0
-([plan_dead_end_checks](closed/plan_dead_end_checks.md)) left `docs/known-hint-surface-gaps.txt`, the shrink-only baseline of
+([plan_dead_end_checks](plan_dead_end_checks.md)) left `docs/known-hint-surface-gaps.txt`, the shrink-only baseline of
 `SharedFactSurfaceTests.SharedFactsRenderOnEveryPrimaryToolset`, with 166 entries and no statement of why each one is acceptable. The
 file is `toolset|factType|key` lines; the test only checks "is it still a gap", never "is this gap a decision". Measured 2026-12-20:
 
@@ -22,7 +22,7 @@ file is `toolset|factType|key` lines; the test only checks "is it still a gap", 
 
 Three more things sit in the same tail:
 
-- The Phase 5 gate also names the 22 SIGNAL-GAP lines of [INBOX.md](../INBOX.md) (typed facts that exist only as text).
+- The Phase 5 gate also names the 22 SIGNAL-GAP lines of [INBOX.md](../../INBOX.md) (typed facts that exist only as text).
 - The build-warning baseline `docs/known-build-warnings.Solution.txt` is stale: a full build on 2026-12-20 (Build, fullBuildThrowaway,
   0 errors) reports 103 warnings, 101 of them CS0618, against a baseline of 73 CS0618 lines plus 2 others.
 - Measured breakdown of the 101 CS0618 (the owner's brief called them all `ISolutionProvider.GetCurrentSolutionAsync`; that was a
@@ -44,7 +44,7 @@ Three more things sit in the same tail:
 - **Aims:** keep the added test code small; leave no obsolete member with zero callers behind.
 - **Why:** the roadmap's "Done when" for Phase 5 cannot be met while the dead-end baseline is an unexplained list and typed-fact gaps are
   an open gate of unbounded size.
-- **Parent target state:** [Target state](plan_roadmap_layering_and_project_splits.md#target-state): engines and services report typed
+- **Parent target state:** [Target state](../plan_roadmap_layering_and_project_splits.md#target-state): engines and services report typed
   facts and never name a tool; the dead-end test makes a fact with no renderable hint a documented decision instead of a silent gap.
 - **Interim parts:** the `DeferredGapFixWhenItBites` lines are interim; each leaves the file when the gap is fixed (no phase replaces
   them, the shrink-only test removes them one at a time).
@@ -117,10 +117,10 @@ Drafter defaults taken while writing (implementer defaults; the owner may change
 Taken after the readiness review of 2026-12-20 (drafted on its findings; both confirmed by the owner on 2026-12-20: a reason per line is
 the strict end state, and the SIGNAL-GAP themes extend the existing `otherData` TODO.md item):
 
-- **Q9 "strict" is redefined by Q2.** The roadmap's wording (2026-12-16, Q9 of [plan_dead_end_checks](closed/plan_dead_end_checks.md):
+- **Q9 "strict" is redefined by Q2.** The roadmap's wording (2026-12-16, Q9 of [plan_dead_end_checks](plan_dead_end_checks.md):
   the remaining markers and baseline lines are documented "no real next step") is replaced by the owner's 2026-12-20 Q2 choice: every
   baseline line carries a reason, and the real `subagent` gaps carry a reason only and are fixed when they bite, so a reason may say
-  "deferred" rather than "no real next step". Pending markers (the 5 rows of [hint_gaps.md](../../generated/hint_gaps.md)) get no new
+  "deferred" rather than "no real next step". Pending markers (the 5 rows of [hint_gaps.md](../../../generated/hint_gaps.md)) get no new
   check: `NextSteps.Pending` requires a reason argument, `FullSurfaceHintTests` already fails an unmarked gap and a stale marker, and the
   generated file shows each reason; the rows are listed with the owner-review table. Phase 5 is not written as done before that table
   has been presented and answered. Why: the owner chose the cheaper end state after Q9 was written.
@@ -258,20 +258,20 @@ Run mode: Batched (nineteen steps, five pairs, a 62-file sweep in three slices, 
   working-tree text as the base; never overwrite.
 - **Overlap (code).** Four DRAFT plans touch or may touch the same areas; before starting a step, check which have landed (`Git(log)`), work
   on the current text and re-run `Verify-PlanAnchors`; never run a step of one of them on a shared file at the same time.
-  - [plan_common_phase6a_independent_moves](plan_common_phase6a_independent_moves.md): `ToolSurfaceArgs.cs` (Step 6),
+  - [plan_common_phase6a_independent_moves](../plan_common_phase6a_independent_moves.md): `ToolSurfaceArgs.cs` (Step 6),
     `ServiceRegistrationExtensionsBasic.cs` (Step 14), `reference_removed_code.md` and the warning baselines (Steps 13 to 15).
-  - [plan_common_phase6b_operation_context_split](plan_common_phase6b_operation_context_split.md): many `Tests.Server` files, among them
+  - [plan_common_phase6b_operation_context_split](../plan_common_phase6b_operation_context_split.md): many `Tests.Server` files, among them
     `AgentIdentityFilterTests` and `TasksResponseSlotTests` (Steps 10 and 12), `ServiceRegistrationExtensionsBasic.cs`, the warning
     baseline.
-  - [plan_services_core_tools_core_navigation](plan_services_core_tools_core_navigation.md): `ViewResults.cs` (it moves
+  - [plan_services_core_tools_core_navigation](../plan_services_core_tools_core_navigation.md): `ViewResults.cs` (it moves
     `MemberSourceViewResult` to its own file; Step 13 edits the comment wherever it is then), `SymbolNavigationMissTests`, the warning
     baseline.
-  - [plan_pwm_p3_workspace_kernel_and_lock_api](closed/plan_pwm_p3_workspace_kernel_and_lock_api.md): no file of this plan is named in it.
+  - [plan_pwm_p3_workspace_kernel_and_lock_api](plan_pwm_p3_workspace_kernel_and_lock_api.md): no file of this plan is named in it.
 - Code areas of this plan: `Tests.Server`, `Tests.Harness`, `Tests.Engines.Basic`, `Tests.Engines.Core`,
   `Server.Advanced/ToolSurfaceArgs.cs` and the two registration extension files, `NamedArgumentsService`, `SymbolNavigationEngine`
   (a deletion, a `nameof` and a comment; that file is over 1500 lines, so nothing is added to it), three comment lines elsewhere (Step 13).
 - **One Build or RunTest at a time;** a pair names the dispatcher as the builder (lanes edit, the dispatcher builds once).
-- **Which tests** ([reference_autonomous_run_conventions.md](../references/reference_autonomous_run_conventions.md), "Which tests to run"): per slice a
+- **Which tests** ([reference_autonomous_run_conventions.md](../../references/reference_autonomous_run_conventions.md), "Which tests to run"): per slice a
   filtered `RunTest(scope: project, scopeName, filter)` after its commit; no step changes a tool signature, description or tool-visible text,
   so the schema-budget and surface-golden set is not needed for tool text. Steps 10 to 12 do change how the surface-golden fixtures
   register tools, so they also run the golden tests in `Tests.Harness` (`ToolSurface|ToolsetSurfaceParity|ToolManifest`). Per batch and at close:
@@ -523,6 +523,7 @@ text or tool descriptions (Effect lines below).
   | `OutlineAndBuildToolsNotOnToolset` | SourceOutlineHint 1, CompileCheckHint 1 | 2 | subagent 2 | accept |
   | `DeferredGapFixWhenItBites` | FileNotFoundHint 11, EditNextStep 9, TargetNotFoundHint 4, ExtensionLookupHint 4, DeclarationNotFoundHint 2, SnippetHint 2, SupersededFileHint 2, and 8 single-line fact types | 42 | subagent 30, claude-lean 4, subagent-child 4, eval-lean 3, eval-full 1 | accept as "fix when it bites" |
 - Done when: both stub scans find none; the fast suites pass; the owner review table (produced by the command above, with the actual counts) and the pending-marker rows have been presented.
+- Done: owner reviewed 2026-12-21: four reason groups accepted, the deferred group closed by Steps 20 to 22 (2026-12-21).
 - Defaults: if a count in the produced table differs from the table here, the produced one wins and the difference is reported; an owner change of a reason is a follow-up edit, not a re-run of the plan. If the owner does not answer (autonomous run), Step 18 still runs with the "presented, not yet confirmed" wording and Step 19 is not run.
 - Effort: S
 
@@ -532,6 +533,7 @@ text or tool descriptions (Effect lines below).
 - Effect: text-neutral.
 - Change: remove `"subagent"` from `PrimaryToolsets` and delete the baseline lines that start `subagent|` (60).
 - Done when: `SharedFactSurfaceTests` (6 cases) and `HintGapBaselineCommittedFileTests` pass; 106 baseline lines.
+- Done: 92da07efa (2026-12-21).
 - Effort: S
 
 ### Step 21 - `ListSolutionItems` and `QuerySymbolRelationships` join `claude-lean`
@@ -540,6 +542,7 @@ text or tool descriptions (Effect lines below).
 - Effect: tool surface change (`claude-lean`, `subagent-child` gain two read tools).
 - Change: add the two names; delete the baseline lines that stop being gaps (8 expected); regenerate goldens and generated docs.
 - Done when: the surface-change test set of the run conventions ("Which tests to run") passes.
+- Done: 433867eda (2026-12-21).
 - Effort: S
 
 ### Step 22 - Hints for the eval-toolset gaps
@@ -550,6 +553,7 @@ text or tool descriptions (Effect lines below).
   misses extensions on base types and interfaces (the query is run once to verify it); a `ReadFile` hint for a superseded duplicate when
   `DeleteFile` is not callable.
 - Done when: the 4 baseline lines are gone, no `DeferredGapFixWhenItBites` line is left, `SharedFactSurfaceTests` and the renderer tests pass.
+- Done: 5354128ea (2026-12-21).
 - Effort: S
 
 ### Step 18 - Roadmap Phase 5 wording
@@ -562,6 +566,7 @@ text or tool descriptions (Effect lines below).
   3. Phase 5 "Done when": `dead-end test of Phase 5.0 passes` becomes `dead-end test of Phase 5.0 passes with a reason on every baseline line (owner review <state>)`.
   4. The span from `Still open for this phase's "Done when": the strict dead-end test of Phase 5.0.` through `other leftovers are one line in [TODO.md](../TODO.md).` (three sentences' worth, the end text included) becomes: `Strict dead-end test: owner review <state>. Typed-data gaps are grouped by theme in the otherData item of [TODO.md](../TODO.md), where other leftovers are one line.`
 - Done when: `(Select-String -Path docs/current/plans/plan_roadmap_layering_and_project_splits.md -Pattern 'passes with a reason on every baseline line').Count` is 1; the same for `'checked by .?HintGapBaselineCommittedFileTests'` and `'Strict dead-end test: owner review'`; for edit 1 the count of exactly one of these is 1, by state: `'The Phase 5 tail is done'` (done) or `'the Phase 5 tail owner review \(presented'` (not yet confirmed); the patterns `'the Phase 5 tail \(strict'`, `'other leftovers are one line in'` and `'Still open for this phase.{0,30}strict dead-end'` find nothing. (Edit 3 keeps the old substring inside the new text on purpose.)
+- Done: see the commit with this mark (2026-12-21).
 - Defaults: if another session has already reworded one of the four places, make the same statement in its wording and report it.
 - Effort: S
 

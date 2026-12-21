@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Phase 5 tail: hint-gap reasons - resolved (2026-12-21)
+
+Phase 5 tail: a reason on every hint-gap baseline line, and the CS0618 sweep (2026-12-20) - SIGNAL-GAP lines leave the Phase 5 gate, and the owner reviews the reason groups once before Phase 5 is written as done - [plan](plans/closed/plan_phase5_tail_hint_gap_reasons.md)
+
+Evidence: docs/current/plans/closed/plan_phase5_tail_hint_gap_reasons.md (3a7b3e401..5354128ea); every baseline line carries a reason, no deferred gap left (92 lines), 0 CS0618
+
 ## PWM composition facade P3, WorkspaceKernel and lock API - resolved (2026-12-20)
 
 PWM composition facade P3, WorkspaceKernel and lock API (2026-12-20) - plan approved, not started; Step 3 must not run while `plan_common_phase6a_independent_moves` or `plan_common_phase6b_operation_context_split` edits `PersistentWorkspaceManager`; effort M - [plan](plans/plan_pwm_p3_workspace_kernel_and_lock_api.md)

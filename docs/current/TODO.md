@@ -10,7 +10,6 @@ In-flight slices.
 
 ## P2 Next
 
-- [READY] Phase 5 tail: a reason on every hint-gap baseline line, and the CS0618 sweep (2026-12-20) - SIGNAL-GAP lines leave the Phase 5 gate, and the owner reviews the reason groups once before Phase 5 is written as done - [plan](plans/plan_phase5_tail_hint_gap_reasons.md)
 - [READY] Tool boundary plan 4, Steps 1-6: shared test helpers, service factories, tool-free test files into `Tests.Services.*` and a ratchet (2026-12-20) - runs after the Phase 5 tail and Phase 5.5 Part A, and gates Phase 5.5 Part B and Phase 6d - [plan](plans/plan_tool_tests_to_services.md)
 - [READY] Phase 5.5 navigation slice into `Services.Core` and `Tools.Core` (2026-12-20) - Part A is runnable now, Part B after tool boundary plan 4 Steps 1-6 - [plan](plans/plan_services_core_tools_core_navigation.md)
 - [READY] Phase 6a: the independent moves out of `Common` (2026-12-20) - runs before Phase 6b - [plan](plans/plan_common_phase6a_independent_moves.md)
