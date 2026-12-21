@@ -1,6 +1,6 @@
 # Plan: Phase 6b - a neutral OperationContext replaces ToolCallContext below the tool layer, and CallGuards is split
 
-**Status:** APPROVED 2026-12-20. Passed the independent readiness review at 94b7f5eb6; runs after slice 6a is committed.
+**Status:** IN PROGRESS 2026-12-21. Steps 1-4 and 10a done (c75ec765b..c4d6e635f). Passed the independent readiness review at 94b7f5eb6.
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 6 ("Rest of Common"), slice 6b
 (the per-operation context split plus the `CallGuards` carve-out). Slice 6a runs before this one (Decision, "Order"). The delivery move
