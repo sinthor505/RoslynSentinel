@@ -1,6 +1,6 @@
 # Plan: Phase 5 tail - a reason on every hint-gap baseline line, CS0618 sweep, SIGNAL-GAP lines leave the gate
 
-**Status:** IN PROGRESS 2026-12-20. Steps 1-13 done (3a7b3e401, e78a9339d, 1304d57ef, 9dcc5c404, e5b37bae8, 8bd8333d8, 9d9f50e61, ad5f71dd3, d64f93113, 62abce175, 2db78a19b, 515b155cd, f3690df3c); independent readiness review clean at 94b7f5eb6.
+**Status:** IN PROGRESS 2026-12-21. Steps 1-16 done (3a7b3e401, e78a9339d, 1304d57ef, 9dcc5c404, e5b37bae8, 8bd8333d8, 9d9f50e61, ad5f71dd3, d64f93113, 62abce175, 2db78a19b, 515b155cd, f3690df3c, 764b63a15, 183a8a237, a6ec10ee6); Step 17 checks pass and the review table is presented, awaiting the owner; independent readiness review clean at 94b7f5eb6.
 
 **Part of:** [layering roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5 tail (the strict dead-end test of Phase 5.0 and the
 SIGNAL-GAP INBOX lines named in its "Done when").
@@ -473,6 +473,7 @@ text or tool descriptions (Effect lines below).
   3. `Member(operation: remove, ...)` of `AddRoslynSentinelToolsBasic` with the same `contextSnippet` (unique in that file; the parameter list of `AddRoslynSentinelToolsBasicCore` does not contain it).
   The `ToolsetResolveResult` overloads, `AddRoslynSentinelToolsBasicCore`, `AddRoslynSentinelToolsAdvancedCore`, `LegacyArgsFor` and `LegacyModeToolset.Build` stay (production still uses them). Two entries in `reference_removed_code.md`.
 - Done when: `Build` of the solution 0 errors; `ReadFile(memberName: AddRoslynSentinelToolsBasic)` and the same for the Advanced name show only the `ToolsetResolveResult` overload.
+- Done: 764b63a15 (2026-12-21).
 - Defaults: a further cref the refusal names is pointed at the matching `Core` method; any other new warning is reported.
 - Effort: S
 
@@ -482,6 +483,7 @@ text or tool descriptions (Effect lines below).
 - Effect: text-neutral (a baseline file).
 - Change: dispatcher runs `pwsh scripts/build.ps1 -Flavor Solution -Mode Build -Force` first, then the same with `-UpdateBaseline`. The script keys each warning by code, file and line and has no notion of a moved warning: a shifted line shows as one NEW entry plus one "no longer present" entry. Expected from the first run: the 73 CS0618 lines "no longer present", and NEW entries only for the two CS86xx warnings whose line changed (on 2026-12-20: `CS8602` is at 1979 against 2015 in the baseline, `CS8620` unchanged at 1201), so the script exits non-zero on that run. Without `-Force` the script prompts before stopping the RoslynSentinel processes running from the repo root and cannot be answered in a non-interactive shell; with it, a server running from the repo root is stopped and must be restarted. `docs/known-build-warnings.Advanced.txt` is only a header and is not touched by the Solution flavor.
 - Done when: the baseline file holds its 2 header comment lines and exactly 2 `WARNING` lines (`CS8602` in `StructuralRefactoringEngine.cs` and `CS8620` in `CompilerErrorLookupHelper.cs`); `(Select-String -Path docs/known-build-warnings.Solution.txt -Pattern 'CS0618').Count` is 0; a third run without `-UpdateBaseline` reports nothing new and nothing "no longer present".
+- Done: 183a8a237 (2026-12-21).
 - Defaults: a NEW entry that is not one of those two warnings (another code or another file) is not baselined: report it as a finding and do not run `-UpdateBaseline` until it is fixed or explained. A warning added by another plan that landed meanwhile is such a case.
 - Effort: S
 
@@ -494,6 +496,7 @@ text or tool descriptions (Effect lines below).
   2. In the `[OPEN] Leftovers of roadmap Phase 5 area plans 6 and 7 (2026-12-20)` item, `typed-data gaps are the SIGNAL-GAP lines in [INBOX.md](./INBOX.md)` becomes `typed-data gaps are grouped by theme in the otherData and payload pruning review item`.
   Do not edit `INBOX.md`.
 - Done when: each of `(Select-String -Path docs/current/TODO.md -Pattern 'lines 13, 15, 16, 17, 18, 19, 20, 21, 22, 25, 26, 27, 39, 94').Count`, the same for `'lines 29, 30, 48, 64'` and for `'lines 70, 71, 87, 89'` is 1, and `(Select-String -Path docs/current/TODO.md -Pattern 'grouped by theme in the otherData').Count` is 1.
+- Done: a6ec10ee6 (2026-12-21).
 - Defaults: if INBOX gained or lost SIGNAL-GAP lines since 2026-12-20 (re-run the INBOX number anchor), name the new ones by timestamp prefix in the theme they fit by the same rule; do not hold the step.
 - Effort: S
 
