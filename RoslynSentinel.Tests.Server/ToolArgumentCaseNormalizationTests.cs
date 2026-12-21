@@ -87,7 +87,7 @@ public class ToolArgumentCaseNormalizationTests
 
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, ActiveModes);
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(ActiveModes));
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
         services.AddSingleton(new ToolCallEchoSettings(true));
         // Registered purely to give the schema-level-collision case a real tool to call - no

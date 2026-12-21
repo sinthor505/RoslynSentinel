@@ -45,7 +45,7 @@ public class ToolSurfaceCacheTests
 
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, ActiveModes);
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(ActiveModes));
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
@@ -104,7 +104,7 @@ public class ToolSurfaceCacheTests
         var activeModes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ClaudeLeanMode };
         var include = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var mcpBuilder = services.AddMcpServer();
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, activeModes, include);
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(activeModes, include));
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 

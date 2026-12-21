@@ -28,7 +28,7 @@ public class StatelessOptionsFilterTests
         services.AddRoslynSentinelEnginesAdvanced();
 
         var mcpBuilder = services.AddMcpServer();
-        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, new HashSet<string>(["claude-lean"], StringComparer.OrdinalIgnoreCase));
+        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, LegacyModeToolset.ForModes(new HashSet<string>(["claude-lean"], StringComparer.OrdinalIgnoreCase)));
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 

@@ -34,7 +34,7 @@ public class ToolSurfaceControllerWiringTests
         var include = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var mcpBuilder = services.AddMcpServer();
         services.AddSingleton(new ParameterSurface(ToolParameterSurfaceOptions.From(SchemaProfile.Full, [])));
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, activeModes, include);
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(activeModes, include));
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 

@@ -42,7 +42,7 @@ public class ToolSchemaPatchPipelineTests
         services.AddRoslynSentinelEnginesBasic();
 
         var mcpBuilder = services.AddMcpServer();
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, ActiveModes);
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(ActiveModes));
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 

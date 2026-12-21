@@ -57,7 +57,7 @@ public class SnippetHintReachesResponseTests
         services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
         services.AddRoslynSentinelEnginesBasic();
         var mcpBuilder = services.AddMcpServer();
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, new HashSet<string>(["Workspace"], StringComparer.OrdinalIgnoreCase));
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(new HashSet<string>(["Workspace"], StringComparer.OrdinalIgnoreCase)));
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
         _provider = services.BuildServiceProvider();

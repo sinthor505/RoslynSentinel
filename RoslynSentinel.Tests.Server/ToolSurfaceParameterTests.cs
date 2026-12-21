@@ -62,7 +62,7 @@ public class ToolSurfaceParameterTests
         var serverToClient = new Pipe();
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, activeModes, include);
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(activeModes, include));
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 

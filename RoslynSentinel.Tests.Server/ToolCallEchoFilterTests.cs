@@ -91,7 +91,7 @@ public class ToolCallEchoFilterTests
 
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, ActiveModes);
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(ActiveModes));
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
         // A tool that returns a plain string (not a JSON envelope), to exercise the wrap path.
         mcpBuilder.WithTools<CaseCollisionProbeTool>();
