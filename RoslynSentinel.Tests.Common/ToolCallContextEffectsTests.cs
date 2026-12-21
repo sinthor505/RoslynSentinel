@@ -19,7 +19,7 @@ public class ToolCallContextEffectsTests
     private static OperationContext NewContext(string tool = "RenameSymbol")
     {
         var context = new OperationContext("agent-1", "coder", tool, "rename it", 0) { SessionId = "session-1" };
-        context.AssignToolCallId("a76e9f1c");
+        context.AssignOperationId("a76e9f1c");
         return context;
     }
 

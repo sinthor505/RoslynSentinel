@@ -43,7 +43,7 @@ public sealed class MoveFileSetErrorGroupTests
     private static void StartMoveCall()
     {
         var context = new OperationContext("agent-1", "coder", "MoveFile", "move the set", 0) { SessionId = "session-1" };
-        context.AssignToolCallId("c3e5a7b9");
+        context.AssignOperationId("c3e5a7b9");
         OperationContext.Set(context);
     }
 

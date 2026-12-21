@@ -473,6 +473,7 @@ Tier numbers are read from `.claude/implementer-tiers.json` (D1 = depth tier 1: 
   `Tests.Server` `FullyQualifiedName~AgentIdentityFilter|FullyQualifiedName~TasksResponseSlot`.
 - Defaults: if the rename touches a record field of `EditEffect`, RESCOPE (persisted format).
 - Effort: S. Lane: implementer-sweep, tier S3, operation: `RenameSymbol` x2.
+- Done: c7fa6467d (12 files, 16 references).
 
 ### Step 3b - Rename `ToolCallId` and `AssignToolCallId`
 - Files: `OperationContext.cs`, `OperationBlobWriter.cs`, `ToolResultMarshaller.cs`, `EdgeGateLease.cs`, `RoslynSentinel.Git/GitEngine.cs`,

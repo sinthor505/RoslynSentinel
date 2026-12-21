@@ -64,7 +64,7 @@ public static class ToolCallTranscriptRecorder
         {
             // Read after the inner call: the identity filter set the context, and the echo filter assigned the call id, before this filter ran.
             var context = OperationContext.Current;
-            transcript.Record(startedUtc, toolName, arguments, isError, response, (long)duration.TotalMilliseconds, context?.ToolCallId, context?.AgentId);
+            transcript.Record(startedUtc, toolName, arguments, isError, response, (long)duration.TotalMilliseconds, context?.OperationId, context?.AgentId);
         }
         catch (Exception ex)
         {

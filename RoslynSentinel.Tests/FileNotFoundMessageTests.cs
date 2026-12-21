@@ -229,7 +229,7 @@ public class FileNotFoundMessageTests
         var missing = Path.Combine(_root, "NoSuchDir", "Thing.cs");
         var index = new EditEffectIndex();
         var writer = new OperationContext("agent-1", null, "DeleteFile", "delete", 0) { SessionId = "s1" };
-        writer.AssignToolCallId("d41f7a02");
+        writer.AssignOperationId("d41f7a02");
         writer.RecordEffect(EditEffectKind.FileDeleted, "NoSuchDir/Thing.cs", null, "Thing", null, null, "NoSuchDir/Thing.cs");
         writer.CommitPendingEffects(index);
         try

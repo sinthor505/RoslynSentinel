@@ -327,7 +327,7 @@ public class ZeroHitSearchHintToolTests
         // A rename of Bar to Baz by an earlier call in the same session, committed to the index the lookup reads.
         var index = new EditEffectIndex();
         var writer = new OperationContext("agent-1", null, "RenameSymbol", "rename", 0) { SessionId = "s1" };
-        writer.AssignToolCallId("a76e9f1c");
+        writer.AssignOperationId("a76e9f1c");
         writer.RecordEffect(EditEffectKind.Renamed, "N.Foo.Bar", "M:N.Foo.Bar", "Bar", "Baz", null, "Foo.cs");
         writer.CommitPendingEffects(index);
         OperationContext.Set(new OperationContext("me", null, "Search", null, 0) { SessionId = "s1", MissingTerm = "Bar", EditEffects = index });
@@ -368,7 +368,7 @@ public class ZeroHitSearchHintToolTests
 
         var index = new EditEffectIndex();
         var writer = new OperationContext("agent-1", null, "RenameSymbol", "rename", 0) { SessionId = "s1" };
-        writer.AssignToolCallId("a76e9f1c");
+        writer.AssignOperationId("a76e9f1c");
         writer.RecordEffect(EditEffectKind.Renamed, "N.Foo.Bar", "M:N.Foo.Bar", "Bar", "Baz", null, "Foo.cs");
         writer.CommitPendingEffects(index);
         // HasEditEffectFact is what SpeculativeAdvice.Resolve sets when the not-found text takes the fact.

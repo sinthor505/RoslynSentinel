@@ -82,7 +82,7 @@ public class MemberAddManyUndoTests
     private static OperationContext StartCall(string toolName)
     {
         var context = new OperationContext("agent-1", "coder", toolName, "emit an effect", 0) { SessionId = "session-1" };
-        context.AssignToolCallId("a76e9f1c");
+        context.AssignOperationId("a76e9f1c");
         OperationContext.Set(context);
         return context;
     }
@@ -185,7 +185,7 @@ public class MemberAddManyUndoTests
     {
         await OpenOnDiskAsync();
         var context = new OperationContext("agent-a", "implementer", "Member", "add two methods", 0) { SessionId = "session-1" };
-        context.AssignToolCallId("a76e9f1c");
+        context.AssignOperationId("a76e9f1c");
         OperationContext.Set(context);
         var impl =Support.Basic.TestTools.RefactoringStructuralService(_workspaceManager);
 

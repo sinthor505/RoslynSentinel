@@ -492,7 +492,7 @@ public class GitCommitReadsParityTests
     private static void AsCall(string callId, string agentId)
     {
         var context = new OperationContext(agentId, null, "Git", null, 0);
-        context.AssignToolCallId(callId);
+        context.AssignOperationId(callId);
         OperationContext.Set(context);
     }
 

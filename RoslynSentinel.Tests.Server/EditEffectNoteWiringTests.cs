@@ -47,7 +47,7 @@ public class EditEffectNoteWiringTests
     {
         var index = new EditEffectIndex();
         var writer = new OperationContext("a1", null, "RenameSymbol", "rename", 0) { SessionId = "s1" };
-        writer.AssignToolCallId("a76e9f1c");
+        writer.AssignOperationId("a76e9f1c");
         writer.RecordEffect(EditEffectKind.Renamed, "Foo.Bar", "M:Foo.Bar", "Bar", "Baz", null, "Foo.cs");
         writer.CommitPendingEffects(index);
         return index;
@@ -173,7 +173,7 @@ public class EditEffectNoteWiringTests
     {
         var index = new EditEffectIndex();
         var writer = new OperationContext("a1", null, "MoveMember", "move", 0) { SessionId = session };
-        writer.AssignToolCallId("b17c0d2e");
+        writer.AssignOperationId("b17c0d2e");
         writer.RecordEffect(EditEffectKind.Moved, "Foo.Bar", null, "Bar", null, "Target", "Target.cs");
         writer.CommitPendingEffects(index);
         return index;

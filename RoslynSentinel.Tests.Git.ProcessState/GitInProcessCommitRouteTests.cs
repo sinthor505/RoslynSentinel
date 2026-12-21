@@ -219,7 +219,7 @@ public class GitInProcessCommitRouteTests
             case "listed-trailers":
                 // The same call id and agent for both routes, so the trailer lines are comparable byte for byte.
                 var context = new OperationContext("agent-7", null, "Git", null, 0);
-                context.AssignToolCallId("0123456789ab");
+                context.AssignOperationId("0123456789ab");
                 OperationContext.Set(context);
                 Write(directory, "a.txt", "a changed\n");
                 result = await impl.CommitAsync(directory, "trailer subject\n\ntrailer body", GitStageScope.listed, "a.txt", amend: false, CancellationToken.None);

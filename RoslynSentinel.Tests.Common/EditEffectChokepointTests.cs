@@ -47,7 +47,7 @@ public class EditEffectChokepointTests
     private static OperationContext StartCall()
     {
         var context = new OperationContext("agent-1", "coder", "RenameSymbol", "rename it", 0) { SessionId = "session-1" };
-        context.AssignToolCallId("a76e9f1c");
+        context.AssignOperationId("a76e9f1c");
         OperationContext.Set(context);
         return context;
     }

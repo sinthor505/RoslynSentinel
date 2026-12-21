@@ -60,7 +60,7 @@ public readonly record struct EdgeGateWaitResult(TimeSpan Waited, string? Holder
 /// reporting what happened so the chokepoint can surface a finding: a lease must never be able to wedge ordinary writes.</para>
 /// <para><b>Holder identity is the ambient flow.</b> It is <see cref="OperationContext.Current"/> (compared by reference) when
 /// set, else a fallback token held in an <see cref="AsyncLocal{T}"/> owned by this class. This deliberately deviates from
-/// "keyed by tool call id": <see cref="OperationContext.ToolCallId"/> is null when no echo filter runs, and
+/// "keyed by tool call id": <see cref="OperationContext.OperationId"/> is null when no echo filter runs, and
 /// <see cref="OperationContext.Current"/> itself is null in tests and in-process hosts. An <see cref="AsyncLocal{T}"/> set inside
 /// an awaited async method does not flow back to the caller, so <see cref="AcquireAsync"/> is NOT async: it resolves (and, with
 /// no context, creates) the token synchronously in the caller's execution context before it returns the task. Every later

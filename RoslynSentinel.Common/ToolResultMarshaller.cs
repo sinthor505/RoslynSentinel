@@ -203,7 +203,7 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
             var trace = envelope.IsError
                 ? envelope.ErrorTrace
                 : (envelope.UntypedSuccessData as Resolution.ISelectionResult)?.Selection?.Trace;
-            trace?.LogTo(_logger, name, context?.ToolCallId);
+            trace?.LogTo(_logger, name, context?.OperationId);
         }
         catch (Exception ex)
         {

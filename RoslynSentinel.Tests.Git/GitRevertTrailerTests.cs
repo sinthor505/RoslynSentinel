@@ -120,7 +120,7 @@ public class GitRevertTrailerTests
     private static void AsCall(string callId, string? agentId = null)
     {
         var context = new OperationContext(agentId, null, "Git", null, 0);
-        context.AssignToolCallId(callId);
+        context.AssignOperationId(callId);
         OperationContext.Set(context);
     }
 

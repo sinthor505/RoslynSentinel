@@ -406,7 +406,7 @@ public class SymbolNotFoundDetailTests
     {
         var index = new EditEffectIndex();
         var writer = new OperationContext("agent-1", null, "RenameSymbol", "rename", 0) { SessionId = "s1" };
-        writer.AssignToolCallId("a76e9f1c");
+        writer.AssignOperationId("a76e9f1c");
         writer.RecordEffect(EditEffectKind.Renamed, "N.Foo.Bar", "M:N.Foo.Bar", "Bar", "Baz", null, "Foo.cs");
         writer.CommitPendingEffects(index);
         SetWorkspaceCurrent(true, index, missingTerm: "Bar", sessionId: "s1");

@@ -107,7 +107,7 @@ public static class CallToolFailureHandler
         {
             if (services?.GetService<ILoggerFactory>() is { } loggers)
             {
-                trace.LogTo(loggers.CreateLogger(typeof(CallToolFailureHandler).FullName!), toolName, OperationContext.Current?.ToolCallId);
+                trace.LogTo(loggers.CreateLogger(typeof(CallToolFailureHandler).FullName!), toolName, OperationContext.Current?.OperationId);
             }
         }
         catch (Exception logFailure)

@@ -43,7 +43,7 @@ public class SpeculativeAdviceTests
     {
         var index = new EditEffectIndex();
         var writer = new OperationContext("agent-1", null, "RenameSymbol", "rename", 0) { SessionId = writerSession };
-        writer.AssignToolCallId("a76e9f1c");
+        writer.AssignOperationId("a76e9f1c");
         record?.Invoke(writer);
         writer.CommitPendingEffects(index);
         OperationContext.Set(new OperationContext("agent-1", null, "LocateSymbol", "look", 0)
@@ -211,7 +211,7 @@ public class SpeculativeAdviceTests
     {
         var index = new EditEffectIndex();
         var writer = new OperationContext("agent-1", null, "DeleteFile", "delete", 0) { SessionId = writerSession };
-        writer.AssignToolCallId("d41f7a02");
+        writer.AssignOperationId("d41f7a02");
         writer.RecordEffect(EditEffectKind.FileDeleted, "RoslynSentinel.Common/Foo.cs", null, "Foo", null, null, "RoslynSentinel.Common/Foo.cs");
         writer.CommitPendingEffects(index);
         OperationContext.Set(new OperationContext("agent-1", null, "GetMethodSource", "look", 0)

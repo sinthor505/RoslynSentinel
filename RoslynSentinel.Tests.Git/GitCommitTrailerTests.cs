@@ -108,7 +108,7 @@ public class GitCommitTrailerTests
         var context = new OperationContext(agentId, null, "Git", null, 0);
         if (callId is not null)
         {
-            context.AssignToolCallId(callId);
+            context.AssignOperationId(callId);
         }
 
         OperationContext.Set(context);

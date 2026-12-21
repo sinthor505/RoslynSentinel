@@ -29,7 +29,7 @@ public sealed class AdvancedEditEffectEmitterTests
     private static OperationContext StartCall(string toolName)
     {
         var context = new OperationContext("agent-1", "coder", toolName, "emit an effect", 0) { SessionId = "session-1" };
-        context.AssignToolCallId("a76e9f1c");
+        context.AssignOperationId("a76e9f1c");
         OperationContext.Set(context);
         return context;
     }

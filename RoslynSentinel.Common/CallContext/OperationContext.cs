@@ -64,14 +64,14 @@ public sealed class OperationContext : IDetachedPayloadSource
     public long StartSeq { get; }
 
     /// <summary>
-    /// The call id the response echoes as <c>toolCall.toolCallId</c>, once the echo filter has assigned it (see <see cref="AssignToolCallId"/>);
+    /// The call id the response echoes as <c>toolCall.toolCallId</c>, once the echo filter has assigned it (see <see cref="AssignOperationId"/>);
     /// null before that, when the echo is switched off, or when the host runs no echo filter. Random (48 bits of a v4 GUID), so unique across
     /// calls and across server instances sharing a working tree.
     /// </summary>
-    public string? ToolCallId { get; private set; }
+    public string? OperationId { get; private set; }
 
     /// <summary>Records the call id the echo filter generated for this call; the first assignment wins.</summary>
-    public void AssignToolCallId(string toolCallId) => ToolCallId ??= toolCallId;
+    public void AssignOperationId(string operationId) => OperationId ??= operationId;
 
     /// <summary>Snapshot of the call's arguments without the identity keys, for rendering retry calls; null when the request had none.</summary>
     public IReadOnlyDictionary<string, System.Text.Json.JsonElement>? Arguments { get; init; }
@@ -174,7 +174,7 @@ public sealed class OperationContext : IDetachedPayloadSource
     {
         var effect = new EditEffect(
             kind, symbolDisplay, symbolDocId, simpleName, newName, newContainer, newFilePath,
-            ToolCallId, OperationName, ChangeId: null, SessionId, ServerInstanceIdentity.Id, AgentId, DateTime.UtcNow);
+            OperationId, OperationName, ChangeId: null, SessionId, ServerInstanceIdentity.Id, AgentId, DateTime.UtcNow);
         lock (_effectsLock)
         {
             _pendingEffects.Add(effect);

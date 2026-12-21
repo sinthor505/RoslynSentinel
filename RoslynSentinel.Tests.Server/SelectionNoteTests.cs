@@ -92,7 +92,7 @@ public class SelectionNoteTests
     [Category("MessageTextSubject")]
     public async Task Pick_LogsTheTraceWithToolNameAndCallId()
     {
-        StartCall().AssignToolCallId(CallId);
+        StartCall().AssignOperationId(CallId);
         var logger = new CapturingLogger<ToolResultMarshaller>();
 
         await MarshalAsync(logger, SentinelCallToolResult<object>.Ok(new Picked(Fact())));

@@ -133,7 +133,7 @@ public static class OperationBlobWriter
             {
                 toolName,
                 changeId,
-                toolCallId = OperationContext.Current?.ToolCallId,
+                toolCallId = OperationContext.Current?.OperationId,
                 generatedUtc = DateTime.UtcNow.ToString("O"),
                 itemCount = items.Count,
                 // Serialized to an element first so the effects keep their own camelCase options inside this blob's PascalCase-default writer.

@@ -53,7 +53,7 @@ public class EditEffectMoveSignatureEmitterTests
     private static OperationContext StartCall(string toolName)
     {
         var context = new OperationContext("agent-1", "coder", toolName, "emit an effect", 0) { SessionId = "session-1" };
-        context.AssignToolCallId("a76e9f1c");
+        context.AssignOperationId("a76e9f1c");
         OperationContext.Set(context);
         return context;
     }
@@ -299,7 +299,7 @@ public class EditEffectDeleteFileEmitterTests
     private static OperationContext StartCall()
     {
         var context = new OperationContext("agent-1", "coder", "DeleteFile", "delete a file", 0) { SessionId = "session-1" };
-        context.AssignToolCallId("a76e9f1c");
+        context.AssignOperationId("a76e9f1c");
         OperationContext.Set(context);
         return context;
     }
@@ -476,7 +476,7 @@ public class EditEffectSeedAtLoadTests
     {
         await _fixture!.AddFileToSolution(_workspaceManager, WidgetsPath, WidgetsSource, reloadSolution: true);
         var context = new OperationContext("agent-a", "implementer", "RenameSymbol", "rename Create", 0) { SessionId = "session-1" };
-        context.AssignToolCallId("a76e9f1c");
+        context.AssignOperationId("a76e9f1c");
         OperationContext.Set(context);
         using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
         var rename = await TestCall.Run(() => provider.GetRequiredService<RefactoringSignatureService>().RenameSymbol("rename the factory method", "ContosoOrders.Core", CreateFactory, "Build"));

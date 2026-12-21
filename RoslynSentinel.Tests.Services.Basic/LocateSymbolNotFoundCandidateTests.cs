@@ -285,7 +285,7 @@ public class LocateSymbolNotFoundCandidateTests
 
             var index = new EditEffectIndex();
             var writer = new OperationContext("agent-1", null, "RenameSymbol", "rename", 0) { SessionId = "s1" };
-            writer.AssignToolCallId("a76e9f1c");
+            writer.AssignOperationId("a76e9f1c");
             writer.RecordEffect(EditEffectKind.Renamed, "N.Foo.CalcDsc", "M:N.Foo.CalcDsc", "CalcDsc", "CalcDisc", null, "Foo.cs");
             writer.CommitPendingEffects(index);
             OperationContext.Set(new OperationContext("me", null, viaLocateSymbol ? "LocateSymbol" : "Search", null, 0) { SessionId = "s1", MissingTerm = "CalcDsc", EditEffects = index });
