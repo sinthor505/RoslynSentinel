@@ -8,6 +8,7 @@ using ModelContextProtocol;
 
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Tools.Basic;
 
 using RoslynSentinel.Tests.Fakes;

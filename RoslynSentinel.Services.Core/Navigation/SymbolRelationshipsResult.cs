@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Resolution;
 
-namespace RoslynSentinel.Services.Basic.Navigation;
+namespace RoslynSentinel.Services.Core.Navigation;
 
 /// <summary>QuerySymbolRelationships and <c>Search(mode: attribute)</c> success data.</summary>
 public sealed record SymbolRelationshipsResult(

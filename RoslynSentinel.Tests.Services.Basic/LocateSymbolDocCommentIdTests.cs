@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Navigation;
-using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Tests;
 
 using RoslynSentinel.Tests.Fakes;

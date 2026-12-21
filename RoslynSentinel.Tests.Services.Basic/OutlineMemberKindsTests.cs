@@ -3,8 +3,8 @@
 using System.IO;
 
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Core.Data;
+using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Tests;
 
 using RoslynSentinel.Tests.Fakes;

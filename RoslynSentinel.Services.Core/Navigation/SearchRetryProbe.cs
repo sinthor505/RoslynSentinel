@@ -9,7 +9,7 @@ using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Core.Data;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Services.Basic.Navigation;
+namespace RoslynSentinel.Services.Core.Navigation;
 
 // One verified Search call (the request the probe ran) plus its first hit, carried from the probe to the Search service.
 public sealed record VerifiedRetry(SearchProbeRequest Request, string FirstHit);

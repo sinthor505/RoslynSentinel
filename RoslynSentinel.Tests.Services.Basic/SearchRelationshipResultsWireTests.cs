@@ -7,7 +7,7 @@ using ModelContextProtocol;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Core.Navigation;
-using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Services.Core.Navigation;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 

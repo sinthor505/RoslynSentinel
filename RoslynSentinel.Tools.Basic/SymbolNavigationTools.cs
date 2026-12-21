@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tools.Basic;

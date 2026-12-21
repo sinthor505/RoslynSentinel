@@ -10,7 +10,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618

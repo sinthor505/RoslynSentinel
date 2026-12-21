@@ -743,7 +743,7 @@ public class RefactoringStructuralService
         if (!string.IsNullOrEmpty(memberName))
         {
             var source = await _symbolNavigationEngine.ReadMemberSourceAsync(filePathResolved, memberName, containerName, contextSnippet, lineBefore, lineAfter, MemberReadDefaultOptions.Apply(preferredTarget), cancellationToken: cancellationToken);
-            return FileEdits.MemberSourcePaging.ToViewResult(source, source.Note, (string)filePathResolved);
+            return RoslynSentinel.Services.Core.Navigation.MemberSourcePaging.ToViewResult(source, source.Note, (string)filePathResolved);
         }
 
         if (string.IsNullOrEmpty(containerName))

@@ -5,7 +5,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Services.Basic.Navigation;
+namespace RoslynSentinel.Services.Core.Navigation;
 
 internal static class SearchGlob
 {

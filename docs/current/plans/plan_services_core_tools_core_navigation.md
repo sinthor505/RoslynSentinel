@@ -440,6 +440,7 @@ Run mode: Batched (orchestrator per batch). Part A is one batch, Part B another;
 - Defaults: if the dry run now asks for a grant for a test project, `Edit` that one `InternalsVisibleTo` line into `Services.Core.csproj` and
   re-run; for a non-test project, widen the named member first (Step A3 rule).
 - Lane: implementer-sweep, `MoveFile` (one operation). Effort: M
+- Done: d6b6cc3dc80323eb2578fbb9e558818c557cad3f
 
 ### Step B2 - The Navigation services move to `Services.Core/Navigation`
 - Files: 10 moved files: `Services.Basic/Navigation/` `EnclosingMemberResolver.cs`, `SearchGlob.cs`, `SearchRetryProbe.cs`,

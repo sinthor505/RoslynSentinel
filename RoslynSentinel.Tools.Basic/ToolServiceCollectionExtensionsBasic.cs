@@ -7,6 +7,7 @@ using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Services.Basic.Refactoring;
+using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable IDE0130 // Namespace does not match folder structure
@@ -39,6 +40,7 @@ public static class ToolServiceCollectionExtensionsBasic
         services.AddRoslynSentinelEnginesAnalysis();
         services.AddRoslynSentinelEnginesModernization();
 
+        // TODO: a Services.Core registration extension should register the moved services
         services.TryAddSingleton<WorkspaceReadNavigationService>();
         services.TryAddSingleton<SymbolNavigationService>();
         services.TryAddSingleton<SearchRetryProbe>();

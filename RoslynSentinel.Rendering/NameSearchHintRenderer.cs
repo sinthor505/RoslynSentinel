@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.NotFound;
-using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Rendering;

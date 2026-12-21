@@ -1,8 +1,8 @@
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.Core.Navigation;
-using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Core.Data;
+using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;

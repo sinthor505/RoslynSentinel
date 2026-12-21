@@ -14,7 +14,7 @@ using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Common.Lookup;
 
-namespace RoslynSentinel.Services.Basic.Navigation;
+namespace RoslynSentinel.Services.Core.Navigation;
 
 public class SymbolNavigationService
 {

@@ -4,7 +4,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Engines.Core.Navigation;
 
-namespace RoslynSentinel.Services.Basic.Navigation;
+namespace RoslynSentinel.Services.Core.Navigation;
 
 /// <summary>Success data of GetTypeInfo with include=both: the hierarchy and the member list.</summary>
 public sealed record TypeInfoResult(

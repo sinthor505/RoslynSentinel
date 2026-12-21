@@ -2,7 +2,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Engines.Core.Navigation;
 
-namespace RoslynSentinel.Services.Basic.Navigation;
+namespace RoslynSentinel.Services.Core.Navigation;
 
 // No [ResultRecords] on these records, deliberately: SequencePager.ResolveSequence treats a non-empty declared list as the
 // only sequence, so declaring Callers would drop Implementations out of paging. The default sequence pages every list here.

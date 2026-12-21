@@ -14,9 +14,9 @@ using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Services.Basic.Refactoring;
+using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 using RoslynSentinel.Tools.Basic;
 
@@ -57,7 +57,7 @@ public static class WorkspaceServiceSetFactory
     {
         var editEffects = provider.GetService<RoslynSentinel.Common.OperationLedger.IEditEffectIndexProvider>();
         var attribution = provider.GetService<RoslynSentinel.Common.OperationLedger.IEditAttributionLedgerProvider>();
-        var symbolNavigation = new RoslynSentinel.Services.Basic.Navigation.SymbolNavigationService(
+        var symbolNavigation = new RoslynSentinel.Services.Core.Navigation.SymbolNavigationService(
             symbolNavigationEngine, new ImpactAnalyzer(workspaceManager), workspaceManager, logger);
         var symbolRelationship = new RoslynSentinel.Services.Basic.Navigation.SymbolRelationshipService(
             new DiscoveryEngine(workspaceManager), new RoslynSentinel.Engines.Analysis.UsageQueryEngine(workspaceManager), symbolNavigationEngine, workspaceManager);
@@ -65,7 +65,7 @@ public static class WorkspaceServiceSetFactory
         return new WorkspaceServiceSet(
             new RoslynSentinel.Services.Basic.BuildTest.WorkspaceBuildTestService(workspaceManager, diagnosticEngine, buildEngine, testRunEngine, logger, editAttributionLedgerProvider: attribution),
             new RoslynSentinel.Services.Basic.FileEdits.WorkspaceFileEditService(workspaceManager, readNav, logger, validationEngine, symbolNavigationEngine, editEffectIndexProvider: editEffects, editAttributionLedgerProvider: attribution),
-            new RoslynSentinel.Services.Basic.Navigation.SearchService(readNav, symbolNavigation, symbolRelationship, new RoslynSentinel.Services.Basic.Navigation.SearchRetryProbe(readNav, symbolNavigation, workspaceManager)),
+            new RoslynSentinel.Services.Basic.Navigation.SearchService(readNav, symbolNavigation, symbolRelationship, new RoslynSentinel.Services.Core.Navigation.SearchRetryProbe(readNav, symbolNavigation, workspaceManager)),
             readNav,
             new RoslynSentinel.Services.Basic.ProjectAdmin.WorkspaceHealthMiscService(workspaceManager, config, buildEngine, logger),
             new RoslynSentinel.Services.Basic.ProjectAdmin.WorkspaceProjectManagementService(workspaceManager, structuralRefinementEngine, logger,

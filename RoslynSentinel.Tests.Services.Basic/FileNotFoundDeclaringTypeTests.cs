@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Services.Basic.FileEdits;
-using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Services.Core.Navigation;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 

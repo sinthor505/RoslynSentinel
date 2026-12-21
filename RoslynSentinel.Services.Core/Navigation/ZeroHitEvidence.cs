@@ -4,7 +4,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.OperationLedger;
 
-namespace RoslynSentinel.Services.Basic.Navigation;
+namespace RoslynSentinel.Services.Core.Navigation;
 
 /// <summary>
 /// The edit notes of a search that matched nothing. Returns findings only; the caller attaches them to its response.

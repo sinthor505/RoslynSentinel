@@ -9,6 +9,7 @@ using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Advanced.Scan;
 using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Support;
@@ -38,7 +39,7 @@ public class BatteryTwentyTwoTests
         _tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.IntelligenceService>(_workspaceManager);
         // Symbol-level tools moved to SymbolNavigationTools (Basic) in the server split.
         _symbolRelationshipTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Navigation.SymbolRelationshipService>(_workspaceManager);
-        _symbolNavigationTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Navigation.SymbolNavigationService>(_workspaceManager);
+        _symbolNavigationTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Core.Navigation.SymbolNavigationService>(_workspaceManager);
         // GetPublicApiSurfaceTool moved to ScanTools (Advanced).
         _scanTools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Scan.ScanService>(_workspaceManager);
 

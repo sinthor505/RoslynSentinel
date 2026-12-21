@@ -48,7 +48,7 @@ public sealed class ImpactMissAdvancedTests
             ? InMemoryWorkspace.Create((FileName, Fixture), (extra.Name, extra.Source))
             : InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Navigation.SymbolNavigationService>(workspace.Manager).InspectSymbol(reason: "test message", filePath: workspace.PathOf(filePathRelative), contextSnippet: snippet, aspect: InspectSymbolAspect.blastRadius));
+        var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Core.Navigation.SymbolNavigationService>(workspace.Manager).InspectSymbol(reason: "test message", filePath: workspace.PathOf(filePathRelative), contextSnippet: snippet, aspect: InspectSymbolAspect.blastRadius));
         Assert.That(r.IsError, Is.True, r.ErrorData?.Message);
         Assert.That(r.ErrorData?.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), r.ErrorData?.Message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused lookup must not write the file.");
@@ -115,11 +115,11 @@ public sealed class ImpactMissAdvancedTests
     public async Task AnalyzeImpact_UnexpectedException_DoesNotLeakItsPathAsync()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var service = new RoslynSentinel.Services.Basic.Navigation.SymbolNavigationService(
+        var service = new RoslynSentinel.Services.Core.Navigation.SymbolNavigationService(
             Support.Basic.TestTools.Create<SymbolNavigationEngine>(workspace.Manager),
             Support.Basic.TestEngines.ImpactAnalyzer(workspace.Manager, new ThrowingInformationLogger()),
             workspace.Manager,
-            NullLogger<RoslynSentinel.Services.Basic.Navigation.SymbolNavigationService>.Instance);
+            NullLogger<RoslynSentinel.Services.Core.Navigation.SymbolNavigationService>.Instance);
 
         // The engine no longer catches: the raw exception reaches the tool boundary, which is where the sanitised error is made.
         var result = await TestCall.Run(() => service.InspectSymbol(reason: "test message", workspace.PathOf(FileName), "ComputeTotal", InspectSymbolAspect.blastRadius));
@@ -135,11 +135,11 @@ public sealed class ImpactMissAdvancedTests
     public async Task InspectSymbolBlastRadius_UnexpectedException_ReportsExceptionCodeAsync()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var service = new RoslynSentinel.Services.Basic.Navigation.SymbolNavigationService(
+        var service = new RoslynSentinel.Services.Core.Navigation.SymbolNavigationService(
             Support.Basic.TestTools.Create<SymbolNavigationEngine>(workspace.Manager),
             Support.Basic.TestEngines.ImpactAnalyzer(workspace.Manager, new ThrowingInformationLogger()),
             workspace.Manager,
-            NullLogger<RoslynSentinel.Services.Basic.Navigation.SymbolNavigationService>.Instance);
+            NullLogger<RoslynSentinel.Services.Core.Navigation.SymbolNavigationService>.Instance);
 
         var result = await TestCall.Run(() => service.InspectSymbol(reason: "test message", workspace.PathOf(FileName), "ComputeTotal", InspectSymbolAspect.blastRadius));
 

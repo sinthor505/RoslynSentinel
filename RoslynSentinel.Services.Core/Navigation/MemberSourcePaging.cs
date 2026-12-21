@@ -5,7 +5,7 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Engines.Core.Navigation;
 
-namespace RoslynSentinel.Services.Basic.FileEdits;
+namespace RoslynSentinel.Services.Core.Navigation;
 
 /// <summary>Builds the member-read result shared by ReadFile(memberName) and Member(view): cuts the source at a whole
 /// line when over the inline budget and names the file line to continue at.</summary>

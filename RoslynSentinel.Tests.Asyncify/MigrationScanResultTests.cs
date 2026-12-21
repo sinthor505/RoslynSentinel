@@ -12,7 +12,7 @@ using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Advanced.Asyncify;
 using RoslynSentinel.Services.Basic.Docs;
-using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;

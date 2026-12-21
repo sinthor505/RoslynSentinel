@@ -9,6 +9,7 @@ using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tests.Fakes;
 
