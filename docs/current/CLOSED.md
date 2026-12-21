@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## RetargetForwarderCallers rewrote a call to another holder's field - resolved (2026-12-20)
+
+`RetargetForwarderCallers` rewrites a call on one holder to the field planned for another (2026-12-20) - silent wrong write; a plan matches a site only when its receiver is the planned old field, refused sites get `HolderNotSupported` with the planned field in `RelatedNames`; the extension is wanted afterwards (own plan-design session); effort S - [plan](plans/plan_retarget_forwarder_callers_holder_identity_fix.md), [blocker](blockers/closed/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md)
+
+Evidence: d4ea7a69e, 59ff526ce; tests T1-T6 in ForwarderIntroduceTests and ForwarderDeriveInitializerTests; plans/closed/plan_retarget_forwarder_callers_holder_identity_fix.md
+
 ## McpServerStatus single view parameter - resolved (2026-12-20)
 
 McpServerStatus single `view` parameter (2026-11-25) - one `view` enum `status | summary | settings | allSettings`, default `status`; the tool listing views are dropped because plan_playbook_runner moves the listing to `McpToolSearch` (owner 2026-12-19), so run it after that plan; `settings` stays hidden but bound; re-check the schema budget; effort M - [proposal](proposals/proposal_mcpserverstatus_single_view_parameter.md)

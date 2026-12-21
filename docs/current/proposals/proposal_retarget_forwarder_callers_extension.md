@@ -1,6 +1,6 @@
 # Extend `RetargetForwarderCallers` so tool tests can be retargeted onto services in bulk
 
-**Status:** WANTED 2026-12-20 (owner decision Q2 in [plan_retarget_forwarder_callers_holder_identity_fix.md](../plans/plan_retarget_forwarder_callers_holder_identity_fix.md)).
+**Status:** WANTED 2026-12-20 (owner decision Q2 in [plan_retarget_forwarder_callers_holder_identity_fix.md](../plans/closed/plan_retarget_forwarder_callers_holder_identity_fix.md)).
 Design it in its own plan-design session after that fix lands; start with the read-only Former Step 7 measuring dry
 run as the go/no-go gate. Cut from [plan_tool_tests_to_services.md](../plans/plan_tool_tests_to_services.md) (owner
 decision). Nothing here is built or approved for build.

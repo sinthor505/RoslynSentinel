@@ -1,17 +1,17 @@
 # Plan: RetargetForwarderCallers never rewrites a call to a field planned for a different holder
 
-**Status:** IN PROGRESS 2026-12-20. Steps 1-3 done (d4ea7a69e); Step 4 (documents) in the second commit. A site whose receiver is not the planned old holder gets no edit and a `HolderNotSupported` refusal.
+**Status:** IMPLEMENTED 2026-12-20. d4ea7a69e (Steps 1-3), 59ff526ce (Step 4). A site whose receiver is not the planned old holder gets no edit and a `HolderNotSupported` refusal.
 
 This plan is a prerequisite of the parked
-[extension](../proposals/proposal_retarget_forwarder_callers_extension.md), which tool boundary plan 4 and roadmap
-Phase 5.2b need (see [plan_tool_boundary_design.md](plan_tool_boundary_design.md)); it is not a step of either, so
+[extension](../../proposals/proposal_retarget_forwarder_callers_extension.md), which tool boundary plan 4 and roadmap
+Phase 5.2b need (see [plan_tool_boundary_design.md](../plan_tool_boundary_design.md)); it is not a step of either, so
 it has no `Part of` line and no parent Progress row.
 
 ## Problem
 `ForwarderSiteRetargeter.FindPlan` matches an introduction plan by (holder type, service type) only. A call
 through one old-class receiver of a type is rewritten to the field introduced for another old-class receiver of
 the same type, with no error, and the site appears in `retargeted`. Source:
-[blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md](../blockers/closed/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md)
+[blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md](../../blockers/closed/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md)
 (traced to source and re-verified at HEAD on 2026-12-20; not reproduced by a run: the first action of Step 1 is
 to run the new tests on the unfixed tree).
 
@@ -263,6 +263,7 @@ if the engine plans `_old2` instead, swap the declaration and call order and rep
   earlier author is named in the report). The plan's `[READY]` line in `TODO.md` is closed by the
   implement-plan close step. Do not wait for any session.
 - Effort: S
+- Done: 59ff526ce
 
 ## Out of scope
 The parked extension (wanted, own plan), a second plannable holder field per type (D5), the single-candidate

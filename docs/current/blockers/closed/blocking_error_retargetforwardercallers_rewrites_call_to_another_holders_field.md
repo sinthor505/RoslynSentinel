@@ -3,7 +3,7 @@
 **Status:** RESOLVED 2026-12-20 by d4ea7a69e (`IntroductionPlan.OldField`; a site whose receiver is not the planned
 old field gets no edit and a `HolderNotSupported` row with the planned field in `RelatedNames`; regression tests
 T1-T6 were red on the unfixed tree and are green). Plan:
-[plan_retarget_forwarder_callers_holder_identity_fix.md](../../plans/plan_retarget_forwarder_callers_holder_identity_fix.md). Found by the readiness review of
+[plan_retarget_forwarder_callers_holder_identity_fix.md](../../plans/closed/plan_retarget_forwarder_callers_holder_identity_fix.md). Found by the readiness review of
 [plan_tool_tests_to_services.md](../../plans/plan_tool_tests_to_services.md).
 
 ## What was being attempted
