@@ -44,9 +44,9 @@ public sealed class ServiceBareNameTests
     public async Task UsingDirective_BareFileName_EditsTheRealFileAsync()
     {
         using var workspace = CreateWorkspace(("Sub/Target.cs", FooSource));
-        var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringExtractionDocsService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.UsingDirectiveTool(reason: "bare name test", "Target.cs", AddRemoveViewAction.add, namespaceName: "System.Text"));
+        var result = await TestCall.Run(() => tools.UsingDirective(reason: "bare name test", filePath: "Target.cs", operation: AddRemoveViewAction.add, namespaceName: "System.Text", autoStage: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = (AppliedChangeSummary)result.SuccessData!;
@@ -63,9 +63,9 @@ public sealed class ServiceBareNameTests
     public async Task UsingDirective_FullPath_HasNoFileResolvedFindingAsync()
     {
         using var workspace = CreateWorkspace(("Sub/Target.cs", FooSource));
-        var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringExtractionDocsService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.UsingDirectiveTool(reason: "full path test", workspace.PathOf("Sub/Target.cs"), AddRemoveViewAction.add, namespaceName: "System.Text"));
+        var result = await TestCall.Run(() => tools.UsingDirective(reason: "full path test", filePath: workspace.PathOf("Sub/Target.cs"), operation: AddRemoveViewAction.add, namespaceName: "System.Text", autoStage: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = (AppliedChangeSummary)result.SuccessData!;

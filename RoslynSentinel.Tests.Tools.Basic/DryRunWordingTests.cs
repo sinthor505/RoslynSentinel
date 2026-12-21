@@ -35,9 +35,9 @@ public sealed class DryRunWordingTests
     public async Task SummaryCommentAdd_DryRun_SaysWouldAddAndNamesTheTargetAsync(PreferredTarget preferredTarget, string expectedTarget)
     {
         using var workspace = InMemoryWorkspace.Create(("Foo.cs", Source));
-        var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringExtractionDocsService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "test message", workspace.PathOf("Foo.cs"), AddRemoveViewAction.add, "Foo", "Foo summary text.", preferredTarget: preferredTarget, dryRun: true));
+        var result = await TestCall.Run(() => tools.SummaryComment(reason: "test message", filePath: workspace.PathOf("Foo.cs"), operation: AddRemoveViewAction.add, targetName: "Foo", summaryText: "Foo summary text.", preferredTarget: preferredTarget, dryRun: true, autoStage: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = (AppliedChangeSummary)result.SuccessData!;

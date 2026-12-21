@@ -24,7 +24,7 @@ public class BatteryTwentyFourTests
     private IWorkspaceManager _workspaceManager;
     private RefactoringStructuralTools _refactoringStructuralTools;
     private RefactoringSignatureTools _refactoringSignatureTools;
-    private RefactoringExtractionDocsTools _refactoringExtractionDocsTools;
+    private RefactoringExtractionDocsService _refactoringExtractionDocsTools;
     private AdvancedRefactoringTools _advTools;
     private static readonly string SimpleSource = Sources.Order;
     [SetUp]
@@ -34,7 +34,7 @@ public class BatteryTwentyFourTests
 
         _refactoringStructuralTools = BatteryToolFactory.CreateRefactoringStructuralTools(_workspaceManager);
         _refactoringSignatureTools = BatteryToolFactory.CreateRefactoringSignatureTools(_workspaceManager);
-        _refactoringExtractionDocsTools = BatteryToolFactory.CreateRefactoringExtractionDocsTools(_workspaceManager);
+        _refactoringExtractionDocsTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringExtractionDocsService>(_workspaceManager);
         _advTools = BatteryToolFactory.CreateAdvancedRefactoringTools(_workspaceManager);
     }
 
@@ -65,7 +65,7 @@ public class BatteryTwentyFourTests
         const string misindentedSource = "namespace TestProj;\r\n\r\npublic class Order\r\n{\r\n  public int OrderId { get; set; }\r\n}\r\n";
         SetSource(misindentedSource, "Order.cs");
 
-        var result = await TestCall.Run(() => _refactoringExtractionDocsTools.UsingDirectiveTool(reason: "test message", "Order.cs", AddRemoveViewAction.add, "System.Linq"));
+        var result = await TestCall.Run(() => _refactoringExtractionDocsTools.UsingDirective(reason: "test message", filePath: "Order.cs", operation: AddRemoveViewAction.add, namespaceName: "System.Linq", autoStage: true));
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
         var diffLines = ((AppliedChangeSummary)result.SuccessData!).Diff!.Split('\n').Select(line => line.TrimEnd('\r')).ToList();

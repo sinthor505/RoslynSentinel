@@ -21,9 +21,9 @@ public sealed class ExtractLocalVariableSnippetMissTests
     public async Task ExtractLocalVariable_ExpressionNotInFile_NamesOutlineAndNarrowingOptionsWithoutAnOrder()
     {
         using var workspace = InMemoryWorkspace.Create(("C.cs", Source));
-        var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringExtractionDocsService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.ExtractLocalVariableTool(reason: "snippet miss option test", workspace.PathOf("C.cs"), "Compute(99) + 1", "z"));
+        var result = await TestCall.Run(() => tools.ExtractLocalVariable(reason: "snippet miss option test", filePath: workspace.PathOf("C.cs"), exactExpressionText: "Compute(99) + 1", variableName: "z"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -40,10 +40,10 @@ public sealed class ExtractLocalVariableSnippetMissTests
     public async Task ExtractLocalVariable_LineBeforeMatchesNothing_ListsTheSelectingValuesAsFactsWithoutACopyOrder()
     {
         using var workspace = InMemoryWorkspace.Create(("C.cs", Source));
-        var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringExtractionDocsService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.ExtractLocalVariableTool(
-            reason: "adjacent line mismatch test", workspace.PathOf("C.cs"), "Compute(7)", "z", lineBefore: "this line is not in the file"));
+        var result = await TestCall.Run(() => tools.ExtractLocalVariable(
+            reason: "adjacent line mismatch test", filePath: workspace.PathOf("C.cs"), exactExpressionText: "Compute(7)", variableName: "z", lineBefore: "this line is not in the file"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));

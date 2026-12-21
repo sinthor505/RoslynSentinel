@@ -15,6 +15,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 [Parallelizable(ParallelScope.All)]
 public sealed class UsingDocsTypedMemberTests
 {
+    // TODO: reflects on the tool surface, so plan_tool_tests_codemod_retarget leaves this class on RefactoringExtractionDocsTools.
     private static readonly string SimpleSource = Sources.Order;
 
     // The original fixture was CRLF (a verbatim literal inside a CRLF file); the EOL guard compares against the document's endings.
@@ -27,7 +28,7 @@ public sealed class UsingDocsTypedMemberTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.UsingDirectiveTool(reason: "test message", workspace.PathOf("Order.cs"), AddRemoveViewAction.add, "System.Linq"));
+        var result = await TestCall.Run(() => tools.UsingDirectiveTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: AddRemoveViewAction.add, namespaceName: "System.Linq"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("using System.Linq;"));
     }
@@ -39,7 +40,7 @@ public sealed class UsingDocsTypedMemberTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "test message", workspace.PathOf("Order.cs"), AddRemoveViewAction.add, "Order", "Represents an order.", preferredTarget: PreferredTarget.@class));
+        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: AddRemoveViewAction.add, targetName: "Order", summaryText: "Represents an order.", preferredTarget: PreferredTarget.@class));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("Represents an order."));
     }
@@ -50,7 +51,7 @@ public sealed class UsingDocsTypedMemberTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "test message", workspace.PathOf("Order.cs"), AddRemoveViewAction.remove, "Order", preferredTarget: PreferredTarget.@class));
+        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: AddRemoveViewAction.remove, targetName: "Order", preferredTarget: PreferredTarget.@class));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(CrlfSimpleSource));
         var summary = result.SuccessData as AppliedChangeSummary;
@@ -79,7 +80,7 @@ public sealed class UsingDocsTypedMemberTests
         var original = "public class Widget\n{\n    public Widget(int x) { }\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Widget.cs", original));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "test message", workspace.PathOf("Widget.cs"), AddRemoveViewAction.view, "Widget"));
+        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "test message", filePath: workspace.PathOf("Widget.cs"), operation: AddRemoveViewAction.view, targetName: "Widget"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var view = result.SuccessData as SummaryCommentViewResult;
         Assert.That(view, Is.Not.Null);
@@ -95,7 +96,7 @@ public sealed class UsingDocsTypedMemberTests
         var original = "public class Widget\n{\n    /// <summary>Builds a widget.</summary>\n    public Widget(int x) { }\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Widget.cs", original));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "test message", workspace.PathOf("Widget.cs"), AddRemoveViewAction.view, "Widget"));
+        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "test message", filePath: workspace.PathOf("Widget.cs"), operation: AddRemoveViewAction.view, targetName: "Widget"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var view = result.SuccessData as SummaryCommentViewResult;
         Assert.That(view, Is.Not.Null);
@@ -110,7 +111,7 @@ public sealed class UsingDocsTypedMemberTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ExtractLocalVariableTool(reason: "test message", workspace.PathOf("Order.cs"), "OrderId == 1", "isActive"));
+        var result = await TestCall.Run(() => tools.ExtractLocalVariableTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), exactExpressionText: "OrderId == 1", variableName: "isActive"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Order.cs"), Does.Match(@"isActive\s*=\s*OrderId == 1;"));
     }
@@ -121,7 +122,7 @@ public sealed class UsingDocsTypedMemberTests
     {
         using var workspace = InMemoryWorkspace.Create(("Test.cs", "public class C {}".ReplaceLineEndings("\r\n")));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ExtractLocalVariableTool(reason: "test message", workspace.PathOf("NonExistent.cs"), "GetLabel", "label"));
+        var result = await TestCall.Run(() => tools.ExtractLocalVariableTool(reason: "test message", filePath: workspace.PathOf("NonExistent.cs"), exactExpressionText: "GetLabel", variableName: "label"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
         Assert.That(result.ErrorData!.Message, Does.Contain("NonExistent.cs"));
@@ -136,7 +137,7 @@ public sealed class UsingDocsTypedMemberTests
         const string source = "public class C\r\n{\r\n    public int Compute(int n) => n;\r\n    public void M()\r\n    {\r\n        var x = Compute(7);\r\n    }\r\n}";
         using var workspace = InMemoryWorkspace.Create(("C.cs", source));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ExtractLocalVariableTool(reason: "test message", workspace.PathOf("C.cs"), "Compute(7)", "y"));
+        var result = await TestCall.Run(() => tools.ExtractLocalVariableTool(reason: "test message", filePath: workspace.PathOf("C.cs"), exactExpressionText: "Compute(7)", variableName: "y"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(result.SuccessData, Is.TypeOf<AppliedChangeSummary>());
         Assert.That(((AppliedChangeSummary)result.SuccessData!).AffectedFiles, Is.Empty);
@@ -264,7 +265,7 @@ public sealed class UsingDocsTypedMemberTests
         using var workspace = InMemoryWorkspace.Create(("Foo.cs", source));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "test message", workspace.PathOf("Foo.cs"), AddRemoveViewAction.add, "Foo", "Foo summary text."));
+        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "test message", filePath: workspace.PathOf("Foo.cs"), operation: AddRemoveViewAction.add, targetName: "Foo", summaryText: "Foo summary text."));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
@@ -279,7 +280,7 @@ public sealed class UsingDocsTypedMemberTests
         using var workspace = InMemoryWorkspace.Create(("Foo.cs", source));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "test message", workspace.PathOf("Foo.cs"), AddRemoveViewAction.add, "Foo", "Foo summary text.", preferredTarget: PreferredTarget.@class));
+        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "test message", filePath: workspace.PathOf("Foo.cs"), operation: AddRemoveViewAction.add, targetName: "Foo", summaryText: "Foo summary text.", preferredTarget: PreferredTarget.@class));
 
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var text = workspace.ReadText("Foo.cs");

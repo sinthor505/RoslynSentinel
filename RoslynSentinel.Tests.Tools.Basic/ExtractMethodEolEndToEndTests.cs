@@ -46,8 +46,8 @@ public class ExtractMethodEolEndToEndTests
         workspaceManager.EolModeOverride = EolMode.Crlf;
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
-        var tools = new RefactoringExtractionDocsTools(BuildExtractionDocsService(workspaceManager));
-        var result = await TestCall.Run(() => tools.ExtractMethodTool(reason: "test message", target, "Step", "_n = a + 1;"));
+        var tools = BuildExtractionDocsService(workspaceManager);
+        var result = await TestCall.Run(() => tools.ExtractMethod(reason: "test message", filePath: target, newMethodName: "Step", exactSourceBlock: "_n = a + 1;", autoStage: true));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         var bytes = await File.ReadAllBytesAsync(target);
@@ -86,8 +86,8 @@ public class ExtractMethodEolEndToEndTests
         using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
-        var tools = new RefactoringExtractionDocsTools(BuildExtractionDocsService(workspaceManager));
-        var result = await TestCall.Run(() => tools.ExtractMethodTool(reason: "test message", target, "Step", exactSourceBlock, wholeBodyOf));
+        var tools = BuildExtractionDocsService(workspaceManager);
+        var result = await TestCall.Run(() => tools.ExtractMethod(reason: "test message", filePath: target, newMethodName: "Step", exactSourceBlock: exactSourceBlock, wholeBodyOf: wholeBodyOf, autoStage: true));
         return (result, await File.ReadAllTextAsync(target));
     }
 
