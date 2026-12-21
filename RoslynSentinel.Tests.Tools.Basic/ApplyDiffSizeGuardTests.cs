@@ -25,6 +25,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -55,8 +56,8 @@ public class ApplyDiffSizeGuardTests
         return RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(workspaceManager);
     }
 
-    private static WorkspaceTools BuildTools(IWorkspaceManager workspaceManager) =>
-        TestTools.WorkspaceTools(workspaceManager);
+    private static WorkspaceServiceSet BuildTools(IWorkspaceManager workspaceManager) =>
+        RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
 
     [Test]
     public async Task ApplyDiff_FilesFormatShrinksOver50Percent_RejectsWithConfirmationRequiredAsync()

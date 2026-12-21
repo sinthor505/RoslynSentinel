@@ -16,6 +16,7 @@ using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
@@ -26,7 +27,7 @@ public class AnalyzerRulesToolLevelTests
     private SentinelConfiguration _config;
     private IntelligenceTools _intelligenceTools;
     private ScanTools _scanTools;
-    private WorkspaceTools _workspaceTools;
+    private WorkspaceServiceSet _workspaceTools;
 
     [SetUp]
     public void Setup()
@@ -37,7 +38,7 @@ public class AnalyzerRulesToolLevelTests
         _config = provider.GetRequiredService<SentinelConfiguration>();
         _intelligenceTools = ActivatorUtilities.CreateInstance<IntelligenceTools>(provider);
         _scanTools = ActivatorUtilities.CreateInstance<ScanTools>(provider);
-        _workspaceTools = ActivatorUtilities.CreateInstance<WorkspaceTools>(provider, _workspaceManager);
+        _workspaceTools = WorkspaceServiceSetFactory.Create(provider, _workspaceManager);
 
         SetSource("public class C { }", "Test.cs");
     }
@@ -113,7 +114,7 @@ public class AnalyzerRulesToolLevelTests
     [Test]
     public async Task AnalyzerRulesList_ReturnsEveryCatalogRule()
     {
-        var result = await TestCall.Run(() => _workspaceTools.AnalyzerRulesTool(reason: "test message", action: AnalyzerRulesAction.list));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceHealthMisc.AnalyzerRules(reason: "test message", action: AnalyzerRulesAction.list));
 
         Assert.That(result.IsError, Is.False, "honoured: list call failed");
         var rules = (List<AnalyzerRuleStatus>)result.SuccessData!;
@@ -131,7 +132,7 @@ public class AnalyzerRulesToolLevelTests
             new("NoSuchRule", true),
         };
 
-        var result = await TestCall.Run(() => _workspaceTools.AnalyzerRulesTool(
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceHealthMisc.AnalyzerRules(
             reason: "test message",
             action: AnalyzerRulesAction.update,
             enabled: updates));

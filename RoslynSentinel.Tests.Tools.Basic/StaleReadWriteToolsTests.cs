@@ -375,9 +375,9 @@ public class StaleReadWriteToolsTests
             AsAgent("agentA");
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, External);
-            var tools = TestTools.WorkspaceTools(manager);
+            var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
 
-            var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
+            var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: file,
                 oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: false));
 
@@ -403,9 +403,9 @@ public class StaleReadWriteToolsTests
             AsAgent("agentA");
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, External);
-            var tools = TestTools.WorkspaceTools(manager);
+            var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
 
-            var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
+            var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
                 reason: "test message", action: ProposedChangeAction.apply,
                 batchEdits:
                 [
@@ -433,9 +433,9 @@ public class StaleReadWriteToolsTests
             File.WriteAllText(file, Original);
             using var manager = NewManager(file, Original);
             AsAgent("agentA");
-            var tools = TestTools.WorkspaceTools(manager);
+            var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
 
-            var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
+            var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: file,
                 oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: false));
 
@@ -463,15 +463,15 @@ public class StaleReadWriteToolsTests
             using var manager = NewManager(file, Original);
             AsAgent("agentA");
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
-            var tools = TestTools.WorkspaceTools(manager);
+            var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
 
-            var first = await TestCall.Run(() => tools.ReplaceSnippetTool(
+            var first = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: file,
                 oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: false));
             Assert.That(first.IsError, Is.False, first.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
 
-            var second = await TestCall.Run(() => tools.ReplaceSnippetTool(
+            var second = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: file,
                 oldContent: "=> 2;", newContent: "=> 3;", validateOnApply: false));
 

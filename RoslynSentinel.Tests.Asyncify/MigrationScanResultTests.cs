@@ -18,6 +18,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 #pragma warning disable CS8618
 
@@ -46,7 +47,7 @@ public class MigrationScanResultTests
     private QualityTools _qualityTools;
     private AsyncifyTools _asyncifyTools;
     private ScanTools _scanTools;
-    private WorkspaceTools _workspaceTools;
+    private WorkspaceServiceSet _workspaceTools;
     private string _tempDir;
 
     // ── attribute stub included in every source snippet ──────────────────────
@@ -95,7 +96,7 @@ public class MigrationScanResultTests
         var symbolNavEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         _scanTools = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ScanTools(_workspaceManager);
 
-        _workspaceTools = Support.Basic.TestTools.WorkspaceTools(_workspaceManager, Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance), Support.Basic.TestEngines.DiffEngine(), Support.Basic.TestEngines.DiagnosticEngine(_workspaceManager), Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, config), config, NullLogger<WorkspaceTools>.Instance, Support.Basic.TestEngines.BuildEngine(_workspaceManager, Support.Basic.TestEngines.DiagnosticEngine(_workspaceManager)), symbolNavEngine, Support.Basic.TestEngines.TestRunEngine(_workspaceManager), Support.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance));
+        _workspaceTools = Support.Basic.WorkspaceServiceSetFactory.Create(_workspaceManager, Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance), Support.Basic.TestEngines.DiffEngine(), Support.Basic.TestEngines.DiagnosticEngine(_workspaceManager), Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, config), config, NullLogger<WorkspaceTools>.Instance, Support.Basic.TestEngines.BuildEngine(_workspaceManager, Support.Basic.TestEngines.DiagnosticEngine(_workspaceManager)), symbolNavEngine, Support.Basic.TestEngines.TestRunEngine(_workspaceManager), Support.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance));
 
         // Create a temp dir so GetSolutionRoot() returns a valid path for file-write tests.
         _tempDir = Path.Combine(Path.GetTempPath(), "MigrationScanResultTests_" + Guid.NewGuid().ToString("N"));

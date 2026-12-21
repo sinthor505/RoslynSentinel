@@ -266,7 +266,7 @@ public class EditImpactGateWiringTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).CreateFileTool(
+        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.CreateFile(
             reason: "create a file that does not compile",
             filePath: workspace.PathOf("ContosoOrders.Core/OrderAudit.cs"),
             content: "namespace ContosoOrders.Core;\n\nclass OrderAudit\n{\n    int F() => MissingName;\n}\n"));

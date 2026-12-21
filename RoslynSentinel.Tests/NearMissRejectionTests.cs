@@ -82,9 +82,9 @@ public class NearMissRejectionTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "introduce the enum member slip on the return expression",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: "public ShippingKinds Pick() => ShippingKinds.Overnight;",
             newContent: "public ShippingKinds Pick() => ShippingKinds.Oovernight;"));
@@ -135,9 +135,9 @@ public class NearMissRejectionTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "introduce an undeclared type, which is not a member slip",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: "public ShippingKinds Pick() => ShippingKinds.Overnight;",
             newContent: "public ShippingKinds Pick() => new UnknownCarrier();"));

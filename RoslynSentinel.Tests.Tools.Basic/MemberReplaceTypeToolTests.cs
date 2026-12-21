@@ -65,7 +65,7 @@ public sealed class MemberReplaceTypeToolTests
         Assert.That(call.Key, Is.EqualTo(TypeReplaceHintKey.SingleLine));
         Assert.That(call.MatchLine, Is.EqualTo(3));
 
-        var replaced = await TestCall.Run(() => Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var replaced = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "run the ready ReplaceSnippet call from the refusal",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf("Totals.cs"),

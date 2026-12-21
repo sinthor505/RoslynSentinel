@@ -121,9 +121,9 @@ public class WriteFailureToolTests
             var (fileA, fileB) = SeedTwoFiles(dir);
             using var manager = NewManager(fileA, fileB);
             OpenLedgerTrackingOtherFile(manager, fileB);
-            var tools = TestTools.WorkspaceTools(manager);
+            var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
 
-            var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
+            var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: fileA,
                 oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: false));
 
@@ -218,9 +218,9 @@ public class WriteFailureToolTests
             var newFile = Path.Combine(dir, "C.cs");
             using var manager = NewManager(fileA, fileB);
             OpenLedgerTrackingOtherFile(manager, fileB);
-            var tools = TestTools.WorkspaceTools(manager);
+            var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
 
-            var result = await TestCall.Run(() => tools.CreateFileTool(reason: "test message", filePath: newFile, content: NewFileContent));
+            var result = await TestCall.Run(() => tools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, content: NewFileContent));
 
             AssertErrorCode(result, FailureCode.ScopedLedgerBlocked);
             Assert.That(File.Exists(newFile), Is.False, "a refused create must not leave the new file behind");
@@ -241,9 +241,9 @@ public class WriteFailureToolTests
         {
             SetReadOnly(fileA, readOnly: true);
             using var manager = NewManager(fileA, fileB);
-            var tools = TestTools.WorkspaceTools(manager);
+            var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
 
-            var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
+            var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: fileA,
                 oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: validateOnApply));
 
@@ -269,9 +269,9 @@ public class WriteFailureToolTests
         {
             SetReadOnly(fileB, readOnly: true);
             using var manager = NewManager(fileA, fileB);
-            var tools = TestTools.WorkspaceTools(manager);
+            var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
 
-            var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
+            var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
                 reason: "test message", action: ProposedChangeAction.apply,
                 batchEdits:
                 [
@@ -362,7 +362,7 @@ public class WriteFailureToolTests
             SetReadOnly(fileA, readOnly: true);
             using var manager = NewManager(fileA, fileB);
             using var provider = TestTools.ToolContainer(manager);
-            var workspaceTools = provider.GetRequiredService<WorkspaceTools>();
+            var workspaceTools = new RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet(WorkspaceHealthMisc: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.ProjectAdmin.WorkspaceHealthMiscService>(provider), WorkspaceBuildTest: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.BuildTest.WorkspaceBuildTestService>(provider), WorkspaceFileEdit: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.FileEdits.WorkspaceFileEditService>(provider), WorkspaceProjectManagement: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.ProjectAdmin.WorkspaceProjectManagementService>(provider), WorkspaceReadNavigation: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.Navigation.WorkspaceReadNavigationService>(provider), Search: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.Navigation.SearchService>(provider));
             var tools = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(provider);
 
             var write = await TestCall.Run(() => tools.WriteFileTool(
@@ -370,7 +370,7 @@ public class WriteFailureToolTests
                 content: EditedA, validateOnApply: false));
             AssertErrorCode(write, FailureCode.WriteFailed);
 
-            var retry = await TestCall.Run(() => workspaceTools.RetryFailedChangesTool(reason: "test message"));
+            var retry = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.RetryFailedChanges(reason: "test message"));
 
             AssertErrorCode(retry, FailureCode.WriteFailed);
             Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(OriginalA));

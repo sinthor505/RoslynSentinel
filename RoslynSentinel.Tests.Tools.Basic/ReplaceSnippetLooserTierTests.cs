@@ -15,6 +15,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -61,7 +62,7 @@ public class ReplaceSnippetLooserTierTests
         "    line two\";\n" +
         "}\n";
 
-    private sealed record Harness(InMemoryWorkspace Workspace, WorkspaceTools Tools) : IDisposable
+    private sealed record Harness(InMemoryWorkspace Workspace, WorkspaceServiceSet Tools) : IDisposable
     {
         public string Path => Workspace.PathOf(RelativePath);
 
@@ -75,7 +76,7 @@ public class ReplaceSnippetLooserTierTests
         var workspace = InMemoryWorkspace.Create((RelativePath, Source));
         var manager = workspace.Manager;
 
-        var tools = TestTools.WorkspaceTools(manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
         return new Harness(workspace, tools);
     }
 
@@ -84,9 +85,9 @@ public class ReplaceSnippetLooserTierTests
     {
         using var h = CreateHarness();
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "indentation-only difference",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: h.Path,
             oldContent: WronglyIndentedBlock,
             newContent: Replacement));
@@ -101,9 +102,9 @@ public class ReplaceSnippetLooserTierTests
     {
         using var h = CreateHarness();
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "resend the file's own lines",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: h.Path,
             oldContent: FileBlock,
             newContent: Replacement));
@@ -117,9 +118,9 @@ public class ReplaceSnippetLooserTierTests
     {
         using var h = CreateHarness();
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "no match anywhere",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: h.Path,
             oldContent: NoMatchBlock,
             newContent: Replacement));
@@ -137,9 +138,9 @@ public class ReplaceSnippetLooserTierTests
     {
         using var h = CreateHarness();
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "batch where the second item matches nothing",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = h.Path, OldContent = FileLineTwo, NewContent = Replacement },
@@ -168,9 +169,9 @@ public class ReplaceSnippetLooserTierTests
     {
         using var h = CreateHarness();
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "batch whose item has no oldContent",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits: [new SnippetEdit { FilePath = h.Path, OldContent = "", NewContent = Replacement }]));
 
         Assert.That(result.IsError, Is.True);
@@ -182,9 +183,9 @@ public class ReplaceSnippetLooserTierTests
     {
         using var h = CreateHarness();
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "batch indentation-only difference",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits: [new SnippetEdit { FilePath = h.Path, OldContent = WronglyIndentedBlock, NewContent = Replacement }]));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
@@ -196,9 +197,9 @@ public class ReplaceSnippetLooserTierTests
     {
         using var h = CreateHarness();
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "batch resend the file's own lines",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits: [new SnippetEdit { FilePath = h.Path, OldContent = FileBlock, NewContent = Replacement }]));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
@@ -210,9 +211,9 @@ public class ReplaceSnippetLooserTierTests
     {
         using var h = CreateHarness();
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "tabs in oldContent where the file has spaces",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: h.Path,
             oldContent: "\t\tvar total = Compute();\n\t\tLog(total);",
             newContent: Replacement));
@@ -226,9 +227,9 @@ public class ReplaceSnippetLooserTierTests
     {
         using var h = CreateHarness();
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "looser match that starts mid-token",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: h.Path,
             oldContent: "otal = Compute();\nLog(total);",
             newContent: Replacement));
@@ -242,11 +243,11 @@ public class ReplaceSnippetLooserTierTests
     public async Task ReplaceSnippet_Single_IndentDifferenceInsideVerbatimString_StillFailsAsLooserTierAsync()
     {
         using var workspace = InMemoryWorkspace.Create((RelativePath, Source), (VerbatimPath, VerbatimSource));
-        var tools = TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "indentation difference inside a verbatim string literal",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(VerbatimPath),
             oldContent: "string Text() => @\"line one\nline two\";",
             newContent: "string Text() => \"changed\";"));
@@ -261,9 +262,9 @@ public class ReplaceSnippetLooserTierTests
     {
         using var h = CreateHarness();
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "unindented newContent re-indented to the file",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: h.Path,
             oldContent: WronglyIndentedBlock,
             newContent: "Log(Compute());\nLog(0);"));

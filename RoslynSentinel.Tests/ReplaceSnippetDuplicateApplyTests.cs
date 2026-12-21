@@ -29,20 +29,20 @@ public class ReplaceSnippetDuplicateApplyTests
     {
         var relativePath = $"DuplicateApply/Totals_{Guid.NewGuid():n}.cs";
         using var workspace = InMemoryWorkspace.Create((relativePath, Source));
-        var tools = TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var first = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var first = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "change the total from 1 to 2",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(relativePath),
             oldContent: "public int Total() => 1;",
             newContent: "public int Total() => 2;"));
         Assert.That(first.IsError, Is.False, first.ErrorData?.Message);
         var afterFirst = workspace.ReadText(relativePath);
 
-        var second = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var second = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "send the same edit again in the same turn",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(relativePath),
             oldContent: "public int Total() => 1;",
             newContent: "public int Total() => 2;"));
@@ -61,19 +61,19 @@ public class ReplaceSnippetDuplicateApplyTests
     {
         var relativePath = $"DuplicateApply/Totals_{Guid.NewGuid():n}.cs";
         using var workspace = InMemoryWorkspace.Create((relativePath, Source));
-        var tools = TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var first = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var first = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "change the total from 1 to 2",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(relativePath),
             oldContent: "public int Total() => 1;",
             newContent: "public int Total() => 2;"));
         Assert.That(first.IsError, Is.False, first.ErrorData?.Message);
 
-        var other = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var other = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "edit a line that was never in the file",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(relativePath),
             oldContent: "public int Total() => 7;",
             newContent: "public int Total() => 3;"));
@@ -87,11 +87,11 @@ public class ReplaceSnippetDuplicateApplyTests
     {
         var relativePath = $"DuplicateApply/Totals_{Guid.NewGuid():n}.cs";
         using var workspace = InMemoryWorkspace.Create((relativePath, Source));
-        var tools = TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var first = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var first = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "change the total from 1 to 2 with tab-indented newContent",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(relativePath),
             oldContent: "public int Total() => 1;",
             newContent: "\t\t\tpublic int Total() => 2;"));
@@ -103,9 +103,9 @@ public class ReplaceSnippetDuplicateApplyTests
             Assert.That(afterFirst, Does.Contain("    public int Total() => 2;"));
         }
 
-        var second = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var second = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "send the same tab-indented edit again in the same turn",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(relativePath),
             oldContent: "public int Total() => 1;",
             newContent: "\t\t\tpublic int Total() => 2;"));
@@ -145,18 +145,18 @@ public class ReplaceSnippetDuplicateApplyTests
     {
         var relativePath = $"DuplicateApply/Totals_{Guid.NewGuid():n}.cs";
         using var workspace = InMemoryWorkspace.Create((relativePath, FourMemberSource));
-        var tools = TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var first = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var first = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "change all four values",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits: FourEdits(workspace.PathOf(relativePath))));
         Assert.That(first.IsError, Is.False, first.ErrorData?.Message);
         var afterFirst = workspace.ReadText(relativePath);
 
-        var second = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var second = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "send the same batch again in the same turn",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits: FourEdits(workspace.PathOf(relativePath))));
 
         using (Assert.EnterMultipleScope())
@@ -173,20 +173,20 @@ public class ReplaceSnippetDuplicateApplyTests
     {
         var relativePath = $"DuplicateApply/Totals_{Guid.NewGuid():n}.cs";
         using var workspace = InMemoryWorkspace.Create((relativePath, FourMemberSource));
-        var tools = TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var first = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var first = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "change all four values",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits: FourEdits(workspace.PathOf(relativePath))));
         Assert.That(first.IsError, Is.False, first.ErrorData?.Message);
         var afterFirst = workspace.ReadText(relativePath);
 
         var edits = FourEdits(workspace.PathOf(relativePath));
         edits.Add(new SnippetEdit { FilePath = workspace.PathOf(relativePath), OldContent = "public int Fifth() => 5;", NewContent = "public int Fifth() => 50;" });
-        var second = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var second = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "repeat the batch with one item that was never applied",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits: edits));
 
         using (Assert.EnterMultipleScope())

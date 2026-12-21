@@ -6,6 +6,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 
@@ -20,7 +21,7 @@ namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 public class BuildToolResultShapeTests
 {
     private IWorkspaceManager _workspaceManager;
-    private WorkspaceTools _workspaceTools;
+    private WorkspaceServiceSet _workspaceTools;
     private string _tempDir;
 
     [SetUp]
@@ -32,7 +33,7 @@ public class BuildToolResultShapeTests
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _workspaceManager.SolutionPath = Path.Combine(_tempDir, "Test.sln");
 
-        _workspaceTools = TestTools.WorkspaceTools(_workspaceManager);
+        _workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(_workspaceManager);
     }
 
     [TearDown]
@@ -67,7 +68,7 @@ public class BuildToolResultShapeTests
     {
         SetSource(ManyErrorsSource(21), "Many.cs");
 
-        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild, maxDetails: 5));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild, maxDetails: 5));
 
         Assert.That(result.IsError, Is.True);
         var data = (BuildResult)result.SuccessData!;
@@ -91,7 +92,7 @@ public class BuildToolResultShapeTests
     {
         SetSource(ManyErrorsSource(3), "Many.cs");
 
-        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild, ToolScope.project, "TestProj"));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild, scope: ToolScope.project, scopeName: "TestProj"));
 
         Assert.That(result.IsError, Is.True);
         var data = (BuildResult)result.SuccessData!;
@@ -107,7 +108,7 @@ public class BuildToolResultShapeTests
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", Path.Combine(_tempDir, "TestProj.csproj"), [("Many.cs", ManyErrorsSource(3), filePath)]);
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild, ToolScope.file, filePath));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild, scope: ToolScope.file, scopeName: filePath));
 
         Assert.That(result.IsError, Is.True);
         var data = (BuildResult)result.SuccessData!;
@@ -120,7 +121,7 @@ public class BuildToolResultShapeTests
     {
         SetSource(SimpleSource, "Test.cs");
 
-        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild));
 
         Assert.That(result.IsError, Is.False);
         var data = (BuildResult)result.SuccessData!;
@@ -140,7 +141,7 @@ public class BuildToolResultShapeTests
     {
         SetSource(ManyErrorsSource(25), "Many.cs");
 
-        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild));
 
         Assert.That(result.IsError, Is.True);
         var data = (BuildResult)result.SuccessData!;
@@ -153,7 +154,7 @@ public class BuildToolResultShapeTests
     {
         SetSource(WarningOnlySource, "Warn.cs");
 
-        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild, includeWarnings: true));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild, includeWarnings: true));
 
         Assert.That(result.IsError, Is.False, "a warning does not fail the build.");
         var data = (BuildResult)result.SuccessData!;
@@ -167,7 +168,7 @@ public class BuildToolResultShapeTests
     {
         SetSource(ManyErrorsSource(1), "Many.cs");
 
-        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Null);
@@ -184,7 +185,7 @@ public class BuildToolResultShapeTests
         SetSource(ManyErrorsSource(1), "Many.cs");
         ((RoslynSentinel.Tests.Fakes.FakeWorkspaceManager)_workspaceManager).ExternalFileChanges.Add(Path.Combine(_tempDir, "Changed.cs"));
 
-        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild));
 
         var data = (BuildResult)result.SuccessData!;
         Assert.That(data.Facts, Does.Contain(new RoslynSentinel.Common.WorkspaceManagement.DriftHint(RoslynSentinel.Common.WorkspaceManagement.DriftHintKey.BuildMayBeStale)));
@@ -195,7 +196,7 @@ public class BuildToolResultShapeTests
     {
         SetSource(SimpleSource, "Test.cs");
 
-        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild));
 
         var data = (BuildResult)result.SuccessData!;
         var wire = System.Text.Json.JsonSerializer.SerializeToElement(data, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));

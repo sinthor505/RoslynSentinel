@@ -11,6 +11,7 @@ using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -25,7 +26,7 @@ public class GetFileOutlineNestedShapeTests
     private string _filePath = string.Empty;
     private IWorkspaceManager _workspaceManager = null!;
     private WorkspaceReadNavigationService _impl = null!;
-    private WorkspaceTools _workspaceTools = null!;
+    private WorkspaceServiceSet _workspaceTools = null!;
 
     [SetUp]
     public void SetUp()
@@ -42,7 +43,7 @@ public class GetFileOutlineNestedShapeTests
         var validationEngine = TestEngines.ValidationEngine(_workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
         var diagnosticEngine = TestEngines.DiagnosticEngine(_workspaceManager);
         var structuralRefinementEngine = TestEngines.StructuralRefinementEngine(_workspaceManager, config);
-        _workspaceTools = TestTools.WorkspaceTools(
+        _workspaceTools = WorkspaceServiceSetFactory.Create(
             _workspaceManager, validationEngine, diffEngine, diagnosticEngine, structuralRefinementEngine, config, NullLogger<WorkspaceTools>.Instance, TestEngines.BuildEngine(_workspaceManager, diagnosticEngine), TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance), TestEngines.TestRunEngine(_workspaceManager), _impl);
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject(
@@ -113,7 +114,7 @@ public class GetFileOutlineNestedShapeTests
         Assert.That(listAll.IsError, Is.False);
         AssertDeclarationRows(((SymbolListResult)listAll.SuccessData!).Symbols);
 
-        var search = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.method));
+        var search = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.method, query: null, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(search.IsError, Is.False);
         AssertDeclarationRows(((SymbolListResult)search.SuccessData!).Symbols);

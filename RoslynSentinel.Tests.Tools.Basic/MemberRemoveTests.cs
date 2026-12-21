@@ -506,9 +506,9 @@ public sealed class MemberRemoveTests
                     public static string A() => "Legacy";
                 }
                 """)));
-        var workspaceTools = RoslynSentinel.Tests.Support.Basic.TestTools.WorkspaceTools(workspace.Manager);
+        var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => workspaceTools.DeleteUnusedSymbolTool(reason: "test message", filePath: workspace.PathOf("Legacy.cs"), symbolName: "Legacy"));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("Legacy.cs"), symbolName: "Legacy"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(AllText(workspace), Does.Not.Contain("class Legacy"));
         var warnings = ((AppliedChangeSummary)result.SuccessData!).OtherData!.Where(item => item.Source == OtherDataItem.Sources.DeleteUnusedSymbol).ToList();
@@ -528,10 +528,10 @@ public sealed class MemberRemoveTests
                 {
                 }
                 """)));
-        var workspaceTools = RoslynSentinel.Tests.Support.Basic.TestTools.WorkspaceTools(workspace.Manager);
+        var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
         var before = workspace.ReadText("Legacy.cs");
 
-        var result = await TestCall.Run(() => workspaceTools.DeleteUnusedSymbolTool(reason: "test message", filePath: workspace.PathOf("Legacy.cs"), projectName: "", docCommentId: "", line: 1, column: 11));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("Legacy.cs"), projectName: "", docCommentId: "", line: 1, column: 11));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));

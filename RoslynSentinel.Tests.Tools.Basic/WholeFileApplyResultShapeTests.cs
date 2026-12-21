@@ -18,6 +18,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -42,8 +43,8 @@ public class WholeFileApplyResultShapeTests
     [TearDown]
     public void ResetContext() => ToolCallContext.Set(null);
 
-    private static WorkspaceTools BuildTools(IWorkspaceManager workspaceManager) =>
-        TestTools.WorkspaceTools(workspaceManager);
+    private static WorkspaceServiceSet BuildTools(IWorkspaceManager workspaceManager) =>
+        RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
 
     private static WholeFileWriteService BuildWholeFileWriteTools(IWorkspaceManager workspaceManager) =>
         RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(workspaceManager);
@@ -137,9 +138,9 @@ public class WholeFileApplyResultShapeTests
         var context = StartToolCall("ReplaceSnippet");
         var target = workspace.PathOf(LineRelativePath);
 
-        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "result shape single",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: target,
             oldContent: "public record OrderLine(string Sku, int Quantity);",
             newContent: "public record OrderLine(string Sku, int Quantity); // shape"));
@@ -166,9 +167,9 @@ public class WholeFileApplyResultShapeTests
         var lineFile = workspace.PathOf(LineRelativePath);
         var statusFile = workspace.PathOf(StatusRelativePath);
 
-        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "result shape batch",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = lineFile, OldContent = "public record OrderLine(string Sku, int Quantity);", NewContent = "public record OrderLine(string Sku, int Quantity); // batch-a" },
@@ -191,7 +192,7 @@ public class WholeFileApplyResultShapeTests
         var context = StartToolCall("CreateFile");
         var newFile = shape.PathOf("ShapeCreated.cs");
 
-        var result = await TestCall.Run(() => tools.CreateFileTool(reason: "result shape create", newFile, content: "namespace MyApp.Shape;\n\npublic class ShapeCreated\n{\n}\n"));
+        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.CreateFile(reason: "result shape create", filePath: newFile, content: "namespace MyApp.Shape;\n\npublic class ShapeCreated\n{\n}\n"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(await shape.CommittedTextAsync("ShapeCreated.cs"), Does.Contain("public class ShapeCreated"));

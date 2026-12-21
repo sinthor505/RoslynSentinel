@@ -20,6 +20,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Advanced;
@@ -71,7 +72,7 @@ public class ComprehensiveToolTests
     private SyntaxUpgradeEngine _syntaxUpgradeEngine;
     private TestingEngine _testingEngine;
     private ValidationEngine _validationEngine;
-    private WorkspaceTools _workspaceTools;
+    private WorkspaceServiceSet _workspaceTools;
 
     [SetUp]
     public void Setup()
@@ -118,7 +119,7 @@ public class ComprehensiveToolTests
 
         _advancedRefactoringTools = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.AdvancedRefactoringTools(_workspaceManager);
 
-        _workspaceTools = Support.Basic.TestTools.WorkspaceTools(_workspaceManager, _validationEngine, _diffEngine, _diagnosticEngine, _structuralRefinementEngine, _config, NullLogger<WorkspaceTools>.Instance, Support.Basic.TestEngines.BuildEngine(_workspaceManager, _diagnosticEngine), _symbolNavigationEngine, Support.Basic.TestEngines.TestRunEngine(_workspaceManager), Support.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance));
+        _workspaceTools = Support.Basic.WorkspaceServiceSetFactory.Create(_workspaceManager, _validationEngine, _diffEngine, _diagnosticEngine, _structuralRefinementEngine, _config, NullLogger<WorkspaceTools>.Instance, Support.Basic.TestEngines.BuildEngine(_workspaceManager, _diagnosticEngine), _symbolNavigationEngine, Support.Basic.TestEngines.TestRunEngine(_workspaceManager), Support.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance));
 
         // The tool classes resolve their own engines from the factory container (same wiring, fresh instances, shared manager).
         _intelligenceTools = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.IntelligenceTools(_workspaceManager);
@@ -138,7 +139,7 @@ public class ComprehensiveToolTests
     [Test]
     public async Task LoadSolution_NonExistentFile_ReturnsErrorResult()
     {
-        var result = await TestCall.Run(() => _workspaceTools.LoadSolutionTool(reason: "test message", "fake.sln"));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.LoadSolution(reason: "test message", solutionPath: "fake.sln"));
         Assert.That(result.IsError, Is.True, "fake.sln does not exist");
         Assert.That(result.ErrorData?.Message, Is.Not.Null.And.Not.Empty);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -162,7 +163,7 @@ public class ComprehensiveToolTests
         // was the root cause behind a live agent skipping OrderStatus.cs entirely while adding
         // summary comments to every other file in a solution.
         SetSource("namespace N;\npublic enum Status\n{\n    Pending,\n    Shipped\n}", "Status.cs");
-        var result = await TestCall.Run(() => _workspaceTools.GetFileOutlineTool(reason: "test message", "Status.cs"));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: "Status.cs", containingType: null, kind: RoslynSentinel.Common.ListAllKind.all));
 
         Assert.That(!result.IsError, Is.True);
         var types = ((FileOutlineResult)result.SuccessData!).Types;
@@ -188,7 +189,7 @@ public class ComprehensiveToolTests
             ("Status.cs", "namespace N;\npublic enum Status { Pending, Shipped }")
         ]));
 
-        var result = await TestCall.Run(() => _workspaceTools.ListAllTool(reason: "test message"));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceReadNavigation.ListAll(reason: "test message", includeTests: false));
 
         Assert.That(!result.IsError, Is.True);
         var entries = ((SymbolListResult)result.SuccessData!).Symbols;
@@ -209,7 +210,7 @@ public class ComprehensiveToolTests
             ("Status.cs", "namespace N;\npublic enum Status { Pending, Shipped }")
         ]));
 
-        var result = await TestCall.Run(() => _workspaceTools.ListAllTool(reason: "test message", kind: ListAllKind.method));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceReadNavigation.ListAll(reason: "test message", kind: ListAllKind.method, includeTests: false));
 
         Assert.That(!result.IsError, Is.True);
         var entries = ((SymbolListResult)result.SuccessData!).Symbols;
@@ -222,7 +223,7 @@ public class ComprehensiveToolTests
     {
         SetSource("namespace N;\npublic enum Status { Pending, Shipped }", "Status.cs");
 
-        var result = await TestCall.Run(() => _workspaceTools.ListAllTool(reason: "test message", kind: ListAllKind.enumMember));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceReadNavigation.ListAll(reason: "test message", kind: ListAllKind.enumMember, includeTests: false));
 
         Assert.That(!result.IsError, Is.True);
         var entries = ((SymbolListResult)result.SuccessData!).Symbols;

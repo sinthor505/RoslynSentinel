@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -20,7 +21,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 public class ListProjectFrameworkTargetsTests
 {
     private FakeWorkspaceManager _workspaceManager;
-    private WorkspaceTools _tools;
+    private WorkspaceServiceSet _tools;
     private string _tempDir;
 
     [SetUp]
@@ -30,7 +31,7 @@ public class ListProjectFrameworkTargetsTests
         _tempDir = Path.Combine(Path.GetTempPath(), "ListProjectFrameworkTargetsTests_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_tempDir);
 
-        _tools = TestTools.WorkspaceTools(_workspaceManager);
+        _tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(_workspaceManager);
     }
 
     [TearDown]
@@ -56,7 +57,7 @@ public class ListProjectFrameworkTargetsTests
             new[] { ("Foo.cs", "public class Foo { }\n", docPath) });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await TestCall.Run(() => _tools.ListProjectFrameworkTargetsTool(reason: "test message"));
+        var result = await TestCall.Run(() => _tools.WorkspaceProjectManagement.ListProjectFrameworkTargets(reason: "test message"));
 
         Assert.That(!result.IsError, Is.True);
         var data = (List<ProjectFrameworkSummary>)result.SuccessData!;
@@ -77,7 +78,7 @@ public class ListProjectFrameworkTargetsTests
             new[] { ("Foo.cs", "public class Foo { }\n", docPath) });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await TestCall.Run(() => _tools.ListProjectFrameworkTargetsTool(reason: "test message"));
+        var result = await TestCall.Run(() => _tools.WorkspaceProjectManagement.ListProjectFrameworkTargets(reason: "test message"));
 
         Assert.That(!result.IsError, Is.True);
         var data = (List<ProjectFrameworkSummary>)result.SuccessData!;
@@ -98,7 +99,7 @@ public class ListProjectFrameworkTargetsTests
             new[] { ("Foo.cs", "public class Foo { }\n", docPath) });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await TestCall.Run(() => _tools.ListProjectFrameworkTargetsTool(reason: "test message"));
+        var result = await TestCall.Run(() => _tools.WorkspaceProjectManagement.ListProjectFrameworkTargets(reason: "test message"));
 
         Assert.That(!result.IsError, Is.True);
         var data = (List<ProjectFrameworkSummary>)result.SuccessData!;

@@ -62,7 +62,7 @@ public sealed class ChangeNamespaceToolTests
         using var manager = await LoadWithFilesAsync(fixture);
         using var provider = Support.Basic.TestTools.ToolContainer(manager);
         var tools = ActivatorUtilities.CreateInstance<CoreRefactoringService>(provider);
-        var workspaceTools =provider.GetRequiredService<WorkspaceTools>();
+        var workspaceTools =new RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet(WorkspaceHealthMisc: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.ProjectAdmin.WorkspaceHealthMiscService>(provider), WorkspaceBuildTest: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.BuildTest.WorkspaceBuildTestService>(provider), WorkspaceFileEdit: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.FileEdits.WorkspaceFileEditService>(provider), WorkspaceProjectManagement: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.ProjectAdmin.WorkspaceProjectManagementService>(provider), WorkspaceReadNavigation: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.Navigation.WorkspaceReadNavigationService>(provider), Search: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.Navigation.SearchService>(provider));
         var widgetPath = PathIn(fixture, WidgetRelative);
         var consumerPath = PathIn(fixture, ConsumerRelative);
         var widgetBefore = await File.ReadAllTextAsync(widgetPath);
@@ -75,7 +75,7 @@ public sealed class ChangeNamespaceToolTests
         Assert.That(applied.SuccessData?.ChangeId, Is.Not.Null.And.Not.Empty);
         Assert.That(await File.ReadAllTextAsync(widgetPath), Does.Contain($"namespace {NewNamespace};"));
 
-        var undo = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", changeId: applied.SuccessData!.ChangeId!));
+        var undo = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: applied.SuccessData!.ChangeId!));
 
         Assert.That(undo.IsError, Is.False);
         Assert.That(await File.ReadAllTextAsync(widgetPath), Is.EqualTo(widgetBefore), "Undo restores the widget to its pre-apply text.");

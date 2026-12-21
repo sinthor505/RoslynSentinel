@@ -6,6 +6,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Services.Basic.Refactoring;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -42,7 +43,7 @@ public class FileNotFoundConsumerPathTests
         """;
 
     private FakeWorkspaceManager _workspaceManager = null!;
-    private WorkspaceTools _tools = null!;
+    private WorkspaceServiceSet _tools = null!;
     private RefactoringStructuralService _structuralTools = null!;
 
     [SetUp]
@@ -54,7 +55,7 @@ public class FileNotFoundConsumerPathTests
             ("OrderLine.cs", OrderLineSource),
             ("CustomerRepository.cs", CustomerRepositorySource),
         ]));
-        _tools = TestTools.WorkspaceTools(_workspaceManager);
+        _tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(_workspaceManager);
         _structuralTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(_workspaceManager);
     }
 
@@ -94,7 +95,7 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task ReadFile_MisspeltFile_ReturnsCandidateText()
     {
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", NearPath));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: NearPath));
 
         Assert.That(result.IsError, Is.True);
         AssertCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
@@ -103,7 +104,7 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task ReadFile_NonExistentFile_ReturnsNoCandidateText()
     {
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", NonePath));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: NonePath));
 
         Assert.That(result.IsError, Is.True);
         AssertNoCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
@@ -119,13 +120,13 @@ public class FileNotFoundConsumerPathTests
             ("B.cs", "class B { }", Path.Combine(root, "Helpers", "B.cs")),
             ("A.cs", "class A { }", Path.Combine(root, "Helpers", "A.cs")),
         ]));
-        var tools = TestTools.WorkspaceTools(manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
         try
         {
             ToolCallContext.Set(new ToolCallContext(null, null, "ReadFile", null, 0) { WorkspaceCurrent = true, SolutionRoot = root });
             using var scope = NotFoundInventoryOptions.OverrideForCurrentContext(symbolInventorySwitch);
 
-            var result = await TestCall.Run(() => tools.ReadFileTool(reason: "test message", Path.Combine(root, "Helpers", "Missing.cs")));
+            var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: Path.Combine(root, "Helpers", "Missing.cs")));
 
             Assert.That(result.IsError, Is.True);
             return result.ErrorData?.Message;
@@ -151,7 +152,7 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task GetFileOutline_MisspeltFile_ReturnsCandidateText()
     {
-        var result = await TestCall.Run(() => _tools.GetFileOutlineTool(reason: "test message", NearPath));
+        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: NearPath, containingType: null, kind: RoslynSentinel.Common.ListAllKind.all));
 
         Assert.That(result.IsError, Is.True);
         AssertCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
@@ -160,7 +161,7 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task GetFileOutline_NonExistentFile_ReturnsNoCandidateText()
     {
-        var result = await TestCall.Run(() => _tools.GetFileOutlineTool(reason: "test message", NonePath));
+        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: NonePath, containingType: null, kind: RoslynSentinel.Common.ListAllKind.all));
 
         Assert.That(result.IsError, Is.True);
         AssertNoCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
@@ -172,7 +173,7 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task ReplaceSnippetSingle_MisspeltFile_ReturnsCandidateText()
     {
-        var result = await TestCall.Run(() => _tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "test message",
             action: ProposedChangeAction.validate,
             filePath: NearPath,
@@ -186,7 +187,7 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task ReplaceSnippetSingle_NonExistentFile_ReturnsNoCandidateText()
     {
-        var result = await TestCall.Run(() => _tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "test message",
             action: ProposedChangeAction.validate,
             filePath: NonePath,
@@ -202,7 +203,7 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task ReplaceSnippetBatch_MisspeltFile_ReturnsCandidateText()
     {
-        var result = await TestCall.Run(() => _tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "test message",
             action: ProposedChangeAction.validate,
             batchEdits: [new SnippetEdit { FilePath = NearPath, OldContent = "CalcDisc", NewContent = "CalcDiscount" }]));
@@ -214,7 +215,7 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task ReplaceSnippetBatch_NonExistentFile_ReturnsNoCandidateText()
     {
-        var result = await TestCall.Run(() => _tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "test message",
             action: ProposedChangeAction.validate,
             batchEdits: [new SnippetEdit { FilePath = NonePath, OldContent = "Price", NewContent = "Cost" }]));

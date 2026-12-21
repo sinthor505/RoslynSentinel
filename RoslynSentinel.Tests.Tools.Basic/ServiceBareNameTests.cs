@@ -80,9 +80,9 @@ public sealed class ServiceBareNameTests
     public async Task DeleteUnusedSymbol_BareFileName_DeletesInTheRealFileAsync()
     {
         using var workspace = CreateWorkspace(("Sub/Target.cs", FooSource));
-        var tools = Support.Basic.TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.DeleteUnusedSymbolTool(reason: "bare name test", "Target.cs", symbolName: "Unused"));
+        var result = await TestCall.Run(() => tools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "bare name test", filePath: "Target.cs", symbolName: "Unused"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = (AppliedChangeSummary)result.SuccessData!;

@@ -17,6 +17,7 @@ using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -41,12 +42,12 @@ public class ReplaceSnippetSizeGuardTests
 
     private static string FirstLine(string text) => text.Split('\n')[0].TrimEnd('\r');
 
-    private static WorkspaceTools BuildTools(IWorkspaceManager workspaceManager)
+    private static WorkspaceServiceSet BuildTools(IWorkspaceManager workspaceManager)
     {
         var config = TestEngines.SentinelConfiguration();
         var diffEngine = TestEngines.DiffEngine();
         var diagnosticEngine = TestEngines.DiagnosticEngine(workspaceManager);
-        return TestTools.WorkspaceTools(
+        return WorkspaceServiceSetFactory.Create(
             workspaceManager, TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance), diffEngine, diagnosticEngine, TestEngines.StructuralRefinementEngine(workspaceManager, config), config, NullLogger<WorkspaceTools>.Instance, TestEngines.BuildEngine(workspaceManager, diagnosticEngine), TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance), TestEngines.TestRunEngine(workspaceManager), TestTools.WorkspaceReadNavigationService(workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance));
     }
 
@@ -69,8 +70,8 @@ public class ReplaceSnippetSizeGuardTests
         Assert.That(newContent.Length, Is.GreaterThan(200), "must exceed the old char cap to be a regression test");
         Assert.That(newContent.Length, Is.LessThan(2000), "must stay under the new char cap");
 
-        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
-            reason: "test message", ProposedChangeAction.validate, targetFile,
+        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+            reason: "test message", action: ProposedChangeAction.validate, filePath: targetFile,
             oldContent: anchor, newContent: newContent));
 
         Assert.That(result.ErrorData?.Message ?? "", Does.Not.Contain("limit"),
@@ -87,8 +88,8 @@ public class ReplaceSnippetSizeGuardTests
         var anchor = FirstLine(workspace.ReadText(TargetRelativePath));
         var oversized = new string('x', 2500);
 
-        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
-            reason: "test message", ProposedChangeAction.validate, targetFile,
+        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+            reason: "test message", action: ProposedChangeAction.validate, filePath: targetFile,
             oldContent: anchor, newContent: oversized));
 
         Assert.That(!result.IsError, Is.False);
@@ -108,8 +109,8 @@ public class ReplaceSnippetSizeGuardTests
         var targetFile = workspace.PathOf(TargetRelativePath);
         var tooManyLines = string.Join('\n', Enumerable.Range(0, 120).Select(i => $"line {i}"));
 
-        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
-            reason: "test message", ProposedChangeAction.validate, targetFile,
+        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+            reason: "test message", action: ProposedChangeAction.validate, filePath: targetFile,
             oldContent: tooManyLines, newContent: new string('y', 2500)));
 
         Assert.That(!result.IsError, Is.False);
@@ -132,8 +133,8 @@ public class ReplaceSnippetSizeGuardTests
         var targetFile = workspace.PathOf(TargetRelativePath);
         var anchor = FirstLine(workspace.ReadText(TargetRelativePath));
 
-        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
-            reason: "test message", ProposedChangeAction.validate, targetFile,
+        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+            reason: "test message", action: ProposedChangeAction.validate, filePath: targetFile,
             oldContent: anchor, newContent: new string('z', 2500)));
 
         Assert.That(!result.IsError, Is.False);
@@ -161,8 +162,8 @@ public class ReplaceSnippetSizeGuardTests
             $"    public int Method{i}() {{ return {i}; /* {filler} */ }}"));
         Assert.That(severalMethods.Length, Is.GreaterThan(6000), "must exceed the char cap by a wide margin");
 
-        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
-            reason: "test message", ProposedChangeAction.validate, targetFile,
+        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+            reason: "test message", action: ProposedChangeAction.validate, filePath: targetFile,
             oldContent: anchor, newContent: severalMethods));
 
         Assert.That(result.IsError, Is.True);
@@ -187,8 +188,8 @@ public class ReplaceSnippetSizeGuardTests
         var oneMethod = "    public int Compute()\n    {\n        var total = 0;\n" + body + "\n        return total;\n    }";
         Assert.That(oneMethod.Length, Is.GreaterThan(6000), "must exceed the char cap by a wide margin");
 
-        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
-            reason: "test message", ProposedChangeAction.validate, targetFile,
+        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+            reason: "test message", action: ProposedChangeAction.validate, filePath: targetFile,
             oldContent: anchor, newContent: oneMethod));
 
         Assert.That(result.IsError, Is.True);

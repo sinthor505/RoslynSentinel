@@ -103,7 +103,7 @@ public sealed class MemberSourcePagingTests
 
         if (entryPoint == EntryPoint.ReadFileMemberName)
         {
-            var read = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReadFileTool(reason: "test message", path, memberName: "Big"));
+            var read = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReadFile(reason: "test message", filePath: path, memberName: "Big"));
             Assert.That(read.IsError, Is.False, read.ErrorData?.Message);
             return (MemberSourceViewResult)read.SuccessData!;
         }

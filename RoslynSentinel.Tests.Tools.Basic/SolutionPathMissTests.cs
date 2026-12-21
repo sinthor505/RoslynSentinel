@@ -19,9 +19,9 @@ public class SolutionPathMissTests
     public async Task LoadSolution_RelativePathUnderNoCandidateDirectory_ListsTriedPathsAndNamesOptionsAsync()
     {
         using var workspaceManager = FakeWorkspaceManager.ReadWrite();
-        var workspaceTools = TestTools.WorkspaceTools(workspaceManager);
+        var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.LoadSolutionTool(reason: "relative path miss", "NoSuchFolder/Missing.sln"));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceProjectManagement.LoadSolution(reason: "relative path miss", solutionPath: "NoSuchFolder/Missing.sln"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));

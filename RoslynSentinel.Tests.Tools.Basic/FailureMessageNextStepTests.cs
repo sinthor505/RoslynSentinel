@@ -7,6 +7,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -14,8 +15,8 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 [Category("WorkspaceTools")]
 public class FailureMessageNextStepTests
 {
-    private static WorkspaceTools BuildTools(IWorkspaceManager workspaceManager) =>
-        TestTools.WorkspaceTools(workspaceManager);
+    private static WorkspaceServiceSet BuildTools(IWorkspaceManager workspaceManager) =>
+        RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
 
     [Test]
     public async Task ListSolutionItems_UnknownKind_ListsValidValuesAndNextCallAsync()
@@ -23,7 +24,7 @@ public class FailureMessageNextStepTests
         using var workspace = InMemoryWorkspace.Create(("ContosoOrders.Core/Helper.cs", "namespace TestProj;\n\npublic static class Helper\n{\n}\n"));
         var workspaceTools = BuildTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => workspaceTools.ListSolutionItemsTool(reason: "test message", (SolutionItemsKind)999));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceProjectManagement.ListSolutionItems(reason: "test message", kind: (SolutionItemsKind)999));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -37,7 +38,7 @@ public class FailureMessageNextStepTests
         using var workspaceManager = FakeWorkspaceManager.ReadWrite();
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.LoadSolutionTool(reason: "test message", "ok.sln", timeoutSeconds: 0));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceProjectManagement.LoadSolution(reason: "test message", solutionPath: "ok.sln", timeoutSeconds: 0));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -53,7 +54,7 @@ public class FailureMessageNextStepTests
         var workspaceTools = BuildTools(workspaceManager);
         var missing = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "Missing.sln");
 
-        var result = await TestCall.Run(() => workspaceTools.LoadSolutionTool(reason: "test message", missing));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceProjectManagement.LoadSolution(reason: "test message", solutionPath: missing));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData.Message);

@@ -87,7 +87,7 @@ public class ReplaceRangeTests
 
     private static Task<SentinelCallToolResult<ReplaceSnippetResult>> RangeAsync(
         InMemoryWorkspace workspace, string firstLineText, string lastLineText, string newContent, string relativePath = TargetRelativePath) =>
-        TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceRangeTool(
+        TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceRange(
             reason: "replace range test", filePath: workspace.PathOf(relativePath),
             firstLineText: firstLineText, lastLineText: lastLineText, newContent: newContent));
 
@@ -481,7 +481,7 @@ public class ReplaceRangeTests
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), StaleOriginal);
             File.WriteAllText(file, external);
 
-            var result = await TestCall.Run(() => TestTools.WorkspaceTools(manager).ReplaceRangeTool(
+            var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager).WorkspaceFileEdit.ReplaceRange(
                 reason: "test message", filePath: file,
                 firstLineText: "public int X() => 1;", lastLineText: "public int X() => 1;", newContent: "    public int X() => 2;"));
 

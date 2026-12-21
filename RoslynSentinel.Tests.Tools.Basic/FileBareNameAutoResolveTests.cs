@@ -3,6 +3,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -20,7 +21,7 @@ public class FileBareNameAutoResolveTests
 
     private string _root = "";
     private FakeWorkspaceManager _workspaceManager = null!;
-    private WorkspaceTools _tools = null!;
+    private WorkspaceServiceSet _tools = null!;
 
     [SetUp]
     public void Setup()
@@ -34,7 +35,7 @@ public class FileBareNameAutoResolveTests
                 ("Dup.cs", DupSource, Path.Combine(_root, "Helpers", "Dup.cs")),
                 ("Dup.cs", DupSource, Path.Combine(_root, "Other", "Dup.cs")),
             ]));
-        _tools = TestTools.WorkspaceTools(_workspaceManager);
+        _tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(_workspaceManager);
     }
 
     [TearDown]
@@ -43,7 +44,7 @@ public class FileBareNameAutoResolveTests
     [Test]
     public async Task ReadFile_UniqueBareName_ResolvesToTheLoadedFileAndCarriesFileResolvedFinding()
     {
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", "Unique.cs"));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: "Unique.cs"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var data = (FileSourceResult)result.SuccessData!;
@@ -55,7 +56,7 @@ public class FileBareNameAutoResolveTests
     [Test]
     public async Task GetFileOutline_UniqueBareName_ResolvesToTheLoadedFileAndCarriesFileResolvedFinding()
     {
-        var result = await TestCall.Run(() => _tools.GetFileOutlineTool(reason: "test message", "Unique.cs"));
+        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: "Unique.cs", containingType: null, kind: RoslynSentinel.Common.ListAllKind.all));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(result.SuccessData!.Types, Is.Not.Empty);
@@ -65,7 +66,7 @@ public class FileBareNameAutoResolveTests
     [Test]
     public async Task GetMethodSource_UniqueBareName_ResolvesToTheLoadedFileAndCarriesFileResolvedFinding()
     {
-        var result = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", "Unique.cs", "Value"));
+        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetMethodSource(reason: "test message", filePath: "Unique.cs", methodName: "Value"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(result.SuccessData!.Source, Does.Contain("Value"));
@@ -75,7 +76,7 @@ public class FileBareNameAutoResolveTests
     [Test]
     public async Task ReadFile_AmbiguousBareName_ReturnsFileNotFoundListingBothPaths()
     {
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", "Dup.cs"));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: "Dup.cs"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NotFound"));
@@ -86,7 +87,7 @@ public class FileBareNameAutoResolveTests
     [Test]
     public async Task GetFileOutline_AmbiguousBareName_ReturnsFileNotFoundListingBothPaths()
     {
-        var result = await TestCall.Run(() => _tools.GetFileOutlineTool(reason: "test message", "Dup.cs"));
+        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: "Dup.cs", containingType: null, kind: RoslynSentinel.Common.ListAllKind.all));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NotFound"));

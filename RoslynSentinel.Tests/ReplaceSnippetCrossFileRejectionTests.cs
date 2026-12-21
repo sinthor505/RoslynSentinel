@@ -45,12 +45,12 @@ public class ReplaceSnippetCrossFileRejectionTests
     public async Task ReplaceSnippet_RenameDeclarationOnly_RejectsAndNamesTheUntouchedCaller()
     {
         using var workspace = CreateWorkspace();
-        var tools = TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
         var originalPricing = workspace.ReadText(PricingRelativePath);
 
-        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the discount method on its declaration only",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "CalcDisc(decimal a)",
             newContent: "CalculateDiscountedTotal(decimal a)"));
@@ -76,11 +76,11 @@ public class ReplaceSnippetCrossFileRejectionTests
     public async Task ReplaceSnippet_SameRejectedEditTwice_SecondRejectionSaysItIsARepeat()
     {
         using var workspace = CreateWorkspace();
-        var tools = TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        Task<SentinelCallToolResult<ReplaceSnippetResult>> Send() => TestCall.Run(() => tools.ReplaceSnippetTool(
+        Task<SentinelCallToolResult<ReplaceSnippetResult>> Send() => TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the discount method on its declaration only",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "CalcDisc(decimal a)",
             newContent: "CalculateDiscountedTotal(decimal a)"));
@@ -104,17 +104,17 @@ public class ReplaceSnippetCrossFileRejectionTests
     public async Task ReplaceSnippet_SameNewContentDifferentOldContent_IsNotReportedAsRepeat()
     {
         using var workspace = CreateWorkspace();
-        var tools = TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var first = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var first = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the discount method on its declaration only",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "CalcDisc(decimal a)",
             newContent: "CalculateDiscountedTotal(decimal a)"));
-        var second = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var second = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "retry with a different oldContent but the same newContent",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "decimal CalcDisc(decimal a)",
             newContent: "CalculateDiscountedTotal(decimal a)"));
@@ -131,11 +131,11 @@ public class ReplaceSnippetCrossFileRejectionTests
     public async Task ReplaceSnippet_SameRejectedEditTwiceWithoutNextStep_RepeatNoteSaysChangeApproach()
     {
         using var workspace = CreateWorkspace();
-        var tools = TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        Task<SentinelCallToolResult<ReplaceSnippetResult>> Send() => TestCall.Run(() => tools.ReplaceSnippetTool(
+        Task<SentinelCallToolResult<ReplaceSnippetResult>> Send() => TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "change the discount body to use an undeclared name",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "=> a;",
             newContent: "=> undeclaredValue;"));
@@ -158,12 +158,12 @@ public class ReplaceSnippetCrossFileRejectionTests
     public async Task ReplaceSnippet_CallerFirstEdit_RejectionIsNotBlamedOnAnUntouchedFile()
     {
         using var workspace = CreateWorkspace();
-        var tools = TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
         var originalCheckout = workspace.ReadText(CheckoutRelativePath);
 
-        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the call site while the declaration keeps the old name",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: "c.CalcDisc(1m)",
             newContent: "c.CalculateDiscountedTotal(1m)"));
@@ -183,11 +183,11 @@ public class ReplaceSnippetCrossFileRejectionTests
     public async Task ReplaceSnippet_RenameDeclarationAndCallerInOneBatch_Applies()
     {
         using var workspace = CreateWorkspace();
-        var tools = TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the declaration and its caller in one batch call",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = workspace.PathOf(PricingRelativePath), OldContent = "CalcDisc(decimal a)", NewContent = "CalculateDiscountedTotal(decimal a)" },
@@ -207,11 +207,11 @@ public class ReplaceSnippetCrossFileRejectionTests
     public async Task ReplaceSnippet_SuccessfulApplyOnInMemoryWorkspace_ChangeIdIsNullBecauseNoBlobIsOwed()
     {
         using var workspace = CreateWorkspace();
-        var tools = TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the declaration and its caller in one batch call",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = workspace.PathOf(PricingRelativePath), OldContent = "CalcDisc(decimal a)", NewContent = "CalculateDiscountedTotal(decimal a)" },

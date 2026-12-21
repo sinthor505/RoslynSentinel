@@ -11,6 +11,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -21,14 +22,14 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 [Category("WholeFileWriteTools")]
 public sealed class MoveFileSetErrorGroupTests
 {
-    private static WholeFileWriteService BuildTools(IWorkspaceManager manager, WorkspaceTools workspaceTools)
+    private static WholeFileWriteService BuildTools(IWorkspaceManager manager, WorkspaceServiceSet workspaceTools)
     {
         var diffEngine = Support.Basic.TestEngines.DiffEngine();
         var validationEngine = Support.Basic.TestEngines.ValidationEngine(manager, diffEngine, NullLogger<ValidationEngine>.Instance);
         return Microsoft.Extensions.DependencyInjection.ActivatorUtilities.CreateInstance<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(RoslynSentinel.Tests.Support.Basic.TestTools.ToolContainer(manager), manager, validationEngine, diffEngine, NullLogger<WholeFileWriteService>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(manager, NullLogger<SymbolNavigationEngine>.Instance));
     }
 
-    private static WholeFileWriteService BuildTools(IWorkspaceManager manager) => BuildTools(manager,Support.Basic.TestTools.WorkspaceTools(manager));
+    private static WholeFileWriteService BuildTools(IWorkspaceManager manager) => BuildTools(manager,RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager));
 
     // Calls MoveFile with one list of pairs (a set of one is a single move).
     private static Task<SentinelCallToolResult<NamespaceChangeView>> MoveSetAsync(WholeFileWriteService tools, IEnumerable<(string Source, string Destination)> pairs, MoveFileNamespaceHandling handling, bool dryRun = false)

@@ -45,17 +45,17 @@ public class ReplaceSnippetValidateRejectionTests
         InMemoryWorkspace.Create((PricingRelativePath, PricingSource), (CheckoutRelativePath, CheckoutSource));
 
     private static Task<SentinelCallToolResult<ReplaceSnippetResult>> RenameDeclarationOnly(InMemoryWorkspace workspace, ProposedChangeAction action) =>
-        TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the discount method on its declaration only",
-            action,
+            action: action,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "CalcDisc(decimal a)",
             newContent: "CalculateDiscountedTotal(decimal a)"));
 
     private static Task<SentinelCallToolResult<ReplaceSnippetResult>> RenameDeclarationOnlyAsBatch(InMemoryWorkspace workspace, ProposedChangeAction action) =>
-        TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the discount method on its declaration only, as a batch",
-            action,
+            action: action,
             batchEdits:
             [
                 new SnippetEdit

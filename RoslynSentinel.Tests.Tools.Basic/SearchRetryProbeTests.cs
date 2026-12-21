@@ -8,6 +8,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -38,7 +39,7 @@ public class SearchRetryProbeTests
         "    public void Invoke(ISearchModeProbe probe) { probe.Target(); }" + "\n" +
         "}" + "\n";
 
-    private sealed record Harness(ContosoOrdersInMemory Solution, WorkspaceTools Tools) : IDisposable
+    private sealed record Harness(ContosoOrdersInMemory Solution, WorkspaceServiceSet Tools) : IDisposable
     {
         public void Dispose() => Solution.Dispose();
     }
@@ -49,7 +50,7 @@ public class SearchRetryProbeTests
             [(Path.GetFileName(ProbeFile), ProbeSource)],
             []);
 
-        return Task.FromResult(new Harness(solution, TestTools.WorkspaceTools(solution.Manager)));
+        return Task.FromResult(new Harness(solution, RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(solution.Manager)));
     }
 
 
@@ -66,11 +67,11 @@ public class SearchRetryProbeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.SearchSolutionTool(
+        var result = await TestCall.Run(() => h.Tools.Search.Search(
             reason: "search echo of the caller's call regression",
-            SearchMode.@class,
+            mode: SearchMode.@class,
             query: "SearchModeProbeImpl",
-            contextLines: 3));
+            contextLines: 3, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default));
 
         Assert.That(result.IsError, Is.True);
         ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
@@ -86,11 +87,11 @@ public class SearchRetryProbeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.SearchSolutionTool(
+        var result = await TestCall.Run(() => h.Tools.Search.Search(
             reason: "search verified retries property regression",
-            SearchMode.@class,
+            mode: SearchMode.@class,
             query: "SearchModeProbeImpl",
-            contextLines: 3));
+            contextLines: 3, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default));
 
         ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
         var retries = result.ErrorData!.Facts.OfType<RetryInputsHint>().ToList();
@@ -105,11 +106,11 @@ public class SearchRetryProbeTests
             var mode = Enum.Parse<SearchMode>(retry.Set["mode"], ignoreCase: true);
             var query = retry.Set["query"];
             var fileGlob = retry.Set.TryGetValue("fileGlob", out var glob) ? glob : null;
-            var rerun = await TestCall.Run(() => h.Tools.SearchSolutionTool(
+            var rerun = await TestCall.Run(() => h.Tools.Search.Search(
                 reason: "search re-run of a listed verified retry",
-                mode,
+                mode: mode,
                 query: query,
-                fileGlob: fileGlob));
+                fileGlob: fileGlob, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
             Assert.That(rerun.IsError, Is.Not.True, $"{mode} '{query}': {rerun.ErrorData?.Message}");
             Assert.That(ResultCount(rerun.SuccessData), Is.GreaterThanOrEqualTo(1),
@@ -122,10 +123,10 @@ public class SearchRetryProbeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.SearchSolutionTool(
+        var result = await TestCall.Run(() => h.Tools.Search.Search(
             reason: "search zero-match probe note regression",
-            SearchMode.@class,
-            query: "ISearchModeProbe"));
+            mode: SearchMode.@class,
+            query: "ISearchModeProbe", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
         var list = (SymbolListResult)result.SuccessData!;
@@ -140,11 +141,11 @@ public class SearchRetryProbeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.SearchSolutionTool(
+        var result = await TestCall.Run(() => h.Tools.Search.Search(
             reason: "search usage modes are not probed regression",
-            SearchMode.references,
+            mode: SearchMode.references,
             query: "NoSuchSymbolAnywhere",
-            contextLines: 3));
+            contextLines: 3, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default));
 
         Assert.That(result.IsError, Is.True);
         ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
@@ -244,11 +245,11 @@ public class SearchRetryProbeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.SearchSolutionTool(
+        var result = await TestCall.Run(() => h.Tools.Search.Search(
             reason: "search primary retry minus misplaced parameter regression",
-            SearchMode.@class,
+            mode: SearchMode.@class,
             query: "SearchModeProbeImpl",
-            contextLines: 3));
+            contextLines: 3, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default));
 
         ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
         var sameCall = result.ErrorData!.Facts.OfType<RetryInputsHint>()

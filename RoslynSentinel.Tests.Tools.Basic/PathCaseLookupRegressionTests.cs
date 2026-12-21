@@ -24,6 +24,7 @@ using RoslynSentinel.Tools.Basic;
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -44,7 +45,7 @@ public class PathCaseLookupRegressionTests
     private sealed record Harness(
         TestSolutionFixture Fixture,
         PersistentWorkspaceManager Workspace,
-        WorkspaceTools Tools,
+        WorkspaceServiceSet Tools,
         WholeFileWriteService WriteTools) : IDisposable
     {
         public void Dispose()
@@ -67,7 +68,7 @@ public class PathCaseLookupRegressionTests
         await workspace.LoadSolutionAsync(loadPath, null, TestSolutionFixture.LoadTimeout);
 
         var provider = TestTools.ToolContainer(workspace);
-        var tools = provider.GetRequiredService<WorkspaceTools>();
+        var tools = new RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet(WorkspaceHealthMisc: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.ProjectAdmin.WorkspaceHealthMiscService>(provider), WorkspaceBuildTest: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.BuildTest.WorkspaceBuildTestService>(provider), WorkspaceFileEdit: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.FileEdits.WorkspaceFileEditService>(provider), WorkspaceProjectManagement: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.ProjectAdmin.WorkspaceProjectManagementService>(provider), WorkspaceReadNavigation: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.Navigation.WorkspaceReadNavigationService>(provider), Search: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.Navigation.SearchService>(provider));
         var writeTools = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(provider);
         return new Harness(fixture, workspace, tools, writeTools);
     }
@@ -126,9 +127,9 @@ public class PathCaseLookupRegressionTests
         var real = RealPath(h, "ContosoOrders.Core", "OrderStatus.cs");
         var anchor = await FirstLineAsync(real);
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "path case regression single",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: Spell(spelling, real),
             oldContent: anchor,
             newContent: anchor + " // single-touched"));
@@ -147,9 +148,9 @@ public class PathCaseLookupRegressionTests
         var anchorA = await FirstLineAsync(realA);
         var anchorB = await FirstLineAsync(realB);
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "path case regression batch",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = Spell(spelling, realA), OldContent = anchorA, NewContent = anchorA + " // batch-a" },
@@ -171,9 +172,9 @@ public class PathCaseLookupRegressionTests
         var real = RealPath(h, "ContosoOrders.Core", "OrderStatus.cs");
         var anchor = await FirstLineAsync(real);
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "path case regression same file two spellings",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = real, OldContent = anchor, NewContent = anchor + " // one" },
@@ -198,9 +199,9 @@ public class PathCaseLookupRegressionTests
         var original = await File.ReadAllTextAsync(real);
         var anchor = await FirstLineAsync(real);
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "path case regression bare name and full path for one file",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = "OrderStatus.cs", OldContent = anchor, NewContent = anchor + " // bare" },
@@ -217,9 +218,9 @@ public class PathCaseLookupRegressionTests
     {
         using var h = CreateInMemory(("ContosoOrders.Tests/OrderStatus.cs", "class DuplicateNameHolder { }"));
 
-        var result = await TestCall.Run(() => TestTools.WorkspaceTools(h.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(h.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "path case regression bare duplicate name",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: "OrderStatus.cs",
             oldContent: "Pending = 0",
             newContent: "Pending = 0 // must-not-land"));
@@ -279,11 +280,11 @@ public class PathCaseLookupRegressionTests
         using var h = CreateInMemory();
         var real = h.PathOf(CoreStatusFile);
 
-        var result = await TestCall.Run(() => TestTools.WorkspaceTools(h.Manager).SearchSolutionTool(
+        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(h.Manager).Search.Search(
             reason: "path case regression Search symbol",
-            SearchMode.symbol,
+            mode: SearchMode.symbol,
             query: "OrderStatus",
-            filePath: Spell(spelling, real)));
+            filePath: Spell(spelling, real), fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.ErrorCode + ": " + result.ErrorData?.Message);
     }
@@ -295,12 +296,12 @@ public class PathCaseLookupRegressionTests
         using var h = CreateInMemory();
         var real = h.PathOf(CoreStatusFile);
 
-        var result = await TestCall.Run(() => TestTools.WorkspaceTools(h.Manager).SearchSolutionTool(
+        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(h.Manager).Search.Search(
             reason: "path case regression Search references",
-            SearchMode.callers,
+            mode: SearchMode.callers,
             query: "OrderStatus",
             filePath: Spell(spelling, real),
-            contextSnippet: "public enum OrderStatus"));
+            contextSnippet: "public enum OrderStatus", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.ErrorCode + ": " + result.ErrorData?.Message);
     }

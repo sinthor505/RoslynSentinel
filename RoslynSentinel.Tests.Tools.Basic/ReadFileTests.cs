@@ -14,6 +14,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -24,7 +25,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 public class ReadFileTests
 {
     private FakeWorkspaceManager _workspaceManager;
-    private WorkspaceTools _tools;
+    private WorkspaceServiceSet _tools;
     private string _documentPath;
 
     [SetUp]
@@ -42,7 +43,7 @@ public class ReadFileTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        _tools = TestTools.WorkspaceTools(_workspaceManager);
+        _tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(_workspaceManager);
     }
 
     [TearDown]
@@ -56,7 +57,7 @@ public class ReadFileTests
     [Test]
     public async Task ReadFile_WholeFile_ReturnsFullSourceAsync()
     {
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath));
 
         Assert.That(!result.IsError, Is.True);
         var data = (FileSourceResult)result.SuccessData!;
@@ -70,7 +71,7 @@ public class ReadFileTests
     {
         var missingPath = Path.Combine(Path.GetDirectoryName(_documentPath)!, "DoesNotExist.cs");
 
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", missingPath));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: missingPath));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NotFound"));
@@ -89,7 +90,7 @@ public class ReadFileTests
 
         try
         {
-            var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", onDiskOnlyPath));
+            var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: onDiskOnlyPath));
 
             Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
             Assert.That(((FileSourceResult)result.SuccessData!).Source, Is.EqualTo(content));
@@ -103,7 +104,7 @@ public class ReadFileTests
     [Test]
     public async Task ReadFile_WithLineRange_ReturnsRequestedSliceAsync()
     {
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, startLine: 2, endLine: 3));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, startLine: 2, endLine: 3));
 
         Assert.That(!result.IsError, Is.True);
         var data = (FileSourceResult)result.SuccessData!;
@@ -117,7 +118,7 @@ public class ReadFileTests
     [Test]
     public async Task ReadFile_ShowLineEndingsNone_OmitsLineEndingsAndKeepsSourceVerbatimAsync()
     {
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath));
 
         Assert.That(result.IsError, Is.False);
         var data = (FileSourceResult)result.SuccessData!;
@@ -128,7 +129,7 @@ public class ReadFileTests
     [Test]
     public async Task ReadFile_ShowLineEndingsSummary_WholeFile_AddsLineEndingsAndKeepsSourceVerbatimAsync()
     {
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, showLineEndings: LineEndingDisplay.Summary));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, showLineEndings: LineEndingDisplay.Summary));
 
         Assert.That(result.IsError, Is.False);
         var data = (FileSourceResult)result.SuccessData!;
@@ -139,7 +140,7 @@ public class ReadFileTests
     [Test]
     public async Task ReadFile_ShowLineEndingsSummary_WithLineRange_DescribesWholeFileAndKeepsSliceVerbatimAsync()
     {
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, startLine: 2, endLine: 3, showLineEndings: LineEndingDisplay.Summary));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, startLine: 2, endLine: 3, showLineEndings: LineEndingDisplay.Summary));
 
         Assert.That(result.IsError, Is.False);
         var data = (FileSourceResult)result.SuccessData!;
@@ -150,7 +151,7 @@ public class ReadFileTests
     [Test]
     public async Task ReadFile_ShowLineEndingsAll_WholeFile_AnnotatesSourceAndSaysNotVerbatimAsync()
     {
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, showLineEndings: LineEndingDisplay.All));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, showLineEndings: LineEndingDisplay.All));
 
         Assert.That(result.IsError, Is.False);
         var data = (FileSourceResult)result.SuccessData!;
@@ -165,7 +166,7 @@ public class ReadFileTests
     [Test]
     public async Task ReadFile_ShowLineEndingsAll_WithLineRange_AnnotatesOnlyTheSliceAsync()
     {
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, startLine: 2, endLine: 3, showLineEndings: LineEndingDisplay.All));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, startLine: 2, endLine: 3, showLineEndings: LineEndingDisplay.All));
 
         Assert.That(result.IsError, Is.False);
         var source = ((FileSourceResult)result.SuccessData!).Source;
@@ -176,7 +177,7 @@ public class ReadFileTests
     [Test]
     public async Task ReadFile_ShowLineEndingsSummary_WithMemberName_ReturnsInvalidArgumentAsync()
     {
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Run", showLineEndings: LineEndingDisplay.Summary));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Run", showLineEndings: LineEndingDisplay.Summary));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -186,7 +187,7 @@ public class ReadFileTests
     [Test]
     public async Task ReadFile_StartLineBeyondEndOfFile_ReturnsInvalidArgumentAsync()
     {
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, startLine: 100, endLine: 200));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, startLine: 100, endLine: 200));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -204,7 +205,7 @@ public class ReadFileTests
         _workspaceManager.SetTestSolution(solution);
         _workspaceManager.SolutionPath = Path.Combine(Path.GetDirectoryName(_documentPath)!, "Test.sln");
 
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", bigDocPath));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: bigDocPath));
 
         Assert.That(result.IsError, Is.False);
         var data = (FileSourceResult)result.SuccessData!;
@@ -238,7 +239,7 @@ public class ReadFileTests
         {
             await File.WriteAllTextAsync(filePath, content);
 
-            var result = await TestCall.Run(() => BuildToolsWithoutSolution().ReadFileTool(reason: "test message", filePath));
+            var result = await TestCall.Run(() => BuildToolsWithoutSolution().WorkspaceFileEdit.ReadFile(reason: "test message", filePath: filePath));
 
             Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
             AssertCutAtWholeLine((FileSourceResult)result.SuccessData!, content, expectedStartLine: 1);
@@ -265,9 +266,9 @@ public class ReadFileTests
             await File.WriteAllTextAsync(diskPath, content);
             ReadFilePagingOptions.Configure([ReadFilePagingOptions.DisabledSetting.Flag!]);
 
-            var whole = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath));
-            var range = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, startLine: 11, endLine: 1500));
-            var noSolution = await TestCall.Run(() => BuildToolsWithoutSolution().ReadFileTool(reason: "test message", diskPath));
+            var whole = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath));
+            var range = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, startLine: 11, endLine: 1500));
+            var noSolution = await TestCall.Run(() => BuildToolsWithoutSolution().WorkspaceFileEdit.ReadFile(reason: "test message", filePath: diskPath));
 
             var wholeData = (FileSourceResult)whole.SuccessData!;
             Assert.That(wholeData.Source, Is.EqualTo(content));
@@ -292,7 +293,7 @@ public class ReadFileTests
         var longLine = "// " + new string('x', 2 * LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default)) + "\n";
         UseDocumentSource(longLine + "after\n");
 
-        var data = (FileSourceResult)(await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath))).SuccessData!;
+        var data = (FileSourceResult)(await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath))).SuccessData!;
 
         Assert.That(data.Source, Is.EqualTo(longLine));
         Assert.That(data.Notice, Is.EqualTo(ReadNotice.LineExceedsBudget));
@@ -306,9 +307,9 @@ public class ReadFileTests
         var longLine = "// " + new string('x', 2 * LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default)) + "\n";
         UseDocumentSource("a\nb\n" + longLine + "after\n");
 
-        var first = (FileSourceResult)(await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath))).SuccessData!;
-        var second = (FileSourceResult)(await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, startLine: first.NextStartLine))).SuccessData!;
-        var third = (FileSourceResult)(await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, startLine: second.NextStartLine))).SuccessData!;
+        var first = (FileSourceResult)(await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath))).SuccessData!;
+        var second = (FileSourceResult)(await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, startLine: first.NextStartLine))).SuccessData!;
+        var third = (FileSourceResult)(await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, startLine: second.NextStartLine))).SuccessData!;
 
         Assert.That(first.Source, Is.EqualTo("a\nb\n"));
         Assert.That(first.Notice, Is.Null);
@@ -328,7 +329,7 @@ public class ReadFileTests
         const int lineCount = 2000;
         UseDocumentSource(string.Concat(Enumerable.Range(1, lineCount).Select(i => $"var line{i} = {i};\n")));
 
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, showLineEndings: LineEndingDisplay.All));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, showLineEndings: LineEndingDisplay.All));
 
         Assert.That(result.IsError, Is.False);
         var data = (FileSourceResult)result.SuccessData!;
@@ -358,7 +359,7 @@ public class ReadFileTests
         _workspaceManager.SetTestSolution(solution);
         _workspaceManager.SolutionPath = Path.Combine(Path.GetDirectoryName(_documentPath)!, "Test.sln");
 
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", bigDocPath, startLine: 11, endLine: 800));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: bigDocPath, startLine: 11, endLine: 800));
 
         Assert.That(result.IsError, Is.False);
         var data = (FileSourceResult)result.SuccessData!;
@@ -386,7 +387,7 @@ public class ReadFileTests
             new[] { ("BigSmallRange.cs", bigSource, bigDocPath) });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", bigDocPath, startLine: 1, endLine: 20));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: bigDocPath, startLine: 1, endLine: 20));
 
         Assert.That(!result.IsError, Is.True);
         var data = (FileSourceResult)result.SuccessData!;
@@ -416,7 +417,7 @@ public class ReadFileTests
         _workspaceManager.SolutionPath = Path.Combine(Path.GetDirectoryName(_documentPath)!, "Test.sln");
 
         // First call: request 1-800, should be shortened.
-        var result1 = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", bigDocPath, startLine: 1, endLine: 800));
+        var result1 = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: bigDocPath, startLine: 1, endLine: 800));
         Assert.That(!result1.IsError, Is.True);
         var data1 = (FileSourceResult)result1.SuccessData!;
         var firstEndLine = data1.EndLine;
@@ -430,7 +431,7 @@ public class ReadFileTests
         int lastLineNumber = int.Parse(lastLineMatch.Groups[1].Value);
 
         // Second call: request from firstEndLine + 1 onwards.
-        var result2 = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", bigDocPath, startLine: firstEndLine + 1, endLine: 820));
+        var result2 = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: bigDocPath, startLine: firstEndLine + 1, endLine: 820));
         Assert.That(!result2.IsError, Is.True);
         var data2 = (FileSourceResult)result2.SuccessData!;
         var source2 = data2.Source;
@@ -447,8 +448,8 @@ public class ReadFileTests
     }
 
     // Deliberately no SetTestSolution: CurrentSolution stays null, so ResolveFromWire returns NoSolutionLoaded.
-    private WorkspaceTools BuildToolsWithoutSolution() =>
-        TestTools.WorkspaceTools(FakeWorkspaceManager.ReadOnly());
+    private WorkspaceServiceSet BuildToolsWithoutSolution() =>
+        RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(FakeWorkspaceManager.ReadOnly());
 
     [Test]
     public async Task ReadFile_NoSolutionLoadedAndRootedPath_ReadsFromDiskWithExplanationAsync()
@@ -463,7 +464,7 @@ public class ReadFileTests
             await File.WriteAllTextAsync(filePath, content);
 
             var toolsWithoutSolution = BuildToolsWithoutSolution();
-            var result = await TestCall.Run(() => toolsWithoutSolution.ReadFileTool(reason: "test message", filePath));
+            var result = await TestCall.Run(() => toolsWithoutSolution.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: filePath));
 
             Assert.That(!result.IsError, Is.True);
             var data = (FileSourceResult)result.SuccessData!;
@@ -498,7 +499,7 @@ public class ReadFileTests
             await File.WriteAllTextAsync(filePath, "line1\r\nline2\r\n");
 
             var toolsWithoutSolution = BuildToolsWithoutSolution();
-            var result = await TestCall.Run(() => toolsWithoutSolution.ReadFileTool(reason: "test message", filePath, showLineEndings: LineEndingDisplay.Summary));
+            var result = await TestCall.Run(() => toolsWithoutSolution.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: filePath, showLineEndings: LineEndingDisplay.Summary));
 
             Assert.That(result.IsError, Is.False);
             var data = (FileSourceResult)result.SuccessData!;
@@ -528,7 +529,7 @@ public class ReadFileTests
             await File.WriteAllTextAsync(filePath, "line1\r\nline2\r\n");
 
             var toolsWithoutSolution = BuildToolsWithoutSolution();
-            var result = await TestCall.Run(() => toolsWithoutSolution.ReadFileTool(reason: "test message", filePath, showLineEndings: LineEndingDisplay.All));
+            var result = await TestCall.Run(() => toolsWithoutSolution.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: filePath, showLineEndings: LineEndingDisplay.All));
 
             Assert.That(result.IsError, Is.False);
             var data = (FileSourceResult)result.SuccessData!;
@@ -563,7 +564,7 @@ public class ReadFileTests
             await File.WriteAllTextAsync(filePath, "line1\r\nline2\r\n");
 
             var toolsWithoutSolution = BuildToolsWithoutSolution();
-            var result = await TestCall.Run(() => toolsWithoutSolution.ReadFileTool(reason: "test message", filePath));
+            var result = await TestCall.Run(() => toolsWithoutSolution.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: filePath));
 
             Assert.That(result.IsError, Is.False);
             var data = (FileSourceResult)result.SuccessData!;
@@ -585,7 +586,7 @@ public class ReadFileTests
     public async Task ReadFile_NoSolutionLoadedAndRelativePath_StillReportsSolutionNotLoadedAsync()
     {
         var toolsWithoutSolution = BuildToolsWithoutSolution();
-        var result = await TestCall.Run(() => toolsWithoutSolution.ReadFileTool(reason: "test message", "Foo.cs"));
+        var result = await TestCall.Run(() => toolsWithoutSolution.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: "Foo.cs"));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
@@ -615,7 +616,7 @@ public class ReadFileTests
             await File.WriteAllTextAsync(filePath, content);
 
             var toolsWithoutSolution = BuildToolsWithoutSolution();
-            var result = await TestCall.Run(() => toolsWithoutSolution.ReadFileTool(reason: "test message", filePath));
+            var result = await TestCall.Run(() => toolsWithoutSolution.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: filePath));
 
             Assert.That(result.IsError, Is.False);
             Assert.That(((FileSourceResult)result.SuccessData!).Source, Is.EqualTo(content));
@@ -648,7 +649,7 @@ public class ReadFileTests
     {
         UseDocumentSource("public class Alpha\n{\n    public int Keep() => 1;\n    public int Other() => 2;\n}\n");
 
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Keep"));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Keep"));
 
         Assert.That(result.IsError, Is.False);
         var view = (MemberSourceViewResult)result.SuccessData!;
@@ -664,7 +665,7 @@ public class ReadFileTests
             "public class First\n{\n    public int Value() => 1;\n}\n\n" +
             "public class Second\n{\n    public int Value() => 2;\n}\n");
 
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Value", containerName: "Second"));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Value", containerName: "Second"));
 
         Assert.That(result.IsError, Is.False);
         var view = (MemberSourceViewResult)result.SuccessData!;
@@ -675,7 +676,7 @@ public class ReadFileTests
     [Test]
     public async Task ReadFile_MemberNameCombinedWithStartLine_ReturnsInvalidArgumentAsync()
     {
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, startLine: 1, memberName: "Keep"));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, startLine: 1, memberName: "Keep"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -686,7 +687,7 @@ public class ReadFileTests
     {
         UseDocumentSource("public class Alpha\n{\n    public int Keep() => 1;\n}\n");
 
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "DoesNotExist"));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "DoesNotExist"));
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData!.Message;
@@ -700,7 +701,7 @@ public class ReadFileTests
     {
         UseDocumentSource("public class First\n{\n    public int Value() => 1;\n}\n\npublic class Second\n{\n    public int Other() => 2;\n}\n");
 
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Value", containerName: "Second"));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Value", containerName: "Second"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null);
@@ -720,19 +721,19 @@ public class ReadFileTests
     {
         UseDocumentSource("public class First\n{\n    public int Value() => 1;\n}\n\npublic class Second\n{\n    public int Other() => 2;\n}\n");
 
-        var refusal = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Value", containerName: "Second"));
+        var refusal = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Value", containerName: "Second"));
         Assert.That(refusal.IsError, Is.True);
         var match = System.Text.RegularExpressions.Regex.Match(refusal.ErrorData!.Message, @"lines (\d+)(?:-(\d+))?");
         Assert.That(match.Success, Is.True, refusal.ErrorData!.Message);
         var start = int.Parse(match.Groups[1].Value);
         var end = match.Groups[2].Success ? int.Parse(match.Groups[2].Value) : start;
 
-        var memberRetry = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Value", containerName: "First"));
+        var memberRetry = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Value", containerName: "First"));
         Assert.That(memberRetry.IsError, Is.False);
         var view = (MemberSourceViewResult)memberRetry.SuccessData!;
         Assert.That(view.Member.Source, Does.Contain("=> 1"));
 
-        var rangeRetry = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, startLine: start, endLine: end));
+        var rangeRetry = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, startLine: start, endLine: end));
         Assert.That(rangeRetry.IsError, Is.False);
         Assert.That(((FileSourceResult)rangeRetry.SuccessData!).Source, Does.Contain("Value()"));
     }
@@ -745,7 +746,7 @@ public class ReadFileTests
             "public class Second\n{\n    public int Other() => 2;\n}\n\n" +
             "public class Third\n{\n    public int Value() => 3;\n}\n");
 
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Value", containerName: "Second"));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Value", containerName: "Second"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.StructuredDetail, Has.Count.EqualTo(2));
@@ -761,7 +762,7 @@ public class ReadFileTests
     {
         UseDocumentSource("public class First\n{\n    public int Value() => 1;\n}\n");
 
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Value", containerName: "Nope"));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Value", containerName: "Nope"));
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData!.Message;
@@ -774,7 +775,7 @@ public class ReadFileTests
     {
         UseDocumentSource("public class First\n{\n    public int Value() => 1;\n}\n");
 
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Missing", containerName: "First"));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Missing", containerName: "First"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -791,12 +792,12 @@ public class ReadFileTests
     {
         UseDocumentSource("public class Box<T>\n{\n    public T Get() => default!;\n}\n\npublic class Other\n{\n    public int Get() => 1;\n}\n");
 
-        var plain = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Get", containerName: "Box"));
+        var plain = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Get", containerName: "Box"));
         Assert.That(plain.IsError, Is.False);
         var plainView = (MemberSourceViewResult)plain.SuccessData!;
         Assert.That(plainView.Member.Source, Does.Contain("default!"));
 
-        var spelled = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Get", containerName: "Box<T>"));
+        var spelled = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Get", containerName: "Box<T>"));
         Assert.That(spelled.IsError, Is.False);
         var spelledView = (MemberSourceViewResult)spelled.SuccessData!;
         Assert.That(spelledView.Member.Source, Does.Contain("default!"));
@@ -810,7 +811,7 @@ public class ReadFileTests
             "public class First\n{\n    public int Value() => 1;\n}\n\n" +
             "public class Second\n{\n    public int Value() => 2;\n}\n");
 
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Value", containerName: "second"));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Value", containerName: "second"));
 
         // Container matching is case-sensitive: a wrong-case container matches nothing.
         Assert.That(result.IsError, Is.True);
@@ -823,7 +824,7 @@ public class ReadFileTests
     {
         UseDocumentSource("public class A\n{\n    public void Run(int x) { }\n    public void Run(string s) { }\n}\n");
 
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Run", containerName: "A"));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Run", containerName: "A"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
@@ -836,11 +837,11 @@ public class ReadFileTests
             "public class Outer\n{\n    public class Inner\n    {\n        public int Value() => 1;\n    }\n}\n\n" +
             "public class Other\n{\n    public int Value() => 2;\n}\n");
 
-        var dotted = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Value", containerName: "Outer.Inner"));
+        var dotted = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Value", containerName: "Outer.Inner"));
         Assert.That(dotted.IsError, Is.False);
         Assert.That(((MemberSourceViewResult)dotted.SuccessData!).Member.Source, Does.Contain("=> 1"));
 
-        var plain = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Value", containerName: "Inner"));
+        var plain = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Value", containerName: "Inner"));
         Assert.That(plain.IsError, Is.False);
         Assert.That(((MemberSourceViewResult)plain.SuccessData!).Member.Source, Does.Contain("=> 1"));
     }
@@ -852,7 +853,7 @@ public class ReadFileTests
             "public class Outer\n{\n    public class Inner\n    {\n        public int Value() => 1;\n    }\n}\n\n" +
             "public class Other\n{\n    public int Value() => 2;\n}\n");
 
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Value", containerName: "Outer.Missing"));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Value", containerName: "Outer.Missing"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null);
@@ -870,7 +871,7 @@ public class ReadFileTests
             "public class Outer\n{\n    public class Inner\n    {\n        public int Value() => 1;\n    }\n}\n\n" +
             "public class Other\n{\n    public int Value() => 2;\n}\n");
 
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Value"));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Value"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
@@ -890,7 +891,7 @@ public class ReadFileTests
         var path = WriteOnDiskTextFile("a\r\nb\nc\r\nd\r\n");
         try
         {
-            var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", path));
+            var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: path));
 
             Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
             var readNotes = ((FileSourceResult)result.SuccessData!).OtherData!.Where(item => item.Source == "ReadFile").ToList();
@@ -910,7 +911,7 @@ public class ReadFileTests
         var path = WriteOnDiskTextFile("a\r\nb\r\nc\r\n");
         try
         {
-            var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", path));
+            var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: path));
 
             Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
             Assert.That(((FileSourceResult)result.SuccessData!).OtherData, Is.Null);
@@ -927,7 +928,7 @@ public class ReadFileTests
         var path = WriteOnDiskTextFile("a\r\nb\nc\r\nd\r\n");
         try
         {
-            var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", path, startLine: 1, endLine: 2));
+            var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: path, startLine: 1, endLine: 2));
 
             Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
             var readNotes = ((FileSourceResult)result.SuccessData!).OtherData!.Where(item => item.Source == "ReadFile").ToList();
@@ -944,7 +945,7 @@ public class ReadFileTests
     {
         UseDocumentSource("public class Alpha\n{\n    public int Keep() => 1;\n    public int Other() => 2;\n}\n");
 
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Alpha"));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Alpha"));
 
         Assert.That(result.IsError, Is.False);
         var view = (MemberSourceViewResult)result.SuccessData!;
@@ -960,7 +961,7 @@ public class ReadFileTests
     {
         UseDocumentSource("public class Order { public Order() { } public int Id; }\n");
 
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Order", preferredTarget: PreferredTarget.@class));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Order", preferredTarget: PreferredTarget.@class));
 
         Assert.That(result.IsError, Is.False);
         var view = (MemberSourceViewResult)result.SuccessData!;
@@ -973,7 +974,7 @@ public class ReadFileTests
     {
         UseDocumentSource("public class Order { public Order() { } public int Id; }\n");
 
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Order", preferredTarget: PreferredTarget.constructor));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Order", preferredTarget: PreferredTarget.constructor));
 
         Assert.That(result.IsError, Is.False);
         var view = (MemberSourceViewResult)result.SuccessData!;
@@ -987,7 +988,7 @@ public class ReadFileTests
     {
         UseDocumentSource("public class Order { public Order() { } public Order(int id) { } public int Id; }\n");
 
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Order", preferredTarget: PreferredTarget.constructor));
+        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Order", preferredTarget: PreferredTarget.constructor));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));

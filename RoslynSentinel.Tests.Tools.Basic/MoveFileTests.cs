@@ -11,6 +11,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -37,14 +38,14 @@ public sealed class MoveFileTests
         return manager;
     }
 
-    private static WholeFileWriteService BuildTools(IWorkspaceManager manager, WorkspaceTools workspaceTools)
+    private static WholeFileWriteService BuildTools(IWorkspaceManager manager, WorkspaceServiceSet workspaceTools)
     {
         var diffEngine = Support.Basic.TestEngines.DiffEngine();
         var validationEngine = Support.Basic.TestEngines.ValidationEngine(manager, diffEngine, NullLogger<ValidationEngine>.Instance);
         return Microsoft.Extensions.DependencyInjection.ActivatorUtilities.CreateInstance<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(RoslynSentinel.Tests.Support.Basic.TestTools.ToolContainer(manager), manager, validationEngine, diffEngine, NullLogger<WholeFileWriteService>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(manager, NullLogger<SymbolNavigationEngine>.Instance));
     }
 
-    private static WholeFileWriteService BuildTools(IWorkspaceManager manager) => BuildTools(manager,Support.Basic.TestTools.WorkspaceTools(manager));
+    private static WholeFileWriteService BuildTools(IWorkspaceManager manager) => BuildTools(manager,RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager));
 
     private static Task<SentinelCallToolResult<NamespaceChangeView>> MoveAsync(WholeFileWriteService tools, string source, string destination, MoveFileNamespaceHandling handling) =>
         TestCall.Run(() => tools.MoveFileTool(reason: "test message", moves: [new FileMovePair { SourcePath = source, DestinationPath = destination }], namespaceHandling: handling));
@@ -213,14 +214,14 @@ public sealed class MoveFileTests
         using var fixture = new TestSolutionFixture();
         const string text = "namespace ContosoOrders.Core;\r\n\r\npublic class Undoable\r\n{\r\n}\r\n";
         using var manager = await LoadAsync(fixture, (Path.Combine(CoreFolder, "UndoFrom.cs"), text));
-        var workspaceTools =Support.Basic.TestTools.WorkspaceTools(manager);
+        var workspaceTools =RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
         var tools = BuildTools(manager, workspaceTools);
         var source = PathIn(fixture, CoreFolder, "UndoFrom.cs");
         var destination = PathIn(fixture, CoreFolder, "UndoTo.cs");
         var moved = await MoveAsync(tools, source, destination, MoveFileNamespaceHandling.keep);
         Assert.That(moved.IsError, Is.False, moved.ErrorData?.Message);
 
-        var undone = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", moved.SuccessData!.ChangeId!));
+        var undone = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: moved.SuccessData!.ChangeId!));
 
         Assert.That(undone.IsError, Is.False, undone.ErrorData?.Message);
         Assert.That(File.ReadAllText(source), Is.EqualTo(text));
@@ -235,7 +236,7 @@ public sealed class MoveFileTests
         using var fixture = new TestSolutionFixture();
         const string text = "namespace ContosoOrders.Core;\r\n\r\n// STORED_ONCE_MARKER\r\npublic class StoredOnce\r\n{\r\n}\r\n";
         using var manager = await LoadAsync(fixture, (Path.Combine(CoreFolder, "StoredFrom.cs"), text));
-        var workspaceTools =Support.Basic.TestTools.WorkspaceTools(manager);
+        var workspaceTools =RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
         var tools = BuildTools(manager, workspaceTools);
         var source = PathIn(fixture, CoreFolder, "StoredFrom.cs");
         var destination = PathIn(fixture, CoreFolder, "Moved", "StoredTo.cs");
@@ -257,7 +258,7 @@ public sealed class MoveFileTests
         Assert.That(destinationItem.AfterSourceFromFilePath, Is.Not.Null);
         Assert.That(Path.GetFullPath(destinationItem.AfterSourceFromFilePath!), Is.EqualTo(Path.GetFullPath(source)).IgnoreCase);
 
-        var undone = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", changeId));
+        var undone = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: changeId));
 
         Assert.That(undone.IsError, Is.False, undone.ErrorData?.Message);
         Assert.That(File.ReadAllText(source), Is.EqualTo(text));

@@ -18,6 +18,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -56,8 +57,8 @@ public class MutatingToolRejectionMessageTests
         }
         """;
 
-    private static WorkspaceTools BuildTools(IWorkspaceManager workspaceManager) =>
-        TestTools.WorkspaceTools(workspaceManager);
+    private static WorkspaceServiceSet BuildTools(IWorkspaceManager workspaceManager) =>
+        RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
 
     private static void AssertRoutedThroughLookupHelper(SentinelCallToolResult<object> result)
     {

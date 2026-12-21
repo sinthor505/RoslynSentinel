@@ -360,7 +360,7 @@ public class RenameSymbolRenamesFileTests
         var rename = await h.RenameAsync("T:T.Calc", "StandardCalc");
         Assert.That(rename.IsError, Is.False, rename.ErrorData?.Message);
 
-        var read = await TestCall.Run(() => TestTools.WorkspaceTools(h.Manager).ReadFileTool(reason: "test message", h.PathOf("Calc.cs")));
+        var read = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(h.Manager).WorkspaceFileEdit.ReadFile(reason: "test message", filePath: h.PathOf("Calc.cs")));
 
         Assert.That(read.IsError, Is.True);
         var message = read.ErrorData!.Message;

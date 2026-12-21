@@ -92,7 +92,7 @@ public sealed class MemberAddReplaceViewTests
         Assert.That(call.LastLineText, Is.Not.Null);
 
         var replacement = "/// <summary>Order totals, reworked.</summary>\npublic class OrderTotals\n{\n    public int Count() => 3;\n}";
-        var replaced = await TestCall.Run(() => Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ReplaceRangeTool(
+        var replaced = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceRange(
             reason: "run the ready ReplaceRange call from the refusal",
             filePath: call.FilePath,
             firstLineText: call.FirstLineText!, lastLineText: call.LastLineText!, newContent: replacement));
@@ -123,7 +123,7 @@ public sealed class MemberAddReplaceViewTests
         Assert.That(fact.NewContent, Is.EqualTo("/// <summary>Running counts.</summary>\n[System.Obsolete(\"old\")]\nprivate int _first = 1;\n/// <summary>Running counts.</summary>\n[System.Obsolete(\"old\")]\nprivate int _second = 2;"));
         Assert.That(fact.Line, Is.EqualTo(5));
 
-        var split = await TestCall.Run(() => Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var split = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "run the ready ReplaceSnippet call from the refusal",
             action: ProposedChangeAction.apply,
             filePath: fact.FilePath,

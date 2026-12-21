@@ -14,6 +14,7 @@ using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -25,8 +26,8 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 [Category("WorkspaceTools")] // sentinel:auto-category
 public class EolInheritanceTests
 {
-    private static WorkspaceTools BuildTools(IWorkspaceManager workspaceManager) =>
-        TestTools.WorkspaceTools(workspaceManager);
+    private static WorkspaceServiceSet BuildTools(IWorkspaceManager workspaceManager) =>
+        RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
 
     private static (int crlf, int cr, int lf) CountLineEndings(byte[] bytes)
     {
@@ -70,7 +71,7 @@ public class EolInheritanceTests
 
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "test",
             action: ProposedChangeAction.apply,
             filePath: targetFile,
@@ -100,7 +101,7 @@ public class EolInheritanceTests
 
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "test batch",
             action: ProposedChangeAction.apply,
             batchEdits:
@@ -177,7 +178,7 @@ public class EolInheritanceTests
 
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "test single line",
             action: ProposedChangeAction.apply,
             filePath: targetFile,

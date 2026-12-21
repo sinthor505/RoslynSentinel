@@ -14,6 +14,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -39,14 +40,14 @@ public sealed class MoveFileCopyAndObsoleteTests
         return manager;
     }
 
-    private static WholeFileWriteService BuildTools(IWorkspaceManager manager, WorkspaceTools workspaceTools)
+    private static WholeFileWriteService BuildTools(IWorkspaceManager manager, WorkspaceServiceSet workspaceTools)
     {
         var diffEngine = Support.Basic.TestEngines.DiffEngine();
         var validationEngine = Support.Basic.TestEngines.ValidationEngine(manager, diffEngine, NullLogger<ValidationEngine>.Instance);
         return Microsoft.Extensions.DependencyInjection.ActivatorUtilities.CreateInstance<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(RoslynSentinel.Tests.Support.Basic.TestTools.ToolContainer(manager), manager, validationEngine, diffEngine, NullLogger<WholeFileWriteService>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(manager, NullLogger<SymbolNavigationEngine>.Instance));
     }
 
-    private static WholeFileWriteService BuildTools(IWorkspaceManager manager) => BuildTools(manager,Support.Basic.TestTools.WorkspaceTools(manager));
+    private static WholeFileWriteService BuildTools(IWorkspaceManager manager) => BuildTools(manager,RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager));
 
     private static string PathIn(TestSolutionFixture fixture, params string[] segments) =>
         Path.Combine(new[] { fixture.SolutionDirectory }.Concat(segments).ToArray());
@@ -238,7 +239,7 @@ public sealed class MoveFileCopyAndObsoleteTests
     {
         using var fixture = new TestSolutionFixture();
         using var manager = await LoadAsync(fixture);
-        var workspaceTools =Support.Basic.TestTools.WorkspaceTools(manager);
+        var workspaceTools =RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
         var tools = BuildTools(manager, workspaceTools);
         await SeedAsync(fixture, manager,
             (Path.Combine(CoreFolder, "Legacy", "Widget.cs"), WidgetText()),
@@ -250,7 +251,7 @@ public sealed class MoveFileCopyAndObsoleteTests
         Assert.That(applied.IsError, Is.False, applied.ErrorData?.Message);
         Assert.That(File.ReadAllText(caller), Does.Contain(NewNamespace), "The caller was migrated before the undo.");
 
-        var undone = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", applied.SuccessData!.ChangeId!));
+        var undone = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: applied.SuccessData!.ChangeId!));
 
         Assert.That(undone.IsError, Is.False, undone.ErrorData?.Message);
         Assert.That(File.ReadAllText(source), Is.EqualTo(WidgetText()), "The original is back exactly.");

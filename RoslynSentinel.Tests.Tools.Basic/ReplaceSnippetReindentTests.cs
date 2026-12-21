@@ -6,6 +6,7 @@ using RoslynSentinel.Common.ToolVocabulary;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -43,7 +44,7 @@ public class ReplaceSnippetReindentTests
 
     private const string AdjustedNote = "newContent indentation was adjusted to the file's on";
 
-    private sealed record Harness(InMemoryWorkspace Workspace, WorkspaceTools Tools) : IDisposable
+    private sealed record Harness(InMemoryWorkspace Workspace, WorkspaceServiceSet Tools) : IDisposable
     {
         public string Path => Workspace.PathOf(RelativePath);
 
@@ -57,7 +58,7 @@ public class ReplaceSnippetReindentTests
         var workspace = InMemoryWorkspace.Create((RelativePath, Source));
         var manager = workspace.Manager;
 
-        var tools = TestTools.WorkspaceTools(manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
         return new Harness(workspace, tools);
     }
 
@@ -66,9 +67,9 @@ public class ReplaceSnippetReindentTests
     {
         using var h = CreateHarness();
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "tab-indented newContent over an exact match",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: h.Path,
             oldContent: OldBlock,
             newContent: TabIndentedNewContent));
@@ -85,9 +86,9 @@ public class ReplaceSnippetReindentTests
     {
         using var h = CreateHarness();
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "batch tab-indented newContent over an exact match",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits: [new SnippetEdit { FilePath = h.Path, OldContent = OldBlock, NewContent = TabIndentedNewContent }]));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
@@ -102,9 +103,9 @@ public class ReplaceSnippetReindentTests
     {
         using var h = CreateHarness();
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "old text starts mid-line, later lines absolute",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: h.Path,
             oldContent: MidLineOld,
             newContent: MidLineNew));
@@ -119,9 +120,9 @@ public class ReplaceSnippetReindentTests
     {
         using var h = CreateHarness();
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "batch: old text starts mid-line, later lines absolute",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits: [new SnippetEdit { FilePath = h.Path, OldContent = MidLineOld, NewContent = MidLineNew }]));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
@@ -136,9 +137,9 @@ public class ReplaceSnippetReindentTests
     {
         using var h = CreateHarness();
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "tab-indented newContent must report the adjustment",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: h.Path,
             oldContent: OldBlock,
             newContent: TabIndentedNewContent));
@@ -155,9 +156,9 @@ public class ReplaceSnippetReindentTests
     {
         using var h = CreateHarness();
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "newContent already at the file's indentation",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: h.Path,
             oldContent: OldBlock,
             newContent: AbsoluteNewContent));

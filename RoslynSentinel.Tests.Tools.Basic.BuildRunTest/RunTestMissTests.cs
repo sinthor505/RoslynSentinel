@@ -38,7 +38,7 @@ public sealed class RunTestMissTests
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
 
-        var result = await TestCall.Run(() => Tests.Support.Basic.TestTools.WorkspaceTools(workspace.Manager).RunTestTool(reason: "test message", ToolScope.project, scopeName: scopeName));
+        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceBuildTest.RunTest(reason: "test message", scope: ToolScope.project, scopeName: scopeName));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));

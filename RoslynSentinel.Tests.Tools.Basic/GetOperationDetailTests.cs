@@ -14,6 +14,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -25,7 +26,7 @@ public class GetOperationDetailTests
     private static readonly JsonSerializerOptions PrettyJson = new() { WriteIndented = true };
 
     private FakeWorkspaceManager _workspaceManager;
-    private WorkspaceTools _tools;
+    private WorkspaceServiceSet _tools;
     private string _tempDir;
 
     [SetUp]
@@ -36,7 +37,7 @@ public class GetOperationDetailTests
         Directory.CreateDirectory(_tempDir);
         _workspaceManager.SolutionPath = Path.Combine(_tempDir, "Test.sln");
 
-        _tools = TestTools.WorkspaceTools(_workspaceManager);
+        _tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(_workspaceManager);
     }
 
     [TearDown]
@@ -69,7 +70,7 @@ public class GetOperationDetailTests
     [Test]
     public async Task GetOperationDetail_NoBlobForChangeId_ReturnsInvalidArgumentAsync()
     {
-        var result = await TestCall.Run(() => _tools.GetOperationDetailTool(reason: "test message", changeId: "nonexistent-change-id"));
+        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetOperationDetail(reason: "test message", changeId: "nonexistent-change-id"));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -85,7 +86,7 @@ public class GetOperationDetailTests
             new { FilePath = Path.Combine(_tempDir, "Bar.cs"), Outcome = ItemRecordOutcome.Failed, BeforeSource = (string?)null },
         });
 
-        var result = await TestCall.Run(() => _tools.GetOperationDetailTool(reason: "test message", changeId: changeId));
+        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetOperationDetail(reason: "test message", changeId: changeId));
 
         Assert.That(!result.IsError, Is.True);
         var data = (OperationDetailResult)result.SuccessData!;
@@ -103,7 +104,7 @@ public class GetOperationDetailTests
             new { FilePath = Path.Combine(_tempDir, "Bar.cs"), Outcome = ItemRecordOutcome.Failed, BeforeSource = (string?)null },
         });
 
-        var result = await TestCall.Run(() => _tools.GetOperationDetailTool(reason: "test message", changeId, filter: "fail"));
+        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetOperationDetail(reason: "test message", changeId: changeId, filter: "fail"));
 
         Assert.That(!result.IsError, Is.True);
         var data = (OperationDetailResult)result.SuccessData!;
@@ -121,7 +122,7 @@ public class GetOperationDetailTests
             new { FilePath = Path.Combine(_tempDir, "Bar.cs"), Outcome = ItemRecordOutcome.Succeeded, BeforeSource = (string?)null },
         });
 
-        var result = await TestCall.Run(() => _tools.GetOperationDetailTool(reason: "test message", changeId, filter: "file:Foo.cs"));
+        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetOperationDetail(reason: "test message", changeId: changeId, filter: "file:Foo.cs"));
 
         Assert.That(!result.IsError, Is.True);
         var data = (OperationDetailResult)result.SuccessData!;
@@ -140,14 +141,14 @@ public class GetOperationDetailTests
             new { FilePath = Path.Combine(_tempDir, "C.cs"), Outcome = ItemRecordOutcome.Succeeded, BeforeSource = (string?)null },
         });
 
-        var firstPage = await TestCall.Run(() => _tools.GetOperationDetailTool(reason: "test message", changeId, maxItems: 2));
+        var firstPage = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetOperationDetail(reason: "test message", changeId: changeId, maxItems: 2));
         var firstData = (OperationDetailResult)firstPage.SuccessData!;
         Assert.That(firstData.Items, Has.Count.EqualTo(2));
         // Only delivery sets the envelope flag; the tool's own cursor is the payload's NextOffset.
         Assert.That(firstPage.HasMoreData, Is.False);
         Assert.That(firstData.NextOffset, Is.EqualTo(2));
 
-        var secondPage = await TestCall.Run(() => _tools.GetOperationDetailTool(reason: "test message", changeId, maxItems: 2, offset: firstData.NextOffset!.Value));
+        var secondPage = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetOperationDetail(reason: "test message", changeId: changeId, maxItems: 2, offset: firstData.NextOffset!.Value));
         var secondData = (OperationDetailResult)secondPage.SuccessData!;
 
         Assert.That(!secondPage.IsError, Is.True);
@@ -165,7 +166,7 @@ public class GetOperationDetailTests
             new { FilePath = Path.Combine(_tempDir, "A.cs"), Outcome = ItemRecordOutcome.Succeeded, BeforeSource = (string?)null },
         });
 
-        var result = await TestCall.Run(() => _tools.GetOperationDetailTool(reason: "test message", changeId, offset: 10));
+        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetOperationDetail(reason: "test message", changeId: changeId, offset: 10));
 
         Assert.That(!result.IsError, Is.True);
         var data = (OperationDetailResult)result.SuccessData!;
@@ -182,7 +183,7 @@ public class GetOperationDetailTests
             new { FilePath = Path.Combine(_tempDir, "Foo.cs"), Outcome = ItemRecordOutcome.Succeeded, BeforeSource = (string?)null },
         });
 
-        var result = await TestCall.Run(() => _tools.GetOperationDetailTool(reason: "test message", changeId, filter: "bogus"));
+        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetOperationDetail(reason: "test message", changeId: changeId, filter: "bogus"));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));

@@ -21,10 +21,10 @@ public class RunTestIncompleteHintTests
     {
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
-        var workspaceTools = TestTools.WorkspaceTools(workspaceManager);
+        var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
         const string filter = "FullyQualifiedName~NoSuchTestNameAnywhere";
 
-        var result = await TestCall.Run(() => workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, filter: filter, timeoutSeconds: 120));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ToolScope.solution, filter: filter, timeoutSeconds: 120));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         var data = (TestRunResult)result.SuccessData!;

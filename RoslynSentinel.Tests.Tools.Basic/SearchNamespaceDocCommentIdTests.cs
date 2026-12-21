@@ -16,6 +16,7 @@ using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Basic.Data;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -30,7 +31,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 public class SearchNamespaceDocCommentIdTests
 {
     private IWorkspaceManager _workspaceManager;
-    private WorkspaceTools _workspaceTools;
+    private WorkspaceServiceSet _workspaceTools;
     private string _tempDir;
 
     private static readonly JsonSerializerOptions Wire = McpJsonUtilities.DefaultOptions;
@@ -42,7 +43,7 @@ public class SearchNamespaceDocCommentIdTests
         _tempDir = Path.Combine(Path.GetTempPath(), "SearchNamespaceDocCommentIdTests_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_tempDir);
         _workspaceManager.SolutionPath = Path.Combine(_tempDir, "Test.sln");
-        _workspaceTools = TestTools.WorkspaceTools(_workspaceManager);
+        _workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(_workspaceManager);
     }
 
     [TearDown]
@@ -63,7 +64,7 @@ public class SearchNamespaceDocCommentIdTests
 
     private async Task<IReadOnlyList<SolutionSymbolEntry>> ListKindAsync(SearchMode mode)
     {
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: mode, query: ""));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: mode, query: "", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
         Assert.That(result.IsError, Is.False, "Search of a declaration kind with an empty query should succeed.");
         return ((SymbolListResult)result.SuccessData!).Symbols;
     }

@@ -240,9 +240,9 @@ public class NearMissDisplayTests
             (ContosoShippingKindsPath, ContosoShippingKindsSource),
             (ContosoCheckoutPath, ContosoCheckoutSource));
 
-        var result = await TestCall.Run(() => Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "introduce the enum member slip on the return expression",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(ContosoCheckoutPath),
             oldContent: "public ShippingKinds Pick() => ShippingKinds.Overnight;",
             newContent: $"public ShippingKinds Pick() => ShippingKinds.{WrongName};"));

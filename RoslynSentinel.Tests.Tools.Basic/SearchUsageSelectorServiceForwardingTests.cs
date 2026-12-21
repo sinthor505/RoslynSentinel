@@ -26,13 +26,13 @@ public class SearchUsageSelectorServiceForwardingTests
     public async Task Search_SymbolKind_ReachesUsageSearch(SymbolKindFilter symbolKind, string expectedCaller)
     {
         using var solution = ContosoOrdersInMemory.Create([("Usage.cs", Source)], []);
-        var tools = TestTools.WorkspaceTools(solution.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(solution.Manager);
 
-        var result = await TestCall.Run(() => tools.SearchSolutionTool(
+        var result = await TestCall.Run(() => tools.Search.Search(
             reason: "search symbolKind reaches the usage search",
-            SearchMode.callers,
+            mode: SearchMode.callers,
             query: "Item",
-            symbolKind: symbolKind));
+            symbolKind: symbolKind, fileGlob: null, maxResults: 200, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
         var data = (CallersSearchResult)result.SuccessData!;

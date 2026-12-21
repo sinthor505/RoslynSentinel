@@ -50,9 +50,9 @@ public class EditImpactSpanAttributionTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the local on its declaration only",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "var discount = amount * rate;",
             newContent: "var scaled = amount * rate;"));
@@ -75,9 +75,9 @@ public class EditImpactSpanAttributionTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the parameter in the signature only",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "CalcDisc(decimal amount, decimal rate)",
             newContent: "CalcDisc(decimal amount, decimal discountRate)"));
@@ -126,9 +126,9 @@ public class EditImpactSpanAttributionTests
     {
         using var workspace = InMemoryWorkspace.Create((ValidatorRelativePath, ValidatorSource));
 
-        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "retype the parameter of the two-argument overload only",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(ValidatorRelativePath),
             oldContent: "public bool Validate(Dictionary<string, int> changes, int limit)",
             newContent: "public bool Validate(SortedDictionary<string, int> changes, int limit)"));
@@ -157,9 +157,9 @@ public class EditImpactSpanAttributionTests
         using var _ = LiftRenamesOptions.OverrideForCurrentContext(false);
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the method and its parameter in the signature only, and add a helper",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "public decimal CalcDisc(decimal amount, decimal rate)",
             newContent: "private static decimal MultiplyAmountAndRate(decimal amount, decimal rate) => amount * rate;\n\n    public decimal CalculateDiscountedTotal(decimal amount, decimal discountRate)"));
@@ -181,9 +181,9 @@ public class EditImpactSpanAttributionTests
         using var _ = LiftRenamesOptions.OverrideForCurrentContext(true);
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the method and its parameter in the signature only, and add a helper",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "public decimal CalcDisc(decimal amount, decimal rate)",
             // The helper has another parameter list than the method: the lift's symbol diff refuses to pair a rename when two added methods share its shape (test (a) covers that shape).
@@ -222,9 +222,9 @@ public class EditImpactSpanAttributionTests
             }
             """));
 
-        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the out variable on its declaration only",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(readerPath),
             oldContent: "out var parsed))",
             newContent: "out var value))"));
@@ -244,9 +244,9 @@ public class EditImpactSpanAttributionTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "introduce a typo inside the snippet",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "return amount - discount;",
             newContent: "return amount - missingName;"));
@@ -267,19 +267,19 @@ public class EditImpactSpanAttributionTests
     public async Task ParallelCallerEdit_UsingANameOnlyARejectedSiblingMentions_IsNotToldToWait()
     {
         using var workspace = CreateWorkspace();
-        var tools = TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var first = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var first = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the calculator and give it a base interface",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "public class OrderPricingCalculator",
             newContent: "public class StandardPricingCalculator : IPricingPolicyContract"));
         Assert.That(first.IsError, Is.True, "IPricingPolicyContract is declared nowhere, so call 1 is rejected");
 
-        var second = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var second = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "point the caller at the interface",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: "decimal F(OrderPricingCalculator c) => c.CalcDisc(1m, 2m);",
             newContent: "decimal F(IPricingPolicyContract c) => 1m;"));
@@ -301,7 +301,7 @@ public class EditImpactSpanAttributionTests
     public async Task ParallelCallerEdit_CheckedWhileTheSiblingIsStillInFlight_GetsAnAttributedNextStep()
     {
         using var workspace = CreateWorkspace();
-        var tools = TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         int applies = 0;
@@ -314,18 +314,18 @@ public class EditImpactSpanAttributionTests
             }
         };
 
-        var siblingTask = TestCall.Run(() => tools.ReplaceSnippetTool(
+        var siblingTask = TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the calculator and give it a base interface",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "public class OrderPricingCalculator",
             newContent: "public interface IPricingPolicyContract { }\n\n    public class OrderPricingCalculator : IPricingPolicyContract"));
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(30));
         Assert.That(siblingTask.IsCompleted, Is.False, "the sibling must still be in flight, with no rejection recorded yet");
 
-        var caller = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var caller = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "point the caller at the interface",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: "decimal F(OrderPricingCalculator c) => c.CalcDisc(1m, 2m);",
             newContent: "decimal F(IPricingPolicyContract c) => 1m;"));
@@ -349,19 +349,19 @@ public class EditImpactSpanAttributionTests
     public async Task ParallelCallerEdits_BothUsingTheSameUndeclaredName_GetNoWaitAdvice()
     {
         using var workspace = CreateWorkspace();
-        var tools = TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var first = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var first = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "add a policy field with a misspelled type",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "var discount = amount * rate;",
             newContent: "IPricingPolicyContrct policy = null!;\n            var discount = amount * rate;"));
         Assert.That(first.IsError, Is.True, "IPricingPolicyContrct is declared nowhere, so call 1 is rejected");
 
-        var second = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var second = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "point the caller at the same misspelled type",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: "decimal F(OrderPricingCalculator c) => c.CalcDisc(1m, 2m);",
             newContent: "decimal F(IPricingPolicyContrct c) => 1m;"));
@@ -383,9 +383,9 @@ public class EditImpactSpanAttributionTests
         using var _ = LiftRenamesOptions.OverrideForCurrentContext(false);
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the discount method on its declaration only",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "CalcDisc(decimal amount, decimal rate)",
             newContent: "CalculateTotal(decimal amount, decimal rate)"));
@@ -426,9 +426,9 @@ public class EditImpactSpanAttributionTests
         using var _ = LiftRenamesOptions.OverrideForCurrentContext(false);
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the discount method on its declaration only",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "CalcDisc(decimal amount, decimal rate)",
             newContent: "CalculateTotal(decimal amount, decimal rate)"));
@@ -448,9 +448,9 @@ public class EditImpactSpanAttributionTests
         using var _ = LiftRenamesOptions.OverrideForCurrentContext(false);
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the discount method inside a batch",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = workspace.PathOf(PricingRelativePath), OldContent = "CalcDisc(decimal amount, decimal rate)", NewContent = "CalculateTotal(decimal amount, decimal rate)" },
@@ -474,9 +474,9 @@ public class EditImpactSpanAttributionTests
         using var _ = LiftRenamesOptions.OverrideForCurrentContext(true);
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the discount method on its declaration only",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "CalcDisc(decimal amount, decimal rate)",
             newContent: "CalculateTotal(decimal amount, decimal rate)"));
@@ -492,9 +492,9 @@ public class EditImpactSpanAttributionTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "change the body only",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "var discount = amount * rate;",
             newContent: "var discount = amount * rate * 2m;"));

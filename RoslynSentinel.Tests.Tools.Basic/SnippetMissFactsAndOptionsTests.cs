@@ -9,6 +9,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -52,7 +53,7 @@ public class SnippetMissFactsAndOptionsTests
 
     private const string Replacement = "        Log(Compute());";
 
-    private sealed record Harness(InMemoryWorkspace Workspace, WorkspaceTools Tools) : IDisposable
+    private sealed record Harness(InMemoryWorkspace Workspace, WorkspaceServiceSet Tools) : IDisposable
     {
         public string Path => Workspace.PathOf(RelativePath);
 
@@ -64,13 +65,13 @@ public class SnippetMissFactsAndOptionsTests
     private static Harness CreateHarness()
     {
         var workspace = InMemoryWorkspace.Create((RelativePath, Source));
-        return new Harness(workspace, TestTools.WorkspaceTools(workspace.Manager));
+        return new Harness(workspace, RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager));
     }
 
     private static Task<SentinelCallToolResult<ReplaceSnippetResult>> ReplaceAsync(Harness h, string oldContent, int? matchLine = null) =>
-        TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "snippet miss facts and options",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: h.Path,
             oldContent: oldContent,
             newContent: Replacement,

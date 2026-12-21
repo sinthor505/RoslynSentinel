@@ -85,12 +85,12 @@ public class UndoChangeCreatedAndValidationTests
         await File.WriteAllTextAsync(helper, HelperWithExtra);
         await File.WriteAllTextAsync(CoreFile(fixture, "UndoConsumer.cs"), ConsumerOfExtra);
         using var workspaceManager = await LoadAsync(fixture);
-        var workspaceTools = TestTools.WorkspaceTools(workspaceManager);
+        var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
 
         var blobPath = await WriteBlobAsync(fixture, "change-breaks-dependent", Edited(helper, HelperWithoutExtra, HelperWithExtra));
         workspaceManager.ClearExternalFileChanges();
 
-        var result = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", changeId: "change-breaks-dependent"));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: "change-breaks-dependent"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
@@ -107,16 +107,16 @@ public class UndoChangeCreatedAndValidationTests
     {
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = await LoadAsync(fixture);
-        var workspaceTools = TestTools.WorkspaceTools(workspaceManager);
+        var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
         var created = CoreFile(fixture, "CreatedByTool.cs");
 
-        var create = await TestCall.Run(() => workspaceTools.CreateFileTool(reason: "test message", created, content: CreatedTypeSource));
+        var create = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: created, content: CreatedTypeSource));
         Assert.That(create.IsError, Is.False, create.ErrorData?.Message);
         var changeId = ((ApplyChangesResult)create.SuccessData!).ChangeId;
         Assert.That(changeId, Is.Not.Null.And.Not.Empty);
         Assert.That(File.Exists(created), Is.True);
 
-        var undo = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId!));
+        var undo = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: changeId!));
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
         Assert.That(((UndoChangeResult)undo.SuccessData!).Message, Does.Contain("Reverted 0 files; deleted 1 created files"));
@@ -135,7 +135,7 @@ public class UndoChangeCreatedAndValidationTests
         await File.WriteAllTextAsync(created, CreatedTypeSource + "\n// raw edit after creation\n");
         await WriteBlobAsync(root, "change-created-edited", CreatedItem(created, CreatedTypeSource));
 
-        var undo = await TestCall.Run(() => TestTools.WorkspaceTools(seeded.Manager).UndoChangeTool(reason: "test message", changeId: "change-created-edited"));
+        var undo = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(seeded.Manager).WorkspaceFileEdit.UndoChange(reason: "test message", changeId: "change-created-edited"));
 
         Assert.That(undo.IsError, Is.True);
         Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
@@ -148,17 +148,17 @@ public class UndoChangeCreatedAndValidationTests
     {
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = await LoadAsync(fixture);
-        var workspaceTools = TestTools.WorkspaceTools(workspaceManager);
+        var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
         var created = CoreFile(fixture, "CreatedByTool.cs");
 
-        var create = await TestCall.Run(() => workspaceTools.CreateFileTool(reason: "test message", created, content: CreatedTypeSource));
+        var create = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: created, content: CreatedTypeSource));
         Assert.That(create.IsError, Is.False, create.ErrorData?.Message);
         var changeId = ((ApplyChangesResult)create.SuccessData!).ChangeId!;
         // A later raw write that leaves no blob: code now depends on the created type.
         await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Core", "CreatedUser.cs"),
             "namespace UndoFixtureCode;\n\npublic class CreatedUser\n{\n    public CreatedByTool Held { get; set; } = new();\n}\n");
 
-        var undo = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId));
+        var undo = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: changeId));
 
         Assert.That(undo.IsError, Is.True);
         Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
@@ -178,11 +178,11 @@ public class UndoChangeCreatedAndValidationTests
         await File.WriteAllTextAsync(edited, after);
         await File.WriteAllTextAsync(created, CreatedTypeSource);
         using var workspaceManager = await LoadAsync(fixture);
-        var workspaceTools = TestTools.WorkspaceTools(workspaceManager);
+        var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
         await WriteBlobAsync(fixture, "change-mixed", Edited(edited, before, after), CreatedItem(created, CreatedTypeSource));
         workspaceManager.ClearExternalFileChanges();
 
-        var undo = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", changeId: "change-mixed"));
+        var undo = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: "change-mixed"));
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
         Assert.That(((UndoChangeResult)undo.SuccessData!).Message, Does.Contain("Reverted 1 files; deleted 1 created files"));
@@ -202,11 +202,11 @@ public class UndoChangeCreatedAndValidationTests
         await File.WriteAllTextAsync(edited, after);
         await File.WriteAllTextAsync(created, CreatedTypeSource);
         using var workspaceManager = await LoadAsync(fixture);
-        var workspaceTools = TestTools.WorkspaceTools(workspaceManager);
+        var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
         var blobPath = await WriteBlobAsync(fixture, "change-mixed-refused", Edited(edited, brokenBefore, after), CreatedItem(created, CreatedTypeSource));
         workspaceManager.ClearExternalFileChanges();
 
-        var undo = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", changeId: "change-mixed-refused"));
+        var undo = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: "change-mixed-refused"));
 
         Assert.That(undo.IsError, Is.True);
         Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
@@ -226,7 +226,7 @@ public class UndoChangeCreatedAndValidationTests
         var gone = seeded.PathOf("CreatedThenRemoved.cs");
         var blobPath = await WriteBlobAsync(seeded.PathOf("."), "change-created-absent", CreatedItem(gone, CreatedTypeSource));
 
-        var undo = await TestCall.Run(() => TestTools.WorkspaceTools(seeded.Manager).UndoChangeTool(reason: "test message", changeId: "change-created-absent"));
+        var undo = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(seeded.Manager).WorkspaceFileEdit.UndoChange(reason: "test message", changeId: "change-created-absent"));
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
         Assert.That(((UndoChangeResult)undo.SuccessData!).Message, Does.Contain("already absent"));
@@ -243,7 +243,7 @@ public class UndoChangeCreatedAndValidationTests
         await File.WriteAllTextAsync(file, CreatedTypeSource);
         await WriteBlobAsync(seeded.PathOf("."), "change-unmarked", new OperationItemRecord { FilePath = file, Outcome = ItemRecordOutcome.Succeeded, BeforeSource = null, AfterSource = CreatedTypeSource, Created = false });
 
-        var undo = await TestCall.Run(() => TestTools.WorkspaceTools(seeded.Manager).UndoChangeTool(reason: "test message", changeId: "change-unmarked"));
+        var undo = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(seeded.Manager).WorkspaceFileEdit.UndoChange(reason: "test message", changeId: "change-unmarked"));
 
         Assert.That(undo.IsError, Is.True);
         Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo("TargetIneligible"));
@@ -256,16 +256,16 @@ public class UndoChangeCreatedAndValidationTests
     {
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = await LoadAsync(fixture);
-        var workspaceTools = TestTools.WorkspaceTools(workspaceManager);
+        var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
         var created = CoreFile(fixture, "CreatedByTool.cs");
 
-        var create = await TestCall.Run(() => workspaceTools.CreateFileTool(reason: "test message", created, content: CreatedTypeSource));
+        var create = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: created, content: CreatedTypeSource));
         Assert.That(create.IsError, Is.False, create.ErrorData?.Message);
         var changeId = ((ApplyChangesResult)create.SuccessData!).ChangeId!;
         await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Core", "CreatedUser.cs"),
             "namespace UndoFixtureCode;\n\npublic class CreatedUser\n{\n    public CreatedByTool Held { get; set; } = new();\n}\n");
 
-        var undo = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId));
+        var undo = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: changeId));
 
         Assert.That(undo.IsError, Is.True);
         Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));

@@ -51,12 +51,12 @@ public class ReplaceSnippetNoTypeLeftGuardTests
     public async Task ReplaceSnippet_WholeFileToEmpty_IsRefusedAndFileUnchanged()
     {
         using var workspace = CreateWorkspace();
-        var tools = TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
         var originalInterface = workspace.ReadText(InterfaceRelativePath);
 
-        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "clear the whole interface file by replacing its entire content with nothing",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(InterfaceRelativePath),
             oldContent: InterfaceSource,
             newContent: ""));
@@ -79,12 +79,12 @@ public class ReplaceSnippetNoTypeLeftGuardTests
     public async Task ReplaceSnippet_WholeTwoTypeFileToEmpty_ListsEveryTypeAndOffersMemberRemovePerType()
     {
         using var workspace = CreateWorkspace();
-        var tools = TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
         var originalTwoTypes = workspace.ReadText(TwoTypesRelativePath);
 
-        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "clear the whole two-type file by replacing its entire content with nothing",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(TwoTypesRelativePath),
             oldContent: TwoTypesSource,
             newContent: ""));
@@ -104,11 +104,11 @@ public class ReplaceSnippetNoTypeLeftGuardTests
     public async Task ReplaceSnippet_RemovingOneOfTwoTypes_IsApplied()
     {
         using var workspace = CreateWorkspace();
-        var tools = TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "remove the second class and keep the first",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(TwoTypesRelativePath),
             oldContent: "public class Second { public int B() => 2; }",
             newContent: ""));
@@ -125,13 +125,13 @@ public class ReplaceSnippetNoTypeLeftGuardTests
     public async Task ReplaceSnippetBatch_OneItemEmptiesAFile_NothingWritten()
     {
         using var workspace = CreateWorkspace();
-        var tools = TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
         var originalPricing = workspace.ReadText(PricingRelativePath);
         var originalInterface = workspace.ReadText(InterfaceRelativePath);
 
-        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "annotate the calculator and clear the interface file in one batch",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = workspace.PathOf(PricingRelativePath), OldContent = "public class OrderPricingCalculator", NewContent = "public class OrderPricingCalculator // reviewed" },
@@ -155,11 +155,11 @@ public class ReplaceSnippetNoTypeLeftGuardTests
     public async Task ReplaceSnippet_OnEmptyFile_SaysEmptyAndNamesRecoveryTools()
     {
         using var workspace = InMemoryWorkspace.Create((EmptyRelativePath, ""), (InterfaceRelativePath, InterfaceSource));
-        var tools = TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "insert a class into a file that was emptied earlier",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(EmptyRelativePath),
             oldContent: "",
             newContent: "public class Restored { }"));
@@ -184,10 +184,10 @@ public class ReplaceSnippetNoTypeLeftGuardTests
             var emptyPath = Path.Combine(directory, "EmptyHolder.cs");
             await File.WriteAllTextAsync(emptyPath, "");
             using var workspaceManager = CreateFakeOver(directory);
-            var tools = TestTools.WorkspaceTools(workspaceManager);
+            var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
             var content = "public class EmptyHolder { }";
 
-            var result = await TestCall.Run(() => tools.CreateFileTool(reason: "restore the emptied file with new content", filePath: emptyPath, content: content));
+            var result = await TestCall.Run(() => tools.WorkspaceFileEdit.CreateFile(reason: "restore the emptied file with new content", filePath: emptyPath, content: content));
 
             using (Assert.EnterMultipleScope())
             {
@@ -289,11 +289,11 @@ public class ReplaceSnippetNoTypeLeftGuardTests
     public async Task ReplaceSnippet_RemovesOnlyNamespaceLine_SucceedsWithWarningNamingMovedTypes([Values] ProposedChangeAction action)
     {
         using var workspace = CreateWorkspace();
-        var tools = TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "remove the namespace line from the two-type file",
-            action,
+            action: action,
             filePath: workspace.PathOf(TwoTypesRelativePath),
             oldContent: NamespaceLine,
             newContent: ""));
@@ -308,11 +308,11 @@ public class ReplaceSnippetNoTypeLeftGuardTests
     public async Task ReplaceSnippetBatch_RemovesOnlyNamespaceLine_SucceedsWithWarning()
     {
         using var workspace = CreateWorkspace();
-        var tools = TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "remove the namespace line in a batch",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits: [new SnippetEdit { FilePath = workspace.PathOf(TwoTypesRelativePath), OldContent = NamespaceLine, NewContent = "" }]));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
@@ -323,9 +323,9 @@ public class ReplaceSnippetNoTypeLeftGuardTests
     public async Task ReplaceRange_RemovesOnlyNamespaceLine_SucceedsWithWarning()
     {
         using var workspace = CreateWorkspace();
-        var tools = TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.ReplaceRangeTool(
+        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceRange(
             reason: "delete the namespace line as a range",
             filePath: workspace.PathOf(TwoTypesRelativePath),
             firstLineText: NamespaceLine,
@@ -340,11 +340,11 @@ public class ReplaceSnippetNoTypeLeftGuardTests
     public async Task ReplaceSnippet_NamespaceKept_HasNoNamespaceWarning()
     {
         using var workspace = CreateWorkspace();
-        var tools = TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "remove the second class and keep the namespace",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(TwoTypesRelativePath),
             oldContent: "public class Second { public int B() => 2; }",
             newContent: ""));
@@ -374,9 +374,9 @@ public class ReplaceSnippetNoTypeLeftGuardTests
             var originalContent = "public class Populated { }";
             await File.WriteAllTextAsync(existingPath, originalContent);
             using var workspaceManager = CreateFakeOver(directory);
-            var tools = TestTools.WorkspaceTools(workspaceManager);
+            var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
 
-            var result = await TestCall.Run(() => tools.CreateFileTool(reason: "try to overwrite a populated file with CreateFile", filePath: existingPath, content: "public class Replacement { }"));
+            var result = await TestCall.Run(() => tools.WorkspaceFileEdit.CreateFile(reason: "try to overwrite a populated file with CreateFile", filePath: existingPath, content: "public class Replacement { }"));
 
             using (Assert.EnterMultipleScope())
             {

@@ -13,6 +13,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -54,7 +55,7 @@ public class ReplaceSnippetErrorCodeTests
 
     private const string MemberDupMissingBlock = "NotInTheFile();";
 
-    private sealed record Harness(InMemoryWorkspace Workspace, WorkspaceTools Tools) : IDisposable
+    private sealed record Harness(InMemoryWorkspace Workspace, WorkspaceServiceSet Tools) : IDisposable
     {
         public string DupHolderPath => Workspace.PathOf(DupHolderRelativePath);
 
@@ -70,7 +71,7 @@ public class ReplaceSnippetErrorCodeTests
             (MemberDupRelativePath, MemberDupSource));
         var manager = workspace.Manager;
 
-        var tools = TestTools.WorkspaceTools(manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
         return new Harness(workspace, tools);
     }
 
@@ -80,9 +81,9 @@ public class ReplaceSnippetErrorCodeTests
         using var h = CreateHarness();
         var original = h.DupHolderText;
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "error code regression ambiguous batch",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits: [new SnippetEdit { FilePath = h.DupHolderPath, OldContent = "Run();", NewContent = "Run(1);" }]));
 
         Assert.That(!result.IsError, Is.False);
@@ -98,9 +99,9 @@ public class ReplaceSnippetErrorCodeTests
         using var h = CreateHarness();
         var original = h.DupHolderText;
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "newContent markup single",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: h.DupHolderPath, oldContent: "void Run() { }", newContent: "void Run() { }</parameter>"));
 
         Assert.That(result.IsError, Is.True);
@@ -115,9 +116,9 @@ public class ReplaceSnippetErrorCodeTests
         using var h = CreateHarness();
         var original = h.DupHolderText;
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "newContent markup batch",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = h.DupHolderPath, OldContent = "void A()", NewContent = "void A2()" },
@@ -135,11 +136,11 @@ public class ReplaceSnippetErrorCodeTests
     public async Task ReplaceSnippet_NewContentMarkupTheFileAlreadyContains_IsNotRejectedAsync()
     {
         using var workspace = InMemoryWorkspace.Create(("ContosoOrders.Core/Mk.cs", "class Mk\n{\n    // closes with </parameter> in prose\n    void M() { }\n}\n"));
-        var tools = TestTools.WorkspaceTools(workspace.Manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "newContent markup already in file",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: workspace.PathOf("ContosoOrders.Core/Mk.cs"), oldContent: "void M() { }", newContent: "void M() { } // see </parameter> above"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
@@ -151,9 +152,9 @@ public class ReplaceSnippetErrorCodeTests
     {
         using var h = CreateHarness();
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "error code regression missing batch",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits: [new SnippetEdit { FilePath = h.DupHolderPath, OldContent = "ThisTextIsNotInTheFile();", NewContent = "x" }]));
 
         Assert.That(!result.IsError, Is.False);
@@ -165,9 +166,9 @@ public class ReplaceSnippetErrorCodeTests
     {
         using var h = CreateHarness();
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "error code regression mixed batch",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = h.DupHolderPath, OldContent = "Run();", NewContent = "Run(1);" },
@@ -184,9 +185,9 @@ public class ReplaceSnippetErrorCodeTests
     {
         using var h = CreateHarness();
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "error code regression ambiguous single",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: h.DupHolderPath,
             oldContent: "Run();",
             newContent: "Run(1);"));
@@ -202,9 +203,9 @@ public class ReplaceSnippetErrorCodeTests
         using var h = CreateHarness();
         var original = h.Workspace.ReadText(MemberDupRelativePath);
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "member names in ambiguity error single",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: h.Workspace.PathOf(MemberDupRelativePath),
             oldContent: MemberDupRepeatedBlock,
             newContent: "        Log(Compute());"));
@@ -221,9 +222,9 @@ public class ReplaceSnippetErrorCodeTests
         using var h = CreateHarness();
         var original = h.Workspace.ReadText(MemberDupRelativePath);
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "member names in ambiguity error batch",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit
@@ -262,9 +263,9 @@ public class ReplaceSnippetErrorCodeTests
     {
         using var h = CreateHarness();
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "unique match unchanged",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: h.Workspace.PathOf(MemberDupRelativePath),
             oldContent: "int Compute() => 1;",
             newContent: "int Compute() => 2;"));
@@ -281,9 +282,9 @@ public class ReplaceSnippetErrorCodeTests
         const string replacement = "        Log(Compute());";
         var (firstOffset, _) = LocateRepeatedBlock(original, 0);
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "withinMember selects first match",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: h.Workspace.PathOf(MemberDupRelativePath),
             oldContent: MemberDupRepeatedBlock,
             newContent: replacement,
@@ -302,9 +303,9 @@ public class ReplaceSnippetErrorCodeTests
         const string replacement = "        Log(Compute());";
         var (secondOffset, secondLine) = LocateRepeatedBlock(original, 1);
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "matchLine selects second match",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: h.Workspace.PathOf(MemberDupRelativePath),
             oldContent: MemberDupRepeatedBlock,
             newContent: replacement,
@@ -323,9 +324,9 @@ public class ReplaceSnippetErrorCodeTests
         var (_, firstLine) = LocateRepeatedBlock(original, 0);
         var staleLine = firstLine - 1;
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "stale matchLine",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: h.Workspace.PathOf(MemberDupRelativePath),
             oldContent: MemberDupRepeatedBlock,
             newContent: "        Log(Compute());",
@@ -351,9 +352,9 @@ public class ReplaceSnippetErrorCodeTests
 
         // The first edit shrinks two lines to one; the second edit's matchLine is still the line
         // in the ORIGINAL file, which only works if every batch edit is anchored against one snapshot.
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "batch matchLine against original",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = path, OldContent = MemberDupRepeatedBlock, NewContent = firstReplacement, MatchLine = firstLine },
@@ -380,9 +381,9 @@ public class ReplaceSnippetErrorCodeTests
 
         // Both edits shrink two lines to one, so the second hunk's new-side start is one line
         // earlier than its old-side start; the second edit's matchLine is an ORIGINAL-file line.
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "batch returnDiff hunk shape",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = path, OldContent = MemberDupRepeatedBlock, NewContent = firstReplacement, MatchLine = firstLine },
@@ -435,9 +436,9 @@ public class ReplaceSnippetErrorCodeTests
         const string replacement = "        Log(Compute());";
         var (_, firstLine) = LocateRepeatedBlock(original, 0);
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "single returnDiff hunk shape",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: h.Workspace.PathOf(MemberDupRelativePath),
             oldContent: MemberDupRepeatedBlock,
             newContent: replacement,
@@ -464,14 +465,14 @@ public class ReplaceSnippetErrorCodeTests
             new() { FilePath = path, OldContent = "int Compute() => 1;", NewContent = "int Compute() => 2;" },
         };
 
-        var withMember = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var withMember = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "top-level withinMember with batchEdits",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             withinMember: "FirstMethod",
             batchEdits: batch));
-        var withLine = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var withLine = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "top-level matchLine with batchEdits",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             matchLine: 5,
             batchEdits: batch));
 
@@ -494,9 +495,9 @@ public class ReplaceSnippetErrorCodeTests
         const string replacement = "        Log(Compute());";
         var (secondOffset, secondLine) = LocateRepeatedBlock(original, 1);
 
-        var ambiguous = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var ambiguous = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "read selectors off the ambiguity error",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: path,
             oldContent: MemberDupRepeatedBlock,
             newContent: replacement));
@@ -509,9 +510,9 @@ public class ReplaceSnippetErrorCodeTests
         var copiedLine = int.Parse(listed.Groups[1].Value);
         Assert.That(copiedLine, Is.EqualTo(secondLine));
 
-        var retry = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var retry = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "retry with the copied matchLine",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: path,
             oldContent: MemberDupRepeatedBlock,
             newContent: replacement,
@@ -529,9 +530,9 @@ public class ReplaceSnippetErrorCodeTests
         var path = h.Workspace.PathOf(MemberDupRelativePath);
         var original = h.Workspace.ReadText(MemberDupRelativePath);
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "mixed looser-tier and missing batch",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = path, OldContent = MemberDupLooserBlock, NewContent = "void Log(int x) { }" },
@@ -553,9 +554,9 @@ public class ReplaceSnippetErrorCodeTests
         var actualLine = Array.FindIndex(original.Split('\n'), line => line.Contains("int Compute() => 1;")) + 1;
         var wrongLine = actualLine + 2;
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "unique oldContent with a wrong matchLine",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: h.Workspace.PathOf(MemberDupRelativePath),
             oldContent: "int Compute() => 1;",
             newContent: "int Compute() => 2;",
@@ -575,9 +576,9 @@ public class ReplaceSnippetErrorCodeTests
         var path = h.Workspace.PathOf(MemberDupRelativePath);
         var actualLine = Array.FindIndex(original.Split('\n'), line => line.Contains("int Compute() => 1;")) + 1;
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "batch unique oldContent with a wrong matchLine",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = path, OldContent = "int Compute() => 1;", NewContent = "int Compute() => 2;", MatchLine = actualLine + 2 },
@@ -595,9 +596,9 @@ public class ReplaceSnippetErrorCodeTests
         var original = h.Workspace.ReadText(MemberDupRelativePath);
         var actualLine = Array.FindIndex(original.Split('\n'), line => line.Contains("int Compute() => 1;")) + 1;
 
-        var result = await TestCall.Run(() => h.Tools.ReplaceSnippetTool(
+        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "wrong matchLine and a withinMember that does not hold oldContent",
-            ProposedChangeAction.apply,
+            action: ProposedChangeAction.apply,
             filePath: h.Workspace.PathOf(MemberDupRelativePath),
             oldContent: "int Compute() => 1;",
             newContent: "int Compute() => 2;",

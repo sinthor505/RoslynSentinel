@@ -10,6 +10,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Data;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -17,8 +18,8 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 [Category("WorkspaceTools")] // sentinel:auto-category
 public class ListSolutionItemsAllTests
 {
-    private static WorkspaceTools BuildTools(IWorkspaceManager workspaceManager) =>
-        TestTools.WorkspaceTools(workspaceManager);
+    private static WorkspaceServiceSet BuildTools(IWorkspaceManager workspaceManager) =>
+        RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
 
     private static InMemoryWorkspace CreateContosoOrders() => InMemoryWorkspace.CreateTwoProject(
         "ContosoOrders.Core",
@@ -32,7 +33,7 @@ public class ListSolutionItemsAllTests
         using var workspace = InMemoryWorkspace.Create(("ContosoOrders.Core/Helper.cs", "namespace TestProj;\n\npublic static class Helper\n{\n}\n"));
         var workspaceTools = BuildTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => workspaceTools.ListSolutionItemsTool(reason: "test message", SolutionItemsKind.all));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceProjectManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.all));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
     }
@@ -43,7 +44,7 @@ public class ListSolutionItemsAllTests
         using var workspace = CreateContosoOrders();
         var workspaceTools = BuildTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => workspaceTools.ListSolutionItemsTool(reason: "test message", SolutionItemsKind.all));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceProjectManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.all));
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
 
         var combined = (SolutionItemsAllResult)result.SuccessData!;
@@ -68,7 +69,7 @@ public class ListSolutionItemsAllTests
         using var workspace = CreateContosoOrders();
         var workspaceTools = BuildTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => workspaceTools.ListSolutionItemsTool(reason: "test message", SolutionItemsKind.files));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceProjectManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.files));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var groups = (List<ProjectFilesAndDependencies>)result.SuccessData!;
@@ -77,7 +78,7 @@ public class ListSolutionItemsAllTests
         {
             Assert.That(group.Files, Is.Not.Null.And.Not.Empty, $"files of '{group.ProjectName}'");
             Assert.That(group.Dependencies, Is.Null, "kind=files does not ask for dependencies");
-            var single = await TestCall.Run(() => workspaceTools.ListSolutionItemsTool(reason: "test message", SolutionItemsKind.files, projectName: group.ProjectName));
+            var single = await TestCall.Run(() => workspaceTools.WorkspaceProjectManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.files, projectName: group.ProjectName));
             Assert.That(group.Files, Is.EquivalentTo((List<string>)single.SuccessData!), "the grouped files equal the single-project list");
         }
     }
@@ -88,7 +89,7 @@ public class ListSolutionItemsAllTests
         using var workspace = CreateContosoOrders();
         var workspaceTools = BuildTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => workspaceTools.ListSolutionItemsTool(reason: "test message", SolutionItemsKind.dependencies));
+        var result = await TestCall.Run(() => workspaceTools.WorkspaceProjectManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.dependencies));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var groups = (List<ProjectFilesAndDependencies>)result.SuccessData!;
@@ -104,16 +105,16 @@ public class ListSolutionItemsAllTests
             ("ContosoOrders.Core/Caller.cs", "namespace TestProj;\n\npublic class Caller\n{\n}\n"));
         var workspaceTools = BuildTools(workspace.Manager);
 
-        var allResult = await TestCall.Run(() => workspaceTools.ListSolutionItemsTool(reason: "test message", SolutionItemsKind.all));
+        var allResult = await TestCall.Run(() => workspaceTools.WorkspaceProjectManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.all));
         var combined = (SolutionItemsAllResult)allResult.SuccessData!;
 
-        var projectsResult = await TestCall.Run(() => workspaceTools.ListSolutionItemsTool(reason: "test message", SolutionItemsKind.projects));
+        var projectsResult = await TestCall.Run(() => workspaceTools.WorkspaceProjectManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.projects));
         var projectsOnly = (List<ProjectInfoEntry>)projectsResult.SuccessData!;
         Assert.That(combined.Projects.Select(p => p.Name), Is.EquivalentTo(projectsOnly.Select(p => p.Name)));
 
         foreach (var project in projectsOnly)
         {
-            var filesResult = await TestCall.Run(() => workspaceTools.ListSolutionItemsTool(reason: "test message", SolutionItemsKind.files, projectName: project.Name));
+            var filesResult = await TestCall.Run(() => workspaceTools.WorkspaceProjectManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.files, projectName: project.Name));
             var filesOnly = (List<string>)filesResult.SuccessData!;
             var detail = combined.ProjectDetails.Single(d => d.ProjectName == project.Name);
             Assert.That(detail.Files, Is.EquivalentTo(filesOnly));

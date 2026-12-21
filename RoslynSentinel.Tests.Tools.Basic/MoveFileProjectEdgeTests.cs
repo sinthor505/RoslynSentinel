@@ -13,6 +13,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -64,14 +65,14 @@ public sealed class MoveFileProjectEdgeTests
         return manager;
     }
 
-    private static WholeFileWriteService BuildTools(IWorkspaceManager manager, WorkspaceTools workspaceTools)
+    private static WholeFileWriteService BuildTools(IWorkspaceManager manager, WorkspaceServiceSet workspaceTools)
     {
         var diffEngine = Support.Basic.TestEngines.DiffEngine();
         var validationEngine = Support.Basic.TestEngines.ValidationEngine(manager, diffEngine, NullLogger<ValidationEngine>.Instance);
         return Microsoft.Extensions.DependencyInjection.ActivatorUtilities.CreateInstance<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(RoslynSentinel.Tests.Support.Basic.TestTools.ToolContainer(manager), manager, validationEngine, diffEngine, NullLogger<WholeFileWriteService>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(manager, NullLogger<SymbolNavigationEngine>.Instance));
     }
 
-    private static WholeFileWriteService BuildTools(IWorkspaceManager manager) => BuildTools(manager,Support.Basic.TestTools.WorkspaceTools(manager));
+    private static WholeFileWriteService BuildTools(IWorkspaceManager manager) => BuildTools(manager,RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager));
 
     private static Task<SentinelCallToolResult<NamespaceChangeView>> MoveAsync(WholeFileWriteService tools, string source, string destination, bool addProjectReferences)
     {
@@ -251,7 +252,7 @@ public sealed class MoveFileProjectEdgeTests
         using var fixture = new TestSolutionFixture();
         var scenario = BuildEdgeScenario(fixture);
         using var manager = await LoadWithExtrasAsync(fixture);
-        var workspaceTools =Support.Basic.TestTools.WorkspaceTools(manager);
+        var workspaceTools =RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
         var tools = BuildTools(manager, workspaceTools);
         var csprojBefore = File.ReadAllBytes(scenario.ExtrasCsprojPath);
         var sourceBefore = File.ReadAllBytes(scenario.Source);
@@ -276,7 +277,7 @@ public sealed class MoveFileProjectEdgeTests
         var core = reloaded.Projects.Single(project => project.Name == CoreFolder);
         Assert.That(extras.ProjectReferences.Select(reference => reference.ProjectId), Does.Contain(core.Id), "The reloaded workspace sees the new reference.");
 
-        var undone = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", changeId!));
+        var undone = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: changeId!));
 
         Assert.That(undone.IsError, Is.False, undone.ErrorData?.Message);
         Assert.That(File.ReadAllBytes(scenario.ExtrasCsprojPath), Is.EqualTo(csprojBefore), "Undo restores the csproj's original bytes.");

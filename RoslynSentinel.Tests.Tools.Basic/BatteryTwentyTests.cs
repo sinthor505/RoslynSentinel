@@ -24,6 +24,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -38,7 +39,7 @@ public class BatteryTwentyTests
     private DiffEngine _diffEngine;
     private DiagnosticEngine _diagnosticEngine;
     private StructuralRefinementEngine _structuralRefinementEngine;
-    private WorkspaceTools _workspaceTools;
+    private WorkspaceServiceSet _workspaceTools;
     private WholeFileWriteService _wholeFileWriteTools;
 
     private const string SimpleSource = "namespace TestProj; public class Order { public int Id { get; set; } }";
@@ -57,7 +58,7 @@ public class BatteryTwentyTests
         _validationEngine = TestEngines.ValidationEngine(_workspaceManager, _diffEngine, NullLogger<ValidationEngine>.Instance);
         _diagnosticEngine = TestEngines.DiagnosticEngine(_workspaceManager);
         _structuralRefinementEngine = TestEngines.StructuralRefinementEngine(_workspaceManager, _config);
-        _workspaceTools = TestTools.WorkspaceTools(
+        _workspaceTools = WorkspaceServiceSetFactory.Create(
             _workspaceManager, _validationEngine, _diffEngine, _diagnosticEngine, _structuralRefinementEngine, _config, NullLogger<WorkspaceTools>.Instance, TestEngines.BuildEngine(_workspaceManager, _diagnosticEngine), TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance), TestEngines.TestRunEngine(_workspaceManager), TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance));
         _wholeFileWriteTools = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.CreateInstance<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(RoslynSentinel.Tests.Support.Basic.TestTools.ToolContainer(_workspaceManager), _workspaceManager, _validationEngine, _diffEngine, NullLogger<WholeFileWriteService>.Instance, TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
     }
@@ -83,8 +84,8 @@ public class BatteryTwentyTests
     }
 
     // Same wiring as Setup, but on a caller-supplied manager (InMemoryWorkspace.Manager) for tests that need no fixture state.
-    private static WorkspaceTools BuildInMemoryTools(IWorkspaceManager workspaceManager) =>
-        TestTools.WorkspaceTools(workspaceManager);
+    private static WorkspaceServiceSet BuildInMemoryTools(IWorkspaceManager workspaceManager) =>
+        RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
 
 
     private void SetSources(params (string fileName, string source)[] files)
@@ -111,21 +112,21 @@ public class BatteryTwentyTests
     [Test]
     public async Task AnalyzerRules_List_ReturnsList()
     {
-        var result = await TestCall.Run(() => _workspaceTools.AnalyzerRulesTool(reason: "test message", AnalyzerRulesAction.list));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceHealthMisc.AnalyzerRules(reason: "test message", action: AnalyzerRulesAction.list));
         Assert.That(result.IsError, Is.False); Assert.That(result.SuccessData, Is.Not.Null); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Does.Contain("LargeTypes"));
     }
 
     [Test]
     public async Task AnalyzerRules_UpdateEmpty_ReturnsEmptyList()
     {
-        var result = await TestCall.Run(() => _workspaceTools.AnalyzerRulesTool(reason: "test message", AnalyzerRulesAction.update, enabled: new List<KeyValuePair<string, bool>>()));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceHealthMisc.AnalyzerRules(reason: "test message", action: AnalyzerRulesAction.update, enabled: new List<KeyValuePair<string, bool>>()));
         Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Is.EqualTo("[]"));
     }
 
     [Test]
     public async Task AnalyzerRules_GetEmptyNames_ReturnsInvalidArgument()
     {
-        var result = await TestCall.Run(() => _workspaceTools.AnalyzerRulesTool(reason: "test message", AnalyzerRulesAction.get, names: new List<string>()));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceHealthMisc.AnalyzerRules(reason: "test message", action: AnalyzerRulesAction.get, names: new List<string>()));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Is.EqualTo("AnalyzerRules: 'names' is required for action=get (the rule names to look up). Use action=list to return every rule."));
@@ -134,13 +135,13 @@ public class BatteryTwentyTests
     [Test]
     public async Task AnalyzerRules_GetWithNames_ReturnsOnlyThoseRules()
     {
-        var listed = await TestCall.Run(() => _workspaceTools.AnalyzerRulesTool(reason: "test message", AnalyzerRulesAction.list));
+        var listed = await TestCall.Run(() => _workspaceTools.WorkspaceHealthMisc.AnalyzerRules(reason: "test message", action: AnalyzerRulesAction.list));
         var flags = (List<AnalyzerRuleStatus>)listed.SuccessData!;
         Assert.That(flags.Count, Is.GreaterThanOrEqualTo(2));
         var first = flags[0].Name;
         var other = flags[1].Name;
 
-        var result = await TestCall.Run(() => _workspaceTools.AnalyzerRulesTool(reason: "test message", AnalyzerRulesAction.get, names: new List<string> { first }));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceHealthMisc.AnalyzerRules(reason: "test message", action: AnalyzerRulesAction.get, names: new List<string> { first }));
         Assert.That(result.IsError, Is.False);
         var json = System.Text.Json.JsonSerializer.Serialize(result.SuccessData);
         Assert.That(json, Does.Contain("\"" + first + "\""));
@@ -150,7 +151,7 @@ public class BatteryTwentyTests
     [Test]
     public async Task AnalyzerRules_GetUnknownName_ReturnsInvalidArgumentNamingTheName()
     {
-        var result = await TestCall.Run(() => _workspaceTools.AnalyzerRulesTool(reason: "test message", AnalyzerRulesAction.get, names: new List<string> { "NoSuchRule" }));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceHealthMisc.AnalyzerRules(reason: "test message", action: AnalyzerRulesAction.get, names: new List<string> { "NoSuchRule" }));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("'NoSuchRule'"));
@@ -163,13 +164,13 @@ public class BatteryTwentyTests
     public async Task AnalyzerRules_UpdateUnknownName_AppliesNothing()
     {
         var updates = new List<KeyValuePair<string, bool>> { new("LargeTypes", false), new("NoSuchRule", true) };
-        var result = await TestCall.Run(() => _workspaceTools.AnalyzerRulesTool(reason: "test message", AnalyzerRulesAction.update, enabled: updates));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceHealthMisc.AnalyzerRules(reason: "test message", action: AnalyzerRulesAction.update, enabled: updates));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("'NoSuchRule'"));
         Assert.That(result.ErrorData.Facts.OfType<RetryInputsHint>().Single().Set["action"], Is.EqualTo("list"));
 
-        var after = await TestCall.Run(() => _workspaceTools.AnalyzerRulesTool(reason: "test message", AnalyzerRulesAction.get, names: new List<string> { "LargeTypes" }));
+        var after = await TestCall.Run(() => _workspaceTools.WorkspaceHealthMisc.AnalyzerRules(reason: "test message", action: AnalyzerRulesAction.get, names: new List<string> { "LargeTypes" }));
         var rows = (List<AnalyzerRuleStatus>)after.SuccessData!;
         Assert.That(rows.Single().Enabled, Is.True);
     }
@@ -178,7 +179,7 @@ public class BatteryTwentyTests
     public async Task AnalyzerRules_UpdateKnownName_ReturnsUpdatedRow()
     {
         var updates = new List<KeyValuePair<string, bool>> { new("LargeTypes", false) };
-        var result = await TestCall.Run(() => _workspaceTools.AnalyzerRulesTool(reason: "test message", AnalyzerRulesAction.update, enabled: updates));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceHealthMisc.AnalyzerRules(reason: "test message", action: AnalyzerRulesAction.update, enabled: updates));
         Assert.That(result.IsError, Is.False);
         var rows = (List<AnalyzerRuleStatus>)result.SuccessData!;
         Assert.That(rows.Count, Is.EqualTo(1));
@@ -189,7 +190,7 @@ public class BatteryTwentyTests
     [Test]
     public async Task AnalyzerRules_List_ReturnsRowsIncludingLargeTypes()
     {
-        var result = await TestCall.Run(() => _workspaceTools.AnalyzerRulesTool(reason: "test message", AnalyzerRulesAction.list));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceHealthMisc.AnalyzerRules(reason: "test message", action: AnalyzerRulesAction.list));
         var features = result.SuccessData as System.Collections.IEnumerable;
         Assert.That(features, Is.Not.Null);
         Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Does.Contain("LargeTypes"));
@@ -201,7 +202,7 @@ public class BatteryTwentyTests
     public async Task List_Projects_WithLoadedSolution_ReturnsList()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.ListSolutionItemsTool(reason: "test message", SolutionItemsKind.projects));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.projects));
         Assert.That(result.IsError, Is.False); Assert.That(result.SuccessData, Is.Not.Null); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Does.Contain("\"Name\":\"TestProj\""));
     }
 
@@ -209,7 +210,7 @@ public class BatteryTwentyTests
     public async Task List_Projects_NoSolution_ReturnsStructuredError()
     {
         // Tools no longer throw: they return SentinelCallToolResult with IsSuccess=false and a ResultError.
-        var result = await TestCall.Run(() => _workspaceTools.ListSolutionItemsTool(reason: "test message", SolutionItemsKind.projects));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.projects));
 
         Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOTE: engine: message embeds the server start time, so only the code is pinned
         Assert.That(result.ErrorData, Is.Not.Null);
@@ -219,7 +220,7 @@ public class BatteryTwentyTests
     public async Task List_Files_KnownProject_ReturnsFileList()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.ListSolutionItemsTool(reason: "test message", SolutionItemsKind.files, "TestProj"));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.files, projectName: "TestProj"));
         Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Is.EqualTo("[\"Test.cs\"]"));
     }
 
@@ -227,7 +228,7 @@ public class BatteryTwentyTests
     public async Task List_Files_UnknownProject_ReturnsStructuredError()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.ListSolutionItemsTool(reason: "test message", SolutionItemsKind.files, "NoSuchProject"));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.files, projectName: "NoSuchProject"));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData, Is.Not.Null);
@@ -238,14 +239,14 @@ public class BatteryTwentyTests
     public async Task List_Dependencies_KnownProject_ReturnsReport()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.ListSolutionItemsTool(reason: "test message", SolutionItemsKind.dependencies, "TestProj"));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.dependencies, projectName: "TestProj"));
         Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Is.EqualTo("{\"ProjectReferences\":[],\"PackageReferences\":[]}"));
     }
 
     [Test]
     public async Task List_SolutionItems_NoSolutionLoaded_ReturnsStructuredError()
     {
-        var result = await TestCall.Run(() => _workspaceTools.ListSolutionItemsTool(reason: "test message", SolutionItemsKind.solutionItems));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.solutionItems));
 
         Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOTE: engine: message embeds the server start time, so only the code is pinned
         Assert.That(result.ErrorData, Is.Not.Null);
@@ -270,7 +271,7 @@ public class BatteryTwentyTests
         {
             _workspaceManager.SolutionPath = slnPath;
 
-            var result = await TestCall.Run(() => _workspaceTools.ListSolutionItemsTool(reason: "test message", SolutionItemsKind.solutionItems));
+            var result = await TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.solutionItems));
 
             Assert.That(!result.IsError, Is.True);
             var items = result.SuccessData as List<SolutionItemFile>;
@@ -299,7 +300,7 @@ public class BatteryTwentyTests
     public async Task SearchSolutionText_LiteralPattern_ReturnsNoWarning()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "Order"));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Order", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(!result.IsError, Is.True);
         Assert.That(OtherItemsOf(result).Where(i => i.Severity == FindingSeverity.Caution), Is.Empty, "no warning note");
@@ -309,7 +310,7 @@ public class BatteryTwentyTests
     public async Task SearchSolutionText_RegexLikePattern_ReturnsRegexOnlyMatches()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: @"^namespace TestProj"));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: @"^namespace TestProj", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(!result.IsError, Is.True, "a pattern with regex metacharacters must be searched as a regex too");
         var payload = (TextSearchResult)result.SuccessData!;
@@ -322,7 +323,7 @@ public class BatteryTwentyTests
     {
         SetSource(SimpleSource, "Test.cs");
         // "Order" contains no regex metacharacters, so the line is matched both ways at one position.
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "Order"));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Order", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(!result.IsError, Is.True);
         var payload = (TextSearchResult)result.SuccessData!;
@@ -335,7 +336,7 @@ public class BatteryTwentyTests
     public async Task SearchSolutionText_NoMatches_ReturnsEmptySuccess()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "ThisPatternDoesNotAppearAnywhere"));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "ThisPatternDoesNotAppearAnywhere", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(result.IsError, Is.False, "zero matches is a valid empty answer, not a failure");
         var payload = (TextSearchResult)result.SuccessData!;
@@ -354,7 +355,7 @@ public class BatteryTwentyTests
     public async Task SearchSolutionText_NoMatches_WarningDescribesMatchingSemantics()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "ThisPatternDoesNotAppearAnywhere"));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "ThisPatternDoesNotAppearAnywhere", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(result.IsError, Is.False, "zero matches is a valid empty answer, not a failure");
         Assert.That(SearchNotesText(result), Does.Contain("case-insensitive and per line"));
@@ -366,7 +367,7 @@ public class BatteryTwentyTests
         const string widgetSource = "public class WidgetHolder\n{\n    public int A() { return 1; } // Widget\n    public int B() { return 2; } // Widget\n    public int C() { return 3; } // Widget\n}\n";
         SetSource(widgetSource, "Test.cs");
         // Literal and regex both match each line, which is one row: 2 requested -> 2 distinct lines.
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "Widget", maxResults: 2));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Widget", maxResults: 2, fileGlob: null, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(!result.IsError, Is.True);
         var payload = (TextSearchResult)result.SuccessData!;
@@ -384,7 +385,7 @@ public class BatteryTwentyTests
         // perfectly normal literal substring to search for. Must not throw a parse error, and
         // literal search must still work.
         SetSource("namespace TestProj; // array like foo[bar\npublic class Order { }", "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "foo[bar"));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "foo[bar", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(!result.IsError, Is.True, "an unclosed '[' is not valid regex, but the literal substring search must still work");
         var payload = (TextSearchResult)result.SuccessData!;
@@ -396,7 +397,7 @@ public class BatteryTwentyTests
     public async Task SearchSolutionText_WireRow_OmitsColumnAndKind()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "Order"));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Order", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         var payload = (TextSearchResult)result.SuccessData!;
         var wire = System.Text.Json.JsonSerializer.SerializeToNode(payload, RoslynSentinel.Common.SentinelToolFactory.WireSerializerOptions)!;
@@ -416,7 +417,7 @@ public class BatteryTwentyTests
     public async Task SearchKindMode_ClassWithExactQuery_ReturnsOnlyThatClassAsync()
     {
         SetSource("namespace TestProj; public class Order { } public class Customer { }", "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.@class, query: "order"));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.@class, query: "order", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(!result.IsError, Is.True);
         var entries = ((SymbolListResult)result.SuccessData!).Symbols;
@@ -429,7 +430,7 @@ public class BatteryTwentyTests
     public async Task SearchKindMode_MethodWithSubstringQuery_ReturnsOnlyMatchingMethodsAsync()
     {
         SetSource("namespace TestProj; public class Order { public void GetOrder() { } public void SetOrder() { } public void Delete() { } }", "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.method, query: "Order", exactMatch: false));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.method, query: "Order", exactMatch: false, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(!result.IsError, Is.True);
         var entries = ((SymbolListResult)result.SuccessData!).Symbols;
@@ -437,7 +438,7 @@ public class BatteryTwentyTests
         Assert.That(entries, Has.All.Property("Name").Contains("Order"));
 
         // exact match with default (exactMatch=true) finds nothing for "Order": a valid empty answer, not an error
-        var resultExact = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.method, query: "Order"));
+        var resultExact = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.method, query: "Order", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
         Assert.That(!resultExact.IsError, Is.True);
         Assert.That(((SymbolListResult)resultExact.SuccessData!).Symbols, Is.Empty);
         Assert.That(SearchNotesText(resultExact), Does.Contain("Order"));
@@ -448,7 +449,7 @@ public class BatteryTwentyTests
     public async Task SearchKindMode_QueryMatchesNothing_ReturnsEmptySuccessNamingTheKindAsync()
     {
         SetSource("namespace TestProj; public class Order { }", "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.@class, query: "Nope"));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.@class, query: "Nope", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(((SymbolListResult)result.SuccessData!).Symbols, Is.Empty);
@@ -462,7 +463,7 @@ public class BatteryTwentyTests
     public async Task SearchKindMode_NoQuery_StillListsEveryDeclarationOfTheKindAsync()
     {
         SetSource("namespace TestProj; public class Order { } public class Customer { }", "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.@class, query: ""));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.@class, query: "", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(!result.IsError, Is.True);
         var entries = ((SymbolListResult)result.SuccessData!).Symbols;
@@ -481,7 +482,7 @@ public class BatteryTwentyTests
         }
         SetSource(sb.ToString(), "Test.cs");
 
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.@class, query: ""));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.@class, query: "", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(!result.IsError, Is.True);
 
@@ -521,7 +522,7 @@ public class BatteryTwentyTests
         }
         SetSources(files.ToArray());
 
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.@class, query: ""));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.@class, query: "", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(!result.IsError, Is.True);
         var list = (SymbolListResult)result.SuccessData!;
@@ -540,7 +541,7 @@ public class BatteryTwentyTests
     {
         SetSource("namespace TestProj; public class Order { } public class Customer { }", "Test.cs");
 
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.@class, query: ""));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.@class, query: "", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(!result.IsError, Is.True);
         Assert.That(((SymbolListResult)result.SuccessData!).Summary, Is.Null);
@@ -550,7 +551,7 @@ public class BatteryTwentyTests
     public async Task SearchCallersMode_ContainingType_NarrowsAmbiguousMemberName()
     {
         SetSource("namespace TestProj; public class Alpha { public void Run() { } } public class Beta { public void Run() { } } public class Caller { public void Use(Beta b) { b.Run(); } }", "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.callers, query: "Run", containerName: "Beta"));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.callers, query: "Run", containerName: "Beta", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var callers = (CallersSearchResult)result.SuccessData!;
@@ -561,7 +562,7 @@ public class BatteryTwentyTests
     public async Task SearchCallersMode_ContainingType_IsNotRejectedAsMisplaced()
     {
         SetSource("namespace TestProj; public class Alpha { public void Run() { } }", "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.callers, query: "Run", containerName: "Nope"));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.callers, query: "Run", containerName: "Nope", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(result.ErrorData?.Message ?? string.Empty, Does.Not.Contain("ignores:"));
         Assert.That(result.ErrorData?.ErrorCode, Is.Not.EqualTo(FailureCode.Exception));
@@ -579,7 +580,7 @@ public class BatteryTwentyTests
         }
         SetSource(sb.ToString(), "Test.cs");
 
-        var result = await TestCall.Run(() => _workspaceTools.ListAllTool(reason: "test message", kind: ListAllKind.@class));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceReadNavigation.ListAll(reason: "test message", kind: ListAllKind.@class, includeTests: false));
 
         var list = (SymbolListResult)result.SuccessData!;
         Assert.That(list.Symbols, Has.Count.EqualTo(WorkspaceReadNavigationTools.KindListingMaxItems + 5));
@@ -632,7 +633,7 @@ public class BatteryTwentyTests
         }
         """, "Test.cs");
 
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "return a + b"));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "return a + b", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(!result.IsError, Is.True);
         var payload = (TextSearchResult)result.SuccessData!;
@@ -654,7 +655,7 @@ public class BatteryTwentyTests
         }
         """, "Test.cs");
 
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "using System"));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "using System", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(!result.IsError, Is.True);
         var payload = (TextSearchResult)result.SuccessData!;
@@ -671,8 +672,8 @@ public class BatteryTwentyTests
     {
         SetSources(("OrderService.cs", "namespace TestProj; public class OrderService { public int Marker() => 1; }"),
             ("PaymentTests.cs", "namespace TestProj; public class PaymentTests { public int Marker() => 2; }"));
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "Marker",
-            fileGlob: "{OrderService.cs,PaymentTests.cs}"));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Marker",
+            fileGlob: "{OrderService.cs,PaymentTests.cs}", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(!result.IsError, Is.True);
         var payload = (TextSearchResult)result.SuccessData!;
@@ -688,8 +689,8 @@ public class BatteryTwentyTests
     {
         SetSources(("Foo1.cs", "namespace TestProj; public class Foo1 { public int Marker() => 1; }"),
             ("Foo9.cs", "namespace TestProj; public class Foo9 { public int Marker() => 2; }"));
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "Marker",
-            fileGlob: "Foo[19].cs"));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Marker",
+            fileGlob: "Foo[19].cs", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(!result.IsError, Is.True);
         var payload = (TextSearchResult)result.SuccessData!;
@@ -703,8 +704,8 @@ public class BatteryTwentyTests
     public async Task SearchSolutionText_UnterminatedBraceGlob_ReturnsInvalidArgument()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "Order",
-            fileGlob: "{Foo,Bar"));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Order",
+            fileGlob: "{Foo,Bar", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -720,8 +721,8 @@ public class BatteryTwentyTests
     public async Task SearchSolutionText_GlobMatchesNoFiles_ReturnsNonErrorWithGlobHint()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "Order",
-            fileGlob: "NoSuchFile*.cs"));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Order",
+            fileGlob: "NoSuchFile*.cs", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(result.IsError, Is.False, "a glob matching zero files is an empty answer, not a failure");
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
@@ -757,8 +758,8 @@ public class BatteryTwentyTests
     {
         SetRootedSources((Path.Combine("ProjA", "Order.cs"), "namespace TestProj; public class Order { public int Marker() => 1; }"),
             (Path.Combine("ProjB", "Payment.cs"), "namespace TestProj; public class Payment { public int Marker() => 2; }"));
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "Marker",
-            fileGlob: glob));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Marker",
+            fileGlob: glob, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         var payload = (TextSearchResult)result.SuccessData!;
@@ -773,8 +774,8 @@ public class BatteryTwentyTests
     public async Task SearchSolutionText_SlashGlobMatchesNothing_StatusExamplesAreRelative()
     {
         SetRootedSources((Path.Combine("ProjA", "Order.cs"), "namespace TestProj; public class Order { public int Marker() => 1; }"));
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "Marker",
-            fileGlob: "NoSuchProj/*.cs"));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Marker",
+            fileGlob: "NoSuchProj/*.cs", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(result.IsError, Is.False, "a glob matching zero files is an empty answer, not a failure");
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
@@ -795,8 +796,8 @@ public class BatteryTwentyTests
             ("Beta.cs", "namespace TestProj; public class Beta { public int Marker() => 2; }"),
             ("Gamma.cs", "namespace TestProj; public class Gamma { public int Marker() => 3; }"));
 
-        var firstRun = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "Marker"));
-        var secondRun = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "Marker"));
+        var firstRun = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Marker", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+        var secondRun = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Marker", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         var firstPayload = (TextSearchResult)firstRun.SuccessData!;
         var secondPayload = (TextSearchResult)secondRun.SuccessData!;
@@ -816,7 +817,7 @@ public class BatteryTwentyTests
     {
         SetSource("namespace TestProj;\n// CapMarker one\n// CapMarker two\n// CapMarker three\n", "Test.cs");
 
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "CapMarker", maxResults: 3));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "CapMarker", maxResults: 3, fileGlob: null, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(result.IsError, Is.False);
         var payload = (TextSearchResult)result.SuccessData!;
@@ -832,7 +833,7 @@ public class BatteryTwentyTests
     {
         SetSource("namespace TestProj;\n// CapMarker 1\n// CapMarker 2\n// CapMarker 3\n// CapMarker 4\n// CapMarker 5\n", "Test.cs");
 
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "CapMarker", maxResults: 3));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "CapMarker", maxResults: 3, fileGlob: null, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(result.IsError, Is.False);
         var payload = (TextSearchResult)result.SuccessData!;
@@ -855,7 +856,7 @@ public class BatteryTwentyTests
         var expectedFiles = files.Take(5).Select(f => f.Item1).ToList();
         for (var run = 0; run < 10; run++)
         {
-            var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "CapMarker", maxResults: 5));
+            var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "CapMarker", maxResults: 5, fileGlob: null, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
             var payload = (TextSearchResult)result.SuccessData!;
             Assert.That(payload.Matches.Select(r => Path.GetFileName(r.FilePath.Absolute)), Is.EqualTo(expectedFiles), $"run {run}: the cap must keep the first five matches by path");
@@ -870,7 +871,7 @@ public class BatteryTwentyTests
     {
         SetSource(CapMixedSource, "Test.cs");
 
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "a.b", maxResults: 3));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "a.b", maxResults: 3, fileGlob: null, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(result.IsError, Is.False);
         var payload = (TextSearchResult)result.SuccessData!;
@@ -885,7 +886,7 @@ public class BatteryTwentyTests
         // Line 2 holds two literal matches; line 3 holds a regex match before its literal match.
         SetSource("namespace TestProj;\n// a.b a.b\n// axb a.b\n", "Test.cs");
 
-        var result = await TestCall.Run(() => _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "a.b"));
+        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "a.b", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         var payload = (TextSearchResult)result.SuccessData!;
         Assert.That(payload.Matches.Select(r => r.Line), Is.EqualTo(new[] { 2, 3 }));
@@ -897,7 +898,7 @@ public class BatteryTwentyTests
     [Test]
     public async Task LoadSolution_NonExistentPath_ReturnsErrorString()
     {
-        var result = await TestCall.Run(() => _workspaceTools.LoadSolutionTool(reason: "test message", "fake_path.sln"));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.LoadSolution(reason: "test message", solutionPath: "fake_path.sln"));
         Assert.That(!result.IsError, Is.False, "nonexistent solution path should not succeed");
         Assert.That(result.ErrorData?.Message, Is.Not.Null.And.Not.Empty, "should carry an error message");
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -917,7 +918,7 @@ public class BatteryTwentyTests
         {
             var wrappedPath = $"  \"{tempDir}\"  ";
 
-            var result = TestCall.Run(() => _workspaceTools.ListWorkspaceSolutionsTool(reason: "test message", wrappedPath));
+            var result = TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.ListWorkspaceSolutions(reason: "test message", workspacePath: wrappedPath));
 
             Assert.That(!result.IsError, Is.True,
                 "A workspacePath wrapped in quotes/whitespace must still resolve to the real directory.");
@@ -931,7 +932,7 @@ public class BatteryTwentyTests
     [Test]
     public void ListWorkspaceSolutions_UnknownPath_ReturnsNotFound()
     {
-        var result = TestCall.Run(() => _workspaceTools.ListWorkspaceSolutionsTool(reason: "test message", Path.Combine(Path.GetTempPath(), "RoslynSentinelTests_DoesNotExist_" + Guid.NewGuid())));
+        var result = TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.ListWorkspaceSolutions(reason: "test message", workspacePath: Path.Combine(Path.GetTempPath(), "RoslynSentinelTests_DoesNotExist_" + Guid.NewGuid())));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -946,7 +947,7 @@ public class BatteryTwentyTests
         // observed hanging 30+ minutes while climbing to 4.6GB RAM in a real model-eval run.
         var driveRoot = Path.GetPathRoot(Path.GetTempPath())!;
 
-        var result = TestCall.Run(() => _workspaceTools.ListWorkspaceSolutionsTool(reason: "test message", driveRoot));
+        var result = TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.ListWorkspaceSolutions(reason: "test message", workspacePath: driveRoot));
 
         Assert.That(!result.IsError, Is.False, "scanning an entire drive root must be rejected, not attempted");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo("InvalidArgument"));
@@ -957,7 +958,7 @@ public class BatteryTwentyTests
     {
         // "/" is the exact value observed triggering the hang above -> NormalizeWirePath leaves it
         // untouched, and Directory.Exists("/") is true on Windows (resolves to the current drive).
-        var result = TestCall.Run(() => _workspaceTools.ListWorkspaceSolutionsTool(reason: "test message", "/"));
+        var result = TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.ListWorkspaceSolutions(reason: "test message", workspacePath: "/"));
 
         Assert.That(!result.IsError, Is.False, "'/' resolves to a drive root and must be rejected");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo("InvalidArgument"));
@@ -1115,7 +1116,7 @@ public class BatteryTwentyTests
     {
         UseRealManager();
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.RetryFailedChangesTool(reason: "test message"));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceFileEdit.RetryFailedChanges(reason: "test message"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
@@ -1126,7 +1127,7 @@ public class BatteryTwentyTests
     public async Task GetDiagnostics_File_ValidFile_ReturnsSummary()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.GetDiagnosticsTool(reason: "test message", ToolScope.file, "Test.cs"));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.GetDiagnostics(reason: "test message", scope: ToolScope.file, scopeName: "Test.cs"));
         Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Is.EqualTo("{\"Errors\":0,\"Warnings\":0,\"Details\":[],\"BuildVerification\":null}"));
     }
 
@@ -1136,7 +1137,7 @@ public class BatteryTwentyTests
     public async Task SafeDelete_NonSymbolPosition_ReturnsNotFound()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.DeleteUnusedSymbolTool(reason: "test message", "Test.cs", projectName: "", docCommentId: "", line: 1, column: 1));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: "Test.cs", projectName: "", docCommentId: "", line: 1, column: 1));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
@@ -1167,7 +1168,7 @@ public class Order
         using var workspace = InMemoryWorkspace.Create(("TestProj/Test.cs", DeadMethodSource));
         var tools = BuildInMemoryTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.DeleteUnusedSymbolTool(reason: "test message", workspace.PathOf("TestProj/Test.cs"), symbolName: "BuildInternalDebugLabel"));
+        var result = await TestCall.Run(() => tools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs"), symbolName: "BuildInternalDebugLabel"));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(workspace.ReadText("TestProj/Test.cs"), Does.Not.Contain("BuildInternalDebugLabel"));
@@ -1179,7 +1180,7 @@ public class Order
         using var workspace = InMemoryWorkspace.Create(("TestProj/Test.cs", DeadMethodSource));
         var tools = BuildInMemoryTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.DeleteUnusedSymbolTool(reason: "test message", workspace.PathOf("TestProj/Test.cs"), symbolName: "BuildInternalDebugLabel",
+        var result = await TestCall.Run(() => tools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs"), symbolName: "BuildInternalDebugLabel",
             contextSnippet: "private string BuildInternalDebugLabel()"));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
@@ -1192,7 +1193,7 @@ public class Order
         using var workspace = InMemoryWorkspace.Create(("TestProj/Test.cs", DeadMethodSource));
         var tools = BuildInMemoryTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.DeleteUnusedSymbolTool(reason: "test message", workspace.PathOf("TestProj/Test.cs"), symbolName: "NoSuchMethod"));
+        var result = await TestCall.Run(() => tools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs"), symbolName: "NoSuchMethod"));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.Message, Does.Contain("NoSuchMethod"));
@@ -1209,7 +1210,7 @@ public class Order
         var tools = BuildInMemoryTools(workspace.Manager);
 
         var docCommentId = "M:TestProj.Order.BuildInternalDebugLabel";
-        var result = await TestCall.Run(() => tools.DeleteUnusedSymbolTool(reason: "test message", workspace.PathOf("TestProj/Test.cs"), projectName: "InMemoryProject", docCommentId: docCommentId));
+        var result = await TestCall.Run(() => tools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs"), projectName: "InMemoryProject", docCommentId: docCommentId));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(workspace.ReadText("TestProj/Test.cs"), Does.Not.Contain("BuildInternalDebugLabel"));
@@ -1221,7 +1222,7 @@ public class Order
         using var workspace = InMemoryWorkspace.Create(("TestProj/Test.cs", DeadMethodSource));
         var tools = BuildInMemoryTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.DeleteUnusedSymbolTool(reason: "test message", workspace.PathOf("TestProj/Test.cs"), docCommentId: "M:TestProj.Order.BuildInternalDebugLabel"));
+        var result = await TestCall.Run(() => tools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs"), docCommentId: "M:TestProj.Order.BuildInternalDebugLabel"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -1235,7 +1236,7 @@ public class Order
         using var workspace = InMemoryWorkspace.Create(("TestProj/Test.cs", DeadMethodSource));
         var tools = BuildInMemoryTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.DeleteUnusedSymbolTool(reason: "test message", workspace.PathOf("TestProj/Test.cs"), projectName: "InMemoryProject"));
+        var result = await TestCall.Run(() => tools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs"), projectName: "InMemoryProject"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -1248,7 +1249,7 @@ public class Order
         using var workspace = InMemoryWorkspace.Create(("TestProj/Test.cs", DeadMethodSource));
         var tools = BuildInMemoryTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.DeleteUnusedSymbolTool(reason: "test message", workspace.PathOf("TestProj/Test.cs"), line: 5));
+        var result = await TestCall.Run(() => tools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs"), line: 5));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -1261,7 +1262,7 @@ public class Order
         using var workspace = InMemoryWorkspace.Create(("TestProj/Test.cs", DeadMethodSource));
         var tools = BuildInMemoryTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.DeleteUnusedSymbolTool(reason: "test message", workspace.PathOf("TestProj/Test.cs"), column: 5));
+        var result = await TestCall.Run(() => tools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs"), column: 5));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -1274,7 +1275,7 @@ public class Order
         using var workspace = InMemoryWorkspace.Create(("TestProj/Test.cs", DeadMethodSource));
         var tools = BuildInMemoryTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.DeleteUnusedSymbolTool(reason: "test message", workspace.PathOf("TestProj/Test.cs")));
+        var result = await TestCall.Run(() => tools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs")));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -1287,7 +1288,7 @@ public class Order
     public async Task CreateProject_NewProjectName_ReturnsStructuredError()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.CreateProjectTool(reason: "test message", "NewTestProject"));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.CreateProject(reason: "test message", projectName: "NewTestProject"));
 
         Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.PreconditionNotMet)); Assert.That(result.ErrorData!.Message, Does.StartWith("Solution path not found: no solution file path is known"));
         Assert.That(result.ErrorData, Is.Not.Null);
@@ -1297,7 +1298,7 @@ public class Order
     public async Task GetDiagnostics_Project_KnownProject_ReturnsSummary()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.GetDiagnosticsTool(reason: "test message", ToolScope.project, "TestProj"));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.GetDiagnostics(reason: "test message", scope: ToolScope.project, scopeName: "TestProj"));
         Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Is.EqualTo("{\"Errors\":0,\"Warnings\":0,\"Details\":[],\"BuildVerification\":null}"));
     }
 
@@ -1305,7 +1306,7 @@ public class Order
     public async Task GetDiagnostics_Solution_ReturnsSummary()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.GetDiagnosticsTool(reason: "test message", ToolScope.solution));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.GetDiagnostics(reason: "test message", scope: ToolScope.solution));
         Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Is.EqualTo("{\"Errors\":0,\"Warnings\":0,\"Details\":[],\"BuildVerification\":null}"));
     }
 
@@ -1315,7 +1316,7 @@ public class Order
     public async Task Build_QuickBuild_CleanSource_ReturnsSuccess()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild));
 
         Assert.That(!result.IsError, Is.True);
         var data = (BuildResult)result.SuccessData!;
@@ -1328,7 +1329,7 @@ public class Order
     public async Task Build_QuickBuild_SourceWithCompileError_ReturnsBuildFailure()
     {
         SetSource("namespace TestProj; public class Order { this is not valid C# }", "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild));
 
         Assert.That(result.IsError, Is.True, "A failed build is reported as isError:true; the BuildResult is still carried in SuccessData.");
         var data = (BuildResult)result.SuccessData!;
@@ -1348,7 +1349,7 @@ public class Order
         ]);
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild));
 
         Assert.That(result.IsError, Is.True);
         var data = (BuildResult)result.SuccessData!;
@@ -1366,7 +1367,7 @@ public class Order
     public async Task GetDiagnostics_VerifyQuickBuild_AttachesBuildVerification()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.GetDiagnosticsTool(reason: "test message", ToolScope.solution, verify: BuildVerifyLevel.quickBuild));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.GetDiagnostics(reason: "test message", scope: ToolScope.solution, verify: BuildVerifyLevel.quickBuild));
 
         Assert.That(!result.IsError, Is.True);
         var data = (DiagnosticSummary)result.SuccessData!;
@@ -1378,7 +1379,7 @@ public class Order
     public async Task GetWorkspaceHealth_VerifyQuickBuild_AttachesBuildVerification()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.GetWorkspaceHealthTool(reason: "test message", verify: BuildVerifyLevel.quickBuild));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceHealthMisc.GetWorkspaceHealth(reason: "test message", verify: BuildVerifyLevel.quickBuild));
 
         Assert.That(!result.IsError, Is.True);
         var data = (WorkspaceHealthReport)result.SuccessData!;
@@ -1388,7 +1389,7 @@ public class Order
     public async Task Build_QuickBuild_ZeroProjectScope_ReturnsStructuredErrorWithScopeResolvedNothingFact()
     {
         _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
-        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData, Is.Not.Null);
@@ -1402,7 +1403,7 @@ public class Order
     public async Task Build_QuickBuild_CleanSolution_ReturnsSucceededWithProjectsCompiled()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild));
 
         Assert.That(!result.IsError, Is.True);
         var data = (BuildResult)result.SuccessData!;
@@ -1415,7 +1416,7 @@ public class Order
     public async Task Build_QuickBuild_CleanSolution_ReturnsSucceededOutcomeAndHasNoTails()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild));
 
         Assert.That(!result.IsError, Is.True);
         var data = (BuildResult)result.SuccessData!;
@@ -1429,7 +1430,7 @@ public class Order
     public async Task Build_QuickBuild_CompileError_ReturnsBuildFailedCode()
     {
         SetSource("namespace TestProj; public class Order { this is not valid C# }", "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.Code, Is.EqualTo(FailureCode.BuildFailed));
@@ -1439,7 +1440,7 @@ public class Order
     public async Task Build_QuickBuild_GenuineCompileError_ProjectsCompiledStillNonEmpty()
     {
         SetSource("namespace TestProj; public class Order { this is not valid C# }", "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild));
 
         Assert.That(result.IsError, Is.True);
         var data = (BuildResult)result.SuccessData!;
@@ -1456,7 +1457,7 @@ public class Order
         // guards that the fixture-only case fails cleanly rather than crashing -- a real ExitCode/
         // Outcome regression check needs an on-disk solution and belongs in an integration test.
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.fullBuild));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.fullBuild));
 
         Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOTE: engine: message embeds the server start time, so only the code is pinned
         Assert.That(result.ErrorData, Is.Not.Null);
@@ -1467,7 +1468,7 @@ public class Order
     public async Task SplitProjectByFolder_NonExistentFolder_ReturnsStructuredError()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.SplitProjectByFolderTool(reason: "test message", "TestProj", "NonExistentFolder", "NewProject"));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.SplitProjectByFolder(reason: "test message", sourceProjectName: "TestProj", folderName: "NonExistentFolder", targetProjectName: "NewProject"));
 
         // The tool is a declared stub: it refuses before creating the target project instead of reporting a simulated move.
         Assert.That(result.IsError, Is.True);
