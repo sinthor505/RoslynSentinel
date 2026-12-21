@@ -263,7 +263,7 @@ Run mode: Batched (nineteen steps, five pairs, a 62-file sweep in three slices, 
   - [plan_common_phase6b_operation_context_split](../plan_common_phase6b_operation_context_split.md): many `Tests.Server` files, among them
     `AgentIdentityFilterTests` and `TasksResponseSlotTests` (Steps 10 and 12), `ServiceRegistrationExtensionsBasic.cs`, the warning
     baseline.
-  - [plan_services_core_tools_core_navigation](../plan_services_core_tools_core_navigation.md): `ViewResults.cs` (it moves
+  - [plan_services_core_tools_core_navigation](plan_services_core_tools_core_navigation.md): `ViewResults.cs` (it moves
     `MemberSourceViewResult` to its own file; Step 13 edits the comment wherever it is then), `SymbolNavigationMissTests`, the warning
     baseline.
   - [plan_pwm_p3_workspace_kernel_and_lock_api](plan_pwm_p3_workspace_kernel_and_lock_api.md): no file of this plan is named in it.

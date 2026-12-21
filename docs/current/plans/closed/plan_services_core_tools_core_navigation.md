@@ -1,15 +1,15 @@
 # Plan: Navigation services and tools move into Services.Core and Tools.Core (roadmap Phase 5.5, navigation slice)
 
-**Status:** IN PROGRESS 2026-12-21. Steps A1-A6 done (788d8dd28, 0b3916160, 5436d40b7, f9748f177, a8b053011; A1 is a baseline with no commit). Part B (the moves) is runnable: plan 4 (tool tests to services) Steps 1-6 were done 2026-12-21.
+**Status:** IMPLEMENTED 2026-12-21. Part A 788d8dd28..a8b053011, Part B ec9fd79ee..7b67d7fc7. The workspace-management slice is measured (Step B7) and not designed.
 
-**Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 5.5 (`Services.Core`
+**Part of:** [plan_roadmap_layering_and_project_splits.md](../plan_roadmap_layering_and_project_splits.md), Phase 5.5 (`Services.Core`
 and `Tools.Core` slices of the foundation, Q18). Runs in the owner's order of 2026-12-20: Phase 5 tail and this plan's Part A, then
-[plan_tool_tests_to_services.md](closed/plan_tool_tests_to_services.md) Steps 1-6, then this plan's Part B.
+[plan_tool_tests_to_services.md](plan_tool_tests_to_services.md) Steps 1-6, then this plan's Part B.
 
 ## Problem
 `RoslynSentinel.Services.Core` holds one file (`ToolErrorMapper.cs`) and `RoslynSentinel.Tools.Core` eight (`CodeTransformCatalogues.cs`,
 `SourceTransformResult.cs`, `ToolCall.cs`, `ToolParams.cs`, four `CallArgs/` files), and neither declares a tool class. The engine
-layer already has its Core slice (`Engines.Core`, [closed plan](closed/plan_engines_core_navigation_support_lift.md), 2026-12-17), but
+layer already has its Core slice (`Engines.Core`, [closed plan](plan_engines_core_navigation_support_lift.md), 2026-12-17), but
 the simple-navigation services and tools still live in `Services.Basic/Navigation`, `Services.Basic/Data` and `Tools.Basic`, and four of
 those files still reach `Engines.Basic` types (`SymbolNavigationService`, `WorkspaceReadNavigationService`, `SearchRetryProbe`, and the
 two `Data` DTOs). A `*.Core` project must not reference `Engines.Basic` (roadmap Q18), so those types must be lifted before anything can move.
@@ -37,7 +37,7 @@ Dated Decision log (newest last).
   `WorkspaceReadNavigationTools` can move to `Tools.Core`; only the class name changes on the wire. The fallback of moving only
   `SymbolNavigationTools` is not chosen.
 - 2026-12-20, sequencing (owner): the order is Phase 5 tail and this plan's Part A first, then
-  [plan_tool_tests_to_services.md](closed/plan_tool_tests_to_services.md) Steps 1-6 (the owner's "slices 0-1": Slice 0 = Steps 1-4, shared test helpers
+  [plan_tool_tests_to_services.md](plan_tool_tests_to_services.md) Steps 1-6 (the owner's "slices 0-1": Slice 0 = Steps 1-4, shared test helpers
   move and fixtures are renamed; Slice 1 = Steps 5-6, tool-free test files move plus a ratchet), then the rest of this plan (Part B). Why: Part B
   rewrites `using` directives in about 30 test files that plan 4 Steps 1-6 also touch. Confirmed by the owner 2026-12-20 ("as recommended").
 - 2026-12-20, lift first (decided from the target state, not asked): the `Engines.Basic` types the navigation files use move to
@@ -77,7 +77,7 @@ Dated Decision log (newest last).
   `RoslynSentinel.Tools.Core.CallArgs` (call args, the existing convention); lifted engine files go to `RoslynSentinel.Engines.Core.Navigation`.
 - 2026-12-20, tests stay where they are (decided): the `using` rewrites of `MoveFile` keep them compiling; a `Tests.Services.Core` project
   is the business of plan 4 and Phase 5.2b. Why: moving tests here would collide with plan 4; its later slices are parked in
-  [proposal_retarget_forwarder_callers_extension.md](../proposals/proposal_retarget_forwarder_callers_extension.md).
+  [proposal_retarget_forwarder_callers_extension.md](../../proposals/proposal_retarget_forwarder_callers_extension.md).
 - 2026-12-20, test runs (decided): every `Tests.Tools.Basic` run in this plan is the whole project, `suite: fast`, never a name filter, so
   baselines and close counts compare like with like and no navigation fixture is missed.
 - 2026-12-20, workspace-management slice deferred (decided, low priority): outline and measurement only (Step B7).
@@ -255,13 +255,13 @@ Run mode: Batched (orchestrator per batch). Part A is one batch, Part B another;
 - **Pins.** Step A1 pins Part A; Step B0 re-pins for Part B (plan 4 moves tests between projects, so Part A's counts do not carry over).
   "No lost coverage" means each later run of a project reports at least the pinned number of passed tests.
 - **Overlap.**
-  - [plan_tool_tests_to_services.md](closed/plan_tool_tests_to_services.md) edits `using` lines in the same test files as Part B; its Steps 1-6 are
+  - [plan_tool_tests_to_services.md](plan_tool_tests_to_services.md) edits `using` lines in the same test files as Part B; its Steps 1-6 are
     committed before Step B0.
-  - [plan_common_phase6b_operation_context_split.md](plan_common_phase6b_operation_context_split.md) Step 11 moves the unrecoverable-breaker
+  - [plan_common_phase6b_operation_context_split.md](../plan_common_phase6b_operation_context_split.md) Step 11 moves the unrecoverable-breaker
     attribute to `Tools.Core/CallGuards/` and rewrites `using` lines in `WorkspaceReadNavigationTools.cs`, `WorkspaceTools.cs` and
     `UnrecoverableBreakerPolicyTests.cs` (that plan calls the two plans' files disjoint; for these `using` lines they are not). Do not run it
     in the same window as Steps A6, B4 or B5; whichever goes second re-runs `Verify-PlanAnchors.ps1`.
-  - [plan_common_phase6a_independent_moves.md](plan_common_phase6a_independent_moves.md): no file of this plan is named there.
+  - [plan_common_phase6a_independent_moves.md](../plan_common_phase6a_independent_moves.md): no file of this plan is named there.
   - `plan_pwm_p3_workspace_kernel_and_lock_api.md` touches `Engines.Core.Workspace`, not these files.
 - **Compile gate.** Every `MoveFile` step runs `dryRun: true` first. Files that depend on each other move in one call. On a refusal
   nothing is written: record `errorData.detail` in the tracker; a fix the step names is applied, anything else is a RESCOPE. A write is
@@ -650,7 +650,7 @@ what the rehearsal did not cover, and low-likelihood edges.
    Step B8. The source may also have moved on by Part B: every `MoveFile` step dry-runs first and Step B0 re-checks the anchors.
 2. **Owner wording "slices 0-1".** Settled 2026-12-20: plan 4 Slice 0 (Steps 1-4) and Slice 1 (Steps 5-6), so Steps 1-6; not open.
 3. **`SearchTools` split (Step B4).** Confirmed by the owner. Class-name lists are hand-kept
-   ([finding](../findings/finding_hand_kept_tool_classification_lists.md)); the registry and toolset-parity tests fail loudly when one is
+   ([finding](../../findings/finding_hand_kept_tool_classification_lists.md)); the registry and toolset-parity tests fail loudly when one is
    missed, but an argv list in a golden test does not (Step B4 item 11).
 4. **Name ambiguity after the move.** `Engines.Core.Navigation` and `Services.Core.Navigation` share a last segment. No ambiguity appeared in
    the rehearsal; Step B2 names the fallback.

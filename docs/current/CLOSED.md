@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Phase 5.5 navigation slice into Services.Core and Tools.Core - resolved (2026-12-21)
+
+Phase 5.5 navigation slice into `Services.Core` and `Tools.Core` (2026-12-20) - Part A is runnable now, Part B after tool boundary plan 4 Steps 1-6 - [plan](plans/plan_services_core_tools_core_navigation.md)
+
+Evidence: Part A 788d8dd28..a8b053011, Part B ec9fd79ee..7b67d7fc7
+
 ## Retarget the tool-test classes onto services by scripted codemod - resolved (2026-12-21)
 
 Retarget the 25 tool-test classes onto services by scripted codemod (2026-12-20) - replaces the `RetargetForwarderCallers` extension (it failed its own static gate); runs after tool boundary plan 4 Steps 1-3 (Steps 9-10 also need Steps 5-6); needs the owner-approved hook bypass for scripted `.cs` edits - [plan](plans/plan_tool_tests_codemod_retarget.md) - [proposal](proposals/proposal_retarget_forwarder_callers_extension.md)

@@ -10,7 +10,6 @@ In-flight slices.
 
 ## P2 Next
 
-- [READY] Phase 5.5 navigation slice into `Services.Core` and `Tools.Core` (2026-12-20) - Part A is runnable now, Part B after tool boundary plan 4 Steps 1-6 - [plan](plans/plan_services_core_tools_core_navigation.md)
 - [READY] Phase 6a: the independent moves out of `Common` (2026-12-20) - runs before Phase 6b - [plan](plans/plan_common_phase6a_independent_moves.md)
 - [READY] Phase 6b: neutral `OperationContext` below the tool layer and the `CallGuards` split (2026-12-20) - runs after Phase 6a is committed - [plan](plans/plan_common_phase6b_operation_context_split.md)
 - [OPEN] `Invoke-WorktreeTests.ps1` stalls on a leftover Roslyn build host (2026-12-19) - a filtered run of 7c693125 sat about 25 minutes after `Tests.Services.Basic` had written its trx: its `Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.dll` process was still alive (no CPU) and that project's log was empty, and stopping it let the run finish with a `summary.json`; likely (not verified) the orphan held the output pipe open; wait on the test process rather than the pipe, or add a per-project time limit that kills the process tree; effort S
