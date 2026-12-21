@@ -391,6 +391,8 @@ needed 1 and 7 hand-fix files and 2 and 7 iterations.
 - Done when: every class has an outcome.
 - Defaults: Advanced classes are low priority; a class over a cap is recorded, not repaired. Effort: M
 - Lane: orchestrator; hand fixes implementer-senior.
+- Done: 4a5814f47 (last class commit). Every tier 3 class has an outcome (Class outcomes); `AsyncifyTools` is
+  SKIPPED-EXCLUDED, the rest DONE-WITH-STAY.
 
 ### Step 9 - Move rule: a `ServiceSet` counts as naming a service
 - Files: `scripts/Get-ToolTestInventory.ps1` (the parent plan's generator, implemented by parent Step 1).
@@ -498,6 +500,20 @@ Tests are filtered `RunTest` counts per project at `suite: full`, before and aft
 | TypedMemberTools | 1 | DONE-WITH-STAY (UsingDocsTypedMemberTests, its only file; no call sites, driver not run) | 0 | 0 | none run | none | 0 |
 | WorkspaceReadNavigationTools | 2 | DONE-WITH-STAY (nothing to retarget: its only file reflects on the class; driver not run) | 0 | 0 | none run | none | 0 |
 | WorkspaceTools | 2 | DONE-WITH-STAY (MoveFileSetTests, RoleInjectionTests, TestFactoryResolveTests, ToolClassRegistrationTests, ToolsBasicProjectContentTests) | 73 | 6 (AnalyzerRulesToolLevelTests, BatteryTwentyTests, ComprehensiveToolTests, GetFileOutlineNestedShapeTests, MigrationScanResultTests, ReplaceSnippetSizeGuardTests) plus new WorkspaceServiceSetFactory | Tools.Basic 811 -> 811; Tests 93 -> 93; Asyncify 20 -> 20; Tools.Advanced 10 -> 10; BuildRunTest 37 -> 37 | 68ec3bdb7 | 45 |
+| SubAgentEvalTools | 3 | DONE-WITH-STAY (RoleInjectionAdvancedTests, its only file; reflects over the tool instances, driver not run) | 0 | 0 | none run | none | 0 |
+| SubAgentTools | 3 | DONE-WITH-STAY (RoleInjectionAdvancedTests, its only file; reflects over the tool instances, driver not run) | 0 | 0 | none run | none | 0 |
+| QualityTools | 3 | DONE-WITH-STAY (DescribeAdvancedToolOptionsToolTests, TestFactoryResolveAdvancedTests) | 2 | 0 (1 file restored from the driver backup) | Tools.Advanced 16 -> 16; Asyncify 20 -> 20 | bb7044953 | 7 |
+| GenerationTools | 3 | DONE-WITH-STAY (AdvancedToolsBareNameTests, TestFactoryResolveAdvancedTests, WrapRangeAndGenerationTests) | 5 | 3 (AdvancedToolsBareNameTests, ComprehensiveToolTests, WrapRangeAndGenerationTests) | Tools.Advanced 53 -> 53 | 93b7b1239 | 7 |
+| ScanTools | 3 | DONE-WITH-STAY (TestFactoryResolveAdvancedTests, ToolsAdvancedProjectContentTests) | 7 | 0 | Tools.Advanced 76 -> 76; Asyncify 20 -> 20 | 834833d75 | 7 |
+| IntelligenceTools | 3 | DONE-WITH-STAY (TestFactoryResolveAdvancedTests) | 6 | 0 | Tools.Advanced 85 -> 85 | 0034a9109 | 6 |
+| AsyncifyTools | 3 | SKIPPED-EXCLUDED (Decision; 4 test files carry a TODO) | 0 | 0 | none run | none | 0 |
+| AdvancedRefactoringTools | 3 | DONE-WITH-STAY (TestFactoryResolveAdvancedTests) | 17 | 0 | Tools.Advanced 128 -> 128 | 4a5814f47 | 7 |
+
+**Step 8:** hand fixes only for `GenerationTools`: its `GenerateMapping` has no service method (three tests keep a tool
+instance), and one factory call with a logger argument. `DescribeAdvancedToolOptionsTool` likewise has no service method.
+No tier 3 class holds more than one service type. No `TestToolsAdvanced` factory lost its last caller
+(`TestFactoryResolveAdvancedTests` calls them all); eleven `BatteryToolFactory` methods have none and are named in a
+TODO there for Step 11.
 
 **Step 7:** first real run of the set-record path (`WorkspaceServiceSet`, six services; four builds: 77, 40, 547, 5
 errors). Hand fixes: five sites of the 11-argument `WorkspaceTools` factory now call a hand-written
