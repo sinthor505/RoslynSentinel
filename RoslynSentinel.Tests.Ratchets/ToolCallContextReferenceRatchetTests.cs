@@ -1,0 +1,91 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using NUnit.Framework;
+using RoslynSentinel.Common.Paths;
+
+namespace RoslynSentinel.Tests.Ratchets;
+
+// Ratchet for references to ToolCallContext in the Common, Git, Engines, Services and Tools projects (not Rendering, not
+// Server.*). The server companion of OperationContext must not gain users below Rendering. Counts identifier tokens only,
+// so comments, doc crefs and string literals do not count. The scanned name is a string literal, not nameof: the rename
+// step would otherwise make the scan follow the new type name. Counts are kept per file name in
+// docs/known-tool-call-context-references.txt, which is regenerated only at the end of the migration (plan D9).
+[TestFixture]
+[Category("Ratchet")]
+public class ToolCallContextReferenceRatchetTests
+{
+    private const string BaselineRelativePath = "docs/known-tool-call-context-references.txt";
+    private const string ContextName = "ToolCallContext";
+    private const string FailureAdvice = "Read OperationContext; ToolCallContext is the server companion. Code below Rendering should not add a new ToolCallContext user.";
+
+    private static readonly string[] HeaderLines =
+    {
+        "# ToolCallContext identifier tokens per source file in the Common, Git, Engines, Services and Tools projects.",
+        "# Counted by ToolCallContextReferenceRatchetTests: identifier tokens only, so comments, doc crefs and string literals do not count.",
+        "# Growth fails: read OperationContext; ToolCallContext is the server companion. A decrease passes with a warning.",
+        "# Refresh after lowering counts: set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run",
+        "# ToolCallContextReferenceRatchetTests.ToolCallContextReferences_NeverExceedTheBaseline.",
+        "# Line format: <File.cs> | <count> (file name, not path; equal names are summed)",
+    };
+
+    [Test]
+    public void ToolCallContextReferences_NeverExceedTheBaseline()
+    {
+        var repo = RepoRootLocator.Find(AppContext.BaseDirectory);
+        var counts = ScanRepo(repo, out var parsedFiles);
+        foreach (var (name, count) in counts)
+        {
+            TestContext.Out.WriteLine($"{name}: {count}");
+        }
+
+        // The guard against a broken scan is that source files were parsed at all; an empty count is otherwise legitimate.
+        Assert.That(parsedFiles, Is.GreaterThan(0), "The scan parsed no Common, Git, Engines, Services or Tools source files.");
+        SourceCountBaseline.Verify(repo, BaselineRelativePath, counts, HeaderLines, FailureAdvice);
+    }
+
+    [Test]
+    public void Scanner_CountsATypeUse()
+    {
+        var root = Parse("namespace N { class C { ToolCallContext Run() => null!; } }");
+
+        Assert.That(CountIn(root), Is.EqualTo(1));
+    }
+
+    [Test]
+    public void Scanner_IgnoresDocCrefsCommentsAndStringLiterals()
+    {
+        var root = Parse(
+            "namespace N\n{\n"
+            + "    /// <summary>See <see cref=\"ToolCallContext\"/>.</summary>\n"
+            + "    class C\n    {\n"
+            + "        // ToolCallContext in a comment\n"
+            + "        string s = \"ToolCallContext\";\n    }\n}\n");
+
+        Assert.That(CountIn(root), Is.Zero);
+    }
+
+    private static SortedDictionary<string, int> ScanRepo(string repo, out int parsedFiles)
+    {
+        var counts = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        var sources = RepoSourceScan.ParseSources(repo, IncludeProject);
+        parsedFiles = sources.Count;
+        foreach (var (relativePath, root) in sources)
+        {
+            SourceCountBaseline.Tally(counts, Path.GetFileName(relativePath), CountIn(root));
+        }
+
+        return counts;
+    }
+
+    // Common and Git are exact names (test projects share their prefixes); Engines, Services and Tools are prefix families.
+    private static bool IncludeProject(string dirName) =>
+        dirName is "RoslynSentinel.Common" or "RoslynSentinel.Git"
+        || dirName.StartsWith("RoslynSentinel.Engines.", StringComparison.Ordinal)
+        || dirName.StartsWith("RoslynSentinel.Services.", StringComparison.Ordinal)
+        || dirName.StartsWith("RoslynSentinel.Tools.", StringComparison.Ordinal);
+
+    private static SyntaxNode Parse(string source) => CSharpSyntaxTree.ParseText(source).GetRoot();
+
+    private static int CountIn(SyntaxNode root) =>
+        root.DescendantTokens().Count(token => token.IsKind(SyntaxKind.IdentifierToken) && token.ValueText == ContextName);
+}
