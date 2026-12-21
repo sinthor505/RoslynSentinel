@@ -8,6 +8,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Server.Advanced.Lifecycle;
 
 namespace RoslynSentinel.Server.Advanced.Response;
 

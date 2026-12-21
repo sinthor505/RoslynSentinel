@@ -9,7 +9,6 @@
 RoslynSentinel.Common/EditApplication/AppliedChangeSummary.cs
 RoslynSentinel.Common/Lookup/DocumentLookup.cs
 RoslynSentinel.Common/LargeResultHints.cs
-RoslynSentinel.Common/Lifecycle/LaunchBuildMarker.cs
 RoslynSentinel.Common/ToolGuidanceCollector.cs
 RoslynSentinel.Engines.Advanced/CodeGenerationEngine.cs
 RoslynSentinel.Engines.Advanced/LogicOptimizationEngine.cs

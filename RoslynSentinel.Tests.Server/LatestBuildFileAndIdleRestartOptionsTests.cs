@@ -1,4 +1,4 @@
-using RoslynSentinel.Common.Lifecycle;
+using RoslynSentinel.Server.Advanced.Lifecycle;
 
 namespace RoslynSentinel.Tests.Server;
 

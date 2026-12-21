@@ -7,6 +7,7 @@ using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.BuildTest;
+using RoslynSentinel.Server.Advanced.Lifecycle;
 
 namespace RoslynSentinel.Server.Advanced
 {

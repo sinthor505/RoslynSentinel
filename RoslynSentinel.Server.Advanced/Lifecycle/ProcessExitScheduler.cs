@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common.Lifecycle;
+namespace RoslynSentinel.Server.Advanced.Lifecycle;
 
 /// <summary>
 /// Exits the server process on a detached continuation after a fixed delay (a blind timer). Used where no response is

@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common.Lifecycle;
+namespace RoslynSentinel.Server.Advanced.Lifecycle;
 
 /// <summary>
 /// Inputs to <see cref="IdleRestartPolicy.FirstUnmetGuard"/>: a snapshot of the server's activity, ledger and build

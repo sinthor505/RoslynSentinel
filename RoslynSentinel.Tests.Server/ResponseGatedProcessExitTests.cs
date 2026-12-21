@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
-using RoslynSentinel.Common.Lifecycle;
+using RoslynSentinel.Server.Advanced.Lifecycle;
 
 namespace RoslynSentinel.Tests.Server;
 
