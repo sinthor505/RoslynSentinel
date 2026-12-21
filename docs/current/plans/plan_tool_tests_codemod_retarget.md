@@ -341,6 +341,8 @@ needed 1 and 7 hand-fix files and 2 and 7 iterations.
 - Done when: every class has an outcome in the tracker; DONE or DONE-WITH-STAY classes are committed.
 - Defaults: unspecified behaviour is a RESCOPE. Effort: L
 - Lane: orchestrator; hand fixes implementer-senior.
+- Done: e2da26a80 (last class commit). Every tier 0 class has an outcome: 3 DONE, 2 DONE-WITH-STAY (plus the
+  pilot, DONE), 1 SKIPPED-OVER-CAP (WholeFileWriteTools). Outcomes under Class outcomes.
 
 ### Step 6 - Tier 1 classes (renames, defaults, constants)
 - Files: the in-scope files of every tier 1 class.
@@ -467,6 +469,7 @@ Tests are filtered `RunTest` counts per project at `suite: full`, before and aft
 | DocumentationTools | 0 | DONE-WITH-STAY (DocumentationWireShapeTests) | 6 | 0 (1 TODO comment) | Tools.Basic 42 -> 42; Asyncify 20 -> 20 | bcd053b73 | 9 |
 | WholeFileWriteTools | 0 | SKIPPED-OVER-CAP (restored) | 0 (run touched 24) | 0 | Tools.Basic 335, Tests 33 before; not run after (build failed) | none | 10 |
 | GitRemoteTools | 0 | DONE | 10 | 0 | Tests.Git 238 -> 238 | 1f9573100 | 7 |
+| GitTools | 0 | DONE-WITH-STAY (RoleInjectionTests) | 16 | 1 (RoleInjectionTests) | Tests.Git 291 -> 291; Tools.Basic 1 -> 1 | e2da26a80 | 10 |
 
 **WholeFileWriteTools remaining errors** (driver exit 2 after 4 builds: 13 CS1503, 3 CS0029; report under
 `<scratch>\tool-test-retarget\WholeFileWriteTools-20261221-041135\report.json`). Cause: factory forms with more than
