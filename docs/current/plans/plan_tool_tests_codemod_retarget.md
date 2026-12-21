@@ -470,6 +470,19 @@ Tests are filtered `RunTest` counts per project at `suite: full`, before and aft
 | WholeFileWriteTools | 0 | SKIPPED-OVER-CAP (restored) | 0 (run touched 24) | 0 | Tools.Basic 335, Tests 33 before; not run after (build failed) | none | 10 |
 | GitRemoteTools | 0 | DONE | 10 | 0 | Tests.Git 238 -> 238 | 1f9573100 | 7 |
 | GitTools | 0 | DONE-WITH-STAY (RoleInjectionTests) | 16 | 1 (RoleInjectionTests) | Tests.Git 291 -> 291; Tools.Basic 1 -> 1 | e2da26a80 | 10 |
+| AdminTools | 1 | DONE-WITH-STAY (AdminToolsTests) | 3 | 2 (AdminToolsLedgerTests, ExternalFileDriftMissTests; 1 TODO comment) | Tools.Basic 12 -> 12 | 4483d8823 | 6 |
+| TypePlacementTools | 1 | DONE | 1 | 1 (TypePlacementToolsTests) | Tools.Basic 6 -> 6 | 90eff17a9 | 7 |
+| RefactoringExtractionDocsTools | 1 | DONE-WITH-STAY (UsingDocsTypedMemberTests) | 7 | 1 (ExtractMethodEolEndToEndTests; 1 TODO comment) | Tools.Basic 18 -> 18; Tools.Advanced 19 -> 19 | f02790217 | 11 |
+| ParameterEditTools | 1 | DONE | 1 | 1 (ParameterEditToolTests) | Tools.Basic 20 -> 20 | 788987936 | 7 |
+| DeclarationTools | 1 | DONE-WITH-STAY (ToolServiceFactoryCoverageTests) | 2 | 1 (DeclarationToolTests; 1 TODO comment) | Tools.Basic 30 -> 30 | 9a432f4f5 | 7 |
+| SymbolRelationshipTools | 1 | DONE | 5 | 3 (DiscoveryMissTests, DocCommentIdNotFoundCandidateTests, SymbolNavigationMissTests) | Tools.Basic 34 -> 34; Tools.Advanced 36 -> 36 | ff8e975a7 | 10 |
+
+**Tier 1, first six classes:** after each class no in-scope file builds the tool through a factory form the script did not
+swap (dead `TestTools` and `BatteryToolFactory` factories are left for Step 11). `UsingDocsTypedMemberTests` still counts
+among the changed files because the pre-pass named arguments in it (22 of 22 pass after). Hand fixes were the driver's gaps:
+a named argument the service lacks (`reason`) is not dropped, `new XTools(...)` is renamed to `new XService(...)` with the
+tool's arguments, and `TypeConsumersTool` (a `Block` row) is left for hand fixing. `FindReferences` calls name
+`includeTests`.
 
 **WholeFileWriteTools remaining errors** (driver exit 2 after 4 builds: 13 CS1503, 3 CS0029; report under
 `<scratch>\tool-test-retarget\WholeFileWriteTools-20261221-041135\report.json`). Cause: factory forms with more than
