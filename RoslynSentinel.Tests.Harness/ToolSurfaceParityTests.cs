@@ -141,11 +141,12 @@ public class ToolSurfaceParityTests
         // SubAgent child: pins the legacy flags the sub-agent child used before the subagent-child toolset.
         yield return Case("subagent-child", "--mode=Claude-Lean --exclude-tools=SubAgentTools,SubAgentEvalTools --hide-tools=WriteFile");
 
+        // TODO: stale comment - no DefaultIncludeTools found in any .cs/.ps1, and PlanStepRunnerSurfaceTests asserts no --include-tools
         // PlanStepRunner: the default include set RunnerOptions.DefaultIncludeTools (RunnerOptions.cs:72, also
         // scripts/roslynsentinel-planstep.ps1:172), passed by Program.cs:205. PlanStepRunnerSurfaceTests pins it.
         yield return Case(
             "planstep-default-include",
-            "--include-tools=WorkspaceTools,WorkspaceReadNavigationTools,LargeResultTools,WholeFileWriteTools,RefactoringStructuralTools,"
+            "--include-tools=WorkspaceTools,WorkspaceReadNavigationTools,SearchTools,LargeResultTools,WholeFileWriteTools,RefactoringStructuralTools,"
             + "RefactoringSignatureTools,RefactoringExtractionDocsTools,CoreRefactoringTools");
 
         // Edge pins: a claude-lean-only class outside claude-lean registers nothing today; a single include class.

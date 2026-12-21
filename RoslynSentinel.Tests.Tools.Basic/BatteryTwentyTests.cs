@@ -476,7 +476,7 @@ public class BatteryTwentyTests
     {
         // BuildTool source with KindListingMaxItems + 5 classes (105 total)
         var sb = new StringBuilder("namespace TestProj;\r\n");
-        for (int i = 0; i < WorkspaceReadNavigationTools.KindListingMaxItems + 5; i++)
+        for (int i = 0; i < SearchTools.KindListingMaxItems + 5; i++)
         {
             sb.AppendLine($"public class C{i} {{ }}");
         }
@@ -489,20 +489,20 @@ public class BatteryTwentyTests
         // Returned row count: the tool returns the capped list itself (offloading is the result marshaller's job).
         var list = result.SuccessData as SymbolListResult;
         Assert.That(list, Is.Not.Null, "the tool returns its rows inline");
-        Assert.That(list!.Symbols.Count, Is.EqualTo(WorkspaceReadNavigationTools.KindListingMaxItems));
+        Assert.That(list!.Symbols.Count, Is.EqualTo(SearchTools.KindListingMaxItems));
 
         // Truncated results carry a summary over ALL matches, not just the returned rows.
         var summary = list.Summary;
         Assert.That(summary, Is.Not.Null);
-        Assert.That(summary!.TotalCount, Is.EqualTo(WorkspaceReadNavigationTools.KindListingMaxItems + 5));
+        Assert.That(summary!.TotalCount, Is.EqualTo(SearchTools.KindListingMaxItems + 5));
         Assert.That(summary.FileCount, Is.EqualTo(1));
         Assert.That(summary.ByFile, Has.Count.EqualTo(1));
-        Assert.That(summary.ByFile[0].Count, Is.EqualTo(WorkspaceReadNavigationTools.KindListingMaxItems + 5));
+        Assert.That(summary.ByFile[0].Count, Is.EqualTo(SearchTools.KindListingMaxItems + 5));
         Assert.That(summary.TruncatedFileCount, Is.EqualTo(0));
         Assert.That(summary.ByProject, Is.Not.Null);
         Assert.That(summary.ByProject, Has.Count.EqualTo(1));
         Assert.That(summary.ByProject![0].ProjectName, Is.EqualTo("TestProj"));
-        Assert.That(summary.ByProject[0].Count, Is.EqualTo(WorkspaceReadNavigationTools.KindListingMaxItems + 5));
+        Assert.That(summary.ByProject[0].Count, Is.EqualTo(SearchTools.KindListingMaxItems + 5));
     }
 
 
@@ -574,7 +574,7 @@ public class BatteryTwentyTests
     {
         // BuildTool source with KindListingMaxItems + 5 classes (105 total)
         var sb = new StringBuilder("namespace TestProj;\r\n");
-        for (int i = 0; i < WorkspaceReadNavigationTools.KindListingMaxItems + 5; i++)
+        for (int i = 0; i < SearchTools.KindListingMaxItems + 5; i++)
         {
             sb.AppendLine($"public class C{i} {{ }}");
         }
@@ -583,7 +583,7 @@ public class BatteryTwentyTests
         var result = await TestCall.Run(() => _workspaceTools.WorkspaceReadNavigation.ListAll(reason: "test message", kind: ListAllKind.@class, includeTests: false));
 
         var list = (SymbolListResult)result.SuccessData!;
-        Assert.That(list.Symbols, Has.Count.EqualTo(WorkspaceReadNavigationTools.KindListingMaxItems + 5));
+        Assert.That(list.Symbols, Has.Count.EqualTo(SearchTools.KindListingMaxItems + 5));
         Assert.That(list.Summary, Is.Null);
     }
 
@@ -594,8 +594,8 @@ public class BatteryTwentyTests
         // Verify that the cap number is hard-coded in the description strings.
         // This test will fail if someone changes the constant without updating the description text.
 
-        // Get the SearchSolutionTool method from WorkspaceReadNavigationTools (it carries the [McpServerTool]; WorkspaceTools only delegates)
-        var searchMethod = typeof(WorkspaceReadNavigationTools).GetMethods()
+        // Get the SearchSolutionTool method from SearchTools (it carries the [McpServerTool]; WorkspaceTools only delegates)
+        var searchMethod = typeof(SearchTools).GetMethods()
             .First(m => m.Name == "SearchSolutionTool");
 
         // Get the method-level [Description] attribute
@@ -603,7 +603,7 @@ public class BatteryTwentyTests
             .OfType<System.ComponentModel.DescriptionAttribute>()
             .First();
 
-        var capValue = WorkspaceReadNavigationTools.KindListingMaxItems.ToString();
+        var capValue = SearchTools.KindListingMaxItems.ToString();
         Assert.That(methodDesc.Description, Does.Contain(capValue), "Method [Description] must contain the cap value");
         Assert.That(methodDesc.Description, Does.Contain("narrow with query"), "Method [Description] must mention 'name filter'");
 

@@ -1,1 +1,1 @@
-{"name": "workspacereadnav", "tools": ["WorkspaceReadNavigationTools", "LargeResultTools"]}
+{"name": "workspacereadnav", "tools": ["WorkspaceReadNavigationTools", "SearchTools","LargeResultTools"]}

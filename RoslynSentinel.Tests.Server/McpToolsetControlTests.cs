@@ -810,10 +810,11 @@ public class McpToolsetControlTests
         Assert.That(host.Services.GetService<WorkspaceTools>(), Is.Not.Null, "WorkspaceTools must resolve");
         Assert.That(host.Services.GetService<WorkspaceReadNavigationTools>(), Is.Not.Null, "WorkspaceReadNavigationTools must resolve");
 
+        Assert.That(host.Services.GetService<SearchTools>(), Is.Not.Null, "SearchTools must resolve");
         Assert.That(host.Services.GetService<LargeResultTools>(), Is.Not.Null, "LargeResultTools must resolve");
 
-        // Tool names declared by the three classes, as the registry would expose them: each name exactly once.
-        var declared = new[] { typeof(WorkspaceTools), typeof(WorkspaceReadNavigationTools), typeof(LargeResultTools) }
+        // Tool names declared by the four classes, as the registry would expose them: each name exactly once.
+        var declared = new[] { typeof(WorkspaceTools), typeof(WorkspaceReadNavigationTools), typeof(SearchTools), typeof(LargeResultTools) }
             .SelectMany(t => t.GetMethods()
                 .Select(m => (Class: t.Name, Attr: m.GetCustomAttributes(typeof(McpServerToolAttribute), inherit: false).OfType<McpServerToolAttribute>().FirstOrDefault()))
                 .Where(x => x.Attr?.Name is not null)
@@ -823,7 +824,9 @@ public class McpToolsetControlTests
 
         Assert.That(declared.Single(x => x.Name == "GetLargeResult").Class, Is.EqualTo(nameof(LargeResultTools)), "GetLargeResult lives on LargeResultTools");
 
-        foreach (var name in new[] { "Search", "GetMethodSource", "GetFileOutline", "ListAll", "GetOperationDetail" })
+        Assert.That(declared.Single(x => x.Name == "Search").Class, Is.EqualTo(nameof(SearchTools)), "Search lives on SearchTools");
+
+        foreach (var name in new[] { "GetMethodSource", "GetFileOutline", "ListAll", "GetOperationDetail" })
         {
             Assert.That(declared.Count(x => x.Name == name), Is.EqualTo(1), $"{name} must be declared exactly once");
             Assert.That(declared.Single(x => x.Name == name).Class, Is.EqualTo(nameof(WorkspaceReadNavigationTools)), $"{name} lives on WorkspaceReadNavigationTools");

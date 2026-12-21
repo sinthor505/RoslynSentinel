@@ -71,7 +71,7 @@ WholeFileWriteTools.DeleteFileTool | object
 WholeFileWriteTools.WriteFileTool | object
 WorkspaceReadNavigationTools.GetOperationDetailTool | object
 WorkspaceReadNavigationTools.ListAllTool | object
-WorkspaceReadNavigationTools.SearchSolutionTool | object
+SearchTools.SearchSolutionTool | object
 WorkspaceTools.AnalyzerRulesTool | object
 WorkspaceTools.BuildTool | object
 WorkspaceTools.CreateFileTool | object

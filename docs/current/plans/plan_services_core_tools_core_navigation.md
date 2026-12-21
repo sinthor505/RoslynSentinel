@@ -477,6 +477,7 @@ Run mode: Batched (orchestrator per batch). Part A is one batch, Part B another;
 - Lane: dispatcher (it runs `Build`). Effort: S
 - Result (2026-12-21): the `Tests.Services.Basic` grant is used (6 errors without it); the `Tests.Tools.Basic` grant became unused after
   the test moves and is removed (full build 0 errors, `Tests.Tools.Basic` 242 passed without it).
+- Done: 7a6e75e4d293ffb3e776dff0e4468f7eb482a892
 
 ### Step B4 - The `Search` tool gets its own class
 - Files (13): `RoslynSentinel.Tools.Basic/SearchTools.cs` (new), `WorkspaceReadNavigationTools.cs`, `WorkspaceTools.cs`,

@@ -34,8 +34,8 @@ namespace RoslynSentinel.Tools.Basic;
 /// <c>Workspace*Service</c> classes directly (project management, build/test, file edit, health/misc).
 /// GetMethodSourceTool, GetFileOutlineTool, ListAllTool, SearchSolutionTool and GetOperationDetailTool
 /// are the exception: attribute-less delegators to <see cref="WorkspaceReadNavigationTools"/>
-/// (field <c>_readNavTools</c>), which carries their [McpServerTool] attributes and delegates to
-/// <see cref="WorkspaceReadNavigationService"/>. They exist so existing callers keep compiling and no tool name is
+/// (field <c>_readNavTools</c>) and, for SearchSolutionTool, <see cref="SearchTools"/> (field <c>_searchTools</c>),
+/// which carry their [McpServerTool] attributes. They exist so existing callers keep compiling and no tool name is
 /// registered twice. See docs/current/plans/closed/plan_split_workspace_refactoring_tools_for_di.md.
 /// </summary>
 [McpServerToolType]
@@ -61,6 +61,8 @@ public class WorkspaceTools
     private readonly WorkspaceHealthMiscService _healthMisc;
 
     private readonly WorkspaceReadNavigationTools _readNavTools;
+
+        private readonly SearchTools _searchTools;
 
     public WorkspaceTools(IWorkspaceManager workspaceManager, ValidationEngine validationEngine, DiffEngine diffEngine, DiagnosticEngine diagnosticEngine, StructuralRefinementEngine structuralRefinementEngine, SentinelConfiguration config, ILogger<WorkspaceTools> logger, BuildEngine buildEngine, SymbolNavigationEngine symbolNavigationEngine, TestRunEngine testRunEngine, WorkspaceReadNavigationService readNav, IEditEffectIndexProvider? editEffectIndexProvider = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null, IBackgroundReloadSource? backgroundReloadSource = null, ILogger<WorkspaceReadNavigationTools>? readNavLogger = null)
     {
@@ -90,8 +92,9 @@ public class WorkspaceTools
         // don't all need updating for a dependency only Search uses.
         _symbolNavigation = new SymbolNavigationService(symbolNavigationEngine, new ImpactAnalyzer(workspaceManager), workspaceManager, logger);
         _symbolRelationship = new SymbolRelationshipService(new DiscoveryEngine(workspaceManager), new UsageQueryEngine(workspaceManager), symbolNavigationEngine, workspaceManager);
-        _readNavTools = new WorkspaceReadNavigationTools(readNav, new SearchService(readNav, _symbolNavigation, _symbolRelationship, new SearchRetryProbe(readNav, _symbolNavigation, workspaceManager)),
-            readNavLogger);
+        var search = new SearchService(readNav, _symbolNavigation, _symbolRelationship, new SearchRetryProbe(readNav, _symbolNavigation, workspaceManager));
+        _searchTools = new SearchTools(search);
+        _readNavTools = new WorkspaceReadNavigationTools(readNav, readNavLogger);
     }
     [McpServerTool(Name = "AnalyzerRules")]
     [Produces(DataTag.Report)]
@@ -360,7 +363,7 @@ public class WorkspaceTools
 
     /// <summary>
     /// Non-tool delegator kept so existing callers of <c>WorkspaceTools.SearchSolutionTool</c> keep compiling.
-    /// The Search tool itself (the [McpServerTool] attribute) lives on <see cref="WorkspaceReadNavigationTools"/>.
+    /// The Search tool itself (the [McpServerTool] attribute) lives on <see cref="SearchTools"/>.
     /// </summary>
     public Task<object> SearchSolutionTool(
         ToolCallReason reason, SearchMode mode, string? query = null, string? fileGlob = null, int maxResults = 200,
@@ -369,7 +372,7 @@ public class WorkspaceTools
         string? lineBefore = null, string? lineAfter = null, bool includeTests = false, string? hasAttribute = null,
         int contextLines = 0,
         CancellationToken cancellationToken = default)
-        => _readNavTools.SearchSolutionTool(reason, mode, query, fileGlob, maxResults, symbolKind, containerName, containingNamespace, projectName, exactMatch, filePath, contextSnippet, lineBefore, lineAfter, includeTests, hasAttribute, contextLines, cancellationToken);
+        => _searchTools.SearchSolutionTool(reason, mode, query, fileGlob, maxResults, symbolKind, containerName, containingNamespace, projectName, exactMatch, filePath, contextSnippet, lineBefore, lineAfter, includeTests, hasAttribute, contextLines, cancellationToken);
 
     // Non-tool delegator: the GetOperationDetail [McpServerTool] lives on WorkspaceReadNavigationTools.
     public Task<object> GetOperationDetailTool(

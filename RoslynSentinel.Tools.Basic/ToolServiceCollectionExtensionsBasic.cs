@@ -91,6 +91,7 @@ public static class ToolServiceCollectionExtensionsBasic
         services.TryAddSingleton<TypedMemberTools>();
         services.TryAddSingleton<WholeFileWriteTools>();
         services.TryAddSingleton<WorkspaceReadNavigationTools>();
+        services.TryAddSingleton<SearchTools>();
         services.TryAddSingleton<WorkspaceTools>();
 
         return services;
