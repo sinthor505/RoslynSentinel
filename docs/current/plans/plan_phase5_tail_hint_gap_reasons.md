@@ -132,6 +132,12 @@ the strict end state, and the SIGNAL-GAP themes extend the existing `otherData` 
   its rule.
 - **2026-12-20, Readiness (plan-design): independent review clean at 94b7f5eb6.**
 
+- **2026-12-21, close the deferred gaps inside this plan (owner, at the Step 17 review).** The other four reason groups are accepted as
+  they stand. (1) `subagent` leaves `PrimaryToolsets` and its baseline lines go: it is a single-purpose add-on by dead-end checks Q8's own
+  reason (this changes that Q8 list). (2) `ListSolutionItems` and `QuerySymbolRelationships` join `claude-lean`, inherited by
+  `subagent-child` (the tools load deferred for Claude Code; the child agent loop carries their schemas, accepted). (3) The deferred gaps
+  left on `eval-lean` and `eval-full` get renderer hints; the eval toolsets' tool lists do not change. Steps 20 to 22 run before Step 18.
+
 ## Anchors
 
 | Kind | Target | Expect |
@@ -518,6 +524,32 @@ text or tool descriptions (Effect lines below).
   | `DeferredGapFixWhenItBites` | FileNotFoundHint 11, EditNextStep 9, TargetNotFoundHint 4, ExtensionLookupHint 4, DeclarationNotFoundHint 2, SnippetHint 2, SupersededFileHint 2, and 8 single-line fact types | 42 | subagent 30, claude-lean 4, subagent-child 4, eval-lean 3, eval-full 1 | accept as "fix when it bites" |
 - Done when: both stub scans find none; the fast suites pass; the owner review table (produced by the command above, with the actual counts) and the pending-marker rows have been presented.
 - Defaults: if a count in the produced table differs from the table here, the produced one wins and the difference is reported; an owner change of a reason is a follow-up edit, not a re-run of the plan. If the owner does not answer (autonomous run), Step 18 still runs with the "presented, not yet confirmed" wording and Step 19 is not run.
+- Effort: S
+
+### Step 20 - `subagent` leaves the primary toolsets
+- Files: `RoslynSentinel.Tests.Server/SharedFactSurfaceTests.cs`, `docs/known-hint-surface-gaps.txt`.
+- Depends on: Step 17. Runs before Step 18.
+- Effect: text-neutral.
+- Change: remove `"subagent"` from `PrimaryToolsets` and delete the baseline lines that start `subagent|` (60).
+- Done when: `SharedFactSurfaceTests` (6 cases) and `HintGapBaselineCommittedFileTests` pass; 106 baseline lines.
+- Effort: S
+
+### Step 21 - `ListSolutionItems` and `QuerySymbolRelationships` join `claude-lean`
+- Files: `RoslynSentinel.Common/ToolSurface/Shipped/claude-lean.json`, the baseline, surface goldens, `docs/generated/`, the schema budget constants if exceeded.
+- Depends on: Step 20.
+- Effect: tool surface change (`claude-lean`, `subagent-child` gain two read tools).
+- Change: add the two names; delete the baseline lines that stop being gaps (8 expected); regenerate goldens and generated docs.
+- Done when: the surface-change test set of the run conventions ("Which tests to run") passes.
+- Effort: S
+
+### Step 22 - Hints for the eval-toolset gaps
+- Files: the FileNotFoundHint, ExtensionLookupHint and SupersededFileHint renderers in `RoslynSentinel.Rendering`, their tests, the baseline.
+- Depends on: Step 21.
+- Effect: tool-visible hint text on toolsets that had none.
+- Change: a caveat for a path outside the solution when no tool can load another one; a text `Search` for extension methods that says it
+  misses extensions on base types and interfaces (the query is run once to verify it); a `ReadFile` hint for a superseded duplicate when
+  `DeleteFile` is not callable.
+- Done when: the 4 baseline lines are gone, no `DeferredGapFixWhenItBites` line is left, `SharedFactSurfaceTests` and the renderer tests pass.
 - Effort: S
 
 ### Step 18 - Roadmap Phase 5 wording
