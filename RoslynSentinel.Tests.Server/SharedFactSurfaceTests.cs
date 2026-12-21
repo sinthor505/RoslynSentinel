@@ -18,14 +18,14 @@ public class SharedFactSurfaceTests
         var gaps = SharedFactSurfaceCheck.Check(renderers, names.Contains);
 
         var actual = gaps
-            .Select(gap => $"{toolset}|{gap.FactType}|{gap.Key}")
+            .Select(gap => HintGapBaselineFile.IdentityOf(toolset, gap.FactType, gap.Key))
             .ToHashSet(StringComparer.Ordinal);
-        var baseline = BaselineFile.ReadSet("docs/known-hint-surface-gaps.txt")
+        var baseline = HintGapBaselineFile.Read().Entries.Select(entry => entry.Identity)
             .Where(entry => entry.StartsWith($"{toolset}|", StringComparison.Ordinal))
             .ToHashSet(StringComparer.Ordinal);
 
         var newGapLines = gaps
-            .Select(gap => (Key: $"{toolset}|{gap.FactType}|{gap.Key}", Gap: gap))
+            .Select(gap => (Key: HintGapBaselineFile.IdentityOf(toolset, gap.FactType, gap.Key), Gap: gap))
             .Where(item => !baseline.Contains(item.Key))
             .OrderBy(item => item.Key, StringComparer.Ordinal)
             .Select(item => $"NEW-GAP {item.Key}  tools: {string.Join(", ", item.Gap.Tools)}")
