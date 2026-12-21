@@ -139,6 +139,10 @@
 | WorkspaceTools | SplitProjectByFolder | Claude, Workspace | - | Moves all files under a folder from one project to a new target project, preserving structure. |
 | WorkspaceTools | UndoChange | Claude, claude-lean, Workspace | - | Reverts files from a previous apply back to their pre-apply state. |
 
+## RoslynSentinel.Tools.Core
+
+(No tool classes in this project)
+
 ## RoslynSentinel.Tools.Experimental
 
 | Class | Tool name | Modes | Breaker | Summary |

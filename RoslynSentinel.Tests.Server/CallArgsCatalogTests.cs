@@ -12,7 +12,7 @@ public class CallArgsCatalogTests
     public void EveryCallArgsType_MatchesCatalog()
     {
         // Load the Tools.* assemblies explicitly so the catalog and the scan below do not depend on earlier tests.
-        foreach (var name in new[] { "RoslynSentinel.Tools.Basic", "RoslynSentinel.Tools.Advanced", "RoslynSentinel.Tools.Experimental", "RoslynSentinel.Server.Advanced" })
+        foreach (var name in new[] { "RoslynSentinel.Tools.Core", "RoslynSentinel.Tools.Basic", "RoslynSentinel.Tools.Advanced", "RoslynSentinel.Tools.Experimental", "RoslynSentinel.Server.Advanced" })
         {
             Assembly.Load(name);
         }
@@ -144,6 +144,7 @@ public class CallArgsCatalogTests
     private static IEnumerable<Assembly> ToolAssemblies() =>
         AppDomain.CurrentDomain.GetAssemblies()
             .Append(typeof(DocumentationTools).Assembly)
+            .Append(typeof(RoslynSentinel.Tools.Core.ToolCall).Assembly)
             .Where(assembly => !assembly.IsDynamic
                 && (assembly.GetName().Name ?? string.Empty).StartsWith("RoslynSentinel.Tools.", StringComparison.Ordinal))
             .Append(typeof(RoslynSentinel.Server.Advanced.DeclaredToolCatalog).Assembly)

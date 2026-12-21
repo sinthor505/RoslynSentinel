@@ -42,6 +42,7 @@ public class CallableToolHintTests
         // ActiveToolSurface.DeclaringClassByTool reflects only over RoslynSentinel assemblies already loaded in the
         // process. Tools.Basic is referenced only transitively here, so nothing loads it when this test runs alone.
         System.Reflection.Assembly.Load("RoslynSentinel.Tools.Basic");
+        System.Reflection.Assembly.Load("RoslynSentinel.Tools.Core");
 
         var classes = new[] { "WorkspaceTools", "WorkspaceReadNavigationTools" };
         var allowList = new HashSet<string> { "ReadFile", "GetFileOutline" };

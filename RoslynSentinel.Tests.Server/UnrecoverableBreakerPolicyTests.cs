@@ -15,7 +15,7 @@ public class UnrecoverableBreakerPolicyTests
         // reflection discovery finds all annotated methods regardless of test execution order.
         _ = typeof(GitTools).Assembly;
         _ = typeof(RoslynSentinel.Server.Advanced.DeclaredToolCatalog).Assembly;
-        _ = typeof(WorkspaceReadNavigationTools).Assembly;
+        _ = typeof(RoslynSentinel.Tools.Core.ToolCall).Assembly;
         _ = typeof(WorkspaceTools).Assembly;
         _ = typeof(ScanTools).Assembly;   // Tools.Advanced
         _ = typeof(GenerationTools).Assembly; // Tools.Experimental (if present)

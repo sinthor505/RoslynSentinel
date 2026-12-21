@@ -32,7 +32,8 @@ public class ChainEvalToolSurfaceLeanTests
 
     private static System.Reflection.Assembly[] ToolAssemblies() =>
     [
-        typeof(RoslynSentinel.Tools.Basic.WorkspaceReadNavigationTools).Assembly,
+        typeof(RoslynSentinel.Tools.Basic.WorkspaceTools).Assembly,
+        typeof(RoslynSentinel.Tools.Core.ToolCall).Assembly,
         typeof(RoslynSentinel.Server.Advanced.DeclaredToolCatalog).Assembly,
         typeof(RoslynSentinel.Tools.Advanced.SubAgentTools).Assembly,
         typeof(RoslynSentinel.Tools.Experimental.CodeTransformTools).Assembly,

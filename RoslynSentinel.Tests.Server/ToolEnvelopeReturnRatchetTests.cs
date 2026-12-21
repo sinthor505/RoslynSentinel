@@ -19,11 +19,6 @@ public class ToolEnvelopeReturnRatchetTests
     private const string BaselineRelativePath = "docs/known-envelope-returning-tools.txt";
     private const string UpdateEnvVar = "ROSLYNSENTINEL_UPDATE_TOOL_ENVELOPE_BASELINE";
 
-    private static readonly string[] ToolAssemblyNames =
-    {
-        "RoslynSentinel.Tools.Basic", "RoslynSentinel.Tools.Advanced", "RoslynSentinel.Tools.Experimental", "RoslynSentinel.Server.Advanced",
-    };
-
     [Test]
     public void Scan_MatchesBaseline()
     {
@@ -73,9 +68,9 @@ public class ToolEnvelopeReturnRatchetTests
 
     private static IEnumerable<Type> LoadedToolTypes()
     {
-        foreach (var name in ToolAssemblyNames)
+        foreach (var assembly in RoslynSentinel.Server.Advanced.DeclaredToolCatalog.ToolAssemblies)
         {
-            foreach (var type in Assembly.Load(name).GetTypes())
+            foreach (var type in assembly.GetTypes())
             {
                 if (type.GetCustomAttribute<McpServerToolTypeAttribute>() is not null)
                 {

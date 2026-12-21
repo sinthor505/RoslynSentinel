@@ -23,14 +23,7 @@ public class ErrorPolicyIntentTableTests
     // Loads every Tools.* assembly by touching one type from each, then scans the declared [McpServerTool] methods.
     private static IReadOnlyList<(string ToolName, Type ToolType, MethodInfo Method)> DeclaredTools()
     {
-        var assemblies = new[]
-        {
-            typeof(WorkspaceReadNavigationTools).Assembly,
-            typeof(RoslynSentinel.Server.Advanced.DeclaredToolCatalog).Assembly,
-            typeof(SubAgentTools).Assembly,
-            typeof(CodeTransformTools).Assembly,
-        };
-        return McpToolSchemaPatcher.DiscoverToolMethods(assemblies);
+        return McpToolSchemaPatcher.DiscoverToolMethods(RoslynSentinel.Server.Advanced.DeclaredToolCatalog.ToolAssemblies);
     }
 
     private static List<ParameterInfo> EnumSelectors(MethodInfo method) =>

@@ -40,6 +40,7 @@ public class ToolClassRegistrationTests
 
     private static IReadOnlyList<Type> ToolClasses() =>
         typeof(WorkspaceTools).Assembly.GetTypes()
+            .Concat(typeof(RoslynSentinel.Tools.Core.ToolCall).Assembly.GetTypes())
             .Where(t => t.IsClass && !t.IsAbstract && t.GetCustomAttribute<McpServerToolTypeAttribute>() != null)
             .OrderBy(t => t.Name, StringComparer.Ordinal)
             .ToArray();

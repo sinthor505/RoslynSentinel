@@ -62,19 +62,24 @@ public sealed class DeclaredToolCatalog : IDeclaredToolCatalog
     public IReadOnlyList<Type> TypesIn(params Assembly[] assemblies) =>
         _toolClassTypes.Where(type => assemblies.Contains(type.Assembly)).ToList();
 
+    /// <summary>The assemblies that may declare tool classes: the tools assemblies and this server assembly.</summary>
+    public static IReadOnlyList<Assembly> ToolAssemblies => LoadToolAssemblies();
+
     // Explicit type anchors, one per tools assembly, plus this server assembly (server-control tool classes). The
     // compiler drops an assembly reference that has no type use, so scanning GetReferencedAssemblies() can miss one.
-    // RoslynSentinel.Tools.Core declares no tool class, so it is not listed.
+    // RoslynSentinel.Tools.Core is listed and counts as Basic.
     private static Assembly[] LoadToolAssemblies() =>
         new[]
         {
-            typeof(WorkspaceReadNavigationTools).Assembly,
+            typeof(RoslynSentinel.Tools.Core.ToolCall).Assembly,
+            typeof(WorkspaceTools).Assembly,
             typeof(IntelligenceTools).Assembly,
             typeof(CodeTransformTools).Assembly,
             typeof(DeclaredToolCatalog).Assembly,
         };
 
     private static bool IsBasic(Type type) =>
-        type.Assembly == typeof(WorkspaceReadNavigationTools).Assembly
+        type.Assembly == typeof(WorkspaceTools).Assembly
+        || type.Assembly == typeof(RoslynSentinel.Tools.Core.ToolCall).Assembly
         || (type.Assembly == typeof(DeclaredToolCatalog).Assembly && type.Namespace == ServerControlNamespace);
 }

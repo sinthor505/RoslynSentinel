@@ -122,34 +122,7 @@ public static class ArchitectureDocGenerator
         var classToModes = ToolClassRegistry.BuildClassToModes();
         
         // Scan all assemblies
-        var assemblies = new[] {
-            typeof(WorkspaceReadNavigationTools).Assembly, // Tools.Basic
-            typeof(DeclaredToolCatalog).Assembly, // Server.Advanced
-        };
-        
-        // Try to load Advanced tools assembly if available
-        try
-        {
-            assemblies = assemblies.Concat(new[] {
-                Assembly.Load("RoslynSentinel.Tools.Advanced")
-            }).ToArray();
-        }
-        catch
-        {
-            // Advanced assembly not available
-        }
-        
-        // Try to load Experimental tools assembly if available
-        try
-        {
-            assemblies = assemblies.Concat(new[] {
-                Assembly.Load("RoslynSentinel.Tools.Experimental")
-            }).ToArray();
-        }
-        catch
-        {
-            // Experimental assembly not available
-        }
+        var assemblies = RoslynSentinel.Server.Advanced.DeclaredToolCatalog.ToolAssemblies;
         
         foreach (var assembly in assemblies)
         {
@@ -247,26 +220,7 @@ public static class ArchitectureDocGenerator
         
         // Find all tool classes with [McpServerToolType] attribute
         var unregistered = new HashSet<string>(StringComparer.Ordinal);
-        var assemblies = new[] {
-            typeof(WorkspaceReadNavigationTools).Assembly, // Tools.Basic
-            typeof(DeclaredToolCatalog).Assembly, // Server.Advanced
-        };
-        
-        try
-        {
-            assemblies = assemblies.Concat(new[] {
-                Assembly.Load("RoslynSentinel.Tools.Advanced")
-            }).ToArray();
-        }
-        catch { }
-        
-        try
-        {
-            assemblies = assemblies.Concat(new[] {
-                Assembly.Load("RoslynSentinel.Tools.Experimental")
-            }).ToArray();
-        }
-        catch { }
+        var assemblies = RoslynSentinel.Server.Advanced.DeclaredToolCatalog.ToolAssemblies;
         
         foreach (var assembly in assemblies)
         {

@@ -90,6 +90,7 @@ public class McpToolSearchToolTests
     public void EveryToolName_IsDeclaredByExactlyOneClass()
     {
         _ = typeof(WorkspaceTools).Assembly; // make sure Tools.Basic is loaded before scanning
+        _ = typeof(RoslynSentinel.Tools.Core.ToolCall).Assembly;
         // Server.Advanced declares the server-control tools.
         var assemblies = AppDomain.CurrentDomain.GetAssemblies()
             .Where(a => a.GetName().Name?.StartsWith("RoslynSentinel.Tools.", StringComparison.Ordinal) == true)
