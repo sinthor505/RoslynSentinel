@@ -6,14 +6,15 @@ using RoslynSentinel.Common.Paths;
 namespace RoslynSentinel.Common.CallContext;
 
 /// <summary>
-/// Identity and start state of the current tool call. Set once per call by the outermost request filter, read at
-/// the write chokepoint. It is ambient rather than passed as a parameter because there are roughly 50 chokepoint
-/// call sites. The reference flows into awaits and <c>Task.Run</c> children, so a mutation such as
-/// <see cref="MarkGatePassed"/> made deep in a call is visible to later code in that call without a slot
-/// assignment having to flow back up. <see cref="Current"/> is null when no filter set it (engines, tests, other
-/// hosts).
+/// Neutral ambient context of the current operation: the agent and session identity, the operation name and id,
+/// and the write-gate and edit-effect state. It is read by Git, the engines, the services and Common, so it does
+/// not depend on the server. <see cref="Current"/> is null when no host set one (engines, tests, other hosts).
+/// The reference flows into awaits and <c>Task.Run</c> children, so a mutation such as <see cref="MarkGatePassed"/>
+/// made deep in an operation is visible to later code in that operation without a slot assignment having to flow
+/// back up. The MCP tool-call companion that derives from this class is ToolCallContext. The delivery members are
+/// still declared here for now; a later step moves them.
 /// </summary>
-public sealed class OperationContext : IDetachedPayloadSource
+public class OperationContext : IDetachedPayloadSource
 {
     private static readonly AsyncLocal<OperationContext?> Slot = new();
 

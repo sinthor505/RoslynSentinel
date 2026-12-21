@@ -107,7 +107,7 @@ public static class AgentIdentityCapture
             var term = fileTerm ?? symbolTerm;
             var filePath = toolName is not null && (MissingTermArgument.ContainsKey(toolName) || FilePathOnlyTools.Contains(toolName)) ? ReadString(arguments, "filePath") : null;
             var lookup = term is not null || filePath is not null;
-            OperationContext.Set(new OperationContext(agentId, agentType, toolName ?? string.Empty, ReadString(arguments, "reason"), currentSeq())
+            OperationContext.Set(new ToolCallContext(agentId, agentType, toolName ?? string.Empty, ReadString(arguments, "reason"), currentSeq())
             {
                 // Snapshot after the identity keys were taken out; the request's dictionary may change later.
                 Arguments = arguments is null ? null : new Dictionary<string, JsonElement>(arguments),
