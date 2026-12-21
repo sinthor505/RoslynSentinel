@@ -67,7 +67,7 @@ public static class RecordStages
 
     /// <summary>
     /// Creates the agent identity stage: strips <c>_agentId</c>, <c>_agentType</c> and <c>_sessionId</c> from the arguments and sets
-    /// <see cref="ToolCallContext"/> for the call; the logic is <see cref="AgentIdentityCapture.Enter"/>.
+    /// <see cref="OperationContext"/> for the call; the logic is <see cref="AgentIdentityCapture.Enter"/>.
     /// <para>
     /// Must be registered first. The echo snapshots arguments before calling next, so only a filter outside it keeps the
     /// keys out of the echoed arguments, and they must be gone before the validation filter refuses them as unknown. An
@@ -131,7 +131,7 @@ public static class RecordStages
     /// <para>
     /// Must be registered third - directly inside the echo filter and outside <see cref="CreateToolTelemetryFilter"/> - so it
     /// wraps argument validation, the breakers and the ToolError filter (it reads the corrected <c>IsError</c> and the final
-    /// text), while the identity and echo filters have already set the <see cref="ToolCallContext"/> call id and agent id (see
+    /// text), while the identity and echo filters have already set the <see cref="OperationContext"/> call id and agent id (see
     /// <see cref="RoslynSentinelServiceExtensionsBasic.BuildCallToolFilterRegistrations"/>). The arguments are copied before <c>next</c> runs because the
     /// validation filter repairs parameter-name case in place. With no <see cref="ToolCallTranscript"/> in the container it
     /// passes straight through; writing never fails or blocks a call.

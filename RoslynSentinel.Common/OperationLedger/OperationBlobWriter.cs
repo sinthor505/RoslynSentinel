@@ -104,7 +104,7 @@ public static class OperationBlobWriter
         try
         {
             // Stamped here so every blob writer gets it; the apply blob is written inside the applying tool call, so the ambient context is the applier.
-            if (ToolCallContext.Current is { } applier)
+            if (OperationContext.Current is { } applier)
             {
                 foreach (var item in items)
                 {
@@ -119,7 +119,7 @@ public static class OperationBlobWriter
             Directory.CreateDirectory(dir);
 
             // The fraction is its own segment rather than part of the timestamp, so a server still running the older whole-second parser keeps reading these names.
-            var stamp = ToolCallContext.Current?.LastWriteUtc ?? DateTime.UtcNow;
+            var stamp = OperationContext.Current?.LastWriteUtc ?? DateTime.UtcNow;
             var timestamp = stamp.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
             var fraction = (stamp.Ticks % TimeSpan.TicksPerSecond).ToString("D7", CultureInfo.InvariantCulture);
             var fileName = $"{SanitizeToolName(toolName)}_{timestamp}_{fraction}_{changeId}.json";
@@ -127,13 +127,13 @@ public static class OperationBlobWriter
 
             // The effects the chokepoint committed for this call since its last blob get this change id here (the id is minted by the
             // caller after the chokepoint returns). On disk only; readers that predate these fields ignore them, and blobs without them still read.
-            var effects = ToolCallContext.Current?.StampCommittedEffects(changeId) ?? [];
+            var effects = OperationContext.Current?.StampCommittedEffects(changeId) ?? [];
 
             var payload = new
             {
                 toolName,
                 changeId,
-                toolCallId = ToolCallContext.Current?.ToolCallId,
+                toolCallId = OperationContext.Current?.ToolCallId,
                 generatedUtc = DateTime.UtcNow.ToString("O"),
                 itemCount = items.Count,
                 // Serialized to an element first so the effects keep their own camelCase options inside this blob's PascalCase-default writer.

@@ -90,13 +90,13 @@ public static class ValidateAndApplyHelper
 
     /// <summary>
     /// Declares the updated text of every written file as the stored (not inline) <c>successData.changedFiles</c> payload of
-    /// the current call, one <see cref="ChangedFile"/> per entry. A no-op when no <see cref="ToolCallContext"/> is set.
+    /// the current call, one <see cref="ChangedFile"/> per entry. A no-op when no <see cref="OperationContext"/> is set.
     /// A name can be detached once per call, but a tool may apply several batches in one call (per-project loops such as
     /// QualifyCrefs and the test-category apply), so later batches append to the list the first one detached.
     /// </summary>
     public static void DetachChangedFiles(IReadOnlyDictionary<FilePathWrapper, string> changes)
     {
-        var context = ToolCallContext.Current;
+        var context = OperationContext.Current;
         if (context is null || changes.Count == 0)
         {
             return;

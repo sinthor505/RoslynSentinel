@@ -28,14 +28,14 @@ public class ScopedLedgerOperatingModeTests
     public void SetUp()
     {
         AgentOperatingModeOptions.Configure(Array.Empty<string>());
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
     }
 
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         AgentOperatingModeOptions.Configure(Array.Empty<string>());
         _workspaceManager?.Dispose();
     }
@@ -55,9 +55,9 @@ public class ScopedLedgerOperatingModeTests
 
     // Makes the next tool call run as the given agent; null clears the context entirely.
     private static void CallAs(string? agentId, string toolName = "MoveMember") =>
-        ToolCallContext.Set(agentId is null
+        OperationContext.Set(agentId is null
             ? null
-            : new ToolCallContext(agentId, "subagent", toolName, "scoped ledger operating mode test", startSeq: 0));
+            : new OperationContext(agentId, "subagent", toolName, "scoped ledger operating mode test", startSeq: 0));
 
     private bool OpenTrackedLedger(string trackedFile, out string? rejectionReason)
     {

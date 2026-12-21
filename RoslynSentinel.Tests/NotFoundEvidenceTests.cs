@@ -18,13 +18,13 @@ public class NotFoundEvidenceTests
     {
         _root = Path.Combine(Path.GetTempPath(), "RoslynSentinelNotFound_" + Guid.NewGuid());
         Directory.CreateDirectory(_root);
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
     }
 
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         DeleteTree(_root);
     }
 
@@ -46,7 +46,7 @@ public class NotFoundEvidenceTests
 
     private async Task WriteBlobAsync(string? agentId, string? sessionId, string? before, string reason = "rename for test", string? after = null)
     {
-        ToolCallContext.Set(new ToolCallContext(agentId, "implementer", "RenameSymbol", reason, 0) { SessionId = sessionId });
+        OperationContext.Set(new OperationContext(agentId, "implementer", "RenameSymbol", reason, 0) { SessionId = sessionId });
         try
         {
             // Going through the real writer proves the JSON property names match what the search reads.
@@ -58,15 +58,15 @@ public class NotFoundEvidenceTests
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 
     private async Task<string> WriteStampedBlobAsync(string toolName, string agentId, DateTime stamp, string before)
     {
-        var context = new ToolCallContext(agentId, "implementer", "RenameSymbol", "stamped write", 0) { SessionId = "s1" };
+        var context = new OperationContext(agentId, "implementer", "RenameSymbol", "stamped write", 0) { SessionId = "s1" };
         context.MarkWritten(stamp);
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
         try
         {
             var blob = await OperationBlobWriter.WriteAsync(
@@ -78,15 +78,15 @@ public class NotFoundEvidenceTests
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 
     private async Task WriteBlobForFileAsync(string fileName, string agentId, string sessionId, DateTime stamp, string before, string? after = null)
     {
-        var context = new ToolCallContext(agentId, "implementer", "RenameSymbol", "stamped write", 0) { SessionId = sessionId };
+        var context = new OperationContext(agentId, "implementer", "RenameSymbol", "stamped write", 0) { SessionId = sessionId };
         context.MarkWritten(stamp);
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
         try
         {
             await OperationBlobWriter.WriteAsync(
@@ -97,7 +97,7 @@ public class NotFoundEvidenceTests
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 
@@ -343,7 +343,7 @@ public class NotFoundEvidenceTests
     public async Task ForCurrentCall_NotFoundCode_ReturnsNote()
     {
         await WriteBlobAsync("b7", "s1", "class Foo { void Bar() { } }");
-        ToolCallContext.Set(new ToolCallContext("main", null, "GetMethodSource", null, 0)
+        OperationContext.Set(new OperationContext("main", null, "GetMethodSource", null, 0)
         {
             SessionId = "s1",
             TargetFilePath = "Foo.cs",
@@ -360,7 +360,7 @@ public class NotFoundEvidenceTests
     public async Task ForCurrentCall_OtherCode_NoAgent_NoContext_AreEmpty()
     {
         await WriteBlobAsync("b7", "s1", "class Foo { void Bar() { } }");
-        var context = new ToolCallContext("main", null, "GetMethodSource", null, 0)
+        var context = new OperationContext("main", null, "GetMethodSource", null, 0)
         {
             SessionId = "s1",
             TargetFilePath = "Foo.cs",
@@ -368,10 +368,10 @@ public class NotFoundEvidenceTests
             SolutionRoot = _root,
         };
 
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
         Assert.That(NotFoundEvidence.ForCurrentCall("InvalidArgument"), Is.Empty);
 
-        ToolCallContext.Set(new ToolCallContext(null, null, "GetMethodSource", null, 0)
+        OperationContext.Set(new OperationContext(null, null, "GetMethodSource", null, 0)
         {
             SessionId = "s1",
             TargetFilePath = "Foo.cs",
@@ -380,7 +380,7 @@ public class NotFoundEvidenceTests
         });
         Assert.That(NotFoundEvidence.ForCurrentCall("NotFound"), Is.Empty);
 
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         Assert.That(NotFoundEvidence.ForCurrentCall("NotFound"), Is.Empty);
     }
 
@@ -544,9 +544,9 @@ public class NotFoundEvidenceTests
         // Mirrors AcrossFiles_ForeignAfterSourceHoldsTerm_DiskLacksIt_Note, except the move destination stores no text:
         // its AfterSourceFromFilePath names the sibling item whose BeforeSource holds the term. The sibling item
         // produces its own separate note (its pre-image was removed by this write), so only the Bar.cs finding is asserted here.
-        var context = new ToolCallContext("b7", "implementer", "RenameSymbol", "stamped write", 0) { SessionId = "s1" };
+        var context = new OperationContext("b7", "implementer", "RenameSymbol", "stamped write", 0) { SessionId = "s1" };
         context.MarkWritten(DateTime.UtcNow.AddMinutes(-5));
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
         try
         {
             await OperationBlobWriter.WriteAsync(
@@ -560,7 +560,7 @@ public class NotFoundEvidenceTests
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
 
         var findings = NotFoundEvidence.FindAcrossFiles(_root, "Widget", false, "main", "s1", DateTime.UtcNow);

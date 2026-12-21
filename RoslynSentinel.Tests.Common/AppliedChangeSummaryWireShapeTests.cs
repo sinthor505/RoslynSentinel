@@ -24,7 +24,7 @@ public class AppliedChangeSummaryWireShapeTests
 
     [SetUp]
     [TearDown]
-    public void ResetContext() => ToolCallContext.Set(null);
+    public void ResetContext() => OperationContext.Set(null);
 
     // No-stage result (dryRun false, validated false, ChangeId null): the only shape where ChangedContent survives serialization.
     private static AppliedChangeSummary BuildNoStageSummary()

@@ -40,7 +40,7 @@ public class MemberEditHintRenderingTests
     [SetUp]
     public void SetUp()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddRendering();
@@ -50,7 +50,7 @@ public class MemberEditHintRenderingTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _rendering.Dispose();
     }
 
@@ -116,7 +116,7 @@ public class MemberEditHintRenderingTests
     }
 
     private static void SetCall(Dictionary<string, string> arguments) =>
-        ToolCallContext.Set(new ToolCallContext(null, null, "Member", "test message", 0)
+        OperationContext.Set(new OperationContext(null, null, "Member", "test message", 0)
         {
             Arguments = arguments.ToDictionary(pair => pair.Key, pair => JsonSerializer.SerializeToElement(pair.Value)),
         });

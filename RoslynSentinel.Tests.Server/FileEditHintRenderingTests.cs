@@ -41,7 +41,7 @@ public class FileEditHintRenderingTests
     [SetUp]
     public void SetUp()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _workspace = FakeWorkspaceManager.ReadWrite();
         _tempDir = Path.Combine(Path.GetTempPath(), "FileEditHint_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_tempDir);
@@ -59,7 +59,7 @@ public class FileEditHintRenderingTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _tools.Dispose();
         _rendering.Dispose();
         _workspace.Dispose();

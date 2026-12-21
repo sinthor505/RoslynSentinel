@@ -34,7 +34,7 @@ public class EditAttributionLedger
     /// <summary>
     /// Records one write in the edit attribution ledger. This is a test seam, so a test can override it to make recording throw.
     /// </summary>
-    public virtual EditAttribution Append(string path, ToolCallContext? context, EditAttributionOp op, string? hashAfter)
+    public virtual EditAttribution Append(string path, OperationContext? context, EditAttributionOp op, string? hashAfter)
     {
         lock (_gate)
         {

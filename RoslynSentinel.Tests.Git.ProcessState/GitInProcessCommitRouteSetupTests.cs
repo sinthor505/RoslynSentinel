@@ -38,7 +38,7 @@ public class GitInProcessCommitRouteSetupTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         if (_root is null || !Directory.Exists(_root))
         {
             return;

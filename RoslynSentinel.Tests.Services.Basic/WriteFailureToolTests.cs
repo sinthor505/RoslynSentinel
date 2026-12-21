@@ -32,10 +32,10 @@ public class WriteFailureToolTests
     private const string NewFileContent = "namespace T;\r\npublic class C\r\n{\r\n}\r\n";
 
     [SetUp]
-    public void ResetIdentity() => ToolCallContext.Set(null);
+    public void ResetIdentity() => OperationContext.Set(null);
 
     [TearDown]
-    public void ClearIdentity() => ToolCallContext.Set(null);
+    public void ClearIdentity() => OperationContext.Set(null);
 
     private static string NewTempDir()
     {

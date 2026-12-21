@@ -101,7 +101,7 @@ public class LocateSymbolNotFoundCandidateTests
     {
         try
         {
-            ToolCallContext.Set(new ToolCallContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
+            OperationContext.Set(new OperationContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
 
             var found = MissOf(await SearchSymbolAsync("ApplyLoyaltyBonus"));
 
@@ -109,7 +109,7 @@ public class LocateSymbolNotFoundCandidateTests
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 
@@ -118,7 +118,7 @@ public class LocateSymbolNotFoundCandidateTests
     {
         try
         {
-            ToolCallContext.Set(new ToolCallContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
+            OperationContext.Set(new OperationContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
 
             var result = await TestCall.Run(() => _tools.Search.Search(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", projectName: ProjectName, includeTests: true, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default));
 
@@ -128,7 +128,7 @@ public class LocateSymbolNotFoundCandidateTests
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 
@@ -139,7 +139,7 @@ public class LocateSymbolNotFoundCandidateTests
     {
         try
         {
-            ToolCallContext.Set(new ToolCallContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
+            OperationContext.Set(new OperationContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
             using var on = NotFoundInventoryOptions.OverrideForCurrentContext(true);
 
             var result = await TestCall.Run(() => _tools.Search.Search(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", containerName: "OrderPricingCalculator", includeTests: true, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default));
@@ -151,7 +151,7 @@ public class LocateSymbolNotFoundCandidateTests
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 
@@ -161,7 +161,7 @@ public class LocateSymbolNotFoundCandidateTests
     {
         try
         {
-            ToolCallContext.Set(new ToolCallContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
+            OperationContext.Set(new OperationContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
             using var off = NotFoundInventoryOptions.OverrideForCurrentContext(false);
 
             var result = await TestCall.Run(() => _tools.Search.Search(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", containerName: "OrderPricingCalculator", includeTests: true, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default));
@@ -173,7 +173,7 @@ public class LocateSymbolNotFoundCandidateTests
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 
@@ -227,7 +227,7 @@ public class LocateSymbolNotFoundCandidateTests
         var dir = SetSolutionWithTestProject();
         try
         {
-            ToolCallContext.Set(new ToolCallContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
+            OperationContext.Set(new OperationContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
 
             var found = MissOf(await TestCall.Run(() => _tools.Search.Search(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", includeTests: false, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default)));
 
@@ -237,7 +237,7 @@ public class LocateSymbolNotFoundCandidateTests
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
             Directory.Delete(dir, recursive: true);
         }
     }
@@ -250,7 +250,7 @@ public class LocateSymbolNotFoundCandidateTests
         var dir = SetSolutionWithTestProject();
         try
         {
-            ToolCallContext.Set(new ToolCallContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
+            OperationContext.Set(new OperationContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
 
             var found = MissOf(await TestCall.Run(() => _tools.Search.Search(reason: "test message", mode: SearchMode.symbol, query: "TestMarkerType", includeTests: false, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default)));
 
@@ -262,7 +262,7 @@ public class LocateSymbolNotFoundCandidateTests
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
             Directory.Delete(dir, recursive: true);
         }
     }
@@ -284,11 +284,11 @@ public class LocateSymbolNotFoundCandidateTests
             _workspaceManager.SetTestSolution(project.AddDocument(OrderPricingFixture.FileName, SourceText.From(OrderPricingFixture.Source), filePath: file).Project.Solution);
 
             var index = new EditEffectIndex();
-            var writer = new ToolCallContext("agent-1", null, "RenameSymbol", "rename", 0) { SessionId = "s1" };
+            var writer = new OperationContext("agent-1", null, "RenameSymbol", "rename", 0) { SessionId = "s1" };
             writer.AssignToolCallId("a76e9f1c");
             writer.RecordEffect(EditEffectKind.Renamed, "N.Foo.CalcDsc", "M:N.Foo.CalcDsc", "CalcDsc", "CalcDisc", null, "Foo.cs");
             writer.CommitPendingEffects(index);
-            ToolCallContext.Set(new ToolCallContext("me", null, viaLocateSymbol ? "LocateSymbol" : "Search", null, 0) { SessionId = "s1", MissingTerm = "CalcDsc", EditEffects = index });
+            OperationContext.Set(new OperationContext("me", null, viaLocateSymbol ? "LocateSymbol" : "Search", null, 0) { SessionId = "s1", MissingTerm = "CalcDsc", EditEffects = index });
 
             using var provider = TestTools.ToolContainer(_workspaceManager);
             var result = viaLocateSymbol
@@ -305,7 +305,7 @@ public class LocateSymbolNotFoundCandidateTests
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
             Directory.Delete(root, recursive: true);
         }
     }

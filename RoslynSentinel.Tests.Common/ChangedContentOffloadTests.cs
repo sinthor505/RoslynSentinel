@@ -15,12 +15,12 @@ public class ChangedContentOffloadTests
 {
     [SetUp]
     [TearDown]
-    public void ResetContext() => ToolCallContext.Set(null);
+    public void ResetContext() => OperationContext.Set(null);
 
-    private static ToolCallContext NewContext()
+    private static OperationContext NewContext()
     {
-        var context = new ToolCallContext("agent-1", "implementer", "Member", "detach changed files", 0);
-        ToolCallContext.Set(context);
+        var context = new OperationContext("agent-1", "implementer", "Member", "detach changed files", 0);
+        OperationContext.Set(context);
         return context;
     }
 
@@ -71,7 +71,7 @@ public class ChangedContentOffloadTests
         };
 
         Assert.DoesNotThrow(() => ValidateAndApplyHelper.DetachChangedFiles(changes));
-        Assert.That(ToolCallContext.Current, Is.Null);
+        Assert.That(OperationContext.Current, Is.Null);
     }
 
     [Test]

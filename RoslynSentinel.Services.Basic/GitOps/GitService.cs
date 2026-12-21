@@ -208,7 +208,7 @@ public class GitService
         }
         else
         {
-            ToolCallContext.Current?.RecordMissingTarget(GitErrorCodes.MissingTargetKind(result.ErrorKind));
+            OperationContext.Current?.RecordMissingTarget(GitErrorCodes.MissingTargetKind(result.ErrorKind));
             throw GitResultErrors.From(result);
         }
     }

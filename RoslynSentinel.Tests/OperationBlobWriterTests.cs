@@ -79,9 +79,9 @@ public class OperationBlobWriterTests
     public async Task WriteAsync_NamesTheBlobFromTheCallsWriteTimeAsync()
     {
         var stamp = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc).AddTicks(1234567);
-        var context = new ToolCallContext("a", "implementer", "Member", "name test", 0);
+        var context = new OperationContext("a", "implementer", "Member", "name test", 0);
         context.MarkWritten(stamp);
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
         try
         {
             var result = await OperationBlobWriter.WriteAsync("Tool", "abc12345", OneItem(), _solutionRoot);
@@ -90,14 +90,14 @@ public class OperationBlobWriterTests
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 
     [Test]
     public async Task WriteAsync_WithoutACallContext_StillWritesAFractionSegmentAsync()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
 
         var result = await OperationBlobWriter.WriteAsync("Tool", "abc12345", OneItem(), _solutionRoot);
 

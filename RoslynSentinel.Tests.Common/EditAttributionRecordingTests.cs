@@ -25,7 +25,7 @@ public class EditAttributionRecordingTests
     [TearDown]
     public void ResetIdentity()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
     }
 
     private static PersistentWorkspaceManager NewManager()
@@ -51,7 +51,7 @@ public class EditAttributionRecordingTests
         {
             var file = Path.Combine(dir, "A.cs");
             File.WriteAllBytes(file, Encoding.UTF8.GetBytes(CrlfSource));
-            ToolCallContext.Set(new ToolCallContext("agent-1", "coder", "ReplaceSnippet", "rename the constant", 0));
+            OperationContext.Set(new OperationContext("agent-1", "coder", "ReplaceSnippet", "rename the constant", 0));
             using var manager = NewManager();
 
             var result = await manager.ApplyProposedChangesAsync(
@@ -230,7 +230,7 @@ public class EditAttributionRecordingTests
         {
             var file = Path.Combine(dir, "A.cs");
             File.WriteAllBytes(file, Encoding.UTF8.GetBytes(CrlfSource));
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
             using var manager = NewManager();
 
             var result = await manager.ApplyProposedChangesAsync(
@@ -250,7 +250,7 @@ public class EditAttributionRecordingTests
     // Test double: every recording throws, so the test can prove the write still succeeds.
     private sealed class ThrowingEditAttributionLedger : EditAttributionLedger
     {
-        public override EditAttribution Append(string path, ToolCallContext? context, EditAttributionOp op, string? hashAfter)
+        public override EditAttribution Append(string path, OperationContext? context, EditAttributionOp op, string? hashAfter)
         {
             throw new InvalidOperationException("recording failed");
         }

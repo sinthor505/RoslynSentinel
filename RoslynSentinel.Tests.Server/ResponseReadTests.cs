@@ -22,7 +22,7 @@ namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
 /// Pins that the typed reads (<see cref="ResponseRead"/>) agree with the body text the client receives: the envelope
-/// recorded on <see cref="ToolCallContext"/> and the top-level isError and errorData.errorCode in the text must say the
+/// recorded on <see cref="OperationContext"/> and the top-level isError and errorData.errorCode in the text must say the
 /// same thing. Only the first test starts a host; the other two run without one. Every test clears the ambient context
 /// in teardown.
 /// </summary>
@@ -38,12 +38,12 @@ public class ResponseReadTests
     private string? _solutionDir;
 
     // Filled by the probe filter, one entry per call, in call order.
-    private readonly List<ToolCallContext?> _probeContexts = new();
+    private readonly List<OperationContext?> _probeContexts = new();
 
     [TearDown]
     public async Task TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _probeContexts.Clear();
 
         if (_client is not null)
@@ -106,14 +106,14 @@ public class ResponseReadTests
     [Test]
     public void TypedRead_EqualsTextRead_ForRefusals()
     {
-        var context = new ToolCallContext("agent-refusal", "test", "Search", "response read refusal test", 0);
+        var context = new OperationContext("agent-refusal", "test", "Search", "response read refusal test", 0);
         var error = new ResultError(FailureCode.ConfigurationInvalid, "refusal under test");
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
         var refusal = BreakerFilters.BuildErrorResult(error);
         try
         {
-            Assert.That(ToolCallContext.Current, Is.SameAs(context), "the typed slot was not set");
-            Assert.That(ToolCallContext.Current!.Response, Is.Not.Null, "the typed slot holds no envelope");
+            Assert.That(OperationContext.Current, Is.SameAs(context), "the typed slot was not set");
+            Assert.That(OperationContext.Current!.Response, Is.Not.Null, "the typed slot holds no envelope");
 
             Assert.That(TextIsError(refusal), Is.True, "the refusal body does not report isError");
             Assert.That(ResponseRead.IsError(refusal), Is.EqualTo(TextIsError(refusal)));
@@ -122,7 +122,7 @@ public class ResponseReadTests
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 
@@ -144,14 +144,14 @@ public class ResponseReadTests
         };
 
         // No context at all: the body text is the only source.
-        Assert.That(ToolCallContext.Current, Is.Null, "a context leaked into this test");
+        Assert.That(OperationContext.Current, Is.Null, "a context leaked into this test");
         Assert.That(ResponseRead.IsError(failure), Is.True);
         Assert.That(ResponseRead.ErrorCode(failure), Is.EqualTo(FailureCode.ConfigurationInvalid));
         Assert.That(ResponseRead.IsError(success), Is.False);
 
         // A context whose slot is empty must read the text the same way.
-        var context = new ToolCallContext(null, null, "ReadFile", null, 0);
-        ToolCallContext.Set(context);
+        var context = new OperationContext(null, null, "ReadFile", null, 0);
+        OperationContext.Set(context);
         try
         {
             Assert.That(context.Response, Is.Null, "the slot should be empty for this case");
@@ -161,17 +161,17 @@ public class ResponseReadTests
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 
-    private static void AssertReadsAgree(CallToolResult result, ToolCallContext context, bool expectedIsError)
+    private static void AssertReadsAgree(CallToolResult result, OperationContext context, bool expectedIsError)
     {
         Assert.That(context.Response, Is.Not.Null, "the envelope slot was not set for this call");
         Assert.That(context.Response!.IsError, Is.EqualTo(expectedIsError), "typed IsError");
         Assert.That(TextIsError(result), Is.EqualTo(expectedIsError), "text isError");
 
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
         try
         {
             Assert.That(ResponseRead.IsError(result), Is.EqualTo(expectedIsError), "ResponseRead.IsError");
@@ -182,7 +182,7 @@ public class ResponseReadTests
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
 
         if (expectedIsError)
@@ -202,7 +202,7 @@ public class ResponseReadTests
 
     private string DocumentPath(string fileName) => Path.Combine(_solutionDir!, ProjectName, fileName);
 
-    private async Task<(CallToolResult Result, ToolCallContext Context)> CallAsync(string tool, Dictionary<string, object?> arguments)
+    private async Task<(CallToolResult Result, OperationContext Context)> CallAsync(string tool, Dictionary<string, object?> arguments)
     {
         arguments["reason"] = "response read parity test";
         int before = _probeContexts.Count;
@@ -250,7 +250,7 @@ public class ResponseReadTests
                 async (context, cancellationToken) =>
                 {
                     var result = await next(context, cancellationToken);
-                    _probeContexts.Add(ToolCallContext.Current);
+                    _probeContexts.Add(OperationContext.Current);
                     return result;
                 })));
 

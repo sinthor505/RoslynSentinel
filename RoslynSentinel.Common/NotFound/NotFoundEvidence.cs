@@ -37,16 +37,16 @@ public static class NotFoundEvidence
     }
 
     /// <summary>
-    /// Notes for the current tool call, read from <see cref="ToolCallContext.Current"/>. Empty unless the error code is a
+    /// Notes for the current tool call, read from <see cref="OperationContext.Current"/>. Empty unless the error code is a
     /// not-found code and the call carries an agent id, a target file, a mapped term and a solution root. A recorded edit effect for the
     /// same term (<see cref="EditEffectEvidence"/>: needs no agent id or file path) is returned instead of the text note, and
-    /// it sets <see cref="ToolCallContext.HasEditEffectFact"/>. Empty when the flag is already set, because a builder embedded
+    /// it sets <see cref="OperationContext.HasEditEffectFact"/>. Empty when the flag is already set, because a builder embedded
     /// the fact in its message (<see cref="SpeculativeAdvice.Resolve"/>).
     /// </summary>
     public static IReadOnlyList<OtherDataItem> ForCurrentCall(string? errorCode)
     {
         // A builder that already embedded the fact in its message sets the flag, so neither the effect note nor the text note is added twice.
-        if (ToolCallContext.Current?.HasEditEffectFact == true)
+        if (OperationContext.Current?.HasEditEffectFact == true)
         {
             return [];
         }
@@ -54,7 +54,7 @@ public static class NotFoundEvidence
         // Wired here rather than at the two call sites (ToolResultMarshaller, CallToolFailureHandler) so both get the same order: effect note first.
         if (EditEffectEvidence.ForCurrentCall(errorCode) is { Count: > 0 } effectNotes)
         {
-            if (ToolCallContext.Current is { } effectContext)
+            if (OperationContext.Current is { } effectContext)
             {
                 effectContext.HasEditEffectFact = true;
             }
@@ -62,7 +62,7 @@ public static class NotFoundEvidence
             return effectNotes;
         }
 
-        var context = ToolCallContext.Current;
+        var context = OperationContext.Current;
         if (context is not { AgentId: { } agentId, TargetFilePath: { } filePath, MissingTerm: { } term, SolutionRoot: { } solutionRoot }
             || errorCode != FailureCode.NotFound)
         {
@@ -73,12 +73,12 @@ public static class NotFoundEvidence
     }
 
     /// <summary>
-    /// Notes for a zero-hit search, read from <see cref="ToolCallContext.Current"/>. Empty unless the call carries an agent id
+    /// Notes for a zero-hit search, read from <see cref="OperationContext.Current"/>. Empty unless the call carries an agent id
     /// and a solution root. A text search with a file scope passes searchedScope and isInScope; notes about files outside that scope get a label.
     /// </summary>
     public static IReadOnlyList<OtherDataItem> ForZeroHitSearch(string? solutionRoot, string term, bool isRegex, string? searchedScope = null, Func<string, bool>? isInScope = null)
     {
-        var context = ToolCallContext.Current;
+        var context = OperationContext.Current;
         if (context is not { AgentId: { } agentId } || string.IsNullOrWhiteSpace(solutionRoot))
         {
             return [];

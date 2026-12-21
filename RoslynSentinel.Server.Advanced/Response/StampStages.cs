@@ -207,7 +207,7 @@ public static class StampStages
                     toolCallId = ToolCallEcho.NewToolCallId();
                     // The same id reaches the tool (ToolCallContext is set by the identity filter just outside this one), so a commit
                     // trailer can carry the id the response echoes. Assigned even when the echo is off.
-                    RoslynSentinel.Common.CallContext.ToolCallContext.Current?.AssignToolCallId(toolCallId);
+                    RoslynSentinel.Common.CallContext.OperationContext.Current?.AssignToolCallId(toolCallId);
                 }
                 catch (Exception ex)
                 {

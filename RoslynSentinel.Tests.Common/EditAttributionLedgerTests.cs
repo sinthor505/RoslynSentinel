@@ -17,7 +17,7 @@ public class EditAttributionLedgerTests
     public void Append_RecordsContextFields()
     {
         var ledger = new EditAttributionLedger();
-        var context = new ToolCallContext("agent-1", "coder", "WriteFile", "fix the thing", 0);
+        var context = new OperationContext("agent-1", "coder", "WriteFile", "fix the thing", 0);
 
         var entry = ledger.Append(PathA, context, EditAttributionOp.Write, "hash-1");
 
@@ -105,13 +105,13 @@ public class EditAttributionLedgerTests
     {
         var ledger = new EditAttributionLedger();
 
-        var withControl = ledger.Append(PathA, new ToolCallContext(null, null, "T", "a\r\nb", 0), EditAttributionOp.Write, null);
+        var withControl = ledger.Append(PathA, new OperationContext(null, null, "T", "a\r\nb", 0), EditAttributionOp.Write, null);
         Assert.That(withControl.Reason, Is.EqualTo("a  b"));
 
-        var accented = ledger.Append(PathA, new ToolCallContext(null, null, "T", "caf" + (char)0xE9, 0), EditAttributionOp.Write, null);
+        var accented = ledger.Append(PathA, new OperationContext(null, null, "T", "caf" + (char)0xE9, 0), EditAttributionOp.Write, null);
         Assert.That(accented.Reason, Is.EqualTo("caf?"));
 
-        var tooLong = ledger.Append(PathA, new ToolCallContext(null, null, "T", new string('x', 300), 0), EditAttributionOp.Write, null);
+        var tooLong = ledger.Append(PathA, new OperationContext(null, null, "T", new string('x', 300), 0), EditAttributionOp.Write, null);
         Assert.That(tooLong.Reason, Has.Length.EqualTo(EditAttributionLedger.MaxReasonLength));
     }
 

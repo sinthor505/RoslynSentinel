@@ -27,15 +27,15 @@ public class StaleReadGuardTests
     private const string Original = "namespace T;\r\npublic class A\r\n{\r\n    public int X() => 1;\r\n}\r\n";
 
     [SetUp]
-    public void ResetIdentity() => ToolCallContext.Set(null);
+    public void ResetIdentity() => OperationContext.Set(null);
 
     [TearDown]
-    public void ClearIdentity() => ToolCallContext.Set(null);
+    public void ClearIdentity() => OperationContext.Set(null);
 
     private static string Variant(int n) => Original.Replace("=> 1", $"=> {n}");
 
     private static void AsAgent(string agentId, long startSeq = 0) =>
-        ToolCallContext.Set(new ToolCallContext(agentId, null, "WriteFile", null, startSeq));
+        OperationContext.Set(new OperationContext(agentId, null, "WriteFile", null, startSeq));
 
     private static string NewTempDir()
     {

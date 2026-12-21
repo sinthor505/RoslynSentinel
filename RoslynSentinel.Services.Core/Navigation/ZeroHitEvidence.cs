@@ -23,14 +23,14 @@ internal static class ZeroHitEvidence
         }
 
         // The not-found hint text already holds the edit-effect fact (SpeculativeAdvice.Resolve), which also replaces the attribution lookup.
-        if (mode == SearchMode.symbol && ToolCallContext.Current?.HasEditEffectFact == true)
+        if (mode == SearchMode.symbol && OperationContext.Current?.HasEditEffectFact == true)
         {
             return [];
         }
 
         if (mode == SearchMode.symbol && EditEffectEvidence.ForCurrentCall(FailureCode.NotFound) is { Count: > 0 } effectNotes)
         {
-            if (ToolCallContext.Current is { } effectContext)
+            if (OperationContext.Current is { } effectContext)
             {
                 effectContext.HasEditEffectFact = true;
             }

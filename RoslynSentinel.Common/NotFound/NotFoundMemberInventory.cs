@@ -27,7 +27,7 @@ internal static class NotFoundMemberInventory
     internal static async Task<string?> BuildAsync(
         IReadOnlyCollection<Project> searchedProjects, string? queryContainer, string? containingType, string? containerFilePath, CancellationToken cancellationToken)
     {
-        var context = ToolCallContext.Current;
+        var context = OperationContext.Current;
         if (!NotFoundInventoryOptions.Enabled || context?.WorkspaceCurrent != true)
         {
             return null;

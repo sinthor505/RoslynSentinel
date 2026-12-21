@@ -45,10 +45,10 @@ public sealed class MoveFileProjectEdgeTests
 
     // The foreign write must run with no ToolCallContext in this flow, so the fallback flow token decides who holds the lease.
     [SetUp]
-    public void ResetCallIdentity() => ToolCallContext.Set(null);
+    public void ResetCallIdentity() => OperationContext.Set(null);
 
     [TearDown]
-    public void ClearCallIdentity() => ToolCallContext.Set(null);
+    public void ClearCallIdentity() => OperationContext.Set(null);
 
     private static async Task<PersistentWorkspaceManager> LoadAsync(TestSolutionFixture fixture)
     {

@@ -53,7 +53,7 @@ public sealed class RenderingResultMarshaller : IToolResultMarshaller
     {
         if (result is IErrorItemsEnvelope envelope && FactsOf(envelope) is { Count: > 0 } facts)
         {
-            var context = new RenderContext(toolName, _surface is null ? _ => true : _surface.IsCallable, null, RoslynSentinel.Common.CallContext.ToolCallContext.Current?.Arguments,
+            var context = new RenderContext(toolName, _surface is null ? _ => true : _surface.IsCallable, null, RoslynSentinel.Common.CallContext.OperationContext.Current?.Arguments,
                 _solutionCandidates is { } source ? source.GetSolutionCandidates : null);
             var hints = _dispatcher.Render(facts, context);
             if (hints.Count > 0)
@@ -87,7 +87,7 @@ public sealed class RenderingResultMarshaller : IToolResultMarshaller
                 return result;
             }
 
-            var context = ToolCallContext.Current;
+            var context = OperationContext.Current;
             return CandidateCallRenderer.RenderSelectionNote(selection, context?.ToolName ?? toolName, context?.Arguments) is { } note
                 ? envelope.WithAddedErrorItems([note], _logger)
                 : result;

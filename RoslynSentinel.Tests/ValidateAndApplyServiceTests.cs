@@ -21,7 +21,7 @@ public class ValidateAndApplyServiceTests
     [TearDown]
     public void ResetIdentity()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
     }
 
     [Test]
@@ -53,7 +53,7 @@ public class ValidateAndApplyServiceTests
         var validation = provider.GetRequiredService<ValidationEngine>();
         var changes = new Dictionary<FilePathWrapper, string> { [file] = source.Replace("=> 1", "=> \"bad\"") };
 
-        ToolCallContext.Set(new ToolCallContext("agent-a", "implementer", "ReplaceSnippet", "rejected change with null ledger", 0));
+        OperationContext.Set(new OperationContext("agent-a", "implementer", "ReplaceSnippet", "rejected change with null ledger", 0));
         var result = await service.ValidateAndApplyAsync(
             validation, manager, NullLogger.Instance, changes, "ValidateAndApplyServiceTest");
 

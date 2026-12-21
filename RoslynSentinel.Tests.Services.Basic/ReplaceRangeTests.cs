@@ -72,10 +72,10 @@ public class ReplaceRangeTests
     private const long StartSeqAfterEveryWrite = long.MaxValue;
 
     [SetUp]
-    public void ResetIdentity() => ToolCallContext.Set(null);
+    public void ResetIdentity() => OperationContext.Set(null);
 
     [TearDown]
-    public void ClearIdentity() => ToolCallContext.Set(null);
+    public void ClearIdentity() => OperationContext.Set(null);
 
     private static string Join(IEnumerable<string> lines, string eol = "\n") => string.Join(eol, lines) + eol;
 
@@ -478,7 +478,7 @@ public class ReplaceRangeTests
             using var manager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
             manager.EolModeOverride = EolMode.Crlf;
             manager.SetTestSolution(solution);
-            ToolCallContext.Set(new ToolCallContext("agentA", null, "ReplaceRange", null, StartSeqAfterEveryWrite));
+            OperationContext.Set(new OperationContext("agentA", null, "ReplaceRange", null, StartSeqAfterEveryWrite));
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), StaleOriginal);
             File.WriteAllText(file, external);
 

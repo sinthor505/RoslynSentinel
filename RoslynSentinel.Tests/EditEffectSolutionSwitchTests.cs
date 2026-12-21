@@ -26,7 +26,7 @@ public class EditEffectSolutionSwitchTests
     [SetUp]
     public void Setup()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _first = new TestSolutionFixture();
         _second = new TestSolutionFixture();
     }

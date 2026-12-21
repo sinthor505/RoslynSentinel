@@ -49,7 +49,7 @@ public class GitStatusAttributionFindingsTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _manager.Dispose();
         Directory.Delete(_repoDir, recursive: true);
     }
@@ -61,10 +61,10 @@ public class GitStatusAttributionFindingsTests
         File.WriteAllText(filePath, "class File { }");
         _ledger.EditAttributions.Append(
             filePath,
-            new ToolCallContext("agent-b", "implementer", "ReplaceSnippet", "other agent edit", 0),
+            new OperationContext("agent-b", "implementer", "ReplaceSnippet", "other agent edit", 0),
             EditAttributionOp.Write,
             "hash");
-        ToolCallContext.Set(new ToolCallContext("agent-a", "implementer", "ReplaceSnippet", "caller edit", 0));
+        OperationContext.Set(new OperationContext("agent-a", "implementer", "ReplaceSnippet", "caller edit", 0));
 
         var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", operation: GitOperation.status));
 
@@ -78,7 +78,7 @@ public class GitStatusAttributionFindingsTests
     public async Task Status_NoForeignEntry_HasNoFinding()
     {
         File.WriteAllText(Path.Combine(_repoDir, "File.cs"), "class File { }");
-        ToolCallContext.Set(new ToolCallContext("agent-a", "implementer", "ReplaceSnippet", "caller edit", 0));
+        OperationContext.Set(new OperationContext("agent-a", "implementer", "ReplaceSnippet", "caller edit", 0));
 
         var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", operation: GitOperation.status));
 
@@ -93,10 +93,10 @@ public class GitStatusAttributionFindingsTests
         File.WriteAllText(filePath, "class File { }");
         _ledger.EditAttributions.Append(
             filePath,
-            new ToolCallContext("agent-b", "implementer", "ReplaceSnippet", "other agent edit", 0),
+            new OperationContext("agent-b", "implementer", "ReplaceSnippet", "other agent edit", 0),
             EditAttributionOp.Write,
             "hash");
-        ToolCallContext.Set(new ToolCallContext("agent-a", "implementer", "ReplaceSnippet", "caller edit", 0));
+        OperationContext.Set(new OperationContext("agent-a", "implementer", "ReplaceSnippet", "caller edit", 0));
 
         var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", operation: GitOperation.status, repoPath: _repoDir));
 

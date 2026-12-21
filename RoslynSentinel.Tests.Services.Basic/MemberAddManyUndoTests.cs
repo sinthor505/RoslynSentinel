@@ -48,13 +48,13 @@ public class MemberAddManyUndoTests
     [SetUp]
     public void ResetContext()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
     }
 
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _workspaceManager?.Dispose();
         _fixture?.Dispose();
         _fixture = null;
@@ -79,11 +79,11 @@ public class MemberAddManyUndoTests
         editEffectIndexProvider: _workspaceManager,
         editAttributionLedgerProvider: _workspaceManager);
 
-    private static ToolCallContext StartCall(string toolName)
+    private static OperationContext StartCall(string toolName)
     {
-        var context = new ToolCallContext("agent-1", "coder", toolName, "emit an effect", 0) { SessionId = "session-1" };
+        var context = new OperationContext("agent-1", "coder", toolName, "emit an effect", 0) { SessionId = "session-1" };
         context.AssignToolCallId("a76e9f1c");
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
         return context;
     }
 
@@ -184,9 +184,9 @@ public class MemberAddManyUndoTests
     public async Task AddTwoMembers_ThenUndo_MarksBothCommittedEffectsReverted()
     {
         await OpenOnDiskAsync();
-        var context = new ToolCallContext("agent-a", "implementer", "Member", "add two methods", 0) { SessionId = "session-1" };
+        var context = new OperationContext("agent-a", "implementer", "Member", "add two methods", 0) { SessionId = "session-1" };
         context.AssignToolCallId("a76e9f1c");
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
         var impl =Support.Basic.TestTools.RefactoringStructuralService(_workspaceManager);
 
         var add = await TestCall.Run(() => impl.Member(

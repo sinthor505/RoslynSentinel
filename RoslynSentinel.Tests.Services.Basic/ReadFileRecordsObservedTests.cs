@@ -26,7 +26,7 @@ public class ReadFileRecordsObservedTests
     [SetUp]
     public void Setup()
     {
-        ToolCallContext.Set(new ToolCallContext(AgentId, null, "ReadFile", null, 0));
+        OperationContext.Set(new OperationContext(AgentId, null, "ReadFile", null, 0));
         _dir = Path.Combine(Path.GetTempPath(), "ReadFileRecordsObserved_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_dir);
         _fake = FakeWorkspaceManager.ReadOnly();
@@ -36,7 +36,7 @@ public class ReadFileRecordsObservedTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _fake.Dispose();
         Directory.Delete(_dir, recursive: true);
     }

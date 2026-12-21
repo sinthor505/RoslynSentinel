@@ -32,7 +32,7 @@ public enum EditEffectKind
 
 /// <summary>
 /// One symbol-level fact recorded by a tool call: "call X renamed/removed/moved/added Y". Recorded as pending on the
-/// ambient <see cref="ToolCallContext"/>, committed to the <see cref="EditEffectIndex"/> by the write chokepoint only
+/// ambient <see cref="OperationContext"/>, committed to the <see cref="EditEffectIndex"/> by the write chokepoint only
 /// when the write stands, and persisted in the operation blob. Serialized with <see cref="JsonOptions"/> (camelCase,
 /// string enums); a blob missing any field still reads (absent fields take their defaults).
 /// </summary>

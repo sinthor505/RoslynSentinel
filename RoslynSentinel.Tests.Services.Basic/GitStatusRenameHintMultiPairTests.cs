@@ -39,7 +39,7 @@ public class GitStatusRenameHintMultiPairTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         if (!Directory.Exists(_repoDir))
         {
             return;

@@ -47,7 +47,7 @@ namespace RoslynSentinel.Common;
 /// </para>
 /// <para>
 /// <b>Detached payloads</b> (proposal_side_stores_never_inline.md slice 2): a tool or the apply helper can declare a list or
-/// string as stored, not inline (<c>SentinelCallToolResult.Detach</c>, <see cref="ToolCallContext.Detach"/>). In mode <c>on</c>,
+/// string as stored, not inline (<c>SentinelCallToolResult.Detach</c>, <see cref="OperationContext.Detach"/>). In mode <c>on</c>,
 /// before the budget check, each is grafted into the parsed tree at <c>successData.&lt;name&gt;</c>, the full tree is stored as one
 /// Envelope, and the text goes on without that property, with a neutral pointer (<c>Stored, not inline: ...</c>) and an
 /// <c>omitted</c> entry. If the remainder is also over budget the usual paging runs on the remainder under its own resultId and
@@ -198,7 +198,7 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
                 return;
             }
 
-            var context = ToolCallContext.Current;
+            var context = OperationContext.Current;
             var name = context?.ToolName ?? toolName;
             var trace = envelope.IsError
                 ? envelope.ErrorTrace
@@ -413,7 +413,7 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
     private static IReadOnlyList<(string Name, object Payload)> CollectDetached(object? result)
     {
         IReadOnlyList<(string Name, object Payload)> fromResult = (result as IDetachedPayloadSource)?.Detached ?? [];
-        IReadOnlyList<(string Name, object Payload)> fromContext = ToolCallContext.Current?.Detached ?? [];
+        IReadOnlyList<(string Name, object Payload)> fromContext = OperationContext.Current?.Detached ?? [];
         if (fromContext.Count == 0)
         {
             return fromResult;

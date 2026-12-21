@@ -40,7 +40,7 @@ public class StaleReadCommentingTests
     [SetUp]
     public void SetUp()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
 
         _tempDir = Path.Combine(Path.GetTempPath(), "StaleReadCommentingTests_" + Guid.NewGuid().ToString("N"));
@@ -55,7 +55,7 @@ public class StaleReadCommentingTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _workspaceManager.Dispose();
         if (Directory.Exists(_tempDir))
         {
@@ -77,7 +77,7 @@ public class StaleReadCommentingTests
     }
 
     private static void AsAgent(string agentId) =>
-        ToolCallContext.Set(new ToolCallContext(agentId, null, "ReadFile", null, StartSeqAfterEveryWrite));
+        OperationContext.Set(new OperationContext(agentId, null, "ReadFile", null, StartSeqAfterEveryWrite));
 
     [Test, CancelAfter(60000)]
     public async Task BulkComment_File_ObservedThenChangedOnDisk_SeedRefusedWithStaleReadAndWritesNothing()

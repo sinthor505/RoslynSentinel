@@ -63,7 +63,7 @@ public class FileToolHintRenderingTests
     [SetUp]
     public void SetUp()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _workspace = FakeWorkspaceManager.ReadWrite();
         _tempDir = Path.Combine(Path.GetTempPath(), "FileToolHint_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_tempDir);
@@ -81,7 +81,7 @@ public class FileToolHintRenderingTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _tools.Dispose();
         _rendering.Dispose();
         _workspace.Dispose();

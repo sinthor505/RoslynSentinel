@@ -113,7 +113,7 @@ public static class ErrorPolicyFilter
                 return result;
             }
 
-            if (ToolCallContext.Current?.HasEditEffectFact == true)
+            if (OperationContext.Current?.HasEditEffectFact == true)
             {
                 logger?.LogInformation("Error policy suffix skipped for the {Tool} error: an edit effect from this session explains the miss.", toolName);
                 return result;
@@ -123,7 +123,7 @@ public static class ErrorPolicyFilter
                 toolName,
                 arguments is null ? null : new ReadOnlyDictionary<string, JsonElement>(arguments),
                 ResponseRead.ErrorCode(result),
-                ToolCallContext.Current?.MissingTargetKind);
+                OperationContext.Current?.MissingTargetKind);
             if (key is null || result.Content is null)
             {
                 return result;

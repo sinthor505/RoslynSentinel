@@ -471,7 +471,7 @@ public class CoreRefactoringService
             return new ChangeSignatureView(writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), reflectiveFindings, changes.Keys.ToList(), noStageSummaryNote, dryRun: false, diff: null, changedContent: changes, validated: false))) { Counterparts = counterparts, ResidualMentions = residualMentions };
         }
 
-        var recordSignatureChanged = !dryRun && ToolCallContext.Current is not null
+        var recordSignatureChanged = !dryRun && OperationContext.Current is not null
             ? await RecordSignatureChangedEffectAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, targetShape is { IsConstructor: true }, cancellationToken, containerName)
             : null;
         var apply = await ValidateAndApplyAsync(changes, $"Change signature of method '{methodName}'.", "ChangeSignature", dryRun, returnDiff, cancellationToken: cancellationToken, recordEffects: recordSignatureChanged);
@@ -709,7 +709,7 @@ public class CoreRefactoringService
         }
 
         // Moved effects (see EditEffect) only for a real apply that removes the source member: a keep mode leaves a forwarder under the old name, so "moved" would be false for a later lookup.
-        var recordMoved = !dryRun && oldMember == MoveMemberOldMember.remove && ToolCallContext.Current is not null
+        var recordMoved = !dryRun && oldMember == MoveMemberOldMember.remove && OperationContext.Current is not null
             ? await RecordMovedEffectAsync(resolvedSourceFilePath, sourceClassName, memberNames, targetClassName, resolvedTargetFilePath, result.Changes, cancellationToken)
             : null;
         var apply = await ValidateAndApplyAsync(result.Changes, $"Move [{string.Join(", ", memberNames)}] from '{sourceClassName}' to '{targetClassName}'.", "MoveMember", dryRun, returnDiff, cancellationToken: cancellationToken, expectedEdits: result.AppliedEdits, recordEffects: recordMoved, createsFiles: true);

@@ -30,12 +30,12 @@ public class FoldOnReadTests
     private readonly List<string> _tempDirs = new();
 
     [SetUp]
-    public void ResetIdentity() => ToolCallContext.Set(null);
+    public void ResetIdentity() => OperationContext.Set(null);
 
     [TearDown]
     public void ClearIdentity()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         foreach (var dir in _tempDirs)
         {
             if (Directory.Exists(dir))
@@ -50,7 +50,7 @@ public class FoldOnReadTests
     private static string Variant(int n) => Original.Replace("=> 1", $"=> {n}");
 
     private static void AsAgent(string agentId) =>
-        ToolCallContext.Set(new ToolCallContext(agentId, null, "WriteFile", null, 0));
+        OperationContext.Set(new OperationContext(agentId, null, "WriteFile", null, 0));
 
     private string NewTempDir()
     {

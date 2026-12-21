@@ -15,13 +15,13 @@ public class AgentIdentityCaptureArgumentsTests
     public void SetUp()
     {
         AgentOperatingModeOptions.Configure(System.Array.Empty<string>());
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
     }
 
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         AgentOperatingModeOptions.Configure(System.Array.Empty<string>());
     }
 
@@ -41,7 +41,7 @@ public class AgentIdentityCaptureArgumentsTests
         arguments["symbolName"] = JsonSerializer.SerializeToElement("Changed");
         arguments["added"] = JsonSerializer.SerializeToElement(true);
 
-        var snapshot = ToolCallContext.Current!.Arguments!;
+        var snapshot = OperationContext.Current!.Arguments!;
         Assert.That(snapshot.Keys, Is.EquivalentTo(new[] { "symbolName", "maxResults" }));
         Assert.That(snapshot["symbolName"].GetString(), Is.EqualTo("Run"));
         Assert.That(snapshot["maxResults"].GetInt32(), Is.EqualTo(5));

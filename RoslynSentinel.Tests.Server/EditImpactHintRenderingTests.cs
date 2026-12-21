@@ -80,14 +80,14 @@ public class EditImpactHintRenderingTests
     [SetUp]
     public void SetUp()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _workspace = InMemoryWorkspace.Create((PricingRelativePath, PricingSource), (CheckoutRelativePath, CheckoutSource));
     }
 
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _workspace.Dispose();
     }
 

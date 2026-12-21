@@ -82,7 +82,7 @@ public class ServiceHintRenderingTests
     [SetUp]
     public void SetUp()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _workspace = FakeWorkspaceManager.ReadWrite();
         _tempDir = Path.Combine(Path.GetTempPath(), "ServiceHint_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_tempDir);
@@ -99,7 +99,7 @@ public class ServiceHintRenderingTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _tools.Dispose();
         _rendering.Dispose();
         _workspace.Dispose();
@@ -411,7 +411,7 @@ public class ServiceHintRenderingTests
 
     // The caller's own call, which a retry hint repeats with inputs changed.
     private static void SetCallArguments(string toolName, Dictionary<string, string> arguments) =>
-        ToolCallContext.Set(new ToolCallContext(null, null, toolName, null, 0)
+        OperationContext.Set(new OperationContext(null, null, toolName, null, 0)
         {
             Arguments = arguments.ToDictionary(pair => pair.Key, pair => JsonSerializer.SerializeToElement(pair.Value)),
         });

@@ -193,7 +193,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
         }
 
         // The chokepoint re-runs this gate if another agent writes before this change lands.
-        ToolCallContext.Current?.MarkGatePassed(allRemovePaths);
+        OperationContext.Current?.MarkGatePassed(allRemovePaths);
 
         if (dryRun)
         {

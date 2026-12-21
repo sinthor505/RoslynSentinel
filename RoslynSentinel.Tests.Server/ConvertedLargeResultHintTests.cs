@@ -19,8 +19,8 @@ public class ConvertedLargeResultHintTests
     [Test]
     public void AppliedChangeSummary_Note_WithDetachedChangedFiles_NamesCompleteGetLargeResultCallForTheChangedFilesPath()
     {
-        var context = new ToolCallContext("agent-1", "implementer", "Member", "hint test", 0);
-        ToolCallContext.Set(context);
+        var context = new OperationContext("agent-1", "implementer", "Member", "hint test", 0);
+        OperationContext.Set(context);
         try
         {
             context.Detach("changedFiles", new List<ChangedFile> { new("test.cs", "content") });
@@ -40,7 +40,7 @@ public class ConvertedLargeResultHintTests
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 }

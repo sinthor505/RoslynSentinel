@@ -56,7 +56,7 @@ public class GitStatusRenameHintTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _manager?.Dispose();
         if (!Directory.Exists(_repoDir))
         {

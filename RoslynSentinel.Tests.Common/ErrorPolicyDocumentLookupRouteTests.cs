@@ -10,13 +10,13 @@ namespace RoslynSentinel.Tests.Common;
 public class ErrorPolicyDocumentLookupRouteTests
 {
     [TearDown]
-    public void TearDown() => ToolCallContext.Set(null);
+    public void TearDown() => OperationContext.Set(null);
 
     [Test]
     public void ToResultError_NotFound_RecordsFileKind()
     {
-        var ctx = new ToolCallContext(null, null, "ReadFile", null, 0);
-        ToolCallContext.Set(ctx);
+        var ctx = new OperationContext(null, null, "ReadFile", null, 0);
+        OperationContext.Set(ctx);
         var result = new DocumentLookupResult(DocumentLookupStatus.NotFound, "Missing.cs", null, Array.Empty<string>(), 0);
 
         var error = result.ToResultError();
@@ -28,8 +28,8 @@ public class ErrorPolicyDocumentLookupRouteTests
     [Test]
     public void ToResultError_Ambiguous_RecordsNothing()
     {
-        var ctx = new ToolCallContext(null, null, "ReadFile", null, 0);
-        ToolCallContext.Set(ctx);
+        var ctx = new OperationContext(null, null, "ReadFile", null, 0);
+        OperationContext.Set(ctx);
         var result = new DocumentLookupResult(DocumentLookupStatus.Ambiguous, "Program.cs", null, new[] { "A/Program.cs", "B/Program.cs" }, 0);
 
         var error = result.ToResultError();
@@ -41,7 +41,7 @@ public class ErrorPolicyDocumentLookupRouteTests
     [Test]
     public void ToResultError_NoAmbientContext_DoesNotThrow()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         var result = new DocumentLookupResult(DocumentLookupStatus.NotFound, "Missing.cs", null, Array.Empty<string>(), 0);
 
         Assert.DoesNotThrow(() => result.ToResultError());
@@ -50,8 +50,8 @@ public class ErrorPolicyDocumentLookupRouteTests
     [Test]
     public void ToResultError_NotFound_CarriesTheNoSimilarNameFact()
     {
-        var ctx = new ToolCallContext(null, null, "ReadFile", null, 0);
-        ToolCallContext.Set(ctx);
+        var ctx = new OperationContext(null, null, "ReadFile", null, 0);
+        OperationContext.Set(ctx);
         var result = new DocumentLookupResult(DocumentLookupStatus.NotFound, "Missing.cs", null, Array.Empty<string>(), 0);
 
         var error = result.ToResultError();

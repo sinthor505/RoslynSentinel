@@ -43,7 +43,7 @@ public class GitCommitTrailerTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         DeleteDirectoryTree(_repoDir);
     }
 
@@ -105,13 +105,13 @@ public class GitCommitTrailerTests
     // The tool call this test plays: the echoed call id (null = no id assigned) and an optional agent id.
     private static void AsCall(string? callId, string? agentId = null)
     {
-        var context = new ToolCallContext(agentId, null, "Git", null, 0);
+        var context = new OperationContext(agentId, null, "Git", null, 0);
         if (callId is not null)
         {
             context.AssignToolCallId(callId);
         }
 
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
     }
 
     private async Task<GitCommitResult> CommitAsync(string? message, string? paths = null, GitStageScope? scope = null, bool amend = false)
@@ -198,7 +198,7 @@ public class GitCommitTrailerTests
     public async Task TrailersOn_CallWithoutAnEchoIdStillGetsAFreshRandomIdAsync()
     {
         NewRepo(withInitialCommit: true, trailers: true);
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         WriteFile("a.txt", "a");
 
         var commit = await CommitAsync("no context", paths: "a.txt");

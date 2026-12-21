@@ -24,7 +24,7 @@ public class EditAttributionFindingsSurfaceTests
     [TearDown]
     public void ResetIdentity()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
     }
 
     private static async Task<ApplyOutcome> GateFailureAsync(string? foreignAgentId)
@@ -49,10 +49,10 @@ public class EditAttributionFindingsSurfaceTests
             if (foreignAgentId != null)
             {
                 stub.EditAttributions.Append(
-                    file, new ToolCallContext(foreignAgentId, "implementer", "ReplaceSnippet", "other agent edit", 0), EditAttributionOp.Write, "hash");
+                    file, new OperationContext(foreignAgentId, "implementer", "ReplaceSnippet", "other agent edit", 0), EditAttributionOp.Write, "hash");
             }
 
-            ToolCallContext.Set(new ToolCallContext("agent-a", "implementer", "ReplaceSnippet", "gate failure check", 0));
+            OperationContext.Set(new OperationContext("agent-a", "implementer", "ReplaceSnippet", "gate failure check", 0));
             var validation = Support.Basic.TestTools.Create<ValidationEngine>(manager);
             var changes = new Dictionary<FilePathWrapper, string> { [file] = source.Replace("=> 1", "=> \"bad\"") };
             return await new ValidateAndApplyService(stub).ValidateAndApplyAsync(

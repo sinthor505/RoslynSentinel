@@ -136,7 +136,7 @@ public sealed record DocumentLookupResult(
         // error-policy side channel (plan_error_policy_pointer Step 12); text-neutral
         if (Status == DocumentLookupStatus.NotFound)
         {
-            ToolCallContext.Current?.RecordMissingTarget("file");
+            OperationContext.Current?.RecordMissingTarget("file");
         }
 
         var text = DescribeWithFacts();
@@ -401,7 +401,7 @@ public static class DocumentLookup
         }
 
         var normalized = path.Replace('/', '\\');
-        var root = ToolCallContext.Current?.SolutionRoot;
+        var root = OperationContext.Current?.SolutionRoot;
         if (!Path.IsPathRooted(normalized))
         {
             if (root is null)

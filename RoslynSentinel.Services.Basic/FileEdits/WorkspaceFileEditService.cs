@@ -545,7 +545,7 @@ public class WorkspaceFileEditService
     {
         try
         {
-            var callerId = ToolCallContext.Current?.AgentId;
+            var callerId = OperationContext.Current?.AgentId;
             if (callerId is null)
             {
                 return null;
@@ -575,7 +575,7 @@ public class WorkspaceFileEditService
                     continue;
                 }
 
-                clauses.Add($"{item.FilePath} was changed after agent '{applierId}' applied this change; last changed by {EditAttributionWording.Describe(latest, DateTime.UtcNow, ToolCallContext.Current?.SessionId)}");
+                clauses.Add($"{item.FilePath} was changed after agent '{applierId}' applied this change; last changed by {EditAttributionWording.Describe(latest, DateTime.UtcNow, OperationContext.Current?.SessionId)}");
                 firstPath ??= item.FilePath;
             }
 
@@ -655,7 +655,7 @@ public class WorkspaceFileEditService
             var writerPart = writers.Count == 0
                 ? string.Empty
                 : " Last write the server recorded: "
-                  + string.Join("; ", writers.Select(w => $"{w.Key} by {EditAttributionWording.Describe(w.Value, DateTime.UtcNow, ToolCallContext.Current?.SessionId)}"))
+                  + string.Join("; ", writers.Select(w => $"{w.Key} by {EditAttributionWording.Describe(w.Value, DateTime.UtcNow, OperationContext.Current?.SessionId)}"))
                   + ".";
             var firstPath = driftedPaths[0];
             return new EditRefusedException(FailureCode.ConcurrentEditRefused,

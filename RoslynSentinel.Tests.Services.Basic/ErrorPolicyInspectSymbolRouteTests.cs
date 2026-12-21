@@ -41,7 +41,7 @@ public class ErrorPolicyInspectSymbolRouteTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _fake.Dispose();
         Directory.Delete(_dir, recursive: true);
     }
@@ -52,10 +52,10 @@ public class ErrorPolicyInspectSymbolRouteTests
             Path.Combine(_dir, "TestProj.csproj"),
             docs.Select(d => (Path.GetFileName(d.Path), d.Text, d.Path)).ToArray()));
 
-    private static ToolCallContext StartCall()
+    private static OperationContext StartCall()
     {
-        var ctx = new ToolCallContext(null, null, "InspectSymbol", null, 0);
-        ToolCallContext.Set(ctx);
+        var ctx = new OperationContext(null, null, "InspectSymbol", null, 0);
+        OperationContext.Set(ctx);
         return ctx;
     }
 

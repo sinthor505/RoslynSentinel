@@ -42,9 +42,9 @@ public sealed class MoveFileSetErrorGroupTests
     // The effects are recorded through ToolCallContext.Current, so a call context must be set before the MoveFile call.
     private static void StartMoveCall()
     {
-        var context = new ToolCallContext("agent-1", "coder", "MoveFile", "move the set", 0) { SessionId = "session-1" };
+        var context = new OperationContext("agent-1", "coder", "MoveFile", "move the set", 0) { SessionId = "session-1" };
         context.AssignToolCallId("c3e5a7b9");
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
     }
 
     private static void AssertValidationFailed(SentinelCallToolResult<NamespaceChangeView> result)

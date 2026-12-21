@@ -65,7 +65,7 @@ public static class FileNotFoundMessage
         }
 
         // Current workspace (arm H of plan_error_policy_pointer, Step 11g): the server has validated the call and searched the whole solution, so the text leads with that fact.
-        if (ToolCallContext.Current?.WorkspaceCurrent == true)
+        if (OperationContext.Current?.WorkspaceCurrent == true)
         {
             return new FileNotFoundText(WorkspaceCurrentNoMatchText(requestedPath, searchedProjectCount, declaring, folderFileNames), []);
         }
@@ -151,7 +151,7 @@ public static class FileNotFoundMessage
     // when the call context knows the solution root (the path as given otherwise). With folderFileNames the folder file list follows.
     private static string WorkspaceCurrentNoMatchText(string requestedPath, int searchedProjectCount, string declaring, IReadOnlyList<string>? folderFileNames)
     {
-        var shownPath = EditEffectNames.DisplayPath(requestedPath, ToolCallContext.Current?.SolutionRoot);
+        var shownPath = EditEffectNames.DisplayPath(requestedPath, OperationContext.Current?.SolutionRoot);
         var text = $"Your tool call and file path were well-formed, but file `{shownPath}` does not exist in the solution. " + declaring +
                    $"Searched {searchedProjectCount} project(s) by exact path, bare file name and similar file name; path comparison ignores case, so casing is not the cause; no file in the solution has a similar name.";
         var effectFact = SpeculativeAdvice.ResolveForFile(string.Empty);

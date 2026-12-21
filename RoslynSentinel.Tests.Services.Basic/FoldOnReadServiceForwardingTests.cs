@@ -38,7 +38,7 @@ public class FoldOnReadServiceForwardingTests
     [SetUp]
     public void Setup()
     {
-        ToolCallContext.Set(new ToolCallContext(AgentId, null, "ReadFile", null, 0));
+        OperationContext.Set(new OperationContext(AgentId, null, "ReadFile", null, 0));
         _root = Path.Combine(Path.GetTempPath(), "FoldOnReadTool_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_root);
     }
@@ -46,7 +46,7 @@ public class FoldOnReadServiceForwardingTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         if (Directory.Exists(_root))
         {
             Directory.Delete(_root, recursive: true);

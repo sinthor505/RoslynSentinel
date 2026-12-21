@@ -92,9 +92,9 @@ public sealed class MoveFileSetTests
     // The effects are recorded through ToolCallContext.Current, so a call context must be set before the MoveFile call.
     private static void StartMoveCall()
     {
-        var context = new ToolCallContext("agent-1", "coder", "MoveFile", "move the set", 0) { SessionId = "session-1" };
+        var context = new OperationContext("agent-1", "coder", "MoveFile", "move the set", 0) { SessionId = "session-1" };
         context.AssignToolCallId("b2d4f6a8");
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
     }
 
     // Three files that form one cluster: two classes that reference each other, and one partial class split across two of the files.

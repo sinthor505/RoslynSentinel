@@ -28,14 +28,14 @@ public static class EditEffectEvidence
     private static readonly Regex InnerGenerics = new(@"<[^<>]*>", RegexOptions.CultureInvariant);
 
     /// <summary>
-    /// The note for the current tool call, read from <see cref="ToolCallContext.Current"/>. Empty unless the error code is a not-found code
+    /// The note for the current tool call, read from <see cref="OperationContext.Current"/>. Empty unless the error code is a not-found code
     /// and the call carries the effect index plus a mapped term or (for a file-kind miss) a target file path. For a file-kind miss a recorded
     /// file delete or move for the target path (<see cref="FileFactForCurrentCall"/>) is tried first, then the term fact.
     /// Identity is the context's session id, falling back to the server instance.
     /// </summary>
     public static IReadOnlyList<OtherDataItem> ForCurrentCall(string? errorCode)
     {
-        var context = ToolCallContext.Current;
+        var context = OperationContext.Current;
         if (context is not { EditEffects: { } index }
             || errorCode != FailureCode.NotFound)
         {
@@ -61,7 +61,7 @@ public static class EditEffectEvidence
     }
 
     /// <summary>
-    /// The fact sentence (without the leading "`X` was not found." clause) for the current tool call, read from <see cref="ToolCallContext.Current"/>,
+    /// The fact sentence (without the leading "`X` was not found." clause) for the current tool call, read from <see cref="OperationContext.Current"/>,
     /// or null when there is no context, no mapped term, no effect index or no recorded effect explains the term. Same identity rule and
     /// chain/cancel logic as <see cref="ForCurrentCall"/>, but with no error-code gate: the caller (a not-found builder) is only reached on a
     /// not-found. Never throws.
@@ -70,7 +70,7 @@ public static class EditEffectEvidence
     {
         try
         {
-            var context = ToolCallContext.Current;
+            var context = OperationContext.Current;
             if (context is not { MissingTerm: { } term, EditEffects: { } index })
             {
                 return null;
@@ -86,7 +86,7 @@ public static class EditEffectEvidence
     }
 
     /// <summary>
-    /// The fact sentence about the current call's <see cref="ToolCallContext.TargetFilePath"/>: a recorded <see cref="EditEffectKind.FileDeleted"/>
+    /// The fact sentence about the current call's <see cref="OperationContext.TargetFilePath"/>: a recorded <see cref="EditEffectKind.FileDeleted"/>
     /// or <see cref="EditEffectKind.FileMoved"/> of that path by the same caller (<see cref="FindFileFactSentence"/>). Null when there is no
     /// context, no target path, no effect index or no such effect. No error-code gate (a file-miss builder is only reached on a not-found).
     /// Never throws.
@@ -95,7 +95,7 @@ public static class EditEffectEvidence
     {
         try
         {
-            var context = ToolCallContext.Current;
+            var context = OperationContext.Current;
             if (context is not { TargetFilePath: { } path, EditEffects: { } index })
             {
                 return null;
@@ -110,7 +110,7 @@ public static class EditEffectEvidence
         }
     }
 
-    private static Solution? ReadSolution(ToolCallContext context)
+    private static Solution? ReadSolution(OperationContext context)
     {
         try
         {

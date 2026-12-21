@@ -116,7 +116,7 @@ public class WriteRefusalTests
     {
         var file = FileNamed(1);
         var ledger = new EditAttributionLedger();
-        ledger.Append(file, new ToolCallContext("agent-a", "implementer", "ReplaceSnippet", "rename the widget factory", 0), EditAttributionOp.Write, "hash");
+        ledger.Append(file, new OperationContext("agent-a", "implementer", "ReplaceSnippet", "rename the widget factory", 0), EditAttributionOp.Write, "hash");
 
         var mapped = WriteRefusal.TryMap(ToolName, Refused(FailureCode.StaleRead, true, file), out var error, ledger);
 
@@ -145,7 +145,7 @@ public class WriteRefusalTests
     {
         var file = FileNamed(1);
         var ledger = new EditAttributionLedger();
-        ledger.Append(file.Replace('\\', '/'), new ToolCallContext("agent-a", "implementer", "WriteFile", "slash form write", 0), EditAttributionOp.Write, "hash");
+        ledger.Append(file.Replace('\\', '/'), new OperationContext("agent-a", "implementer", "WriteFile", "slash form write", 0), EditAttributionOp.Write, "hash");
 
         WriteRefusal.TryMap(ToolName, Refused(FailureCode.StaleRead, true, file), out var error, ledger);
 
@@ -158,7 +158,7 @@ public class WriteRefusalTests
     {
         var files = Enumerable.Range(1, 12).Select(FileNamed).ToArray();
         var ledger = new EditAttributionLedger();
-        ledger.Append(files[11], new ToolCallContext("agent-a", "implementer", "WriteFile", "late file write", 0), EditAttributionOp.Write, "hash");
+        ledger.Append(files[11], new OperationContext("agent-a", "implementer", "WriteFile", "late file write", 0), EditAttributionOp.Write, "hash");
 
         WriteRefusal.TryMap(ToolName, Refused(FailureCode.StaleRead, true, files), out var error, ledger);
 

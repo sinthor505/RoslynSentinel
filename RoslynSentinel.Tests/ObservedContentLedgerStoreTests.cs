@@ -28,16 +28,16 @@ public class ObservedContentLedgerStoreTests
     {
         _manager = new ObservedHashLedger();
         _file = new FilePathWrapper(Path.Combine(Path.GetTempPath(), "observed-ledger-sample.cs"));
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
     }
 
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
     }
 
-    private static ToolCallContext AgentContext(string agentId) =>
+    private static OperationContext AgentContext(string agentId) =>
         new(agentId, "test-agent", "TestTool", "observed-ledger test", 0);
 
     [Test]
@@ -102,20 +102,20 @@ public class ObservedContentLedgerStoreTests
         // No context yet: nothing is recorded under the null key.
         Assert.That(_manager.TryGetObservedHash(_file, out _), Is.False);
 
-        ToolCallContext.Set(AgentContext("A"));
+        OperationContext.Set(AgentContext("A"));
         _manager.RecordObserved(_file, text1);
 
-        ToolCallContext.Set(AgentContext("B"));
+        OperationContext.Set(AgentContext("B"));
         Assert.That(_manager.TryGetObservedHash(_file, out _), Is.False,
             "Agent B must not see a hash recorded by agent A.");
         _manager.RecordObserved(_file, text2);
 
-        ToolCallContext.Set(AgentContext("A"));
+        OperationContext.Set(AgentContext("A"));
         Assert.That(_manager.TryGetObservedHash(_file, out var hashA), Is.True);
         Assert.That(hashA, Is.EqualTo(ContentFingerprint.Compute(text1)),
             "Agent A's entry must survive agent B's write.");
 
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         Assert.That(_manager.TryGetObservedHash(_file, out _), Is.False,
             "The null (no-context) key is separate from every agent key.");
         _manager.RecordObserved(_file, text3);
@@ -127,7 +127,7 @@ public class ObservedContentLedgerStoreTests
     public void RecordObserved_ConcurrentWriters_NoThrowAndFinalHashIsOneOfInputs()
     {
         // Parallel.For workers run with no ambient context, so every write uses the null key.
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         string[] candidates = { "candidate one", "candidate two", "candidate three", "candidate four" };
 
         Assert.That(

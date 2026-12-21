@@ -366,13 +366,13 @@ public class SymbolNotFoundDetailTests
 
     // The ambient ToolCallContext is an AsyncLocal that other tests may set, so it is always cleared afterwards.
     [TearDown]
-    public void ClearToolCallContext() => ToolCallContext.Set(null);
+    public void ClearToolCallContext() => OperationContext.Set(null);
 
     private static void SetWorkspaceCurrent(bool? workspaceCurrent, EditEffectIndex? index = null, string? missingTerm = null, string? sessionId = null)
     {
-        ToolCallContext.Set(workspaceCurrent is null && index is null
+        OperationContext.Set(workspaceCurrent is null && index is null
             ? null
-            : new ToolCallContext("agent-1", null, "LocateSymbol", null, 0) { WorkspaceCurrent = workspaceCurrent, EditEffects = index, MissingTerm = missingTerm, SessionId = sessionId });
+            : new OperationContext("agent-1", null, "LocateSymbol", null, 0) { WorkspaceCurrent = workspaceCurrent, EditEffects = index, MissingTerm = missingTerm, SessionId = sessionId });
     }
 
     [TestCase(false)]
@@ -391,7 +391,7 @@ public class SymbolNotFoundDetailTests
     public async Task Describe_WorkspaceCurrentWithCandidates_KeepsTheRetryFacts()
     {
         var projects = Projects(BuildSolution());
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         var today = await SymbolNotFoundDetail.DescribeAsync(projects, "CalcDsc", "method", ScopeDescription, ProjectName, wholeSolution: true);
 
         SetWorkspaceCurrent(true);
@@ -405,7 +405,7 @@ public class SymbolNotFoundDetailTests
     public async Task Describe_WorkspaceCurrentWithARecordedRename_SetsHasEditEffectFact()
     {
         var index = new EditEffectIndex();
-        var writer = new ToolCallContext("agent-1", null, "RenameSymbol", "rename", 0) { SessionId = "s1" };
+        var writer = new OperationContext("agent-1", null, "RenameSymbol", "rename", 0) { SessionId = "s1" };
         writer.AssignToolCallId("a76e9f1c");
         writer.RecordEffect(EditEffectKind.Renamed, "N.Foo.Bar", "M:N.Foo.Bar", "Bar", "Baz", null, "Foo.cs");
         writer.CommitPendingEffects(index);
@@ -413,6 +413,6 @@ public class SymbolNotFoundDetailTests
 
         await SymbolNotFoundDetail.DescribeAsync(Projects(BuildSolution()), "Bar", "method", ScopeDescription, null, wholeSolution: true);
 
-        Assert.That(ToolCallContext.Current!.HasEditEffectFact, Is.True);
+        Assert.That(OperationContext.Current!.HasEditEffectFact, Is.True);
     }
 }

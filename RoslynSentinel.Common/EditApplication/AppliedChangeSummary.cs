@@ -218,7 +218,7 @@ public record AppliedChangeSummary(
         // The real apply detached its written files (ValidateAndApplyHelper.DetachChangedFiles); this summary has no id of its
         // own, because the DTO is serialized before the marshaller stores the payload. The id is the response's largeResult.resultId.
         // Without a ToolCallContext (an engine or a test calling the code directly) nothing was detached, so the read-it-yourself note below applies.
-        if (ToolCallContext.Current?.Detached.Any(detached => detached.Name == ValidateAndApplyHelper.ChangedFilesPayloadName) == true)
+        if (OperationContext.Current?.Detached.Any(detached => detached.Name == ValidateAndApplyHelper.ChangedFilesPayloadName) == true)
         {
             return $" The updated content is not echoed; it is stored with this response (largeResult.resultId): fetch it with {LargeResultHints.FetchCall("<largeResult.resultId>", path: "successData." + ValidateAndApplyHelper.ChangedFilesPayloadName)}, or read the file with {ToolCallHint.Call("ReadFile")}, GetMethodSource or {ToolCallHint.Call("Member", ("operation", "view"))}.{rangesSentence}";
         }

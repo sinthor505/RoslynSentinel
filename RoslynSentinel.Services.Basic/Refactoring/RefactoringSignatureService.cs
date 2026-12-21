@@ -243,13 +243,13 @@ public class RefactoringSignatureService
             // such a name is never a Search(mode: symbol) target, so the note would only appear on unrelated later misses.
             if (renamedSymbol.GetDocumentationCommentId() is { } renamedId)
             {
-                ToolCallContext.Current?.RecordEffect(
+                OperationContext.Current?.RecordEffect(
                     EditEffectKind.Renamed, EditEffectNames.Display(renamedSymbol), renamedId,
                     EditEffectNames.SimpleName(renamedSymbol.Name), result.NewName, null, effectNewFilePath);
             }
             foreach (var (from, to) in fileMoves)
             {
-                ToolCallContext.Current?.RecordEffect(
+                OperationContext.Current?.RecordEffect(
                     EditEffectKind.FileMoved, EditEffectNames.DisplayPath(from.Absolute, solutionRoot), null,
                     Path.GetFileNameWithoutExtension(from.Absolute), null, null, EditEffectNames.DisplayPath(to.Absolute, solutionRoot));
             }

@@ -23,7 +23,7 @@ public static class EditEffectEmitters
         return () =>
         {
             foreach (var (display, simpleName, container) in added)
-                ToolCallContext.Current?.RecordEffect(EditEffectKind.Added, display, null, simpleName, null, container, path);
+                OperationContext.Current?.RecordEffect(EditEffectKind.Added, display, null, simpleName, null, container, path);
         };
     }
 
@@ -33,7 +33,7 @@ public static class EditEffectEmitters
         var committed = await workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var (display, docId, simpleName) = await MemberEditEffectFacts.DescribeExistingAsync(committed, filePath, memberName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken, preferredTarget);
         var path = EditEffectNames.DisplayPath(filePath.Absolute, workspaceManager.GetSolutionRoot());
-        return () => ToolCallContext.Current?.RecordEffect(EditEffectKind.Removed, display, docId, simpleName, null, null, path);
+        return () => OperationContext.Current?.RecordEffect(EditEffectKind.Removed, display, docId, simpleName, null, null, path);
     }
 
     /// <summary>
@@ -54,7 +54,7 @@ public static class EditEffectEmitters
         {
             foreach (var (display, docId, simpleName) in moved)
             {
-                ToolCallContext.Current?.RecordEffect(EditEffectKind.Moved, display, docId, simpleName, newName: null, newContainer, newFilePath);
+                OperationContext.Current?.RecordEffect(EditEffectKind.Moved, display, docId, simpleName, newName: null, newContainer, newFilePath);
             }
         };
     }
@@ -67,7 +67,7 @@ public static class EditEffectEmitters
         // A constructor shares its type's name, so DescribeExistingAsync resolves it to the type: its doc id would name the type, not the constructor.
         var symbolDocId = isConstructor ? null : docId;
         var path = EditEffectNames.DisplayPath(filePath.Absolute, workspaceManager.GetSolutionRoot());
-        return () => ToolCallContext.Current?.RecordEffect(EditEffectKind.SignatureChanged, display, symbolDocId, simpleName, newName: null, newContainer: null, path);
+        return () => OperationContext.Current?.RecordEffect(EditEffectKind.SignatureChanged, display, symbolDocId, simpleName, newName: null, newContainer: null, path);
     }
 
     /// <summary>

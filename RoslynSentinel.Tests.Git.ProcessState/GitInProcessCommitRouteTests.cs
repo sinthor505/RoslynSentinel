@@ -41,7 +41,7 @@ public class GitInProcessCommitRouteTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         foreach (var traceFile in _traceFiles)
         {
             try
@@ -218,9 +218,9 @@ public class GitInProcessCommitRouteTests
                 break;
             case "listed-trailers":
                 // The same call id and agent for both routes, so the trailer lines are comparable byte for byte.
-                var context = new ToolCallContext("agent-7", null, "Git", null, 0);
+                var context = new OperationContext("agent-7", null, "Git", null, 0);
                 context.AssignToolCallId("0123456789ab");
-                ToolCallContext.Set(context);
+                OperationContext.Set(context);
                 Write(directory, "a.txt", "a changed\n");
                 result = await impl.CommitAsync(directory, "trailer subject\n\ntrailer body", GitStageScope.listed, "a.txt", amend: false, CancellationToken.None);
                 break;

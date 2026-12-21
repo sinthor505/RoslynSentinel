@@ -43,13 +43,13 @@ public class StaleReadEngineToolsTests
     private static string Edited => Original.Replace("=> 1", "=> 2");
 
     [SetUp]
-    public void ResetIdentity() => ToolCallContext.Set(null);
+    public void ResetIdentity() => OperationContext.Set(null);
 
     [TearDown]
-    public void ClearIdentity() => ToolCallContext.Set(null);
+    public void ClearIdentity() => OperationContext.Set(null);
 
     private static void AsAgent(string agentId) =>
-        ToolCallContext.Set(new ToolCallContext(agentId, null, "Member", null, StartSeqAfterEveryWrite));
+        OperationContext.Set(new OperationContext(agentId, null, "Member", null, StartSeqAfterEveryWrite));
 
     private static string NewTempDir()
     {

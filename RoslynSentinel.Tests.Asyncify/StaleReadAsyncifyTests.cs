@@ -85,7 +85,7 @@ public class StaleReadAsyncifyTests
     [SetUp]
     public void SetUp()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
 
         _tempDir = Path.Combine(Path.GetTempPath(), "StaleReadAsyncifyTests_" + Guid.NewGuid().ToString("N"));
@@ -122,7 +122,7 @@ public class StaleReadAsyncifyTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _workspaceManager.Dispose();
         if (Directory.Exists(_tempDir))
         {
@@ -144,7 +144,7 @@ public class StaleReadAsyncifyTests
     }
 
     private static void AsAgent(string agentId) =>
-        ToolCallContext.Set(new ToolCallContext(agentId, null, "ReadFile", null, StartSeqAfterEveryWrite));
+        OperationContext.Set(new OperationContext(agentId, null, "ReadFile", null, StartSeqAfterEveryWrite));
 
     // The agent READ the file (RecordObserved, as the read tools do), then another session rewrote it on disk.
     // Returns the external disk text that a refused write must leave in place.

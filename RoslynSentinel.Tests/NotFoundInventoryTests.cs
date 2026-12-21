@@ -9,7 +9,7 @@ using RoslynSentinel.Tests.Support.Basic;
 namespace RoslynSentinel.Tests;
 
 /// <summary>
-/// Step 11g arm I of plan_error_policy_pointer. The file-miss folder list is always on (no switch): it follows the well-formed lead and search facts of the current-workspace no-candidates text. The symbol member inventory stays behind <see cref="NotFoundInventoryOptions"/>; with that switch off every symbol text equals the text without the member list. The symbol switch is forced per test through <see cref="NotFoundInventoryOptions.OverrideForCurrentContext"/> (an AsyncLocal scope, so parallel fixtures never see it) and the ambient <see cref="ToolCallContext"/> is cleared in TearDown.
+/// Step 11g arm I of plan_error_policy_pointer. The file-miss folder list is always on (no switch): it follows the well-formed lead and search facts of the current-workspace no-candidates text. The symbol member inventory stays behind <see cref="NotFoundInventoryOptions"/>; with that switch off every symbol text equals the text without the member list. The symbol switch is forced per test through <see cref="NotFoundInventoryOptions.OverrideForCurrentContext"/> (an AsyncLocal scope, so parallel fixtures never see it) and the ambient <see cref="OperationContext"/> is cleared in TearDown.
 /// </summary>
 [TestFixture]
 [Category("WorkspaceTools")] // Not parallel: shares ToolCallHint's process-wide catalog with the other hint tests.
@@ -25,12 +25,12 @@ public class NotFoundInventoryTests
     public void CreateRoot() => _root = Path.Combine(Path.GetTempPath(), "nfinv_" + Guid.NewGuid().ToString("N"));
 
     [TearDown]
-    public void ClearToolCallContext() => ToolCallContext.Set(null);
+    public void ClearToolCallContext() => OperationContext.Set(null);
 
     private static void SetContext(bool? workspaceCurrent, string? solutionRoot = null) =>
-        ToolCallContext.Set(workspaceCurrent is null
+        OperationContext.Set(workspaceCurrent is null
             ? null
-            : new ToolCallContext(null, null, "ReadFile", null, 0) { WorkspaceCurrent = workspaceCurrent, SolutionRoot = solutionRoot });
+            : new OperationContext(null, null, "ReadFile", null, 0) { WorkspaceCurrent = workspaceCurrent, SolutionRoot = solutionRoot });
 
     // ── File inventory ────────────────────────────────────────────────────────
 
@@ -161,7 +161,7 @@ public class NotFoundInventoryTests
     [Test]
     public void FindFolderFileNames_BareNameWithoutKnownSolutionRoot_ReturnsNull()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
 
         Assert.That(DocumentLookup.FindFolderFileNames(FolderSolution(), "Missing.cs"), Is.Null);
     }

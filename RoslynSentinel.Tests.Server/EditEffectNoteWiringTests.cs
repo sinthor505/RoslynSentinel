@@ -34,7 +34,7 @@ public class EditEffectNoteWiringTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
     }
 
     private static JsonElement Json(string value) => JsonDocument.Parse(JsonSerializer.Serialize(value)).RootElement.Clone();
@@ -46,7 +46,7 @@ public class EditEffectNoteWiringTests
     private static EditEffectIndex IndexWithRename()
     {
         var index = new EditEffectIndex();
-        var writer = new ToolCallContext("a1", null, "RenameSymbol", "rename", 0) { SessionId = "s1" };
+        var writer = new OperationContext("a1", null, "RenameSymbol", "rename", 0) { SessionId = "s1" };
         writer.AssignToolCallId("a76e9f1c");
         writer.RecordEffect(EditEffectKind.Renamed, "Foo.Bar", "M:Foo.Bar", "Bar", "Baz", null, "Foo.cs");
         writer.CommitPendingEffects(index);
@@ -75,7 +75,7 @@ public class EditEffectNoteWiringTests
         // filePath is passed on purpose: the evidence text note must still see no target file for these tools.
         EnterAs(tool, index, (argument, value), ("filePath", "Foo.cs"));
 
-        var context = ToolCallContext.Current!;
+        var context = OperationContext.Current!;
         Assert.That(context.MissingTerm, Is.EqualTo(value));
         Assert.That(context.TargetFilePath, Is.Null);
         Assert.That(context.SolutionRoot, Is.EqualTo("C:\\root"));
@@ -91,11 +91,11 @@ public class EditEffectNoteWiringTests
         var index = new EditEffectIndex();
 
         EnterAs("Search", index, ("mode", "symbol"), ("query", "Bar"));
-        Assert.That(ToolCallContext.Current!.MissingTerm, Is.EqualTo("Bar"));
+        Assert.That(OperationContext.Current!.MissingTerm, Is.EqualTo("Bar"));
 
         EnterAs("Search", index, ("mode", "text"), ("query", "Bar"));
-        Assert.That(ToolCallContext.Current!.MissingTerm, Is.Null);
-        Assert.That(ToolCallContext.Current.EditEffects, Is.Null);
+        Assert.That(OperationContext.Current!.MissingTerm, Is.Null);
+        Assert.That(OperationContext.Current.EditEffects, Is.Null);
     }
 
     [Test]
@@ -103,8 +103,8 @@ public class EditEffectNoteWiringTests
     {
         EnterAs("InspectSymbol", IndexWithRename(), ("filePath", "Foo.cs"), ("contextSnippet", "public int Bar(int x)"));
 
-        Assert.That(ToolCallContext.Current!.MissingTerm, Is.EqualTo("Bar"));
-        Assert.That(ToolCallContext.Current.TargetFilePath, Is.EqualTo("Foo.cs"));
+        Assert.That(OperationContext.Current!.MissingTerm, Is.EqualTo("Bar"));
+        Assert.That(OperationContext.Current.TargetFilePath, Is.EqualTo("Foo.cs"));
     }
 
     [Test]
@@ -112,8 +112,8 @@ public class EditEffectNoteWiringTests
     {
         EnterAs("InspectSymbol", IndexWithRename(), ("filePath", "Foo.cs"), ("contextSnippet", "public int Quux(int x)"));
 
-        Assert.That(ToolCallContext.Current!.MissingTerm, Is.Null);
-        Assert.That(ToolCallContext.Current.TargetFilePath, Is.EqualTo("Foo.cs"));
+        Assert.That(OperationContext.Current!.MissingTerm, Is.Null);
+        Assert.That(OperationContext.Current.TargetFilePath, Is.EqualTo("Foo.cs"));
     }
 
     [Test]
@@ -123,7 +123,7 @@ public class EditEffectNoteWiringTests
 
         EnterAs("GetMethodSource", index, ("filePath", "Foo.cs"), ("methodName", "Bar"));
 
-        var context = ToolCallContext.Current!;
+        var context = OperationContext.Current!;
         Assert.That(context.TargetFilePath, Is.EqualTo("Foo.cs"));
         Assert.That(context.MissingTerm, Is.EqualTo("Bar"));
         Assert.That(context.EditEffects, Is.SameAs(index));
@@ -136,7 +136,7 @@ public class EditEffectNoteWiringTests
 
         EnterAs("GetFileOutline", index, ("filePath", "Foo.cs"));
 
-        var context = ToolCallContext.Current!;
+        var context = OperationContext.Current!;
         Assert.That(context.TargetFilePath, Is.EqualTo("Foo.cs"));
         Assert.That(context.MissingTerm, Is.Null);
         Assert.That(context.EditEffects, Is.SameAs(index));
@@ -149,7 +149,7 @@ public class EditEffectNoteWiringTests
 
         EnterAs("ReadFile", index, ("filePath", "Foo.cs"));
 
-        var context = ToolCallContext.Current!;
+        var context = OperationContext.Current!;
         Assert.That(context.TargetFilePath, Is.EqualTo("Foo.cs"));
         Assert.That(context.MissingTerm, Is.Null);
         Assert.That(context.EditEffects, Is.SameAs(index));
@@ -172,7 +172,7 @@ public class EditEffectNoteWiringTests
     private static EditEffectIndex IndexWithMove(string session = "s1")
     {
         var index = new EditEffectIndex();
-        var writer = new ToolCallContext("a1", null, "MoveMember", "move", 0) { SessionId = session };
+        var writer = new OperationContext("a1", null, "MoveMember", "move", 0) { SessionId = session };
         writer.AssignToolCallId("b17c0d2e");
         writer.RecordEffect(EditEffectKind.Moved, "Foo.Bar", null, "Bar", null, "Target", "Target.cs");
         writer.CommitPendingEffects(index);
@@ -184,21 +184,21 @@ public class EditEffectNoteWiringTests
     {
         EnterMoveMember(IndexWithMove(), "Foo", ["Zed", "Bar"]);
 
-        Assert.That(ToolCallContext.Current!.MissingTerm, Is.EqualTo("Foo.Bar"));
-        Assert.That(ToolCallContext.Current.TargetFilePath, Is.Null);
+        Assert.That(OperationContext.Current!.MissingTerm, Is.EqualTo("Foo.Bar"));
+        Assert.That(OperationContext.Current.TargetFilePath, Is.Null);
     }
 
     [Test]
     public void Enter_MoveMember_NoMatchingEffect_UsesTheFirstMember_AndAnotherSessionsEffectDoesNotCount()
     {
         EnterMoveMember(new EditEffectIndex(), "Foo", ["Zed", "Bar"]);
-        Assert.That(ToolCallContext.Current!.MissingTerm, Is.EqualTo("Foo.Zed"));
+        Assert.That(OperationContext.Current!.MissingTerm, Is.EqualTo("Foo.Zed"));
 
         EnterMoveMember(IndexWithMove(session: "s2"), "Foo", ["Zed", "Bar"]);
-        Assert.That(ToolCallContext.Current!.MissingTerm, Is.EqualTo("Foo.Zed"));
+        Assert.That(OperationContext.Current!.MissingTerm, Is.EqualTo("Foo.Zed"));
 
         EnterMoveMember(null, "Foo", ["Zed", "Bar"]);
-        Assert.That(ToolCallContext.Current!.MissingTerm, Is.EqualTo("Foo.Zed"));
+        Assert.That(OperationContext.Current!.MissingTerm, Is.EqualTo("Foo.Zed"));
     }
 
     [Test]
@@ -206,16 +206,16 @@ public class EditEffectNoteWiringTests
     {
         // Member passed as a signature: the parameter list is dropped by the term parser.
         EnterMoveMember(IndexWithMove(), "Foo", ["Bar(int)"]);
-        Assert.That(ToolCallContext.Current!.MissingTerm, Is.EqualTo("Foo.Bar(int)"));
-        Assert.That(EditEffectEvidence.HasEffectFor(IndexWithMove(), ToolCallContext.Current.MissingTerm!, "s1", ServerInstanceIdentity.Id), Is.True);
+        Assert.That(OperationContext.Current!.MissingTerm, Is.EqualTo("Foo.Bar(int)"));
+        Assert.That(EditEffectEvidence.HasEffectFor(IndexWithMove(), OperationContext.Current.MissingTerm!, "s1", ServerInstanceIdentity.Id), Is.True);
 
         // No member has an effect but the class was renamed: className alone is the term.
         var index = new EditEffectIndex();
-        var writer = new ToolCallContext("a1", null, "RenameSymbol", "rename", 0) { SessionId = "s1" };
+        var writer = new OperationContext("a1", null, "RenameSymbol", "rename", 0) { SessionId = "s1" };
         writer.RecordEffect(EditEffectKind.Renamed, "Foo", "T:Foo", "Foo", "Foo2", null, "Foo.cs");
         writer.CommitPendingEffects(index);
         EnterMoveMember(index, "Foo", ["Zed"]);
-        Assert.That(ToolCallContext.Current!.MissingTerm, Is.EqualTo("Foo"));
+        Assert.That(OperationContext.Current!.MissingTerm, Is.EqualTo("Foo"));
     }
 
     [Test]
@@ -239,9 +239,9 @@ public class EditEffectNoteWiringTests
 
         Assert.DoesNotThrow(() => AgentIdentityCapture.Enter("LocateSymbol", arguments, () => 0, null, () => throw new InvalidOperationException("boom")));
 
-        Assert.That(ToolCallContext.Current!.AgentId, Is.EqualTo("a1"));
-        Assert.That(ToolCallContext.Current.MissingTerm, Is.EqualTo("Bar"));
-        Assert.That(ToolCallContext.Current.EditEffects, Is.Null);
+        Assert.That(OperationContext.Current!.AgentId, Is.EqualTo("a1"));
+        Assert.That(OperationContext.Current.MissingTerm, Is.EqualTo("Bar"));
+        Assert.That(OperationContext.Current.EditEffects, Is.Null);
     }
 
     [Test]
@@ -311,8 +311,8 @@ public class EditEffectNoteWiringTests
 
         AgentIdentityCapture.Enter("InspectSymbol", arguments, () => 0, null, () => index, () => solution);
 
-        Assert.That(ToolCallContext.Current!.MissingTerm, Is.EqualTo(expectedTerm));
-        Assert.That(ToolCallContext.Current!.QueriedType, Is.EqualTo(expectedType));
+        Assert.That(OperationContext.Current!.MissingTerm, Is.EqualTo(expectedTerm));
+        Assert.That(OperationContext.Current!.QueriedType, Is.EqualTo(expectedType));
     }
 
     [TestCase("ReadFile", true)]

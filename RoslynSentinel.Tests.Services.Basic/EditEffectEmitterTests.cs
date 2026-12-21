@@ -34,14 +34,14 @@ public class EditEffectEmitterTests
     [TearDown]
     public void ResetContext()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
     }
 
-    private static ToolCallContext StartCall(string toolName)
+    private static OperationContext StartCall(string toolName)
     {
-        var context = new ToolCallContext("agent-1", "coder", toolName, "emit an effect", 0) { SessionId = "session-1" };
+        var context = new OperationContext("agent-1", "coder", toolName, "emit an effect", 0) { SessionId = "session-1" };
         context.AssignToolCallId("a76e9f1c");
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
         return context;
     }
 
@@ -108,7 +108,7 @@ public class EditEffectEmitterTests
     {
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
         var impl =Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
 
         var result = await TestCall.Run(() => impl.RenameSymbol("rename with no context", "InMemoryProject", "M:Emit.Widget.Size", "Dimension"));
 
@@ -365,7 +365,7 @@ public class EditEffectUndoTests
     [SetUp]
     public async Task Setup()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _fixture = new TestSolutionFixture();
         await _fixture.AddFileToSolution(_workspaceManager, WidgetsPath, WidgetsSource, reloadSolution: false);
@@ -375,7 +375,7 @@ public class EditEffectUndoTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _workspaceManager?.Dispose();
         _fixture?.Dispose();
         _fixture = null;
@@ -394,9 +394,9 @@ public class EditEffectUndoTests
     [Category("RefactoringSignatureTools")]
     public async Task RenameThenUndo_TheEffectIsStampedWithTheChangeId_AndUndoMarksItReverted()
     {
-        var context = new ToolCallContext("agent-a", "implementer", "RenameSymbol", "rename Create", 0) { SessionId = "session-1" };
+        var context = new OperationContext("agent-a", "implementer", "RenameSymbol", "rename Create", 0) { SessionId = "session-1" };
         context.AssignToolCallId("a76e9f1c");
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
         var impl =Support.Basic.TestTools.RefactoringSignatureService(_workspaceManager);
 
         var rename = await TestCall.Run(() => impl.RenameSymbol("rename the factory method", "ContosoOrders.Core", CreateFactory, "Build"));
@@ -421,9 +421,9 @@ public class EditEffectUndoTests
     [Category("RefactoringSignatureTools")]
     public async Task UndoOfAnotherChange_LeavesTheEffectActive()
     {
-        var context = new ToolCallContext("agent-a", "implementer", "RenameSymbol", "rename Create", 0) { SessionId = "session-1" };
+        var context = new OperationContext("agent-a", "implementer", "RenameSymbol", "rename Create", 0) { SessionId = "session-1" };
         context.AssignToolCallId("a76e9f1c");
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
         var impl =Support.Basic.TestTools.RefactoringSignatureService(_workspaceManager);
         var rename = await TestCall.Run(() => impl.RenameSymbol("rename the factory method", "ContosoOrders.Core", CreateFactory, "Build"));
         Assert.That(rename.IsError, Is.False, rename.ErrorData?.Message);

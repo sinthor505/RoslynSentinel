@@ -49,7 +49,7 @@ public class WorkspaceFileEditExceptionShapeTests
     [SetUp]
     public void SetUp()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _validationEngine = Support.Basic.TestEngines.ValidationEngine(_workspaceManager);
         _dir = Path.Combine(Path.GetTempPath(), "WorkspaceFileEditExceptionShape", Guid.NewGuid().ToString("n"));
@@ -59,7 +59,7 @@ public class WorkspaceFileEditExceptionShapeTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _workspaceManager.Dispose();
         Directory.Delete(_dir, recursive: true);
     }

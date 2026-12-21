@@ -3496,7 +3496,7 @@ public class GitEngine : IGitOperations
 
             // The same trailer decision as the CLI path (roslynsentinel.commitTrailers, the call id the response echoes or a random one); null call id means cleanup only.
             var trailerPlan = await PlanCommitTrailersAsync(gitRoot, ["-m", message], amend: false, hasMessage: true, cancellationToken);
-            var agentId = ToolCallContext.Current?.AgentId;
+            var agentId = OperationContext.Current?.AgentId;
             var committed = await Task.Run(
                 () =>
                 {
@@ -3755,7 +3755,7 @@ public class GitEngine : IGitOperations
     /// The commit trailers for this call, or null for "behave exactly as without them" (the repo's <c>roslynsentinel.commitTrailers</c> is
     /// not true, or an amend's message cannot be read back). Otherwise the call id to look the new commit up by and the message arguments
     /// to commit with: <paramref name="messageArgs"/> plus <c>--trailer Tool-Call-Id: &lt;id&gt;</c> and, when the call has an agent id,
-    /// <c>--trailer Tool-Agent: &lt;agent&gt;</c>. The id is the one the response echoes (<see cref="ToolCallContext.ToolCallId"/>); a call
+    /// <c>--trailer Tool-Agent: &lt;agent&gt;</c>. The id is the one the response echoes (<see cref="OperationContext.ToolCallId"/>); a call
     /// without one (no echo filter, tests) gets a fresh random id, which still serves the lookup. An amend without a message keeps HEAD's
     /// message but with its own Tool-Call-Id/Tool-Agent trailers removed first, so a stale agent trailer cannot survive next to the new id
     /// (the <c>ifexists=replace</c> config only replaces a trailer that is being written again).
@@ -3767,7 +3767,7 @@ public class GitEngine : IGitOperations
         if (enabled != true)
             return null;
 
-        var context = ToolCallContext.Current;
+        var context = OperationContext.Current;
         var callId = context?.ToolCallId ?? Guid.NewGuid().ToString("N")[..12];
         var args = messageArgs;
         if (amend && !hasMessage)

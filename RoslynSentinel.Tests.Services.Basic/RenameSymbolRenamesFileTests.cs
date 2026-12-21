@@ -132,10 +132,10 @@ public class RenameSymbolRenamesFileTests
     }
 
     [SetUp]
-    public void ResetIdentity() => ToolCallContext.Set(null);
+    public void ResetIdentity() => OperationContext.Set(null);
 
     [TearDown]
-    public void ClearIdentity() => ToolCallContext.Set(null);
+    public void ClearIdentity() => OperationContext.Set(null);
 
     // The type's file cannot be moved when the validation compile could not place the new path in the project: the rename must still
     // apply and the response must say why the file stayed.
@@ -166,7 +166,7 @@ public class RenameSymbolRenamesFileTests
         const string original = "namespace T;\r\npublic class Calc\r\n{\r\n    public int X() => 1;\r\n}\r\n";
         const string external = "namespace T;\r\npublic class Calc\r\n{\r\n    public int X() => 3;\r\n}\r\n";
         using var h = Harness.OnDisk(("Calc.cs", original));
-        ToolCallContext.Set(new ToolCallContext("agentA", null, "RenameSymbol", null, long.MaxValue));
+        OperationContext.Set(new OperationContext("agentA", null, "RenameSymbol", null, long.MaxValue));
         h.RealManager.ObservedContent.RecordObserved(new FilePathWrapper(h.PathOf("Calc.cs")), original);
         File.WriteAllText(h.PathOf("Calc.cs"), external);
 
@@ -421,7 +421,7 @@ public class RenameSymbolRenamesFileTests
         using var h = Harness.OnDisk(
             ("Calc.cs", "namespace T;\r\npublic class Calc\r\n{\r\n    public int X() => 1;\r\n}\r\n"),
             ("User.cs", "namespace T;\r\npublic class User\r\n{\r\n    public Calc Make() => new Calc();\r\n}\r\n"));
-        ToolCallContext.Set(new ToolCallContext("agentA", null, "RenameSymbol", null, long.MaxValue));
+        OperationContext.Set(new OperationContext("agentA", null, "RenameSymbol", null, long.MaxValue));
 
         var rename = await h.RenameAsync("T:T.Calc", "StandardCalc");
 
@@ -440,7 +440,7 @@ public class RenameSymbolRenamesFileTests
     {
         // Real manager: the fake never commits edit effects, so "none recorded" could not fail there.
         using var h = Harness.OnDisk(("Calc.cs", "namespace T;\r\npublic class Calc\r\n{\r\n}\r\n"));
-        ToolCallContext.Set(new ToolCallContext("agentA", null, "RenameSymbol", null, long.MaxValue));
+        OperationContext.Set(new OperationContext("agentA", null, "RenameSymbol", null, long.MaxValue));
 
         var result = await TestCall.Run(() => h.Tools.RenameSymbol(reason: "test message", projectName: ProjectName, docCommentId: "T:T.Calc", newName: "StandardCalc", dryRun: true));
 

@@ -43,9 +43,9 @@ public class UndoChangeCreatedAndValidationTests
 
     private static async Task<string> WriteBlobAsync(string solutionDirectory, string changeId, params OperationItemRecord[] items)
     {
-        var context = new ToolCallContext("test-agent", "implementer", "ApplyDiff", "hand-built undo blob", 0) { SessionId = "s1" };
+        var context = new OperationContext("test-agent", "implementer", "ApplyDiff", "hand-built undo blob", 0) { SessionId = "s1" };
         context.MarkWritten(DateTime.UtcNow);
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
         try
         {
             var blob = await OperationBlobWriter.WriteAsync("apply_diff", changeId, items.ToList(), solutionDirectory);
@@ -53,7 +53,7 @@ public class UndoChangeCreatedAndValidationTests
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 

@@ -13,9 +13,9 @@ namespace RoslynSentinel.Common.CallContext;
 /// assignment having to flow back up. <see cref="Current"/> is null when no filter set it (engines, tests, other
 /// hosts).
 /// </summary>
-public sealed class ToolCallContext : IDetachedPayloadSource
+public sealed class OperationContext : IDetachedPayloadSource
 {
-    private static readonly AsyncLocal<ToolCallContext?> Slot = new();
+    private static readonly AsyncLocal<OperationContext?> Slot = new();
 
     private int _gatePassed;
 
@@ -33,7 +33,7 @@ public sealed class ToolCallContext : IDetachedPayloadSource
     private readonly List<(string Name, object Payload)> _detached = [];
 
     /// <summary>Creates the context for one tool call.</summary>
-    public ToolCallContext(string? agentId, string? agentType, string toolName, string? reason, long startSeq)
+    public OperationContext(string? agentId, string? agentType, string toolName, string? reason, long startSeq)
     {
         AgentId = agentId;
         AgentType = agentType;
@@ -43,10 +43,10 @@ public sealed class ToolCallContext : IDetachedPayloadSource
     }
 
     /// <summary>The context of the current tool call on this async flow, or null when no filter set one.</summary>
-    public static ToolCallContext? Current => Slot.Value;
+    public static OperationContext? Current => Slot.Value;
 
     /// <summary>Stores the context for the current async flow; null clears it.</summary>
-    public static void Set(ToolCallContext? context) => Slot.Value = context;
+    public static void Set(OperationContext? context) => Slot.Value = context;
 
     /// <summary>Agent id from the request, or null when the host does not supply one.</summary>
     public string? AgentId { get; }

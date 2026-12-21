@@ -42,7 +42,7 @@ public class ToolResultMarshallerDetachedTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         try
         {
             Directory.Delete(_root, recursive: true);
@@ -227,18 +227,18 @@ public class ToolResultMarshallerDetachedTests
     [Test]
     public async Task Detach_OnTheCallContext_IsHandledLikeADetachOnTheResult()
     {
-        var context = new ToolCallContext(null, null, "Probe", "test reason", 0);
+        var context = new OperationContext(null, null, "Probe", "test reason", 0);
         string text;
         try
         {
-            ToolCallContext.Set(context);
-            ToolCallContext.Current!.Detach(Name, Rows(4));
+            OperationContext.Set(context);
+            OperationContext.Current!.Detach(Name, Rows(4));
 
             text = await MarshalAsync(Marshaller(_root), Summary());
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
 
         Assert.That(text, Does.Not.Contain(Marker));
@@ -267,7 +267,7 @@ public class ToolResultMarshallerDetachedTests
         string note;
         try
         {
-            ToolCallContext.Set(new ToolCallContext(null, null, "Probe", "test reason", 0));
+            OperationContext.Set(new OperationContext(null, null, "Probe", "test reason", 0));
             ValidateAndApplyHelper.DetachChangedFiles(new Dictionary<FilePathWrapper, string> { { path, FileText } });
             note = summary.Note;
 
@@ -275,7 +275,7 @@ public class ToolResultMarshallerDetachedTests
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
 
         Assert.That(text, Does.Not.Contain(FileText), "the file text is not in the wire text");
@@ -508,18 +508,18 @@ public class ToolResultMarshallerDetachedTests
     {
         var result = Summary();
         result.Detach(Name, Rows(7));
-        var context = new ToolCallContext(null, null, "Probe", "test reason", 0);
+        var context = new OperationContext(null, null, "Probe", "test reason", 0);
         string text;
         try
         {
-            ToolCallContext.Set(context);
+            OperationContext.Set(context);
             context.Detach("other", Rows(2));
 
             text = await MarshalAsync(Marshaller(_root, mode), result);
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
 
         Assert.That(text, Is.EqualTo(FullText(result)), "byte-identical to what the SDK would send for the result alone");
@@ -530,10 +530,10 @@ public class ToolResultMarshallerDetachedTests
     [Test]
     public async Task DetachCurrent_WithNoContext_IsANoOpThatDoesNotThrow()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
 
-        Assert.DoesNotThrow(() => ToolCallContext.DetachCurrent(Name, Rows(3)));
-        Assert.DoesNotThrow(() => ToolCallContext.DetachCurrent("not.a.valid.name", new Dictionary<string, string>()), "a no-op validates nothing");
+        Assert.DoesNotThrow(() => OperationContext.DetachCurrent(Name, Rows(3)));
+        Assert.DoesNotThrow(() => OperationContext.DetachCurrent("not.a.valid.name", new Dictionary<string, string>()), "a no-op validates nothing");
 
         var result = Summary();
         string text = await MarshalAsync(Marshaller(_root), result);
@@ -553,7 +553,7 @@ public class ToolResultMarshallerDetachedTests
             _ => new { a = 1 },
         };
         var result = Summary();
-        var context = new ToolCallContext(null, null, "Probe", "test reason", 0);
+        var context = new OperationContext(null, null, "Probe", "test reason", 0);
 
         Assert.That(() => result.Detach(Name, payload), Throws.InstanceOf<ArgumentException>());
         Assert.That(() => context.Detach(Name, payload), Throws.InstanceOf<ArgumentException>());
@@ -565,7 +565,7 @@ public class ToolResultMarshallerDetachedTests
     public void Detach_RefusesABadNameANullPayloadAndADuplicate()
     {
         var result = Summary();
-        var context = new ToolCallContext(null, null, "Probe", "test reason", 0);
+        var context = new OperationContext(null, null, "Probe", "test reason", 0);
         var rows = Rows(1);
 
         foreach (string bad in new[] { "", " ", "a.b", "x[0]" })

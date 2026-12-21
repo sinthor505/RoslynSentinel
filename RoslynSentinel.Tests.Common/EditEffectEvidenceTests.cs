@@ -21,7 +21,7 @@ public class EditEffectEvidenceTests
     [TearDown]
     public void ResetContext()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
     }
 
     private static EditEffect Effect(
@@ -335,12 +335,12 @@ public class EditEffectEvidenceTests
     public void ForCurrentCall_NotFoundCode_ReturnsFinding_OtherCodeAndNoIndexReturnNothing()
     {
         var index = new EditEffectIndex();
-        var writer = new ToolCallContext("agent-1", null, "RenameSymbol", "rename", 0) { SessionId = "s1" };
+        var writer = new OperationContext("agent-1", null, "RenameSymbol", "rename", 0) { SessionId = "s1" };
         writer.AssignToolCallId("a76e9f1c");
         writer.RecordEffect(EditEffectKind.Renamed, "N.Foo.Bar", "M:N.Foo.Bar", "Bar", "Baz", null, "Foo.cs");
         writer.CommitPendingEffects(index);
         var solution = SolutionWith(FooSource);
-        ToolCallContext.Set(new ToolCallContext("agent-1", null, "LocateSymbol", "look", 0)
+        OperationContext.Set(new OperationContext("agent-1", null, "LocateSymbol", "look", 0)
         {
             SessionId = "s1",
             MissingTerm = "Bar",
@@ -358,9 +358,9 @@ public class EditEffectEvidenceTests
         Assert.That(notes[0].Message, Does.EndWith(" ago) renamed `N.Foo.Bar` to `N.Foo.Baz`, declared at `Foo.cs:4`."));
         Assert.That(EditEffectEvidence.ForCurrentCall("InvalidArgument"), Is.Empty);
 
-        ToolCallContext.Set(new ToolCallContext("agent-1", null, "LocateSymbol", "look", 0) { SessionId = "s1", MissingTerm = "Bar" });
+        OperationContext.Set(new OperationContext("agent-1", null, "LocateSymbol", "look", 0) { SessionId = "s1", MissingTerm = "Bar" });
         Assert.That(EditEffectEvidence.ForCurrentCall("NotFound"), Is.Empty);
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         Assert.That(EditEffectEvidence.ForCurrentCall("NotFound"), Is.Empty);
     }
 
@@ -382,10 +382,10 @@ public class EditEffectEvidenceTests
     public void FactForCurrentCall_ReturnsTheFactWithoutAnErrorCodeGate_AndNullWithoutContextTermOrIndex()
     {
         var index = new EditEffectIndex();
-        var writer = new ToolCallContext("agent-1", null, "RenameSymbol", "rename", 0) { SessionId = "s1" };
+        var writer = new OperationContext("agent-1", null, "RenameSymbol", "rename", 0) { SessionId = "s1" };
         writer.RecordEffect(EditEffectKind.Renamed, "N.Foo.Bar", "M:N.Foo.Bar", "Bar", "Baz", null, "Foo.cs");
         writer.CommitPendingEffects(index);
-        ToolCallContext.Set(new ToolCallContext("agent-1", null, "LocateSymbol", "look", 0) { SessionId = "s1", MissingTerm = "Bar", EditEffects = index });
+        OperationContext.Set(new OperationContext("agent-1", null, "LocateSymbol", "look", 0) { SessionId = "s1", MissingTerm = "Bar", EditEffects = index });
 
         var fact = EditEffectEvidence.FactForCurrentCall();
 
@@ -393,11 +393,11 @@ public class EditEffectEvidenceTests
         Assert.That(fact, Does.EndWith("renamed `N.Foo.Bar` to `N.Foo.Baz`."));
         Assert.That(fact, Does.Not.Contain("was not found"));
 
-        ToolCallContext.Set(new ToolCallContext("agent-1", null, "LocateSymbol", "look", 0) { SessionId = "s1", MissingTerm = "Bar" });
+        OperationContext.Set(new OperationContext("agent-1", null, "LocateSymbol", "look", 0) { SessionId = "s1", MissingTerm = "Bar" });
         Assert.That(EditEffectEvidence.FactForCurrentCall(), Is.Null);
-        ToolCallContext.Set(new ToolCallContext("agent-1", null, "LocateSymbol", "look", 0) { SessionId = "s1", EditEffects = index });
+        OperationContext.Set(new OperationContext("agent-1", null, "LocateSymbol", "look", 0) { SessionId = "s1", EditEffects = index });
         Assert.That(EditEffectEvidence.FactForCurrentCall(), Is.Null);
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         Assert.That(EditEffectEvidence.FactForCurrentCall(), Is.Null);
     }
 
@@ -405,10 +405,10 @@ public class EditEffectEvidenceTests
     public void ForCurrentCall_SolutionAccessorThrows_StillReturnsTheNoteWithoutLocation()
     {
         var index = new EditEffectIndex();
-        var writer = new ToolCallContext("agent-1", null, "RenameSymbol", "rename", 0) { SessionId = "s1" };
+        var writer = new OperationContext("agent-1", null, "RenameSymbol", "rename", 0) { SessionId = "s1" };
         writer.RecordEffect(EditEffectKind.Renamed, "N.Foo.Bar", null, "Bar", "Baz", null, "Foo.cs");
         writer.CommitPendingEffects(index);
-        ToolCallContext.Set(new ToolCallContext("agent-1", null, "LocateSymbol", "look", 0)
+        OperationContext.Set(new OperationContext("agent-1", null, "LocateSymbol", "look", 0)
         {
             SessionId = "s1",
             MissingTerm = "Bar",

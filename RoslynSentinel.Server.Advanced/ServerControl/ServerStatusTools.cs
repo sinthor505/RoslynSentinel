@@ -202,7 +202,7 @@ public class ServerStatusTools
             // The mode is fixed per process (see AgentOperatingModeOptions), so the main session can read it here.
             OperatingMode: AgentOperatingModeOptions.Effective.ToString(),
             OperatingModeSource: AgentOperatingModeOptions.Source,
-            CallerAgentId: ToolCallContext.Current?.AgentId,
+            CallerAgentId: OperationContext.Current?.AgentId,
             // The stdio server's own idle restart; LastUnmetGuard and LastCheckedUtc come from the monitor's last tick.
             IdleRestart: !full ? null : new McpServerStatusIdleRestart(
                 Enabled: IdleRestartOptions.Enabled,

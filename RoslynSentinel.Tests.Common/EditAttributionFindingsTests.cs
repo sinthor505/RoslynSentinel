@@ -16,7 +16,7 @@ public class EditAttributionFindingsTests
     public void ForPaths_ForeignWriter_ReportsAgentToolAndReason()
     {
         var ledger = new EditAttributionLedger();
-        ledger.Append(PathA, new ToolCallContext("agent-2", "coder", "WriteFile", "fix the thing", 0), EditAttributionOp.Write, "h1");
+        ledger.Append(PathA, new OperationContext("agent-2", "coder", "WriteFile", "fix the thing", 0), EditAttributionOp.Write, "h1");
 
         var findings = EditAttributionFindings.ForPaths(ledger, "agent-1", new[] { PathA }, DateTime.UtcNow);
 
@@ -29,7 +29,7 @@ public class EditAttributionFindingsTests
     public void ForPaths_SameAgentAsCaller_ReturnsEmpty()
     {
         var ledger = new EditAttributionLedger();
-        ledger.Append(PathA, new ToolCallContext("agent-1", "coder", "WriteFile", null, 0), EditAttributionOp.Write, "h1");
+        ledger.Append(PathA, new OperationContext("agent-1", "coder", "WriteFile", null, 0), EditAttributionOp.Write, "h1");
 
         var findings = EditAttributionFindings.ForPaths(ledger, "agent-1", new[] { PathA }, DateTime.UtcNow);
 
@@ -40,7 +40,7 @@ public class EditAttributionFindingsTests
     public void ForPaths_NullCallerId_ReturnsEmpty()
     {
         var ledger = new EditAttributionLedger();
-        ledger.Append(PathA, new ToolCallContext("agent-2", "coder", "WriteFile", null, 0), EditAttributionOp.Write, "h1");
+        ledger.Append(PathA, new OperationContext("agent-2", "coder", "WriteFile", null, 0), EditAttributionOp.Write, "h1");
 
         var findings = EditAttributionFindings.ForPaths(ledger, null, new[] { PathA }, DateTime.UtcNow);
 
@@ -61,7 +61,7 @@ public class EditAttributionFindingsTests
     public void ForPaths_SlashStylePath_MatchesBackslashKeyedEntry()
     {
         var ledger = new EditAttributionLedger();
-        ledger.Append("C:\\repo\\B.cs", new ToolCallContext("agent-2", null, "ReplaceSnippet", null, 0), EditAttributionOp.Write, "h1");
+        ledger.Append("C:\\repo\\B.cs", new OperationContext("agent-2", null, "ReplaceSnippet", null, 0), EditAttributionOp.Write, "h1");
 
         var findings = EditAttributionFindings.ForPaths(ledger, "agent-1", new[] { "C:/repo/B.cs" }, DateTime.UtcNow);
 
@@ -78,7 +78,7 @@ public class EditAttributionFindingsTests
         {
             var path = $"C:/repo/f{i}.cs";
             paths.Add(path);
-            ledger.Append(path, new ToolCallContext("agent-2", null, "WriteFile", null, 0), EditAttributionOp.Write, "h");
+            ledger.Append(path, new OperationContext("agent-2", null, "WriteFile", null, 0), EditAttributionOp.Write, "h");
         }
 
         var findings = EditAttributionFindings.ForPaths(ledger, "agent-1", paths, DateTime.UtcNow);
@@ -92,7 +92,7 @@ public class EditAttributionFindingsTests
     public void ForPaths_ForeignSessionDiffersFromCaller_NamesWriterSession()
     {
         var ledger = new EditAttributionLedger();
-        ledger.Append(PathA, new ToolCallContext("agent-2", "coder", "WriteFile", null, 0) { SessionId = "abc12345-ffff" }, EditAttributionOp.Write, "h1");
+        ledger.Append(PathA, new OperationContext("agent-2", "coder", "WriteFile", null, 0) { SessionId = "abc12345-ffff" }, EditAttributionOp.Write, "h1");
 
         var findings = EditAttributionFindings.ForPaths(ledger, "agent-1", new[] { PathA }, DateTime.UtcNow, "zzz");
 
@@ -104,7 +104,7 @@ public class EditAttributionFindingsTests
     public void ForPaths_ForeignSessionEqualsCaller_OmitsSessionLabel()
     {
         var ledger = new EditAttributionLedger();
-        ledger.Append(PathA, new ToolCallContext("agent-2", "coder", "WriteFile", null, 0) { SessionId = "abc12345-ffff" }, EditAttributionOp.Write, "h1");
+        ledger.Append(PathA, new OperationContext("agent-2", "coder", "WriteFile", null, 0) { SessionId = "abc12345-ffff" }, EditAttributionOp.Write, "h1");
 
         var findings = EditAttributionFindings.ForPaths(ledger, "agent-1", new[] { PathA }, DateTime.UtcNow, "abc12345-ffff");
 
@@ -116,7 +116,7 @@ public class EditAttributionFindingsTests
     public void ForPaths_ForeignEntryWithoutSession_OmitsSessionLabel()
     {
         var ledger = new EditAttributionLedger();
-        ledger.Append(PathA, new ToolCallContext("agent-2", "coder", "WriteFile", null, 0), EditAttributionOp.Write, "h1");
+        ledger.Append(PathA, new OperationContext("agent-2", "coder", "WriteFile", null, 0), EditAttributionOp.Write, "h1");
 
         var findings = EditAttributionFindings.ForPaths(ledger, "agent-1", new[] { PathA }, DateTime.UtcNow, "zzz");
 
@@ -127,7 +127,7 @@ public class EditAttributionFindingsTests
     [Test]
     public void ForCurrentCaller_NullLedgerProvider_ReturnsEmpty()
     {
-        ToolCallContext.Set(new ToolCallContext("agent-1", "coder", "WriteFile", null, 0));
+        OperationContext.Set(new OperationContext("agent-1", "coder", "WriteFile", null, 0));
         try
         {
             var findings = EditAttributionFindings.ForCurrentCaller((IEditAttributionLedgerProvider?)null, new[] { PathA });
@@ -136,7 +136,7 @@ public class EditAttributionFindingsTests
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 }

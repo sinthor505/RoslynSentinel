@@ -141,7 +141,7 @@ public static class SymbolNotFoundDetail
         var containerFile = container is null
             ? null
             : await FindContainerFileAsync(searchedProjects, container, cancellationToken).ConfigureAwait(false);
-        var currentWholeSolution = wholeSolution && ToolCallContext.Current?.WorkspaceCurrent == true;
+        var currentWholeSolution = wholeSolution && OperationContext.Current?.WorkspaceCurrent == true;
         string text;
         List<IEngineHint> facts = [];
         if (currentWholeSolution)

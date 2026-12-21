@@ -38,7 +38,7 @@ public class MoveSignatureHintRenderingTests
     [SetUp]
     public void SetUp()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddRendering();
@@ -48,7 +48,7 @@ public class MoveSignatureHintRenderingTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _rendering.Dispose();
     }
 
@@ -266,7 +266,7 @@ public class MoveSignatureHintRenderingTests
     }
 
     private static void SetCall(string toolName, Dictionary<string, object> arguments) =>
-        ToolCallContext.Set(new ToolCallContext(null, null, toolName, "test message", 0)
+        OperationContext.Set(new OperationContext(null, null, toolName, "test message", 0)
         {
             Arguments = arguments.ToDictionary(pair => pair.Key, pair => JsonSerializer.SerializeToElement(pair.Value, ReplayOptions)),
         });

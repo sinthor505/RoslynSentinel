@@ -32,7 +32,7 @@ public class OutlineAndInspectRecordObservedTests
     [SetUp]
     public void Setup()
     {
-        ToolCallContext.Set(new ToolCallContext(AgentId, null, "GetFileOutline", null, 0));
+        OperationContext.Set(new OperationContext(AgentId, null, "GetFileOutline", null, 0));
         _dir = Path.Combine(Path.GetTempPath(), "OutlineAndInspectRecordObserved_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_dir);
         _fake = FakeWorkspaceManager.ReadOnly();
@@ -47,7 +47,7 @@ public class OutlineAndInspectRecordObservedTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _fake.Dispose();
         Directory.Delete(_dir, recursive: true);
     }

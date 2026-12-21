@@ -439,6 +439,7 @@ Tier numbers are read from `.claude/implementer-tiers.json` (D1 = depth tier 1: 
 - Done when: `Build` 0 errors; `RunTest(scope: project, scopeName: RoslynSentinel.Tests.Ratchets, filter: FullyQualifiedName~ToolCallContextReferenceRatchetTests)` passes (3 tests).
 - Defaults: baseline format is the helper's (`<File.cs> | <count>`); no new env var.
 - Effort: S. Lane: test-writer.
+- Done: c75ec765b (baseline 32 files, 71 references).
 
 ### Step 2 - Rename the type `ToolCallContext` to `OperationContext`
 - Files: the 148 files the rename reports; the declaration file becomes `RoslynSentinel.Common/CallContext/OperationContext.cs` (`fileRenamed`).

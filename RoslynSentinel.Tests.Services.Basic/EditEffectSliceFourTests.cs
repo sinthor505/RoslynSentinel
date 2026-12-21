@@ -47,14 +47,14 @@ public class EditEffectMoveSignatureEmitterTests
     [TearDown]
     public void ResetContext()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
     }
 
-    private static ToolCallContext StartCall(string toolName)
+    private static OperationContext StartCall(string toolName)
     {
-        var context = new ToolCallContext("agent-1", "coder", toolName, "emit an effect", 0) { SessionId = "session-1" };
+        var context = new OperationContext("agent-1", "coder", toolName, "emit an effect", 0) { SessionId = "session-1" };
         context.AssignToolCallId("a76e9f1c");
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
         return context;
     }
 
@@ -135,7 +135,7 @@ public class EditEffectMoveSignatureEmitterTests
     {
         using var workspace = InMemoryWorkspace.Create((MoveSourcePath, MoveSource), (MoveTargetPath, MoveTarget));
         var tools =Support.Basic.TestTools.CoreRefactoringService(workspace.Manager);
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
 
         var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "move with no context", workspace.PathOf(MoveSourcePath), "Source", ["Get"], "Target"));
 
@@ -277,7 +277,7 @@ public class EditEffectDeleteFileEmitterTests
     [SetUp]
     public async Task Setup()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _fixture = new TestSolutionFixture();
         await _fixture.AddFileToSolution(_workspaceManager, GonePath, GoneSource, reloadSolution: false);
@@ -287,7 +287,7 @@ public class EditEffectDeleteFileEmitterTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _workspaceManager?.Dispose();
         _fixture?.Dispose();
         _fixture = null;
@@ -296,11 +296,11 @@ public class EditEffectDeleteFileEmitterTests
     private WholeFileWriteService NewTools() =>
        Support.Basic.TestTools.WholeFileWriteService(_workspaceManager);
 
-    private static ToolCallContext StartCall()
+    private static OperationContext StartCall()
     {
-        var context = new ToolCallContext("agent-1", "coder", "DeleteFile", "delete a file", 0) { SessionId = "session-1" };
+        var context = new OperationContext("agent-1", "coder", "DeleteFile", "delete a file", 0) { SessionId = "session-1" };
         context.AssignToolCallId("a76e9f1c");
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
         return context;
     }
 
@@ -358,7 +358,7 @@ public class EditEffectDeleteFileEmitterTests
     [Category("WholeFileWriteTools")]
     public async Task DeleteFile_WithNoAmbientContext_StillDeletes()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         var path = Path.Combine(_fixture!.SolutionDirectory, "ContosoOrders.Core", "Del", "Gone.cs");
 
         var result = await TestCall.Run(() => NewTools().DeleteFileTool(reason: "delete with no context", path));
@@ -400,7 +400,7 @@ public class EditEffectSeedAtLoadTests
     [SetUp]
     public async Task Setup()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _fixture = new TestSolutionFixture();
         await _workspaceManager.LoadSolutionAsync(_fixture.SolutionPath);
@@ -409,7 +409,7 @@ public class EditEffectSeedAtLoadTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _workspaceManager?.Dispose();
         _fixture?.Dispose();
         _fixture = null;
@@ -475,9 +475,9 @@ public class EditEffectSeedAtLoadTests
     public async Task RenameThenUndo_WritesAnUndoMarker_AndAFreshIndexIsNotSeededFromTheUndoneChange()
     {
         await _fixture!.AddFileToSolution(_workspaceManager, WidgetsPath, WidgetsSource, reloadSolution: true);
-        var context = new ToolCallContext("agent-a", "implementer", "RenameSymbol", "rename Create", 0) { SessionId = "session-1" };
+        var context = new OperationContext("agent-a", "implementer", "RenameSymbol", "rename Create", 0) { SessionId = "session-1" };
         context.AssignToolCallId("a76e9f1c");
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
         using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
         var rename = await TestCall.Run(() => provider.GetRequiredService<RefactoringSignatureService>().RenameSymbol("rename the factory method", "ContosoOrders.Core", CreateFactory, "Build"));
         Assert.That(rename.IsError, Is.False, rename.ErrorData?.Message);

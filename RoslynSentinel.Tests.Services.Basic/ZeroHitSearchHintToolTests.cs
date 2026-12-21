@@ -29,7 +29,7 @@ public class ZeroHitSearchHintToolTests
     [SetUp]
     public void Setup()
     {
-        ToolCallContext.Set(new ToolCallContext("me", null, "Search", null, 0) { SessionId = "s1" });
+        OperationContext.Set(new OperationContext("me", null, "Search", null, 0) { SessionId = "s1" });
         _root = Path.Combine(Path.GetTempPath(), "ZeroHitSearchHint_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_root);
     }
@@ -37,7 +37,7 @@ public class ZeroHitSearchHintToolTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         if (Directory.Exists(_root))
         {
             Directory.Delete(_root, recursive: true);
@@ -68,9 +68,9 @@ public class ZeroHitSearchHintToolTests
     // Writes a RenameSymbol blob from another agent whose BeforeSource held `before`, then restores this test's context.
     private async Task WriteForeignBlobAsync(string before)
     {
-        var context = new ToolCallContext("other-agent", "implementer", "RenameSymbol", "drop it", 0) { SessionId = "s1" };
+        var context = new OperationContext("other-agent", "implementer", "RenameSymbol", "drop it", 0) { SessionId = "s1" };
         context.MarkWritten(DateTime.UtcNow);
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
         try
         {
             await OperationBlobWriter.WriteAsync(
@@ -81,11 +81,11 @@ public class ZeroHitSearchHintToolTests
         }
         finally
         {
-            ToolCallContext.Set(new ToolCallContext("me", null, "Search", null, 0) { SessionId = "s1" });
+            OperationContext.Set(new OperationContext("me", null, "Search", null, 0) { SessionId = "s1" });
         }
     }
 
-    private static void SetMe() => ToolCallContext.Set(new ToolCallContext("me", null, "Search", null, 0) { SessionId = "s1" });
+    private static void SetMe() => OperationContext.Set(new OperationContext("me", null, "Search", null, 0) { SessionId = "s1" });
 
     // Evidence notes (EditAttribution, EditEffect) are in the payload's OtherData; this reads them back by Source.
     private static List<OtherDataItem> NotesOf(object? payload, string source)
@@ -326,11 +326,11 @@ public class ZeroHitSearchHintToolTests
 
         // A rename of Bar to Baz by an earlier call in the same session, committed to the index the lookup reads.
         var index = new EditEffectIndex();
-        var writer = new ToolCallContext("agent-1", null, "RenameSymbol", "rename", 0) { SessionId = "s1" };
+        var writer = new OperationContext("agent-1", null, "RenameSymbol", "rename", 0) { SessionId = "s1" };
         writer.AssignToolCallId("a76e9f1c");
         writer.RecordEffect(EditEffectKind.Renamed, "N.Foo.Bar", "M:N.Foo.Bar", "Bar", "Baz", null, "Foo.cs");
         writer.CommitPendingEffects(index);
-        ToolCallContext.Set(new ToolCallContext("me", null, "Search", null, 0) { SessionId = "s1", MissingTerm = "Bar", EditEffects = index });
+        OperationContext.Set(new OperationContext("me", null, "Search", null, 0) { SessionId = "s1", MissingTerm = "Bar", EditEffects = index });
 
         var input = new RoslynSentinel.Services.Core.Data.SymbolListResult([], null);
         var result = readNav.AddZeroHitEvidence(SearchMode.symbol, "Bar", input);
@@ -350,7 +350,7 @@ public class ZeroHitSearchHintToolTests
         var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
         // The index holds no effects, so the lookup for Bar finds nothing and no EditEffect note is added.
-        ToolCallContext.Set(new ToolCallContext("me", null, "Search", null, 0) { SessionId = "s1", MissingTerm = "Bar", EditEffects = new EditEffectIndex() });
+        OperationContext.Set(new OperationContext("me", null, "Search", null, 0) { SessionId = "s1", MissingTerm = "Bar", EditEffects = new EditEffectIndex() });
 
         var input = new RoslynSentinel.Services.Core.Data.SymbolListResult([], null);
         var result = readNav.AddZeroHitEvidence(SearchMode.symbol, "Bar", input);
@@ -367,12 +367,12 @@ public class ZeroHitSearchHintToolTests
         var readNav = Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
         var index = new EditEffectIndex();
-        var writer = new ToolCallContext("agent-1", null, "RenameSymbol", "rename", 0) { SessionId = "s1" };
+        var writer = new OperationContext("agent-1", null, "RenameSymbol", "rename", 0) { SessionId = "s1" };
         writer.AssignToolCallId("a76e9f1c");
         writer.RecordEffect(EditEffectKind.Renamed, "N.Foo.Bar", "M:N.Foo.Bar", "Bar", "Baz", null, "Foo.cs");
         writer.CommitPendingEffects(index);
         // HasEditEffectFact is what SpeculativeAdvice.Resolve sets when the not-found text takes the fact.
-        ToolCallContext.Set(new ToolCallContext("me", null, "Search", null, 0) { SessionId = "s1", MissingTerm = "Bar", EditEffects = index, HasEditEffectFact = true });
+        OperationContext.Set(new OperationContext("me", null, "Search", null, 0) { SessionId = "s1", MissingTerm = "Bar", EditEffects = index, HasEditEffectFact = true });
 
         var input = new RoslynSentinel.Services.Core.Data.SymbolListResult([], null);
         var result = readNav.AddZeroHitEvidence(SearchMode.symbol, "Bar", input);

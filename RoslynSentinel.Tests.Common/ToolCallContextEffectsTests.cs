@@ -13,12 +13,12 @@ public class ToolCallContextEffectsTests
     [TearDown]
     public void ResetContext()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
     }
 
-    private static ToolCallContext NewContext(string tool = "RenameSymbol")
+    private static OperationContext NewContext(string tool = "RenameSymbol")
     {
-        var context = new ToolCallContext("agent-1", "coder", tool, "rename it", 0) { SessionId = "session-1" };
+        var context = new OperationContext("agent-1", "coder", tool, "rename it", 0) { SessionId = "session-1" };
         context.AssignToolCallId("a76e9f1c");
         return context;
     }
@@ -53,7 +53,7 @@ public class ToolCallContextEffectsTests
     [Test]
     public void RecordEffect_BeforeTheCallIdIsAssigned_RecordsANullCallId()
     {
-        var context = new ToolCallContext(null, null, "Member", null, 0);
+        var context = new OperationContext(null, null, "Member", null, 0);
 
         context.RecordEffect(EditEffectKind.Removed, "Foo.Bar", null, "Bar", null, null, null);
 
@@ -66,11 +66,11 @@ public class ToolCallContextEffectsTests
     [Test]
     public void NoCurrentContext_RecordsNothing_AndContextsDoNotShareEffects()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
 
         // The emitters' call shape: with no context the null-conditional call does nothing and does not throw.
-        ToolCallContext.Current?.RecordEffect(EditEffectKind.Added, "Foo.Bar", null, "Bar", null, null, null);
-        Assert.That(ToolCallContext.Current, Is.Null);
+        OperationContext.Current?.RecordEffect(EditEffectKind.Added, "Foo.Bar", null, "Bar", null, null, null);
+        Assert.That(OperationContext.Current, Is.Null);
 
         var one = NewContext();
         var other = NewContext("Member");

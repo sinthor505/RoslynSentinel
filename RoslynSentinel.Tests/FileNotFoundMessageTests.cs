@@ -57,14 +57,14 @@ public class FileNotFoundMessageTests
         var missing = Path.Combine(_root, "NoSuchDir", "Thing.cs");
         try
         {
-            ToolCallContext.Set(workspaceCurrent is null
+            OperationContext.Set(workspaceCurrent is null
                 ? null
-                : new ToolCallContext(null, null, "ReadFile", null, 0) { WorkspaceCurrent = workspaceCurrent, SolutionRoot = _root });
+                : new OperationContext(null, null, "ReadFile", null, 0) { WorkspaceCurrent = workspaceCurrent, SolutionRoot = _root });
             return FileNotFoundMessage.Compose(missing, NoCandidates, 3, declaringTypeFiles);
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 
@@ -228,13 +228,13 @@ public class FileNotFoundMessageTests
     {
         var missing = Path.Combine(_root, "NoSuchDir", "Thing.cs");
         var index = new EditEffectIndex();
-        var writer = new ToolCallContext("agent-1", null, "DeleteFile", "delete", 0) { SessionId = "s1" };
+        var writer = new OperationContext("agent-1", null, "DeleteFile", "delete", 0) { SessionId = "s1" };
         writer.AssignToolCallId("d41f7a02");
         writer.RecordEffect(EditEffectKind.FileDeleted, "NoSuchDir/Thing.cs", null, "Thing", null, null, "NoSuchDir/Thing.cs");
         writer.CommitPendingEffects(index);
         try
         {
-            ToolCallContext.Set(new ToolCallContext("agent-1", null, "ReadFile", "look", 0)
+            OperationContext.Set(new OperationContext("agent-1", null, "ReadFile", "look", 0)
             {
                 SessionId = "s1",
                 TargetFilePath = missing,
@@ -247,11 +247,11 @@ public class FileNotFoundMessageTests
             Assert.That(result.Facts, Is.Empty);
             Assert.That(result.Message, Does.Contain("d41f7a02"));
             Assert.That(result.Message, Does.Contain("NoSuchDir/Thing.cs"));
-            Assert.That(ToolCallContext.Current!.HasEditEffectFact, Is.True);
+            Assert.That(OperationContext.Current!.HasEditEffectFact, Is.True);
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 

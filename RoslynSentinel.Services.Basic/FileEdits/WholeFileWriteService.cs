@@ -197,7 +197,7 @@ public class WholeFileWriteService
     // caller passed it and SimpleName its file name without extension. Fail-open: a failed fact lookup costs the note, never the delete.
     private async Task RecordDeleteEffectsAsync(string filePathAsPassed, FilePathWrapper filePathResolved, CancellationToken cancellationToken)
     {
-        if (ToolCallContext.Current is not { } context)
+        if (OperationContext.Current is not { } context)
         {
             return;
         }
@@ -801,7 +801,7 @@ public class WholeFileWriteService
         var solutionRoot = _workspaceManager.GetSolutionRoot();
         foreach (var move in plan.Moves)
         {
-            ToolCallContext.Current?.RecordEffect(
+            OperationContext.Current?.RecordEffect(
                 EditEffectKind.FileMoved,
                 EditEffectNames.DisplayPath(move.Source.Absolute, solutionRoot),
                 null,

@@ -29,10 +29,10 @@ public class EdgeGateLeaseTests
     private static readonly TimeSpan StillWaitingWindow = TimeSpan.FromMilliseconds(100);
 
     [SetUp]
-    public void ResetIdentity() => ToolCallContext.Set(null);
+    public void ResetIdentity() => OperationContext.Set(null);
 
     [TearDown]
-    public void ClearIdentity() => ToolCallContext.Set(null);
+    public void ClearIdentity() => OperationContext.Set(null);
 
     // Runs the work on a thread-pool task whose ExecutionContext has flow suppressed. Call it AFTER the holder has been
     // acquired. AcquireAsync stores the fallback holder token in the caller's AsyncLocal, and a plain Task.Run started after

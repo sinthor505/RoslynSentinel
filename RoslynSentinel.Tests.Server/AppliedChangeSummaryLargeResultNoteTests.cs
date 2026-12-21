@@ -19,13 +19,13 @@ public class AppliedChangeSummaryLargeResultNoteTests
 
     [SetUp]
     [TearDown]
-    public void ResetContext() => ToolCallContext.Set(null);
+    public void ResetContext() => OperationContext.Set(null);
 
     // A real apply's ValidateAndApplyHelper detaches its written files on the call's context; the Note reads that to point at largeResult.
     private static void DetachChangedFilesOnTheCall()
     {
-        var context = new ToolCallContext("agent-1", "implementer", "Member", "note test", 0);
-        ToolCallContext.Set(context);
+        var context = new OperationContext("agent-1", "implementer", "Member", "note test", 0);
+        OperationContext.Set(context);
         context.Detach("changedFiles", new List<ChangedFile> { new("test.cs", "content") });
     }
 

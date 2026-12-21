@@ -33,23 +33,23 @@ public class NotFoundEvidenceWiringTests
     [SetUp]
     public async Task SetUp()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _root = Path.Combine(Path.GetTempPath(), "rs-notfound-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_root);
 
-        ToolCallContext.Set(new ToolCallContext("b7", "implementer", "RenameSymbol", "drop Bar", 0) { SessionId = "s1" });
+        OperationContext.Set(new OperationContext("b7", "implementer", "RenameSymbol", "drop Bar", 0) { SessionId = "s1" });
         await OperationBlobWriter.WriteAsync(
             "RenameSymbol",
             Guid.NewGuid().ToString("N")[..8],
             [new OperationItemRecord { FilePath = Path.Combine(_root, "Foo.cs"), Outcome = ItemRecordOutcome.Succeeded, BeforeSource = "class Foo { void Bar() { } }" }],
             _root);
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
     }
 
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         if (Directory.Exists(_root))
         {
             Directory.Delete(_root, recursive: true);
@@ -57,7 +57,7 @@ public class NotFoundEvidenceWiringTests
     }
 
     private void SetCaller(string? agentId = "main") =>
-        ToolCallContext.Set(new ToolCallContext(agentId, null, "GetMethodSource", null, 0)
+        OperationContext.Set(new OperationContext(agentId, null, "GetMethodSource", null, 0)
         {
             SessionId = "s1",
             TargetFilePath = "Foo.cs",

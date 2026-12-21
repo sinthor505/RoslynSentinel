@@ -29,7 +29,7 @@ public static class GuardStages
         }
 
         // Typed read: the envelope recorded for this call carries the ListAll payload itself.
-        if (ToolCallContext.Current?.Response?.UntypedSuccessData is RoslynSentinel.Services.Core.Data.SymbolListResult list)
+        if (OperationContext.Current?.Response?.UntypedSuccessData is RoslynSentinel.Services.Core.Data.SymbolListResult list)
         {
             return list.Symbols.Count == 0;
         }
@@ -166,7 +166,7 @@ public static class GuardStages
                 }
 
                 return await LoopLatchFilter.InvokeAsync(
-                    latch, ToolCallContext.Current?.AgentId, context.Params?.Name, isCallable, () => next(context, cancellationToken));
+                    latch, OperationContext.Current?.AgentId, context.Params?.Name, isCallable, () => next(context, cancellationToken));
             });
     }
 

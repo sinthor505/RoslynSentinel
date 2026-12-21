@@ -86,13 +86,13 @@ public static class EditAttributionFindings
     /// </summary>
     public static IReadOnlyList<OtherDataItem> ForCurrentCaller(IEditAttributionLedgerProvider? provider, IEnumerable<string> paths)
     {
-        var callerId = ToolCallContext.Current?.AgentId;
+        var callerId = OperationContext.Current?.AgentId;
         var ledger = provider?.EditAttributions;
         if (callerId is null || ledger is null)
         {
             return Array.Empty<OtherDataItem>();
         }
 
-        return ForPaths(ledger, callerId, paths, DateTime.UtcNow, ToolCallContext.Current?.SessionId);
+        return ForPaths(ledger, callerId, paths, DateTime.UtcNow, OperationContext.Current?.SessionId);
     }
 }

@@ -27,7 +27,7 @@ public class BuildDiagnosticsAttributionFindingsTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _manager?.Dispose();
         _manager = null;
         if (_dir != null && Directory.Exists(_dir))
@@ -56,10 +56,10 @@ public class BuildDiagnosticsAttributionFindingsTests
         if (foreignAgentId != null)
         {
             ledger.EditAttributions.Append(
-                file, new ToolCallContext(foreignAgentId, "implementer", "ReplaceSnippet", "other agent edit", 0), EditAttributionOp.Write, "hash");
+                file, new OperationContext(foreignAgentId, "implementer", "ReplaceSnippet", "other agent edit", 0), EditAttributionOp.Write, "hash");
         }
 
-        ToolCallContext.Set(new ToolCallContext("agent-a", "implementer", "Build", "build attribution check", 0));
+        OperationContext.Set(new OperationContext("agent-a", "implementer", "Build", "build attribution check", 0));
         return new WorkspaceBuildTestService(_manager,
             Support.Basic.TestEngines.DiagnosticEngine(_manager),
             Support.Basic.TestEngines.BuildEngine(_manager),

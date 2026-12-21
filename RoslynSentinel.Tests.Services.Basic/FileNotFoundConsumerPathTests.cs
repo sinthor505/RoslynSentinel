@@ -123,7 +123,7 @@ public class FileNotFoundConsumerPathTests
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
         try
         {
-            ToolCallContext.Set(new ToolCallContext(null, null, "ReadFile", null, 0) { WorkspaceCurrent = true, SolutionRoot = root });
+            OperationContext.Set(new OperationContext(null, null, "ReadFile", null, 0) { WorkspaceCurrent = true, SolutionRoot = root });
             using var scope = NotFoundInventoryOptions.OverrideForCurrentContext(symbolInventorySwitch);
 
             var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: Path.Combine(root, "Helpers", "Missing.cs")));
@@ -133,7 +133,7 @@ public class FileNotFoundConsumerPathTests
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 

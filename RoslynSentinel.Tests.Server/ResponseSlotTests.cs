@@ -18,13 +18,13 @@ public sealed class ResponseSlotTests
 {
     private static readonly JsonSerializerOptions Options = SentinelToolFactory.WireSerializerOptions;
 
-    private ToolCallContext? _previous;
+    private OperationContext? _previous;
 
     [SetUp]
-    public void SetUp() => _previous = ToolCallContext.Current;
+    public void SetUp() => _previous = OperationContext.Current;
 
     [TearDown]
-    public void TearDown() => ToolCallContext.Set(_previous);
+    public void TearDown() => OperationContext.Set(_previous);
 
     [Test]
     public void Marshaller_ParksTheReturnedEnvelope()
@@ -34,7 +34,7 @@ public sealed class ResponseSlotTests
 
         ToolResultMarshaller.Passthrough(envelope, Options);
 
-        Assert.That(ToolCallContext.Current!.Response, Is.SameAs(envelope));
+        Assert.That(OperationContext.Current!.Response, Is.SameAs(envelope));
     }
 
     [Test]
@@ -44,7 +44,7 @@ public sealed class ResponseSlotTests
 
         CallToolFailureHandler.ToFailureResult(new InvalidArgumentException("m"), "X");
 
-        var response = ToolCallContext.Current!.Response;
+        var response = OperationContext.Current!.Response;
         Assert.That(response, Is.Not.Null);
         Assert.That(response!.IsError, Is.True);
         Assert.That(response.Code, Is.EqualTo(FailureCode.InvalidArgument));
@@ -57,13 +57,13 @@ public sealed class ResponseSlotTests
 
         BreakerFilters.BuildErrorResult(new ResultError(FailureCode.TargetIneligible, "m"));
 
-        Assert.That(ToolCallContext.Current!.Response?.Code, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(OperationContext.Current!.Response?.Code, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]
     public void NoContext_SerializesWithoutParking()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         var result = SentinelCallToolResult<string>.Ok("x");
 
         var text = EnvelopeWire.Serialize(result, Options);
@@ -78,11 +78,11 @@ public sealed class ResponseSlotTests
 
         EnvelopeWire.Serialize(new PlainData("x"), Options);
 
-        Assert.That(ToolCallContext.Current!.Response, Is.Null);
+        Assert.That(OperationContext.Current!.Response, Is.Null);
     }
 
     private static void SetFreshContext() =>
-        ToolCallContext.Set(new ToolCallContext("agent", "agentType", "ProbeTool", "reason for the test", 1));
+        OperationContext.Set(new OperationContext("agent", "agentType", "ProbeTool", "reason for the test", 1));
 
     private sealed record PlainData(string Name);
 }

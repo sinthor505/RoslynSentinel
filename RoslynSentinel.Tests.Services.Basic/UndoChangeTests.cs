@@ -446,9 +446,9 @@ public class UndoChangeTests
     private static async Task<string> WriteStampedUndoBlobAsync(string solutionDirectory, string changeId, DateTime stamp, string filePath, string beforeSource)
     {
         // Blob timestamps come from ToolCallContext.LastWriteUtc, so the stamp orders the blobs for the last-only rule.
-        var context = new ToolCallContext("test-agent", "implementer", "ApplyDiff", "stamped undo blob", 0) { SessionId = "s1" };
+        var context = new OperationContext("test-agent", "implementer", "ApplyDiff", "stamped undo blob", 0) { SessionId = "s1" };
         context.MarkWritten(stamp);
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
         try
         {
             var blob = await OperationBlobWriter.WriteAsync(
@@ -460,7 +460,7 @@ public class UndoChangeTests
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 

@@ -11,25 +11,25 @@ namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
 /// Coverage for the missing-target side channel: <see cref="ToolErrorMapper.ToResultError"/> records the kind of a
-/// <see cref="NotFoundException"/> on the ambient <see cref="ToolCallContext"/>, so the error-policy filter can
+/// <see cref="NotFoundException"/> on the ambient <see cref="OperationContext"/>, so the error-policy filter can
 /// read it after the call returns. The side channel must never change the returned error.
 /// </summary>
 [TestFixture]
 public class ErrorPolicyMissingTargetTests
 {
     [TearDown]
-    public void ClearAmbientContext() => ToolCallContext.Set(null);
+    public void ClearAmbientContext() => OperationContext.Set(null);
 
-    private static ToolCallContext NewContext() => new(null, null, "Probe", null, 0);
+    private static OperationContext NewContext() => new(null, null, "Probe", null, 0);
 
     [Test]
     public void ToResultError_ToolNotFoundException_RecordsKind()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         var baselineMessage = ToolErrorMapper.ToResultError(new NotFoundException("m", "method", "Foo"), null!, "Probe").Message;
 
         var ctx = NewContext();
-        ToolCallContext.Set(ctx);
+        OperationContext.Set(ctx);
         var result = ToolErrorMapper.ToResultError(new NotFoundException("m", "method", "Foo"), null!, "Probe");
 
         Assert.That(ctx.MissingTargetKind, Is.EqualTo("method"));
@@ -41,7 +41,7 @@ public class ErrorPolicyMissingTargetTests
     public void ToResultError_NotFoundWithNullKind_LeavesKindNull()
     {
         var ctx = NewContext();
-        ToolCallContext.Set(ctx);
+        OperationContext.Set(ctx);
 
         ToolErrorMapper.ToResultError(new NotFoundException("m"), null!, "Probe");
 
@@ -52,7 +52,7 @@ public class ErrorPolicyMissingTargetTests
     public void ToResultError_OtherExceptions_DoNotRecord()
     {
         var ctx = NewContext();
-        ToolCallContext.Set(ctx);
+        OperationContext.Set(ctx);
 
         ToolErrorMapper.ToResultError(new InvalidOperationException("x"), null!, "Probe");
         ToolErrorMapper.ToResultError(new AmbiguousTargetException("two matches",
@@ -67,7 +67,7 @@ public class ErrorPolicyMissingTargetTests
     [Test]
     public void ToResultError_NoAmbientContext_DoesNotThrow()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
 
         Assert.DoesNotThrow(() => ToolErrorMapper.ToResultError(new NotFoundException("m", "document", "a.cs"), null!, "Probe"));
     }
@@ -76,7 +76,7 @@ public class ErrorPolicyMissingTargetTests
     public async Task FailureHandler_ThrownToolNotFound_RecordsKind()
     {
         var ctx = NewContext();
-        ToolCallContext.Set(ctx);
+        OperationContext.Set(ctx);
 
         await CallToolFailureHandler.InvokeAsync(
             () => ValueTask.FromException<CallToolResult>(new NotFoundException("m", "document", "a.cs")),
@@ -90,7 +90,7 @@ public class ErrorPolicyMissingTargetTests
     public async Task MutationInsideChildTask_IsVisibleThroughTheOuterReference()
     {
         var ctx = NewContext();
-        ToolCallContext.Set(ctx);
+        OperationContext.Set(ctx);
 
         await Task.Run(() => ToolErrorMapper.ToResultError(new NotFoundException("m", "type", "T"), null!, "Probe"));
 

@@ -47,7 +47,7 @@ public class ErrorPolicyFilterTests
     public void TearDown()
     {
         ErrorPolicyOptions.Configure(new[] { "--error-policy-mode=off" });
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
     }
 
     // ---- Part A helpers -------------------------------------------------------------------------------------
@@ -93,10 +93,10 @@ public class ErrorPolicyFilterTests
         string? missingKind = null,
         bool hasEditEffectFact = false)
     {
-        var ctx = new ToolCallContext(null, null, toolName, null, 0);
+        var ctx = new OperationContext(null, null, toolName, null, 0);
         ctx.RecordMissingTarget(missingKind);
         ctx.HasEditEffectFact = hasEditEffectFact;
-        ToolCallContext.Set(ctx);
+        OperationContext.Set(ctx);
 
         return await ErrorPolicyFilter.InvokeAsync(mode, document, toolName, arguments, null, () => ValueTask.FromResult(input));
     }
@@ -401,7 +401,7 @@ public static class ReadFileProbeTool
     public static Task<SentinelCallToolResult<object>> ReadFileProbe()
     {
         // A returned (not thrown) error records its missing-target kind itself; the policy key needs the kind, not the code alone.
-        RoslynSentinel.Common.CallContext.ToolCallContext.Current?.RecordMissingTarget(RoslynSentinel.Common.NotFound.MissingTargetKinds.File);
+        RoslynSentinel.Common.CallContext.OperationContext.Current?.RecordMissingTarget(RoslynSentinel.Common.NotFound.MissingTargetKinds.File);
         return Task.FromResult(
             new SentinelCallToolResult<object>
             {

@@ -29,7 +29,7 @@ public class EditAttributionConflictRefusalTests
     [TearDown]
     public void ResetIdentity()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
     }
 
     private static PersistentWorkspaceManager NewManager()
@@ -62,12 +62,12 @@ public class EditAttributionConflictRefusalTests
             var bContent = Variant(3);
             using var manager = NewManager();
 
-            ToolCallContext.Set(new ToolCallContext("B", "implementer", "Member", "add Foo", 0));
+            OperationContext.Set(new OperationContext("B", "implementer", "Member", "add Foo", 0));
             var writeB = await manager.ApplyProposedChangesAsync(
                 new() { [file] = bContent }, retryCount: 0, validateChanges: false);
             Assert.That(writeB.IsError, Is.False, writeB.Summary);
 
-            ToolCallContext.Set(new ToolCallContext("A", "coder", "ReplaceSnippet", "rename the constant", 0));
+            OperationContext.Set(new OperationContext("A", "coder", "ReplaceSnippet", "rename the constant", 0));
             var result = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
 
@@ -95,7 +95,7 @@ public class EditAttributionConflictRefusalTests
             var file = Path.Combine(dir, "A.cs");
             Seed(file);
             using var manager = NewManager();
-            ToolCallContext.Set(new ToolCallContext("A", "coder", "ReplaceSnippet", "first write", 0));
+            OperationContext.Set(new OperationContext("A", "coder", "ReplaceSnippet", "first write", 0));
 
             var first = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
@@ -121,8 +121,8 @@ public class EditAttributionConflictRefusalTests
             var file = Path.Combine(dir, "A.cs");
             Seed(file);
             using var manager = NewManager();
-            var context = new ToolCallContext("A", "coder", "ReplaceSnippet", "stamp test", 0);
-            ToolCallContext.Set(context);
+            var context = new OperationContext("A", "coder", "ReplaceSnippet", "stamp test", 0);
+            OperationContext.Set(context);
             var before = DateTime.UtcNow;
 
             var result = await manager.ApplyProposedChangesAsync(
@@ -148,13 +148,13 @@ public class EditAttributionConflictRefusalTests
             Seed(file);
             using var manager = NewManager();
 
-            ToolCallContext.Set(new ToolCallContext("B", "implementer", "Member", "add Foo", 0));
+            OperationContext.Set(new OperationContext("B", "implementer", "Member", "add Foo", 0));
             var writeB = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(3) }, retryCount: 0, validateChanges: false);
             Assert.That(writeB.IsError, Is.False, writeB.Summary);
 
-            var context = new ToolCallContext("A", "coder", "ReplaceSnippet", "stamp test", 0);
-            ToolCallContext.Set(context);
+            var context = new OperationContext("A", "coder", "ReplaceSnippet", "stamp test", 0);
+            OperationContext.Set(context);
             var result = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
 
@@ -177,17 +177,17 @@ public class EditAttributionConflictRefusalTests
             Seed(file);
             using var manager = NewManager();
 
-            ToolCallContext.Set(new ToolCallContext("B", "implementer", "Member", "add Foo", 0));
+            OperationContext.Set(new OperationContext("B", "implementer", "Member", "add Foo", 0));
             var writeB = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(3) }, retryCount: 0, validateChanges: false);
             Assert.That(writeB.IsError, Is.False, writeB.Summary);
 
-            ToolCallContext.Set(new ToolCallContext(null, null, "ReplaceSnippet", "anonymous call", 0));
+            OperationContext.Set(new OperationContext(null, null, "ReplaceSnippet", "anonymous call", 0));
             var anonymous = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(4) }, retryCount: 0, validateChanges: false);
             Assert.That(anonymous.IsError, Is.False, anonymous.Summary);
 
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
             var noContext = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(5) }, retryCount: 0, validateChanges: false);
             Assert.That(noContext.IsError, Is.False, noContext.Summary);
@@ -208,12 +208,12 @@ public class EditAttributionConflictRefusalTests
             Seed(file);
             using var manager = NewManager();
 
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
             var anonymousWrite = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(3) }, retryCount: 0, validateChanges: false);
             Assert.That(anonymousWrite.IsError, Is.False, anonymousWrite.Summary);
 
-            ToolCallContext.Set(new ToolCallContext("A", "coder", "ReplaceSnippet", "rename the constant", 0));
+            OperationContext.Set(new OperationContext("A", "coder", "ReplaceSnippet", "rename the constant", 0));
             var result = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(4) }, retryCount: 0, validateChanges: false);
             Assert.That(result.IsError, Is.False, result.Summary);
@@ -234,13 +234,13 @@ public class EditAttributionConflictRefusalTests
             Seed(file);
             using var manager = NewManager();
 
-            ToolCallContext.Set(new ToolCallContext("B", "implementer", "Member", "add Foo", 0));
+            OperationContext.Set(new OperationContext("B", "implementer", "Member", "add Foo", 0));
             var writeB = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(3) }, retryCount: 0, validateChanges: false);
             Assert.That(writeB.IsError, Is.False, writeB.Summary);
 
             var startSeq = manager.EditAttributions.CurrentSeq;
-            ToolCallContext.Set(new ToolCallContext("A", "coder", "ReplaceSnippet", "after B", startSeq));
+            OperationContext.Set(new OperationContext("A", "coder", "ReplaceSnippet", "after B", startSeq));
             var result = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
             Assert.That(result.IsError, Is.False, result.Summary);
@@ -261,12 +261,12 @@ public class EditAttributionConflictRefusalTests
             Seed(file);
             using var manager = NewManager();
 
-            ToolCallContext.Set(new ToolCallContext("B", "implementer", "Member", "add Foo", 0));
+            OperationContext.Set(new OperationContext("B", "implementer", "Member", "add Foo", 0));
             var writeB = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(3) }, retryCount: 0, validateChanges: false);
             Assert.That(writeB.IsError, Is.False, writeB.Summary);
 
-            ToolCallContext.Set(new ToolCallContext("A", "coder", "ReplaceSnippet", "undo", 0));
+            OperationContext.Set(new OperationContext("A", "coder", "ReplaceSnippet", "undo", 0));
             var restore = await manager.ApplyProposedChangesAsync(
                 new() { [file] = CrlfSource }, retryCount: 0, validateChanges: false, exactRestore: true);
             Assert.That(restore.RefusalCode, Is.Not.EqualTo(FailureCode.ConcurrentEditRefused));
@@ -291,14 +291,14 @@ public class EditAttributionConflictRefusalTests
             Seed(file2);
             using var manager = NewManager();
 
-            ToolCallContext.Set(new ToolCallContext("B", "implementer", "Member", "add Foo", 0));
+            OperationContext.Set(new OperationContext("B", "implementer", "Member", "add Foo", 0));
             var writeB = await manager.ApplyProposedChangesAsync(
                 new() { [file1] = Variant(3), [file2] = Variant(3) }, retryCount: 0, validateChanges: false);
             Assert.That(writeB.IsError, Is.False, writeB.Summary);
             var file1Before = await File.ReadAllTextAsync(file1);
             var file2Before = await File.ReadAllTextAsync(file2);
 
-            ToolCallContext.Set(new ToolCallContext("A", "coder", "ReplaceSnippet", "batch", 0));
+            OperationContext.Set(new OperationContext("A", "coder", "ReplaceSnippet", "batch", 0));
             var result = await manager.ApplyProposedChangesAsync(
                 new() { [file1] = Variant(2), [file2] = Variant(2), [file3] = CrlfSource },
                 retryCount: 0, validateChanges: false);

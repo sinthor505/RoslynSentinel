@@ -54,7 +54,7 @@ public class GitCommitReadsParityTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         if (_root is null || !Directory.Exists(_root))
         {
             return;
@@ -491,9 +491,9 @@ public class GitCommitReadsParityTests
     // The tool call this test plays: the echoed call id (the trailer's value) and an agent id.
     private static void AsCall(string callId, string agentId)
     {
-        var context = new ToolCallContext(agentId, null, "Git", null, 0);
+        var context = new OperationContext(agentId, null, "Git", null, 0);
         context.AssignToolCallId(callId);
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
     }
 
     // Twin repositories differ in every hash and in the author date git prints on a revert's summary line.

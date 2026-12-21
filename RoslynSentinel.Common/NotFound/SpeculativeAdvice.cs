@@ -19,7 +19,7 @@ public static class SpeculativeAdvice
     /// Returns the sentence to render in place of <paramref name="hedge"/>: the fact sentence of a recorded edit effect for the current
     /// call's missing term (<see cref="EditEffectEvidence.FactForCurrentCall"/>) when there is one, otherwise <paramref name="hedge"/>
     /// unchanged, as given (an empty or multi-line string included). When the fact is returned, the current call's
-    /// <see cref="ToolCallContext.HasEditEffectFact"/> is set so that <see cref="NotFoundEvidence"/> does not add the same fact again. Never throws.
+    /// <see cref="OperationContext.HasEditEffectFact"/> is set so that <see cref="NotFoundEvidence"/> does not add the same fact again. Never throws.
     /// </summary>
     public static string Resolve(string hedge)
     {
@@ -32,7 +32,7 @@ public static class SpeculativeAdvice
                 return hedge;
             }
 
-            if (ToolCallContext.Current is { } context)
+            if (OperationContext.Current is { } context)
             {
                 context.HasEditEffectFact = true;
             }
@@ -48,8 +48,8 @@ public static class SpeculativeAdvice
 
     /// <summary>
     /// Like <see cref="Resolve"/>, for a hedge about a missing FILE: the fact sentence is a recorded file delete or move of the current call's
-    /// <see cref="ToolCallContext.TargetFilePath"/> (<see cref="EditEffectEvidence.FileFactForCurrentCall"/>); otherwise
-    /// <paramref name="hedge"/> unchanged. Sets <see cref="ToolCallContext.HasEditEffectFact"/> when the fact is returned. Never throws.
+    /// <see cref="OperationContext.TargetFilePath"/> (<see cref="EditEffectEvidence.FileFactForCurrentCall"/>); otherwise
+    /// <paramref name="hedge"/> unchanged. Sets <see cref="OperationContext.HasEditEffectFact"/> when the fact is returned. Never throws.
     /// </summary>
     public static string ResolveForFile(string hedge)
     {
@@ -61,7 +61,7 @@ public static class SpeculativeAdvice
                 return hedge;
             }
 
-            if (ToolCallContext.Current is { } context)
+            if (OperationContext.Current is { } context)
             {
                 context.HasEditEffectFact = true;
             }

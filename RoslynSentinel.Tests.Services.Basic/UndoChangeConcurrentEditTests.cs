@@ -63,7 +63,7 @@ public class UndoChangeConcurrentEditTests
     [SetUp]
     public void Setup()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _validationEngine = Support.Basic.TestEngines.ValidationEngine(_workspaceManager);
         _tool = new SemanticFindReplaceService(
@@ -77,7 +77,7 @@ public class UndoChangeConcurrentEditTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _workspaceManager?.Dispose();
         _fixture?.Dispose();
         _fixture = null;
@@ -115,20 +115,20 @@ public class UndoChangeConcurrentEditTests
         await SeedAsync();
         var consumersFullPath = Path.Combine(_fixture!.SolutionDirectory, ConsumersPath);
 
-        ToolCallContext.Set(new ToolCallContext("agent-a", "implementer", "SemanticFindReplace", "apply replaceConstruction", 0));
+        OperationContext.Set(new OperationContext("agent-a", "implementer", "SemanticFindReplace", "apply replaceConstruction", 0));
         var data = Data(await RunAsync(SemanticReplaceMode.apply, WidgetType, CreateFactory));
         var changeId = data.GetProperty("changeId").GetString()!;
 
         var agentBText = ConsumersSource.Replace("new Widget(1, \"a\")", "new Widget(7, \"b\")");
         var agentBStartSeq = ((IEditAttributionLedgerProvider)_workspaceManager).EditAttributions.CurrentSeq;
-        ToolCallContext.Set(new ToolCallContext("agent-b", "implementer", "ReplaceSnippet", "other agent edit", agentBStartSeq));
+        OperationContext.Set(new OperationContext("agent-b", "implementer", "ReplaceSnippet", "other agent edit", agentBStartSeq));
         var agentBWrite = await ((PersistentWorkspaceManager)_workspaceManager).ApplyProposedChangesAsync(
             new()
             {
                 [consumersFullPath] = agentBText
             }, retryCount: 0, validateChanges: false);
         Assert.That(agentBWrite.IsError, Is.False, agentBWrite.Summary);
-        ToolCallContext.Set(new ToolCallContext("agent-a", "implementer", "SemanticFindReplace", "apply replaceConstruction", 0));
+        OperationContext.Set(new OperationContext("agent-a", "implementer", "SemanticFindReplace", "apply replaceConstruction", 0));
 
         using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
         var editImpl = new WorkspaceFileEditService(
@@ -154,7 +154,7 @@ public class UndoChangeConcurrentEditTests
     {
         await SeedAsync();
 
-        ToolCallContext.Set(new ToolCallContext("agent-a", "implementer", "SemanticFindReplace", "apply replaceConstruction", 0));
+        OperationContext.Set(new OperationContext("agent-a", "implementer", "SemanticFindReplace", "apply replaceConstruction", 0));
         var data = Data(await RunAsync(SemanticReplaceMode.apply, WidgetType, CreateFactory));
         var changeId = data.GetProperty("changeId").GetString()!;
 
@@ -179,7 +179,7 @@ public class UndoChangeConcurrentEditTests
     {
         await SeedAsync();
 
-        ToolCallContext.Set(new ToolCallContext("agent-a", "implementer", "SemanticFindReplace", "apply replaceConstruction", 0));
+        OperationContext.Set(new OperationContext("agent-a", "implementer", "SemanticFindReplace", "apply replaceConstruction", 0));
         var data = Data(await RunAsync(SemanticReplaceMode.apply, WidgetType, CreateFactory));
         var changeId = data.GetProperty("changeId").GetString()!;
 
@@ -239,7 +239,7 @@ public class UndoChangeConcurrentEditTests
     {
         await SeedAsync();
 
-        ToolCallContext.Set(new ToolCallContext("agent-a", "implementer", "SemanticFindReplace", "apply replaceConstruction", 0));
+        OperationContext.Set(new OperationContext("agent-a", "implementer", "SemanticFindReplace", "apply replaceConstruction", 0));
         var data = Data(await RunAsync(SemanticReplaceMode.apply, WidgetType, CreateFactory));
         var changeId = data.GetProperty("changeId").GetString()!;
 
@@ -273,7 +273,7 @@ public class UndoChangeConcurrentEditTests
         Assert.That(opened, Is.True, rejection);
         ledger.RecordFix(["entry-1"], "fix-id");
 
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
         var editImpl = new WorkspaceFileEditService(
             _workspaceManager,
@@ -298,13 +298,13 @@ public class UndoChangeConcurrentEditTests
         await SeedAsync();
         var consumersFullPath = Path.Combine(_fixture!.SolutionDirectory, ConsumersPath);
 
-        ToolCallContext.Set(new ToolCallContext("agent-a", "implementer", "SemanticFindReplace", "apply replaceConstruction", 0));
+        OperationContext.Set(new OperationContext("agent-a", "implementer", "SemanticFindReplace", "apply replaceConstruction", 0));
         var data = Data(await RunAsync(SemanticReplaceMode.apply, WidgetType, CreateFactory));
         var changeId = data.GetProperty("changeId").GetString()!;
 
         var agentBText = ConsumersSource.Replace("new Widget(1, \"a\")", "new Widget(7, \"b\")");
         var agentBStartSeq = ((IEditAttributionLedgerProvider)_workspaceManager).EditAttributions.CurrentSeq;
-        ToolCallContext.Set(new ToolCallContext("agent-b", "implementer", "ReplaceSnippet", "other agent edit", agentBStartSeq));
+        OperationContext.Set(new OperationContext("agent-b", "implementer", "ReplaceSnippet", "other agent edit", agentBStartSeq));
         var agentBWrite = await ((PersistentWorkspaceManager)_workspaceManager).ApplyProposedChangesAsync(
             new()
             {
@@ -312,7 +312,7 @@ public class UndoChangeConcurrentEditTests
             }, retryCount: 0, validateChanges: false);
         Assert.That(agentBWrite.IsError, Is.False, agentBWrite.Summary);
 
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
         var editImpl = new WorkspaceFileEditService(
             _workspaceManager,
@@ -343,7 +343,7 @@ public class UndoChangeConcurrentEditTests
 
     private async Task<string> ApplyAsAgentAAsync()
     {
-        ToolCallContext.Set(new ToolCallContext("agent-a", "implementer", "SemanticFindReplace", "apply replaceConstruction", 0));
+        OperationContext.Set(new OperationContext("agent-a", "implementer", "SemanticFindReplace", "apply replaceConstruction", 0));
         var data = Data(await RunAsync(SemanticReplaceMode.apply, WidgetType, CreateFactory));
         return data.GetProperty("changeId").GetString()!;
     }
@@ -358,7 +358,7 @@ public class UndoChangeConcurrentEditTests
 
         var laterText = ReadSeeded(ConsumersPath) + "// later edit by the same agent\r\n";
         var startSeq = ((IEditAttributionLedgerProvider)_workspaceManager).EditAttributions.CurrentSeq;
-        ToolCallContext.Set(new ToolCallContext("agent-a", "implementer", "ReplaceSnippet", "later edit same agent", startSeq));
+        OperationContext.Set(new OperationContext("agent-a", "implementer", "ReplaceSnippet", "later edit same agent", startSeq));
         var later = await ((PersistentWorkspaceManager)_workspaceManager).ApplyProposedChangesAsync(
             new()
             {
@@ -422,7 +422,7 @@ public class UndoChangeConcurrentEditTests
         File.WriteAllText(blobPath, blob.ToJsonString());
 
         // A later chokepoint write by no identified agent, so only the disk-text guard could object.
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         var laterText = ReadSeeded(ConsumersPath) + "// later edit\r\n";
         var later = await ((PersistentWorkspaceManager)_workspaceManager).ApplyProposedChangesAsync(
             new()

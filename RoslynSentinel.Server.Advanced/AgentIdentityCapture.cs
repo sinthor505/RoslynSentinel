@@ -70,7 +70,7 @@ public static class AgentIdentityCapture
 
     /// <summary>
     /// Removes the identity keys from <paramref name="arguments"/>, latches the operating mode and sets
-    /// <see cref="ToolCallContext.Current"/> for this call. Never throws: this runs outside the echo stamp and the
+    /// <see cref="OperationContext.Current"/> for this call. Never throws: this runs outside the echo stamp and the
     /// telemetry count, so a failure here would surface unstamped and uncounted. On failure the call runs with a null context.
     /// </summary>
     public static void Enter(
@@ -107,7 +107,7 @@ public static class AgentIdentityCapture
             var term = fileTerm ?? symbolTerm;
             var filePath = toolName is not null && (MissingTermArgument.ContainsKey(toolName) || FilePathOnlyTools.Contains(toolName)) ? ReadString(arguments, "filePath") : null;
             var lookup = term is not null || filePath is not null;
-            ToolCallContext.Set(new ToolCallContext(agentId, agentType, toolName ?? string.Empty, ReadString(arguments, "reason"), currentSeq())
+            OperationContext.Set(new OperationContext(agentId, agentType, toolName ?? string.Empty, ReadString(arguments, "reason"), currentSeq())
             {
                 // Snapshot after the identity keys were taken out; the request's dictionary may change later.
                 Arguments = arguments is null ? null : new Dictionary<string, JsonElement>(arguments),
@@ -125,7 +125,7 @@ public static class AgentIdentityCapture
         catch (Exception ex)
         {
             Debug.WriteLine($"Agent identity capture failed: {ex}");
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 

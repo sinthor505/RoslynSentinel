@@ -24,13 +24,13 @@ public class ObservedContentLedgerFakeParityTests
     public void Setup()
     {
         _file = new FilePathWrapper(Path.Combine(Path.GetTempPath(), "observed-ledger-parity.cs"));
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
     }
 
     [TearDown]
-    public void TearDown() => ToolCallContext.Set(null);
+    public void TearDown() => OperationContext.Set(null);
 
-    private static ToolCallContext AgentContext(string agentId) =>
+    private static OperationContext AgentContext(string agentId) =>
         new(agentId, "test-agent", "TestTool", "observed-ledger parity test", 0);
 
     [Test]
@@ -59,20 +59,20 @@ public class ObservedContentLedgerFakeParityTests
 
         Assert.That(fake.TryGetObservedHash(_file, out _), Is.False);
 
-        ToolCallContext.Set(AgentContext("A"));
+        OperationContext.Set(AgentContext("A"));
         fake.RecordObserved(_file, text1);
 
-        ToolCallContext.Set(AgentContext("B"));
+        OperationContext.Set(AgentContext("B"));
         Assert.That(fake.TryGetObservedHash(_file, out _), Is.False,
             "Agent B must not see a hash recorded by agent A.");
         fake.RecordObserved(_file, text2);
 
-        ToolCallContext.Set(AgentContext("A"));
+        OperationContext.Set(AgentContext("A"));
         Assert.That(fake.TryGetObservedHash(_file, out var hashA), Is.True);
         Assert.That(hashA, Is.EqualTo(ContentFingerprint.Compute(text1)),
             "Agent A's entry must survive agent B's write.");
 
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         Assert.That(fake.TryGetObservedHash(_file, out _), Is.False,
             "The null (no-context) key is separate from every agent key.");
         fake.RecordObserved(_file, text3);

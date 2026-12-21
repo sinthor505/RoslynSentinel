@@ -1747,8 +1747,8 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_Stage_MissingPath_RecordsFileMissingTargetKindAsync()
     {
-        var ctx = new ToolCallContext(null, null, "Git", null, 0);
-        ToolCallContext.Set(ctx);
+        var ctx = new OperationContext(null, null, "Git", null, 0);
+        OperationContext.Set(ctx);
         try
         {
             var result = await TestCall.Run(() => _gitTools.GitTool(reason: "stage missing path", operation: GitOperation.stage, scope: GitStageScope.listed, paths: "missing.txt"));
@@ -1758,7 +1758,7 @@ public class GitToolsSmokeTests
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 

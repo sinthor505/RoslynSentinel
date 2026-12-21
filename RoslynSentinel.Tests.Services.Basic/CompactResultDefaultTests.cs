@@ -38,7 +38,7 @@ public class CompactResultDefaultTests
 
     [SetUp]
     [TearDown]
-    public void ResetContext() => ToolCallContext.Set(null);
+    public void ResetContext() => OperationContext.Set(null);
 
     // About 150 lines: enough that echoing the whole file on a real apply would be the noise the default removes.
     private static readonly string FixtureSource = BuildFixtureSource();
@@ -100,7 +100,7 @@ public class CompactResultDefaultTests
         // advertise GetLargeResultTool for a payload that was never declared.
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
-        Assert.That(ToolCallContext.Current, Is.Null, "precondition: no tool call context");
+        Assert.That(OperationContext.Current, Is.Null, "precondition: no tool call context");
 
         var result = await AddVirtualAsync(tools, workspace);
 

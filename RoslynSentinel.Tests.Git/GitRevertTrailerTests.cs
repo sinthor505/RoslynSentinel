@@ -46,7 +46,7 @@ public class GitRevertTrailerTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         if (_repoDir is null || !Directory.Exists(_repoDir))
         {
             return;
@@ -119,9 +119,9 @@ public class GitRevertTrailerTests
 
     private static void AsCall(string callId, string? agentId = null)
     {
-        var context = new ToolCallContext(agentId, null, "Git", null, 0);
+        var context = new OperationContext(agentId, null, "Git", null, 0);
         context.AssignToolCallId(callId);
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
     }
 
     private async Task<SentinelCallToolResult<object>> RevertAsync(string sha, int? mainline = null, bool noCommit = false) =>

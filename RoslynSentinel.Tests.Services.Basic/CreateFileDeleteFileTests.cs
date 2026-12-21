@@ -409,7 +409,7 @@ public class CreateFileDeleteFileTests
         var wholeFileWriteTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(workspaceManager);
 
         var targetFile = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();
-        ToolCallContext.Set(new ToolCallContext("agentA", null, "DeleteFile", null, 0));
+        OperationContext.Set(new OperationContext("agentA", null, "DeleteFile", null, 0));
         try
         {
             // The agent reads the file (recorded in the observed-content ledger), then the file changes on disk and is flagged.
@@ -426,7 +426,7 @@ public class CreateFileDeleteFileTests
                     }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 

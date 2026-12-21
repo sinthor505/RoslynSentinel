@@ -32,7 +32,7 @@ public class CompactResultLargeResultNoteTests
 
     [SetUp]
     [TearDown]
-    public void ResetContext() => ToolCallContext.Set(null);
+    public void ResetContext() => OperationContext.Set(null);
 
     // About 150 lines: enough that echoing the whole file on a real apply would be the noise the default removes.
     private static readonly string FixtureSource = BuildFixtureSource();
@@ -71,8 +71,8 @@ public class CompactResultLargeResultNoteTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
-        var context = new ToolCallContext("agent-1", "implementer", "ModifyModifier", "test detach", 0);
-        ToolCallContext.Set(context);
+        var context = new OperationContext("agent-1", "implementer", "ModifyModifier", "test detach", 0);
+        OperationContext.Set(context);
 
         var result = await AddVirtualAsync(tools, workspace);
 

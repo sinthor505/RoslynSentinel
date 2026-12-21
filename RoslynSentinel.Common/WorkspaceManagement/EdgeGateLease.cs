@@ -19,7 +19,7 @@ public interface IEdgeGateLeaseSource
 
 /// <summary>
 /// What a writer observed while waiting for another flow's edge-gate lease: the time it waited, the holding tool (null when
-/// the holder had no <see cref="ToolCallContext"/>) and whether it gave up at <see cref="EdgeGateLease.MaxWait"/> with the
+/// the holder had no <see cref="OperationContext"/>) and whether it gave up at <see cref="EdgeGateLease.MaxWait"/> with the
 /// lease still held. In-process only; the wire part is the <see cref="OtherDataItem"/> built by <see cref="ToFinding"/>.
 /// </summary>
 public readonly record struct EdgeGateWaitResult(TimeSpan Waited, string? HolderToolName, bool TimedOut)
@@ -58,10 +58,10 @@ public readonly record struct EdgeGateWaitResult(TimeSpan Waited, string? Holder
 /// proceeds without the lease), so two concurrent edge-gate calls serialize. A <b>writer</b> (the chokepoint, through
 /// <see cref="WaitForOtherHolderAsync"/>) waits at most <see cref="MaxWait"/> for another holder and then proceeds anyway,
 /// reporting what happened so the chokepoint can surface a finding: a lease must never be able to wedge ordinary writes.</para>
-/// <para><b>Holder identity is the ambient flow.</b> It is <see cref="ToolCallContext.Current"/> (compared by reference) when
+/// <para><b>Holder identity is the ambient flow.</b> It is <see cref="OperationContext.Current"/> (compared by reference) when
 /// set, else a fallback token held in an <see cref="AsyncLocal{T}"/> owned by this class. This deliberately deviates from
-/// "keyed by tool call id": <see cref="ToolCallContext.ToolCallId"/> is null when no echo filter runs, and
-/// <see cref="ToolCallContext.Current"/> itself is null in tests and in-process hosts. An <see cref="AsyncLocal{T}"/> set inside
+/// "keyed by tool call id": <see cref="OperationContext.ToolCallId"/> is null when no echo filter runs, and
+/// <see cref="OperationContext.Current"/> itself is null in tests and in-process hosts. An <see cref="AsyncLocal{T}"/> set inside
 /// an awaited async method does not flow back to the caller, so <see cref="AcquireAsync"/> is NOT async: it resolves (and, with
 /// no context, creates) the token synchronously in the caller's execution context before it returns the task. Every later
 /// await in that caller, and every task it starts, then sees the same identity, so the holder's own apply passes through
@@ -102,7 +102,7 @@ public sealed class EdgeGateLease
     /// <summary>True while some flow holds the lease.</summary>
     public bool IsHeld => Volatile.Read(ref _current) is not null;
 
-    /// <summary>Tool name of the current holder; null when no lease is held or the holder had no <see cref="ToolCallContext"/>.</summary>
+    /// <summary>Tool name of the current holder; null when no lease is held or the holder had no <see cref="OperationContext"/>.</summary>
     public string? HolderToolName => Volatile.Read(ref _current)?.ToolName;
 
     /// <summary>
@@ -117,7 +117,7 @@ public sealed class EdgeGateLease
     {
         // Not async on purpose: see the class comment (the fallback token must be set in the caller's execution context).
         var identity = ResolveIdentity(createFallback: true)!;
-        return AcquireCoreAsync(identity, ToolCallContext.Current?.ToolName, cancellationToken);
+        return AcquireCoreAsync(identity, OperationContext.Current?.ToolName, cancellationToken);
     }
 
     /// <summary>
@@ -222,7 +222,7 @@ public sealed class EdgeGateLease
     // The ambient flow identity: the tool call context when one is set, else the fallback token (created here only when asked).
     private static object? ResolveIdentity(bool createFallback)
     {
-        var context = ToolCallContext.Current;
+        var context = OperationContext.Current;
         if (context is not null)
         {
             return context;
@@ -276,10 +276,10 @@ public sealed class EdgeGateLease
             Owning = owning;
         }
 
-        /// <summary>The flow identity this holder was acquired under (the <see cref="ToolCallContext"/> or the fallback token).</summary>
+        /// <summary>The flow identity this holder was acquired under (the <see cref="OperationContext"/> or the fallback token).</summary>
         public object Identity { get; }
 
-        /// <summary>Tool name of the acquiring flow's <see cref="ToolCallContext"/>; null when it had none.</summary>
+        /// <summary>Tool name of the acquiring flow's <see cref="OperationContext"/>; null when it had none.</summary>
         public string? ToolName { get; }
 
         /// <summary>False for the no-op holder given to a nested acquire by the flow that already holds the lease.</summary>

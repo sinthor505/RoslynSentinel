@@ -153,7 +153,7 @@ public class FileNotFoundFactTests
         var missing = Path.Combine(_root, "NoSuchDir", "Thing.cs");
         try
         {
-            ToolCallContext.Set(new ToolCallContext(null, null, "ReadFile", null, 0) { WorkspaceCurrent = true, SolutionRoot = _root });
+            OperationContext.Set(new OperationContext(null, null, "ReadFile", null, 0) { WorkspaceCurrent = true, SolutionRoot = _root });
 
             var result = DocumentLookup.TryGetDocument(new AdhocWorkspace().CurrentSolution, new FilePathWrapper(missing)).DescribeWithFacts();
 
@@ -161,7 +161,7 @@ public class FileNotFoundFactTests
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 

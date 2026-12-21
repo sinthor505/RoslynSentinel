@@ -88,7 +88,7 @@ public class RefusalRetryCallRenderingTests
     [SetUp]
     public void SetUp()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _tempDir = Path.Combine(Path.GetTempPath(), "RefusalRetryCall_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_tempDir);
@@ -98,7 +98,7 @@ public class RefusalRetryCallRenderingTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _workspaceManager.Dispose();
         if (Directory.Exists(_tempDir))
         {
@@ -132,7 +132,7 @@ public class RefusalRetryCallRenderingTests
             null);
         if (callArguments is not null)
         {
-            ToolCallContext.Set(new ToolCallContext(null, null, toolName, "miss text test", 0)
+            OperationContext.Set(new OperationContext(null, null, toolName, "miss text test", 0)
             {
                 Arguments = callArguments.ToDictionary(pair => pair.Key, pair => JsonSerializer.SerializeToElement(pair.Value), StringComparer.Ordinal),
             });
@@ -148,7 +148,7 @@ public class RefusalRetryCallRenderingTests
         {
             if (callArguments is not null)
             {
-                ToolCallContext.Set(null);
+                OperationContext.Set(null);
             }
         }
     }

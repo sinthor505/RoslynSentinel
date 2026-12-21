@@ -11,12 +11,12 @@ public static class EnvelopeWire
 {
     /// <summary>
     /// Serializes <paramref name="result"/> with <paramref name="options"/> via <c>GetTypeInfo(typeof(object))</c>, the
-    /// SDK's own default branch. When the result is an <see cref="IErrorItemsEnvelope"/> and a <see cref="ToolCallContext"/>
+    /// SDK's own default branch. When the result is an <see cref="IErrorItemsEnvelope"/> and a <see cref="OperationContext"/>
     /// is current, the envelope is stored on that context first; the last write wins. With no context, it only serializes.
     /// </summary>
     public static string Serialize(object result, JsonSerializerOptions options)
     {
-        if (result is IErrorItemsEnvelope envelope && ToolCallContext.Current is { } context)
+        if (result is IErrorItemsEnvelope envelope && OperationContext.Current is { } context)
         {
             context.Response = envelope;
         }

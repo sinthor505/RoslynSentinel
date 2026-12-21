@@ -107,7 +107,7 @@ public static class CallToolFailureHandler
         {
             if (services?.GetService<ILoggerFactory>() is { } loggers)
             {
-                trace.LogTo(loggers.CreateLogger(typeof(CallToolFailureHandler).FullName!), toolName, ToolCallContext.Current?.ToolCallId);
+                trace.LogTo(loggers.CreateLogger(typeof(CallToolFailureHandler).FullName!), toolName, OperationContext.Current?.ToolCallId);
             }
         }
         catch (Exception logFailure)
@@ -162,7 +162,7 @@ public static class CallToolFailureHandler
 
             var surface = services.GetService<ActiveToolSurface>();
             var candidateSource = services.GetService<RoslynSentinel.Common.WorkspaceManagement.ISolutionCandidateSource>();
-            var context = new RenderContext(toolName, surface is null ? _ => true : surface.IsCallable, null, RoslynSentinel.Common.CallContext.ToolCallContext.Current?.Arguments,
+            var context = new RenderContext(toolName, surface is null ? _ => true : surface.IsCallable, null, RoslynSentinel.Common.CallContext.OperationContext.Current?.Arguments,
                 candidateSource is null ? null : candidateSource.GetSolutionCandidates);
             return dispatcher.Render(error.Facts, context);
         }

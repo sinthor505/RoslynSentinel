@@ -20,13 +20,13 @@ public class McpServerStatusOperatingModeTests
     {
         _manager = FakeWorkspaceManager.ReadWrite();
         AgentOperatingModeOptions.Configure(Array.Empty<string>());
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
     }
 
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         AgentOperatingModeOptions.Configure(Array.Empty<string>());
         _manager.Dispose();
     }
@@ -95,13 +95,13 @@ public class McpServerStatusOperatingModeTests
     [Test]
     public void CallerAgentId_IsTheContextAgentId_OrNull()
     {
-        ToolCallContext.Set(new ToolCallContext("agent-7", "implementer", "McpServerStatus", "test", 0));
+        OperationContext.Set(new OperationContext("agent-7", "implementer", "McpServerStatus", "test", 0));
 
         var withContext = Call();
 
         Assert.That(withContext.CallerAgentId, Is.EqualTo("agent-7"));
 
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
 
         var withoutContext = Call();
 

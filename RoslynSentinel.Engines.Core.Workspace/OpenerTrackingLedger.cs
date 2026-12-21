@@ -42,7 +42,7 @@ internal sealed class OpenerTrackingLedger : IScopedOperationLedger
                 return null;
             }
 
-            var ctx = ToolCallContext.Current;
+            var ctx = OperationContext.Current;
             if (_ledgerOpenerAgentId is null || ctx?.AgentId is null)
             {
                 return null;
@@ -74,7 +74,7 @@ internal sealed class OpenerTrackingLedger : IScopedOperationLedger
         var opened = _inner.TryOpen(operationName, entries, out rejectionReason, openingChangeId);
         if (opened)
         {
-            var ctx = ToolCallContext.Current;
+            var ctx = OperationContext.Current;
             _ledgerOpenerAgentId = ctx?.AgentId;
             _ledgerOpenerAgentType = ctx?.AgentType;
             _ledgerOpenerTool = ctx?.ToolName;

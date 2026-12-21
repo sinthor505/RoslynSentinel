@@ -14,7 +14,7 @@ internal sealed class ObservedHashLedger : IObservedContentLedger
     // comparison is by content.
     private readonly ConcurrentDictionary<(string AgentKey, FilePathWrapper Path), string> _observedHashes = new();
 
-    private static string ObservedAgentKey() => ToolCallContext.Current?.AgentId ?? "";
+    private static string ObservedAgentKey() => OperationContext.Current?.AgentId ?? "";
 
     public void RecordObserved(FilePathWrapper path, string text) => _observedHashes[(ObservedAgentKey(), path)] = ContentFingerprint.Compute(text);
 

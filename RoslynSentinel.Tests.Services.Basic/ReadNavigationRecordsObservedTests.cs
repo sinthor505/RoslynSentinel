@@ -32,7 +32,7 @@ public class ReadNavigationRecordsObservedTests
     [SetUp]
     public void Setup()
     {
-        ToolCallContext.Set(new ToolCallContext(AgentId, null, "GetMethodSource", null, 0));
+        OperationContext.Set(new OperationContext(AgentId, null, "GetMethodSource", null, 0));
         _dir = Path.Combine(Path.GetTempPath(), "ReadNavigationRecordsObserved_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_dir);
         _fake = FakeWorkspaceManager.ReadOnly();
@@ -42,7 +42,7 @@ public class ReadNavigationRecordsObservedTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _fake.Dispose();
         Directory.Delete(_dir, recursive: true);
     }

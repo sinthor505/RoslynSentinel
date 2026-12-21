@@ -19,13 +19,13 @@ public class UndoLastOnlyGuardTests
         _root = Path.Combine(Path.GetTempPath(), "RoslynSentinelUndoGuard_" + Guid.NewGuid());
         Directory.CreateDirectory(_root);
         _fooPath = Path.Combine(_root, "Foo.cs");
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
     }
 
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         if (Directory.Exists(_root))
         {
             Directory.Delete(_root, recursive: true);
@@ -92,9 +92,9 @@ public class UndoLastOnlyGuardTests
 
     private async Task<string> WriteBlobAsync(string toolName, string changeId, DateTime stamp, string filePath, ItemRecordOutcome outcome = ItemRecordOutcome.Succeeded)
     {
-        var context = new ToolCallContext("main", "implementer", toolName, "undo guard test", 0) { SessionId = "s1" };
+        var context = new OperationContext("main", "implementer", toolName, "undo guard test", 0) { SessionId = "s1" };
         context.MarkWritten(stamp);
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
         try
         {
             await OperationBlobWriter.WriteAsync(
@@ -105,7 +105,7 @@ public class UndoLastOnlyGuardTests
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
 
         return OperationBlobWriter.FindBlobPath(changeId, _root)!;

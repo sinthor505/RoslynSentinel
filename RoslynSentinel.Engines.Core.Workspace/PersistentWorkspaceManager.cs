@@ -1877,7 +1877,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             return null;
         }
 
-        var ctx = ToolCallContext.Current;
+        var ctx = OperationContext.Current;
         var holder = new WriteLockHolder(ctx?.SessionId, ctx?.AgentId, ctx?.ToolName ?? "FoldOnRead", ctx?.Reason, DateTime.UtcNow);
         return await scope.AcquireOsLockAsync(lockRoot, holder, WriteLockOptions.FoldOnReadWait, ct);
     }
@@ -2001,7 +2001,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             // The core commits the call's pending edit effects (CommitEditEffects) only when a write stands. Anything still pending here
             // belongs to a refused, failed, rolled-back, partially failed or no-op apply (or one that threw), so it is dropped, never
             // left for a later apply in the same call to commit.
-            ToolCallContext.Current?.TakePendingEffects();
+            OperationContext.Current?.TakePendingEffects();
         }
     }
 
@@ -2111,7 +2111,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     validationResult: validationReport);
             }
 
-            ToolCallContext.Current?.MarkGatePassed();
+            OperationContext.Current?.MarkGatePassed();
         }
 
         var scope = await _kernel.EnterWriteAsync(cancellationToken);
@@ -2157,7 +2157,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             var lockRoot = WriteLockRoot();
             if (lockRoot is not null)
             {
-                var lockCtx = ToolCallContext.Current;
+                var lockCtx = OperationContext.Current;
                 var lockHolder = new WriteLockHolder(lockCtx?.SessionId, lockCtx?.AgentId, lockCtx?.ToolName ?? operationLabel, lockCtx?.Reason, DateTime.UtcNow);
                 var lockAcquired = await scope.AcquireOsLockAsync(lockRoot, lockHolder, WriteLockOptions.ChokepointWait, cancellationToken);
                 if (!lockAcquired.Acquired)
@@ -2519,7 +2519,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
             if (succeeded.Count > 0)
             {
-                ToolCallContext.Current?.MarkWritten(DateTime.UtcNow);
+                OperationContext.Current?.MarkWritten(DateTime.UtcNow);
             }
 
             RecordEditAttributions(scope, succeeded, noOp, deletePaths, preImages);
@@ -2658,7 +2658,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 return null;
             }
 
-            var ctx = ToolCallContext.Current;
+            var ctx = OperationContext.Current;
             if (ctx is null || ctx.AgentId is null)
             {
                 return null;
@@ -2725,7 +2725,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     {
         try
         {
-            var ctx = ToolCallContext.Current;
+            var ctx = OperationContext.Current;
             if (exactRestore || ctx is not { AgentId: { } agentId, GatePassed: true } || CurrentSolution is null)
             {
                 return null;
@@ -2777,7 +2777,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     {
         try
         {
-            var context = ToolCallContext.Current;
+            var context = OperationContext.Current;
             if (context is null)
             {
                 return;
@@ -2813,7 +2813,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     {
         try
         {
-            var context = ToolCallContext.Current;
+            var context = OperationContext.Current;
             foreach (var filePath in succeeded)
             {
                 if (noOp.Contains(filePath, PathComparison.Comparer))

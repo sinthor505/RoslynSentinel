@@ -66,15 +66,15 @@ public class EditAttributionRevalidationTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _realManager?.Dispose();
         _realManager = null;
         Directory.Delete(_dir, recursive: true);
     }
 
-    private ToolCallContext Context(string? agent, bool gatePassed)
+    private OperationContext Context(string? agent, bool gatePassed)
     {
-        var ctx = new ToolCallContext(agent, "implementer", "ReplaceSnippet", "race test", Ledger.CurrentSeq);
+        var ctx = new OperationContext(agent, "implementer", "ReplaceSnippet", "race test", Ledger.CurrentSeq);
         if (gatePassed)
         {
             ctx.MarkGatePassed();
@@ -90,11 +90,11 @@ public class EditAttributionRevalidationTests
     public async Task GatePassedThenForeignWriteBreaksIt_IsRefused()
     {
         var caller = Context("agent-b", true);
-        ToolCallContext.Set(Context("agent-a", false));
+        OperationContext.Set(Context("agent-a", false));
         var first = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
         Assert.That(first.IsError, Is.False);
 
-        ToolCallContext.Set(caller);
+        OperationContext.Set(caller);
         var result = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BCallsM });
         Assert.That(result.IsError, Is.True);
         Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
@@ -107,11 +107,11 @@ public class EditAttributionRevalidationTests
     public async Task ForeignWriteButStillCompiles_Proceeds()
     {
         var caller = Context("agent-b", true);
-        ToolCallContext.Set(Context("agent-a", false));
+        OperationContext.Set(Context("agent-a", false));
         var first = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
         Assert.That(first.IsError, Is.False);
 
-        ToolCallContext.Set(caller);
+        OperationContext.Set(caller);
         var result = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BOk });
         Assert.That(result.IsError, Is.False);
         Assert.That(File.ReadAllText(_bPath), Is.EqualTo(BOk));
@@ -120,7 +120,7 @@ public class EditAttributionRevalidationTests
     [Test]
     public async Task NoForeignWrite_DoesNotRevalidate()
     {
-        ToolCallContext.Set(Context("agent-b", true));
+        OperationContext.Set(Context("agent-b", true));
         var result = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BMissing });
         Assert.That(result.IsError, Is.False);
     }
@@ -129,11 +129,11 @@ public class EditAttributionRevalidationTests
     public async Task GateNotPassed_DoesNotRevalidate()
     {
         var caller = Context("agent-b", false);
-        ToolCallContext.Set(Context("agent-a", false));
+        OperationContext.Set(Context("agent-a", false));
         var first = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
         Assert.That(first.IsError, Is.False);
 
-        ToolCallContext.Set(caller);
+        OperationContext.Set(caller);
         var result = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BCallsM });
         Assert.That(result.IsError, Is.False);
     }
@@ -142,7 +142,7 @@ public class EditAttributionRevalidationTests
     public async Task OwnEarlierWrite_DoesNotRevalidate()
     {
         var caller = Context("agent-b", true);
-        ToolCallContext.Set(caller);
+        OperationContext.Set(caller);
         var first = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
         Assert.That(first.IsError, Is.False);
 
@@ -154,11 +154,11 @@ public class EditAttributionRevalidationTests
     public async Task CallerWithoutIdentity_DoesNotRevalidate()
     {
         var caller = Context(null, true);
-        ToolCallContext.Set(Context("agent-a", false));
+        OperationContext.Set(Context("agent-a", false));
         var first = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
         Assert.That(first.IsError, Is.False);
 
-        ToolCallContext.Set(caller);
+        OperationContext.Set(caller);
         var result = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BCallsM });
         Assert.That(result.IsError, Is.False);
     }
@@ -167,11 +167,11 @@ public class EditAttributionRevalidationTests
     public async Task AnonymousForeignWriter_DoesNotRevalidate()
     {
         var caller = Context("agent-b", true);
-        ToolCallContext.Set(Context(null, false));
+        OperationContext.Set(Context(null, false));
         var first = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
         Assert.That(first.IsError, Is.False);
 
-        ToolCallContext.Set(caller);
+        OperationContext.Set(caller);
         var result = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BCallsM });
         Assert.That(result.IsError, Is.False);
     }
@@ -179,7 +179,7 @@ public class EditAttributionRevalidationTests
     [Test]
     public async Task GatePassed_IsMarkedByHelper()
     {
-        ToolCallContext.Set(new ToolCallContext("agent-b", "implementer", "ReplaceSnippet", "race test", 0));
+        OperationContext.Set(new OperationContext("agent-b", "implementer", "ReplaceSnippet", "race test", 0));
         using var fake = FakeWorkspaceManager.ReadWrite();
         fake.EolModeOverride = EolMode.Crlf;
         fake.SetTestSolution(_solution);
@@ -188,13 +188,13 @@ public class EditAttributionRevalidationTests
             new Dictionary<FilePathWrapper, string> { [_bPath] = BOk }, "RevalidationTest");
 
         Assert.That(outcome.Error, Is.Null);
-        Assert.That(ToolCallContext.Current?.GatePassed, Is.True);
+        Assert.That(OperationContext.Current?.GatePassed, Is.True);
     }
 
     [Test]
     public async Task GateFailure_DoesNotMark()
     {
-        ToolCallContext.Set(new ToolCallContext("agent-b", "implementer", "ReplaceSnippet", "race test", 0));
+        OperationContext.Set(new OperationContext("agent-b", "implementer", "ReplaceSnippet", "race test", 0));
         using var fake = FakeWorkspaceManager.ReadWrite();
         fake.EolModeOverride = EolMode.Crlf;
         fake.SetTestSolution(_solution);
@@ -203,7 +203,7 @@ public class EditAttributionRevalidationTests
             new Dictionary<FilePathWrapper, string> { [_bPath] = BMissing }, "RevalidationTest");
 
         Assert.That(outcome.Error, Is.Not.Null);
-        Assert.That(ToolCallContext.Current?.GatePassed, Is.False);
+        Assert.That(OperationContext.Current?.GatePassed, Is.False);
     }
 
     [Test]
@@ -213,10 +213,10 @@ public class EditAttributionRevalidationTests
         var pathA = Path.Combine(_dir, "A.cs");
         var pathB = Path.Combine(_dir, "B.cs");
 
-        ledger.Append(pathA, new ToolCallContext("a", "implementer", "ReplaceSnippet", "t", 0), EditAttributionOp.Write, "hash");
-        ledger.Append(pathB, new ToolCallContext("b", "implementer", "ReplaceSnippet", "t", 0), EditAttributionOp.Write, "hash");
-        ledger.Append(pathA, new ToolCallContext("a", "implementer", "ReplaceSnippet", "t", 0), EditAttributionOp.Write, "hash");
-        ledger.Append(pathA, new ToolCallContext(null, "implementer", "ReplaceSnippet", "t", 0), EditAttributionOp.Write, "hash");
+        ledger.Append(pathA, new OperationContext("a", "implementer", "ReplaceSnippet", "t", 0), EditAttributionOp.Write, "hash");
+        ledger.Append(pathB, new OperationContext("b", "implementer", "ReplaceSnippet", "t", 0), EditAttributionOp.Write, "hash");
+        ledger.Append(pathA, new OperationContext("a", "implementer", "ReplaceSnippet", "t", 0), EditAttributionOp.Write, "hash");
+        ledger.Append(pathA, new OperationContext(null, "implementer", "ReplaceSnippet", "t", 0), EditAttributionOp.Write, "hash");
 
         Assert.That(ledger.LatestForeignSince(0, "a")?.AgentId, Is.EqualTo("b"));
         Assert.That(ledger.LatestForeignSince(2, "a"), Is.Null);

@@ -17,7 +17,7 @@ public class ErrorPolicyGuardRouteTests
     private const string NothingMessage = "nothing";
 
     [TearDown]
-    public void TearDown() => ToolCallContext.Set(null);
+    public void TearDown() => OperationContext.Set(null);
 
     private static DocumentEditResult Edit(EditOutcome outcome, string? updatedText = null, string message = "") =>
         new(outcome, "X.cs", string.Empty, false, updatedText) { Message = message };
@@ -25,8 +25,8 @@ public class ErrorPolicyGuardRouteTests
     [Test]
     public void CheckEngineResult_NoCandidatesFoundWithErrorNoOp_RecordsNoMissingTargetKind()
     {
-        var ctx = new ToolCallContext(null, null, "Member", null, 0);
-        ToolCallContext.Set(ctx);
+        var ctx = new OperationContext(null, null, "Member", null, 0);
+        OperationContext.Set(ctx);
 
         var thrown = Assert.Throws<EditRefusedException>(() => RefactoringToolHelpers.CheckEngineResult(
             Edit(EditOutcome.NoCandidatesFound),
@@ -42,8 +42,8 @@ public class ErrorPolicyGuardRouteTests
     [Test]
     public void CheckEngineResult_UndefinedOutcome_RecordsNoMissingTargetKind()
     {
-        var ctx = new ToolCallContext(null, null, "Member", null, 0);
-        ToolCallContext.Set(ctx);
+        var ctx = new OperationContext(null, null, "Member", null, 0);
+        OperationContext.Set(ctx);
 
         Assert.Throws<EditRefusedException>(() => RefactoringToolHelpers.CheckEngineResult(
             Edit((EditOutcome)99),
@@ -59,8 +59,8 @@ public class ErrorPolicyGuardRouteTests
     [Category("MessageTextSubject")]
     public void CheckEngineResult_NoCandidatesFound_ErrorTextIsUnchanged()
     {
-        var ctx = new ToolCallContext(null, null, "Member", null, 0);
-        ToolCallContext.Set(ctx);
+        var ctx = new OperationContext(null, null, "Member", null, 0);
+        OperationContext.Set(ctx);
 
         var thrown = Assert.Throws<EditRefusedException>(() => RefactoringToolHelpers.CheckEngineResult(
             Edit(EditOutcome.NoCandidatesFound),

@@ -34,7 +34,7 @@ public class BulkCommentHostCheckTests
     [SetUp]
     public void SetUp()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
 
         _tempDir = Path.Combine(Path.GetTempPath(), "BulkCommentHostCheckTests_" + Guid.NewGuid().ToString("N"));
@@ -51,7 +51,7 @@ public class BulkCommentHostCheckTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         _workspaceManager.Dispose();
         if (Directory.Exists(_tempDir))
         {

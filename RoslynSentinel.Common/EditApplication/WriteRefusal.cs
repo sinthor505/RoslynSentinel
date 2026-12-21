@@ -54,7 +54,7 @@ public static class WriteRefusal
         var count = files.Count;
         var writers = LastWritersFor(files, ledger);
         var now = DateTime.UtcNow;
-        var callerSession = ToolCallContext.Current?.SessionId;
+        var callerSession = OperationContext.Current?.SessionId;
         string Entry(KeyValuePair<FilePathWrapper, string> f) =>
             writers.TryGetValue(f.Key.ToString(), out var writer)
                 ? $"{f.Key} ({f.Value}; last changed by {EditAttributionWording.Describe(writer, now, callerSession)})"
@@ -79,7 +79,7 @@ public static class WriteRefusal
     // Empty when there is nothing to look up in: no ledger and no solution root on the call.
     private static IReadOnlyDictionary<string, EditAttribution> LastWritersFor(IReadOnlyDictionary<FilePathWrapper, string> files, EditAttributionLedger? ledger)
     {
-        var solutionRoot = ToolCallContext.Current?.SolutionRoot;
+        var solutionRoot = OperationContext.Current?.SolutionRoot;
         if (files.Count == 0 || (ledger is null && string.IsNullOrWhiteSpace(solutionRoot)))
         {
             return new Dictionary<string, EditAttribution>();

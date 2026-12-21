@@ -26,7 +26,7 @@ public class EditEffectChokepointTests
     [TearDown]
     public void ResetContext()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
     }
 
     private static PersistentWorkspaceManager NewManager()
@@ -44,15 +44,15 @@ public class EditEffectChokepointTests
         return dir;
     }
 
-    private static ToolCallContext StartCall()
+    private static OperationContext StartCall()
     {
-        var context = new ToolCallContext("agent-1", "coder", "RenameSymbol", "rename it", 0) { SessionId = "session-1" };
+        var context = new OperationContext("agent-1", "coder", "RenameSymbol", "rename it", 0) { SessionId = "session-1" };
         context.AssignToolCallId("a76e9f1c");
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
         return context;
     }
 
-    private static void RecordRename(ToolCallContext context)
+    private static void RecordRename(OperationContext context)
     {
         context.RecordEffect(EditEffectKind.Renamed, "T.A.X", "M:T.A.X", "X", "Z", null, "A.cs");
     }
@@ -273,7 +273,7 @@ public class EditEffectChokepointTests
         {
             var file = Path.Combine(dir, "A.cs");
             File.WriteAllBytes(file, Encoding.UTF8.GetBytes(CrlfSource));
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
             using var manager = NewManager();
 
             var result = await manager.ApplyProposedChangesAsync(
@@ -340,7 +340,7 @@ public class EditEffectChokepointTests
         var dir = NewTempDir();
         try
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
 
             await OperationBlobWriter.WriteAsync(
                 "Member", "def67890", [new OperationItemRecord { FilePath = "A.cs", Outcome = ItemRecordOutcome.Succeeded }], dir);

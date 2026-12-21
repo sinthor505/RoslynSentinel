@@ -5,35 +5,35 @@ namespace RoslynSentinel.Tests.Common;
 public class ToolCallContextTests
 {
     [SetUp]
-    public void SetUp() => ToolCallContext.Set(null);
+    public void SetUp() => OperationContext.Set(null);
 
     [TearDown]
-    public void TearDown() => ToolCallContext.Set(null);
+    public void TearDown() => OperationContext.Set(null);
 
     [Test]
     public void Current_NothingSet_IsNull()
     {
-        Assert.That(ToolCallContext.Current, Is.Null);
+        Assert.That(OperationContext.Current, Is.Null);
     }
 
     [Test]
     public async Task Current_SetThenReadAfterYield_ReturnsSameInstance()
     {
-        var context = new ToolCallContext("agent-1", "general", "Search", "reason text", 1);
-        ToolCallContext.Set(context);
+        var context = new OperationContext("agent-1", "general", "Search", "reason text", 1);
+        OperationContext.Set(context);
 
         await Task.Yield();
 
-        Assert.That(ToolCallContext.Current, Is.SameAs(context));
+        Assert.That(OperationContext.Current, Is.SameAs(context));
     }
 
     [Test]
     public async Task Current_SetBeforeTaskRun_VisibleInsideTaskRun()
     {
-        var context = new ToolCallContext("agent-1", "general", "Search", "reason text", 1);
-        ToolCallContext.Set(context);
+        var context = new OperationContext("agent-1", "general", "Search", "reason text", 1);
+        OperationContext.Set(context);
 
-        var seen = await Task.Run(() => ToolCallContext.Current);
+        var seen = await Task.Run(() => OperationContext.Current);
 
         Assert.That(seen, Is.SameAs(context));
     }
@@ -41,36 +41,36 @@ public class ToolCallContextTests
     [Test]
     public async Task MarkGatePassed_InsideAwaitedHelperAndTaskRunChild_VisibleToCaller()
     {
-        var context = new ToolCallContext("agent-1", "general", "Search", "reason text", 1);
-        ToolCallContext.Set(context);
+        var context = new OperationContext("agent-1", "general", "Search", "reason text", 1);
+        OperationContext.Set(context);
         Assert.That(context.GatePassed, Is.False);
 
         await MarkInsideAwaitedHelperAsync();
         Assert.That(context.GatePassed, Is.True);
 
-        var fresh = new ToolCallContext(null, null, "Search", null, 2);
-        ToolCallContext.Set(fresh);
-        await Task.Run(() => ToolCallContext.Current!.MarkGatePassed());
+        var fresh = new OperationContext(null, null, "Search", null, 2);
+        OperationContext.Set(fresh);
+        await Task.Run(() => OperationContext.Current!.MarkGatePassed());
 
-        Assert.That(ToolCallContext.Current, Is.SameAs(fresh));
+        Assert.That(OperationContext.Current, Is.SameAs(fresh));
         Assert.That(fresh.GatePassed, Is.True);
     }
 
     [Test]
     public async Task Set_InsideAwaitedHelper_DoesNotReplaceCallerValueAfterReturn()
     {
-        var callerContext = new ToolCallContext("agent-1", "general", "Search", "reason text", 1);
-        ToolCallContext.Set(callerContext);
+        var callerContext = new OperationContext("agent-1", "general", "Search", "reason text", 1);
+        OperationContext.Set(callerContext);
 
-        await SetInsideAwaitedHelperAsync(new ToolCallContext("agent-2", null, "Other", null, 9));
+        await SetInsideAwaitedHelperAsync(new OperationContext("agent-2", null, "Other", null, 9));
 
-        Assert.That(ToolCallContext.Current, Is.SameAs(callerContext));
+        Assert.That(OperationContext.Current, Is.SameAs(callerContext));
     }
 
     [Test]
     public void Constructor_Values_RoundTripThroughProperties()
     {
-        var context = new ToolCallContext(null, "explore", "ReplaceSnippet", "fix the thing", 42L);
+        var context = new OperationContext(null, "explore", "ReplaceSnippet", "fix the thing", 42L);
 
         using (Assert.EnterMultipleScope())
         {
@@ -85,12 +85,12 @@ public class ToolCallContextTests
     private static async Task MarkInsideAwaitedHelperAsync()
     {
         await Task.Yield();
-        ToolCallContext.Current!.MarkGatePassed();
+        OperationContext.Current!.MarkGatePassed();
     }
 
-    private static async Task SetInsideAwaitedHelperAsync(ToolCallContext replacement)
+    private static async Task SetInsideAwaitedHelperAsync(OperationContext replacement)
     {
         await Task.Yield();
-        ToolCallContext.Set(replacement);
+        OperationContext.Set(replacement);
     }
 }

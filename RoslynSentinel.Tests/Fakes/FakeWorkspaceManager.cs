@@ -56,13 +56,13 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
         Breakers = new WorkspaceBreakers(_mutationBreaker, _orientationBreaker, _unrecoverableBreaker);
     }
 
-    public void RecordObserved(FilePathWrapper path, string text) => _observedHashes[(ToolCallContext.Current?.AgentId ?? "", path)] = ContentFingerprint.Compute(text);
+    public void RecordObserved(FilePathWrapper path, string text) => _observedHashes[(OperationContext.Current?.AgentId ?? "", path)] = ContentFingerprint.Compute(text);
 
     // Refreshes the writer's own entry. Update-only by default. Creates the entry only when
     // createIfMissing is true (the fake has no rollback, so a successful write creates it).
     private void RefreshObservedForWriter(FilePathWrapper path, string hash, bool createIfMissing = false)
     {
-        var key = (ToolCallContext.Current?.AgentId ?? "", path);
+        var key = (OperationContext.Current?.AgentId ?? "", path);
         if (_observedHashes.TryGetValue(key, out var existing))
         {
             _observedHashes.TryUpdate(key, hash, existing);
@@ -84,7 +84,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
 
     public bool TryGetObservedHash(FilePathWrapper path, out string hash)
     {
-        if (_observedHashes.TryGetValue((ToolCallContext.Current?.AgentId ?? "", path), out var found))
+        if (_observedHashes.TryGetValue((OperationContext.Current?.AgentId ?? "", path), out var found))
         {
             hash = found;
             return true;

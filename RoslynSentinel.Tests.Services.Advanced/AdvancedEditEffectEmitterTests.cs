@@ -23,14 +23,14 @@ public sealed class AdvancedEditEffectEmitterTests
     [TearDown]
     public void ResetContext()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
     }
 
-    private static ToolCallContext StartCall(string toolName)
+    private static OperationContext StartCall(string toolName)
     {
-        var context = new ToolCallContext("agent-1", "coder", toolName, "emit an effect", 0) { SessionId = "session-1" };
+        var context = new OperationContext("agent-1", "coder", toolName, "emit an effect", 0) { SessionId = "session-1" };
         context.AssignToolCallId("a76e9f1c");
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
         return context;
     }
 

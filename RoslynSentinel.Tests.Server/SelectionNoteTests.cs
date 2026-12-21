@@ -22,7 +22,7 @@ public class SelectionNoteTests
     private static readonly MethodInfo AnyMethod = typeof(SelectionNoteTests).GetMethod(nameof(AnyMethodTarget), BindingFlags.NonPublic | BindingFlags.Static)!;
 
     [TearDown]
-    public void TearDown() => ToolCallContext.Set(null);
+    public void TearDown() => OperationContext.Set(null);
 
     private static void AnyMethodTarget()
     {
@@ -55,13 +55,13 @@ public class SelectionNoteTests
         return new SelectionFact("Ns.Box", SelectionRules.Arity, [other], trace);
     }
 
-    private static ToolCallContext StartCall()
+    private static OperationContext StartCall()
     {
-        var context = new ToolCallContext(null, null, "GetTypeInfo", null, 0)
+        var context = new OperationContext(null, null, "GetTypeInfo", null, 0)
         {
             Arguments = new Dictionary<string, JsonElement> { ["typeName"] = JsonSerializer.SerializeToElement("Box") },
         };
-        ToolCallContext.Set(context);
+        OperationContext.Set(context);
         return context;
     }
 

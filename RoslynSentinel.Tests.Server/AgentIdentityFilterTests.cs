@@ -21,7 +21,7 @@ namespace RoslynSentinel.Tests.Server;
 /// <summary>
 /// Behaviour coverage for the outermost call-tool filter that lifts the agent identity keys
 /// (<c>_agentId</c>, <c>_agentType</c>) out of the arguments, latches the operating mode and sets the
-/// ambient <see cref="ToolCallContext"/> for the call. Runs against a real in-process
+/// ambient <see cref="OperationContext"/> for the call. Runs against a real in-process
 /// <see cref="McpClient"/>/<see cref="ModelContextProtocol.Server.McpServer"/> pair so the identity keys
 /// are exercised through the same filter pipeline a real call uses.
 /// </summary>
@@ -42,7 +42,7 @@ public class AgentIdentityFilterTests
         AgentOperatingModeOptions.Configure(System.Array.Empty<string>());
         ToolCallEchoOptions.Configure(["--echo-tool-args=true"]);
         AgentIdentityProbeTool.LastSeen = null;
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
 
         var clientToServer = new Pipe();
         var serverToClient = new Pipe();
@@ -84,7 +84,7 @@ public class AgentIdentityFilterTests
 
         AgentOperatingModeOptions.Configure(System.Array.Empty<string>());
         ToolCallEchoOptions.Configure(System.Array.Empty<string>());
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
     }
 
     [Test]
@@ -191,13 +191,13 @@ public class AgentIdentityFilterTests
 
             Assert.DoesNotThrow(() => AgentIdentityCapture.Enter("T", arguments, () => throw new InvalidOperationException("boom")));
 
-            Assert.That(ToolCallContext.Current, Is.Null);
+            Assert.That(OperationContext.Current, Is.Null);
             Assert.That(arguments.ContainsKey(AgentIdentityCapture.AgentIdKey), Is.False);
             Assert.That(arguments.ContainsKey(AgentIdentityCapture.AgentTypeKey), Is.False);
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 
@@ -213,14 +213,14 @@ public class AgentIdentityFilterTests
 
             AgentIdentityCapture.Enter("T", arguments, () => 7);
 
-            Assert.That(ToolCallContext.Current, Is.Not.Null);
-            Assert.That(ToolCallContext.Current!.AgentId, Is.Null);
-            Assert.That(ToolCallContext.Current.StartSeq, Is.EqualTo(7));
+            Assert.That(OperationContext.Current, Is.Not.Null);
+            Assert.That(OperationContext.Current!.AgentId, Is.Null);
+            Assert.That(OperationContext.Current.StartSeq, Is.EqualTo(7));
             Assert.That(arguments.ContainsKey(AgentIdentityCapture.AgentIdKey), Is.False);
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 
@@ -231,13 +231,13 @@ public class AgentIdentityFilterTests
         {
             AgentIdentityCapture.Enter(null, null, () => 0);
 
-            Assert.That(ToolCallContext.Current, Is.Not.Null);
-            Assert.That(ToolCallContext.Current!.ToolName, Is.EqualTo(""));
-            Assert.That(ToolCallContext.Current.AgentId, Is.Null);
+            Assert.That(OperationContext.Current, Is.Not.Null);
+            Assert.That(OperationContext.Current!.ToolName, Is.EqualTo(""));
+            Assert.That(OperationContext.Current.AgentId, Is.Null);
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 
@@ -254,13 +254,13 @@ public class AgentIdentityFilterTests
 
             AgentIdentityCapture.Enter("T", arguments, () => 0);
 
-            Assert.That(ToolCallContext.Current, Is.Not.Null);
-            Assert.That(ToolCallContext.Current!.SessionId, Is.EqualTo("s1"));
+            Assert.That(OperationContext.Current, Is.Not.Null);
+            Assert.That(OperationContext.Current!.SessionId, Is.EqualTo("s1"));
             Assert.That(arguments.ContainsKey(AgentIdentityCapture.SessionIdKey), Is.False);
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 
@@ -277,16 +277,16 @@ public class AgentIdentityFilterTests
 
             AgentIdentityCapture.Enter("GetMethodSource", arguments, () => 0, () => "C:\\root");
 
-            Assert.That(ToolCallContext.Current, Is.Not.Null);
-            Assert.That(ToolCallContext.Current!.TargetFilePath, Is.EqualTo("Foo.cs"));
-            Assert.That(ToolCallContext.Current.MissingTerm, Is.EqualTo("Bar"));
-            Assert.That(ToolCallContext.Current.SolutionRoot, Is.EqualTo("C:\\root"));
+            Assert.That(OperationContext.Current, Is.Not.Null);
+            Assert.That(OperationContext.Current!.TargetFilePath, Is.EqualTo("Foo.cs"));
+            Assert.That(OperationContext.Current.MissingTerm, Is.EqualTo("Bar"));
+            Assert.That(OperationContext.Current.SolutionRoot, Is.EqualTo("C:\\root"));
             Assert.That(arguments.ContainsKey("filePath"), Is.True);
             Assert.That(arguments.ContainsKey("methodName"), Is.True);
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 
@@ -303,12 +303,12 @@ public class AgentIdentityFilterTests
 
             AgentIdentityCapture.Enter("ReplaceSnippet", arguments, () => 0);
 
-            Assert.That(ToolCallContext.Current, Is.Not.Null);
-            Assert.That(ToolCallContext.Current!.MissingTerm, Is.EqualTo("a b"));
+            Assert.That(OperationContext.Current, Is.Not.Null);
+            Assert.That(OperationContext.Current!.MissingTerm, Is.EqualTo("a b"));
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 
@@ -325,14 +325,14 @@ public class AgentIdentityFilterTests
 
             AgentIdentityCapture.Enter("Build", arguments, () => 0, () => "C:\\root");
 
-            Assert.That(ToolCallContext.Current, Is.Not.Null);
-            Assert.That(ToolCallContext.Current!.MissingTerm, Is.Null);
-            Assert.That(ToolCallContext.Current.TargetFilePath, Is.Null);
-            Assert.That(ToolCallContext.Current.SolutionRoot, Is.Null);
+            Assert.That(OperationContext.Current, Is.Not.Null);
+            Assert.That(OperationContext.Current!.MissingTerm, Is.Null);
+            Assert.That(OperationContext.Current.TargetFilePath, Is.Null);
+            Assert.That(OperationContext.Current.SolutionRoot, Is.Null);
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 
@@ -350,14 +350,14 @@ public class AgentIdentityFilterTests
 
             Assert.DoesNotThrow(() => AgentIdentityCapture.Enter("GetMethodSource", arguments, () => 0, () => throw new InvalidOperationException("boom")));
 
-            Assert.That(ToolCallContext.Current, Is.Not.Null);
-            Assert.That(ToolCallContext.Current!.AgentId, Is.EqualTo("a1"));
-            Assert.That(ToolCallContext.Current.MissingTerm, Is.EqualTo("Bar"));
-            Assert.That(ToolCallContext.Current.SolutionRoot, Is.Null);
+            Assert.That(OperationContext.Current, Is.Not.Null);
+            Assert.That(OperationContext.Current!.AgentId, Is.EqualTo("a1"));
+            Assert.That(OperationContext.Current.MissingTerm, Is.EqualTo("Bar"));
+            Assert.That(OperationContext.Current.SolutionRoot, Is.Null);
         }
         finally
         {
-            ToolCallContext.Set(null);
+            OperationContext.Set(null);
         }
     }
 
@@ -385,13 +385,13 @@ public class AgentIdentityFilterTests
 [McpServerToolType]
 public class AgentIdentityProbeTool
 {
-    public static ToolCallContext? LastSeen;
+    public static OperationContext? LastSeen;
 
     [McpServerTool(Name = "AgentIdentityProbe")]
     [System.ComponentModel.Description("Test-only tool that captures the ambient tool call context.")]
     public string AgentIdentityProbe([System.ComponentModel.Description("Why you call this.")] string reason)
     {
-        LastSeen = ToolCallContext.Current;
+        LastSeen = OperationContext.Current;
         return "probe ran";
     }
 }

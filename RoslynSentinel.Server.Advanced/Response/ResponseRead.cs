@@ -4,7 +4,7 @@ using RoslynSentinel.Common.CallContext;
 namespace RoslynSentinel.Server.Advanced.Response;
 
 /// <summary>
-/// Reads a call's outcome. Prefers the typed envelope the call recorded (<see cref="ToolCallContext.Response"/>);
+/// Reads a call's outcome. Prefers the typed envelope the call recorded (<see cref="OperationContext.Response"/>);
 /// falls back to the serialized response body text when no envelope was recorded.
 /// </summary>
 public static class ResponseRead
@@ -15,7 +15,7 @@ public static class ResponseRead
     /// </summary>
     public static bool IsError(CallToolResult result)
     {
-        var response = ToolCallContext.Current?.Response;
+        var response = OperationContext.Current?.Response;
         return response is not null ? response.IsError : OutcomeStages.BodyReportsError(result);
     }
 
@@ -25,6 +25,6 @@ public static class ResponseRead
     /// </summary>
     public static string ErrorCode(CallToolResult result)
     {
-        return ToolCallContext.Current?.Response?.Code ?? ToolTelemetryRecorder.ExtractErrorCode(result);
+        return OperationContext.Current?.Response?.Code ?? ToolTelemetryRecorder.ExtractErrorCode(result);
     }
 }

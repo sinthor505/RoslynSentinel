@@ -26,12 +26,12 @@ public class WorkspaceWatcherFoldTests
     private readonly List<string> _tempDirs = new();
 
     [SetUp]
-    public void ResetIdentity() => ToolCallContext.Set(null);
+    public void ResetIdentity() => OperationContext.Set(null);
 
     [TearDown]
     public void CleanUp()
     {
-        ToolCallContext.Set(null);
+        OperationContext.Set(null);
         foreach (var dir in _tempDirs)
         {
             if (Directory.Exists(dir))

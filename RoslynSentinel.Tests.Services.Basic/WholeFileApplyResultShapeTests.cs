@@ -41,7 +41,7 @@ public class WholeFileApplyResultShapeTests
     private const string AnchorSource = "namespace MyApp.Shape;\n\npublic class ShapeAnchor\n{\n}\n";
 
     [TearDown]
-    public void ResetContext() => ToolCallContext.Set(null);
+    public void ResetContext() => OperationContext.Set(null);
 
     private static WorkspaceServiceSet BuildTools(IWorkspaceManager workspaceManager) =>
         RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
@@ -93,16 +93,16 @@ public class WholeFileApplyResultShapeTests
 
     // ToolCallContext.Current is null in tests unless set; without one a stray DetachCurrent would be a silent no-op and the
     // "nothing was detached" assertions below would pass for the wrong reason.
-    private static ToolCallContext StartToolCall(string toolName)
+    private static OperationContext StartToolCall(string toolName)
     {
-        var context = new ToolCallContext("agent-1", "implementer", toolName, "result shape test", 0);
-        ToolCallContext.Set(context);
+        var context = new OperationContext("agent-1", "implementer", toolName, "result shape test", 0);
+        OperationContext.Set(context);
         return context;
     }
 
     // The omission is intentional (see the header comment): the apply tools hand back ApplyChangesResult.SucceededFiles
     // and the caller already holds the content, so no changedFiles payload is declared on the context or the result.
-    private static void AssertNoChangedFilesDetached(ToolCallContext context, IReadOnlyList<(string Name, object Payload)> resultDetached)
+    private static void AssertNoChangedFilesDetached(OperationContext context, IReadOnlyList<(string Name, object Payload)> resultDetached)
     {
         using (Assert.EnterMultipleScope())
         {
