@@ -42,7 +42,8 @@ public sealed class FileNotFoundHintRenderer : FactRenderer<FileNotFoundHint>
             FileNotFoundHintKey.IsDirectory => ListSolutionItems(context, IsDirectoryPurpose),
             FileNotFoundHintKey.NoSimilarName => ListSolutionItems(context, NoSimilarNamePurpose),
             FileNotFoundHintKey.OutsideSolution when !string.IsNullOrEmpty(fact.Path) =>
-                CallBuilder.Call(context, OutsideSolutionPurpose, LoadSolutionCallArgs.SolutionPath(fact.Path)),
+                CallBuilder.Call(context, OutsideSolutionPurpose, LoadSolutionCallArgs.SolutionPath(fact.Path))
+                ?? new ResponseHint(ResponseHintKind.Caveat, $"{fact.Path} is outside the loaded solution, and no tool available here can load another solution, so the file cannot be opened in this session."),
             FileNotFoundHintKey.MovedByServer when !string.IsNullOrEmpty(fact.Path) =>
                 CallBuilder.Call(context, MovedByServerPurpose, ReadFileCallArgs.FilePath(fact.Path)),
             FileNotFoundHintKey.Candidate when !string.IsNullOrEmpty(fact.Path) =>

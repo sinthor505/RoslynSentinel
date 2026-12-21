@@ -97,13 +97,15 @@ public class FileNotFoundHintRendererTests
     }
 
     [Test]
-    public void OutsideSolution_NotCallable_RendersNothing()
+    public void OutsideSolution_NotCallable_RendersCaveatWithoutCall()
     {
         IFactRenderer renderer = new FileNotFoundHintRenderer();
 
         var hints = renderer.Render(new FileNotFoundHint(FileNotFoundHintKey.OutsideSolution, SolutionPath), NotCallableContext);
 
-        Assert.That(hints, Is.Empty);
+        Assert.That(hints, Has.Count.EqualTo(1));
+        Assert.That(hints[0].Kind, Is.EqualTo(ResponseHintKind.Caveat));
+        Assert.That(hints[0].Tool, Is.Null);
     }
 
     [Test]

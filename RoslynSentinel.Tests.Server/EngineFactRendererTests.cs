@@ -73,6 +73,23 @@ public class EngineFactRendererTests
     }
 
     [Test]
+    public void ExtensionLookupHint_OnlySearchCallable_RendersTextSearch()
+    {
+        IFactRenderer renderer = new ExtensionLookupHintRenderer();
+        var searchOnly = new RenderContext(null, name => name == SearchCallArgs.ToolName);
+
+        var hints = renderer.Render(new ExtensionLookupHint("Sample.Worker<int>"), searchOnly);
+
+        Assert.That(hints, Has.Count.EqualTo(1));
+        Assert.That(hints[0].Tool, Is.EqualTo(SearchCallArgs.ToolName));
+        Assert.That(hints[0].Arguments, Is.EqualTo(new Dictionary<string, string>
+        {
+            ["mode"] = "text",
+            ["query"] = @"this\s+(\S+\.)?Worker\b",
+        }));
+    }
+
+    [Test]
     public void ExtensionLookupHint_ToolNotCallable_ReturnsEmpty()
     {
         IFactRenderer renderer = new ExtensionLookupHintRenderer();
@@ -94,6 +111,19 @@ public class EngineFactRendererTests
         Assert.That(hint.Kind, Is.EqualTo(ResponseHintKind.NextCall));
         Assert.That(hint.Tool, Is.EqualTo(DeleteFileCallArgs.ToolName));
         Assert.That(hint.Arguments, Is.EqualTo(new Dictionary<string, string> { ["filePath"] = "Src/Worker.cs" }));
+    }
+
+    [Test]
+    public void SupersededFileHint_OnlyReadFileCallable_RendersReadFile()
+    {
+        IFactRenderer renderer = new SupersededFileHintRenderer();
+        var readOnly = new RenderContext(null, name => name == ReadFileCallArgs.ToolName);
+
+        var hints = renderer.Render(new SupersededFileHint("Src/Worker.cs"), readOnly);
+
+        Assert.That(hints, Has.Count.EqualTo(1));
+        Assert.That(hints[0].Tool, Is.EqualTo(ReadFileCallArgs.ToolName));
+        Assert.That(hints[0].Arguments, Is.EqualTo(new Dictionary<string, string> { ["filePath"] = "Src/Worker.cs" }));
     }
 
     [Test]

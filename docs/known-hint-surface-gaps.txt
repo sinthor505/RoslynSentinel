@@ -3,11 +3,7 @@
 # A shared fact whose key renders no hint on that toolset because the tool the renderer names is not callable there.
 # Remove a line when the gap is fixed; the test fails for a line that is no longer a gap. Never add a line without review and a reason.
 # The toolset name is the shipped toolset; the tool that is not callable is shown in the test failure.
-eval-lean|FileNotFoundHint|OutsideSolution|DeferredGapFixWhenItBites
-eval-full|FileNotFoundHint|OutsideSolution|DeferredGapFixWhenItBites
 claude|HaltHint|ResetMutationBreaker|AdminToolsNotOnToolset
-eval-lean|ExtensionLookupHint|ExtensionLookupHint|DeferredGapFixWhenItBites
-eval-lean|SupersededFileHint|SupersededFileHint|DeferredGapFixWhenItBites
 claude-lean|HaltHint|ResetMutationBreaker|AdminToolsNotOnToolset
 claude-lean|SolutionSearchHint|SolutionSearchHint|AdminToolsNotOnToolset
 subagent-child|HaltHint|ResetMutationBreaker|AdminToolsNotOnToolset
