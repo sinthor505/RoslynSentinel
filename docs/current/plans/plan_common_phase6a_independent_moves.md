@@ -482,6 +482,7 @@ per batch keeps the dispatcher out of the loop.
 - Done when: `Build` 0 errors; `Tests.Asyncify` passes; `Tests.Server` `FullyQualifiedName~RefusalRetryCallRendering|FullyQualifiedName~ServiceHintRendering` and the golden filter pass.
 - Defaults: a refusal naming a missing reference in a test project: add that `ProjectReference` to that test csproj by hand and repeat; a refusal naming a Basic-flavour project is a design error, report it.
 - Effort: M.
+- Done: 41854f3b77fe76ac6141aa3c2629774d6dd66eda
 
 ### Step 17 - Move `CommentingResult` to `Services.Advanced/Refactoring`
 - Files: `RoslynSentinel.Common/Data/CommentingResult.cs`; users `CommentingService`, `CommentingTools`, `AdvancedResultStatusTests`.

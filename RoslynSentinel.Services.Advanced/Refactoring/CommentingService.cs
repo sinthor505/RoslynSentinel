@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.OperationLedger;

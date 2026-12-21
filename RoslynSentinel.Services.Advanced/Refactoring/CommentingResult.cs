@@ -1,6 +1,7 @@
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallGuards;
 
-namespace RoslynSentinel.Common.Data;
+namespace RoslynSentinel.Services.Advanced.Refactoring;
 
 /// <summary>
 /// Return type for <c>BulkComment</c>. Counts are the authoritative completion signal for a run ->
