@@ -32,6 +32,19 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### Test-retarget codemod scripts and the tool factories they left unused
+- Removed: 2026-12-21
+- Was: `scripts/Get-ToolServiceMap.ps1`, `scripts/Get-ToolServiceMap.Tests.ps1`, `scripts/Invoke-ToolTestRetarget.ps1`,
+  `scripts/Invoke-ToolTestRetarget.Tests.ps1`; eleven `BatteryToolFactory` methods (every `Create*Tools` but
+  `CreateGenerationTools`) and `TestTools.SymbolRelationshipTools`, `TypePlacementTools`, `SymbolNavigationTools`.
+- Did: mapped tool methods to service methods and rewrote tool-class tests to call the services (token swap, tool
+  defaults written explicitly, build-error repair loop, backup and restore). The factories built tool instances for tests.
+- Why removed: the retargeting is done (plan_tool_tests_codemod_retarget); the factories had no caller left.
+- Bring back if: a further bulk retarget of tool callers onto services is planned. Read the plan's "Class outcomes" for
+  the forms the script did not handle. `RoslynSentinel.Tests.Support.Basic/ToolServiceSets/WorkspaceServiceSet.cs`,
+  which the script generated, stays and is maintained by hand.
+- Last commit containing it: b60d267b2daa4ebc06dae983105d97ac249885ab
+
 ### RoslynSentinelServiceExtensionsAdvanced.AddRoslynSentinelToolsAdvanced (obsolete HashSet-mode overload)
 - Removed: 2026-12-21
 - Was: `RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsAdvanced.cs` (overload

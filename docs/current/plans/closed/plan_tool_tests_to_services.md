@@ -71,6 +71,10 @@ All dated 2026-12-20.
   `TestToolsAdvanced`, and (d) names at least one `*Service` class declared in a production
   `RoslynSentinel.Services.*` project. It goes to `Tests.Services.Advanced` when any service it names is declared in
   `Services.Advanced`, else to `Tests.Services.Basic`. (d) keeps infrastructure and engine-only tests where they are.
+  Amended 2026-12-21 by [plan_tool_tests_codemod_retarget](../plan_tool_tests_codemod_retarget.md) Step 9: (d) is also
+  true for a file that names a type declared under `Tests.Support.Basic/ToolServiceSets/` or in
+  `Tests.Support.Basic/WorkspaceServiceSetFactory.cs` (such a file goes to `Tests.Services.Basic` unless it also names
+  an Advanced service).
 - **Probe record (2026-12-20, dry run only, private playbook server on build 10ec86d5, no repo writes):** `MoveFile`
   (`namespaceHandling: update`) `Tests.Tools.Basic/DeclarationServiceTests.cs` to `Tests.Services.Basic/`: `dry_run_ok`,
   validated, "1 file(s) rewritten, 0 reference(s) updated". A cross-test-project move works. Later the same day, dry

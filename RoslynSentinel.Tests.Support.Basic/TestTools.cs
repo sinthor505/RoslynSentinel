@@ -172,17 +172,6 @@ public static class TestTools
     public static TypedMemberTools TypedMemberTools(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<TypedMemberTools>(TestEngines.CreateProvider(workspaceManager), RefactoringStructuralService(workspaceManager));
 
-    /// <summary>Short form: the impl (SymbolRelationshipService) is resolved from the fresh container, which shares the caller's manager.</summary>
-    public static SymbolRelationshipTools SymbolRelationshipTools(IWorkspaceManager workspaceManager) =>
-        ActivatorUtilities.CreateInstance<SymbolRelationshipTools>(TestEngines.CreateProvider(workspaceManager));
-
-    public static TypePlacementTools TypePlacementTools(IWorkspaceManager workspaceManager) =>
-        ActivatorUtilities.CreateInstance<TypePlacementTools>(TestEngines.CreateProvider(workspaceManager));
-
-    /// <summary>Short form: the impl (SymbolNavigationService) is resolved from the fresh container, which shares the caller's manager.</summary>
-    public static SymbolNavigationTools SymbolNavigationTools(IWorkspaceManager workspaceManager) =>
-        ActivatorUtilities.CreateInstance<SymbolNavigationTools>(TestEngines.CreateProvider(workspaceManager));
-
     /// <summary>The service behind CoreRefactoringTools; engines resolve from the fresh container, which shares the caller's manager.</summary>
     public static CoreRefactoringService CoreRefactoringService(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<CoreRefactoringService>(

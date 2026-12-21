@@ -404,6 +404,7 @@ needed 1 and 7 hand-fix files and 2 and 7 iterations.
 - Done when: `-Mode MoveList` lists the tier 2 files that are otherwise tool-free; the parent's move-rule Decision text is updated in Step 11.
 - Defaults: none. Effort: S
 - Lane: implementer-senior. Tool: file write.
+- Done: e95294d7f. The move list had 152 files (23 of them qualify only through the set or the set factory).
 
 ### Step 10 - Move the newly tool-free files
 - Files: the files the generator's `-Mode MoveList` lists after Steps 4 to 9; the ratchet path lists in `Tests.Ratchets`.
@@ -417,6 +418,8 @@ needed 1 and 7 hand-fix files and 2 and 7 iterations.
   `Tests.Ratchets` sum to the counts recorded before Step 4; the parent's ratchet passes.
 - Defaults: a file the dry run refuses stays with the refusal reported, not hand-fixed. Effort: M
 - Lane: implementer-sweep (S2 per batch). Tool: `MoveFile`.
+- Done: e708abf2c (23 files to `Tests.Services.Advanced`), b60d267b2 (129 files to `Tests.Services.Basic`, ratchet path
+  list repointed). No file was refused by the build check. Counts under Close-out.
 
 ### Step 11 - Close-out
 - Files: the four script files (`scripts/Get-ToolServiceMap.ps1`, `scripts/Get-ToolServiceMap.Tests.ps1`,
@@ -544,3 +547,29 @@ argument needs restoring). Not reported by the compiler: ApplyDiffLargeRemovalCa
 same factory form, and `GetRequiredService<WholeFileWriteService>` on `TestTools.ToolContainer` (CreateFileDeleteFileTests,
 PathCaseLookupRegressionTests, ReplaceSnippetNonProjectFileTests, WriteFailureToolTests) would fail at run time, as in the
 pilot. That is over 10 hand-edited files.
+
+## Close-out (2026-12-21)
+
+Class outcomes are the table above (the second `WholeFileWriteTools` row replaces the first).
+
+Passing tests at `suite: "full"`, before the first Step 10 move and after Step 11:
+
+| Project | Before | After |
+| --- | --- | --- |
+| Tests.Tools.Basic | 1708 | 242 |
+| Tests.Tools.Advanced | 239 | 50 |
+| Tests.Asyncify | 147 | 147 |
+| Tests.Services.Basic | 529 | 1995 |
+| Tests.Services.Advanced | 18 | 207 |
+| Tests.Ratchets (1 skipped before and after) | 139 | 139 |
+| Sum | 2780 | 2780 |
+
+- Moved: 152 files (129 to `Tests.Services.Basic`, 23 to `Tests.Services.Advanced`, none from `Tests.Asyncify`). The build
+  check refused none; `StaleRead` refusals on files the codemod had rewritten were retried after `ReadFile`.
+- Still naming a tool class (generator, `test-files.csv`): 101 `.cs` files in all `Tests*` projects. 66 `Tests.Server`, 13
+  `Tests.Tools.Basic`, 8 `Tests.Tools.Advanced` (one is `BatteryToolFactory`), 4 `Tests.Asyncify`, 4
+  `Tests.Engines.Advanced`, 2 `Tests.ModelEval`, 2 `Support.Basic`, 1 `Support.Advanced`, 1 `Tests.Harness`.
+- Removed (reference_removed_code.md): the four codemod scripts, 11 `BatteryToolFactory` methods and 3 `TestTools` tool
+  factories. `WorkspaceServiceSetFactory.cs` stays; `WorkspaceServiceSet.cs` is now maintained by hand.
+- Deviations: most Step 10 batches ran as two sweep dispatches at tier S3 rather than S2 per batch, and the last 54 files
+  were applied without a separate dry run (the apply is build-checked and writes nothing when refused).
