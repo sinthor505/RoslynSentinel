@@ -1,6 +1,6 @@
 # Turn PersistentWorkspaceManager into a facade that composes named roles
 
-**Status:** PROPOSED 2026-11-30. P2 done in part 2026-12-18 by plans/closed/plan_pwm_p2_role_interface_removal.md (the three breakers, `IRateLimiter` and `IObservedContentLedger` left PWM and `IWorkspaceManager`; accessors `Breakers`, `RateLimiter`, `ObservedContent`); `IScopedOperationLedger` and `ISymbolResolver` are the follow-up, done 2026-12-18 by plans/closed/plan_pwm_p2_followup_ledger_and_symbol_resolver.md (all 10 steps, commits 02b3a732d..6b16b86ad, plan closed in b9ec8abf1). P0: defects fixed 2026-12-07 (commit 68648939e); regression tests added 2026-12-17 by plans/closed/plan_pwm_p0_regression_tests.md (IMPLEMENTED). Owner adopted the composition model and lock-free reads; each phase below needs its own plan-design pass. P1: DONE 2026-11-30, implemented by plans/closed/plan_pwm_di_role_registration.md (commits 03a7f24f, 0b644cd8, 1dbee1ac, 66039949, 2f7847d1, c0feebcc, 58a53a1b, b96800ce, c4ecf846, 0e525dec, 0c244775, 9d3c96f7, d601aa50, ed034dbf, 353b20aa, aa41b309, fd9a9b6a, c697da1e, 7b1e58db, d573f95d, bde6cd51).
+**Status:** PROPOSED 2026-11-30. P3 APPROVED 2026-12-20, narrowed to the kernel and lock API: plans/plan_pwm_p3_workspace_kernel_and_lock_api.md (lock-free reads parked in ideas/idea_lock_free_reads_and_concurrent_call_token.md). P2 done in part 2026-12-18 by plans/closed/plan_pwm_p2_role_interface_removal.md (the three breakers, `IRateLimiter` and `IObservedContentLedger` left PWM and `IWorkspaceManager`; accessors `Breakers`, `RateLimiter`, `ObservedContent`); `IScopedOperationLedger` and `ISymbolResolver` are the follow-up, done 2026-12-18 by plans/closed/plan_pwm_p2_followup_ledger_and_symbol_resolver.md (all 10 steps, commits 02b3a732d..6b16b86ad, plan closed in b9ec8abf1). P0: defects fixed 2026-12-07 (commit 68648939e); regression tests added 2026-12-17 by plans/closed/plan_pwm_p0_regression_tests.md (IMPLEMENTED). Owner adopted the composition model and lock-free reads; each phase below needs its own plan-design pass. P1: DONE 2026-11-30, implemented by plans/closed/plan_pwm_di_role_registration.md (commits 03a7f24f, 0b644cd8, 1dbee1ac, 66039949, 2f7847d1, c0feebcc, 58a53a1b, b96800ce, c4ecf846, 0e525dec, 0c244775, 9d3c96f7, d601aa50, ed034dbf, 353b20aa, aa41b309, fd9a9b6a, c697da1e, 7b1e58db, d573f95d, bde6cd51).
 
 ## Progress
 
@@ -10,7 +10,7 @@
 | P1 DI step zero (`AddPersistentWorkspace`, cast sites to injection) | done | M |
 | P2 breakers, `IRateLimiter`, `IObservedContentLedger` off PWM and `IWorkspaceManager` ([plan](../plans/closed/plan_pwm_p2_role_interface_removal.md)) | done 2026-12-18 | L |
 | P2 follow-up: `IScopedOperationLedger` and `ISymbolResolver` ([plan](../plans/closed/plan_pwm_p2_followup_ledger_and_symbol_resolver.md)) | done 2026-12-18 (opener logic in `OpenerTrackingLedger`; `SymbolResolver` reached through `Symbols`; accessor `OperationLedger`) | L |
-| P3 kernel with lock API and lock-free reads | open, after PWM composition facade P2 | DS |
+| P3 kernel with lock API ([plan](../plans/plan_pwm_p3_workspace_kernel_and_lock_api.md)); lock-free reads parked ([idea](../ideas/idea_lock_free_reads_and_concurrent_call_token.md)) | approved 2026-12-20, not started | M |
 | P4 state helpers | open, after P3 | DS |
 | P5 kernel-dependent role interfaces | open, after P4 | M |
 | P6 role helpers (reader, loader, watcher, folder, reload) | open, after P5 | DS |
@@ -273,7 +273,7 @@ ranges, not measured).
 
 ## Related
 
-- `docs/current/plans/plan_split_persistent_workspace_manager.md` (easy wins; F1-F7, Q13 probe, Q21 decision)
+- `docs/current/plans/closed/plan_split_persistent_workspace_manager.md` (easy wins; F1-F7, Q13 probe, Q21 decision)
 - `docs/current/plans/plan_background_compilation_warmup.md` (hooks in the ctor, swap and reload paths)
 - `docs/current/plans/plan_roadmap_layering_and_project_splits.md` Phase 6 (kernel project below `Common`, D-Q106)
 - `docs/current/proposals/proposal_extract_class_with_forwarding_members_tool.md`
