@@ -2,12 +2,13 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
+// TODO: move the tests of the types lifted to Engines.Core (outline, impact analysis) to Tests.Engines.Core (plan_services_core_tools_core_navigation Step A5)
 /// <summary>Pins the shared outline walk's overload signatures and context snippets (plan Step 9a, T3-T6).</summary>
 [TestFixture]
 [Category("OutlineWalker")]

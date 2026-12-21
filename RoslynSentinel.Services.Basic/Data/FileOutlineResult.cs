@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 using RoslynSentinel.Common;
-using RoslynSentinel.Engines.Basic.Data;
+using RoslynSentinel.Engines.Core.Navigation;
 
 namespace RoslynSentinel.Services.Basic.Data;
 

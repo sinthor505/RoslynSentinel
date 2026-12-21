@@ -1,5 +1,6 @@
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Navigation;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 

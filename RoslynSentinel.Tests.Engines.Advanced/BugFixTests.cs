@@ -19,7 +19,6 @@ using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
-using RoslynSentinel.Engines.Basic;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Engines.Advanced;

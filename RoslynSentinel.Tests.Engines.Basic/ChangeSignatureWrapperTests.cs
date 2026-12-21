@@ -10,9 +10,9 @@ using RoslynSentinel.Common.WorkspaceManagement;
 
 using RoslynSentinel.Engines.Basic.SignatureEdit;
 using RoslynSentinel.Engines.Basic.TypeFiles;
+using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

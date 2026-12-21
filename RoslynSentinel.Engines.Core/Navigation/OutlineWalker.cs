@@ -3,11 +3,10 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis.Text;
-using RoslynSentinel.Engines.Basic.Data;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.Navigation;
 
 /// <summary>Syntax-tree walk that produces the outline entries shared by GetFileOutline and ListAll.</summary>
 public static class OutlineWalker

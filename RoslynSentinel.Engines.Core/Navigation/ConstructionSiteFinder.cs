@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 using RoslynSentinel.Common;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.Navigation;
 
 /// <summary>
 /// Finds the places that construct a type without calling its constructor in the source: reflective construction

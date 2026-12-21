@@ -4,7 +4,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Core.Navigation;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.Navigation;
 
 /// <summary>Success data of a symbol location lookup (LocateSymbol and <c>Search(mode: symbol)</c>).</summary>
 public sealed record SymbolSearchResult(

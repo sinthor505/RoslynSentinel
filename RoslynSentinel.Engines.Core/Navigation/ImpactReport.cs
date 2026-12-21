@@ -1,6 +1,6 @@
 using RoslynSentinel.Common;
 
-namespace RoslynSentinel.Engines.Basic.Data;
+namespace RoslynSentinel.Engines.Core.Navigation;
 
 public record ImpactReport(
     string SymbolName,

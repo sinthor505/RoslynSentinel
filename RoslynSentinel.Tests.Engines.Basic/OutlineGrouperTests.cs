@@ -1,7 +1,6 @@
 using Microsoft.CodeAnalysis.CSharp;
 
-using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Engines.Basic.Data;
+using RoslynSentinel.Engines.Core.Navigation;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

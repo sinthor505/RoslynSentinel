@@ -1,5 +1,5 @@
 using RoslynSentinel.Common;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Navigation;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

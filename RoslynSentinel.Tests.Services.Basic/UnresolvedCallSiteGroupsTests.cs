@@ -1,6 +1,7 @@
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Basic.Refactoring;
 
 namespace RoslynSentinel.Tests.Services.Basic;

@@ -81,7 +81,7 @@ public class ChangeSignaturePhaseCharacterizationTests
             new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) },
             oldSignature: ChangeSignatureOldSignature.remove));
 
-        Assert.That(refusal!.StructuredDetail!.Cast<RoslynSentinel.Engines.Basic.SkippedCallSite>().Count(), Is.EqualTo(7), "Every method-group reference is a skipped site");
+        Assert.That(refusal!.StructuredDetail!.Cast<RoslynSentinel.Engines.Core.Navigation.SkippedCallSite>().Count(), Is.EqualTo(7), "Every method-group reference is a skipped site");
         Assert.That(refusal.Message, Does.Contain($"and {7 - ChangeSignatureEngine.MaxListedSkippedSites} more."), "The message lists the cap and counts the remainder");
     }
 

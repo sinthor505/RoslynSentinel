@@ -1,4 +1,4 @@
-using RoslynSentinel.Engines.Basic.Data;
+using RoslynSentinel.Engines.Core.Navigation;
 
 namespace RoslynSentinel.Services.Basic.Data;
 

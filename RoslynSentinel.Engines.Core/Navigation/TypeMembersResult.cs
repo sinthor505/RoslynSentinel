@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Core.Navigation;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.Navigation;
 
 /// <summary>Success data of a type member listing (GetTypeInfo members).</summary>
 public sealed record TypeMembersResult(

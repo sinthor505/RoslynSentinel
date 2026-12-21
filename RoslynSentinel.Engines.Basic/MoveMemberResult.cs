@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Core.Navigation;
 
 namespace RoslynSentinel.Engines.Basic;
 

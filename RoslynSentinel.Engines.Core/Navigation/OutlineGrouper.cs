@@ -3,9 +3,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using RoslynSentinel.Engines.Basic.Data;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.Navigation;
 
 /// <summary>Groups and filters the flat outline entries into type rows with nested members.</summary>
 public static class OutlineGrouper

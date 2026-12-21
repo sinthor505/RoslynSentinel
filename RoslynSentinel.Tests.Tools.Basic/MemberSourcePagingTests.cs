@@ -1,6 +1,6 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paging;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tools.Basic;

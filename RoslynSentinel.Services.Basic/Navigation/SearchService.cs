@@ -178,7 +178,7 @@ public class SearchService
         var isZeroHit = payload switch
         {
             SymbolListResult list => list.Symbols.Count == 0,
-            RoslynSentinel.Engines.Basic.SymbolSearchResult symbols => symbols.Matches.Count == 0,
+            RoslynSentinel.Engines.Core.Navigation.SymbolSearchResult symbols => symbols.Matches.Count == 0,
             _ => false,
         };
         if (!isZeroHit || mode is SearchMode.text or SearchMode.references or SearchMode.callers or SearchMode.implementations or SearchMode.attribute || payload is not IOtherDataResult data)
@@ -198,7 +198,7 @@ public class SearchService
         return data.WithOtherData(notes) switch
         {
             SymbolListResult list => list with { Facts = [.. list.Facts, .. facts] },
-            RoslynSentinel.Engines.Basic.SymbolSearchResult symbols => symbols with { Facts = [.. symbols.Facts, .. facts] },
+            RoslynSentinel.Engines.Core.Navigation.SymbolSearchResult symbols => symbols with { Facts = [.. symbols.Facts, .. facts] },
             var other => other,
         };
     }

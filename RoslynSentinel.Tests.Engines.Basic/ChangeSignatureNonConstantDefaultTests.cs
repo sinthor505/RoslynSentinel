@@ -98,7 +98,7 @@ public class ChangeSignatureNonConstantDefaultTests
             new SignatureParameterSpec[] { new ExistingParameterSpec(0), new NewParameterSpec("logger", "ILogger", "_logger") },
             oldSignature: ChangeSignatureOldSignature.remove));
 
-        var site = refusal!.StructuredDetail!.Cast<RoslynSentinel.Engines.Basic.SkippedCallSite>().Single(s => s.FilePath.ToString().Contains("Other.cs"));
+        var site = refusal!.StructuredDetail!.Cast<RoslynSentinel.Engines.Core.Navigation.SkippedCallSite>().Single(s => s.FilePath.ToString().Contains("Other.cs"));
         Assert.That(site.LineNumber, Is.EqualTo(3), "The refusal names the file and line of the unbound site");
         Assert.That(site.Reason, Does.Contain("_logger"), "The refusal names the defaultValue expression");
     }

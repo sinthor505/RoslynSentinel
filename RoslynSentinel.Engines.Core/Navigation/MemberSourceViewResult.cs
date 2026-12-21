@@ -1,6 +1,6 @@
 using RoslynSentinel.Engines.Core.Navigation;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.Navigation;
 
 /// <summary>
 /// Result shape for Member(operation: view, memberName: ...) - one member's declaration source

@@ -13,7 +13,7 @@ RoslynSentinel.Common/Lifecycle/LaunchBuildMarker.cs
 RoslynSentinel.Common/ToolGuidanceCollector.cs
 RoslynSentinel.Engines.Advanced/CodeGenerationEngine.cs
 RoslynSentinel.Engines.Advanced/LogicOptimizationEngine.cs
-RoslynSentinel.Engines.Basic/ImpactAnalyzer.cs
+RoslynSentinel.Engines.Core/Navigation/ImpactAnalyzer.cs
 RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs
 RoslynSentinel.Engines.Basic/NamedArguments/NamedArgumentsEngine.cs
 RoslynSentinel.Engines.Core/Navigation/SymbolNavigationEngine.cs

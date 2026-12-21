@@ -1,6 +1,6 @@
 using RoslynSentinel.Common;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.Navigation;
 
 /// <summary>Single definition of the outline kind names shared by OutlineWalker, GetFileOutline and ListAll.</summary>
 public static class OutlineKinds
