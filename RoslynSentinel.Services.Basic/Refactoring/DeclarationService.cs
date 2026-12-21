@@ -2,7 +2,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Common.ToolVocabulary;
+using RoslynSentinel.Services.Basic.BatchItems;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 

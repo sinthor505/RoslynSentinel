@@ -8,8 +8,8 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common.ToolVocabulary;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Basic.BatchItems;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;

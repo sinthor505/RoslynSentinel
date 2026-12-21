@@ -4,7 +4,7 @@ using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Basic.DeclarationEdit;
 using RoslynSentinel.Engines.Core.NotFound;
-using RoslynSentinel.Common.ToolVocabulary;
+using RoslynSentinel.Services.Basic.BatchItems;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;

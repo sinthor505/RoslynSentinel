@@ -1,4 +1,6 @@
-namespace RoslynSentinel.Common.ToolVocabulary;
+using RoslynSentinel.Common;
+
+namespace RoslynSentinel.Services.Basic.BatchItems;
 
 /// <summary>One edit in a batch ModifyBaseType call.</summary>
 public class BaseTypeEdit

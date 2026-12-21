@@ -4,8 +4,8 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Snippets;
-using RoslynSentinel.Common.ToolVocabulary;
 using RoslynSentinel.Engines.Core.EditValidation;
+using RoslynSentinel.Services.Basic.BatchItems;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;

@@ -364,6 +364,7 @@ per batch keeps the dispatcher out of the loop.
 - Done when: `Build` 0 errors; `Search(mode: symbol, query: "ToolScope")` finds no enum; schema/golden runs pass.
 - Defaults: a golden diff is a RESCOPE.
 - Effort: M.
+- Done: 4ad1ef38dbdb24e921bc21536a44eae7bf86d8f4
 
 ### Step 5 - Move the four batch-item DTOs to Services.Basic
 - Files: `RoslynSentinel.Common/ToolVocabulary/{SnippetEdit,ModifierEdit,AttributeEdit,BaseTypeEdit}.cs` (40 files updated).

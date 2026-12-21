@@ -2,8 +2,8 @@
 // ReplaceSnippet paths. These tests pin the written text and the summary note for tab-indented, mid-line
 // and already-correct newContent. Runs on an InMemoryWorkspace (no temp directory, MSBuild load or disk write).
 
-using RoslynSentinel.Common.ToolVocabulary;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Basic.BatchItems;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;

@@ -1,6 +1,6 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.ToolVocabulary;
+using RoslynSentinel.Services.Basic.BatchItems;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Services.Basic;

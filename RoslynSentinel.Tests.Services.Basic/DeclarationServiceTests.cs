@@ -1,5 +1,4 @@
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Common.ToolVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Fakes;

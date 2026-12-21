@@ -8,7 +8,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Common.ToolVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Rendering;
