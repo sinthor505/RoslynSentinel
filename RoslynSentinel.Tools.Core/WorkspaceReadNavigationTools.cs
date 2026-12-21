@@ -5,11 +5,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Services.Core.Data;
 using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.CallGuards;
 
 namespace RoslynSentinel.Tools.Core;
 

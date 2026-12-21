@@ -96,5 +96,6 @@ public interface IUnrecoverableBreaker : ICircuitBreaker
     /// <param name="toolName">The tool whose apply produced the fault.</param>
     /// <param name="changeId">The changeId that was returned but has no resolvable blob.</param>
     /// <param name="diagnostic">Why the blob write failed. Included verbatim in the halt message.</param>
+    // TODO: rename parameter toolName to operationName (the breaker contract names no tool)
     void Trip(string toolName, string changeId, string diagnostic);
 }

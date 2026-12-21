@@ -1,4 +1,4 @@
-using RoslynSentinel.Common.CallGuards;
+using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Experimental;

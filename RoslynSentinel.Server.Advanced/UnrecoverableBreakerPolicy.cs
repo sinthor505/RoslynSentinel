@@ -1,47 +1,9 @@
 using System.Reflection;
 
 using ModelContextProtocol.Server;
+using RoslynSentinel.Tools.Core.CallGuards;
 
-namespace RoslynSentinel.Common.CallGuards;
-
-/// <summary>
-/// Access level for a tool method during an unrecoverable breaker trip.
-/// </summary>
-public enum UnrecoverableBreakerAccess
-{
-    /// <summary>
-    /// Tool is blocked during an unrecoverable breaker trip (default if attribute absent).
-    /// </summary>
-    Blocked,
-
-    /// <summary>
-    /// Tool is allowed during an unrecoverable breaker trip.
-    /// </summary>
-    Allowed
-}
-
-/// <summary>
-/// Marks a tool method as allowed during an unrecoverable breaker trip.
-/// Absence of this attribute defaults to Blocked (safe allow-list model: a forgotten tool is refused,
-/// not accidentally enabled). The unrecoverable breaker enforces session-fatal drift safety during
-/// recovery by restricting tools to a small whitelist of read-only inspection and abort operations.
-/// </summary>
-[AttributeUsage(AttributeTargets.Method, AllowMultiple = false, Inherited = false)]
-public sealed class UnrecoverableBreakerAttribute : Attribute
-{
-    /// <summary>
-    /// Initializes a new instance of the UnrecoverableBreakerAttribute.
-    /// </summary>
-    public UnrecoverableBreakerAttribute(UnrecoverableBreakerAccess access)
-    {
-        Access = access;
-    }
-
-    /// <summary>
-    /// Access level for this tool method during an unrecoverable breaker trip.
-    /// </summary>
-    public UnrecoverableBreakerAccess Access { get; }
-}
+namespace RoslynSentinel.Server.Advanced;
 
 /// <summary>
 /// Policy for determining which tool names are allowed during an unrecoverable breaker trip.

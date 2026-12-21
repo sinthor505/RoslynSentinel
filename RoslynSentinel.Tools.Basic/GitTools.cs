@@ -4,11 +4,11 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Basic.GitOps;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.CallGuards;
 
 namespace RoslynSentinel.Tools.Basic;
 

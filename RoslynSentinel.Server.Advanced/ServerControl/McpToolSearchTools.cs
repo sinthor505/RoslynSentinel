@@ -3,12 +3,12 @@ using System.Text.Json;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.CallGuards;
 
 namespace RoslynSentinel.Server.Advanced.ServerControl;
 
