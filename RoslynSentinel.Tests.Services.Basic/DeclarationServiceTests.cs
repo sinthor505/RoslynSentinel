@@ -4,7 +4,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 // DeclarationService validates the param subset of the chosen operation before it touches the workspace, so the
 // FakeWorkspaceManager (no solution loaded) is enough: a refusal never reaches the composed services. The success

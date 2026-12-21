@@ -11,7 +11,7 @@ using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 // SearchService refuses a missing query and misplaced parameters before it touches the workspace, so the
 // FakeWorkspaceManager (no solution loaded) is enough for the refusal cases; the routing case loads a one-file solution.

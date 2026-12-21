@@ -5,7 +5,7 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Services.Advanced.Asyncify;
 
-namespace RoslynSentinel.Tests.Asyncify;
+namespace RoslynSentinel.Tests.Services.Advanced;
 
 /// <summary>
 /// AsyncifyService.ClassifyUpliftSkipReason: how an <see cref="UpliftSkippedInfo"/> becomes an (outcome, failure reason).

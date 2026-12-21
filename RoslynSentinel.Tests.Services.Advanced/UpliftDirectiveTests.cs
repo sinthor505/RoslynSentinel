@@ -4,7 +4,7 @@ using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Services.Advanced.Asyncify;
 
-namespace RoslynSentinel.Tests.Asyncify;
+namespace RoslynSentinel.Tests.Services.Advanced;
 
 /// <summary>
 /// AsyncifyService.BuildUpliftDirective (spec section 6, T-R7): the directive text must not claim completion when the

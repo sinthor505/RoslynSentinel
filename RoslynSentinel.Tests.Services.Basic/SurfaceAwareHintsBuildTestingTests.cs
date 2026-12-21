@@ -10,7 +10,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 // Pins the typed BuildHint facts that BuildEngine attaches to its zero-project and unknown-project exceptions.
 [TestFixture]
