@@ -1,6 +1,6 @@
 # Plan: Phase 5 tail - a reason on every hint-gap baseline line, CS0618 sweep, SIGNAL-GAP lines leave the gate
 
-**Status:** APPROVED 2026-12-20. Passed the independent readiness review at 94b7f5eb6; no open owner decision.
+**Status:** IN PROGRESS 2026-12-20. Steps 1-5 done (3a7b3e401, e78a9339d, 1304d57ef, 9dcc5c404, e5b37bae8); independent readiness review clean at 94b7f5eb6.
 
 **Part of:** [layering roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5 tail (the strict dead-end test of Phase 5.0 and the
 SIGNAL-GAP INBOX lines named in its "Done when").
@@ -316,6 +316,7 @@ text or tool descriptions (Effect lines below).
   - `HintGapBaselineParseResult` (sealed record): `IReadOnlyList<HintGapBaselineEntry> Entries, IReadOnlyList<HintGapBaselineProblem> Problems`.
   - `HintGapBaselineFile` (static class): `const string RepoRelativePath = "docs/known-hint-surface-gaps.txt"`; `HintGapBaselineParseResult Read()` and `HintGapBaselineParseResult Parse(IEnumerable<string> lines)`, each body `throw new NotImplementedException(); // TODO: implement (Step 2)`; and `static string IdentityOf(string toolset, string factType, string key)` returning `$"{toolset}|{factType}|{key}"`, the one definition of the identity (`HintGapBaselineEntry.Identity` calls it).
 - Done when: `Build(scope: project, scopeName: RoslynSentinel.Tests.Server)` 0 errors.
+- Done: 3a7b3e401 (2026-12-20).
 - Defaults: types named as above; a name the implementer would change is a RESCOPE (later steps use these names). The five enum members are final: a sixth is a RESCOPE.
 - Effort: S
 
@@ -325,6 +326,7 @@ text or tool descriptions (Effect lines below).
 - Effect: text-neutral (the committed file still has 3-field lines; the parser reports them as `MissingReason` and keeps their identity).
 - Change: `Parse(lines)` splits each line (already trimmed; blank and `#` lines are skipped by the caller) on `|`: 3 fields -> an entry with `Reason` null and a `MissingReason` problem; 4 fields -> the fourth field must be in `Enum.GetNames<KnownHintGapReason>()` compared with `StringComparer.Ordinal`, then `Enum.Parse` (anything else, numbers such as `0` included, is `UnknownReason`, entry kept with `Reason` null; `Enum.TryParse` is not used because it accepts numbers); any other field count -> `WrongFieldCount`, no entry; a repeated `Identity` -> `DuplicateIdentity`, first entry kept. `Read()` = `Parse(BaselineFile.ReadSet(RepoRelativePath))` (reuses the existing reader, which skips blank and `#` lines; its set drops exact duplicate lines, which is acceptable because a duplicate with a different reason is still caught). In `SharedFactSurfaceTests.SharedFactsRenderOnEveryPrimaryToolset` replace the `BaselineFile.ReadSet(...)` call by `HintGapBaselineFile.Read().Entries.Select(entry => entry.Identity)` (same `StartsWith($"{toolset}|")` filter), and replace both places in that test that build `$"{toolset}|{gap.FactType}|{gap.Key}"` (the actual set and the new-gap line's `Key`) by `HintGapBaselineFile.IdentityOf(toolset, gap.FactType, gap.Key)`. No other change to that test.
 - Done when: `Build` of `Tests.Server` 0 errors; `RunTest(scope: project, scopeName: RoslynSentinel.Tests.Server, filter: FullyQualifiedName~SharedFactSurfaceTests)` passes (7 cases); `Search(mode: text, query: "NotImplementedException", fileGlob: "RoslynSentinel.Tests.Server/HintGapBaselineFile.cs")` finds none.
+- Done: e78a9339d (2026-12-20).
 - Defaults: unspecified parse behaviour (whitespace around fields, a trailing `|`) is a RESCOPE, not an extra: treat any field count outside 3 or 4 as `WrongFieldCount` and do not trim fields.
 - Effort: S
 
@@ -334,6 +336,7 @@ text or tool descriptions (Effect lines below).
 - Effect: text-neutral (tests only).
 - Change: the T1 to T5 rows of the test table. Pure `Parse(string[])` calls on in-memory lines; no files, no fixtures. NUnit 5: `[TestFixture]`, `[TestCase]` for the field-count cases. Assert on `Entries`, `Problems[i].Kind` and `Reason`, never on text.
 - Done when: `RunTest(scope: project, scopeName: RoslynSentinel.Tests.Server, filter: FullyQualifiedName~HintGapBaselineFileTests)` passes (8 results: T1, T2, T3 x3, T4 x2, T5).
+- Done: 1304d57ef (2026-12-20).
 - Defaults: a failing parser test means the parser is wrong unless it contradicts Step 2's Change text; report, do not bend the test.
 - Effort: S
 
@@ -353,6 +356,7 @@ text or tool descriptions (Effect lines below).
 
   Then one `Edit` of the header: replace the line `# One line per primary-toolset surface gap: toolset|factType|key.` by `# One line per primary-toolset surface gap: toolset|factType|key|reason. The reason is a member name of KnownHintGapReason (RoslynSentinel.Tests.Server), which defines each one.` and replace `Never add a line without review.` by `Never add a line without review and a reason.` (read the file first and copy the lines exactly).
 - Done when: `(Select-String -Path docs/known-hint-surface-gaps.txt -Pattern '^[a-z]').Count` is 166 and counts by reason suffix are 73, 43, 6, 2 and 42 (for example `(Select-String -Path docs/known-hint-surface-gaps.txt -Pattern '\|AdminToolsNotOnToolset$').Count` is 43); no LF-only break remains; `RunTest(scope: project, scopeName: RoslynSentinel.Tests.Server, filter: FullyQualifiedName~SharedFactSurfaceTests)` passes (7 cases).
+- Done: 9dcc5c404 (2026-12-20).
 - Defaults: a fact type not in the table gets `DeferredGapFixWhenItBites` (it is a real gap by elimination); a line whose fact type is in the table but whose toolset is not one of the 7 primary toolsets is a RESCOPE.
 - Effort: S
 
@@ -366,6 +370,7 @@ text or tool descriptions (Effect lines below).
   - `DuplicateIdentity`: delete this line; an earlier line has the same `toolset|factType|key`.
   - `WrongFieldCount`: rewrite the line as `toolset|factType|key|Reason`, Reason one of `<names>`.
 - Done when: `RunTest(scope: project, scopeName: RoslynSentinel.Tests.Server, filter: FullyQualifiedName~HintGapBaselineCommittedFileTests)` passes; breaking the committed file by hand is not required, T2 to T5 cover the problem kinds.
+- Done: e5b37bae8 (2026-12-20).
 - Defaults: no further assertions (such as "every reason is used"): a reason may legitimately reach zero lines when its gaps are fixed.
 - Effort: S
 
