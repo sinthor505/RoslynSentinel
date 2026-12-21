@@ -92,7 +92,7 @@ public class WorkspaceWatcherFoldTests
         manager.RegisterOwnWrites([file]);
 
         File.Delete(file);
-        await manager.ApplyInMemoryDocumentUpdatesAsync([file], CancellationToken.None);
+        await manager.ApplyDocumentUpdatesForTestAsync([file], CancellationToken.None);
         File.WriteAllText(file, Original);
         manager.RaiseFileSystemEventForTest(new FileSystemEventArgs(WatcherChangeTypes.Created, Path.GetDirectoryName(file)!, "A.cs"));
 

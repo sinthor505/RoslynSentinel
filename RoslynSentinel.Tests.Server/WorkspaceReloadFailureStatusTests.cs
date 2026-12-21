@@ -220,7 +220,7 @@ public class WorkspaceReloadFailureStatusTests
         File.SetLastWriteTimeUtc(fileB, now);
         await Task.Delay(150);
 
-        await Manager.ApplyInMemoryDocumentUpdatesAsync(new List<string> { fileA }, CancellationToken.None);
+        await Manager.ApplyDocumentUpdatesForTestAsync(new List<string> { fileA }, CancellationToken.None);
 
         var status = Manager.GetWorkspaceStatus();
         Assert.That(status.StaleDocumentCount, Is.EqualTo(1));

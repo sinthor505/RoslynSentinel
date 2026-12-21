@@ -44,7 +44,7 @@ public class PersistentWorkspaceManagerLinkedFileTests
             new TestProjectSpec("ProjectB", [], [new TestSourceFile("Shared.cs", OriginalShared, _sharedPath)])));
 
         await File.WriteAllTextAsync(_sharedPath, EditedShared);
-        await manager.ApplyInMemoryDocumentUpdatesAsync([_sharedPath], CancellationToken.None);
+        await manager.ApplyDocumentUpdatesForTestAsync([_sharedPath], CancellationToken.None);
 
         var texts = new List<string>();
         foreach (var documentId in manager.CurrentSolution!.GetDocumentIdsWithFilePath(_sharedPath))

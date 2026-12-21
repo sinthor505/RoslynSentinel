@@ -161,13 +161,13 @@ public class WorkspaceDebounceReloadTests
         var path = FindFixtureCsFile(manager, fixture);
         var original = await File.ReadAllTextAsync(path);
         var foldCalls = 0;
-        manager.PostWriteFoldOverride = (files, ct) =>
+        manager.PostWriteFoldOverride = (scope, files, ct) =>
         {
             if (Interlocked.Increment(ref foldCalls) == 1)
             {
                 throw new IOException("fold boom");
             }
-            return manager.ApplyInMemoryDocumentUpdatesAsync(files, ct);
+            return manager.ApplyInMemoryDocumentUpdatesAsync(scope, files, ct);
         };
 
         var firstText = original + "\n// fold failure test\n";
@@ -195,13 +195,13 @@ public class WorkspaceDebounceReloadTests
         var path = FindFixtureCsFile(manager, fixture);
         var original = await File.ReadAllTextAsync(path);
         var foldCalls = 0;
-        manager.PostWriteFoldOverride = (files, ct) =>
+        manager.PostWriteFoldOverride = (scope, files, ct) =>
         {
             if (Interlocked.Increment(ref foldCalls) == 1)
             {
                 throw new IOException("fold boom");
             }
-            return manager.ApplyInMemoryDocumentUpdatesAsync(files, ct);
+            return manager.ApplyInMemoryDocumentUpdatesAsync(scope, files, ct);
         };
         manager.OpenSolutionOverride = (ws, p, ct) => throw new IOException("boom");
 

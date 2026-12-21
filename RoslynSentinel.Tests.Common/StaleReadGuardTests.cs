@@ -135,7 +135,7 @@ public class StaleReadGuardTests
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, Variant(3));
             // Fold the external change into memory so disk and the in-memory document agree; otherwise FoldPending refuses.
-            await manager.ApplyInMemoryDocumentUpdatesAsync(new List<string> { file }, CancellationToken.None);
+            await manager.ApplyDocumentUpdatesForTestAsync(new List<string> { file }, CancellationToken.None);
 
             var result = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
@@ -162,7 +162,7 @@ public class StaleReadGuardTests
             AsAgent("agentA");
             File.WriteAllText(file, Variant(3));
             // Fold the external change into memory so disk and the in-memory document agree; otherwise FoldPending refuses.
-            await manager.ApplyInMemoryDocumentUpdatesAsync(new List<string> { file }, CancellationToken.None);
+            await manager.ApplyDocumentUpdatesForTestAsync(new List<string> { file }, CancellationToken.None);
 
             var result = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false,
@@ -318,7 +318,7 @@ public class StaleReadGuardTests
             Assert.That(refused.RefusalCode, Is.EqualTo(FailureCode.StaleRead));
 
             // The agent re-reads: fold the disk change into memory, then record the current disk text as observed.
-            await manager.ApplyInMemoryDocumentUpdatesAsync(new List<string> { file }, CancellationToken.None);
+            await manager.ApplyDocumentUpdatesForTestAsync(new List<string> { file }, CancellationToken.None);
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Variant(3));
 
             var retried = await manager.ApplyProposedChangesAsync(

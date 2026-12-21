@@ -60,7 +60,7 @@ public class WorkspaceBuildConfigAndFoldTests
         using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await manager.LoadSolutionAsync(fixture.SolutionPath);
 
-        var needsFullReload = await manager.ApplyInMemoryDocumentUpdatesAsync([Path.Combine(fixture.SolutionDirectory, "Directory.Build.props")], CancellationToken.None);
+        var needsFullReload = await manager.ApplyDocumentUpdatesForTestAsync([Path.Combine(fixture.SolutionDirectory, "Directory.Build.props")], CancellationToken.None);
 
         Assert.That(needsFullReload, Is.True, "a .props change must take the full reload, not the per-document fold");
     }
@@ -102,7 +102,7 @@ public class WorkspaceBuildConfigAndFoldTests
         bool needsFullReload;
         using (new FileStream(sourceFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
         {
-            needsFullReload = await manager.ApplyInMemoryDocumentUpdatesAsync([sourceFile], CancellationToken.None);
+            needsFullReload = await manager.ApplyDocumentUpdatesForTestAsync([sourceFile], CancellationToken.None);
         }
 
         Assert.That(needsFullReload, Is.False);
@@ -125,7 +125,7 @@ public class WorkspaceBuildConfigAndFoldTests
         Assert.That(refused.WorkspaceInSync, Is.False);
 
         // A later successful fold of the same file clears both the set and the sticky record.
-        var secondNeedsFullReload = await manager.ApplyInMemoryDocumentUpdatesAsync([sourceFile], CancellationToken.None);
+        var secondNeedsFullReload = await manager.ApplyDocumentUpdatesForTestAsync([sourceFile], CancellationToken.None);
 
         Assert.That(secondNeedsFullReload, Is.False);
         Assert.That(manager.HasUnfoldedFiles, Is.False);
@@ -152,7 +152,7 @@ public class WorkspaceBuildConfigAndFoldTests
 
         using (new FileStream(sourceFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
         {
-            await manager.ApplyInMemoryDocumentUpdatesAsync([sourceFile], CancellationToken.None);
+            await manager.ApplyDocumentUpdatesForTestAsync([sourceFile], CancellationToken.None);
         }
 
         Assert.That(manager.HasUnfoldedFiles, Is.True);
