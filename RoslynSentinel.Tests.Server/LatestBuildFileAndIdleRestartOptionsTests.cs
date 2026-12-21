@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Lifecycle;
 
-namespace RoslynSentinel.Tests.Common;
+namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
 public class LatestBuildFileTests

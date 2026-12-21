@@ -7,7 +7,7 @@ using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using RoslynSentinel.Common.Lifecycle;
 
-namespace RoslynSentinel.Tests;
+namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
 [Category("ResponseGatedProcessExit")] // sentinel:auto-category
