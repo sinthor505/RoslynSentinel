@@ -173,7 +173,7 @@ source and fix the map.
   Inputs flow down, results and typed facts up; nothing reads state from above at runtime (call identity excepted).
   What each project owns and may reference: the architecture map.
 - **`Engines.*` and `Services.*` are a library any .NET app could use:** typed facts, never a tool name (old uses are being removed).
-- **Basic and Advanced never reference each other** (`FlavorReferenceRatchetTests` enforces it for the Advanced, Experimental and BuildTest projects).
+- **Basic and Advanced never reference each other** (`FlavorReferenceRatchetTests` enforces it for the Advanced, Experimental, `Engines.BuildTest`, `Services.Core` and `Tools.Core` projects).
 - **`*.Core` is the foundation (workspace, simple navigation), sliced by area.** Other new code goes to its area's project, to `Engines.Core` if
   several areas use it. Until the roadmap ends, code kept in `Common` takes a sub-namespace for its target home, not
   plain `RoslynSentinel.Common`.
