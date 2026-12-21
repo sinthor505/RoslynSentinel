@@ -12,7 +12,7 @@ using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Engines.Basic;
 
-public sealed record IntroductionPlan(INamedTypeSymbol HolderType, INamedTypeSymbol NewEngineType, string FieldName);
+public sealed record IntroductionPlan(INamedTypeSymbol HolderType, INamedTypeSymbol NewEngineType, string FieldName, IFieldSymbol OldField);
 
 public sealed record SiteEdit(DocumentId DocumentId, TextChange Change, RewrittenCallSite Row);
 
@@ -155,15 +155,17 @@ public static class ForwarderSiteRetargeter
 
         // The lookup position is the receiver's SpanStart, not the member name's (see the comment on lookupPosition in MemberMoveEngine.PreviewInstanceMoveCallSitesAsync).
         var candidates = ReceiverCandidateLookup.FindCandidates(model, memberAccess.Expression.SpanStart, forwarder.TargetType, cancellationToken).Select(s => s.Name).Distinct(StringComparer.Ordinal).ToList();
+        // TODO: uses the lone candidate without comparing it to the old receiver; with two old holders and one service member in the type a call is rewritten to the wrong one (plan_retarget_forwarder_callers_holder_identity_fix.md, D3).
         if (candidates is [var onlyCandidate])
         {
             return onlyCandidate;
         }
 
+        IntroductionPlan? plan = null;
         if (candidates.Count == 0)
         {
-            var plan = FindPlan(model, name, forwarder, plannedIntroductions, cancellationToken);
-            if (plan is not null)
+            plan = FindPlan(model, name, forwarder, plannedIntroductions, cancellationToken);
+            if (plan is not null && ReceiverIsPlannedOldField(model, memberAccess.Expression, plan, cancellationToken))
             {
                 return plan.FieldName;
             }
@@ -180,6 +182,13 @@ public static class ForwarderSiteRetargeter
             }
 
             return fixup.Value;
+        }
+
+        if (plan is not null)
+        {
+            refusal = RetargetRefusalReason.HolderNotSupported;
+            relatedNames = new[] { plan.OldField.Name };
+            return null;
         }
 
         if (candidates.Count == 0)
@@ -205,6 +214,24 @@ public static class ForwarderSiteRetargeter
         }
 
         return plannedIntroductions.FirstInOrderOrDefault(p => SameType(p.HolderType, holder) && SameType(p.NewEngineType, forwarder.TargetType));
+    }
+
+    private static bool ReceiverIsPlannedOldField(SemanticModel model, ExpressionSyntax receiver, IntroductionPlan plan, CancellationToken cancellationToken)
+    {
+        // Only a plain name or this.Name can be the planned old field; any other receiver shape matches no plan.
+        var isPlainOrThis = receiver is IdentifierNameSyntax
+            || receiver is MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax };
+        if (!isPlainOrThis)
+        {
+            return false;
+        }
+
+        if (model.GetSymbolInfo(receiver, cancellationToken).Symbol is not IFieldSymbol field)
+        {
+            return false;
+        }
+
+        return field.Name == plan.OldField.Name && SameType(field.ContainingType, plan.OldField.ContainingType);
     }
 
     private static bool IsInsideOldClass(SemanticModel model, SyntaxNode node, INamedTypeSymbol oldClass, CancellationToken cancellationToken)

@@ -160,7 +160,95 @@ public class ForwarderIntroduceTests
         }
         """;
 
+    // A second holder of the old class, reached through a local. Only _old is planned; the local must not be rewritten.
+    private const string SecondHolderLocalCaller = """
+        public class Caller
+        {
+            private Old _old = null!;
+
+            public void Setup()
+            {
+                _old = new Old(1, 2);
+            }
+
+            public void Run()
+            {
+                _old.M(1);
+                var other = new Old(3, 4);
+                other.M(2);
+            }
+        }
+        """;
+
+    // A second old-class field assigned once in Setup(). Only _old is planned; _old2 must not be rewritten.
+    private const string SecondOldFieldCaller = """
+        public class Caller
+        {
+            private Old _old = null!;
+            private Old _old2 = null!;
+
+            public void Setup()
+            {
+                _old = new Old(1, 2);
+                _old2 = new Old(3, 4);
+            }
+
+            public void Run()
+            {
+                _old.M(1);
+                _old2.M(2);
+            }
+        }
+        """;
+
+    // As SecondOldFieldCaller, but the second holder is reached through this.
+    private const string ThisQualifiedOtherHolderCaller = """
+        public class Caller
+        {
+            private Old _old = null!;
+            private Old _old2 = null!;
+
+            public void Setup()
+            {
+                _old = new Old(1, 2);
+                _old2 = new Old(3, 4);
+            }
+
+            public void Run()
+            {
+                _old.M(1);
+                this._old2.M(2);
+            }
+        }
+        """;
+
+    // The planned holder reached through this. Both calls are rewritten to the introduced field.
+    private const string ThisQualifiedPlannedHolderCaller = """
+        public class Caller
+        {
+            private Old _old = null!;
+
+            public void Setup()
+            {
+                _old = new Old(1, 2);
+            }
+
+            public void Run()
+            {
+                _old.M(1);
+                this._old.M(2);
+            }
+        }
+        """;
+
     private static string Program(string callerClass) => EngineTypes + "\n\n" + callerClass + "\n";
+
+    // The 1-based line of the first line of text that contains snippet.
+    private static int LineOf(string text, string snippet)
+    {
+        var index = Array.FindIndex(text.Split('\n'), line => line.Contains(snippet, StringComparison.Ordinal));
+        return index < 0 ? throw new InvalidOperationException($"'{snippet}' is not in the program text.") : index + 1;
+    }
 
     private static string HolderCaller(string shape) => shape switch
     {
@@ -176,10 +264,10 @@ public class ForwarderIntroduceTests
         ["Other"] = "new Other({arg1})",
     };
 
-    private static Task<ForwarderRetargetResult> RetargetAsync(InMemoryWorkspace workspace, IReadOnlyDictionary<string, string>? templates)
+    private static Task<ForwarderRetargetResult> RetargetAsync(InMemoryWorkspace workspace, IReadOnlyDictionary<string, string>? templates, Dictionary<string, string>? callSiteFixups = null)
     {
         var engine = TestEngines.ForwarderRetargetEngine(workspace.Manager);
-        return engine.RetargetAsync(new FilePathWrapper(workspace.PathOf(ShapesFileName)), "Old", null, null, templates, false, cancellationToken: CancellationToken.None);
+        return engine.RetargetAsync(new FilePathWrapper(workspace.PathOf(ShapesFileName)), "Old", null, callSiteFixups, templates, false, cancellationToken: CancellationToken.None);
     }
 
     // The changed Shapes.cs text, or the workspace text when the engine left the document untouched (it may omit it).
@@ -306,5 +394,86 @@ public class ForwarderIntroduceTests
         Assert.That(declaration.Contains("readonly"), Is.EqualTo(expectReadonly), declaration);
         var errors = CompileErrors(text);
         Assert.That(errors, Is.Empty, "The rewritten code must compile with zero errors: " + string.Join(Environment.NewLine, errors));
+    }
+
+    [Test]
+    public async Task SecondHolderViaLocal_IsNotRewrittenToPlannedField()
+    {
+        var program = Program(SecondHolderLocalCaller);
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, program));
+
+        var result = await RetargetAsync(workspace, Templates());
+
+        var otherLine = LineOf(program, "other.M(2);");
+        Assert.That(ChangedTextOf(result, workspace), Does.Contain("other.M(2);"));
+        Assert.That(result.Retargeted.Count, Is.EqualTo(1));
+        Assert.That(result.Retargeted.Select(site => site.Line), Does.Not.Contain(otherLine));
+        var unresolved = result.Unresolved.Single();
+        Assert.That(unresolved.Line, Is.EqualTo(otherLine));
+        Assert.That(unresolved.Reason, Is.EqualTo(RetargetRefusalReason.HolderNotSupported));
+        Assert.That(unresolved.RelatedNames, Is.EqualTo(new[] { "_old" }));
+    }
+
+    [Test]
+    public async Task SecondOldField_IsNotRewrittenToFirstFieldsEngine()
+    {
+        var program = Program(SecondOldFieldCaller);
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, program));
+
+        var result = await RetargetAsync(workspace, Templates());
+
+        var secondLine = LineOf(program, "_old2.M(2);");
+        Assert.That(ChangedTextOf(result, workspace), Does.Contain("_old2.M(2);"));
+        Assert.That(result.Retargeted.Count, Is.EqualTo(1));
+        var unresolved = result.Unresolved.Single();
+        Assert.That(unresolved.Line, Is.EqualTo(secondLine));
+        Assert.That(unresolved.Reason, Is.EqualTo(RetargetRefusalReason.HolderNotSupported));
+        Assert.That(unresolved.RelatedNames, Is.EqualTo(new[] { "_old" }));
+        Assert.That(result.RemovedHolderFields.Select(field => field.FieldName), Does.Not.Contain("_old2"));
+    }
+
+    [Test]
+    public async Task ThisQualifiedOtherHolder_IsNotRewritten()
+    {
+        var program = Program(ThisQualifiedOtherHolderCaller);
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, program));
+
+        var result = await RetargetAsync(workspace, Templates());
+
+        var secondLine = LineOf(program, "this._old2.M(2);");
+        Assert.That(ChangedTextOf(result, workspace), Does.Contain("this._old2.M(2);"));
+        Assert.That(result.Retargeted.Select(site => site.Line), Does.Not.Contain(secondLine));
+        var unresolved = result.Unresolved.Single();
+        Assert.That(unresolved.Line, Is.EqualTo(secondLine));
+        Assert.That(unresolved.Reason, Is.EqualTo(RetargetRefusalReason.HolderNotSupported));
+        Assert.That(unresolved.RelatedNames, Is.EqualTo(new[] { "_old" }));
+    }
+
+    [Test]
+    public async Task ThisQualifiedPlannedHolder_IsRewritten()
+    {
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, Program(ThisQualifiedPlannedHolderCaller)));
+
+        var result = await RetargetAsync(workspace, Templates());
+
+        Assert.That(result.Retargeted.Count, Is.EqualTo(2));
+        Assert.That(result.Unresolved, Is.Empty);
+    }
+
+    [Test]
+    public async Task Fixup_FillsSite_WhenPlanBelongsToAnotherHolder()
+    {
+        var program = Program(SecondHolderLocalCaller);
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, program));
+        var fixups = new Dictionary<string, string>
+        {
+            [workspace.PathOf(ShapesFileName) + ":" + LineOf(program, "other.M(2);")] = "_fixup",
+        };
+
+        var result = await RetargetAsync(workspace, Templates(), fixups);
+
+        Assert.That(ChangedTextOf(result, workspace), Does.Contain("_fixup.M(2);"));
+        Assert.That(result.Retargeted.Count, Is.EqualTo(2));
+        Assert.That(result.Unresolved, Is.Empty);
     }
 }

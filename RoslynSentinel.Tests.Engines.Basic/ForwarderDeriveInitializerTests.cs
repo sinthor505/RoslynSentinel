@@ -107,6 +107,28 @@ public class ForwarderDeriveInitializerTests
         }
         """;
 
+    // A second old-class receiver of the same type, created in Run(): its call must not be rewritten to the field planned for _old.
+    private const string SetUpCallerWithSecondHolder = """
+        public class Caller
+        {
+            private Old _old = null!;
+
+            [SetUp]
+            public void Setup()
+            {
+                var provider = new Provider();
+                _old = provider.GetRequiredService<Old>();
+            }
+
+            public void Run()
+            {
+                _old.M(1);
+                var other = new Old(new Ws());
+                other.M(2);
+            }
+        }
+        """;
+
     // The holder is injected through the constructor and assigned with a coalesce, which the introducer does not support.
     private const string CoalesceCaller = """
         public class Caller
@@ -230,5 +252,20 @@ public class ForwarderDeriveInitializerTests
         var text = ChangedTextOf(result, workspace);
         Assert.That(text, Does.Contain("Make.Build<New>(ws)"));
         Assert.That(text, Does.Not.Contain("Make.Create<New>("));
+    }
+
+    [Test]
+    public async Task SecondHolder_WithDeriveInitializers_IsNotRewritten()
+    {
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, Program(SetUpCallerWithSecondHolder)));
+
+        var result = await DeriveAsync(workspace, null);
+
+        Assert.That(ChangedTextOf(result, workspace), Does.Contain("other.M(2);"));
+        Assert.That(result.Retargeted.Count, Is.EqualTo(1));
+        Assert.That(result.Retargeted.Any(site => site.OldText.Contains("other", StringComparison.Ordinal)), Is.False);
+        var unresolved = result.Unresolved.Single();
+        Assert.That(unresolved.Reason, Is.EqualTo(RetargetRefusalReason.HolderNotSupported));
+        Assert.That(unresolved.RelatedNames, Is.EqualTo(new[] { "_old" }));
     }
 }

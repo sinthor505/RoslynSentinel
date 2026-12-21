@@ -127,7 +127,7 @@ public static class FixtureFieldIntroducer
                 {
                     if (plannedOldField.Name != oldField.Name)
                     {
-                        // NOTE: one plan per (holder, engine type): a second field of the old class's type on the same holder is refused; Step 8 resolves by (HolderType, NewEngineType) only.
+                        // NOTE: one plan per (holder, engine type): a second field of the old class's type on the same holder is refused; the retargeter matches a plan by its old field (IntroductionPlan.OldField), not by (HolderType, NewEngineType) alone.
                         Refuse(RetargetRefusalReason.HolderNotSupported);
                     }
 
@@ -168,7 +168,7 @@ public static class FixtureFieldIntroducer
                 }
 
                 oldFieldByPlanKey[planKey] = oldField;
-                plans.Add(new IntroductionPlan(holder, forwarder.TargetType, fieldName));
+                plans.Add(new IntroductionPlan(holder, forwarder.TargetType, fieldName, oldField));
             }
         }
 
