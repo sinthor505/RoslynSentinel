@@ -180,9 +180,9 @@ public class StaleReadEngineToolsTests
             AsAgent("agentA");
             manager.ObservedContent.RecordObserved(new FilePathWrapper(fileA), Original);
             File.WriteAllText(fileA, External);
-            var tools = new RefactoringSignatureTools(TestTools.RefactoringSignatureService(manager));
+            var tools = TestTools.RefactoringSignatureService(manager);
 
-            var result = await TestCall.Run(() => tools.RenameSymbolTool(
+            var result = await TestCall.Run(() => tools.RenameSymbol(
                 reason: "test message", projectName: ProjectName, docCommentId: "T:T.A", newName: "Renamed"));
 
             AssertStaleRead(result, Path.GetFileName(fileA));

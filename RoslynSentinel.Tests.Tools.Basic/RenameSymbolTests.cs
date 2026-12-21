@@ -29,12 +29,12 @@ public sealed class RenameSymbolTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         using var provider = Support.Basic.TestTools.ToolContainer(workspace.Manager);
-        var tools = provider.GetRequiredService<RefactoringSignatureTools>();
+        var tools = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(provider);
         var symbolNavEngine = provider.GetRequiredService<SymbolNavigationEngine>();
         // "GetLabel" is declared on both Order and IService in SimpleSource -> disambiguate.
         var located = await symbolNavEngine.LocateSymbolAsync("GetLabel", containingType: "Order");
         var handle = located.Single();
-        var result = await TestCall.Run(() => tools.RenameSymbolTool(reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "GetDisplayLabel"));
+        var result = await TestCall.Run(() => tools.RenameSymbol(reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "GetDisplayLabel"));
         Assert.That(result, Is.Not.Null);
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var orderText = workspace.ReadText("Order.cs");
@@ -47,8 +47,8 @@ public sealed class RenameSymbolTests
     public async Task RenameSymbol_NonExistentSymbol_ReturnsErrorObject()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.RenameSymbolTool(reason: "test message", projectName: "TestProj", docCommentId: "M:TestProj.Order.NoSuchSymbol", newName: "NewName"));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.RenameSymbol(reason: "test message", projectName: "TestProj", docCommentId: "M:TestProj.Order.NoSuchSymbol", newName: "NewName"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
         // FakeWorkspaceManager shares the production not-found path (SymbolWireResolver): with no similar declared name in the
@@ -67,11 +67,11 @@ public sealed class RenameSymbolTests
         const string collideSource = "namespace TestProj;\npublic class Widget\n{\n    public int Alpha() => 1;\n    public int Beta() => 2;\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Collide.cs", Crlf(collideSource)));
         using var provider = Support.Basic.TestTools.ToolContainer(workspace.Manager);
-        var tools = provider.GetRequiredService<RefactoringSignatureTools>();
+        var tools = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(provider);
         var symbolNavEngine = provider.GetRequiredService<SymbolNavigationEngine>();
         var located = await symbolNavEngine.LocateSymbolAsync("Alpha", containingType: "Widget");
         var handle = located.Single();
-        var result = await TestCall.Run(() => tools.RenameSymbolTool(reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "Beta"));
+        var result = await TestCall.Run(() => tools.RenameSymbol(reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "Beta"));
         var errorText = $"{result.ErrorData?.Message}\n{result.ErrorData?.Detail}";
         var diag = $"errorText=[{errorText}]";
         Assert.That(result.IsError, Is.True, diag);
@@ -88,12 +88,12 @@ public sealed class RenameSymbolTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         using var provider = Support.Basic.TestTools.ToolContainer(workspace.Manager);
-        var tools = provider.GetRequiredService<RefactoringSignatureTools>();
+        var tools = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(provider);
         var symbolNavEngine = provider.GetRequiredService<SymbolNavigationEngine>();
         var located = await symbolNavEngine.LocateSymbolAsync("GetLabel", containingType: "Order");
         var handle = located.Single();
 
-        var result = await TestCall.Run(() => tools.RenameSymbolTool(reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "GetLabel"));
+        var result = await TestCall.Run(() => tools.RenameSymbol(reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "GetLabel"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var view = (RenameSymbolView)result.SuccessData!;

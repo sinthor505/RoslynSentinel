@@ -9,6 +9,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -105,8 +106,8 @@ public sealed class MemberRefactoringMissClassEnumTests
         AssertFactsAndOptionsOnly(message);
     }
 
-    private static RefactoringSignatureTools SignatureTools(InMemoryWorkspace workspace) =>
-        new(Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager));
+    private static RefactoringSignatureService SignatureTools(InMemoryWorkspace workspace) =>
+        Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
 
     private static MemberMoveEngine CreateMoveEngine(InMemoryWorkspace workspace)
     {
@@ -126,7 +127,7 @@ public sealed class MemberRefactoringMissClassEnumTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var result = await TestCall.Run(() => SignatureTools(workspace).ConstructorParameterTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.add, "OrderPricingCalculater", "tax", "int"));
+        var result = await TestCall.Run(() => SignatureTools(workspace).ConstructorParameter(reason: "test message", filePath: workspace.PathOf(FileName), operation: AddRemoveViewAction.add, className: "OrderPricingCalculater", paramName: "tax", paramType: "int", autoStage: true));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertRetryTarget(result.ErrorData?.Message ?? string.Empty, result.ErrorData?.Facts, "OrderPricingCalculater", "OrderPricingCalculator");
@@ -139,7 +140,7 @@ public sealed class MemberRefactoringMissClassEnumTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var result = await TestCall.Run(() => SignatureTools(workspace).ConstructorParameterTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.add, AlienName, "tax", "int"));
+        var result = await TestCall.Run(() => SignatureTools(workspace).ConstructorParameter(reason: "test message", filePath: workspace.PathOf(FileName), operation: AddRemoveViewAction.add, className: AlienName, paramName: "tax", paramType: "int", autoStage: true));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
@@ -154,7 +155,7 @@ public sealed class MemberRefactoringMissClassEnumTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var result = await TestCall.Run(() => SignatureTools(workspace).ConstructorParameterTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.remove, "OrderPricingCalculater", "rate"));
+        var result = await TestCall.Run(() => SignatureTools(workspace).ConstructorParameter(reason: "test message", filePath: workspace.PathOf(FileName), operation: AddRemoveViewAction.remove, className: "OrderPricingCalculater", paramName: "rate", autoStage: true));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertRetryTarget(result.ErrorData?.Message ?? string.Empty, result.ErrorData?.Facts, "OrderPricingCalculater", "OrderPricingCalculator");
@@ -167,7 +168,7 @@ public sealed class MemberRefactoringMissClassEnumTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var result = await TestCall.Run(() => SignatureTools(workspace).ConstructorParameterTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.remove, AlienName, "rate"));
+        var result = await TestCall.Run(() => SignatureTools(workspace).ConstructorParameter(reason: "test message", filePath: workspace.PathOf(FileName), operation: AddRemoveViewAction.remove, className: AlienName, paramName: "rate", autoStage: true));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
@@ -180,7 +181,7 @@ public sealed class MemberRefactoringMissClassEnumTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var result = await TestCall.Run(() => SignatureTools(workspace).ConstructorParameterTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.remove, "OrderPricingCalculator", "curency"));
+        var result = await TestCall.Run(() => SignatureTools(workspace).ConstructorParameter(reason: "test message", filePath: workspace.PathOf(FileName), operation: AddRemoveViewAction.remove, className: "OrderPricingCalculator", paramName: "curency", autoStage: true));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
@@ -196,7 +197,7 @@ public sealed class MemberRefactoringMissClassEnumTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var result = await TestCall.Run(() => SignatureTools(workspace).ConstructorParameterTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.remove, "OrderPricingCalculator", AlienName));
+        var result = await TestCall.Run(() => SignatureTools(workspace).ConstructorParameter(reason: "test message", filePath: workspace.PathOf(FileName), operation: AddRemoveViewAction.remove, className: "OrderPricingCalculator", paramName: AlienName, autoStage: true));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, null, workspace.PathOf(FileName));
@@ -210,7 +211,7 @@ public sealed class MemberRefactoringMissClassEnumTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var result = await TestCall.Run(() => SignatureTools(workspace).ConstructorParameterTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.remove, "OrderPricingCalculator", "rate", contextSnippet: "public int Total => _rate;"));
+        var result = await TestCall.Run(() => SignatureTools(workspace).ConstructorParameter(reason: "test message", filePath: workspace.PathOf(FileName), operation: AddRemoveViewAction.remove, className: "OrderPricingCalculator", paramName: "rate", contextSnippet: "public int Total => _rate;", autoStage: true));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
@@ -229,7 +230,7 @@ public sealed class MemberRefactoringMissClassEnumTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var result = await TestCall.Run(() => SignatureTools(workspace).ConstructorParameterTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.view, "OrderPricingCalculater"));
+        var result = await TestCall.Run(() => SignatureTools(workspace).ConstructorParameter(reason: "test message", filePath: workspace.PathOf(FileName), operation: AddRemoveViewAction.view, className: "OrderPricingCalculater", autoStage: true));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
@@ -244,7 +245,7 @@ public sealed class MemberRefactoringMissClassEnumTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var result = await TestCall.Run(() => SignatureTools(workspace).ConstructorParameterTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.view, AlienName));
+        var result = await TestCall.Run(() => SignatureTools(workspace).ConstructorParameter(reason: "test message", filePath: workspace.PathOf(FileName), operation: AddRemoveViewAction.view, className: AlienName, autoStage: true));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;

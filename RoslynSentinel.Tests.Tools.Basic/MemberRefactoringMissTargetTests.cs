@@ -9,6 +9,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -85,8 +86,8 @@ public sealed class MemberRefactoringMissTargetTests
         AssertFactsAndOptionsOnly(message);
     }
 
-    private static RefactoringSignatureTools SignatureTools(InMemoryWorkspace workspace) =>
-        new(Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager));
+    private static RefactoringSignatureService SignatureTools(InMemoryWorkspace workspace) =>
+        Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
 
     private static RefactoringStructuralTools StructuralTools(InMemoryWorkspace workspace) =>
        Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
@@ -144,12 +145,12 @@ public sealed class MemberRefactoringMissTargetTests
     [Test]
     [Category("RefactoringSignatureTools")]
     public Task ChangeAccessibility_MisspeltTarget_OffersTheNearTargetAndWritesNothingAsync() =>
-        AssertTargetMissAsync(w => TestCall.Run(() => SignatureTools(w).ChangeAccessibilityTool(reason: "test message", w.PathOf(FileName), "ComputeTotl", AccessibilityLevel.@private)), "ComputeTotl", "ComputeTotal");
+        AssertTargetMissAsync(w => TestCall.Run(() => SignatureTools(w).ChangeAccessibility(reason: "test message", filePath: w.PathOf(FileName), targetName: "ComputeTotl", accessibility: AccessibilityLevel.@private, autoStage: true)), "ComputeTotl", "ComputeTotal");
 
     [Test]
     [Category("RefactoringSignatureTools")]
     public Task ChangeAccessibility_NoSimilarTarget_StatesTheNoCandidateFactAndWritesNothingAsync() =>
-        AssertMissAsync(w => TestCall.Run(() => SignatureTools(w).ChangeAccessibilityTool(reason: "test message", w.PathOf(FileName), AlienName, AccessibilityLevel.@private)), null, "targetName");
+        AssertMissAsync(w => TestCall.Run(() => SignatureTools(w).ChangeAccessibility(reason: "test message", filePath: w.PathOf(FileName), targetName: AlienName, accessibility: AccessibilityLevel.@private, autoStage: true)), null, "targetName");
 
     // ---- ModifyModifier add / remove: AddModifierAsync, RemoveModifierAsync (target lookup) ----
 

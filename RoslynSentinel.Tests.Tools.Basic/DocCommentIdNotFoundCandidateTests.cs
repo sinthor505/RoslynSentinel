@@ -53,8 +53,8 @@ public class DocCommentIdNotFoundCandidateTests
     private static async Task<SentinelCallToolResult<object>> RenameAsync(string docCommentId)
     {
         using var manager = NewManager();
-        var tools = new RefactoringSignatureTools(TestTools.RefactoringSignatureService(manager));
-        return await TestCall.Run(() => tools.RenameSymbolTool(reason: "test message", projectName: ProjectName, docCommentId: docCommentId, newName: "Whatever", dryRun: true));
+        var tools = TestTools.RefactoringSignatureService(manager);
+        return await TestCall.Run(() => tools.RenameSymbol(reason: "test message", projectName: ProjectName, docCommentId: docCommentId, newName: "Whatever", dryRun: true));
     }
 
     private static async Task<SentinelCallToolResult<object>> PreviewAsync(string docCommentId)

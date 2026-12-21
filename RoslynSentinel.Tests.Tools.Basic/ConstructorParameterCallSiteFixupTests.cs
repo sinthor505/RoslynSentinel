@@ -78,15 +78,15 @@ public class Caller
     private static string ChangeFor(AddConstructorParameterCascadeResult result, string fileName) =>
         result.Changes.Single(kv => Path.GetFileName(kv.Key.ToString()) == fileName).Value;
 
-    private RefactoringSignatureTools CreateSignatureTools() =>
-        new(new RefactoringSignatureService(
+    private RefactoringSignatureService CreateSignatureTools() =>
+        new RefactoringSignatureService(
             _basicRefactoringEngine,
             Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager),
             _workspaceManager,
             Support.Basic.TestEngines.ValidationEngine(_workspaceManager),
             _symbolNavigationEngine,
             NullLogger<RefactoringSignatureService>.Instance,
-            new ValidateAndApplyService(null)));
+            new ValidateAndApplyService(null));
 
     [Test]
     public async Task AddConstructorParameter_CallSiteFixups_ExactKey_AddsArgumentAtThatSite()
@@ -347,7 +347,7 @@ public class Caller
         SetFiles(("Svc.cs", SvcSource));
         var tools = CreateSignatureTools();
 
-        var result = await TestCall.Run(() => tools.ConstructorParameterTool(reason: "test", "Svc.cs", AddRemoveViewAction.remove, "Svc", "config", callSiteFixups: new() { ["*"] = "cfg" }));
+        var result = await TestCall.Run(() => tools.ConstructorParameter(reason: "test", filePath: "Svc.cs", operation: AddRemoveViewAction.remove, className: "Svc", paramName: "config", callSiteFixups: new() { ["*"] = "cfg" }, autoStage: true));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -360,7 +360,7 @@ public class Caller
         SetFiles(("Svc.cs", SvcSource), ("Caller.cs", SimpleCaller), ("Other.cs", OtherCaller));
         var tools = CreateSignatureTools();
 
-        var result = await TestCall.Run(() => tools.ConstructorParameterTool(reason: "test", "Svc.cs", AddRemoveViewAction.add, "Svc", "config", "Config", dryRun: true, callSiteFixups: new() { ["Other.cs:*"] = "cfg" }));
+        var result = await TestCall.Run(() => tools.ConstructorParameter(reason: "test", filePath: "Svc.cs", operation: AddRemoveViewAction.add, className: "Svc", paramName: "config", paramType: "Config", dryRun: true, callSiteFixups: new() { ["Other.cs:*"] = "cfg" }, autoStage: true));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.UnresolvedCallSites));
@@ -376,7 +376,7 @@ public class Caller
         SetFiles(("Svc.cs", SvcSource), ("Caller.cs", SimpleCaller));
         var tools = CreateSignatureTools();
 
-        var result = await TestCall.Run(() => tools.ConstructorParameterTool(reason: "test", "Svc.cs", AddRemoveViewAction.add, "Svc", "config", "Config", dryRun: true, callSiteFixups: new() { ["*"] = "new Config()" }));
+        var result = await TestCall.Run(() => tools.ConstructorParameter(reason: "test", filePath: "Svc.cs", operation: AddRemoveViewAction.add, className: "Svc", paramName: "config", paramType: "Config", dryRun: true, callSiteFixups: new() { ["*"] = "new Config()" }, autoStage: true));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message + " " + result.ErrorData?.Detail);
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);

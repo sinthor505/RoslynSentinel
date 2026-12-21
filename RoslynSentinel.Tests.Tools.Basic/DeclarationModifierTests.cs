@@ -50,8 +50,8 @@ public sealed class DeclarationModifierTests
     public async Task ChangeAccessibility_OrderIdBecomesInternal()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeAccessibilityTool(reason: "test message", workspace.PathOf("Order.cs"), "OrderId", AccessibilityLevel.@internal));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.ChangeAccessibility(reason: "test message", filePath: workspace.PathOf("Order.cs"), targetName: "OrderId", accessibility: AccessibilityLevel.@internal, autoStage: true));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var text = workspace.ReadText("Order.cs");
         Assert.That(text, Does.Contain("internal int OrderId"));

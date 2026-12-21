@@ -48,7 +48,7 @@ public class RenameSymbolRenamesFileTests
         // Only for a harness made with OnDisk.
         public PersistentWorkspaceManager RealManager => (PersistentWorkspaceManager)Manager;
 
-        public RefactoringSignatureTools Tools { get; }
+        public RefactoringSignatureService Tools { get; }
 
         // In memory (FakeWorkspaceManager): no file is written, so a document's presence stands for the file's.
         public Harness(params (string Name, string Text)[] files)
@@ -100,7 +100,7 @@ public class RenameSymbolRenamesFileTests
                 _currentSolution = () => fake.CurrentSolution!;
             }
 
-            Tools = new RefactoringSignatureTools(TestTools.RefactoringSignatureService(Manager));
+            Tools = TestTools.RefactoringSignatureService(Manager);
         }
 
         public void WriteDiskCopy(string name, string text)
@@ -118,7 +118,7 @@ public class RenameSymbolRenamesFileTests
             _currentSolution().GetDocumentIdsWithFilePath(new FilePathWrapper(PathOf(name))).Length;
 
         public Task<SentinelCallToolResult<object>> RenameAsync(string docCommentId, string newName) =>
-            TestCall.Run(() => Tools.RenameSymbolTool(reason: "test message", projectName: ProjectName, docCommentId: docCommentId, newName: newName));
+            TestCall.Run(() => Tools.RenameSymbol(reason: "test message", projectName: ProjectName, docCommentId: docCommentId, newName: newName));
 
         public void Dispose()
         {
@@ -336,7 +336,7 @@ public class RenameSymbolRenamesFileTests
     {
         using var h = new Harness(("Calc.cs", "namespace T;\r\npublic class Calc\r\n{\r\n}\r\n"));
 
-        var result = await TestCall.Run(() => h.Tools.RenameSymbolTool(reason: "test message", projectName: ProjectName, docCommentId: "T:T.Calc", newName: "StandardCalc", dryRun: true));
+        var result = await TestCall.Run(() => h.Tools.RenameSymbol(reason: "test message", projectName: ProjectName, docCommentId: "T:T.Calc", newName: "StandardCalc", dryRun: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         using (Assert.EnterMultipleScope())
@@ -441,7 +441,7 @@ public class RenameSymbolRenamesFileTests
         using var h = Harness.OnDisk(("Calc.cs", "namespace T;\r\npublic class Calc\r\n{\r\n}\r\n"));
         ToolCallContext.Set(new ToolCallContext("agentA", null, "RenameSymbol", null, long.MaxValue));
 
-        var result = await TestCall.Run(() => h.Tools.RenameSymbolTool(reason: "test message", projectName: ProjectName, docCommentId: "T:T.Calc", newName: "StandardCalc", dryRun: true));
+        var result = await TestCall.Run(() => h.Tools.RenameSymbol(reason: "test message", projectName: ProjectName, docCommentId: "T:T.Calc", newName: "StandardCalc", dryRun: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(h.RealManager.EditEffects.Find("Calc").Where(e => e.Kind == EditEffectKind.FileMoved), Is.Empty, "a dry run moves nothing, so it records no move");
@@ -452,7 +452,7 @@ public class RenameSymbolRenamesFileTests
     {
         using var h = new Harness(("Calc.cs", "namespace T;\r\npublic class Calc\r\n{\r\n}\r\n"));
 
-        var result = await TestCall.Run(() => h.Tools.RenameSymbolTool(reason: "test message", projectName: ProjectName, docCommentId: "T:T.Calc", newName: "StandardCalc", dryRun: true));
+        var result = await TestCall.Run(() => h.Tools.RenameSymbol(reason: "test message", projectName: ProjectName, docCommentId: "T:T.Calc", newName: "StandardCalc", dryRun: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(FileMoveMemory.Shared.TryGetCurrentPath(h.PathOf("Calc.cs"), out _, out _), Is.False, "nothing was moved, so nothing is remembered");

@@ -54,9 +54,9 @@ public sealed class RenameNamespaceTests
     public async Task RenameSymbol_Namespace_RewritesEveryDeclarationUsingAndQualifiedReferenceAcrossProjects()
     {
         using var manager = CreateWorkspace();
-        var tools = Support.Basic.TestTools.RefactoringSignatureTools(manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(manager);
 
-        var result = await TestCall.Run(() => tools.RenameSymbolTool(reason: "rename namespace segment", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Advanced"));
+        var result = await TestCall.Run(() => tools.RenameSymbol(reason: "rename namespace segment", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Advanced"));
 
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         foreach (var path in new[] { LibFoo, LibBar, LibInner, AppConsumer, AppQualified, AppExtra })
@@ -78,10 +78,10 @@ public sealed class RenameNamespaceTests
     public async Task RenameSymbol_Namespace_DottedNewName_IsRejectedWithInvalidArgumentAndChangesNothing()
     {
         using var manager = CreateWorkspace();
-        var tools = Support.Basic.TestTools.RefactoringSignatureTools(manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(manager);
         var before = ReadText(manager, LibFoo);
 
-        var result = await TestCall.Run(() => tools.RenameSymbolTool(reason: "dotted new name", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Acme.Advanced"));
+        var result = await TestCall.Run(() => tools.RenameSymbol(reason: "dotted new name", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Acme.Advanced"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("InvalidArgument"));
@@ -94,10 +94,10 @@ public sealed class RenameNamespaceTests
     public async Task RenameSymbol_Namespace_DryRun_ChangesNothing()
     {
         using var manager = CreateWorkspace();
-        var tools = Support.Basic.TestTools.RefactoringSignatureTools(manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(manager);
         var before = ReadText(manager, AppConsumer);
 
-        var result = await TestCall.Run(() => tools.RenameSymbolTool(reason: "dry run namespace rename", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Advanced", dryRun: true));
+        var result = await TestCall.Run(() => tools.RenameSymbol(reason: "dry run namespace rename", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Advanced", dryRun: true));
 
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(ReadText(manager, AppConsumer), Is.EqualTo(before));
@@ -108,9 +108,9 @@ public sealed class RenameNamespaceTests
     public async Task RenameSymbol_Namespace_ReturnsUpdatedHandleForTheRenamedNamespace()
     {
         using var manager = CreateWorkspace();
-        var tools = Support.Basic.TestTools.RefactoringSignatureTools(manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(manager);
 
-        var result = await TestCall.Run(() => tools.RenameSymbolTool(reason: "updated handle check", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Advanced"));
+        var result = await TestCall.Run(() => tools.RenameSymbol(reason: "updated handle check", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Advanced"));
 
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Does.Contain("N:Acme.Advanced\""));
@@ -123,9 +123,9 @@ public sealed class RenameNamespaceTests
     public async Task RenameSymbol_Namespace_InvokedFromDownstreamProject_RenamesUpstreamDeclarationsToo()
     {
         using var manager = CreateWorkspace();
-        var tools = Support.Basic.TestTools.RefactoringSignatureTools(manager);
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(manager);
 
-        var result = await TestCall.Run(() => tools.RenameSymbolTool(reason: "rename from downstream project", projectName: "App", docCommentId: "N:Acme.Basic", newName: "Advanced"));
+        var result = await TestCall.Run(() => tools.RenameSymbol(reason: "rename from downstream project", projectName: "App", docCommentId: "N:Acme.Basic", newName: "Advanced"));
 
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         foreach (var path in new[] { LibFoo, LibBar, LibInner, AppConsumer, AppQualified, AppExtra })

@@ -55,13 +55,13 @@ public class DeclarationToolTests
     }
     """;
 
-    private sealed record Tools(RefactoringStructuralTools Structural, RefactoringSignatureTools Signature, DeclarationService Declaration);
+    private sealed record Tools(RefactoringStructuralTools Structural, RefactoringSignatureService Signature, DeclarationService Declaration);
 
     private static Tools BuildTools(IWorkspaceManager workspaceManager)
     {
         var structuralImpl = TestTools.RefactoringStructuralService(workspaceManager);
         var signatureImpl = TestTools.RefactoringSignatureService(workspaceManager);
-        return new Tools(TestTools.RefactoringStructuralTools(structuralImpl), new RefactoringSignatureTools(signatureImpl), new DeclarationService(structuralImpl, signatureImpl));
+        return new Tools(TestTools.RefactoringStructuralTools(structuralImpl), signatureImpl, new DeclarationService(structuralImpl, signatureImpl));
     }
 
     [TestCase(AddRemoveAction.add, NonAccessibilityModifier.@static, "static void MethodOne")]
@@ -112,8 +112,8 @@ public class DeclarationToolTests
         using var original = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         using var merged = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
 
-        var expected = await TestCall.Run(() => BuildTools(original.Manager).Signature.ChangeAccessibilityTool(
-            reason: "parity original", filePath: original.PathOf(FixtureRelativePath), targetName: "MethodOne", accessibility: level, cancellationToken: default));
+        var expected = await TestCall.Run(() => BuildTools(original.Manager).Signature.ChangeAccessibility(
+            reason: "parity original", filePath: original.PathOf(FixtureRelativePath), targetName: "MethodOne", accessibility: level, cancellationToken: default, autoStage: true));
         var actual = await TestCall.Run(() => BuildTools(merged.Manager).Declaration.Declaration(
             reason: "parity merged", operation: DeclarationOperation.accessibility, filePath: merged.PathOf(FixtureRelativePath), targetName: "MethodOne",
             accessibility: level, ct: default, modifier: null, action: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
@@ -181,8 +181,8 @@ public class DeclarationToolTests
         using var original = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         using var merged = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
 
-        var expected = await TestCall.Run(() => BuildTools(original.Manager).Signature.ChangeAccessibilityTool(
-            reason: "parity original", filePath: original.PathOf(FixtureRelativePath), targetName: "MethodOne", accessibility: AccessibilityLevel.@public, dryRun: true, cancellationToken: default));
+        var expected = await TestCall.Run(() => BuildTools(original.Manager).Signature.ChangeAccessibility(
+            reason: "parity original", filePath: original.PathOf(FixtureRelativePath), targetName: "MethodOne", accessibility: AccessibilityLevel.@public, dryRun: true, cancellationToken: default, autoStage: true));
         var actual = await TestCall.Run(() => BuildTools(merged.Manager).Declaration.Declaration(
             reason: "parity merged", operation: DeclarationOperation.accessibility, filePath: merged.PathOf(FixtureRelativePath), targetName: "MethodOne",
             accessibility: AccessibilityLevel.@public, dryRun: true, ct: default, modifier: null, action: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, returnDiff: false));

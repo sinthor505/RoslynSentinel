@@ -23,7 +23,7 @@ public class BatteryTwentyFourTests
 {
     private IWorkspaceManager _workspaceManager;
     private RefactoringStructuralTools _refactoringStructuralTools;
-    private RefactoringSignatureTools _refactoringSignatureTools;
+    private RefactoringSignatureService _refactoringSignatureTools;
     private RefactoringExtractionDocsService _refactoringExtractionDocsTools;
     private AdvancedRefactoringTools _advTools;
     private static readonly string SimpleSource = Sources.Order;
@@ -33,7 +33,7 @@ public class BatteryTwentyFourTests
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
 
         _refactoringStructuralTools = BatteryToolFactory.CreateRefactoringStructuralTools(_workspaceManager);
-        _refactoringSignatureTools = BatteryToolFactory.CreateRefactoringSignatureTools(_workspaceManager);
+        _refactoringSignatureTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(_workspaceManager);
         _refactoringExtractionDocsTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringExtractionDocsService>(_workspaceManager);
         _advTools = BatteryToolFactory.CreateAdvancedRefactoringTools(_workspaceManager);
     }
@@ -129,11 +129,11 @@ public class BatteryTwentyFourTests
     {
         SetSource(SimpleSource, "Order.cs");
         var versionBeforeAnyMutation = _workspaceManager.WorkspaceVersion;
-        var first = await TestCall.Run(() => _refactoringSignatureTools.ChangeAccessibilityTool(reason: "test message", "Order.cs", "OrderId", AccessibilityLevel.@internal));
+        var first = await TestCall.Run(() => _refactoringSignatureTools.ChangeAccessibility(reason: "test message", filePath: "Order.cs", targetName: "OrderId", accessibility: AccessibilityLevel.@internal, autoStage: true));
         var firstSummary = (AppliedChangeSummary)first.SuccessData!;
         Assert.That(firstSummary.WorkspaceVersion, Is.Not.Null);
         Assert.That(firstSummary.WorkspaceVersion, Is.GreaterThan(versionBeforeAnyMutation));
-        var second = await TestCall.Run(() => _refactoringSignatureTools.ChangeAccessibilityTool(reason: "test message", "Order.cs", "CustomerName", AccessibilityLevel.@internal));
+        var second = await TestCall.Run(() => _refactoringSignatureTools.ChangeAccessibility(reason: "test message", filePath: "Order.cs", targetName: "CustomerName", accessibility: AccessibilityLevel.@internal, autoStage: true));
         var secondSummary = (AppliedChangeSummary)second.SuccessData!;
         Assert.That(secondSummary.WorkspaceVersion, Is.GreaterThan(firstSummary.WorkspaceVersion!), "A second mutation must stamp a strictly higher version than the first.");
     }
