@@ -463,3 +463,4 @@ Tests are filtered `RunTest` counts per project at `suite: full`, before and aft
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | CoreRefactoringTools | 0 | DONE | 24 | 1 (ChangeNamespaceToolTests) | Tools.Basic 226 -> 226 | 315f61aad | 11 |
 | NamedArgumentsTools | 0 | DONE | 2 | 0 | Tools.Basic 14 -> 14 | ba0b08dac | 6 |
+| SemanticFindReplaceTools | 0 | DONE | 5 | 0 | Tools.Basic 84 -> 84 | 570cab22e | 6 |
