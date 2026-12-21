@@ -464,6 +464,7 @@ per batch keeps the dispatcher out of the loop.
 - Done when: `Build` 0 errors; `Common/Migration` holds 19 files and no `BatchTypes.cs`; `Tests.Ratchets` passes.
 - Defaults: none.
 - Effort: S.
+- Done: c5c5e73624e93c63e6715543633d9f89e26a8679
 
 ### Step 15 - Move the five shared types to `Common/CallGuards`
 - Files: `BatchResultSummary.cs`, `AsyncifyPhaseBreakdown.cs`, `AsyncifyPhaseCount.cs`, `FailureDetail.cs`, `FailureSummary.cs` (about 20 files updated).
@@ -473,6 +474,7 @@ per batch keeps the dispatcher out of the loop.
 - Done when: `Build` 0 errors; `Tests.Battery.Basic` `FullyQualifiedName~Breaker` passes; `Tests.Ratchets` passes.
 - Defaults: none.
 - Effort: S.
+- Done: 20a4caf35106b3e05ed532826186f44c27d79769
 
 ### Step 16 - Move the Asyncify-only migration DTOs to `Services.Advanced/Asyncify`
 - Files: the whole remaining `RoslynSentinel.Common/Migration` folder (14 files, 12 others updated); two stale usings in `RoslynSentinel.Tests/Fakes/FakeWorkspaceManager.cs` and `RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs`.
