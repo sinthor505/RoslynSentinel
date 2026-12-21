@@ -342,13 +342,13 @@ $t11TwoProjects = @(
 
 Assert-Outcome 'SKIPPED-EXCLUDED' 'T11: excluded class' @{ ExitCode = 0; HandFixedFiles = 0; Excluded = $true }
 Assert-Outcome 'SKIPPED-OVER-CAP' 'T11: driver exit 3 (iteration cap)' @{ ExitCode = 3; HandFixedFiles = 0; Before = $t11Before; After = $t11Same }
-Assert-Outcome 'SKIPPED-OVER-CAP' 'T11: 11 hand-fixed files (one above the cap)' @{ ExitCode = 2; HandFixedFiles = 11; Before = $t11Before; After = $t11Same }
+Assert-Outcome 'SKIPPED-OVER-CAP' 'T11: 26 hand-fixed files (one above the cap)' @{ ExitCode = 2; HandFixedFiles = 26; Before = $t11Before; After = $t11Same }
 Assert-Outcome 'FAILED-TESTS' 'T11: a test fails after the run' @{ ExitCode = 0; HandFixedFiles = 0; Before = $t11Before; After = $t11Failed }
 Assert-Outcome 'FAILED-TESTS' 'T11: total count differs (226 before, 225 after)' @{ ExitCode = 2; HandFixedFiles = 3; Before = $t11Before; After = $t11Fewer }
 Assert-Outcome 'FAILED-TESTS' 'T11: a test project missing after the run' @{ ExitCode = 2; HandFixedFiles = 3; Before = $t11TwoProjects; After = $t11Before }
 Assert-Outcome 'DONE-WITH-STAY' 'T11: files left on the tool by the reflection rule' @{ ExitCode = 0; HandFixedFiles = 0; Before = $t11Before; After = $t11Same; StayFiles = 2 }
 Assert-Outcome 'DONE' 'T11: clean run' @{ ExitCode = 0; HandFixedFiles = 0; Before = $t11Before; After = $t11Same }
-Assert-Outcome 'DONE' 'T11: 10 hand-fixed files (at the cap)' @{ ExitCode = 2; HandFixedFiles = 10; Before = $t11Before; After = $t11Same }
+Assert-Outcome 'DONE' 'T11: 25 hand-fixed files (at the cap)' @{ ExitCode = 2; HandFixedFiles = 25; Before = $t11Before; After = $t11Same }
 Assert-Outcome 'SKIPPED-OVER-CAP' 'T11: precedence, exit 3 beats a count mismatch' @{ ExitCode = 3; HandFixedFiles = 0; Before = $t11Before; After = $t11Fewer }
 
 $t11ExitOneThrew = $false
@@ -431,6 +431,131 @@ finally {
     Remove-Item -LiteralPath $t12Root -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# ---------------------------------------------------------------- T13
+# Multi-argument factories: the two mapped WholeFileWriteTools forms become the service built from the same arguments;
+# an unmapped form stays whole (logger type argument included).
+$t13Service = 'RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService'
+$t13Rows = @(New-MapRow @{ ToolClass = 'WholeFileWriteTools'; ToolMethod = 'WriteFileTool'; ServiceType = $t13Service; ServiceMethod = 'WriteFileTool'; ServiceProperty = 'WholeFileWrite'; Shape = 'A' })
+$t13Source = New-Sample -HolderType 'WholeFileWriteTools' -Body @(
+    '        var a = TestTools.WholeFileWriteTools(workspace.Manager, TestTools.WorkspaceTools(workspace.Manager));',
+    '        var b = TestTools.WholeFileWriteTools(m, workspaceTools, validation, diff, NullLogger<WholeFileWriteTools>.Instance, navigation);',
+    '        var c = TestTools.WholeFileWriteTools(m, x, NullLogger<WholeFileWriteTools>.Instance);',
+    '        var d = TestTools.WholeFileWriteTools(MakeManager(), workspaceTools);'
+)
+$t13Expected = New-Sample -HolderType 'WholeFileWriteService' -Body @(
+    "        var a = RoslynSentinel.Tests.Support.Basic.TestServices.Create<$t13Service>(workspace.Manager);",
+    "        var b = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.CreateInstance<$t13Service>(RoslynSentinel.Tests.Support.Basic.TestTools.ToolContainer(m), m, validation, diff, NullLogger<WholeFileWriteService>.Instance, navigation);",
+    '        var c = TestTools.WholeFileWriteTools(m, x, NullLogger<WholeFileWriteTools>.Instance);',
+    '        var d = TestTools.WholeFileWriteTools(MakeManager(), workspaceTools);'
+)
+$t13Actual = Convert-ToolTokens -Text $t13Source -ToolClass 'WholeFileWriteTools' -Service $t13Rows -Tier 0
+Assert-Text $t13Actual $t13Expected 'T13: mapped multi-argument factories become the service; unmapped forms stay'
+$t13Left = @(Get-ToolLeftovers -Text $t13Actual -ToolClass 'WholeFileWriteTools')
+Assert-That ($t13Left.Count -eq 2 -and $t13Left[0].Text.StartsWith('var c') -and $t13Left[1].Text.StartsWith('var d')) 'T13: the two unmapped forms are listed as left on the tool'
+
+# TestToolsAdvanced and Create<XTools> are factory forms too.
+$t13bSource = New-Sample -Body @(
+    '        var a = TestToolsAdvanced.FooTools(m);',
+    '        var b = TestTools.Create<FooTools>(m, s => s.AddLogging());'
+)
+$t13bExpected = New-Sample -HolderType 'FooService' -Body @(
+    "        var a = RoslynSentinel.Tests.Support.Basic.TestServices.Create<$($script:FooService)>(m);",
+    "        var b = RoslynSentinel.Tests.Support.Basic.TestServices.Create<$($script:FooService)>(m, s => s.AddLogging());"
+)
+Assert-Text (Convert-ToolTokens -Text $t13bSource -ToolClass 'FooTools' -Service (New-FooRows) -Tier 1) $t13bExpected `
+    'T13: TestToolsAdvanced factory and TestTools.Create<XTools>'
+
+# ---------------------------------------------------------------- T14
+# GetRequiredService<XTools>() resolves the service from the same provider, or builds it from that provider.
+$t14Resolve = 'Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance'
+$t14Source = New-Sample -Body @('        var a = host.Services.GetRequiredService<FooTools>();')
+$t14Expected = New-Sample -HolderType 'FooService' -Body @("        var a = $t14Resolve<$($script:FooService)>(host.Services);")
+Assert-Text (Convert-ToolTokens -Text $t14Source -ToolClass 'FooTools' -Service (New-FooRows) -Tier 1) $t14Expected `
+    'T14: GetRequiredService<XTools> takes the service from the same provider'
+
+$t14Set = 'RoslynSentinel.Tests.Support.Basic.ToolServiceSets.FooServiceSet'
+$t14bSource = New-Sample -Body @(
+    '        var a = provider.GetRequiredService<FooTools>();',
+    '        var b = Make().GetRequiredService<FooTools>();'
+)
+$t14bExpected = New-Sample -HolderType 'FooServiceSet' -Body @(
+    "        var a = new $t14Set(Foo: $t14Resolve<$($script:FooService)>(provider), Bar: $t14Resolve<$($script:BarService)>(provider));",
+    '        var b = Make().GetRequiredService<FooTools>();'
+)
+Assert-Text (Convert-ToolTokens -Text $t14bSource -ToolClass 'FooTools' -Service (New-FooRows -TwoServices) -Tier 2) $t14bExpected `
+    'T14: tier 2 builds the set from the provider; a provider expression that cannot be repeated stays'
+
+# ---------------------------------------------------------------- T15
+# A tool wrapped around an already-built service is unwrapped; other constructor arguments are only type-swapped.
+$t15Source = New-Sample -Body @(
+    '        var impl = TestTools.FooService(m);',
+    '        var a = new FooTools(impl);',
+    '        var b = new FooTools(new FooService(m, log));',
+    '        var c = TestTools.FooTools(impl);',
+    '        var d = new FooTools(m);'
+)
+$t15Expected = New-Sample -HolderType 'FooService' -Body @(
+    '        var impl = TestTools.FooService(m);',
+    '        var a = impl;',
+    '        var b = new FooService(m, log);',
+    '        var c = impl;',
+    '        var d = new FooService(m);'
+)
+Assert-Text (Convert-ToolTokens -Text $t15Source -ToolClass 'FooTools' -Service (New-FooRows) -Tier 1) $t15Expected `
+    'T15: new XTools(service) and XTools(impl) factories become the service instance'
+
+# ---------------------------------------------------------------- T16
+# CS1739 for a parameter only the tool has removes the argument, first, middle or last.
+$t16Rows = @(New-MapRow @{ ToolClass = 'FooTools'; ToolMethod = 'Search'; ServiceType = $script:FooService; ServiceMethod = 'Find'; ServiceProperty = 'Foo'; Shape = 'A'; DroppedToolParams = 'reason' })
+$t16Source = New-Sample -Body @(
+    '        _tools.Find(reason: "why", text: "x");',
+    '        _tools.Find(text: "x", reason: "why");',
+    '        _tools.Find(reason: "only");',
+    '        _tools.Find(reason: Next(), text: "x");'
+)
+$t16Expected = New-Sample -Body @(
+    '        _tools.Find(text: "x");',
+    '        _tools.Find(text: "x");',
+    '        _tools.Find();',
+    '        _tools.Find(reason: Next(), text: "x");'
+)
+$t16Diagnostics = @('Find(reason: "why", text', 'Find(text: "x", reason', 'Find(reason: "only"', 'Find(reason: Next' | ForEach-Object {
+        New-Diagnostic -Text $t16Source -Anchor $_ -Token 'reason' -Code 'CS1739' -Message "The best overload for 'Find' does not have a parameter named 'reason'"
+    })
+Assert-Text (Repair-FromDiagnostics -Text $t16Source -Diagnostics $t16Diagnostics -MapRows $t16Rows -Tier 1) $t16Expected `
+    'T16: CS1739 drops a tool-only named argument; one with a call as value stays'
+
+# ---------------------------------------------------------------- T17
+# Reflection over a tool instance keeps the file on the tool.
+foreach ($case in @(
+        @{ Name = 'GetFields on a tool instance'; Line = '        var f = _tools.GetType().GetFields();' },
+        @{ Name = 'Is.TypeOf<FooTools>'; Line = '        Assert.That(_tools, Is.TypeOf<FooTools>());' }
+    )) {
+    Assert-That (Test-ReflectionOnToolClass -Text (New-Sample -Body @($case.Line)) -ToolClass 'FooTools') "T17: $($case.Name) is flagged"
+}
+
+Assert-That (-not (Test-ReflectionOnToolClass -Text (New-Sample -Body @('        var f = _helper.GetType().GetField("_cache");')) -ToolClass 'FooTools')) 'T17: GetField of one named field is not flagged'
+
+# ---------------------------------------------------------------- T18
+# A file the pre-pass edited and that stays on the tool gets its original bytes back; others keep their edits.
+$t18Root = Join-Path ([IO.Path]::GetTempPath()) ('toolretarget-t18-' + [guid]::NewGuid().ToString('N'))
+try {
+    $t18Stay = Join-Path $t18Root 'sol\Stay.cs'
+    $t18Other = Join-Path $t18Root 'sol\Other.cs'
+    Write-T12File $t18Stay 'original'
+    Write-T12File $t18Other 'original'
+    $t18Before = Get-T12Base64 $t18Stay
+    $t18Backup = New-RetargetBackup -SolutionDir (Join-Path $t18Root 'sol') -ReportDir (Join-Path $t18Root 'report')
+    Backup-RetargetFile $t18Backup 'Stay.cs'
+    Backup-RetargetFile $t18Backup 'Other.cs'
+    Write-T12File $t18Stay 'named'
+    Write-T12File $t18Other 'named'
+    Restore-RetargetFiles $t18Backup @('Stay.cs', 'NotBackedUp.cs')
+    Assert-That ((Get-T12Base64 $t18Stay) -ceq $t18Before -and (Get-T12Base64 $t18Other) -cne $t18Before) 'T18: only the listed file is put back'
+}
+finally {
+    Remove-Item -LiteralPath $t18Root -Recurse -Force -ErrorAction SilentlyContinue
+}
 if ($script:failures -gt 0) {
     Write-Host "$($script:failures) assertion(s) failed."
     exit 1

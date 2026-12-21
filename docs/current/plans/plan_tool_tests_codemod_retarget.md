@@ -57,6 +57,12 @@ All dated 2026-12-20.
   `TestTools.XTools(m, ...)` and `GetRequiredService<XTools>()` forms (so they are no longer hand fixes), and the hand-fix
   cap is raised from 10 to 25 files per class (the number is the dispatcher's choice). Why: these forms are in most of the
   remaining call-site lines and put `WholeFileWriteTools` over the old cap.
+  Built 2026-12-21: multi-argument factories map only for the listed forms (`WholeFileWriteTools`, 2 and 6 arguments);
+  `GetRequiredService<XTools>()` becomes `GetServiceOrCreateInstance<S>(provider)`; `new XTools(service)` and
+  `XTools(impl)` unwrap to the service; a tool-only named argument is dropped; a file with `GetFields` or
+  `Is.TypeOf<XTools>` stays on the tool; `report.json` lists every line still naming the class (`leftOnTool`).
+  Still hand fixes: the 11-argument `WorkspaceTools` and `GenerationTools(m, logger)` factories, `new XTools(m)`.
+  Trial on `WholeFileWriteTools`: exit 0, 21 files, 0 hand fixes, its changed fixtures 320 of 320 passed.
 - **Decided and reported (no owner question; the owner can object):**
   - Hand-fix cap: at most 10 hand-edited files per class (proposal Former Step 13, files instead of sites). Over the cap, or
     after 8 repair iterations, the class is restored from the driver's backup, recorded with its remaining errors, and the run

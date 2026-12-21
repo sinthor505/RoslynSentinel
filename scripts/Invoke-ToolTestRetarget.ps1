@@ -296,7 +296,42 @@ function Complete-CallArguments {
     return Invoke-TextEdits $Text $edits
 }
 
-# Swaps identifier tokens naming the tool class for the service (tier 2: the <ClassBase>ServiceSet record).
+# Test tool factories with more than the workspace manager that map faithfully to the service, keyed
+# '<ToolClass>|<argument count>'; the first argument is the manager. The value lists the argument positions the service
+# constructor also takes; the other arguments are only held by the tool class, so they are dropped. A form not listed
+# stays for the hand fixes.
+# TestTools.WholeFileWriteTools(m, workspaceTools[, validationEngine, diffEngine, logger, symbolNavigationEngine]):
+# the tool passes everything but workspaceTools on to WholeFileWriteService.
+# TODO: not mapped (hand fix): the 11-argument WorkspaceTools and GenerationTools(m, logger) factories; GetService<XTools>() is
+# only type-swapped, so it returns null for an unregistered service.
+$script:MultiArgumentFactories = @{
+    'WholeFileWriteTools|2' = @()
+    'WholeFileWriteTools|6' = @(2, 3, 4, 5)
+}
+
+# True for a name or dotted name (workspaceManager, workspace.Manager), which can be written twice.
+function Test-RepeatableExpression($Node) {
+    while ($Node -is [Microsoft.CodeAnalysis.CSharp.Syntax.MemberAccessExpressionSyntax]) { $Node = $Node.Expression }
+    return $Node -is [Microsoft.CodeAnalysis.CSharp.Syntax.IdentifierNameSyntax] -or $Node -is [Microsoft.CodeAnalysis.CSharp.Syntax.ThisExpressionSyntax]
+}
+
+# True when the file shows that the expression already is the service (so a tool wrapped around it can be unwrapped).
+function Test-ServiceExpression($Expression, [string]$Service) {
+    if ($Expression -is [Microsoft.CodeAnalysis.CSharp.Syntax.IdentifierNameSyntax]) {
+        $types = @(Get-NameTypes $Expression $Expression.Identifier.ValueText @($Service) @{})
+        return $types.Count -eq 1 -and $types[0] -ceq $Service
+    }
+    return (Get-ExpressionTypeName $Expression @($Service) @{}) -ceq $Service
+}
+
+# Edits that leave only $Inner of $Outer.
+function Get-UnwrapEdits($Outer, $Inner) {
+    New-TextEdit $Outer.SpanStart ($Inner.SpanStart - $Outer.SpanStart) ''
+    New-TextEdit $Inner.Span.End ($Outer.Span.End - $Inner.Span.End) ''
+}
+
+# Swaps identifier tokens naming the tool class for the service (tier 2: the <ClassBase>ServiceSet record), and rewrites
+# the factory and resolution forms that need more than a type swap. A form it cannot map faithfully is left on the tool.
 function Convert-ToolTokens {
     param(
         [Parameter(Mandatory)][AllowEmptyString()][string]$Text,
@@ -322,28 +357,100 @@ function Convert-ToolTokens {
 
     $root = Get-SyntaxRoot $Text
     $edits = @()
+    $untouched = @()   # spans of the forms left on the tool, and of dropped arguments
     foreach ($token in $root.DescendantTokens()) {
         if ($token.RawKind -ne $script:IdentifierTokenKind) { continue }
         $value = $token.ValueText
         if ($value -cne $ToolClass -and $value -cne "Create$ToolClass") { continue }
+        if (@($untouched | Where-Object { $_.Contains($token.Span) }).Count) { continue }
         $name = $token.Parent
         $access = $name.Parent
         $isMemberName = $access -is [Microsoft.CodeAnalysis.CSharp.Syntax.MemberAccessExpressionSyntax] -and $access.Name.Equals($name)
 
-        # TestTools.XTools(m) / BatteryToolFactory.CreateXTools(m)
+        # TestTools.XTools(m, ...) / TestToolsAdvanced.XTools(m, ...) / BatteryToolFactory.CreateXTools(m)
         if ($isMemberName) {
             $owner = Get-SimpleName $access.Expression.ToString()
-            $isFactory = ($owner -ceq 'TestTools' -and $value -ceq $ToolClass) -or ($owner -ceq 'BatteryToolFactory' -and $value -ceq "Create$ToolClass")
+            $isFactory = ($owner -cin @('TestTools', 'TestToolsAdvanced') -and $value -ceq $ToolClass) -or ($owner -ceq 'BatteryToolFactory' -and $value -ceq "Create$ToolClass")
             if ($isFactory) {
                 $call = $access.Parent
-                if ($call -is [Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax] -and $call.Expression.Equals($access) -and
-                    $call.ArgumentList.Arguments.Count -eq 1 -and -not $call.ArgumentList.Arguments[0].NameColon) {
-                    $edits += New-TextEdit $access.SpanStart $access.Span.Length $factory
+                if ($call -isnot [Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax] -or -not $call.Expression.Equals($access)) { continue }
+                $arguments = $call.ArgumentList.Arguments
+                if (@($arguments | Where-Object { $_.NameColon }).Count -eq 0) {
+                    if ($arguments.Count -eq 1) {
+                        # A tool built over an already-built service (TestTools.RefactoringStructuralTools(impl)).
+                        if ($Tier -ne 2 -and (Test-ServiceExpression $arguments[0].Expression $simple)) {
+                            $edits += Get-UnwrapEdits $call $arguments[0].Expression
+                        }
+                        else { $edits += New-TextEdit $access.SpanStart $access.Span.Length $factory }
+                        continue
+                    }
+                    $key = "$ToolClass|$($arguments.Count)"
+                    if ($owner -ceq 'TestTools' -and $Tier -ne 2 -and $script:MultiArgumentFactories.ContainsKey($key) -and
+                        (Test-RepeatableExpression $arguments[0].Expression)) {
+                        $keep = @($script:MultiArgumentFactories[$key])
+                        if ($keep.Count) {
+                            $provider = "RoslynSentinel.Tests.Support.Basic.TestTools.ToolContainer($($arguments[0].Expression))"
+                            $callee = "Microsoft.Extensions.DependencyInjection.ActivatorUtilities.CreateInstance<$full>($provider, "
+                            $edits += New-TextEdit $call.SpanStart ($arguments[0].SpanStart - $call.SpanStart) $callee
+                        }
+                        else { $edits += New-TextEdit $access.SpanStart $access.Span.Length $factory }
+                        for ($i = 1; $i -lt $arguments.Count; $i++) {
+                            if ($keep -contains $i) { continue }
+                            $from = $arguments[$i - 1].Span.End
+                            $edits += New-TextEdit $from ($arguments[$i].Span.End - $from) ''
+                            $untouched += $arguments[$i].Span
+                        }
+                        continue
+                    }
                 }
-                continue   # any other factory form stays for the hand fixes
+                $untouched += $call.Span   # any other factory form stays for the hand fixes
+                continue
             }
         }
         if ($value -cne $ToolClass) { continue }
+
+        $typeNode = $name
+        while ($typeNode.Parent -is [Microsoft.CodeAnalysis.CSharp.Syntax.QualifiedNameSyntax]) { $typeNode = $typeNode.Parent }
+
+        # provider.GetRequiredService<XTools>() / TestTools.Create<XTools>(m)
+        if ($typeNode.Parent -is [Microsoft.CodeAnalysis.CSharp.Syntax.TypeArgumentListSyntax]) {
+            $generic = $typeNode.Parent.Parent
+            $member = $generic.Parent
+            $call = if ($member -is [Microsoft.CodeAnalysis.CSharp.Syntax.MemberAccessExpressionSyntax] -and $member.Name.Equals($generic)) { $member.Parent }
+            $invoked = $generic.Identifier.ValueText
+            if ($invoked -ceq 'GetRequiredService') {
+                # The service may not be registered, so it is taken from the same provider or built from it.
+                $resolve = 'Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance'
+                $isCall = $call -is [Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax] -and $call.ArgumentList.Arguments.Count -eq 0
+                if ($isCall -and $Tier -ne 2) {
+                    $receiver = $member.Expression
+                    $edits += New-TextEdit $call.SpanStart ($receiver.SpanStart - $call.SpanStart) "$resolve<$full>("
+                    $edits += New-TextEdit $receiver.Span.End ($call.Span.End - $receiver.Span.End) ')'
+                }
+                elseif ($isCall -and (Test-RepeatableExpression $member.Expression)) {
+                    $provider = $member.Expression.ToString()
+                    $parts = @($types | ForEach-Object { "$((Get-SimpleName $_) -creplace 'Service$', ''): $resolve<$_>($provider)" })
+                    $edits += New-TextEdit $call.SpanStart $call.Span.Length "new $full($($parts -join ', '))"
+                }
+                else { $untouched += $generic.Span }
+                continue
+            }
+            if ($invoked -ceq 'Create' -and $call -is [Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax] -and
+                (Get-SimpleName $member.Expression.ToString()) -cin @('TestTools', 'TestToolsAdvanced')) {
+                if ($Tier -ne 2 -or $call.ArgumentList.Arguments.Count -eq 1) { $edits += New-TextEdit $member.SpanStart $member.Span.Length $factory }
+                else { $untouched += $call.Span }
+                continue
+            }
+        }
+
+        # new XTools(service): the tool only forwards to it.
+        $creation = $typeNode.Parent
+        if ($Tier -ne 2 -and $creation -is [Microsoft.CodeAnalysis.CSharp.Syntax.ObjectCreationExpressionSyntax] -and $creation.Type.Equals($typeNode) -and
+            $creation.ArgumentList -and $creation.ArgumentList.Arguments.Count -eq 1 -and -not $creation.Initializer -and
+            (Test-ServiceExpression $creation.ArgumentList.Arguments[0].Expression $simple)) {
+            $edits += Get-UnwrapEdits $creation $creation.ArgumentList.Arguments[0].Expression
+            continue
+        }
 
         # A namespace-qualified tool class is replaced as a whole, or the Tools namespace would stay.
         $qualified = if ($isMemberName) { $access }
@@ -357,6 +464,24 @@ function Convert-ToolTokens {
     }
     if ($edits.Count -eq 0) { return $Text }
     return Invoke-TextEdits $Text $edits
+}
+
+# Every line that still names the tool class (or its factory) in code: {Line, Text}. Comments and strings do not count.
+function Get-ToolLeftovers {
+    param(
+        [Parameter(Mandatory)][AllowEmptyString()][string]$Text,
+        [Parameter(Mandatory)][string]$ToolClass
+    )
+
+    $lines = $Text -split "`n"
+    $found = [ordered]@{}
+    foreach ($token in (Get-SyntaxRoot $Text).DescendantTokens()) {
+        if ($token.RawKind -ne $script:IdentifierTokenKind) { continue }
+        if ($token.ValueText -cne $ToolClass -and $token.ValueText -cne "Create$ToolClass") { continue }
+        $line = $token.GetLocation().GetLineSpan().StartLinePosition.Line
+        $found[[string]$line] = [pscustomobject]@{ Line = $line + 1; Text = $lines[$line].Trim() }
+    }
+    return @($found.Values)
 }
 
 # Adds 'using <Namespace>;' after the last top-level using (or above the first declaration).
@@ -449,7 +574,24 @@ function Repair-FromDiagnostics {
                 $renames = @($rows | Where-Object { $_.ServiceMethod -ceq $method -or $_.ToolMethod -ceq $method } | ForEach-Object {
                         Get-PairList $_.ParamMap '>' | Where-Object { $_.Name -ceq $token.ValueText } | ForEach-Object Value
                     } | Select-Object -Unique)
-                if ($renames.Count -ne 1 -or $renames[0] -ceq $token.ValueText) { $reason = "ParamMap gives no single new name for '$($token.ValueText)'" }
+                $called = @($rows | Where-Object { $_.ServiceMethod -ceq $method -or $_.ToolMethod -ceq $method })
+                $dropped = $renames.Count -eq 0 -and $called.Count -gt 0 -and
+                    @($called | Where-Object { @($_.DroppedToolParams -split ';') -cnotcontains $token.ValueText }).Count -eq 0
+                if ($dropped) {
+                    # A tool-only parameter (reason): the argument goes. A value that may have an effect stays.
+                    $expression = $argument.Expression
+                    if ($expression -isnot [Microsoft.CodeAnalysis.CSharp.Syntax.LiteralExpressionSyntax] -and -not (Test-RepeatableExpression $expression)) {
+                        $reason = "'$($token.ValueText)' has no service parameter and its value may have an effect"
+                    }
+                    else {
+                        $all = $invocation.ArgumentList.Arguments
+                        $at = $all.IndexOf($argument)
+                        $from = if ($at -gt 0) { $all[$at - 1].Span.End } else { $argument.SpanStart }
+                        $to = if ($at -eq 0 -and $all.Count -gt 1) { $all[1].SpanStart } else { $argument.Span.End }
+                        $edits += New-TextEdit $from ($to - $from) ''
+                    }
+                }
+                elseif ($renames.Count -ne 1 -or $renames[0] -ceq $token.ValueText) { $reason = "ParamMap gives no single new name for '$($token.ValueText)'" }
                 elseif (@(Get-NamedArgumentNames $invocation) -ccontains $renames[0]) { $reason = "the call already names '$($renames[0])'" }
                 else { $edits += New-TextEdit $token.SpanStart $token.Span.Length $renames[0] }
             }
@@ -508,7 +650,10 @@ function Test-ReflectionOnToolClass {
             $nameNode = Get-InvokedNameNode $node
             if (-not $nameNode) { continue }
             $invoked = $nameNode.Identifier.ValueText
-            if ($invoked -ceq 'GetMethod') { return $true }
+            if ($invoked -cin @('GetMethod', 'GetFields')) { return $true }
+            # Is.TypeOf<XTools>() tests the instance itself, so it has to stay one.
+            if ($invoked -cin @('TypeOf', 'InstanceOf') -and $nameNode -is [Microsoft.CodeAnalysis.CSharp.Syntax.GenericNameSyntax] -and
+                (& $namesClass $nameNode.TypeArgumentList)) { return $true }
             if ($invoked -ceq 'nameof' -and (& $namesClass $node.ArgumentList)) { return $true }
         }
     }
@@ -599,6 +744,17 @@ function Backup-RetargetFile {
     }
     else { $Backup.Created[$relative] = $true }
     Save-RetargetBackupManifest $Backup
+}
+
+# Copies the backup of each listed file back; a path the run did not back up is left alone.
+function Restore-RetargetFiles {
+    param([Parameter(Mandatory)]$Backup, [string[]]$RelativePath)
+
+    foreach ($path in $RelativePath) {
+        $relative = $path.Replace('\', '/')
+        if (-not $Backup.Files.Contains($relative)) { continue }
+        Copy-Item -LiteralPath (Join-Path $Backup.BackupDir $relative) -Destination (Resolve-RetargetPath $Backup.SolutionDir $relative) -Force
+    }
 }
 
 # {filesChanged, filesCreated, afterHashes} of the files as they are now. A backed-up file that equals its backup
@@ -704,7 +860,7 @@ function Get-ClassOutcome {
 
     if ($Excluded) { return 'SKIPPED-EXCLUDED' }
     if ($ExitCode -notin 0, 2, 3) { throw "Driver exit code $ExitCode has no outcome class (script or server failure): restore and investigate." }
-    if ($ExitCode -eq 3 -or $HandFixedFiles -gt 10) { return 'SKIPPED-OVER-CAP' }
+    if ($ExitCode -eq 3 -or $HandFixedFiles -gt 25) { return 'SKIPPED-OVER-CAP' }
     if (-not $Before -or -not $After) { throw 'Test counts before and after are required for a class that is within the caps.' }
     if ($Before.Count -ne $After.Count) { return 'FAILED-TESTS' }
     foreach ($earlier in $Before) {
@@ -833,10 +989,11 @@ function Invoke-RetargetDriver {
 
     $report = [ordered]@{
         class = $Class; startedAt = (Get-Date).ToString('o'); iterations = @(); filesChanged = @(); filesCreated = @(); afterHashes = [ordered]@{}
-        remainingErrors = @(); factoryForms = @(); reflectionExcluded = @(); exitCode = 1; backupDir = ''; skippedCalls = @(); error = ''; finishedAt = ''
+        remainingErrors = @(); factoryForms = @(); reflectionExcluded = @(); leftOnTool = @(); exitCode = 1; backupDir = ''; skippedCalls = @(); error = ''; finishedAt = ''
     }
     $backup = $null
     $server = $null
+    $inScope = @()
     try {
         $backup = New-RetargetBackup -SolutionDir $solutionDir -ReportDir $ReportDir
         $report.backupDir = $backup.BackupDir
@@ -852,6 +1009,7 @@ function Invoke-RetargetDriver {
         $tier = [int]$classRow.Tier
         $report.factoryForms = @($classRow.FactoryForms -split ';' | Where-Object { $_ })
         $excluded = @($classRow.ReflectionExcludedFiles -split ';' | Where-Object { $_ })
+        $inScope = @(@($files) + $excluded | Select-Object -Unique)
         $files = @($files | Where-Object {
                 if (Test-ReflectionOnToolClass -Text (Read-SourceText (Resolve-RetargetPath $solutionDir $_)).Text -ToolClass $Class) {
                     $excluded += $_
@@ -880,6 +1038,12 @@ function Invoke-RetargetDriver {
         }
         $methods = @($mapRows.ToolMethod | Select-Object -Unique | Where-Object { $invoked.Contains($_) })
         Invoke-RetargetPrePass $server $backup $Class $classRow.ToolProject $methods $projects
+        # The pre-pass is project-wide; a file that stays on the tool goes back to its original text.
+        $previewOnly = @($backup.Files.Keys | Where-Object { $files -cnotcontains $_ })
+        $stay = @($excluded) + @($previewOnly | Where-Object {
+                Test-ReflectionOnToolClass -Text (Read-SourceText (Resolve-RetargetPath $solutionDir $_)).Text -ToolClass $Class
+            })
+        Restore-RetargetFiles $backup $stay
 
         $skipped = [System.Collections.Generic.List[object]]::new()
         foreach ($file in $files) {
@@ -938,6 +1102,15 @@ function Invoke-RetargetDriver {
     }
     finally {
         Stop-PlaybookServer $server
+        $report.leftOnTool = @(foreach ($file in $inScope) {
+                $path = Join-Path $solutionDir $file
+                if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { continue }
+                foreach ($left in (Get-ToolLeftovers -Text (Read-SourceText $path).Text -ToolClass $Class)) {
+                    [ordered]@{ file = $file; line = $left.Line; text = $left.Text; reflectionExcluded = $report.reflectionExcluded -ccontains $file }
+                }
+            })
+        $unnoticed = @($report.leftOnTool | Where-Object { -not $_.reflectionExcluded })
+        if ($unnoticed.Count) { Write-Host "On tool  : $($unnoticed.Count) lines in retargeted files still name $Class (report.json leftOnTool)" }
         if ($backup) {
             $changes = Get-RetargetChanges $backup
             $report.filesChanged = $changes.filesChanged
