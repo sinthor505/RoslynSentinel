@@ -1,11 +1,11 @@
 # Plan: Retarget tool-class tests onto services with a compiler-driven codemod (tool boundary plan 4, retarget half)
 
-**Status:** APPROVED 2026-12-20. Retargets the 25 tool-test classes onto services with a scripted codemod and repair loop, after the parent plan's Steps 1 to 3.
+**Status:** IMPLEMENTED 2026-12-21. 0c3fc030b..b60d267b2 plus close-out a0c603db3: 152 test files moved to `Tests.Services.*`, 2780 passing tests before and after the moves; tool-surface tests and `AsyncifyTools` tests stay on the tools.
 
-**Part of:** [plan_tool_boundary_design.md](plan_tool_boundary_design.md), Step 4 (plan 4, tests to services), under
-[the roadmap](plan_roadmap_layering_and_project_splits.md), Phase 5.2b. Continues
-[plan_tool_tests_to_services.md](closed/plan_tool_tests_to_services.md) (its Steps 1 to 3, and 5 to 6 for Steps 9 and 10, are
-prerequisites). Source doc: [proposal_retarget_forwarder_callers_extension.md](../proposals/proposal_retarget_forwarder_callers_extension.md)
+**Part of:** [plan_tool_boundary_design.md](../plan_tool_boundary_design.md), Step 4 (plan 4, tests to services), under
+[the roadmap](../plan_roadmap_layering_and_project_splits.md), Phase 5.2b. Continues
+[plan_tool_tests_to_services.md](plan_tool_tests_to_services.md) (its Steps 1 to 3, and 5 to 6 for Steps 9 and 10, are
+prerequisites). Source doc: [proposal_retarget_forwarder_callers_extension.md](../../proposals/proposal_retarget_forwarder_callers_extension.md)
 (the engine extension it proposed is not built; see Decision).
 
 ## Problem

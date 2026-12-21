@@ -13,7 +13,7 @@
 | Plan 2: [tool migration](closed/plan_tool_migration.md) | done 2026-12-18 (edb13daf3..a2153f5cd) | L |
 | Plan 3: [server-control tools](closed/plan_server_control_tools_move.md) into `Server.Advanced` | done 2026-12-19 (124b363e3..023a6ffe5) | L |
 | Plan 4: tests to services (merges Phase 5.2b) | open; [Steps 1-6](closed/plan_tool_tests_to_services.md) done 2026-12-21 (c11c5c2d1..9a3739cd1) and plan 4b done; the assertion rewrite (`TestCall`) and the remaining service tests outside `Tests.Services.*` stay open (TODO.md) | L |
-| Plan 4b: [codemod retarget](plan_tool_tests_codemod_retarget.md) of the 25 tool-test classes onto services (rest of plan 4) | done 2026-12-21 (0c3fc030b..b60d267b2 plus close-out); 152 files moved to `Tests.Services.*`, tool-surface tests and `AsyncifyTools` tests stay on the tools | L |
+| Plan 4b: [codemod retarget](closed/plan_tool_tests_codemod_retarget.md) of the 25 tool-test classes onto services (rest of plan 4) | done 2026-12-21 (0c3fc030b..b60d267b2 plus close-out); 152 files moved to `Tests.Services.*`, tool-surface tests and `AsyncifyTools` tests stay on the tools | L |
 | Plan 5: layout flip and deletion of `default` | open, after plan 2: tool migration | L |
 
 ## Problem

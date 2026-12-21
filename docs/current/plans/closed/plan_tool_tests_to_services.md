@@ -5,7 +5,7 @@
 **Part of:** [plan_tool_boundary_design.md](../plan_tool_boundary_design.md), Step 4 (plan 4, tests to services), under
 [the roadmap](../plan_roadmap_layering_and_project_splits.md), Phase 5.4 (plan 4) and Phase 5.2b (service tests in
 `*Service` test projects). This plan delivers only part of both; the rest is planned in
-[plan_tool_tests_codemod_retarget.md](../plan_tool_tests_codemod_retarget.md) (APPROVED 2026-12-20; it runs after this
+[plan_tool_tests_codemod_retarget.md](plan_tool_tests_codemod_retarget.md) (APPROVED 2026-12-20; it runs after this
 plan's Steps 1 to 3, and its Steps 9 and 10 after Steps 5 and 6), which replaced the parked
 [proposal_retarget_forwarder_callers_extension.md](../../proposals/proposal_retarget_forwarder_callers_extension.md).
 
@@ -71,7 +71,7 @@ All dated 2026-12-20.
   `TestToolsAdvanced`, and (d) names at least one `*Service` class declared in a production
   `RoslynSentinel.Services.*` project. It goes to `Tests.Services.Advanced` when any service it names is declared in
   `Services.Advanced`, else to `Tests.Services.Basic`. (d) keeps infrastructure and engine-only tests where they are.
-  Amended 2026-12-21 by [plan_tool_tests_codemod_retarget](../plan_tool_tests_codemod_retarget.md) Step 9: (d) is also
+  Amended 2026-12-21 by [plan_tool_tests_codemod_retarget](plan_tool_tests_codemod_retarget.md) Step 9: (d) is also
   true for a file that names a type declared under `Tests.Support.Basic/ToolServiceSets/` or in
   `Tests.Support.Basic/WorkspaceServiceSetFactory.cs` (such a file goes to `Tests.Services.Basic` unless it also names
   an Advanced service).

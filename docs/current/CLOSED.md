@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Retarget the tool-test classes onto services by scripted codemod - resolved (2026-12-21)
+
+Retarget the 25 tool-test classes onto services by scripted codemod (2026-12-20) - replaces the `RetargetForwarderCallers` extension (it failed its own static gate); runs after tool boundary plan 4 Steps 1-3 (Steps 9-10 also need Steps 5-6); needs the owner-approved hook bypass for scripted `.cs` edits - [plan](plans/plan_tool_tests_codemod_retarget.md) - [proposal](proposals/proposal_retarget_forwarder_callers_extension.md)
+
+Evidence: 0c3fc030b..a0c603db3; 152 test files moved to Tests.Services.*; 2780 passing tests before and after the moves
+
 ## Tool boundary plan 4, Steps 1-6 - resolved (2026-12-21)
 
 Tool boundary plan 4, Steps 1-6: shared test helpers, service factories, tool-free test files into `Tests.Services.*` and a ratchet (2026-12-20) - runs after the Phase 5 tail and Phase 5.5 Part A, and gates Phase 5.5 Part B and Phase 6d - [plan](plans/plan_tool_tests_to_services.md)

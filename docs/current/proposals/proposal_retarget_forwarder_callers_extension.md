@@ -1,6 +1,6 @@
 # Extend `RetargetForwarderCallers` so tool tests can be retargeted onto services in bulk
 
-**Status:** APPROVED 2026-12-20. Plan: plans/plan_tool_tests_codemod_retarget.md. The engine extension itself is
+**Status:** APPROVED 2026-12-20. Plan: plans/closed/plan_tool_tests_codemod_retarget.md. The engine extension itself is
 superseded: the plan-design session found it failed its own static gate (31.4% unretargetable against the 15% rule) and
 the owner chose a scripted codemod with a compiler-driven repair loop instead (Q7 in the plan). Cut from
 [plan_tool_tests_to_services.md](../plans/closed/plan_tool_tests_to_services.md) (owner decision, Q2 in
