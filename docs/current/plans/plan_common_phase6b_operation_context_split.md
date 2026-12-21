@@ -710,6 +710,7 @@ Tier numbers are read from `.claude/implementer-tiers.json` (D1 = depth tier 1: 
   `FullyQualifiedName~ToolCallContextReferenceRatchetTests` passes with no decrease warning.
 - Defaults: the dispatcher edits the docs (Markdown, `Edit`/`Write`); no `.cs` here.
 - Effort: S. Lane: main session.
+- Done: 0e167eca6 (run by the batch 2 orchestrator).
 
 ### Step 13 - Close-out verification
 - Files: none.
