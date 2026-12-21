@@ -23,6 +23,7 @@ namespace RoslynSentinel.Tests.Asyncify;
 [TestFixture]
 [Category("AsyncifyTools")] // sentinel:auto-category
 [Category("MessageTextSubject")]
+// TODO: stays on AsyncifyTools: custom construction, a direct service call would skip ThrowIfOpen() (plan_tool_tests_codemod_retarget)
 public class MsToolAugmentExtractMethodMissTests
 {
     private const string FileName = "Pricing.cs";

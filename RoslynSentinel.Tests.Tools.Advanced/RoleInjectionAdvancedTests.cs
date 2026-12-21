@@ -77,6 +77,7 @@ public class RoleInjectionAdvancedTests
         }
     }
 
+    // TODO: stays on SubAgentTools/SubAgentEvalTools: the test reflects over those instances (plan_tool_tests_codemod_retarget)
     [Test]
     public void ProductionContainer_InjectsRolesIntoSubAgentTools()
     {

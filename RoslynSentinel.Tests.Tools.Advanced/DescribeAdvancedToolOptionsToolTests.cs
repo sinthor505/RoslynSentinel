@@ -12,6 +12,7 @@ namespace RoslynSentinel.Tests.Tools.Advanced;
 
 [TestFixture]
 [Category("QualityTools")]
+// TODO: stays on the tool class: DescribeAdvancedToolOptionsTool has no service method (plan_tool_tests_codemod_retarget)
 public class DescribeAdvancedToolOptionsToolTests
 {
     private IWorkspaceManager _workspaceManager;

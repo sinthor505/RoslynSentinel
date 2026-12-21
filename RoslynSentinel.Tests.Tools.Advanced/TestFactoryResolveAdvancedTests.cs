@@ -17,6 +17,7 @@ namespace RoslynSentinel.Tests.Tools.Advanced;
 
 [TestFixture]
 [Category("TestFactories")]
+// TODO: stays on the tool classes: this tests the tool factories themselves (plan_tool_tests_codemod_retarget)
 public class TestFactoryResolveAdvancedTests
 {
     private FakeWorkspaceManager _wm = null!;

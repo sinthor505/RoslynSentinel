@@ -5,6 +5,7 @@ using RoslynSentinel.Tools.Basic;
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
 // Delegates toSupport.Basic.TestTools (Basic tool classes) and Battery.Advanced.TestToolsAdvanced (Advanced tool classes).
+// TODO: no callers since the tool tests moved onto services (plan_tool_tests_codemod_retarget Step 11): CreateAdvancedRefactoringTools, CreateCoreRefactoringTools, CreateRefactoringExtractionDocsTools, CreateTypedMemberTools, CreateRefactoringStructuralTools, CreateRefactoringSignatureTools, CreateQualityTools, CreateIntelligenceTools, CreateSymbolRelationshipTools, CreateSymbolNavigationTools, CreateScanTools.
 internal static class BatteryToolFactory
 {
     internal static AdvancedRefactoringTools CreateAdvancedRefactoringTools(IWorkspaceManager workspaceManager)

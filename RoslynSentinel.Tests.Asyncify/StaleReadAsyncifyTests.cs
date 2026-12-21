@@ -23,6 +23,7 @@ namespace RoslynSentinel.Tests.Asyncify;
 // Runs on a real PersistentWorkspaceManager (never FakeWorkspaceManager, which holds its own copy of the stale check).
 [TestFixture]
 [Category("AsyncifyTools")]
+// TODO: stays on AsyncifyTools: custom construction, a direct service call would skip ThrowIfOpen() (plan_tool_tests_codemod_retarget)
 public class StaleReadAsyncifyTests
 {
     // Reading agent's StartSeq past any competing write, so ConcurrentEditRefused cannot pre-empt StaleRead on one process.

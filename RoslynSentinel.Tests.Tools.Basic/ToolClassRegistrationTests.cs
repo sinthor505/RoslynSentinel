@@ -17,6 +17,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 
 [TestFixture]
 [Category("ToolClassRegistration")]
+// TODO: stays on WorkspaceTools: the tests reflect on tool class registration (plan_tool_tests_codemod_retarget)
 public class ToolClassRegistrationTests
 {
     private ServiceCollection _services = null!;
