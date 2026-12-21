@@ -27,7 +27,7 @@ public class BatteryTwentyTwoTests
     private IntelligenceTools _tools;
     private SymbolRelationshipService _symbolRelationshipTools;
     private SymbolNavigationService _symbolNavigationTools;
-    private ScanTools _scanTools;
+    private ScanService _scanTools;
     private static readonly string RichSource = Sources.RichOrderService;
 
     [SetUp]
@@ -39,7 +39,7 @@ public class BatteryTwentyTwoTests
         _symbolRelationshipTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Navigation.SymbolRelationshipService>(_workspaceManager);
         _symbolNavigationTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Navigation.SymbolNavigationService>(_workspaceManager);
         // GetPublicApiSurfaceTool moved to ScanTools (Advanced).
-        _scanTools = BatteryToolFactory.CreateScanTools(_workspaceManager);
+        _scanTools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Scan.ScanService>(_workspaceManager);
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Wrappers.cs", RichSource)]);
         _workspaceManager.SetTestSolution(solution);
@@ -364,7 +364,7 @@ public class BatteryTwentyTwoTests
     public async Task GetPublicApiSurface_ValidProject_ReturnsList()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _scanTools.GetPublicApiSurfaceTool("TestProj"));
+        var result = await TestCall.Run(() => _scanTools.GetPublicApiSurfaceTool(reason: "TestProj"));
         Assert.That(result, Is.Not.Null);
         //Assert.That(result.TotalRecords > 0);
     }

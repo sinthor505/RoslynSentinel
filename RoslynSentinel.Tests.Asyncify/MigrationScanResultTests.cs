@@ -20,6 +20,7 @@ using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 using RoslynSentinel.Services.Advanced.Analysis;
+using RoslynSentinel.Services.Advanced.Scan;
 
 #pragma warning disable CS8618
 
@@ -47,7 +48,7 @@ public class MigrationScanResultTests
     private DiffEngine _diffEngine;
     private QualityService _qualityTools;
     private AsyncifyTools _asyncifyTools;
-    private ScanTools _scanTools;
+    private ScanService _scanTools;
     private WorkspaceServiceSet _workspaceTools;
     private string _tempDir;
 
@@ -95,7 +96,7 @@ public class MigrationScanResultTests
 
         var config = Support.Basic.TestEngines.SentinelConfiguration();
         var symbolNavEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _scanTools = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ScanTools(_workspaceManager);
+        _scanTools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Scan.ScanService>(_workspaceManager);
 
         _workspaceTools = Support.Basic.WorkspaceServiceSetFactory.Create(_workspaceManager, Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance), Support.Basic.TestEngines.DiffEngine(), Support.Basic.TestEngines.DiagnosticEngine(_workspaceManager), Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, config), config, NullLogger<WorkspaceTools>.Instance, Support.Basic.TestEngines.BuildEngine(_workspaceManager, Support.Basic.TestEngines.DiagnosticEngine(_workspaceManager)), symbolNavEngine, Support.Basic.TestEngines.TestRunEngine(_workspaceManager), Support.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance));
 

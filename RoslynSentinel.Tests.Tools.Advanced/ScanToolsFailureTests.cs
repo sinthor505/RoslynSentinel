@@ -14,14 +14,14 @@ namespace RoslynSentinel.Tests.Tools.Advanced;
 public class ScanToolsFailureTests
 {
     private IWorkspaceManager _workspaceManager = null!;
-    private ScanTools _scanTools = null!;
+    private ScanService _scanTools = null!;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Test.cs", "public class C { public void M() { } }")]));
-        _scanTools = TestToolsAdvanced.ScanTools(_workspaceManager);
+        _scanTools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Scan.ScanService>(_workspaceManager);
     }
 
     [TearDown]

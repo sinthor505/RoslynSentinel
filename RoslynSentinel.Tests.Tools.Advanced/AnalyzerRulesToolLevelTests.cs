@@ -26,7 +26,7 @@ public class AnalyzerRulesToolLevelTests
     private IWorkspaceManager _workspaceManager;
     private SentinelConfiguration _config;
     private IntelligenceTools _intelligenceTools;
-    private ScanTools _scanTools;
+    private ScanService _scanTools;
     private WorkspaceServiceSet _workspaceTools;
 
     [SetUp]
@@ -37,7 +37,7 @@ public class AnalyzerRulesToolLevelTests
         var provider = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CreateProvider(_workspaceManager);
         _config = provider.GetRequiredService<SentinelConfiguration>();
         _intelligenceTools = ActivatorUtilities.CreateInstance<IntelligenceTools>(provider);
-        _scanTools = ActivatorUtilities.CreateInstance<ScanTools>(provider);
+        _scanTools = ActivatorUtilities.CreateInstance<ScanService>(provider);
         _workspaceTools = WorkspaceServiceSetFactory.Create(provider, _workspaceManager);
 
         SetSource("public class C { }", "Test.cs");

@@ -39,8 +39,8 @@ public class OrderPricingCalculator
     public async Task AnalyzeControlFlow_CandidateName_ToolNamesNearestMethod()
     {
         LoadCalculator(out var workspace);
-        var scan = BatteryToolFactory.CreateScanTools(workspace);
-        var result = await TestCall.Run(() => scan.AnalyzeMethodTool(reason: "name miss candidate test", "Calc.cs", "CalcDsc", "controlFlow"));
+        var scan = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Scan.ScanService>(workspace);
+        var result = await TestCall.Run(() => scan.AnalyzeMethodTool(reason: "name miss candidate test", filePath: "Calc.cs", methodName: "CalcDsc", aspect: "controlFlow"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Does.Contain("Did you mean 'CalcDisc'"));
     }
@@ -49,8 +49,8 @@ public class OrderPricingCalculator
     public async Task AnalyzeControlFlow_NoCandidateName_ToolStatesFactsOnly()
     {
         LoadCalculator(out var workspace);
-        var scan = BatteryToolFactory.CreateScanTools(workspace);
-        var result = await TestCall.Run(() => scan.AnalyzeMethodTool(reason: "name miss no-candidate test", "Calc.cs", "ApplyLoyaltyBonus", "controlFlow"));
+        var scan = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Scan.ScanService>(workspace);
+        var result = await TestCall.Run(() => scan.AnalyzeMethodTool(reason: "name miss no-candidate test", filePath: "Calc.cs", methodName: "ApplyLoyaltyBonus", aspect: "controlFlow"));
         Assert.That(result.IsError, Is.True);
         AssertNoCandidateText(result.ErrorData!.Message);
     }
@@ -59,8 +59,8 @@ public class OrderPricingCalculator
     public async Task AnalyzeDataFlow_CandidateName_ToolNamesNearestMethod()
     {
         LoadCalculator(out var workspace);
-        var scan = BatteryToolFactory.CreateScanTools(workspace);
-        var result = await TestCall.Run(() => scan.AnalyzeMethodTool(reason: "name miss candidate test", "Calc.cs", "CalcDsc", "dataFlow"));
+        var scan = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Scan.ScanService>(workspace);
+        var result = await TestCall.Run(() => scan.AnalyzeMethodTool(reason: "name miss candidate test", filePath: "Calc.cs", methodName: "CalcDsc", aspect: "dataFlow"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Does.Contain("Did you mean 'CalcDisc'"));
     }
@@ -69,8 +69,8 @@ public class OrderPricingCalculator
     public async Task AnalyzeDataFlow_NoCandidateName_ToolStatesFactsOnly()
     {
         LoadCalculator(out var workspace);
-        var scan = BatteryToolFactory.CreateScanTools(workspace);
-        var result = await TestCall.Run(() => scan.AnalyzeMethodTool(reason: "name miss no-candidate test", "Calc.cs", "ApplyLoyaltyBonus", "dataFlow"));
+        var scan = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Scan.ScanService>(workspace);
+        var result = await TestCall.Run(() => scan.AnalyzeMethodTool(reason: "name miss no-candidate test", filePath: "Calc.cs", methodName: "ApplyLoyaltyBonus", aspect: "dataFlow"));
         Assert.That(result.IsError, Is.True);
         AssertNoCandidateText(result.ErrorData!.Message);
     }

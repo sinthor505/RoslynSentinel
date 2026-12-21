@@ -46,11 +46,11 @@ public sealed class ProjectStructureMissAdvancedTests
     }
 
     // Runs one refused call: a NotFound error and the file untouched. Returns the error text.
-    private static async Task<string> RunMissAsync(Func<ScanTools, Task<SentinelCallToolResult<object>>> call)
+    private static async Task<string> RunMissAsync(Func<ScanService, Task<SentinelCallToolResult<object>>> call)
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Source));
         var before = workspace.ReadText(FileName);
-        var result = await call(BatteryToolFactory.CreateScanTools(workspace.Manager));
+        var result = await call(RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Scan.ScanService>(workspace.Manager));
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(result.ErrorData?.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), result.ErrorData?.Message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused call must not write the file.");

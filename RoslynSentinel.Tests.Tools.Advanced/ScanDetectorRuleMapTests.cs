@@ -95,7 +95,7 @@ public class ScanDetectorRuleNoteToolLevelTests
 
     private IWorkspaceManager _workspaceManager;
     private SentinelConfiguration _config;
-    private ScanTools _scanTools;
+    private ScanService _scanTools;
 
     [SetUp]
     public void Setup()
@@ -104,7 +104,7 @@ public class ScanDetectorRuleNoteToolLevelTests
         // One provider so the tool and the engines share the SentinelConfiguration singleton the test toggles.
         var provider = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CreateProvider(_workspaceManager);
         _config = provider.GetRequiredService<SentinelConfiguration>();
-        _scanTools = ActivatorUtilities.CreateInstance<ScanTools>(provider);
+        _scanTools = ActivatorUtilities.CreateInstance<ScanService>(provider);
 
         SetSource(LongParameterSource, "Test.cs");
     }
