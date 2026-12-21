@@ -10,7 +10,6 @@ using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorPolicy;

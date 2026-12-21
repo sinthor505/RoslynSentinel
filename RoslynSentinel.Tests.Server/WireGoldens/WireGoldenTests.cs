@@ -3,7 +3,6 @@ using System.Text.RegularExpressions;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Envelope;
-using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.OperationLedger;

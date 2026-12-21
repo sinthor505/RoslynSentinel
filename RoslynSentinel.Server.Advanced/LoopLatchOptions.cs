@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Configuration;
 
-namespace RoslynSentinel.Common.CallGuards;
+namespace RoslynSentinel.Server.Advanced;
 
 /// <summary>
 /// Startup switch and constants for the server loop latch (<see cref="ToolLoopLatch"/>; proposal_loop_latch.md).

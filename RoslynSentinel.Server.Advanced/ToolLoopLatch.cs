@@ -2,9 +2,11 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 
 using Microsoft.Extensions.Logging;
+using RoslynSentinel.Common;
+using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Envelope;
 
-namespace RoslynSentinel.Common.CallGuards;
+namespace RoslynSentinel.Server.Advanced;
 
 /// <summary>One latched tool of one agent, as McpServerStatus reports it (only when --loop-latch is on).</summary>
 /// <param name="AgentId">The caller agent id, or <see cref="ToolLoopLatch.DefaultAgentKey"/> for a call with none.</param>
