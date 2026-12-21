@@ -173,4 +173,17 @@ public static class LegacyModeToolset
             new HashSet<string>(filter.StartupToolNames, StringComparer.Ordinal),
             new HashSet<string>(filter.LockedToolNames, StringComparer.Ordinal));
     }
+
+    /// <summary>
+    /// Builds the surface the obsolete registration overloads built from mode sets (same expression they use). New code names a toolset instead.
+    /// </summary>
+    public static ToolsetResolveResult ForModes(HashSet<string> activeModes, HashSet<string>? includeTools = null, HashSet<string>? excludeTools = null, IReadOnlySet<string>? hideTools = null)
+    {
+        return Build(
+            activeModes,
+            includeTools ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase),
+            excludeTools ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase),
+            hideTools ?? new HashSet<string>(StringComparer.Ordinal),
+            DeclaredToolCatalog.Instance);
+    }
 }
