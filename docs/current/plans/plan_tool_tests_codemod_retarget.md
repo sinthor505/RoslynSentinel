@@ -250,6 +250,9 @@ needed 1 and 7 hand-fix files and 2 and 7 iterations.
 - Defaults: syntax-only binding with simple-name lookup in `Services.*` as the prototypes; an unresolvable method gets an
   `Unresolved` note and no row is guessed. Effort: M
 - Lane: implementer-senior. Tool: file write (`.ps1`, not C#).
+- Done: 0c3fc030b. 128 methods, A 61, B 43, C 24 (13 `C` plus 11 `Block`). Call-site lines 1999, not 2026: 27 are in
+  reflection-excluded files. Tier classes 7/11/2/8. `WorkspaceReadNavigationTools` has no in-scope file (its one file uses
+  `typeof`), so Step 7 has no pilot class (INBOX line).
 
 ### Step 2 - Text transforms and their tests
 - Files: new `scripts/Invoke-ToolTestRetarget.ps1` (functions behind a dot-source guard: the body that runs only when the
@@ -287,6 +290,7 @@ needed 1 and 7 hand-fix files and 2 and 7 iterations.
 - Done when: `Invoke-ScriptTests.ps1` passes T1 to T9.
 - Defaults: a diagnostic the fixers do not recognize is left in the report, never guessed. Effort: M
 - Lane: implementer-senior (functions), test-writer (T1 to T9). Tool: file write.
+- Done: af959ee7d. `Complete-CallArguments` and `Repair-FromDiagnostics` take an optional `-Skipped` list.
 
 ### Step 3 - Driver, backup and restore
 - Files: `scripts/Invoke-ToolTestRetarget.ps1`, `scripts/Invoke-ToolTestRetarget.Tests.ps1`.
@@ -315,6 +319,9 @@ needed 1 and 7 hand-fix files and 2 and 7 iterations.
   the repo, so no bypass is needed there; Step 4 is the real run.
 - Defaults: iteration cap 8 (PROBE3 needed 2 and 7). The pre-pass is one preview and one apply per tool method and per in-scope test project (8-9 s per apply in PROBE3): the tracker records elapsed time per class; `WorkspaceTools` is expected to take tens of minutes. Effort: M
 - Lane: implementer-senior; T11 and T12 by test-writer. Tool: file write.
+- Done: 05cf449b9. Worktree run of `CoreRefactoringTools`: exit 0, 24 files, no remaining errors, restore left the tree
+  clean, 4 min 5 s. The driver regenerates the CSVs into `<ReportDir>\map`; run it with `pwsh -File`. A swapped
+  `GetRequiredService<XService>()` compiles and can fail only in the tests.
 
 ### Step 4 - Pilot: `CoreRefactoringTools` (tier 0)
 - Files: the class's in-scope test files (about 25 in `Tests.Tools.Basic`), per the per-class procedure.
