@@ -29,7 +29,7 @@ public static class GuardStages
         }
 
         // Typed read: the envelope recorded for this call carries the ListAll payload itself.
-        if (OperationContext.Current?.Response?.UntypedSuccessData is RoslynSentinel.Services.Core.Data.SymbolListResult list)
+        if (ToolCallContext.Current?.Response?.UntypedSuccessData is RoslynSentinel.Services.Core.Data.SymbolListResult list)
         {
             return list.Symbols.Count == 0;
         }

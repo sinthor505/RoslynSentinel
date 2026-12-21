@@ -19,7 +19,7 @@ public static class WirePaths
     ];
 
     /// <summary>The shape of the current call, or the startup setting outside a call (and in client processes).</summary>
-    public static WireShapeKind Current => OperationContext.Current?.WireShape ?? WireShapeOptions.Selected;
+    public static WireShapeKind Current => ToolCallContext.Current?.WireShape ?? WireShapeOptions.Selected;
 
     /// <summary>The internal <paramref name="path"/> as the current call's caller sees it.</summary>
     public static string ToWire(string path) => ToWire(path, Current);

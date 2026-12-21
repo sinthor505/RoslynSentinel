@@ -12,7 +12,7 @@ public static class CandidateRowRendering
     /// </summary>
     public static IReadOnlyList<object>? Fill(IReadOnlyList<object>? detail, string? toolName)
     {
-        var context = OperationContext.Current;
+        var context = ToolCallContext.Current;
         var name = context?.OperationName is { Length: > 0 } current ? current : toolName;
         if (string.IsNullOrWhiteSpace(name) || detail is null || !detail.Any(item => item is AmbiguousCandidate))
         {

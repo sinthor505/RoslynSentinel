@@ -414,7 +414,7 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
     private static IReadOnlyList<(string Name, object Payload)> CollectDetached(object? result)
     {
         IReadOnlyList<(string Name, object Payload)> fromResult = (result as IDetachedPayloadSource)?.Detached ?? [];
-        IReadOnlyList<(string Name, object Payload)> fromContext = OperationContext.Current?.Detached ?? [];
+        IReadOnlyList<(string Name, object Payload)> fromContext = ToolCallContext.Current?.Detached ?? [];
         IReadOnlyList<ChangedFile> changedFiles = OperationContext.Current?.ChangedFiles ?? [];
         if (fromContext.Count == 0 && changedFiles.Count == 0)
         {

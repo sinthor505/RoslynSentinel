@@ -16,7 +16,7 @@ public static class EnvelopeWire
     /// </summary>
     public static string Serialize(object result, JsonSerializerOptions options)
     {
-        if (result is IErrorItemsEnvelope envelope && OperationContext.Current is { } context)
+        if (result is IErrorItemsEnvelope envelope && ToolCallContext.Current is { } context)
         {
             context.Response = envelope;
         }
