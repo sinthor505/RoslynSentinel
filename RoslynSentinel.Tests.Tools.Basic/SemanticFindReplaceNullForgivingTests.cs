@@ -13,6 +13,7 @@ using RoslynSentinel.Tests;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -100,7 +101,7 @@ public class SemanticFindReplaceNullForgivingTests
 
     private IWorkspaceManager _workspaceManager;
     private ValidationEngine _validationEngine;
-    private SemanticFindReplaceTools _tool;
+    private SemanticFindReplaceService _tool;
     private TestSolutionFixture? _fixture;
     private ContosoOrdersInMemory? _memory;
 
@@ -109,11 +110,11 @@ public class SemanticFindReplaceNullForgivingTests
     {
         _workspaceManager = workspaceManager;
         _validationEngine = Support.Basic.TestEngines.ValidationEngine(_workspaceManager);
-        _tool = new SemanticFindReplaceTools(
+        _tool = new SemanticFindReplaceService(
             new SemanticReplaceEngine(_workspaceManager),
             _validationEngine,
             _workspaceManager,
-            NullLogger<SemanticFindReplaceTools>.Instance,
+            NullLogger<SemanticFindReplaceService>.Instance,
             new ValidateAndApplyService(null));
     }
 
@@ -164,10 +165,10 @@ public class SemanticFindReplaceNullForgivingTests
         string? newName = null,
         string? factory = null) =>
         TestCall.Run(() => _tool.SemanticFindReplaceTool(
-            new ToolCallReason("testing removeNullForgiving"),
-            SemanticReplaceOperation.removeNullForgiving,
-            symbol,
-            mode,
+            reason: new ToolCallReason("testing removeNullForgiving"),
+            operation: SemanticReplaceOperation.removeNullForgiving,
+            symbol: symbol,
+            mode: mode,
             newName: newName,
             factory: factory,
             projectFilter: projectFilter,

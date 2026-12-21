@@ -13,6 +13,7 @@ using RoslynSentinel.Tests;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -54,9 +55,9 @@ public class Usage
 
         // Call the tool in preview mode
         var result = await TestCall.Run(() => tools.SemanticFindReplaceTool(
-            new ToolCallReason("testing preview mode"),
-            SemanticReplaceOperation.invertBoolean,
-            docCommentId,
+            reason: new ToolCallReason("testing preview mode"),
+            operation: SemanticReplaceOperation.invertBoolean,
+            symbol: docCommentId,
             newName: "HasError",
             mode: SemanticReplaceMode.preview));
 
@@ -127,9 +128,9 @@ public class Usage
 
         // Call the tool in apply mode
         var result = await TestCall.Run(() => tools.SemanticFindReplaceTool(
-            new ToolCallReason("testing apply mode"),
-            SemanticReplaceOperation.invertBoolean,
-            docCommentId,
+            reason: new ToolCallReason("testing apply mode"),
+            operation: SemanticReplaceOperation.invertBoolean,
+            symbol: docCommentId,
             newName: "HasError",
             mode: SemanticReplaceMode.apply));
 
@@ -166,9 +167,9 @@ public class Usage
 
         // Call with unknown symbol
         var result = await TestCall.Run(() => tools.SemanticFindReplaceTool(
-            new ToolCallReason("testing unknown symbol"),
-            SemanticReplaceOperation.invertBoolean,
-            docCommentId,
+            reason: new ToolCallReason("testing unknown symbol"),
+            operation: SemanticReplaceOperation.invertBoolean,
+            symbol: docCommentId,
             newName: "HasError",
             mode: SemanticReplaceMode.preview));
 
@@ -203,9 +204,9 @@ public class Usage
 
         // Call with unsupported site in preview mode
         var result = await TestCall.Run(() => tools.SemanticFindReplaceTool(
-            new ToolCallReason("testing unsupported site"),
-            SemanticReplaceOperation.invertBoolean,
-            docCommentId,
+            reason: new ToolCallReason("testing unsupported site"),
+            operation: SemanticReplaceOperation.invertBoolean,
+            symbol: docCommentId,
             newName: "HasError",
             mode: SemanticReplaceMode.preview));
 
@@ -254,9 +255,9 @@ public class Usage
 
         // Renaming in place stays refused, and the message teaches the alias-retarget form.
         var refused = await TestCall.Run(() => tools.SemanticFindReplaceTool(
-            new ToolCallReason("testing alias in-place refusal"),
-            SemanticReplaceOperation.invertBoolean,
-            docCommentId,
+            reason: new ToolCallReason("testing alias in-place refusal"),
+            operation: SemanticReplaceOperation.invertBoolean,
+            symbol: docCommentId,
             newName: "HasSucceeded",
             mode: SemanticReplaceMode.preview));
         Assert.That(!refused.IsError, Is.False);
@@ -265,18 +266,18 @@ public class Usage
         Assert.That(refused.ErrorData.Message, Does.Contain("'IsError'"));
 
         var preview = await TestCall.Run(() => tools.SemanticFindReplaceTool(
-            new ToolCallReason("testing alias retarget preview"),
-            SemanticReplaceOperation.invertBoolean,
-            docCommentId,
+            reason: new ToolCallReason("testing alias retarget preview"),
+            operation: SemanticReplaceOperation.invertBoolean,
+            symbol: docCommentId,
             newName: "IsError",
             mode: SemanticReplaceMode.preview));
         Assert.That(!preview.IsError, Is.True, preview.ErrorData?.Message);
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(originalContent), "File should be unchanged after preview");
 
         var apply = await TestCall.Run(() => tools.SemanticFindReplaceTool(
-            new ToolCallReason("testing alias retarget apply"),
-            SemanticReplaceOperation.invertBoolean,
-            docCommentId,
+            reason: new ToolCallReason("testing alias retarget apply"),
+            operation: SemanticReplaceOperation.invertBoolean,
+            symbol: docCommentId,
             newName: "IsError",
             mode: SemanticReplaceMode.apply));
         Assert.That(!apply.IsError, Is.True, apply.ErrorData?.Message);
@@ -300,9 +301,9 @@ public class Usage
         var tools = BuildTools(workspace.Manager);
 
         var result = await TestCall.Run(() => tools.SemanticFindReplaceTool(
-            new ToolCallReason("testing default value gap"),
-            SemanticReplaceOperation.invertBoolean,
-            "F:S.IsSuccess",
+            reason: new ToolCallReason("testing default value gap"),
+            operation: SemanticReplaceOperation.invertBoolean,
+            symbol: "F:S.IsSuccess",
             newName: "HasError",
             mode: SemanticReplaceMode.apply));
 
@@ -333,16 +334,16 @@ public class Usage
     public async Task SemanticFindReplace_CompileBreakingApply_CarriesLookupTextAndImpactDetail()
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, ShadowedNewNameSource));
-        var tools = new SemanticFindReplaceTools(new SemanticReplaceEngine(workspace.Manager),
+        var tools = new SemanticFindReplaceService(new SemanticReplaceEngine(workspace.Manager),
             Support.Basic.TestEngines.ValidationEngine(workspace.Manager),
             workspace.Manager,
-            NullLogger<SemanticFindReplaceTools>.Instance,
+            NullLogger<SemanticFindReplaceService>.Instance,
             Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager));
 
         var result = await TestCall.Run(() => tools.SemanticFindReplaceTool(
-            new ToolCallReason("testing a compile-breaking apply"),
-            SemanticReplaceOperation.invertBoolean,
-            "P:C.IsSuccess",
+            reason: new ToolCallReason("testing a compile-breaking apply"),
+            operation: SemanticReplaceOperation.invertBoolean,
+            symbol: "P:C.IsSuccess",
             newName: "HasError",
             mode: SemanticReplaceMode.apply));
 
@@ -368,7 +369,7 @@ public class Usage
         var outcome = await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
             Support.Basic.TestEngines.ValidationEngine(workspace.Manager),
             workspace.Manager,
-            NullLogger<SemanticFindReplaceTools>.Instance,
+            NullLogger<SemanticFindReplaceService>.Instance,
             changes,
             "Test",
             describeValidationFailure: (_, _) => Task.FromResult(ValidationFailureText.TextOnly(CallerText)));
@@ -380,10 +381,10 @@ public class Usage
 
     private const string FixtureRelativePath = "ContosoOrders.Core/SemanticFindReplaceFixture.cs";
 
-    private static SemanticFindReplaceTools BuildTools(IWorkspaceManager workspaceManager) =>
+    private static SemanticFindReplaceService BuildTools(IWorkspaceManager workspaceManager) =>
     new(new SemanticReplaceEngine(workspaceManager),
         Support.Basic.TestEngines.ValidationEngine(workspaceManager),
         workspaceManager,
-        NullLogger<SemanticFindReplaceTools>.Instance,
+        NullLogger<SemanticFindReplaceService>.Instance,
         new ValidateAndApplyService(null));
 }

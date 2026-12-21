@@ -10,6 +10,7 @@ using RoslynSentinel.Tests.Support;
 using static RoslynSentinel.Tests.Support.Sources;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -141,14 +142,14 @@ public sealed class MemberRemoveSetTests
         var route = refused.ErrorData.Facts.OfType<RoslynSentinel.Services.Basic.Refactoring.SharedMethodRemovalHint>().ExactlyOne();
         Assert.That((route.Symbol, route.Factory), Is.EqualTo((offer.Symbol, offer.Factory)));
 
-        var semantic = new SemanticFindReplaceTools(
+        var semantic = new SemanticFindReplaceService(
             new SemanticReplaceEngine(workspace.Manager),
             Support.Basic.TestEngines.ValidationEngine(workspace.Manager),
             workspace.Manager,
-            NullLogger<SemanticFindReplaceTools>.Instance,
+            NullLogger<SemanticFindReplaceService>.Instance,
             new ValidateAndApplyService(null));
-        var redirected = await TestCall.Run(() => semantic.SemanticFindReplaceTool(new ToolCallReason("following the offered call"), SemanticReplaceOperation.replaceInvocation,
-            offer.Symbol, SemanticReplaceMode.apply, factory: offer.Factory));
+        var redirected = await TestCall.Run(() => semantic.SemanticFindReplaceTool(reason: new ToolCallReason("following the offered call"), operation: SemanticReplaceOperation.replaceInvocation,
+            symbol: offer.Symbol, mode: SemanticReplaceMode.apply, factory: offer.Factory));
         Assert.That(redirected.IsError, Is.False, $"error: {redirected.ErrorData?.Message}");
 
         var removed = await TestCall.Run(() => tools.MemberTool(reason: "test message", workspace.PathOf("Consumer.cs"), MemberAction.remove, "Consumer", memberName: "Twice"));

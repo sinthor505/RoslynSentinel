@@ -7,6 +7,7 @@ using RoslynSentinel.Tests;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -44,14 +45,14 @@ public class SemanticReplaceUnresolvedIdTests
     private static async Task<(string Message, string FileText, RoslynSentinel.Common.ResultError Error)> RunAsync(SemanticReplaceOperation operation, string symbol, string? newName = null, string? factory = null)
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, Source));
-        var tools = new SemanticFindReplaceTools(
+        var tools = new SemanticFindReplaceService(
             new SemanticReplaceEngine(workspace.Manager),
             Support.Basic.TestEngines.ValidationEngine(workspace.Manager),
             workspace.Manager,
-            NullLogger<SemanticFindReplaceTools>.Instance,
+            NullLogger<SemanticFindReplaceService>.Instance,
             new ValidateAndApplyService(null));
 
-        var result = await TestCall.Run(() => tools.SemanticFindReplaceTool(new ToolCallReason("testing an unresolved id"), operation, symbol, SemanticReplaceMode.apply, newName: newName, factory: factory));
+        var result = await TestCall.Run(() => tools.SemanticFindReplaceTool(reason: new ToolCallReason("testing an unresolved id"), operation: operation, symbol: symbol, mode: SemanticReplaceMode.apply, newName: newName, factory: factory));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));

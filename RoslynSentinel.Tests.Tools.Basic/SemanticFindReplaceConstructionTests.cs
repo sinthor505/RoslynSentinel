@@ -16,6 +16,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -135,7 +136,7 @@ public class SemanticFindReplaceConstructionTests
 
     private IWorkspaceManager _workspaceManager;
     private ValidationEngine _validationEngine;
-    private SemanticFindReplaceTools _tool;
+    private SemanticFindReplaceService _tool;
     private TestSolutionFixture? _fixture;
     private ContosoOrdersInMemory? _memory;
 
@@ -144,11 +145,11 @@ public class SemanticFindReplaceConstructionTests
     {
         _workspaceManager = workspaceManager;
         _validationEngine = Support.Basic.TestEngines.ValidationEngine(_workspaceManager);
-        _tool = new SemanticFindReplaceTools(
+        _tool = new SemanticFindReplaceService(
             new SemanticReplaceEngine(_workspaceManager),
             _validationEngine,
             _workspaceManager,
-            NullLogger<SemanticFindReplaceTools>.Instance,
+            NullLogger<SemanticFindReplaceService>.Instance,
             new ValidateAndApplyService(null));
     }
 
@@ -198,10 +199,10 @@ public class SemanticFindReplaceConstructionTests
     private Task<SentinelCallToolResult<object>> RunAsync(
         SemanticReplaceMode mode, string symbol, string factory, string? projectFilter = null) =>
         TestCall.Run(() => _tool.SemanticFindReplaceTool(
-            new ToolCallReason("testing replaceConstruction"),
-            SemanticReplaceOperation.replaceConstruction,
-            symbol,
-            mode,
+            reason: new ToolCallReason("testing replaceConstruction"),
+            operation: SemanticReplaceOperation.replaceConstruction,
+            symbol: symbol,
+            mode: mode,
             factory: factory,
             projectFilter: projectFilter));
 
@@ -592,18 +593,18 @@ public class SemanticFindReplaceConstructionTests
         CreateTool(FakeWorkspaceManager.ReadWrite());
 
         var noFactory = await TestCall.Run(() => _tool.SemanticFindReplaceTool(
-            new ToolCallReason("testing missing factory"),
-            SemanticReplaceOperation.replaceConstruction,
-            WidgetType,
-            SemanticReplaceMode.preview));
+            reason: new ToolCallReason("testing missing factory"),
+            operation: SemanticReplaceOperation.replaceConstruction,
+            symbol: WidgetType,
+            mode: SemanticReplaceMode.preview));
         Assert.That(noFactory.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(noFactory.ErrorData.Message, Does.Contain("factory"));
 
         var noNewName = await TestCall.Run(() => _tool.SemanticFindReplaceTool(
-            new ToolCallReason("testing missing newName"),
-            SemanticReplaceOperation.invertBoolean,
-            "P:C.IsSuccess",
-            SemanticReplaceMode.preview));
+            reason: new ToolCallReason("testing missing newName"),
+            operation: SemanticReplaceOperation.invertBoolean,
+            symbol: "P:C.IsSuccess",
+            mode: SemanticReplaceMode.preview));
         Assert.That(noNewName.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(noNewName.ErrorData.Message, Does.Contain("newName"));
     }
@@ -689,10 +690,10 @@ public class SemanticFindReplaceConstructionTests
     private Task<SentinelCallToolResult<object>> RunInvocationAsync(
         SemanticReplaceMode mode, string symbol, string? factory, string? projectFilter = null) =>
         TestCall.Run(() => _tool.SemanticFindReplaceTool(
-            new ToolCallReason("testing replaceInvocation"),
-            SemanticReplaceOperation.replaceInvocation,
-            symbol,
-            mode,
+            reason: new ToolCallReason("testing replaceInvocation"),
+            operation: SemanticReplaceOperation.replaceInvocation,
+            symbol: symbol,
+            mode: mode,
             factory: factory,
             projectFilter: projectFilter));
 
