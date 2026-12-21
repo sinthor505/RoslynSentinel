@@ -384,6 +384,7 @@ per batch keeps the dispatcher out of the loop.
 - Done when: `Build` 0 errors; `GetFileOutline` of the new `SentinelCallToolResult.cs` lists only the envelope record. **The root-namespace ratchet is red here by design**; run no ratchet and do not commit until Step 7.
 - Defaults: none.
 - Effort: S.
+- Done: 99db340741a2106df5bdce509c923afc06a36764
 
 ### Step 7 - Move the four delivery types to `Common/Envelope`
 - Files: `RoslynSentinel.Common/ResultContract.cs`, the envelope file from Step 6, three new files, about 150 files updated (usings), `RoslynSentinel.Tests.Server/OperationResultCodeSweepTests.cs`, `docs/known-common-root-namespace-files.txt`.
@@ -393,6 +394,7 @@ per batch keeps the dispatcher out of the loop.
 - Done when: `Build` 0 errors; `GetFileOutline` of `ResultContract.cs` lists `FailureCode`, `ResultError` and, until Step 8, `ToolOptionsResult`; then `Tests.Ratchets` and the `Tests.Server` golden filter pass (the first ratchet run after Step 6); one commit for Steps 6 and 7.
 - Defaults: a refusal naming a user outside the set: fix only a stale `using`, otherwise `TOOL-GAP:`.
 - Effort: M.
+- Done: 99db340741a2106df5bdce509c923afc06a36764
 
 ### Step 8 - Move `ToolOptionsResult` to `Tools.Core`
 - Files: `ResultContract.cs`, new `RoslynSentinel.Tools.Core/ToolOptionsResult.cs` (users `QualityTools`, `ScanTools`, `GenerationTools`, `CodeTransformCatalogues`, one test).
