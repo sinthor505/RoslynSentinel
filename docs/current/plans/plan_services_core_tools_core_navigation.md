@@ -545,6 +545,7 @@ Run mode: Batched (orchestrator per batch). Part A is one batch, Part B another;
 - Defaults: a test that enumerated `Tools.Basic` for tool classes and now misses these is fixed by a Step A6 style `typeof(RoslynSentinel.Tools.Core.ToolCall).Assembly`
   addition, not by a new list.
 - Lane: implementer-sweep (`MoveFile`, two calls, after two preparatory edits). Effort: M
+- Done: fae658957886edb1705a154005d53446ca28d0a1
 
 ### Step B6 - Test for the new home, docs and generated files
 - Files: `RoslynSentinel.Tests.Server/DeclaredToolCatalogTests.cs`, `docs/current/references/reference_architecture_map.md`,

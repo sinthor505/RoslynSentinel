@@ -147,4 +147,21 @@ public class DeclaredToolCatalogTests
             }
         }
     }
+
+    [Test]
+    public void ToolsCoreToolClasses_AreBasicTypes()
+    {
+        var catalog = DeclaredToolCatalog.Instance;
+        var coreTypes = new[]
+        {
+            typeof(RoslynSentinel.Tools.Core.SymbolNavigationTools),
+            typeof(RoslynSentinel.Tools.Core.WorkspaceReadNavigationTools),
+        };
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(catalog.BasicTypes, Is.SupersetOf(coreTypes));
+            Assert.That(catalog.AdvancedTypes.Intersect(coreTypes), Is.Empty);
+        }
+    }
 }

@@ -353,11 +353,14 @@ Namespace column: ~ = RoslynSentinel.Common, ~.X = RoslynSentinel.Common.X.
 
 | New location (folder) | Namespace | Former family | Files (.cs) |
 | --- | --- | --- | --- |
-| RoslynSentinel.Engines.Basic/Data/ | RoslynSentinel.Engines.Basic.Data | Data | BestInsertionResult, CallGraphNode, CircularDependencyChain, CodeInventoryReport, GroupedCountSummary, ImpactReport, NamespacePathMismatch, NamespacePathMismatchReport, OutlineItem, OutlineTypeItem, ProjectDependencyReport, ReferenceInfo, ReverseCallGraphNode, TypeHierarchyEntry, TypeHierarchyReport, VariableAccess, VariableLifetimeReport |
-| RoslynSentinel.Services.Basic/Data/ | RoslynSentinel.Services.Basic.Data | Data | FileOutlineResult, ProjectFilesAndDependencies, ProjectInfoEntry, SolutionItemFile, SolutionItemsAllResult, SolutionSymbolEntry, TextSearchMatch, TextSearchResult |
+| RoslynSentinel.Engines.Core/Navigation/ | RoslynSentinel.Engines.Core.Navigation | Data | CallGraphNode, ImpactReport, OutlineItem, OutlineTypeItem, ProjectDependencyReport, ReferenceInfo, ReverseCallGraphNode, TypeHierarchyEntry, TypeHierarchyReport, VariableAccess, VariableLifetimeReport |
+| RoslynSentinel.Engines.Core/Support/ | RoslynSentinel.Engines.Core.Support | Data | BestInsertionResult |
+| RoslynSentinel.Engines.Advanced/ | RoslynSentinel.Engines.Advanced | Data | CircularDependencyChain, NamespacePathMismatch, NamespacePathMismatchReport |
+| RoslynSentinel.Engines.Analysis/ | RoslynSentinel.Engines.Analysis | Data | CodeInventoryReport |
+| RoslynSentinel.Services.Core/Data/ | RoslynSentinel.Services.Core.Data | Data | FileOutlineResult, ProjectFilesAndDependencies, ProjectInfoEntry, SolutionItemFile, SolutionItemsAllResult, SolutionSymbolEntry, TextSearchMatch, TextSearchResult |
 | RoslynSentinel.Engines.Advanced/Data/ | RoslynSentinel.Engines.Advanced.Data | Data | AntiPatternFinding, AsyncSafetyReport, ComprehensiveHealthReport, DeadCodeReport, DependencyReport, GenerateToStringResult, InterfaceCandidateReport, IssueCategoryCount, LargeMethodReport, LargeTypeReport, PathCoverageReport, PathDrivenTestCase, PathDrivenTestReport, PathInputConstraint, PerformanceIssueReport, ProjectHealthSummary, SecurityIssueReport, StackOverflowFinding, StackOverflowReport, StackOverflowRisk, TestComplexityReport, TestSkeletonReport |
 | RoslynSentinel.Engines.Advanced/Migration/ | RoslynSentinel.Engines.Advanced.Migration | Migration | AsyncMigrationProgressReport, BridgeAppliedInfo, BridgeBatchResult, BridgeSkippedInfo, MigrationCandidateFinding, MigrationLedger (migration-phase ledger; not the scoped operation ledger) |
 | RoslynSentinel.Tools.Core/ | RoslynSentinel.Tools.Core | ToolVocabulary, Data | CodeTransformCatalogues, ToolParams, SourceTransformResult |
-| RoslynSentinel.Engines.BuildTest/ | RoslynSentinel.Engines.BuildTest | BuildModel | BuildResultProjector |
+| RoslynSentinel.Engines.BuildTest/ | RoslynSentinel.Engines.BuildTest | BuildModel, Data | BuildResultProjector, GroupedCountSummary |
 | RoslynSentinel.Services.Core/ | RoslynSentinel.Services.Core | ErrorVocabulary | ToolErrorMapper |
 | deleted | - | Hints, EditApplication, ResultEnvelope, EngineHints | GuidanceHint, MultiDocumentEditResult, Finding (FindingSeverity now in OtherDataItem.cs), HintRenderingGuard |
