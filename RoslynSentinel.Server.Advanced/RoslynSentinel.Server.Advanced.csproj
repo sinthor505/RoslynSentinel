@@ -49,4 +49,8 @@
     <Content Include="..\scripts\eval-hosts.json" Link="eval-hosts.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="RoslynSentinel.Tests.Server" />
+  </ItemGroup>
+
 </Project>

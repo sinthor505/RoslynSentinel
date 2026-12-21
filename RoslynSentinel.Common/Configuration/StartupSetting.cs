@@ -130,7 +130,8 @@ public abstract class StartupSetting
     /// <summary>Stores value and source.</summary>
     internal abstract ConfigurationProblem? Apply(StartupArgs args, Func<string, string?> getEnv);
 
-    internal abstract void Reset();
+    /// <summary>Discards the applied value, so reads fall back to the default or the environment. Meant for tests and post-configure rollback.</summary>
+    public abstract void Reset();
 
     /// <summary>Bool literals: true/false/1/0/on/off/yes/no, case-insensitive. The caller trims.</summary>
     private protected static bool TryParseBoolLiteral(string raw, out bool value)
@@ -407,7 +408,7 @@ public sealed class StartupSetting<T> : StartupSetting
         return read.Problem;
     }
 
-    internal override void Reset() => _applied = null;
+    public override void Reset() => _applied = null;
 
     private SettingRead<T> Current()
     {
