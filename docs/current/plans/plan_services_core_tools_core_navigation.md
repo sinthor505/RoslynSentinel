@@ -158,7 +158,7 @@ Counts from `Search`, `GetFileOutline`, `MoveFile(dryRun: true)` and the rehears
 | path | `RoslynSentinel.Services.Basic/Navigation/SymbolRelationshipService.cs` | exists |
 | path | `RoslynSentinel.Engines.Basic/ViewResults.cs` | exists |
 | path | `RoslynSentinel.Engines.Basic/MemberSourceViewResult.cs` | absent (new); not git-ignored |
-| path | `RoslynSentinel.Engines.Core/Navigation/ImpactAnalyzer.cs` | absent (new); not git-ignored |
+| path | `RoslynSentinel.Engines.Core/Navigation/ImpactAnalyzer.cs` | exists |
 | path | `RoslynSentinel.Services.Core/Navigation/SymbolNavigationService.cs` | absent (new); not git-ignored |
 | path | `RoslynSentinel.Services.Core/Data/FileOutlineResult.cs` | absent (new); not git-ignored |
 | path | `RoslynSentinel.Tools.Core/SymbolNavigationTools.cs` | absent (new); not git-ignored |
@@ -171,15 +171,15 @@ Counts from `Search`, `GetFileOutline`, `MoveFile(dryRun: true)` and the rehears
 | type | `RoslynSentinel.Services.Basic.Navigation.SymbolRelationshipService` | exists; public |
 | type | `RoslynSentinel.Services.Basic.Navigation.SearchGlob` | exists; internal |
 | type | `RoslynSentinel.Services.Basic.Navigation.ZeroHitEvidence` | exists; internal |
-| type | `RoslynSentinel.Services.Basic.Navigation.EnclosingMemberResolver` | exists; internal |
-| type | `RoslynSentinel.Services.Basic.FileEdits.MemberSourcePaging` | exists; internal |
-| type | `RoslynSentinel.Engines.Basic.ImpactAnalyzer` | exists; public |
-| type | `RoslynSentinel.Engines.Basic.ConstructionSiteFinder` | exists; public |
-| type | `RoslynSentinel.Engines.Basic.SkippedCallSite` | exists; public |
-| type | `RoslynSentinel.Engines.Basic.OutlineWalker` | exists; public |
-| type | `RoslynSentinel.Engines.Basic.SymbolSearchResult` | exists; public |
-| type | `RoslynSentinel.Engines.Basic.TypeMembersResult` | exists; public |
-| type | `RoslynSentinel.Engines.Basic.MemberSourceViewResult` | exists; public |
+| type | `RoslynSentinel.Services.Basic.Navigation.EnclosingMemberResolver` | exists; public |
+| type | `RoslynSentinel.Services.Basic.FileEdits.MemberSourcePaging` | exists; public |
+| type | `RoslynSentinel.Engines.Core.Navigation.ImpactAnalyzer` | exists; public |
+| type | `RoslynSentinel.Engines.Core.Navigation.ConstructionSiteFinder` | exists; public |
+| type | `RoslynSentinel.Engines.Core.Navigation.SkippedCallSite` | exists; public |
+| type | `RoslynSentinel.Engines.Core.Navigation.OutlineWalker` | exists; public |
+| type | `RoslynSentinel.Engines.Core.Navigation.SymbolSearchResult` | exists; public |
+| type | `RoslynSentinel.Engines.Core.Navigation.TypeMembersResult` | exists; public |
+| type | `RoslynSentinel.Engines.Core.Navigation.MemberSourceViewResult` | exists; public |
 | type | `RoslynSentinel.Engines.Core.Navigation.SymbolNavigationEngine` | exists; public |
 | type | `RoslynSentinel.Server.Advanced.DeclaredToolCatalog` | exists; public |
 | type | `RoslynSentinel.Tools.Basic.WorkspaceReadNavigationTools` | exists; public |
@@ -195,19 +195,19 @@ Counts from `Search`, `GetFileOutline`, `MoveFile(dryRun: true)` and the rehears
 | tool | `ChangeSignature.parameters` | parameter exists |
 | tool | `UsingDirective.operation` | parameter exists |
 | tool | `ReplaceSnippet.batchEdits` | parameter exists |
-| refs | `T:RoslynSentinel.Services.Basic.Navigation.SymbolNavigationService` | 46 tests |
-| refs | `T:RoslynSentinel.Services.Basic.Navigation.WorkspaceReadNavigationService` | 66 tests |
-| refs | `T:RoslynSentinel.Tools.Basic.WorkspaceReadNavigationTools` | 32 tests |
+| refs | `T:RoslynSentinel.Services.Basic.Navigation.SymbolNavigationService` | 52 tests |
+| refs | `T:RoslynSentinel.Services.Basic.Navigation.WorkspaceReadNavigationService` | 80 tests |
+| refs | `T:RoslynSentinel.Tools.Basic.WorkspaceReadNavigationTools` | 21 tests |
 | snippet | `RoslynSentinel.Services.Core/RoslynSentinel.Services.Core.csproj`: `<ProjectReference Include="..\RoslynSentinel.Common\RoslynSentinel.Common.csproj" />` | 1 match |
 | snippet | `RoslynSentinel.Tools.Core/RoslynSentinel.Tools.Core.csproj`: `<ProjectReference Include="..\RoslynSentinel.Services.Core\RoslynSentinel.Services.Core.csproj" />` | 1 match |
 | snippet | `RoslynSentinel.Tools.Basic/RoslynSentinel.Tools.Basic.csproj`: `<Using Include="ModelContextProtocol.Server" />` | 1 match |
 | snippet | `RoslynSentinel.Tests.Ratchets/FlavorReferenceRatchetTests.cs`: `"RoslynSentinel.Engines.BuildTest",` | 1 match |
-| snippet | `RoslynSentinel.Services.Basic/FileEdits/MemberSourcePaging.cs`: `internal static class MemberSourcePaging` | 1 match |
-| snippet | `RoslynSentinel.Services.Basic/Navigation/EnclosingMemberResolver.cs`: `internal static class EnclosingMemberResolver` | 1 match |
-| snippet | `RoslynSentinel.Services.Basic/Navigation/EnclosingMemberResolver.cs`: `internal static string? GetEnclosingMemberName(SyntaxNode root, int position)` | 1 match |
-| snippet | `RoslynSentinel.Engines.Basic/ViewResults.cs`: `public record MemberSourceViewResult(` | 1 match |
-| snippet | `RoslynSentinel.Server.Advanced/DeclaredToolCatalog.cs`: `// RoslynSentinel.Tools.Core declares no tool class, so it is not listed.` | 1 match |
-| snippet | `RoslynSentinel.Server.Advanced/DeclaredToolCatalog.cs`: `type.Assembly == typeof(WorkspaceReadNavigationTools).Assembly` | 1 match |
+| snippet | `RoslynSentinel.Services.Basic/FileEdits/MemberSourcePaging.cs`: `public static class MemberSourcePaging` | 1 match |
+| snippet | `RoslynSentinel.Services.Basic/Navigation/EnclosingMemberResolver.cs`: `public static class EnclosingMemberResolver` | 1 match |
+| snippet | `RoslynSentinel.Services.Basic/Navigation/EnclosingMemberResolver.cs`: `public static string? GetEnclosingMemberName(SyntaxNode root, int position)` | 1 match |
+| snippet | `RoslynSentinel.Engines.Core/Navigation/MemberSourceViewResult.cs`: `public record MemberSourceViewResult(` | 1 match |
+| snippet | `RoslynSentinel.Server.Advanced/DeclaredToolCatalog.cs`: `// RoslynSentinel.Tools.Core is listed and counts as Basic.` | 1 match |
+| snippet | `RoslynSentinel.Server.Advanced/DeclaredToolCatalog.cs`: `type.Assembly == typeof(WorkspaceTools).Assembly` | 1 match |
 | snippet | `RoslynSentinel.Tools.Basic/WorkspaceReadNavigationTools.cs`: `[McpServerTool(Name = "Search", ReadOnly = true)]` | 1 match |
 | snippet | `RoslynSentinel.Tools.Basic/WorkspaceReadNavigationTools.cs`: `using RoslynSentinel.Services.Basic.Navigation;` | 1 match |
 | snippet | `RoslynSentinel.Tools.Basic/ToolServiceCollectionExtensionsBasic.cs`: `services.TryAddSingleton<WorkspaceReadNavigationTools>();` | 1 match |
@@ -220,16 +220,16 @@ Counts from `Search`, `GetFileOutline`, `MoveFile(dryRun: true)` and the rehears
 | snippet | `RoslynSentinel.Tests.Ratchets/ErrorPolicyKindRatchetTests.cs`: `"RoslynSentinel.Tools.Basic", "RoslynSentinel.Services.Core",` | 1 match |
 | snippet | `RoslynSentinel.Tests.Ratchets/PathComparisonRatchetTests.cs`: `["RoslynSentinel.Services.Basic/Navigation/WorkspaceReadNavigationService.cs::c"] = 2,` | 1 match |
 | snippet | `RoslynSentinel.Tests.Engines.Basic/OutlineMeasurementTests.cs`: `ReportSize(root, "RoslynSentinel.Services.Basic/Navigation/WorkspaceReadNavigationService.cs");` | 1 match |
-| snippet | `docs/known-services-namespace-users.txt`: `RoslynSentinel.Engines.Basic/ImpactAnalyzer.cs` | 1 match |
+| snippet | `docs/known-services-namespace-users.txt`: `RoslynSentinel.Engines.Core/Navigation/ImpactAnalyzer.cs` | 1 match |
 | snippet | `docs/known-untyped-tool-returns.txt`: `WorkspaceReadNavigationTools.SearchSolutionTool` | 1 match |
 | number | `(Get-ChildItem RoslynSentinel.Services.Core -Recurse -Filter *.cs \| Where-Object { $_.FullName -notmatch '\\obj\\' }).Count` | 1 |
 | number | `(Get-ChildItem RoslynSentinel.Tools.Core -Recurse -Filter *.cs \| Where-Object { $_.FullName -notmatch '\\obj\\' }).Count` | 8 |
 | number | `(Get-ChildItem RoslynSentinel.Services.Basic/Navigation -File).Count` | 13 |
 | number | `(Get-ChildItem RoslynSentinel.Services.Basic/Data -File).Count` | 9 |
-| number | `(Get-ChildItem RoslynSentinel.Engines.Basic/Data -File).Count` | 5 |
+| number | `(Get-ChildItem RoslynSentinel.Engines.Basic/Data -File).Count` | 0 |
 | number | `(Get-Content RoslynSentinel.Services.Basic/Navigation/WorkspaceReadNavigationService.cs).Count` | >= 1500 |
-| number | `(Select-String -Path RoslynSentinel.Server.Advanced/*.cs,RoslynSentinel.Tests*/*.cs -Pattern 'WorkspaceReadNavigationTools\)\.Assembly').Count` | 11 |
-| number | `(Select-String -Path RoslynSentinel.Tests*/*.cs -Pattern 'WorkspaceReadNavigationTools\)\.Assembly').Count` | 9 |
+| number | `(Select-String -Path RoslynSentinel.Server.Advanced/*.cs,RoslynSentinel.Tests*/*.cs -Pattern 'WorkspaceReadNavigationTools\)\.Assembly').Count` | 0 |
+| number | `(Select-String -Path RoslynSentinel.Tests*/*.cs -Pattern 'WorkspaceReadNavigationTools\)\.Assembly').Count` | 0 |
 | number | `(Select-String -Path RoslynSentinel.Tests.Tools.Basic/BatteryTwentyTests.cs -Pattern 'WorkspaceReadNavigationTools\.KindListingMaxItems').Count` | 8 |
 | number | `(Select-String -Path RoslynSentinel.Common/ToolSurface/Shipped/*.json -Pattern 'WorkspaceReadNavigationTools' -List).Count` | 4 |
 | number | `(Get-ChildItem RoslynSentinel.Tools.Basic/WorkspaceReadNavigationTools.cs,RoslynSentinel.Tools.Basic/WorkspaceTools.cs,RoslynSentinel.Tools.Basic/ToolServiceCollectionExtensionsBasic.cs,RoslynSentinel.Tests.Tools.Basic/BatteryTwentyTests.cs,RoslynSentinel.Server.Advanced/ToolClassRegistry.cs,RoslynSentinel.Common/ToolSurface/Shipped/claude.json,RoslynSentinel.Common/ToolSurface/Shipped/eval-full.json,RoslynSentinel.Common/ToolSurface/Shipped/workspace.json,RoslynSentinel.Common/ToolSurface/Shipped/workspacereadnav.json,docs/known-untyped-tool-returns.txt,RoslynSentinel.Tests.Server/McpToolsetControlTests.cs,RoslynSentinel.Tests.Harness/ToolSurfaceParityTests.cs).Count` | <= 20 |
@@ -420,6 +420,13 @@ Run mode: Batched (orchestrator per batch). Part A is one batch, Part B another;
 - Done when: the tracker holds the new HEAD and counts; no anchor differs without a note.
 - Defaults: a fixture plan 4 moved is followed to its new project; a count is compared per project.
 - Lane: dispatcher. Effort: S
+- Re-pin (2026-12-21, HEAD adb1c3795, suite fast, 0 failed; passed/skipped): Tests.Services.Basic 1980/0, Tests.Tools.Basic 242/0,
+  Tests.Engines.Basic 1987/1, Tests.Engines.Core 392/0, Tests.Ratchets 139/1, Tests.Server 1935/35, Tests.Services.Advanced 207/0 (added:
+  plan 4 moved `BatteryTwentyTwoTests` there). Anchors: every MISS/CHANGED row was Part A's own effect except the three `refs` counts,
+  which the test moves and the service retarget changed (46->52, 66->80, 32->21); rows updated.
+- Re-pin scan (input of B5): tool-class enumerations of `Tools.Basic` are `ToolServiceFactoryCoverageTests` (Tools.Basic; B5 item 5) and
+  `ToolClassRegistrationTests` (already includes `Tools.Core`, A6); `ToolsBasicProjectContentTests` scans type names, not tool classes,
+  and is left alone. `WorkspaceServiceSetFactory` (plan codemod) builds no navigation tool class, so B4's constructor change does not reach it.
 
 ### Step B1 - `Services.Basic/Data` moves to `Services.Core/Data`
 - Files: the nine files of `RoslynSentinel.Services.Basic/Data` (`FileOutlineResult`, `ProjectFilesAndDependencies`, `ProjectInfoEntry`,
