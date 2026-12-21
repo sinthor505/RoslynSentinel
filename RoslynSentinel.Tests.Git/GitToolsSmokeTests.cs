@@ -37,7 +37,7 @@ public class GitToolsSmokeTests
 
     private string _repoDir = null!;
     private GitTools _gitTools = null!;
-    private GitRemoteTools _gitRemote = null!;
+    private GitRemoteService _gitRemote = null!;
 
     [SetUp]
     public void SetUp()
@@ -52,7 +52,7 @@ public class GitToolsSmokeTests
         // "Mirrors PersistentWorkspaceManager.GetSolutionRoot()" comment).
         var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(_repoDir, "Fake.sln") };
         _gitTools = new GitTools(workspaceManager, NullLogger<GitTools>.Instance);
-        _gitRemote = new GitRemoteTools(workspaceManager, NullLogger<GitRemoteTools>.Instance);
+        _gitRemote = new GitRemoteService(workspaceManager, NullLogger<GitRemoteService>.Instance);
     }
 
     [TearDown]
@@ -1281,7 +1281,7 @@ public class GitToolsSmokeTests
         var baseBranch = RunGitCapture("rev-parse", "--abbrev-ref", "HEAD").Trim();
 
         // Missing branch: created, and reported as created.
-        var created = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create and switch", GitRemoteOperation.checkout, branchName: "topic", createBranch: true));
+        var created = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create and switch", operation: GitRemoteOperation.checkout, branchName: "topic", createBranch: true));
         Assert.That(!created.IsError, Is.True, created.ErrorData?.Message);
         var createdResult = (GitCheckoutResult)created.SuccessData!;
         Assert.That(createdResult.CreatedNewBranch, Is.True);
@@ -1296,7 +1296,7 @@ public class GitToolsSmokeTests
         RunGit(_repoDir, "checkout", baseBranch);
 
         // Existing branch: plain checkout, not an error, and CreatedNewBranch is false.
-        var existing = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create-or-switch existing", GitRemoteOperation.checkout, branchName: "topic", createBranch: true));
+        var existing = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create-or-switch existing", operation: GitRemoteOperation.checkout, branchName: "topic", createBranch: true));
         Assert.That(!existing.IsError, Is.True, existing.ErrorData?.Message);
         var existingResult = (GitCheckoutResult)existing.SuccessData!;
         Assert.That(existingResult.CreatedNewBranch, Is.False, "the branch already existed, so nothing was created");
@@ -1306,7 +1306,7 @@ public class GitToolsSmokeTests
 
         // A startPoint cannot apply to an existing branch: still a plain checkout, but say so.
         RunGit(_repoDir, "checkout", baseBranch);
-        var withStart = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "existing with startPoint", GitRemoteOperation.checkout, branchName: "topic", createBranch: true, startPoint: "HEAD"));
+        var withStart = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "existing with startPoint", operation: GitRemoteOperation.checkout, branchName: "topic", createBranch: true, startPoint: "HEAD"));
         Assert.That(!withStart.IsError, Is.True, withStart.ErrorData?.Message);
         var withStartResult = (GitCheckoutResult)withStart.SuccessData!;
         Assert.That(withStartResult.CreatedNewBranch, Is.False);
@@ -1320,7 +1320,7 @@ public class GitToolsSmokeTests
         var baseBranch = RunGitCapture("rev-parse", "--abbrev-ref", "HEAD").Trim();
         RunGit(_repoDir, "branch", "other");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "startPoint alone", GitRemoteOperation.checkout, branchName: "other", startPoint: "HEAD"));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "startPoint alone", operation: GitRemoteOperation.checkout, branchName: "other", startPoint: "HEAD"));
 
         Assert.That(!result.IsError, Is.False, "a startPoint that would be silently ignored must be refused");
         Assert.That(result.ErrorData?.Message, Does.Contain("startPoint").And.Contain("createBranch"));
@@ -1354,7 +1354,7 @@ public class GitToolsSmokeTests
         RunGit(_repoDir, "commit", "-m", "add file named feat");
         Assert.That(RunGitRaw("checkout", "feat").ExitCode, Is.Not.EqualTo(0), "fixture sanity: bare checkout of the name is ambiguous");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "checkout ambiguous name", GitRemoteOperation.checkout, branchName: "feat"));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "checkout ambiguous name", operation: GitRemoteOperation.checkout, branchName: "feat"));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(RunGitCapture("rev-parse", "--abbrev-ref", "HEAD").Trim(), Is.EqualTo("feat"));
@@ -1398,7 +1398,7 @@ public class GitToolsSmokeTests
             var bare = RunGitRaw("pull", "origin");
             Assert.That(bare.ExitCode, Is.Not.EqualTo(0), "fixture sanity: a bare pull must fail here: " + bare.Stderr);
 
-            var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "pull divergent", GitRemoteOperation.pull));
+            var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "pull divergent", operation: GitRemoteOperation.pull));
 
             Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
             Assert.That(File.Exists(Path.Combine(_repoDir, "remote.txt")), Is.True, "the remote commit must be merged in");
@@ -1417,7 +1417,7 @@ public class GitToolsSmokeTests
         var branch = AddBareRemoteAndPush();
         DivergeFromRemote(branch);
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "pull with rebase", GitRemoteOperation.pull, rebase: true));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "pull with rebase", operation: GitRemoteOperation.pull, rebase: true));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(RunGitCapture("rev-list", "--merges", "--count", "HEAD").Trim(), Is.EqualTo("0"), "rebase=true must not create a merge commit");
@@ -1539,7 +1539,7 @@ public class GitToolsSmokeTests
         var branch = AddBareRemoteAndPush();
         var localHead = DivergeConflictingFromRemote(branch);
 
-        var pull = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "conflicting pull", GitRemoteOperation.pull, rebase: rebase));
+        var pull = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "conflicting pull", operation: GitRemoteOperation.pull, rebase: rebase));
 
         Assert.That(!pull.IsError, Is.False, "fixture must produce a conflict");
         Assert.That(pull.ErrorData?.Message, Does.Contain("mid-" + expectedState).And.Contain("back out"));
@@ -1682,7 +1682,7 @@ public class GitToolsSmokeTests
             RunGit(_repoDir, "config", "credential.helper", "");
             RunGit(_repoDir, "remote", "add", "origin", $"http://127.0.0.1:{port}/repo.git");
 
-            var task = TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "fetch with auth challenge", GitRemoteOperation.fetch));
+            var task = TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "fetch with auth challenge", operation: GitRemoteOperation.fetch));
             var finished = await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(60)));
 
             Assert.That(finished, Is.SameAs(task), "git fetch blocked instead of failing fast - credential prompting is not disabled");
@@ -1831,7 +1831,7 @@ public class GitToolsSmokeTests
         var branch = AddBareRemoteAndPush();
         DivergeConflictingFromRemote(branch);
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "conflicting pull", GitRemoteOperation.pull));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "conflicting pull", operation: GitRemoteOperation.pull));
 
         AssertCoded(result, "GitOperationInProgress");
     }
@@ -1841,7 +1841,7 @@ public class GitToolsSmokeTests
     {
         var reset = await TestCall.Run(() => _gitTools.GitTool(reason: "reset without ref", GitOperation.reset));
         var revert = await TestCall.Run(() => _gitTools.GitTool(reason: "revert without commitHash", GitOperation.revert));
-        var checkout = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "checkout without branchName", GitRemoteOperation.checkout));
+        var checkout = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "checkout without branchName", operation: GitRemoteOperation.checkout));
 
         AssertCoded(reset, "GitRefRequired");
         AssertCoded(revert, "GitRefRequired");
@@ -1936,7 +1936,7 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_Tag_List_OnRepoWithoutTags_ReturnsEmptyListAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list tags in empty repo", GitRemoteOperation.tag, action: GitAction.list));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list tags in empty repo", operation: GitRemoteOperation.tag, action: GitAction.list));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var tags = (GitTagResult)result.SuccessData!;
@@ -1952,7 +1952,7 @@ public class GitToolsSmokeTests
         RunGit(_repoDir, "tag", "v2");
         RunGit(_repoDir, "tag", "v3");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list two of three tags", GitRemoteOperation.tag, action: GitAction.list, count: 2));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list two of three tags", operation: GitRemoteOperation.tag, action: GitAction.list, count: 2));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var tags = (GitTagResult)result.SuccessData!;
@@ -1964,7 +1964,7 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_Tag_Create_Lightweight_ThenListShowsItAsync()
     {
-        var create = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create lightweight tag", GitRemoteOperation.tag, action: GitAction.create, tagName: "v1.0.0"));
+        var create = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create lightweight tag", operation: GitRemoteOperation.tag, action: GitAction.create, tagName: "v1.0.0"));
 
         Assert.That(create.IsError, Is.False, create.ErrorData?.Message);
         var created = (GitTagResult)create.SuccessData!;
@@ -1973,7 +1973,7 @@ public class GitToolsSmokeTests
         Assert.That(created.TargetHash, Is.EqualTo(ShortHead()));
         Assert.That(TagNames(), Is.EqualTo("v1.0.0"));
 
-        var list = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list tags", GitRemoteOperation.tag, action: GitAction.list));
+        var list = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list tags", operation: GitRemoteOperation.tag, action: GitAction.list));
 
         Assert.That(list.IsError, Is.False, list.ErrorData?.Message);
         var tags = (GitTagResult)list.SuccessData!;
@@ -1987,13 +1987,13 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_Tag_Create_WithMessage_IsAnnotatedAsync()
     {
-        var create = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create annotated tag", GitRemoteOperation.tag, action: GitAction.create, tagName: "v1.0.0", message: "release one"));
+        var create = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create annotated tag", operation: GitRemoteOperation.tag, action: GitAction.create, tagName: "v1.0.0", message: "release one"));
 
         Assert.That(create.IsError, Is.False, create.ErrorData?.Message);
         Assert.That(((GitTagResult)create.SuccessData!).Annotated, Is.True);
         Assert.That(RunGitCapture("cat-file", "-t", "refs/tags/v1.0.0").Trim(), Is.EqualTo("tag"));
 
-        var list = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list tags", GitRemoteOperation.tag, action: GitAction.list));
+        var list = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list tags", operation: GitRemoteOperation.tag, action: GitAction.list));
 
         var entry = ((GitTagResult)list.SuccessData!).Tags.Single();
         Assert.That(entry.Kind, Is.EqualTo("annotated"));
@@ -2007,7 +2007,7 @@ public class GitToolsSmokeTests
         var firstHash = ShortHead();
         CommitSecondChange();
 
-        var create = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "tag the previous commit", GitRemoteOperation.tag, action: GitAction.create, tagName: "old", @ref: "HEAD~1"));
+        var create = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "tag the previous commit", operation: GitRemoteOperation.tag, action: GitAction.create, tagName: "old", @ref: "HEAD~1"));
 
         Assert.That(create.IsError, Is.False, create.ErrorData?.Message);
         var created = (GitTagResult)create.SuccessData!;
@@ -2020,11 +2020,11 @@ public class GitToolsSmokeTests
     public async Task Git_Tag_Create_ExistingName_ReportsGitAlreadyExistsAndDoesNotMoveTagAsync()
     {
         var firstHash = ShortHead();
-        var first = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create tag", GitRemoteOperation.tag, action: GitAction.create, tagName: "v1.0.0"));
+        var first = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create tag", operation: GitRemoteOperation.tag, action: GitAction.create, tagName: "v1.0.0"));
         Assert.That(first.IsError, Is.False, first.ErrorData?.Message);
         CommitSecondChange();
 
-        var again = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create same tag again", GitRemoteOperation.tag, action: GitAction.create, tagName: "v1.0.0"));
+        var again = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create same tag again", operation: GitRemoteOperation.tag, action: GitAction.create, tagName: "v1.0.0"));
 
         AssertCoded(again, "GitAlreadyExists");
         Assert.That(again.ErrorData?.Message, Does.Contain("never overwritten or moved"));
@@ -2034,7 +2034,7 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_Tag_Create_InvalidName_ReportsGitInvalidNameAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create tag with invalid name", GitRemoteOperation.tag, action: GitAction.create, tagName: "bad name"));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create tag with invalid name", operation: GitRemoteOperation.tag, action: GitAction.create, tagName: "bad name"));
 
         AssertCoded(result, "GitInvalidName");
         Assert.That(result.ErrorData?.Message, Does.Contain("bad name"));
@@ -2044,7 +2044,7 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_Tag_Create_WithoutTagName_ReportsGitRefRequiredAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create tag without a name", GitRemoteOperation.tag, action: GitAction.create));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create tag without a name", operation: GitRemoteOperation.tag, action: GitAction.create));
 
         AssertCoded(result, "GitRefRequired");
         Assert.That(result.ErrorData?.Message, Does.Contain("tagName"));
@@ -2054,7 +2054,7 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_Tag_Create_UnknownRef_ReportsGitTargetNotFoundAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create tag at unknown ref", GitRemoteOperation.tag, action: GitAction.create, tagName: "v1.0.0", @ref: "no-such-ref-anywhere"));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create tag at unknown ref", operation: GitRemoteOperation.tag, action: GitAction.create, tagName: "v1.0.0", @ref: "no-such-ref-anywhere"));
 
         AssertCoded(result, "GitTargetNotFound");
         Assert.That(result.ErrorData?.Message, Does.Contain("no-such-ref-anywhere"));
@@ -2067,7 +2067,7 @@ public class GitToolsSmokeTests
         var headHash = ShortHead();
         RunGit(_repoDir, "tag", "v1.0.0");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "delete tag", GitRemoteOperation.tag, action: GitAction.delete, tagName: "v1.0.0"));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "delete tag", operation: GitRemoteOperation.tag, action: GitAction.delete, tagName: "v1.0.0"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var deleted = (GitTagResult)result.SuccessData!;
@@ -2082,7 +2082,7 @@ public class GitToolsSmokeTests
     {
         RunGit(_repoDir, "tag", "keep-me");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "delete missing tag", GitRemoteOperation.tag, action: GitAction.delete, tagName: "nope"));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "delete missing tag", operation: GitRemoteOperation.tag, action: GitAction.delete, tagName: "nope"));
 
         AssertCoded(result, "GitTargetNotFound");
         Assert.That(result.ErrorData?.Message, Does.Contain("keep-me"));
@@ -2092,7 +2092,7 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_Tag_WithoutAction_ReportsGitActionRequiredNamingValidValuesAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "tag without action", GitRemoteOperation.tag));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "tag without action", operation: GitRemoteOperation.tag));
 
         AssertCoded(result, "GitActionRequired");
         Assert.That(result.ErrorData?.Message, Does.Contain("list, create, delete"));
@@ -2114,7 +2114,7 @@ public class GitToolsSmokeTests
             RunGit(otherRepoDir, "tag", "other-tag");
 
             // The loaded solution's repo (_repoDir) has no tags; if repoPath were ignored this would be empty.
-            var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list tags in other repo", GitRemoteOperation.tag, action: GitAction.list, repoPath: otherRepoDir));
+            var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list tags in other repo", operation: GitRemoteOperation.tag, action: GitAction.list, repoPath: otherRepoDir));
 
             Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
             var tags = (GitTagResult)result.SuccessData!;
@@ -2129,7 +2129,7 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_Tag_Create_WithRepoPath_IsRefusedAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create tag with repoPath", GitRemoteOperation.tag, action: GitAction.create, tagName: "v1.0.0", repoPath: _repoDir));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create tag with repoPath", operation: GitRemoteOperation.tag, action: GitAction.create, tagName: "v1.0.0", repoPath: _repoDir));
 
         Assert.That(result.IsError, Is.True, "repoPath is only accepted for read-only operations and list actions.");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -2140,7 +2140,7 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_Stash_List_Empty_ReturnsEmptyListAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list stash without entries", GitRemoteOperation.stash, action: GitAction.list));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list stash without entries", operation: GitRemoteOperation.stash, action: GitAction.list));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var stash = (GitStashResult)result.SuccessData!;
@@ -2159,7 +2159,7 @@ public class GitToolsSmokeTests
             RunGit(_repoDir, "stash", "push");
         }
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list two of three stash entries", GitRemoteOperation.stash, action: GitAction.list, count: 2));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list two of three stash entries", operation: GitRemoteOperation.stash, action: GitAction.list, count: 2));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var stash = (GitStashResult)result.SuccessData!;
@@ -2171,7 +2171,7 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_Stash_Push_NoChanges_ReportsGitNoChangesAndCreatesNoEntryAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash a clean tree", GitRemoteOperation.stash, action: GitAction.push));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash a clean tree", operation: GitRemoteOperation.stash, action: GitAction.push));
 
         AssertCoded(result, "GitNoChanges");
         Assert.That(result.ErrorData?.Message, Does.Contain("Nothing to stash"));
@@ -2184,7 +2184,7 @@ public class GitToolsSmokeTests
         WriteFile("README.md", "changed");
         WriteFile("untracked.txt", "keep me");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash tracked change", GitRemoteOperation.stash, action: GitAction.push));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash tracked change", operation: GitRemoteOperation.stash, action: GitAction.push));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var stash = (GitStashResult)result.SuccessData!;
@@ -2199,11 +2199,11 @@ public class GitToolsSmokeTests
     {
         WriteFile("untracked.txt", "stash me");
 
-        var withoutFlag = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash only an untracked file without the flag", GitRemoteOperation.stash, action: GitAction.push));
+        var withoutFlag = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash only an untracked file without the flag", operation: GitRemoteOperation.stash, action: GitAction.push));
         AssertCoded(withoutFlag, "GitNoChanges");
         Assert.That(RepoFileExists("untracked.txt"), Is.True);
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash untracked file", GitRemoteOperation.stash, action: GitAction.push, includeUntracked: true));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash untracked file", operation: GitRemoteOperation.stash, action: GitAction.push, includeUntracked: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(((GitStashResult)result.SuccessData!).Created, Is.True);
@@ -2220,7 +2220,7 @@ public class GitToolsSmokeTests
         WriteFile("README.md", "readme changed");
         WriteFile("other.txt", "other changed");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash one path with a label", GitRemoteOperation.stash, action: GitAction.push, message: "only readme", paths: "README.md"));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash one path with a label", operation: GitRemoteOperation.stash, action: GitAction.push, message: "only readme", paths: "README.md"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var stash = (GitStashResult)result.SuccessData!;
@@ -2235,13 +2235,13 @@ public class GitToolsSmokeTests
     public async Task Git_Stash_List_ReportsIndexMessageAndHashAsync()
     {
         WriteFile("README.md", "first change");
-        var first = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash first", GitRemoteOperation.stash, action: GitAction.push, message: "label one"));
+        var first = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash first", operation: GitRemoteOperation.stash, action: GitAction.push, message: "label one"));
         Assert.That(first.IsError, Is.False, first.ErrorData?.Message);
         WriteFile("README.md", "second change");
-        var second = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash second", GitRemoteOperation.stash, action: GitAction.push, message: "label two"));
+        var second = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash second", operation: GitRemoteOperation.stash, action: GitAction.push, message: "label two"));
         Assert.That(second.IsError, Is.False, second.ErrorData?.Message);
 
-        var list = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list stash", GitRemoteOperation.stash, action: GitAction.list));
+        var list = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list stash", operation: GitRemoteOperation.stash, action: GitAction.list));
 
         Assert.That(list.IsError, Is.False, list.ErrorData?.Message);
         var stash = (GitStashResult)list.SuccessData!;
@@ -2259,7 +2259,7 @@ public class GitToolsSmokeTests
     {
         MakeOneStashEntry();
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "pop without an index", GitRemoteOperation.stash, action: GitAction.pop));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "pop without an index", operation: GitRemoteOperation.stash, action: GitAction.pop));
 
         AssertCoded(result, "GitRefRequired");
         Assert.That(result.ErrorData?.Message, Does.Contain("stashIndex"));
@@ -2272,7 +2272,7 @@ public class GitToolsSmokeTests
     {
         MakeOneStashEntry();
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "pop an index that does not exist", GitRemoteOperation.stash, action: GitAction.pop, stashIndex: 5));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "pop an index that does not exist", operation: GitRemoteOperation.stash, action: GitAction.pop, stashIndex: 5));
 
         AssertCoded(result, "GitTargetNotFound");
         Assert.That(result.ErrorData?.Message, Does.Contain("stash@{5}"));
@@ -2285,7 +2285,7 @@ public class GitToolsSmokeTests
         MakeOneStashEntry();
         WriteFile("README.md", "dirty again");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "pop onto a dirty tree", GitRemoteOperation.stash, action: GitAction.pop, stashIndex: 0));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "pop onto a dirty tree", operation: GitRemoteOperation.stash, action: GitAction.pop, stashIndex: 0));
 
         AssertCoded(result, "GitWorkingTreeDirty");
         Assert.That(result.ErrorData?.Message, Does.Contain("README.md"));
@@ -2298,7 +2298,7 @@ public class GitToolsSmokeTests
     {
         MakeOneStashEntry();
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "pop the newest entry", GitRemoteOperation.stash, action: GitAction.pop, stashIndex: 0));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "pop the newest entry", operation: GitRemoteOperation.stash, action: GitAction.pop, stashIndex: 0));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(((GitStashResult)result.SuccessData!).AppliedIndex, Is.EqualTo(0));
@@ -2311,7 +2311,7 @@ public class GitToolsSmokeTests
     {
         MakeOneStashEntry();
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "apply the newest entry", GitRemoteOperation.stash, action: GitAction.apply, stashIndex: 0));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "apply the newest entry", operation: GitRemoteOperation.stash, action: GitAction.apply, stashIndex: 0));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(((GitStashResult)result.SuccessData!).AppliedIndex, Is.EqualTo(0));
@@ -2324,7 +2324,7 @@ public class GitToolsSmokeTests
     {
         WriteFile("README.md", "changed");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash and read the note", GitRemoteOperation.stash, action: GitAction.push));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash and read the note", operation: GitRemoteOperation.stash, action: GitAction.push));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(((GitStashResult)result.SuccessData!).Note, Does.StartWith("Tracked files changed on disk."));
@@ -2340,7 +2340,7 @@ public class GitToolsSmokeTests
     {
         WriteFile("README.md", "changed");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash with repoPath", GitRemoteOperation.stash, action: GitAction.push, repoPath: _repoDir));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash with repoPath", operation: GitRemoteOperation.stash, action: GitAction.push, repoPath: _repoDir));
 
         Assert.That(result.IsError, Is.True, "repoPath is only accepted for read-only operations and list actions.");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -2352,8 +2352,8 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_StashIndexAndIncludeUntracked_OnOtherOperation_AreRefusedAsync()
     {
-        var withIndex = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stashIndex on branch", GitRemoteOperation.branch, stashIndex: 0));
-        var withUntracked = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "includeUntracked on branch", GitRemoteOperation.branch, includeUntracked: true));
+        var withIndex = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stashIndex on branch", operation: GitRemoteOperation.branch, stashIndex: 0));
+        var withUntracked = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "includeUntracked on branch", operation: GitRemoteOperation.branch, includeUntracked: true));
 
         Assert.That(withIndex.IsError, Is.True);
         Assert.That(withIndex.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -2370,7 +2370,7 @@ public class GitToolsSmokeTests
         RunGit(_repoDir, "stash", "push", "--include-untracked");
         WriteFile("untracked.txt", "new file in the way");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "pop over a colliding untracked file", GitRemoteOperation.stash, action: GitAction.pop, stashIndex: 0));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "pop over a colliding untracked file", operation: GitRemoteOperation.stash, action: GitAction.pop, stashIndex: 0));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(StashEntryCount(), Is.EqualTo(1), "a failed pop must keep the entry.");
@@ -2383,7 +2383,7 @@ public class GitToolsSmokeTests
     {
         await MakeStashConflictAsync();
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "pop a stash that conflicts", GitRemoteOperation.stash, action: GitAction.pop, stashIndex: 0));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "pop a stash that conflicts", operation: GitRemoteOperation.stash, action: GitAction.pop, stashIndex: 0));
 
         AssertStashConflictRolledBack(result);
     }
@@ -2393,7 +2393,7 @@ public class GitToolsSmokeTests
     {
         await MakeStashConflictAsync();
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "apply a stash that conflicts", GitRemoteOperation.stash, action: GitAction.apply, stashIndex: 0));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "apply a stash that conflicts", operation: GitRemoteOperation.stash, action: GitAction.apply, stashIndex: 0));
 
         AssertStashConflictRolledBack(result);
     }
@@ -2403,7 +2403,7 @@ public class GitToolsSmokeTests
     private async Task MakeStashConflictAsync()
     {
         WriteFile("README.md", "from stash");
-        var push = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash the first edit", GitRemoteOperation.stash, action: GitAction.push));
+        var push = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash the first edit", operation: GitRemoteOperation.stash, action: GitAction.push));
         Assert.That(push.IsError, Is.False, push.ErrorData?.Message);
         WriteFile("README.md", "from commit");
         RunGit(_repoDir, "commit", "-am", "conflicting change to the same line");
@@ -2426,7 +2426,7 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_Worktree_List_ReportsMainAndCurrentAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list worktrees", GitRemoteOperation.worktree, action: GitAction.list));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list worktrees", operation: GitRemoteOperation.worktree, action: GitAction.list));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var worktrees = (GitWorktreeResult)result.SuccessData!;
@@ -2441,10 +2441,10 @@ public class GitToolsSmokeTests
     private string CurrentBranch() => GitOutStrict("branch", "--show-current");
 
     private Task<SentinelCallToolResult<object>> AddWorktreeAsync(string branch, bool createBranch = true, string? path = null)
-        => TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "add a worktree", GitRemoteOperation.worktree, action: GitAction.add, worktreePath: path ?? WorktreeDir, branchName: branch, createBranch: createBranch));
+        => TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "add a worktree", operation: GitRemoteOperation.worktree, action: GitAction.add, worktreePath: path ?? WorktreeDir, branchName: branch, createBranch: createBranch));
 
     private Task<SentinelCallToolResult<object>> RemoveWorktreeAsync(bool discard = false, string? path = null)
-        => TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "remove a worktree", GitRemoteOperation.worktree, action: GitAction.remove, worktreePath: path ?? WorktreeDir, discardUncommittedChanges: discard));
+        => TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "remove a worktree", operation: GitRemoteOperation.worktree, action: GitAction.remove, worktreePath: path ?? WorktreeDir, discardUncommittedChanges: discard));
 
     // Adds WorktreeDir on a new branch, then leaves one modified tracked file and one untracked file inside it.
     private async Task MakeDirtyWorktreeAsync()
@@ -2469,7 +2469,7 @@ public class GitToolsSmokeTests
         Assert.That(File.Exists(Path.Combine(WorktreeDir, "README.md")), Is.True, "the worktree must be checked out on disk.");
         Assert.That(GitOutStrict("branch", "--list", "wt-feature"), Does.Contain("wt-feature"));
 
-        var list = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list worktrees", GitRemoteOperation.worktree, action: GitAction.list));
+        var list = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list worktrees", operation: GitRemoteOperation.worktree, action: GitAction.list));
         var worktrees = ((GitWorktreeResult)list.SuccessData!).Worktrees;
         Assert.That(worktrees, Has.Count.EqualTo(2));
         Assert.That(worktrees.Count(w => w.IsMain), Is.EqualTo(1));
@@ -2583,7 +2583,7 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_Worktree_WithoutAction_ReportsGitActionRequiredAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "worktree without action", GitRemoteOperation.worktree));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "worktree without action", operation: GitRemoteOperation.worktree));
 
         AssertCoded(result, "GitActionRequired");
         Assert.That(result.ErrorData?.Message, Does.Contain("list, add, remove"));
@@ -2654,8 +2654,8 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_DiscardUncommittedChanges_OnOtherOperationOrAction_IsRefusedAsync()
     {
-        var onStatus = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "discard flag on branch", GitRemoteOperation.branch, discardUncommittedChanges: true));
-        var onWorktreeList = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "discard flag on worktree list", GitRemoteOperation.worktree, action: GitAction.list, discardUncommittedChanges: true));
+        var onStatus = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "discard flag on branch", operation: GitRemoteOperation.branch, discardUncommittedChanges: true));
+        var onWorktreeList = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "discard flag on worktree list", operation: GitRemoteOperation.worktree, action: GitAction.list, discardUncommittedChanges: true));
 
         foreach (var result in new[] { onStatus, onWorktreeList })
         {
@@ -2668,7 +2668,7 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_WorktreePath_OnOtherOperation_IsRefusedAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "worktreePath on branch", GitRemoteOperation.branch, worktreePath: WorktreeDir));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "worktreePath on branch", operation: GitRemoteOperation.branch, worktreePath: WorktreeDir));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -2678,7 +2678,7 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_ActionOnOtherOperation_IsRefusedAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "action on branch", GitRemoteOperation.branch, action: GitAction.list));
+        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "action on branch", operation: GitRemoteOperation.branch, action: GitAction.list));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));

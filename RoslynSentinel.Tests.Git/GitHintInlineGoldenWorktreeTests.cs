@@ -5,6 +5,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.GitOps;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Git;
@@ -22,7 +23,7 @@ public class GitHintInlineGoldenWorktreeTests
 {
     private string _repoDir = null!;
     private string _worktreeRoot = null!;
-    private GitRemoteTools _gitRemote = null!;
+    private GitRemoteService _gitRemote = null!;
 
     [SetUp]
     public void SetUp()
@@ -36,7 +37,7 @@ public class GitHintInlineGoldenWorktreeTests
 
         // Same wiring as GitToolsSmokeTests: the tools only need the fake solution path to find the git root.
         var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(_repoDir, "Fake.sln") };
-        _gitRemote = new GitRemoteTools(workspaceManager, NullLogger<GitRemoteTools>.Instance);
+        _gitRemote = new GitRemoteService(workspaceManager, NullLogger<GitRemoteService>.Instance);
     }
 
     [TearDown]
@@ -51,7 +52,7 @@ public class GitHintInlineGoldenWorktreeTests
     {
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree add missing branch",
-            GitRemoteOperation.worktree,
+            operation: GitRemoteOperation.worktree,
             action: GitAction.add,
             branchName: "golden-missing",
             worktreePath: Path.Combine(_worktreeRoot, "wt-missing")));
@@ -76,7 +77,7 @@ public class GitHintInlineGoldenWorktreeTests
 
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree add hook rejects",
-            GitRemoteOperation.worktree,
+            operation: GitRemoteOperation.worktree,
             action: GitAction.add,
             branchName: "golden-hook",
             createBranch: true,
@@ -99,7 +100,7 @@ public class GitHintInlineGoldenWorktreeTests
 
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree add success note",
-            GitRemoteOperation.worktree,
+            operation: GitRemoteOperation.worktree,
             action: GitAction.add,
             branchName: "golden-note",
             createBranch: true,
@@ -119,7 +120,7 @@ public class GitHintInlineGoldenWorktreeTests
 
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree remove unknown",
-            GitRemoteOperation.worktree,
+            operation: GitRemoteOperation.worktree,
             action: GitAction.remove,
             worktreePath: path));
 
@@ -136,7 +137,7 @@ public class GitHintInlineGoldenWorktreeTests
     {
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree remove main",
-            GitRemoteOperation.worktree,
+            operation: GitRemoteOperation.worktree,
             action: GitAction.remove,
             worktreePath: _repoDir));
 
@@ -157,7 +158,7 @@ public class GitHintInlineGoldenWorktreeTests
 
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree remove dirty",
-            GitRemoteOperation.worktree,
+            operation: GitRemoteOperation.worktree,
             action: GitAction.remove,
             worktreePath: path));
 
@@ -177,7 +178,7 @@ public class GitHintInlineGoldenWorktreeTests
 
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree remove clean",
-            GitRemoteOperation.worktree,
+            operation: GitRemoteOperation.worktree,
             action: GitAction.remove,
             worktreePath: path));
 
@@ -190,7 +191,7 @@ public class GitHintInlineGoldenWorktreeTests
     {
         var added = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden setup add worktree",
-            GitRemoteOperation.worktree,
+            operation: GitRemoteOperation.worktree,
             action: GitAction.add,
             branchName: branch,
             createBranch: true,

@@ -5,6 +5,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.GitOps;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Git;
@@ -21,7 +22,7 @@ public class GitHintTableGoldenTests
 {
     private string _repoDir = null!;
     private GitTools _gitTools = null!;
-    private GitRemoteTools _gitRemote = null!;
+    private GitRemoteService _gitRemote = null!;
 
     [SetUp]
     public void SetUp()
@@ -34,7 +35,7 @@ public class GitHintTableGoldenTests
         // Same wiring as GitToolsSmokeTests: the tools only need the fake solution path to find the git root.
         var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(_repoDir, "Fake.sln") };
         _gitTools = new GitTools(workspaceManager, NullLogger<GitTools>.Instance);
-        _gitRemote = new GitRemoteTools(workspaceManager, NullLogger<GitRemoteTools>.Instance);
+        _gitRemote = new GitRemoteService(workspaceManager, NullLogger<GitRemoteService>.Instance);
     }
 
     [TearDown]
@@ -177,7 +178,7 @@ public class GitHintTableGoldenTests
     {
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden checkout without branch",
-            GitRemoteOperation.checkout));
+            operation: GitRemoteOperation.checkout));
 
         AssertGolden(
             result,
@@ -192,7 +193,7 @@ public class GitHintTableGoldenTests
     {
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash apply without index",
-            GitRemoteOperation.stash,
+            operation: GitRemoteOperation.stash,
             action: GitAction.apply));
 
         AssertGolden(
@@ -208,7 +209,7 @@ public class GitHintTableGoldenTests
     {
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden tag create without name",
-            GitRemoteOperation.tag,
+            operation: GitRemoteOperation.tag,
             action: GitAction.create));
 
         AssertGolden(
@@ -224,7 +225,7 @@ public class GitHintTableGoldenTests
     {
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree add without path",
-            GitRemoteOperation.worktree,
+            operation: GitRemoteOperation.worktree,
             action: GitAction.add,
             branchName: "golden-branch"));
 
@@ -243,7 +244,7 @@ public class GitHintTableGoldenTests
 
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden tag already exists",
-            GitRemoteOperation.tag,
+            operation: GitRemoteOperation.tag,
             action: GitAction.create,
             tagName: "v1.0.0"));
 

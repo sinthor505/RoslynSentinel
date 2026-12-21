@@ -5,6 +5,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.GitOps;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Git;
@@ -24,7 +25,7 @@ public class GitHintTableGoldenHunksTests
 
     private string _repoDir = null!;
     private GitTools _gitTools = null!;
-    private GitRemoteTools _gitRemote = null!;
+    private GitRemoteService _gitRemote = null!;
 
     [SetUp]
     public void SetUp()
@@ -37,7 +38,7 @@ public class GitHintTableGoldenHunksTests
         // Same wiring as GitToolsSmokeTests: the tools only need the fake solution path to find the git root.
         var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(_repoDir, "Fake.sln") };
         _gitTools = new GitTools(workspaceManager, NullLogger<GitTools>.Instance);
-        _gitRemote = new GitRemoteTools(workspaceManager, NullLogger<GitRemoteTools>.Instance);
+        _gitRemote = new GitRemoteService(workspaceManager, NullLogger<GitRemoteService>.Instance);
     }
 
     [TearDown]
@@ -62,7 +63,7 @@ public class GitHintTableGoldenHunksTests
     {
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden tag delete missing",
-            GitRemoteOperation.tag,
+            operation: GitRemoteOperation.tag,
             action: GitAction.delete,
             tagName: "no-such-tag"));
 
@@ -79,7 +80,7 @@ public class GitHintTableGoldenHunksTests
     {
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden invalid tag name",
-            GitRemoteOperation.tag,
+            operation: GitRemoteOperation.tag,
             action: GitAction.create,
             tagName: "bad name"));
 
@@ -98,14 +99,14 @@ public class GitHintTableGoldenHunksTests
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "two");
         var pushed = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash setup",
-            GitRemoteOperation.stash,
+            operation: GitRemoteOperation.stash,
             action: GitAction.push));
         Assert.That(pushed.IsError, Is.False, "setup: stash push must succeed");
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "three");
 
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash apply dirty",
-            GitRemoteOperation.stash,
+            operation: GitRemoteOperation.stash,
             action: GitAction.apply,
             stashIndex: 0));
 
@@ -122,7 +123,7 @@ public class GitHintTableGoldenHunksTests
     {
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash push clean",
-            GitRemoteOperation.stash,
+            operation: GitRemoteOperation.stash,
             action: GitAction.push));
 
         AssertGolden(
@@ -141,7 +142,7 @@ public class GitHintTableGoldenHunksTests
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "two");
         var pushed = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash setup",
-            GitRemoteOperation.stash,
+            operation: GitRemoteOperation.stash,
             action: GitAction.push));
         Assert.That(pushed.IsError, Is.False, "setup: stash push must succeed");
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "three");
@@ -150,7 +151,7 @@ public class GitHintTableGoldenHunksTests
         // The stash was made on "one" and changes a.txt again, so applying it onto "three" conflicts and is rolled back.
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash apply conflict",
-            GitRemoteOperation.stash,
+            operation: GitRemoteOperation.stash,
             action: GitAction.apply,
             stashIndex: 0));
 
@@ -167,7 +168,7 @@ public class GitHintTableGoldenHunksTests
     {
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree inside repo",
-            GitRemoteOperation.worktree,
+            operation: GitRemoteOperation.worktree,
             action: GitAction.add,
             branchName: "golden-wt",
             worktreePath: Path.Combine(_repoDir, "wt-inside")));

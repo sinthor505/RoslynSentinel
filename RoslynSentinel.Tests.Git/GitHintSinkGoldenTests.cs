@@ -27,7 +27,7 @@ public class GitHintSinkGoldenTests
     private string _repoDir = null!;
     private string _pullRoot = null!;
     private GitTools _gitTools = null!;
-    private GitRemoteTools _gitRemote = null!;
+    private GitRemoteService _gitRemote = null!;
 
     [SetUp]
     public void SetUp()
@@ -41,7 +41,7 @@ public class GitHintSinkGoldenTests
         // Same wiring as GitHintInlineGoldenHunkStageTests: the tools only need the fake solution path to find the git root.
         var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(_repoDir, "Fake.sln") };
         _gitTools = new GitTools(workspaceManager, NullLogger<GitTools>.Instance);
-        _gitRemote = new GitRemoteTools(workspaceManager, NullLogger<GitRemoteTools>.Instance);
+        _gitRemote = new GitRemoteService(workspaceManager, NullLogger<GitRemoteService>.Instance);
     }
 
     [TearDown]
@@ -138,7 +138,7 @@ public class GitHintSinkGoldenTests
 
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden sink pull conflict",
-            GitRemoteOperation.pull));
+            operation: GitRemoteOperation.pull));
 
         AssertGolden(
             result,

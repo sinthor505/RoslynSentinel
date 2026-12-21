@@ -5,6 +5,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.GitOps;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Git;
@@ -22,7 +23,7 @@ public class GitHintInlineGoldenTagStashTests
 {
     private string _repoDir = null!;
     private GitTools _gitTools = null!;
-    private GitRemoteTools _gitRemote = null!;
+    private GitRemoteService _gitRemote = null!;
 
     [SetUp]
     public void SetUp()
@@ -35,7 +36,7 @@ public class GitHintInlineGoldenTagStashTests
         // Same wiring as GitToolsSmokeTests: the tools only need the fake solution path to find the git root.
         var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(_repoDir, "Fake.sln") };
         _gitTools = new GitTools(workspaceManager, NullLogger<GitTools>.Instance);
-        _gitRemote = new GitRemoteTools(workspaceManager, NullLogger<GitRemoteTools>.Instance);
+        _gitRemote = new GitRemoteService(workspaceManager, NullLogger<GitRemoteService>.Instance);
     }
 
     [TearDown]
@@ -60,7 +61,7 @@ public class GitHintInlineGoldenTagStashTests
     {
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden tag no action",
-            GitRemoteOperation.tag));
+            operation: GitRemoteOperation.tag));
 
         AssertGolden(result, GitErrorCodes.ActionRequired, "operation=tag needs action to be one of: list, create, delete (got none). Nothing was changed.", null,
             new GitHint(GitHintKey.ActionMissing) { Operation = GitRemoteOperation.tag });
@@ -71,7 +72,7 @@ public class GitHintInlineGoldenTagStashTests
     {
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden config bad action",
-            GitRemoteOperation.config,
+            operation: GitRemoteOperation.config,
             action: GitAction.push));
 
         AssertGolden(result, GitErrorCodes.ActionRequired, "operation=config needs action to be one of: get, set, unset (got push). get takes configKey, set takes configKey and configValue, unset takes configKey. Nothing was changed.", null,
@@ -83,7 +84,7 @@ public class GitHintInlineGoldenTagStashTests
     {
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden config set refused key",
-            GitRemoteOperation.config,
+            operation: GitRemoteOperation.config,
             action: GitAction.set,
             configKey: "core.bare",
             configValue: "true"));
@@ -98,7 +99,7 @@ public class GitHintInlineGoldenTagStashTests
         // Not writable, and get refuses it too, so no read is suggested.
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden config set denied key",
-            GitRemoteOperation.config,
+            operation: GitRemoteOperation.config,
             action: GitAction.set,
             configKey: "http.token",
             configValue: "x"));
@@ -116,7 +117,7 @@ public class GitHintInlineGoldenTagStashTests
 
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden tag exists",
-            GitRemoteOperation.tag,
+            operation: GitRemoteOperation.tag,
             action: GitAction.create,
             tagName: "v1"));
 
@@ -136,14 +137,14 @@ public class GitHintInlineGoldenTagStashTests
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "two");
         var pushed = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash setup",
-            GitRemoteOperation.stash,
+            operation: GitRemoteOperation.stash,
             action: GitAction.push));
         Assert.That(pushed.IsError, Is.False, "setup: stash push must succeed");
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "three");
 
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash apply dirty",
-            GitRemoteOperation.stash,
+            operation: GitRemoteOperation.stash,
             action: GitAction.apply,
             stashIndex: 0));
 
@@ -165,7 +166,7 @@ public class GitHintInlineGoldenTagStashTests
         GitTestRepo.RunGit(_repoDir, "add", "b.txt");
         var pushed = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash setup",
-            GitRemoteOperation.stash,
+            operation: GitRemoteOperation.stash,
             action: GitAction.push));
         Assert.That(pushed.IsError, Is.False, "setup: stash push must succeed");
         // An untracked file at the same path makes git refuse the apply without touching the tracked tree.
@@ -173,7 +174,7 @@ public class GitHintInlineGoldenTagStashTests
 
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash apply untracked",
-            GitRemoteOperation.stash,
+            operation: GitRemoteOperation.stash,
             action: GitAction.apply,
             stashIndex: 0));
 
@@ -188,7 +189,7 @@ public class GitHintInlineGoldenTagStashTests
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "two");
         var pushed = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash setup",
-            GitRemoteOperation.stash,
+            operation: GitRemoteOperation.stash,
             action: GitAction.push));
         Assert.That(pushed.IsError, Is.False, "setup: stash push must succeed");
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "three");
@@ -197,7 +198,7 @@ public class GitHintInlineGoldenTagStashTests
         // The stash was made on "one" and changes a.txt again, so applying it onto "three" conflicts and is rolled back.
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash apply conflict",
-            GitRemoteOperation.stash,
+            operation: GitRemoteOperation.stash,
             action: GitAction.apply,
             stashIndex: 0));
 

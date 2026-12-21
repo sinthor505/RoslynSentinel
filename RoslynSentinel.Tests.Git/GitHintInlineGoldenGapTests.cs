@@ -5,6 +5,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.GitOps;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Git;
@@ -23,7 +24,7 @@ public class GitHintInlineGoldenGapTests
     private string _repoDir = null!;
     private string _worktreeRoot = null!;
     private GitTools _gitTools = null!;
-    private GitRemoteTools _gitRemote = null!;
+    private GitRemoteService _gitRemote = null!;
 
     [SetUp]
     public void SetUp()
@@ -38,7 +39,7 @@ public class GitHintInlineGoldenGapTests
         // Same wiring as GitToolsSmokeTests: the tools only need the fake solution path to find the git root.
         var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(_repoDir, "Fake.sln") };
         _gitTools = new GitTools(workspaceManager, NullLogger<GitTools>.Instance);
-        _gitRemote = new GitRemoteTools(workspaceManager, NullLogger<GitRemoteTools>.Instance);
+        _gitRemote = new GitRemoteService(workspaceManager, NullLogger<GitRemoteService>.Instance);
     }
 
     [TearDown]
@@ -53,7 +54,7 @@ public class GitHintInlineGoldenGapTests
     {
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden config set without value",
-            GitRemoteOperation.config,
+            operation: GitRemoteOperation.config,
             action: GitAction.set,
             configKey: "user.email"));
 
@@ -71,13 +72,13 @@ public class GitHintInlineGoldenGapTests
         var path = Path.Combine(_worktreeRoot, "wt-current");
         await AddWorktreeAsync(path, "golden-current");
         // The loaded solution sits in the linked worktree, so this tool operates in that worktree and the remove is refused.
-        var inside = new GitRemoteTools(
+        var inside = new GitRemoteService(
             new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(path, "Fake.sln") },
-            NullLogger<GitRemoteTools>.Instance);
+            NullLogger<GitRemoteService>.Instance);
 
         var result = await TestCall.Run(() => inside.GitRemoteTool(
             reason: "golden worktree remove current",
-            GitRemoteOperation.worktree,
+            operation: GitRemoteOperation.worktree,
             action: GitAction.remove,
             worktreePath: path));
 
@@ -123,7 +124,7 @@ public class GitHintInlineGoldenGapTests
 
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree remove discard",
-            GitRemoteOperation.worktree,
+            operation: GitRemoteOperation.worktree,
             action: GitAction.remove,
             worktreePath: path,
             discardUncommittedChanges: true));
@@ -139,7 +140,7 @@ public class GitHintInlineGoldenGapTests
     {
         var added = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden setup add worktree",
-            GitRemoteOperation.worktree,
+            operation: GitRemoteOperation.worktree,
             action: GitAction.add,
             branchName: branch,
             createBranch: true,

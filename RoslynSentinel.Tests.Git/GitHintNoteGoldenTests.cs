@@ -6,6 +6,7 @@ using RoslynSentinel.Git;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Services.Basic.GitOps;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Git;
@@ -23,7 +24,7 @@ public class GitHintNoteGoldenTests
 {
     private string _repoDir = null!;
     private GitTools _gitTools = null!;
-    private GitRemoteTools _gitRemote = null!;
+    private GitRemoteService _gitRemote = null!;
 
     [SetUp]
     public void SetUp()
@@ -36,7 +37,7 @@ public class GitHintNoteGoldenTests
         // Same wiring as GitToolsSmokeTests: the tools only need the fake solution path to find the git root.
         var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(_repoDir, "Fake.sln") };
         _gitTools = new GitTools(workspaceManager, NullLogger<GitTools>.Instance);
-        _gitRemote = new GitRemoteTools(workspaceManager, NullLogger<GitRemoteTools>.Instance);
+        _gitRemote = new GitRemoteService(workspaceManager, NullLogger<GitRemoteService>.Instance);
     }
 
     // A stash that rewrote tracked files reports the reload of the loaded solution beside the Git fact.
@@ -71,7 +72,7 @@ public class GitHintNoteGoldenTests
 
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden tag delete lightweight",
-            GitRemoteOperation.tag,
+            operation: GitRemoteOperation.tag,
             action: GitAction.delete,
             tagName: "v1"));
 
@@ -91,7 +92,7 @@ public class GitHintNoteGoldenTests
 
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden tag delete annotated",
-            GitRemoteOperation.tag,
+            operation: GitRemoteOperation.tag,
             action: GitAction.delete,
             tagName: "v2"));
 
@@ -112,7 +113,7 @@ public class GitHintNoteGoldenTests
 
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden tag delete tree",
-            GitRemoteOperation.tag,
+            operation: GitRemoteOperation.tag,
             action: GitAction.delete,
             tagName: "v3"));
 
@@ -130,7 +131,7 @@ public class GitHintNoteGoldenTests
 
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash push note",
-            GitRemoteOperation.stash,
+            operation: GitRemoteOperation.stash,
             action: GitAction.push));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
@@ -148,13 +149,13 @@ public class GitHintNoteGoldenTests
         File.WriteAllText(Path.Combine(_repoDir, "README.md"), "changed");
         var pushed = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash setup",
-            GitRemoteOperation.stash,
+            operation: GitRemoteOperation.stash,
             action: GitAction.push));
         Assert.That(pushed.IsError, Is.False, "setup: stash push must succeed");
 
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash apply note",
-            GitRemoteOperation.stash,
+            operation: GitRemoteOperation.stash,
             action: GitAction.apply,
             stashIndex: 0));
 
@@ -173,13 +174,13 @@ public class GitHintNoteGoldenTests
         File.WriteAllText(Path.Combine(_repoDir, "README.md"), "changed");
         var pushed = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash setup",
-            GitRemoteOperation.stash,
+            operation: GitRemoteOperation.stash,
             action: GitAction.push));
         Assert.That(pushed.IsError, Is.False, "setup: stash push must succeed");
 
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
             reason: "golden stash pop note",
-            GitRemoteOperation.stash,
+            operation: GitRemoteOperation.stash,
             action: GitAction.pop,
             stashIndex: 0));
 
