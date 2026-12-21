@@ -644,10 +644,10 @@ public class Svc
         Directory.CreateDirectory(docsDir);
         File.WriteAllText(Path.Combine(docsDir, "migration-state.yaml"), "state: ready\nphase: 1");
 
-        var docTools = new DocumentationTools(
+        var docTools = new DocumentationService(
             _workspaceManager,
             new SentinelHostOptions(),
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<DocumentationTools>.Instance);
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<DocumentationService>.Instance);
 
         var result = docTools.ProjectDocCore(reason: "Test message", action: DocAction.read, docType: DocType.state) as DocReadResult;
 

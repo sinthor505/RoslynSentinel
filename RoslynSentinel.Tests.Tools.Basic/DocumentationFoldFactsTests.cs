@@ -6,6 +6,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.Docs;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Services.Basic.Docs;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -16,7 +17,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 public sealed class DocumentationFoldFactsTests
 {
     private string _solutionRoot = "";
-    private DocumentationTools _tools = null!;
+    private DocumentationService _tools = null!;
 
     [SetUp]
     public void SetUp()
@@ -27,7 +28,7 @@ public sealed class DocumentationFoldFactsTests
         {
             SolutionPath = Path.Combine(_solutionRoot, "Fake.slnx"),
         };
-        _tools = new DocumentationTools(workspaceManager, new SentinelHostOptions { OperatingMode = OperatingMode.Production }, NullLogger<DocumentationTools>.Instance);
+        _tools = new DocumentationService(workspaceManager, new SentinelHostOptions { OperatingMode = OperatingMode.Production }, NullLogger<DocumentationService>.Instance);
     }
 
     [TearDown]
@@ -62,7 +63,7 @@ public sealed class DocumentationFoldFactsTests
     public void Fold_CopiesResultFactsOntoError()
     {
         // A space is not a valid doc ID character, so validate fails with the InvalidDocId fact.
-        var result = TestCall.Run(() => _tools.ProjectDocTool(reason: "fold test: validate an invalid doc id", DocAction.validate, DocType.documentation, name: "bad id!"));
+        var result = TestCall.Run(() => _tools.ProjectDocTool(reason: "fold test: validate an invalid doc id", action: DocAction.validate, docType: DocType.documentation, name: "bad id!"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Facts.OfType<DocHint>().Select(hint => hint.Key), Does.Contain(DocHintKey.InvalidDocId));

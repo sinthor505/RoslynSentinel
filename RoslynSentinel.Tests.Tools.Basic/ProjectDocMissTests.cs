@@ -20,7 +20,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 public sealed class ProjectDocMissTests
 {
     private string _solutionRoot = "";
-    private DocumentationTools _tools = null!;
+    private DocumentationService _tools = null!;
 
     [SetUp]
     public void SetUp()
@@ -31,7 +31,7 @@ public sealed class ProjectDocMissTests
         {
             SolutionPath = Path.Combine(_solutionRoot, "Fake.slnx")
         };
-        _tools = new DocumentationTools(workspaceManager, new SentinelHostOptions { OperatingMode = OperatingMode.Production }, NullLogger<DocumentationTools>.Instance);
+        _tools = new DocumentationService(workspaceManager, new SentinelHostOptions { OperatingMode = OperatingMode.Production }, NullLogger<DocumentationService>.Instance);
     }
 
     [TearDown]
@@ -58,7 +58,7 @@ public sealed class ProjectDocMissTests
         Directory.GetFiles(Path.Combine(_solutionRoot, "docs"), "*", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal).ToList();
 
     private SentinelCallToolResult<object> Read(DocType docType, string? name) =>
-        Support.Basic.TestCall.Run(() => _tools.ProjectDocTool(reason: "test message", DocAction.read, docType, name: name));
+        Support.Basic.TestCall.Run(() => _tools.ProjectDocTool(reason: "test message", action: DocAction.read, docType: docType, name: name));
 
     private static void AssertMiss(SentinelCallToolResult<object> result, string listDocType)
     {

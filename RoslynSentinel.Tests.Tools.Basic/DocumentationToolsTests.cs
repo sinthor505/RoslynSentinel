@@ -16,7 +16,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 public class DocumentationToolsTests
 {
     private string _solutionRoot = "";
-    private DocumentationTools _tools = null!;
+    private DocumentationService _tools = null!;
 
     [SetUp]
     public void Setup()
@@ -32,16 +32,16 @@ public class DocumentationToolsTests
     /// root. Because OperatingMode is injected rather than static, both modes can be exercised from
     /// this one fixture with no [NonParallelizable] -> see SentinelHostOptions' remarks.
     /// </summary>
-    private DocumentationTools BuildTools(OperatingMode operatingMode)
+    private DocumentationService BuildTools(OperatingMode operatingMode)
     {
         var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly)
         {
             SolutionPath = Path.Combine(_solutionRoot, "Fake.slnx")
         };
-        return new DocumentationTools(
+        return new DocumentationService(
             workspaceManager,
             new SentinelHostOptions { OperatingMode = operatingMode },
-            NullLogger<DocumentationTools>.Instance);
+            NullLogger<DocumentationService>.Instance);
     }
 
     [TearDown]
@@ -65,7 +65,7 @@ public class DocumentationToolsTests
     {
         WriteDoc(Path.Combine("current", "plans", "plan-x-steps", "01-baseline.md"), "baseline content");
 
-        var result = (DocReadResult)_tools.ProjectDocCore("test", DocAction.read, DocType.plan,
+        var result = (DocReadResult)_tools.ProjectDocCore(reason: "test", action: DocAction.read, docType: DocType.plan,
             name: "plan-x-steps/01-baseline.md");
 
         Assert.That(result.Found, Is.True, result.Error);
@@ -78,7 +78,7 @@ public class DocumentationToolsTests
         // No docs/current/ at all -> only docs/plans/ directly, matching the original assumed layout.
         WriteDoc(Path.Combine("plans", "01-baseline.md"), "flat layout content");
 
-        var result = (DocReadResult)_tools.ProjectDocCore("test", DocAction.read, DocType.plan,
+        var result = (DocReadResult)_tools.ProjectDocCore(reason: "test", action: DocAction.read, docType: DocType.plan,
             name: "01-baseline.md");
 
         Assert.That(result.Found, Is.True, result.Error);
@@ -92,7 +92,7 @@ public class DocumentationToolsTests
     {
         WriteDoc(Path.Combine("current", "plans", "plan-x-steps", "01-baseline.md"), "baseline content");
 
-        var result = (DocReadResult)_tools.ProjectDocCore("test", DocAction.read, DocType.plan,
+        var result = (DocReadResult)_tools.ProjectDocCore(reason: "test", action: DocAction.read, docType: DocType.plan,
             name: "01-baseline");
 
         Assert.That(result.Found, Is.True, result.Error);
@@ -105,7 +105,7 @@ public class DocumentationToolsTests
     {
         WriteDoc(Path.Combine("current", "plans", "01-baseline.md"), "baseline content");
 
-        var result = (DocReadResult)_tools.ProjectDocCore("test", DocAction.read, DocType.plan,
+        var result = (DocReadResult)_tools.ProjectDocCore(reason: "test", action: DocAction.read, docType: DocType.plan,
             name: "01-baseline.txt");
 
         Assert.That(result.Found, Is.True, result.Error);
@@ -118,7 +118,7 @@ public class DocumentationToolsTests
         WriteDoc(Path.Combine("current", "plans", "a", "01-baseline.md"), "content A");
         WriteDoc(Path.Combine("current", "plans", "b", "01-baseline.md"), "content B");
 
-        var result = (DocReadResult)_tools.ProjectDocCore("test", DocAction.read, DocType.plan,
+        var result = (DocReadResult)_tools.ProjectDocCore(reason: "test", action: DocAction.read, docType: DocType.plan,
             name: "01-baseline");
 
         Assert.That(result.Found, Is.False);
@@ -133,7 +133,7 @@ public class DocumentationToolsTests
     {
         Directory.CreateDirectory(Path.Combine(_solutionRoot, "docs", "current", "plans"));
 
-        var result = (DocReadResult)_tools.ProjectDocCore("test", DocAction.read, DocType.plan,
+        var result = (DocReadResult)_tools.ProjectDocCore(reason: "test", action: DocAction.read, docType: DocType.plan,
             name: "does-not-exist.md");
 
         Assert.That(result.Found, Is.False);
@@ -151,7 +151,7 @@ public class DocumentationToolsTests
         // of docs/current/plans/... -> action:list would still surface it, so read must reach it.
         WriteDoc(Path.Combine("current", "tests", "plan-x-steps-runner", "02-step.md"), "runner step content");
 
-        var result = (DocReadResult)_tools.ProjectDocCore("test", DocAction.read, DocType.plan,
+        var result = (DocReadResult)_tools.ProjectDocCore(reason: "test", action: DocAction.read, docType: DocType.plan,
             name: "tests/plan-x-steps-runner/02-step.md");
 
         Assert.That(result.Found, Is.True, result.Error);
@@ -163,7 +163,7 @@ public class DocumentationToolsTests
     {
         WriteDoc(Path.Combine("current", "tests", "plan-x-steps-runner", "02-step.md"), "runner step content");
 
-        var result = (DocReadResult)_tools.ProjectDocCore("test", DocAction.read, DocType.plan,
+        var result = (DocReadResult)_tools.ProjectDocCore(reason: "test", action: DocAction.read, docType: DocType.plan,
             name: "02-step");
 
         Assert.That(result.Found, Is.True, result.Error);
@@ -180,7 +180,7 @@ public class DocumentationToolsTests
         // sharing a basename. The request names the tests/ path; the plans/ copy must not answer it.
         WriteDoc(Path.Combine("current", "plans", "01-baseline.md"), "PRODUCTION plan");
 
-        var result = (DocReadResult)_tools.ProjectDocCore("test", DocAction.read, DocType.plan,
+        var result = (DocReadResult)_tools.ProjectDocCore(reason: "test", action: DocAction.read, docType: DocType.plan,
             name: "tests/plan-x-steps-runner/01-baseline.md");
 
         Assert.That(result.Found, Is.False, "a path-qualified miss must not fall back to a basename search");
@@ -195,7 +195,7 @@ public class DocumentationToolsTests
         // still read, both inside the docType subdir and elsewhere under docs/.
         WriteDoc(Path.Combine("current", "plans", "plan-x-steps", "01-baseline.md"), "in-docType content");
 
-        var result = (DocReadResult)_tools.ProjectDocCore("test", DocAction.read, DocType.plan,
+        var result = (DocReadResult)_tools.ProjectDocCore(reason: "test", action: DocAction.read, docType: DocType.plan,
             name: "plan-x-steps/01-baseline.md");
 
         Assert.That(result.Found, Is.True, result.Error);
@@ -208,7 +208,7 @@ public class DocumentationToolsTests
     {
         WriteDoc(Path.Combine("current", "plans", "plan-x-steps", "01-baseline.md"), "baseline content");
 
-        var result = (DocReadResult)_tools.ProjectDocCore("test", DocAction.read, DocType.plan,
+        var result = (DocReadResult)_tools.ProjectDocCore(reason: "test", action: DocAction.read, docType: DocType.plan,
             name: "01-baseline");
 
         Assert.That(result.Found, Is.True, result.Error);
@@ -229,7 +229,7 @@ public class DocumentationToolsTests
         WriteDoc(Path.Combine("current", "evals", "plan-x-steps-runner", "01-baseline.md"), "runner baseline");
         var tools = BuildTools(OperatingMode.Testing);
 
-        var result = (DocReadResult)tools.ProjectDocCore("test", DocAction.read, DocType.plan,
+        var result = (DocReadResult)tools.ProjectDocCore(reason: "test", action: DocAction.read, docType: DocType.plan,
             name: "plan-x-steps-runner/01-baseline.md");
 
         Assert.That(result.Found, Is.True, result.Error);
@@ -243,7 +243,7 @@ public class DocumentationToolsTests
         WriteDoc(Path.Combine("current", "plans", "01-baseline.md"), "PRODUCTION plan");
         var tools = BuildTools(OperatingMode.Testing);
 
-        var result = (DocReadResult)tools.ProjectDocCore("test", DocAction.read, DocType.plan,
+        var result = (DocReadResult)tools.ProjectDocCore(reason: "test", action: DocAction.read, docType: DocType.plan,
             name: "01-baseline.md");
 
         Assert.That(result.Found, Is.False);
@@ -257,7 +257,7 @@ public class DocumentationToolsTests
         WriteDoc(Path.Combine("current", "evals", "run-b", "01-baseline.md"), "content B");
         var tools = BuildTools(OperatingMode.Testing);
 
-        var result = (DocReadResult)tools.ProjectDocCore("test", DocAction.read, DocType.plan,
+        var result = (DocReadResult)tools.ProjectDocCore(reason: "test", action: DocAction.read, docType: DocType.plan,
             name: "01-baseline");
 
         Assert.That(result.Found, Is.False);
@@ -275,7 +275,7 @@ public class DocumentationToolsTests
         WriteDoc(Path.Combine("current", "plans", "01-baseline.md"), "PRODUCTION plan");
         WriteDoc(Path.Combine("current", "evals", "01-baseline.md"), "TESTING fixture");
 
-        var result = (DocReadResult)_tools.ProjectDocCore("test", DocAction.read, DocType.plan,
+        var result = (DocReadResult)_tools.ProjectDocCore(reason: "test", action: DocAction.read, docType: DocType.plan,
             name: "01-baseline.md");
 
         Assert.That(result.Found, Is.True, result.Error);
@@ -285,7 +285,7 @@ public class DocumentationToolsTests
     [Test]
     public void Write_MarkdownContent_UsesResolvedLineEndings()
     {
-        var result = (DocWriteResult)_tools.ProjectDocCore("test", DocAction.write, DocType.documentation,
+        var result = (DocWriteResult)_tools.ProjectDocCore(reason: "test", action: DocAction.write, docType: DocType.documentation,
             name: "eol-write.md", content: "a\nb\n");
 
         Assert.That(result.IsError, Is.False, result.Error);
@@ -295,11 +295,11 @@ public class DocumentationToolsTests
     [Test]
     public void Append_MarkdownContent_HasNoMixedLineEndings()
     {
-        var first = (DocWriteResult)_tools.ProjectDocCore("test", DocAction.write, DocType.completed_work,
+        var first = (DocWriteResult)_tools.ProjectDocCore(reason: "test", action: DocAction.write, docType: DocType.completed_work,
             name: "eol-append.md", content: "a\n");
         Assert.That(first.IsError, Is.False, first.Error);
 
-        var second = (DocWriteResult)_tools.ProjectDocCore("test", DocAction.append, DocType.completed_work,
+        var second = (DocWriteResult)_tools.ProjectDocCore(reason: "test", action: DocAction.append, docType: DocType.completed_work,
             name: "eol-append.md", content: "b\n");
 
         Assert.That(second.IsError, Is.False, second.Error);
@@ -312,7 +312,7 @@ public class DocumentationToolsTests
     {
         WriteDoc(Path.Combine("current", "plans", "wrapper-plan.md"), "wrapper content");
 
-        var result = TestCall.Run(() => _tools.ProjectDocTool("test", DocAction.read, DocType.plan, name: "wrapper-plan.md"));
+        var result = TestCall.Run(() => _tools.ProjectDocTool(reason: "test", action: DocAction.read, docType: DocType.plan, name: "wrapper-plan.md"));
 
         Assert.That(result.IsError, Is.False, result.Message);
         Assert.That(result.ErrorData, Is.Null);
@@ -327,7 +327,7 @@ public class DocumentationToolsTests
     {
         Directory.CreateDirectory(Path.Combine(_solutionRoot, "docs", "current", "plans"));
 
-        var result = TestCall.Run(() => _tools.ProjectDocTool("test", DocAction.read, DocType.plan, name: "does-not-exist.md"));
+        var result = TestCall.Run(() => _tools.ProjectDocTool(reason: "test", action: DocAction.read, docType: DocType.plan, name: "does-not-exist.md"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null);
@@ -342,7 +342,7 @@ public class DocumentationToolsTests
     {
         Directory.CreateDirectory(Path.Combine(_solutionRoot, "docs"));
 
-        var result = TestCall.Run(() => _tools.ProjectDocTool("test", DocAction.read, DocType.state));
+        var result = TestCall.Run(() => _tools.ProjectDocTool(reason: "test", action: DocAction.read, docType: DocType.state));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -352,12 +352,12 @@ public class DocumentationToolsTests
     [Test]
     public void Wrapper_WriteThenList_ListSuccessDataContainsFile()
     {
-        var write = TestCall.Run(() => _tools.ProjectDocTool("test", DocAction.write, DocType.documentation,
+        var write = TestCall.Run(() => _tools.ProjectDocTool(reason: "test", action: DocAction.write, docType: DocType.documentation,
             name: "wrapper-list.md", content: "x\n"));
         Assert.That(write.IsError, Is.False, write.Message);
         Assert.That(write.SuccessData, Is.TypeOf<DocWriteResult>());
 
-        var list = TestCall.Run(() => _tools.ProjectDocTool("test", DocAction.list, DocType.documentation));
+        var list = TestCall.Run(() => _tools.ProjectDocTool(reason: "test", action: DocAction.list, docType: DocType.documentation));
 
         Assert.That(list.IsError, Is.False, list.Message);
         var listed = list.SuccessData as DocListResult;
@@ -368,7 +368,7 @@ public class DocumentationToolsTests
     [Test]
     public void Validate_UnknownId_ReturnsExistsFalse()
     {
-        var result = (DocTrailerIdResult)_tools.ProjectDocCore("test", DocAction.validate, DocType.plan,
+        var result = (DocTrailerIdResult)_tools.ProjectDocCore(reason: "test", action: DocAction.validate, docType: DocType.plan,
             name: "plan_does_not_exist");
 
         Assert.That(result.Exists, Is.False);
@@ -377,7 +377,7 @@ public class DocumentationToolsTests
     [Test]
     public void Validate_WithoutName_IsError()
     {
-        var result = _tools.ProjectDocCore("test", DocAction.validate, DocType.plan);
+        var result = _tools.ProjectDocCore(reason: "test", action: DocAction.validate, docType: DocType.plan);
 
         Assert.That(result, Is.InstanceOf<DocWriteResult>());
         Assert.That(((DocWriteResult)result).IsError, Is.True);
@@ -387,7 +387,7 @@ public class DocumentationToolsTests
     [Test]
     public void Read_WithoutName_IsInvalidArgument()
     {
-        var result = (DocReadResult)_tools.ProjectDocCore("test", DocAction.read, DocType.plan);
+        var result = (DocReadResult)_tools.ProjectDocCore(reason: "test", action: DocAction.read, docType: DocType.plan);
 
         Assert.That(result.Found, Is.False);
         Assert.That(result.Code, Is.EqualTo(FailureCode.InvalidArgument));
@@ -396,7 +396,7 @@ public class DocumentationToolsTests
     [Test]
     public void Write_WithoutContent_IsInvalidArgument()
     {
-        var result = (DocWriteResult)_tools.ProjectDocCore("test", DocAction.write, DocType.documentation, name: "no-content.md");
+        var result = (DocWriteResult)_tools.ProjectDocCore(reason: "test", action: DocAction.write, docType: DocType.documentation, name: "no-content.md");
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.Code, Is.EqualTo(FailureCode.InvalidArgument));
@@ -408,7 +408,7 @@ public class DocumentationToolsTests
         WriteDoc(Path.Combine("current", "plans", "plan_x.md"), "# Plan X\n\n**Status:** OPEN\n");
         WriteDoc(Path.Combine("current", "CLOSED.md"), "# CLOSED\n\n## Older - resolved (2026-01-01)\n");
 
-        var result = _tools.ProjectDocCore("test", DocAction.close, DocType.plan,
+        var result = _tools.ProjectDocCore(reason: "test", action: DocAction.close, docType: DocType.plan,
             name: "plan_x", content: "IMPLEMENTED 2026-11-10 (abc1234)");
 
         Assert.That(result, Is.InstanceOf<DocCloseResult>());
@@ -430,7 +430,7 @@ public class DocumentationToolsTests
     {
         var tools = BuildTools(OperatingMode.Testing);
 
-        var result = tools.ProjectDocCore("test", DocAction.trailers, DocType.plan);
+        var result = tools.ProjectDocCore(reason: "test", action: DocAction.trailers, docType: DocType.plan);
 
         Assert.That(result, Is.InstanceOf<DocWriteResult>());
         Assert.That(((DocWriteResult)result).IsError, Is.True);
@@ -440,12 +440,12 @@ public class DocumentationToolsTests
     [Test]
     public void ProjectDoc_NoSolutionLoaded_IsSolutionNotLoadedNamingLoadSolution()
     {
-        var tools = new DocumentationTools(
+        var tools = new DocumentationService(
             new FakeWorkspaceManager(WorkspaceAccess.ReadOnly),
             new SentinelHostOptions { OperatingMode = OperatingMode.Production },
-            NullLogger<DocumentationTools>.Instance);
+            NullLogger<DocumentationService>.Instance);
 
-        var result = TestCall.Run(() => tools.ProjectDocTool("test", DocAction.read, DocType.plan, name: "any.md"));
+        var result = TestCall.Run(() => tools.ProjectDocTool(reason: "test", action: DocAction.read, docType: DocType.plan, name: "any.md"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
@@ -459,10 +459,10 @@ public class DocumentationToolsTests
     {
         using var workspaceManager = FakeWorkspaceManager.ReadWrite();
         workspaceManager.EnforceRateLimits = true;
-        var tools = new DocumentationTools(
+        var tools = new DocumentationService(
             workspaceManager,
             new SentinelHostOptions { OperatingMode = OperatingMode.Production },
-            NullLogger<DocumentationTools>.Instance);
+            NullLogger<DocumentationService>.Instance);
 
         string? rateLimitError = null;
         for (var i = 0; i < 40 && rateLimitError is null; i++)
@@ -472,7 +472,7 @@ public class DocumentationToolsTests
 
         Assert.That(rateLimitError, Is.Not.Null, "expected CheckRateLimit to start rejecting within 40 calls at a limit of 30.");
 
-        var result = TestCall.Run(() => tools.ProjectDocTool("test", DocAction.read, DocType.plan, name: "any.md"));
+        var result = TestCall.Run(() => tools.ProjectDocTool(reason: "test", action: DocAction.read, docType: DocType.plan, name: "any.md"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
@@ -484,7 +484,7 @@ public class DocumentationToolsTests
     {
         Directory.CreateDirectory(Path.Combine(_solutionRoot, "docs", "plans", "blocked.md"));
 
-        var result = TestCall.Run(() => _tools.ProjectDocTool(reason: "test message", DocAction.write, DocType.plan, name: "blocked.md", content: "x"));
+        var result = TestCall.Run(() => _tools.ProjectDocTool(reason: "test message", action: DocAction.write, docType: DocType.plan, name: "blocked.md", content: "x"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
