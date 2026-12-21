@@ -53,6 +53,10 @@ All dated 2026-12-20.
   (`reference_hook_bypass.md`; the hook judges the command line, so it may not block a script call at all, in which case
   nothing is logged to `.claude/journal/hook-bypass.jsonl`). Hand fixes use the MCP tools. Production code is never edited by
   the scripts.
+- **2026-12-21 (owner): extend the script and raise the cap.** The driver also swaps the multi-argument
+  `TestTools.XTools(m, ...)` and `GetRequiredService<XTools>()` forms (so they are no longer hand fixes), and the hand-fix
+  cap is raised from 10 to 25 files per class (the number is the dispatcher's choice). Why: these forms are in most of the
+  remaining call-site lines and put `WholeFileWriteTools` over the old cap.
 - **Decided and reported (no owner question; the owner can object):**
   - Hand-fix cap: at most 10 hand-edited files per class (proposal Former Step 13, files instead of sites). Over the cap, or
     after 8 repair iterations, the class is restored from the driver's backup, recorded with its remaining errors, and the run
