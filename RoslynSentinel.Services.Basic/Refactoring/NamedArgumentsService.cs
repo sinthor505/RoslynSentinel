@@ -61,7 +61,7 @@ public class NamedArgumentsService
             var next = "Pass the file path.";
             if (scope == NamedArgumentsScope.project)
             {
-                var solution = await _workspaceManager.GetCurrentSolutionAsync(cancellationToken);
+                var solution = await _workspaceManager.GetSolutionAsync(ReadSource.IncludeStaged, cancellationToken);
                 var example = solution.Projects.Select(p => p.Name).Order(StringComparer.Ordinal).FirstInOrderOrDefault();
                 next = example is null ? "Pass the project name." : $"Pass the project name, for example '{example}'.";
             }
