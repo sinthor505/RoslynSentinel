@@ -1,6 +1,6 @@
 # Plan: Move the five kernel-dependent role interfaces off PersistentWorkspaceManager (PWM P5)
 
-**Status:** IN PROGRESS 2026-12-22. Steps 1-4 done (b1003b919, 46922bcf9, 383790cec, 71a38d48e). Thirteen steps move the five role interfaces off PWM onto `LoadTracking` and `EditAttribution`; run with `/implement-plan`.
+**Status:** IN PROGRESS 2026-12-22. Steps 1-6 done (b1003b919, 46922bcf9, 383790cec, 71a38d48e, 8ff61e2af). Thirteen steps move the five role interfaces off PWM onto `LoadTracking` and `EditAttribution`; run with `/implement-plan`.
 
 **Part of:** [PWM composition facade proposal](../proposals/proposal_pwm_composition_facade.md), P5 (kernel-dependent role interfaces).
 
@@ -256,6 +256,7 @@ stubs are used and Step 12 only confirms none exist.
 - Done when: `Build` 0 errors; `RunTest` filter `FullyQualifiedName~PersistentWorkspaceRegistrationTests` passes (run after Step 6 as one gate).
 - Defaults: if `PersistentWorkspaceRegistrationTests` has a second helper listing the five, update it the same way; anything else red is a RESCOPE.
 - Effort: M. Lane: implementer.
+- Done: 8ff61e2af (with Step 6; `FakeWorkspaceManager` needed no edit; the `AddWorkspaceRoles` summaries still say "seven accessor roles", now twelve)
 
 ### Step 6 - Role-injection tests expect the accessor objects
 - Files: `RoslynSentinel.Tests.Server/ServerStatusRoleInjectionTests.cs`, `RoslynSentinel.Tests.Tools.Basic/RoleInjectionTests.cs`, `RoslynSentinel.Tests.Tools.Advanced/RoleInjectionAdvancedTests.cs`
@@ -265,6 +266,7 @@ stubs are used and Step 12 only confirms none exist.
 - Done when: `Build` 0 errors; `RunTest` filter `FullyQualifiedName~PersistentWorkspaceRegistrationTests|FullyQualifiedName~ServerStatusRoleInjectionTests|FullyQualifiedName~RoleInjectionTests|FullyQualifiedName~RoleInjectionAdvancedTests` passes; then, as the fake-container smoke gate for Q15, `RunTest` filter `FullyQualifiedName~WholeFileWrite|FullyQualifiedName~UndoChange|FullyQualifiedName~HaltStampFilterTests|FullyQualifiedName~WorkspaceStaleStampFilterTests|FullyQualifiedName~EditEffectEmitterTests` passes.
 - Defaults: the helper goes in `Tests.Support.Basic` when all three test projects reference it (4 files); else one copy per test project (3 files). A consumer with no field of any of the five types keeps its current assertion; nothing is deleted without being named in the report; a red smoke test caused by a fake that now has a real role is reported, not edited away.
 - Effort: S. Lane: test-writer (implementer-senior if the shared helper makes 4 files).
+- Done: 8ff61e2af (plan-vs-code note: all three test projects reference `Tests.Support.Basic`, so the helper is `RoleHolder.For(Type, IWorkspaceManager)` in `RoslynSentinel.Tests.Support.Basic/RoleHolder.cs`; a null field now fails instead of passing; both gate filters green, 11 and 122 tests)
 
 ### Step 7 - The remaining production and support cast sites
 - Files: `RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs`, `RoslynSentinel.Tests.Support.Basic/TestEngines.cs`
