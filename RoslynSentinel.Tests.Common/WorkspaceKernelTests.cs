@@ -125,7 +125,8 @@ public class WorkspaceKernelTests
         var root = NewTempRoot();
         using var kernel = new WorkspaceKernel(new RecordingLogger());
         var scope = await kernel.EnterWriteAsync(CancellationToken.None);
-        var acquired = await scope.AcquireOsLockAsync(root, Holder(), TimeSpan.Zero, CancellationToken.None);
+        kernel.TestSolutionRoot = root;
+        var acquired = await scope.AcquireOsLockAsync(Holder(), TimeSpan.Zero, CancellationToken.None);
         Assert.That(acquired.Acquired, Is.True);
 
         var read = kernel.ReadAfterWritersAsync(CancellationToken.None);
@@ -154,7 +155,8 @@ public class WorkspaceKernelTests
         var root = NewTempRoot();
         using var kernel = new WorkspaceKernel(new RecordingLogger());
         var scope = await kernel.EnterWriteAsync(CancellationToken.None);
-        var acquired = await scope.AcquireOsLockAsync(root, Holder(), TimeSpan.Zero, CancellationToken.None);
+        kernel.TestSolutionRoot = root;
+        var acquired = await scope.AcquireOsLockAsync(Holder(), TimeSpan.Zero, CancellationToken.None);
         Assert.That(acquired.Acquired, Is.True);
 
         var read = kernel.ReadAfterWritersAsync(CancellationToken.None);
@@ -167,6 +169,17 @@ public class WorkspaceKernelTests
 
         await scope.DisposeAsync();
         await read.WaitAsync(WaitLimit);
+    }
+
+    [Test]
+    public async Task AcquireOsLockAsync_NoLockRoot_Throws()
+    {
+        using var kernel = new WorkspaceKernel(new RecordingLogger());
+        var scope = await kernel.EnterWriteAsync(CancellationToken.None);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => scope.AcquireOsLockAsync(Holder(), TimeSpan.Zero, CancellationToken.None));
+
+        await scope.DisposeAsync();
     }
 
     [Test]

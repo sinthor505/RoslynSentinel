@@ -1205,12 +1205,12 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 // lock is taken inside it, never the reverse; (b) the FileStream lock is NOT re-entrant, so it is taken
                 // only at this entry point - ApplyInMemoryDocumentUpdatesAsync must never take it; (c) it is released
                 // before the reload handling below and is never held across a full MSBuild reload.
-                var foldLockRoot = WriteLockRoot();
+                var foldLockRoot = _kernel.WriteLockRoot();
                 if (foldLockRoot is not null)
                 {
                     var foldHolder = new WriteLockHolder(null, "server-debounce", "DebounceFold", "folding external file changes into the workspace", DateTime.UtcNow);
                     // NOTE: the debounce busy path waits up to DebounceWait while holding the workspace write lock (accepted for v1, plan_stale_read_guard_followups Step 9c)
-                    var foldAcquired = await scope.AcquireOsLockAsync(foldLockRoot, foldHolder, WriteLockOptions.DebounceWait, CancellationToken.None);
+                    var foldAcquired = await scope.AcquireOsLockAsync(foldHolder, WriteLockOptions.DebounceWait, CancellationToken.None);
                     if (!foldAcquired.Acquired)
                     {
                         // Busy: re-queue the changes and retry later. No disk read, no latch, no reload-failure record.
@@ -1315,18 +1315,15 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
     public string? SolutionPath
     {
-        get; set;
+        get => _kernel.SolutionPath;
+        set => _kernel.SolutionPath = value;
     }
 
     /// <summary>
     /// Returns the directory that contains the loaded solution file, or <c>null</c> if no
     /// solution is loaded. Documentation tools use this to anchor their docs/ subdirectory.
     /// </summary>
-    public string? GetSolutionRoot()
-    {
-        var filePath = CurrentSolution?.FilePath ?? SolutionPath;
-        return filePath is not null ? Path.GetDirectoryName(filePath) : null;
-    }
+    public string? GetSolutionRoot() => _kernel.SolutionRoot();
 
     /// <summary>
     /// Relative paths of files attached via the .sln's Solution Folders (i.e. lines inside a
@@ -1456,27 +1453,19 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         _kernel.PublishForTest(solution);
     }
 
-    private string? _testSolutionRoot;
-
     /// <summary>
-    /// Test seam: the solution root for the cross-process write lock (see WriteLockRoot). Tests point it at a temp
+    /// Test seam: the solution root for the cross-process write lock (see the kernel's WriteLockRoot). Tests point it at a temp
     /// directory, never the repo root. Production leaves it unset and uses GetSolutionRoot().
     /// </summary>
     internal void SetTestSolutionRoot(string root)
     {
-        _testSolutionRoot = root;
+        _kernel.TestSolutionRoot = root;
     }
-
-    /// <summary>
-    /// Root for the cross-process write lock file. Null (no test root and no on-disk solution) means no OS lock is
-    /// taken, which keeps the in-memory SetTestSolution tests off the filesystem.
-    /// </summary>
-    private string? WriteLockRoot() => _testSolutionRoot ?? GetSolutionRoot();
 
     /// <summary>Acquires the cross-process write lock for the FoldOnRead paths. Null: no lock root (test solutions); not Acquired: busy; else Lease.</summary>
     private async Task<WriteLockAcquireResult?> AcquireFoldOnReadLockAsync(WorkspaceWriteScope scope, CancellationToken ct)
     {
-        var lockRoot = WriteLockRoot();
+        var lockRoot = _kernel.WriteLockRoot();
         if (lockRoot is null)
         {
             return null;
@@ -1484,7 +1473,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
         var ctx = OperationContext.Current;
         var holder = new WriteLockHolder(ctx?.SessionId, ctx?.AgentId, ctx?.OperationName ?? "FoldOnRead", ctx?.Reason, DateTime.UtcNow);
-        return await scope.AcquireOsLockAsync(lockRoot, holder, WriteLockOptions.FoldOnReadWait, ct);
+        return await scope.AcquireOsLockAsync(holder, WriteLockOptions.FoldOnReadWait, ct);
     }
 
     /// <summary>Builds the refusal result of the write chokepoint: IsError true, nothing written. The extras default to the values the early refusals used.</summary>
@@ -1518,7 +1507,11 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         => [.. files.Take(MaxRereadFacts).Select(file => new ReadTargetHint((string)file))];
 
     /// <summary>Wait budgets for the write lock; tests shorten ChokepointWait.</summary>
-    internal CrossProcessWriteLockOptions WriteLockOptions { get; set; } = new();
+    internal CrossProcessWriteLockOptions WriteLockOptions
+    {
+        get => _kernel.WriteLockOptions;
+        set => _kernel.WriteLockOptions = value;
+    }
 
     public HealthComponents GetHealthComponents()
         => WorkspaceStatusBuilder.BuildHealthComponents();
@@ -1650,6 +1643,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             var staleBlocked = changes.Keys.Concat(deletePaths)
                 .Where(target => !WorkspaceStaleText.IsStructuralTarget(target))
                 .ToList();
+            // TODO: kernel SolutionFilePath() would replace this hand-written CurrentSolution?.FilePath ?? SolutionPath
             if (staleBlocked.Count > 0)
             {
                 return Refuse(
@@ -1759,12 +1753,12 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             // entry point - ApplyInMemoryDocumentUpdatesAsync must never take it; (c) it is never held across compile
             // validation (above, before the workspace write lock) or a full MSBuild reload (the background reload in finally runs
             // after release). Accepted gap: the blob write happens after this method returns, so it is not covered.
-            var lockRoot = WriteLockRoot();
+            var lockRoot = _kernel.WriteLockRoot();
             if (lockRoot is not null)
             {
                 var lockCtx = OperationContext.Current;
                 var lockHolder = new WriteLockHolder(lockCtx?.SessionId, lockCtx?.AgentId, lockCtx?.OperationName ?? operationLabel, lockCtx?.Reason, DateTime.UtcNow);
-                var lockAcquired = await scope.AcquireOsLockAsync(lockRoot, lockHolder, WriteLockOptions.ChokepointWait, cancellationToken);
+                var lockAcquired = await scope.AcquireOsLockAsync(lockHolder, WriteLockOptions.ChokepointWait, cancellationToken);
                 if (!lockAcquired.Acquired)
                 {
                     var busy = lockAcquired.BusyMessage();
@@ -2505,6 +2499,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     }
                     else if (_loadTracker.IsFoldRefused(target))
                     {
+                        // TODO: kernel SolutionFilePath() would replace this hand-written CurrentSolution?.FilePath ?? SolutionPath
                         foldFindings.Add(new OtherDataItem("WriteChokepoint", $"{fileName} still differs from disk after a fold; the write proceeded against the in-memory text. Reloading the solution rebuilds the in-memory text from disk.", FindingSeverity.Warning)
                         {
                             Fact = new WorkspaceReloadHint(CurrentSolution?.FilePath ?? SolutionPath)

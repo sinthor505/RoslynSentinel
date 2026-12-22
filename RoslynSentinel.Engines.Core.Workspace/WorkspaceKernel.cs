@@ -174,7 +174,7 @@ internal sealed class WorkspaceWriteScope : IAsyncDisposable
     public Action? AfterLeaseDisposeForTest { get; set; }
 
     /// <summary>Takes the cross-process OS write lock and keeps its lease on success.</summary>
-    public async Task<WriteLockAcquireResult> AcquireOsLockAsync(string solutionRoot, WriteLockHolder holder, TimeSpan wait, CancellationToken cancellationToken)
+    public async Task<WriteLockAcquireResult> AcquireOsLockAsync(WriteLockHolder holder, TimeSpan wait, CancellationToken cancellationToken)
     {
         if (IsDisposed)
         {
@@ -184,6 +184,12 @@ internal sealed class WorkspaceWriteScope : IAsyncDisposable
         if (_lease is not null)
         {
             throw new InvalidOperationException("The OS write lock is already held by this scope.");
+        }
+
+        string? solutionRoot = _owner.WriteLockRoot();
+        if (solutionRoot is null)
+        {
+            throw new InvalidOperationException("No lock root is available for the OS write lock.");
         }
 
         WriteLockAcquireResult result = await CrossProcessWriteLock.AcquireAsync(solutionRoot, holder, wait, cancellationToken).ConfigureAwait(false);
