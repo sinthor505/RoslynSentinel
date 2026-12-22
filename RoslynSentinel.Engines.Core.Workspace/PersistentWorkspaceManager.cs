@@ -240,6 +240,9 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // Test-only seam: runs the watcher handler for a synthetic event, so tests do not depend on FileSystemWatcher timing.
     internal void RaiseFileSystemEventForTest(FileSystemEventArgs e) => OnFileSystemChanged(this, e);
 
+    // Test-only seam: runs the watcher error handler, so tests do not depend on FileSystemWatcher faults.
+    internal void RaiseWatcherErrorForTest(Exception ex) => OnWatcherError(this, new ErrorEventArgs(ex));
+
     // Test-only fault injection: runs right after the chokepoint takes the cross-process write lock and before any write.
     internal Action? AfterWriteLockAcquiredForTest
     {

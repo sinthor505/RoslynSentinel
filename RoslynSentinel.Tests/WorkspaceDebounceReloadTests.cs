@@ -295,6 +295,34 @@ public class WorkspaceDebounceReloadTests
         Assert.That(manager.CurrentSolution, Is.SameAs(before));
     }
 
+    [Test]
+    [NonParallelizable]
+    public async Task WatcherError_NextDebounce_RecordsWatcherErrorTrigger()
+    {
+        using var fixture = new TestSolutionFixture();
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        await manager.LoadSolutionAsync(fixture.SolutionPath);
+
+        var before = manager.CurrentSolution;
+        var openCalls = 0;
+        manager.DebounceRetryDelayMs = 200;
+        manager.OpenSolutionOverride = (ws, path, ct) =>
+        {
+            Interlocked.Increment(ref openCalls);
+            throw new IOException("boom");
+        };
+
+        // The watcher error arms the real 500 ms debounce timer; the retry keeps the errored flag, so the failure is a WatcherError.
+        manager.RaiseWatcherErrorForTest(new IOException("watcher fault"));
+        await WaitUntilAsync(() => manager.LoadTracking.ReloadFailure is not null, TimeSpan.FromSeconds(20));
+
+        var failure = manager.LoadTracking.ReloadFailure;
+        Assert.That(failure, Is.Not.Null, "the watcher-error debounce did not record a failure within 20 s");
+        Assert.That(failure!.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.WatcherError));
+        Assert.That(Volatile.Read(ref openCalls), Is.GreaterThanOrEqualTo(2));
+        Assert.That(manager.CurrentSolution, Is.SameAs(before));
+    }
+
     private static Task InvokeReloadFromDiskAsync(PersistentWorkspaceManager manager)
     {
         var method = typeof(PersistentWorkspaceManager).GetMethod(
