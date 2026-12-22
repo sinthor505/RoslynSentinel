@@ -336,4 +336,22 @@ public class FoldOnReadTests
         Assert.That(result.RefusalCode, Is.Not.EqualTo(FailureCode.FoldPending));
         Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
     }
+
+    [Test]
+    [CancelAfter(30000)]
+    public async Task FlushPendingFolds_AfterWatcherOverflow_FoldsNothing()
+    {
+        var root = NewTempDir();
+        var file = Path.Combine(root, "A.cs");
+        File.WriteAllText(file, Variant(3));
+        using var manager = NewManager(root, (file, Original));
+        manager.AddPendingChangeForTest(file);
+        // The error also arms the 500 ms debounce timer; the flush runs first, so the overflow flag is still set.
+        manager.RaiseWatcherErrorForTest(new InternalBufferOverflowException());
+
+        await manager.FlushPendingFoldsAsync(CancellationToken.None);
+
+        Assert.That(manager.IsPendingChangeForTest(file), Is.True);
+        Assert.That(await InMemoryText(manager, file), Is.EqualTo(Original));
+    }
 }

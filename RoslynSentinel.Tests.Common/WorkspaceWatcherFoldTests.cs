@@ -244,4 +244,20 @@ public class WorkspaceWatcherFoldTests
 
         Assert.That(manager.GetExternalFileChanges(), Is.Empty);
     }
+
+    // Events under an ignored directory (obj) are dropped in the handler, before any hash or drift work.
+    [Test]
+    public void FileSystemEvent_UnderObjDirectory_IsNotQueued()
+    {
+        var root = NewTempDir();
+        var file = Path.Combine(root, "A.cs");
+        File.WriteAllText(file, Original);
+        using var manager = NewManager(file, Original);
+        var objFile = Path.Combine(root, "obj", "X.cs");
+
+        manager.RaiseFileSystemEventForTest(new FileSystemEventArgs(WatcherChangeTypes.Changed, Path.Combine(root, "obj"), "X.cs"));
+
+        Assert.That(manager.IsPendingChangeForTest(objFile), Is.False);
+        Assert.That(manager.GetExternalFileChanges(), Is.Empty);
+    }
 }
