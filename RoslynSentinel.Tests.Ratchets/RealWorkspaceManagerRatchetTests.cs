@@ -183,6 +183,7 @@ public class RealWorkspaceManagerRatchetTests
             "RoslynSentinel.Tests/TestSolutionFixtureRestoreTests.cs",
             "RoslynSentinel.Tests/WorkspaceRefreshTests.cs",
             "RoslynSentinel.Tests/WorkspaceReloadFailureTests.cs",
+            "RoslynSentinel.Tests/WorkspaceLockDisciplineTests.cs",
             "RoslynSentinel.Tests/WorkspaceReloadTrackingTests.cs",
             "RoslynSentinel.Tests/WorkspaceWarmupWiringTests.cs",
         ]),

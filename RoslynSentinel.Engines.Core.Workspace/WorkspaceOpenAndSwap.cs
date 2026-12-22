@@ -69,6 +69,7 @@ internal sealed class WorkspaceOpenAndSwap(WorkspaceKernel kernel, WorkspaceLoad
     // so a throw leaves the old state intact; the old workspace is disposed last.
     internal void SwapInFreshWorkspaceLocked(WorkspaceWriteScope scope, MSBuildWorkspace newWorkspace, Solution newSolution, bool pruneInternalChanges, bool clearReloadFailure = true)
     {
+        // TODO: hypothesis (INBOX 2026-12-22 03:00 swap-time hashes): hashes are recorded at swap time, after the MSBuild open, so a project file edited between open and swap is baselined with the newer content and its change is never seen as drift.
         _structuralBaseline.RecordStructuralFileHashes(scope, newSolution);
 
         var old = _kernel.Workspace;

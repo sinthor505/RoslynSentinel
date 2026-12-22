@@ -102,6 +102,7 @@ internal sealed class ReloadCoordinator(
                     try
                     {
                         // pruneInternalChanges: false keeps this path's existing behaviour (it never pruned).
+                        // TODO: hypothesis (INBOX 2026-12-22 03:00 out-of-tree watchers): a reload runs neither SetupOutOfTreeWatchers nor PopulateKnownFileHashes, so a newly added out-of-tree project root stays unwatched and unbaselined until the next explicit load.
                         _openAndSwap.SwapInFreshWorkspaceLocked(scope, newWorkspace, newSolution, pruneInternalChanges: false);
                         _warmup?.OnSolutionReloaded(newSolution, _kernel.Version);
                         _structuralBaseline.RecordBuildConfigFileHashes(scope, changes);
@@ -294,6 +295,7 @@ internal sealed class ReloadCoordinator(
 
         try
         {
+            // TODO: hypothesis (INBOX 2026-12-22 03:00 out-of-tree watchers): a reload runs neither SetupOutOfTreeWatchers nor PopulateKnownFileHashes, so a newly added out-of-tree project root stays unwatched and unbaselined until the next explicit load.
             _openAndSwap.SwapInFreshWorkspaceLocked(scope, newWorkspace, newSolution, pruneInternalChanges: true);
             _warmup?.OnSolutionReloaded(newSolution, _kernel.Version);
         }
@@ -346,6 +348,7 @@ internal sealed class ReloadCoordinator(
 
         if (needsFullReload && _kernel.Workspace != null && !string.IsNullOrEmpty(_kernel.SolutionPath))
         {
+            // TODO: hypothesis (INBOX 2026-12-22 03:00 unguarded second reload): unlike the fold-failure block this one has no _foldFailureReloadQueued-style guard, so two background reloads can run concurrently after back-to-back writes.
             // Tracked as a load (D12): the status is Loading when this call returns, so the next call's read entry waits for the reload.
             _loadTracker.RunTrackedBackgroundReload(async () =>
             {
