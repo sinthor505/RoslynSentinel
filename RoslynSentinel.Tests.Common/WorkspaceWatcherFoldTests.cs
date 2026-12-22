@@ -135,4 +135,114 @@ public class WorkspaceWatcherFoldTests
         Assert.That(manager.IsPendingChangeForTest(late), Is.True, "An entry queued between the snapshot and the removal must stay queued.");
         Assert.That(manager.IsPendingChangeForTest(snapshotted), Is.False);
     }
+
+    [Test]
+    public async Task ChokepointDelete_ThenDeletedEvent_IsNotDrift()
+    {
+        var file = Path.Combine(NewTempDir(), "A.cs");
+        File.WriteAllText(file, Original);
+        using var manager = NewManager(file, Original);
+
+        var result = await manager.ApplyProposedChangesAsync(new(), retryCount: 0, validateChanges: false, deletePaths: [file]);
+
+        Assert.That(result.IsError, Is.False, result.Summary);
+        manager.RaiseFileSystemEventForTest(new FileSystemEventArgs(WatcherChangeTypes.Deleted, Path.GetDirectoryName(file)!, "A.cs"));
+
+        Assert.That(manager.GetExternalFileChanges(), Is.Empty);
+    }
+
+    [Test]
+    public void ExternalDelete_ThenDeletedEvent_IsDrift()
+    {
+        var file = Path.Combine(NewTempDir(), "A.cs");
+        File.WriteAllText(file, Original);
+        using var manager = NewManager(file, Original);
+
+        File.Delete(file);
+        manager.RaiseFileSystemEventForTest(new FileSystemEventArgs(WatcherChangeTypes.Deleted, Path.GetDirectoryName(file)!, "A.cs"));
+
+        Assert.That(manager.GetExternalFileChanges(), Does.Contain(file));
+    }
+
+    [Test]
+    public async Task ChokepointWrite_ThenChangedEvent_IsNotDrift()
+    {
+        var file = Path.Combine(NewTempDir(), "A.cs");
+        File.WriteAllText(file, Original);
+        using var manager = NewManager(file, Original);
+
+        var result = await manager.ApplyProposedChangesAsync(
+            new()
+            {
+                [file] = Original.Replace("=> 1", "=> 2")
+            }, retryCount: 0, validateChanges: false);
+
+        Assert.That(result.IsError, Is.False, result.Summary);
+        manager.RaiseFileSystemEventForTest(new FileSystemEventArgs(WatcherChangeTypes.Changed, Path.GetDirectoryName(file)!, "A.cs"));
+
+        Assert.That(manager.GetExternalFileChanges(), Is.Empty);
+    }
+
+    [Test]
+    public void ExternalEdit_ThenChangedEvent_IsDrift()
+    {
+        var file = Path.Combine(NewTempDir(), "A.cs");
+        File.WriteAllText(file, Original);
+        using var manager = NewManager(file, Original);
+        manager.RegisterOwnWrites([file]);
+        File.WriteAllText(file, Original.Replace("=> 1", "=> 2"));
+
+        manager.RaiseFileSystemEventForTest(new FileSystemEventArgs(WatcherChangeTypes.Changed, Path.GetDirectoryName(file)!, "A.cs"));
+
+        Assert.That(manager.GetExternalFileChanges(), Does.Contain(file));
+    }
+
+    [Test]
+    public async Task ChokepointDelete_ThenCreatedEventWithNewContent_IsDrift()
+    {
+        var file = Path.Combine(NewTempDir(), "A.cs");
+        File.WriteAllText(file, Original);
+        using var manager = NewManager(file, Original);
+        var deleteResult = await manager.ApplyProposedChangesAsync(new(), retryCount: 0, validateChanges: false, deletePaths: [file]);
+        Assert.That(deleteResult.IsError, Is.False, deleteResult.Summary);
+
+        File.WriteAllText(file, Original.Replace("=> 1", "=> 2"));
+        manager.RaiseFileSystemEventForTest(new FileSystemEventArgs(WatcherChangeTypes.Created, Path.GetDirectoryName(file)!, "A.cs"));
+
+        Assert.That(manager.GetExternalFileChanges(), Does.Contain(file));
+    }
+
+    [Test]
+    public async Task ChokepointDelete_TwoDeletedEvents_BothSuppressed()
+    {
+        var file = Path.Combine(NewTempDir(), "A.cs");
+        File.WriteAllText(file, Original);
+        using var manager = NewManager(file, Original);
+        var deleteResult = await manager.ApplyProposedChangesAsync(new(), retryCount: 0, validateChanges: false, deletePaths: [file]);
+        Assert.That(deleteResult.IsError, Is.False, deleteResult.Summary);
+
+        var deleted = new FileSystemEventArgs(WatcherChangeTypes.Deleted, Path.GetDirectoryName(file)!, "A.cs");
+        manager.RaiseFileSystemEventForTest(deleted);
+        Assert.That(manager.GetExternalFileChanges(), Is.Empty, "The first Deleted event must be suppressed.");
+        manager.RaiseFileSystemEventForTest(deleted);
+
+        Assert.That(manager.GetExternalFileChanges(), Is.Empty, "The second Deleted event must be suppressed too: entries are never consumed on read.");
+    }
+
+    // Characterization of today's behaviour. Step 2 of pwm_p4_state_helpers flips this test and renames it: once the
+    // drift list is matched on normalized separators, the forward-slash RegisterOwnWrites clears the entry.
+    // Today PathComparison.Comparer is OrdinalIgnoreCase only, so the backslash entry survives.
+    [Test]
+    public void RegisterOwnWrites_ForwardSlashSpelling_LeavesDriftEntry()
+    {
+        var file = Path.Combine(NewTempDir(), "A.cs");
+        File.WriteAllText(file, Original);
+        using var manager = NewManager(file, Original);
+        manager.AddExternalChangeForTest(file);
+        var forwardSlashSpelling = file.Replace('\\', '/');
+
+        manager.RegisterOwnWrites([forwardSlashSpelling]);
+
+        Assert.That(manager.GetExternalFileChanges(), Does.Contain(file));
+    }
 }
