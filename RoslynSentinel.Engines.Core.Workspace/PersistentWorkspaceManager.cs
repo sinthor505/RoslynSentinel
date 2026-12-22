@@ -194,12 +194,18 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // Folds on-disk changes into the in-memory solution (read-path folds, the in-memory document update, deleted-document removal).
     private readonly DocumentFolder _folder;
 
+    // P6b helpers (contract skeleton, Step 2): unused until Steps 3-6 move the bodies in.
+    private readonly StructuralBaselineRecorder _structuralBaseline;
+    private readonly WorkspaceOpenAndSwap _openAndSwap;
+    private readonly SolutionLoader _loader;
+    private readonly ReloadCoordinator _coordinator;
+
     public PersistentWorkspaceManager(ILogger<IWorkspaceManager> logger, IRepoProbe? repoProbe = null, SentinelConfiguration? analyzerRuleConfig = null, IWorkspaceWarmup? warmup = null)
     {
         _logger = logger;
         _kernel = new WorkspaceKernel(logger);
         _loadTracker = new WorkspaceLoadTracker(_kernel);
-        _folder = new DocumentFolder(_kernel, _pendingFolds, _loadTracker, _fileBaseline, () => _fileWatcher.HasPendingOverflow, logger);
+        _folder = new DocumentFolder(_kernel, _pendingFolds, _loadTracker, _fileBaseline, () => _fileWatcher!.HasPendingOverflow, logger);
         _reader = new SolutionReader(_kernel, _loadTracker);
         _eolPrePass = new EolPrePass(logger);
         _ledger = new OpenerTrackingLedger(new ScopedOperationLedgerEngine(), logger);
@@ -212,6 +218,11 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         _orientationBreaker = new OrientationCircuitBreaker(logger, OrientationBreakerOptions.TripThreshold);
         Breakers = new WorkspaceBreakers(_mutationBreaker, _orientationBreaker, _unrecoverableBreaker);
         _symbolResolver = new SymbolResolver(ct => _reader.GetSolutionAsync(ReadSource.Committed, ct));
+        // Dependency order: recorder, open-and-swap, loader, coordinator. The watcher is built after them; they reach it through a lambda over the field.
+        _structuralBaseline = new StructuralBaselineRecorder(_kernel, _fileBaseline, logger);
+        _openAndSwap = new WorkspaceOpenAndSwap(_kernel, _loadTracker, _fileBaseline, _warmup, _structuralBaseline, logger);
+        _loader = new SolutionLoader(_kernel, _loadTracker, _structuralBaseline, _openAndSwap, () => _fileWatcher!, () => BaseRepoDirectory, _driftList, _editAttribution, _startupMaintenance, _repoProbe, _warmup, logger);
+        _coordinator = new ReloadCoordinator(_kernel, _loadTracker, _structuralBaseline, _openAndSwap, _pendingFolds, _folder, () => _fileWatcher!, () => _disposed, () => AfterPendingSnapshotForTest, _warmup, logger);
         _fileWatcher = new DebouncedFileWatcher(WatcherPathFilters.CreateDefaultOptions(), AcceptWatcherEvent, OnDebounceElapsedAsync, logger);
 
         lock (MsBuildRegistrationLock)
