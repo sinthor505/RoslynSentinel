@@ -5,7 +5,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 namespace RoslynSentinel.Engines.Core.Workspace;
 
 // DTO-EXEMPT: behavioural state helper (load counters and the load-wait signal), not a data carrier.
-internal sealed class WorkspaceLoadTracker(WorkspaceKernel kernel)
+internal sealed class WorkspaceLoadTracker(WorkspaceKernel kernel) : IWorkspaceLoadTracking
 {
     // Counts LoadSolutionAsync calls that are queued for or holding the workspace write lock and backs
     // LoadState.LoadInProgress and SolutionLoadStatus. Mutated only under _loadStatusSync (never
@@ -22,7 +22,9 @@ internal sealed class WorkspaceLoadTracker(WorkspaceKernel kernel)
     // say that the wait was for such a reload. Interlocked; read lock-free.
     private int _backgroundReloadsInProgress;
 
-    internal bool BackgroundReloadInProgress => Volatile.Read(ref _backgroundReloadsInProgress) > 0;
+    public EdgeGateLease Lease { get; } = new();
+
+    public bool BackgroundReloadInProgress => Volatile.Read(ref _backgroundReloadsInProgress) > 0;
 
     internal SolutionLoadState LoadState => new(SolutionLoadState.ProcessStartedUtc, kernel.LastSuccessfulLoadUtc, Volatile.Read(ref _loadsInProgress) > 0, Volatile.Read(ref _lastLoadFailure));
 
@@ -164,7 +166,7 @@ internal sealed class WorkspaceLoadTracker(WorkspaceKernel kernel)
     private readonly ConcurrentDictionary<FilePathWrapper, DateTime> _foldedAtUtc = new();
 
     /// <summary>The last failed workspace reload, or null when none is recorded.</summary>
-    internal WorkspaceReloadFailure? ReloadFailure => Volatile.Read(ref _reloadFailure);
+    public WorkspaceReloadFailure? ReloadFailure => Volatile.Read(ref _reloadFailure);
 
     /// <summary>True when a changed file could not be read by the per-file fold, so the loaded solution is behind disk for it.</summary>
     internal bool HasUnfoldedFiles => !_unfoldedFiles.IsEmpty;
@@ -190,6 +192,15 @@ internal sealed class WorkspaceLoadTracker(WorkspaceKernel kernel)
         lock (_reloadFailureSync)
         {
             ClearReloadFailureLocked();
+        }
+    }
+
+    // Test seam: stores the failure (or clears it) under _reloadFailureSync, the lock RecordReloadFailure uses.
+    internal void SetReloadFailureForTest(WorkspaceReloadFailure? failure)
+    {
+        lock (_reloadFailureSync)
+        {
+            Volatile.Write(ref _reloadFailure, failure);
         }
     }
 
