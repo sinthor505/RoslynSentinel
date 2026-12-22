@@ -229,11 +229,10 @@ public class WorkspaceWatcherFoldTests
         Assert.That(manager.GetExternalFileChanges(), Is.Empty, "The second Deleted event must be suppressed too: entries are never consumed on read.");
     }
 
-    // Characterization of today's behaviour. Step 2 of pwm_p4_state_helpers flips this test and renames it: once the
-    // drift list is matched on normalized separators, the forward-slash RegisterOwnWrites clears the entry.
-    // Today PathComparison.Comparer is OrdinalIgnoreCase only, so the backslash entry survives.
+    // The drift list matches on the canonical FilePathWrapper form, so a forward-slash spelling in RegisterOwnWrites
+    // clears the backslash drift entry (pwm_p4_state_helpers Step 2; before it, the entry survived).
     [Test]
-    public void RegisterOwnWrites_ForwardSlashSpelling_LeavesDriftEntry()
+    public void RegisterOwnWrites_ForwardSlashSpelling_ClearsDriftEntry()
     {
         var file = Path.Combine(NewTempDir(), "A.cs");
         File.WriteAllText(file, Original);
@@ -243,6 +242,6 @@ public class WorkspaceWatcherFoldTests
 
         manager.RegisterOwnWrites([forwardSlashSpelling]);
 
-        Assert.That(manager.GetExternalFileChanges(), Does.Contain(file));
+        Assert.That(manager.GetExternalFileChanges(), Is.Empty);
     }
 }

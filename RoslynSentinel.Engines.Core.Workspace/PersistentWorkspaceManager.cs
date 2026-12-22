@@ -57,20 +57,20 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // a watcher path and a caller path that differ only in casing (c:\ vs C:\) are one entry.
     private readonly ConcurrentDictionary<string, DateTime> _pendingChanges = new(PathComparison.Comparer);
     private readonly List<string> _workspaceLoadErrors = new();
-    private readonly ConcurrentBag<string> _externalChanges = new();
+    private readonly DriftList _driftList = new();
     private volatile bool _watcherOverflowed;
     // Set by OnWatcherError so a watcher fault is reported as WatcherError, not WatcherOverflow.
     private volatile bool _watcherErrored;
     private volatile bool _disposed = false;
     private readonly ConcurrentDictionary<FilePathWrapper, string> _failedChangesCache = new();
-    // _internalChanges/_externalChanges are the older path-key + ~5s-freshness-window
+    // _internalChanges/_driftList are the older path-key + ~5s-freshness-window
     // self-write-suppression mechanism (see OnFileSystemChanged). _knownFileHashes (below) is a
     // newer, content-based check layered IN FRONT of this one, not a replacement -> deliberately,
     // per docs/current/ideas/closed/idea_external_drift_hard_blocker.md's "Decisions" section. The hash check
     // is the authoritative signal for "did this file's content actually change"; these older
     // fields remain unreplaced behind it for now. Do not read the coexistence of both mechanisms
     // as an unintentional half-finished migration -> it is a deliberate staged rollout, and
-    // _internalChanges/_externalChanges are an intentional future-removal candidate once the
+    // _internalChanges/_driftList are an intentional future-removal candidate once the
     // hash-based gate has proven itself in production, not a bug to "clean up" reflexively.
     // Keyed by file path with PathComparison.Comparer: written with the caller's FilePathWrapper
     // casing, read with the watcher's e.FullPath casing -> a default (ordinal) comparer made a
@@ -417,11 +417,11 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// </summary>
     public List<string> GetExternalFileChanges()
     {
-        return _externalChanges.Distinct(PathComparison.Comparer).ToList();
+        return _driftList.Snapshot();
     }
 
     // Test-only seam: flags a path as externally drifted so tests can exercise the drift latch, which runs before the stale-read guard in ApplyProposedChangesAsync.
-    internal void AddExternalChangeForTest(string path) => _externalChanges.Add(path);
+    internal void AddExternalChangeForTest(string path) => _driftList.Add(PathKeys.Of(path));
 
     // Test-only seam: queues a pending external change WITHOUT arming the debounce timer, so tests can drive FlushPendingFoldsAsync directly.
     internal void AddPendingChangeForTest(string path) => _pendingChanges.TryAdd(path, DateTime.UtcNow);
@@ -455,30 +455,17 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// </summary>
     public void ClearExternalFileChanges()
     {
-        // ConcurrentBag has no Clear(); swap to a new instance atomically is not possible,
-        // so drain it with TryTake instead.
-        while (_externalChanges.TryTake(out _)) { }
+        _driftList.Clear();
     }
 
     /// <summary>
     /// Clears only the specified paths from the external-file-change list; other drift entries remain.
-    /// Paths are matched using PathComparison.Comparer (case-insensitive, normalized separators).
+    /// Paths are matched by their canonical FilePathWrapper form (PathKeys.Of): case-insensitive, and
+    /// "/" and "\" spellings are the same path.
     /// </summary>
     public void ClearExternalFileChanges(IReadOnlyCollection<string> paths)
     {
-        var toClear = new HashSet<string>(paths, PathComparison.Comparer);
-        var keptEntries = new List<string>();
-        while (_externalChanges.TryTake(out var entry))
-        {
-            if (!toClear.Contains(entry))
-            {
-                keptEntries.Add(entry);
-            }
-        }
-        foreach (var entry in keptEntries)
-        {
-            _externalChanges.Add(entry);
-        }
+        _driftList.Remove(paths.Select(PathKeys.Of).ToList());
     }
 
     /// <summary>
@@ -513,7 +500,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             }
         }
 
-        ClearExternalFileChanges(paths);
+        _driftList.Remove(paths.Select(PathKeys.Of).ToList());
     }
 
     internal bool TryGetObservedHash(FilePathWrapper path, out string hash) => _observedLedger.TryGetObservedHash(path, out hash);
@@ -555,7 +542,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // Rebuilds _knownFileHashes wholesale from CurrentSolution's just-loaded documents. Must fully
     // reset (clear then repopulate), not merge, so a hash left over from a previous load can never
     // survive a reload and be compared against unrelated new content -> the same "stale state
-    // survives reload" shape ClearExternalFileChanges already guards against for _externalChanges.
+    // survives reload" shape ClearExternalFileChanges already guards against for the drift list.
     private void PopulateKnownFileHashes(WorkspaceWriteScope scope)
     {
         _knownFileHashes.Clear();
@@ -893,7 +880,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 // A full reload re-derives CurrentSolution from disk, so any drift flagged against the
                 // previous in-memory state is stale by construction -> otherwise a flag raised before
                 // the reload permanently blocks writes to that file for the rest of the session, since
-                // a reload does not drain _externalChanges by itself; the ClearExternalFileChanges call
+                // a reload does not drain the drift list by itself; the ClearExternalFileChanges call
                 // just below does.
                 ClearExternalFileChanges();
 
@@ -1095,7 +1082,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // (SetupWatcher(Path.GetDirectoryName(solutionPath))). A project or document referenced from
     // outside that tree -> a linked file, a shared project pulled in via a relative "..\" path, a
     // solution folder pointing elsewhere -> is invisible to it: edits there never populate
-    // _externalChanges and the drift write-guard in ApplyProposedChangesAsync never fires for
+    // the drift list and the drift write-guard in ApplyProposedChangesAsync never fires for
     // them either, so reads would silently serve stale content indefinitely. This sets up one
     // extra watcher per distinct out-of-tree project directory found in the freshly loaded
     // solution, deduped to the shortest common ancestor so a project nested inside another
@@ -1205,7 +1192,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             && !WatcherPathFilters.IsIgnoredWatcherPath(renamed.OldFullPath))
         {
             _pendingChanges[renamed.OldFullPath] = DateTime.UtcNow;
-            _externalChanges.Add(renamed.OldFullPath);
+            _driftList.Add(PathKeys.Of(renamed.OldFullPath));
             _debounceTimer.Change(500, Timeout.Infinite);
         }
 
@@ -1335,7 +1322,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         }
 
         _pendingChanges[e.FullPath] = DateTime.UtcNow;
-        _externalChanges.Add(e.FullPath);
+        _driftList.Add(PathKeys.Of(e.FullPath));
         _debounceTimer.Change(500, Timeout.Infinite);
     }
 
@@ -2093,7 +2080,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
         // External drift no longer halts the session (replaced by per-file protection): drift on a file the agent
         // read or edited is caught per agent by StaleRead (observed-content ledger), and an in-memory document that
-        // differs from disk is caught by FoldPending. _externalChanges is kept for ExternalFileDrift visibility only.
+        // differs from disk is caught by FoldPending. the drift list is kept for ExternalFileDrift visibility only.
 
         // Pre-lock validation: compiles an in-memory fork without holding the write lock,
         // consistent with the existing external validate-then-apply pattern.
