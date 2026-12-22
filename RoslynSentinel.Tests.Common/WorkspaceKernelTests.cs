@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 using NUnit.Framework;
 
@@ -269,5 +270,37 @@ public class WorkspaceKernelTests
         await kernel.ReadAfterWritersAsync(CancellationToken.None);
 
         Assert.That(SlowReadEntries(logger), Is.Empty);
+    }
+
+    [Test]
+    public void WriteLockRoot_PrecedenceIsTestRootThenSolutionFileThenSolutionPath()
+    {
+        using var kernel = new WorkspaceKernel(NullLogger.Instance);
+        var pathA = Path.Combine(Path.GetTempPath(), "a", "x.sln");
+        var pathB = Path.Combine(Path.GetTempPath(), "b", "y.sln");
+        var dirC = Path.Combine(Path.GetTempPath(), "c");
+
+        kernel.SolutionPath = pathA;
+        Assert.That(kernel.WriteLockRoot(), Is.EqualTo(Path.GetDirectoryName(pathA)));
+        Assert.That(kernel.SolutionRoot(), Is.EqualTo(Path.GetDirectoryName(pathA)));
+
+        using var workspace = new AdhocWorkspace();
+        var solution = workspace.AddSolution(SolutionInfo.Create(SolutionId.CreateNewId(), VersionStamp.Create(), filePath: pathB));
+        kernel.PublishForTest(solution);
+        Assert.That(kernel.WriteLockRoot(), Is.EqualTo(Path.GetDirectoryName(pathB)));
+        Assert.That(kernel.SolutionRoot(), Is.EqualTo(Path.GetDirectoryName(pathB)));
+
+        kernel.TestSolutionRoot = dirC;
+        Assert.That(kernel.WriteLockRoot(), Is.EqualTo(dirC));
+        Assert.That(kernel.SolutionRoot(), Is.EqualTo(Path.GetDirectoryName(pathB)));
+    }
+
+    [Test]
+    public void WriteLockRoot_NoSolutionAndNoPath_IsNull()
+    {
+        using var kernel = new WorkspaceKernel(NullLogger.Instance);
+
+        Assert.That(kernel.WriteLockRoot(), Is.Null);
+        Assert.That(kernel.SolutionRoot(), Is.Null);
     }
 }

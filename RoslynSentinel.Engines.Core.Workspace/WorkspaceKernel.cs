@@ -38,6 +38,28 @@ internal sealed class WorkspaceKernel : IDisposable
 
     public DateTime? LastSuccessfulLoadUtc { get; private set; }
 
+    /// <summary>Path of the loaded solution file, used by <see cref="SolutionRoot"/> when no solution is published.</summary>
+    public string? SolutionPath { get; set; }
+
+    /// <summary>Test seam: when set, <see cref="WriteLockRoot"/> returns this directory instead of the solution directory.</summary>
+    internal string? TestSolutionRoot { get; set; }
+
+    /// <summary>Options for the cross-process write lock taken by <see cref="WorkspaceWriteScope"/>.</summary>
+    internal CrossProcessWriteLockOptions WriteLockOptions { get; set; } = new();
+
+    /// <summary>
+    /// Returns the directory that contains the loaded solution file, or <c>null</c> if no
+    /// solution is loaded. Documentation tools use this to anchor their docs/ subdirectory.
+    /// </summary>
+    public string? SolutionRoot()
+    {
+        var filePath = Solution?.FilePath ?? SolutionPath;
+        return filePath is not null ? Path.GetDirectoryName(filePath) : null;
+    }
+
+    /// <summary>Directory the cross-process write lock is rooted in: the test root if set, else <see cref="SolutionRoot"/>.</summary>
+    internal string? WriteLockRoot() => TestSolutionRoot ?? SolutionRoot();
+
     /// <summary>Waits for the write lock (cancellable) and returns a scope that owns it until disposed.</summary>
     public async Task<WorkspaceWriteScope> EnterWriteAsync(CancellationToken cancellationToken)
     {
