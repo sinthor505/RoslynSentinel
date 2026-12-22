@@ -29,9 +29,9 @@ path are the same entry in the baseline, the drift list and the fold sets. Publi
 `GetExternalFileChanges()` returns canonical backslash paths. The helpers are internally thread-safe (the watcher and
 `RegisterOwnWrites` run outside the workspace write lock). Test seams stay on PWM and forward; reflection-free access to the
 helpers is through `FileBaselineForTest` and `LoadTrackerForTest`. The watcher mechanism is not a PWM field set any more: PWM holds one
-`DebouncedFileWatcher` (`_fileWatcher`, section 1). Still in PWM with a `// TODO: P6` marker: `_failedChangesCache`,
-`_workspaceLoadErrors` (and `_failedChangesCache`, a P7 item), and the debounce state `_debounceRetryCount` and `_foldFailureReloadQueued` (proposed for
-`ReloadCoordinator`, parent plan `plan_pwm_p6_role_helpers.md`).
+`DebouncedFileWatcher` (`_fileWatcher`, section 1). The debounce handler, the background reload and the retry state (`_debounceRetryCount`,
+`_foldFailureReloadQueued`) live in `ReloadCoordinator`; the explicit load, `SetupWatcher`, `SetupOutOfTreeWatchers` and `_workspaceLoadErrors` live in `SolutionLoader`
+(plan `plan_pwm_p6_loader_and_reload_coordinator.md`). Still in PWM with a `// TODO: P6` marker: `_failedChangesCache` (a P7 item).
 
 **1. Watchers (`DebouncedFileWatcher`)**
 `DebouncedFileWatcher` (`Engines.Core.Workspace/DebouncedFileWatcher.cs`, with `DebouncedFileWatcherOptions.cs` and

@@ -1,9 +1,9 @@
 # Plan: PWM P6b - extract SolutionLoader, the open-and-swap helper, StructuralBaselineRecorder and ReloadCoordinator from PersistentWorkspaceManager
 
-**Status:** APPROVED 2026-12-22. Seven sequential steps move the loader, open-and-swap helper, structural-hash recorder and reload coordinator out of PWM (about 1,800 lines left).
+**Status:** IMPLEMENTED 2026-12-22. All seven steps done (dc858acb4, d6234f373, eaa0a3986, 2bef68bc9, c2fd932bc, 5a1137086, 202df1f28 plus the closing docs commit). PWM landed at 1,743 lines (the plan expected about 1,800).
 
-**Part of:** [PWM composition facade proposal](../proposals/proposal_pwm_composition_facade.md), phase P6, part b. Siblings (both landed): P6a [plan_pwm_p6_role_helpers.md](closed/plan_pwm_p6_role_helpers.md),
-the watcher [plan_pwm_p6_debounced_file_watcher.md](closed/plan_pwm_p6_debounced_file_watcher.md).
+**Part of:** [PWM composition facade proposal](../../proposals/proposal_pwm_composition_facade.md), phase P6, part b. Siblings (both landed): P6a [plan_pwm_p6_role_helpers.md](plan_pwm_p6_role_helpers.md),
+the watcher [plan_pwm_p6_debounced_file_watcher.md](plan_pwm_p6_debounced_file_watcher.md).
 
 ## Problem
 After P6a and the watcher plan, `PersistentWorkspaceManager.cs` (PWM, 2,526 lines at HEAD a5801010e) still holds the explicit load (`LoadSolutionAsync`, five overloads, a main body of
@@ -160,6 +160,7 @@ Slice map: strictly sequential (every step edits PWM; Steps 5 and 6 each need St
 - Done when: `Build` 0 errors; the dispatcher runs `WorkspaceLockDisciplineTests` and all four pass on the unmodified PWM (a pin that fails before any move is a RESCOPE, not a test to loosen).
 - Defaults: if a pin cannot be arranged cheaply (first-load partial solution), drop only that test, log it in INBOX and continue; unspecified behaviour is a RESCOPE.
 - Lane: test-writer. Effort: S.
+- Done: dc858acb4 (class-level `[NonParallelizable]`; the background pin uses a temp project, not the fixture; the file was added to the real-PWM ratchet allowlist in 202df1f28)
 
 ### Step 2 - Contract skeleton
 - Files: `OpenedWorkspace.cs`, `StructuralBaselineRecorder.cs`, `WorkspaceOpenAndSwap.cs`, `SolutionLoader.cs`, `ReloadCoordinator.cs` (all new, `RoslynSentinel.Engines.Core.Workspace`), PWM (construction only)
@@ -183,6 +184,7 @@ Slice map: strictly sequential (every step edits PWM; Steps 5 and 6 each need St
 - Done when: `Build` 0 errors; each new file contains only its types; no existing test changes.
 - Defaults: a constructor parameter list that turns out wrong in a later step is fixed in that step and the skeleton updated in the same commit.
 - Lane: implementer-senior (6 files). Effort: S.
+- Done: d6234f373
 
 ### Step 3 - StructuralBaselineRecorder
 - Files: `StructuralBaselineRecorder.cs`, `PersistentWorkspaceManager.cs`
@@ -193,6 +195,7 @@ Slice map: strictly sequential (every step edits PWM; Steps 5 and 6 each need St
 - Done when: `Build` 0 errors; dispatcher runs `WorkspaceDebounceReloadTests`, `WorkspaceReloadFailureStatusTests`, `WorkspaceLockDisciplineTests`.
 - Defaults: keep method order and comments; no behaviour edits (the swap-time hash hypothesis stays a `TODO:` for Step 7).
 - Lane: implementer-senior. Effort: S.
+- Done: eaa0a3986
 
 ### Step 4 - WorkspaceOpenAndSwap
 - Files: `WorkspaceOpenAndSwap.cs`, `PersistentWorkspaceManager.cs`, `RoslynSentinel.Tests/WorkspaceReloadTrackingTests.cs` only if a reflection or private use appears (expected: none)
@@ -205,6 +208,7 @@ Slice map: strictly sequential (every step edits PWM; Steps 5 and 6 each need St
 - Done when: `Build` 0 errors; dispatcher runs `WorkspaceReloadTrackingTests`, `WorkspaceWarmupWiringTests`, `WorkspaceDebounceReloadTests`, `WorkspaceLockDisciplineTests`.
 - Defaults: lower-risk option on a tie; if the swap's `_warmup` or `_kernel` reach needs a new helper constructor parameter, add it and update the skeleton.
 - Lane: implementer-senior. Effort: M.
+- Done: 2bef68bc9
 
 ### Step 5 - SolutionLoader
 - Files: `SolutionLoader.cs`, `PersistentWorkspaceManager.cs`
@@ -220,6 +224,7 @@ Slice map: strictly sequential (every step edits PWM; Steps 5 and 6 each need St
 - Defaults: a load-body construct that needs a PWM member not moved yet goes through a `Func<>` passed at construction; a body that cannot move without a behaviour edit is left on PWM with a
   `// TODO:` and reported (RESCOPE if it is the main body).
 - Lane: implementer-senior. Effort: M.
+- Done: c2fd932bc
 
 ### Step 6 - ReloadCoordinator
 - Files: `ReloadCoordinator.cs`, `PersistentWorkspaceManager.cs`, `RoslynSentinel.Tests/WorkspaceDebounceReloadTests.cs` (the reflection helper `InvokeReloadFromDiskAsync` only),
@@ -238,6 +243,7 @@ Slice map: strictly sequential (every step edits PWM; Steps 5 and 6 each need St
   `WorkspaceWatcherFoldTests`, `WorkspaceLockDisciplineTests`, `WorkspaceWarmupWiringTests`.
 - Defaults: the two chokepoint blocks keep their order and guards exactly; a constructor cycle not solved by the lambda is a RESCOPE.
 - Lane: implementer-senior. Effort: M.
+- Done: 5a1137086
 
 ### Step 7 - Hypothesis TODOs, stub search, docs, gates
 - Files: `PersistentWorkspaceManager.cs` or the helper files (TODO comments only), docs: `docs/current/proposals/proposal_pwm_composition_facade.md` (phase P6 row, step table),
@@ -254,6 +260,7 @@ Slice map: strictly sequential (every step edits PWM; Steps 5 and 6 each need St
 - Done when: stub search empty; gates green; PWM line count in the report.
 - Defaults: docs wording by hand (non-C# files via Edit); no behaviour edits.
 - Lane: implementer (the TODO comments) + dispatcher for docs. Effort: S.
+- Done: 202df1f28 (TODOs; four markers: two out-of-tree spots, the unguarded second reload, swap-time hashes) plus the closing docs commit. PWM 1,743 lines; stub search empty; build warnings equal the baseline (CS8620, CS8602); `PersistentWorkspaceManagerApiSnapshotTests` and all ratchets pass.
 
 ## Out of scope
 The watcher (landed), P6a's helpers, the write chokepoint (P7: `_failedChangesCache`, the guards), lock-free reads, new role interfaces, retiring `_internalChanges`, fixing the three
