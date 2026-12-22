@@ -653,7 +653,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                         _logger.LogError(ex, "Failed to open solution '{SolutionPath}'. Some projects might not load correctly.", solutionPath);
                     }
                     _workspaceLoadErrors.Add($"Failed to open solution: {WorkspaceReloadCause.Sanitize(ex.Message)}");
-                    RecordReloadFailure(trigger, Path.GetFileName(solutionPath), ex, oldWorkspaceKept: hadUsableSolution);
+                    _loadTracker.RecordReloadFailure(trigger, Path.GetFileName(solutionPath), ex, oldWorkspaceKept: hadUsableSolution);
                     failureRecorded = true;
                     if (hadUsableSolution)
                     {
@@ -677,7 +677,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     // no documents). An explicit load still swaps it in, like any partial load, but reports the failure so
                     // the workspace is flagged stale; the next fully clean load clears it. The debounce reload keeps the old
                     // workspace instead (OpenFreshWorkspaceAsync), because there nobody asked to replace a good solution.
-                    RecordReloadFailure(trigger, Path.GetFileName(solutionPath), new ProjectLoadFailedException(projectFailures.Describe()), oldWorkspaceKept: false);
+                    _loadTracker.RecordReloadFailure(trigger, Path.GetFileName(solutionPath), new ProjectLoadFailedException(projectFailures.Describe()), oldWorkspaceKept: false);
                     failureRecorded = true;
                 }
 
@@ -706,7 +706,8 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 // NOTE: a seeding task still running from the previous load can add the old solution's effects after this clear (bounded by the seeder's 5 s budget); give the seeder a per-load generation if that shows up.
                 if (previousSolutionPath is not null && !SolutionPathResolver.IsSameSolutionFile(previousSolutionPath, solutionPath))
                 {
-                    EditEffects.Clear();
+                    // TODO: P6 - EditEffects clear moves with the reload logic out of PWM
+                    _editAttribution.EditEffects.Clear();
                 }
 
                 // NOTE: an open that succeeds with zero projects still replaces a previously good solution; the load then throws below, so the failure is reported, not silent.
@@ -750,7 +751,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 // A partial load (open threw but projects remain) keeps its failure record; only a full success clears it.
                 if (!failureRecorded)
                 {
-                    ClearReloadFailure();
+                    _loadTracker.ClearReloadFailure();
                 }
                 terminal = SolutionLoadStatus.Loaded;
                 SweepLargeResultsInBackground(GetSolutionRoot());
@@ -778,7 +779,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             {
                 Facts = [new SolutionNotLoadedHint(SolutionNotLoadedHintKey.CancelledAfterTimeout, Math.Max(1, retrySeconds), solutionPath)],
             };
-            RecordReloadFailure(trigger, Path.GetFileName(solutionPath), timeoutException, oldWorkspaceKept: CurrentSolution is { ProjectIds.Count: > 0 });
+            _loadTracker.RecordReloadFailure(trigger, Path.GetFileName(solutionPath), timeoutException, oldWorkspaceKept: CurrentSolution is { ProjectIds.Count: > 0 });
             throw timeoutException;
         }
         catch (Exception ex)
@@ -786,7 +787,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             failure = WorkspaceReloadCause.Sanitize(ex.Message);
             if (!failureRecorded)
             {
-                RecordReloadFailure(trigger, Path.GetFileName(solutionPath), ex, oldWorkspaceKept: CurrentSolution is { ProjectIds.Count: > 0 });
+                _loadTracker.RecordReloadFailure(trigger, Path.GetFileName(solutionPath), ex, oldWorkspaceKept: CurrentSolution is { ProjectIds.Count: > 0 });
             }
             throw;
         }
@@ -870,6 +871,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // Reads the last hour of operation blobs into the edit effect index (EditEffectSeeder), so an agent's own renames and removals from before a
     // server restart still explain a not-found. Off the load path and outside every lock: the load response never waits for it, and the
     // index has its own gate. Fail-open (the seeder never throws; the catch is for a thread-pool fault only).
+    // TODO: P6 - seeding moves with the reload logic out of PWM
     private void SeedEditEffectsInBackground(string? solutionRoot)
     {
         if (string.IsNullOrWhiteSpace(solutionRoot))
@@ -881,7 +883,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         {
             try
             {
-                var offered = EditEffectSeeder.Seed(EditEffects, solutionRoot, DateTime.UtcNow);
+                var offered = EditEffectSeeder.Seed(_editAttribution.EditEffects, solutionRoot, DateTime.UtcNow);
                 if (offered > 0 && _logger.IsEnabled(LogLevel.Information))
                 {
                     _logger.LogInformation("Seeded the edit effect index with {EffectCount} effect(s) from recent operation blobs under {SolutionRoot}", offered, solutionRoot);
@@ -1387,7 +1389,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 else
                 {
                     var emptyPathTrigger = ReloadTriggerClassifier.ClassifyReloadTrigger(changes, watcherErrored, overflowed, out var emptyPathFile);
-                    RecordReloadFailure(emptyPathTrigger, emptyPathFile, new InvalidOperationException("The loaded solution has no file path, so it cannot be reloaded."), oldWorkspaceKept: true);
+                    _loadTracker.RecordReloadFailure(emptyPathTrigger, emptyPathFile, new InvalidOperationException("The loaded solution has no file path, so it cannot be reloaded."), oldWorkspaceKept: true);
                 }
             }
             else
@@ -1442,7 +1444,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     else
                     {
                         var emptyPathTrigger = ReloadTriggerClassifier.ClassifyReloadTrigger(changes, watcherErrored, overflowed, out var emptyPathFile);
-                        RecordReloadFailure(emptyPathTrigger, emptyPathFile, new InvalidOperationException("The loaded solution has no file path, so it cannot be reloaded."), oldWorkspaceKept: true);
+                        _loadTracker.RecordReloadFailure(emptyPathTrigger, emptyPathFile, new InvalidOperationException("The loaded solution has no file path, so it cannot be reloaded."), oldWorkspaceKept: true);
                     }
                 }
                 else
@@ -1492,7 +1494,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             {
                 _debounceRetryCount = 0;
                 var trigger = ReloadTriggerClassifier.ClassifyReloadTrigger(changes, watcherErrored, overflowed, out var triggerFile);
-                RecordReloadFailure(trigger, triggerFile, ex, oldWorkspaceKept: true);
+                _loadTracker.RecordReloadFailure(trigger, triggerFile, ex, oldWorkspaceKept: true);
                 if (ex is ProjectLoadFailedException)
                 {
                     RebaselineStructuralFileHashesAfterProjectLoadFailure(scope!);
@@ -1804,7 +1806,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         try
         {
             // Waits (bounded by Lease.MaxWait) only while ANOTHER flow holds the edge-gate lease; a no-op otherwise. Holds no workspace lock.
-            var leaseWait = await Lease.WaitForOtherHolderAsync(cancellationToken);
+            var leaseWait = await _loadTracker.Lease.WaitForOtherHolderAsync(cancellationToken);
             var applied = await ApplyProposedChangesCoreAsync(
                 changes, retryCount, validateChanges, rollbackOnPartialFailure, progress, cancellationToken,
                 deletePaths, exactRestore, operationLabel, staleReadPolicy, verbatim);
@@ -2351,7 +2353,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 {
                     needsFullReload = await (PostWriteFoldOverride ?? ApplyInMemoryDocumentUpdatesAsync)(scope, succeeded, CancellationToken.None);
                     // A changed file the fold could not read leaves the workspace behind disk, so it is not in sync either.
-                    workspaceInSync = !needsFullReload && !HasUnfoldedFiles;
+                    workspaceInSync = !needsFullReload && !_loadTracker.HasUnfoldedFiles;
                     if (!needsFullReload)
                     {
                         _kernel.BumpVersion(scope);
@@ -2364,7 +2366,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                         // hint-ok: log message for operators; never returned to an agent
                         _logger.LogWarning(ex, "Workspace refresh failed after applying changes. Workspace may be stale; call LoadSolution with forceReload: true to resync.");
                     }
-                    RecordReloadFailure(WorkspaceReloadTriggerKind.PostWriteSync, null, ex, oldWorkspaceKept: true);
+                    _loadTracker.RecordReloadFailure(WorkspaceReloadTriggerKind.PostWriteSync, null, ex, oldWorkspaceKept: true);
                     foldFailed = true;
                 }
             }
@@ -2426,7 +2428,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                         {
                             _logger.LogError(ex, "Background workspace reload after a failed post-write fold failed.");
                         }
-                        RecordReloadFailure(WorkspaceReloadTriggerKind.PostWriteReload, null, ex, oldWorkspaceKept: true);
+                        _loadTracker.RecordReloadFailure(WorkspaceReloadTriggerKind.PostWriteReload, null, ex, oldWorkspaceKept: true);
                     }
                     finally
                     {
@@ -2450,7 +2452,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                         {
                             _logger.LogError(ex, "Background workspace reload failed.");
                         }
-                        RecordReloadFailure(WorkspaceReloadTriggerKind.PostWriteReload, null, ex, oldWorkspaceKept: true);
+                        _loadTracker.RecordReloadFailure(WorkspaceReloadTriggerKind.PostWriteReload, null, ex, oldWorkspaceKept: true);
                     }
                 });
             }
@@ -2462,6 +2464,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// <see cref="EditAttributionLedger"/>). Returns null when the write may proceed. A check failure is logged and the
     /// write proceeds, so this check never blocks a write on its own.
     /// </summary>
+    // TODO: P7 - state is on EditAttributionState; guard logic needs Refuse and RereadFacts
     private ApplyChangesResult? CheckConcurrentEditConflict(WorkspaceWriteScope scope, IEnumerable<string> targets, bool exactRestore)
     {
         try
@@ -2482,7 +2485,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             string? firstPath = null;
             foreach (var target in targets)
             {
-                var latest = EditAttributions.GetLatest(target);
+                var latest = _editAttribution.EditAttributions.GetLatest(target);
                 if (latest is null
                     || latest.Seq <= ctx.StartSeq
                     || latest.AgentId is null
@@ -2535,6 +2538,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// only when such a write exists. Returns null when the write may proceed. A check failure is logged and the write proceeds,
     /// so this check never blocks a write on its own.
     /// </summary>
+    // TODO: P7 - state is on EditAttributionState; guard logic needs Refuse and RereadFacts
     private async Task<ApplyChangesResult?> RevalidateAfterForeignWriteAsync(WorkspaceWriteScope scope, IReadOnlyDictionary<FilePathWrapper, string> changes, IReadOnlyCollection<FilePathWrapper> deletePaths, bool exactRestore, CancellationToken cancellationToken)
     {
         try
@@ -2545,7 +2549,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 return null;
             }
 
-            var writer = EditAttributions.LatestForeignSince(ctx.StartSeq, agentId);
+            var writer = _editAttribution.EditAttributions.LatestForeignSince(ctx.StartSeq, agentId);
             if (writer is null)
             {
                 return null;
@@ -2587,6 +2591,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // dropped. This takes no lock and does no I/O. The change id is not known here (the
     // callers mint it after this method returns), so the effects enter the index without one and the blob writer stamps them
     // (ToolCallContext.StampCommittedEffects). Never fails the write.
+    // TODO: P7 - state is on EditAttributionState; guard logic needs Refuse and RereadFacts
     private void CommitEditEffects(WorkspaceWriteScope scope, List<string> succeeded, List<string> noOp, bool noFailures)
     {
         try
@@ -2604,7 +2609,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 return;
             }
 
-            context.CommitPendingEffects(EditEffects);
+            context.CommitPendingEffects(_editAttribution.EditEffects);
         }
         catch (Exception ex)
         {
@@ -2618,6 +2623,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // Records this batch in the edit attribution ledger. Never fails the write: the files are
     // already on disk, so a recording problem only costs attribution. No-op files are in `succeeded` but were not written;
     // recording them would make a later writer look like it conflicts with a write that never happened.
+    // TODO: P7 - state is on EditAttributionState; guard logic needs Refuse and RereadFacts
     private void RecordEditAttributions(
         WorkspaceWriteScope scope,
         List<string> succeeded,
@@ -2637,7 +2643,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
                 if (deletePaths.Any(deleted => PathComparison.Comparer.Equals(deleted, filePath)))
                 {
-                    EditAttributions.Append(filePath, context, EditAttributionOp.Delete, hashAfter: null);
+                    _editAttribution.EditAttributions.Append(filePath, context, EditAttributionOp.Delete, hashAfter: null);
                     continue;
                 }
 
@@ -2646,7 +2652,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     ? EditAttributionOp.Create
                     : EditAttributionOp.Write;
                 _fileBaseline.TryGetHash(filePath, out var hashAfter);
-                EditAttributions.Append(filePath, context, op, hashAfter);
+                _editAttribution.EditAttributions.Append(filePath, context, op, hashAfter);
             }
         }
         catch (Exception ex)
@@ -2916,7 +2922,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             {
                 _logger.LogError(ex, "Background MSBuild reload failed for {SlnPath}", slnPath);
             }
-            RecordReloadFailure(WorkspaceReloadTriggerKind.PostWriteReload, slnPath, ex, oldWorkspaceKept: true);
+            _loadTracker.RecordReloadFailure(WorkspaceReloadTriggerKind.PostWriteReload, slnPath, ex, oldWorkspaceKept: true);
             // Same as the debounce path: re-baseline under the lock, so reverting a broken project file is seen as a change.
             if (ex is ProjectLoadFailedException && !_disposed)
             {
@@ -3039,7 +3045,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             // A successful reload swap is a successful full load; LoadSolutionAsync passes clearReloadFailure: false
             // and sets the field itself on full success.
             _kernel.MarkSuccessfulLoad(scope, DateTime.UtcNow);
-            ClearReloadFailure();
+            _loadTracker.ClearReloadFailure();
         }
 
         try
