@@ -1,6 +1,6 @@
 # Turn PersistentWorkspaceManager into a facade that composes named roles
 
-**Status:** PROPOSED 2026-11-30. P6 APPROVED 2026-12-22 as three plans: P6a plans/plan_pwm_p6_role_helpers.md (kernel lock-root state, `SolutionReader`, `WorkspaceStartupMaintenance`, `DocumentFolder`), the watcher plans/plan_pwm_p6_debounced_file_watcher.md, and P6b (loader, open-and-swap helper, `ReloadCoordinator`; plan file not yet written, designed after the watcher lands). P5 DONE 2026-12-22: plans/closed/plan_pwm_p5_kernel_dependent_role_interfaces.md (the five interfaces move to `IWorkspaceLoadTracking` and `IEditAttributionState` objects reached through accessors; PWM keeps `IWorkspaceHealthReporter` and `ISolutionCandidateSource`). P4 DONE 2026-12-21: plans/closed/plan_pwm_p4_state_helpers.md (P5-P7 are designed after P4 lands). P3 APPROVED 2026-12-20, narrowed to the kernel and lock API: plans/plan_pwm_p3_workspace_kernel_and_lock_api.md (lock-free reads parked in ideas/idea_lock_free_reads_and_concurrent_call_token.md). P2 done in part 2026-12-18 by plans/closed/plan_pwm_p2_role_interface_removal.md (the three breakers, `IRateLimiter` and `IObservedContentLedger` left PWM and `IWorkspaceManager`; accessors `Breakers`, `RateLimiter`, `ObservedContent`); `IScopedOperationLedger` and `ISymbolResolver` are the follow-up, done 2026-12-18 by plans/closed/plan_pwm_p2_followup_ledger_and_symbol_resolver.md (all 10 steps, commits 02b3a732d..6b16b86ad, plan closed in b9ec8abf1). P0: defects fixed 2026-12-07 (commit 68648939e); regression tests added 2026-12-17 by plans/closed/plan_pwm_p0_regression_tests.md (IMPLEMENTED). Owner adopted the composition model; lock-free reads are parked (P3 is the kernel and lock API only); each phase below needs its own plan-design pass. P1: DONE 2026-11-30, implemented by plans/closed/plan_pwm_di_role_registration.md (commits 03a7f24f, 0b644cd8, 1dbee1ac, 66039949, 2f7847d1, c0feebcc, 58a53a1b, b96800ce, c4ecf846, 0e525dec, 0c244775, 9d3c96f7, d601aa50, ed034dbf, 353b20aa, aa41b309, fd9a9b6a, c697da1e, 7b1e58db, d573f95d, bde6cd51).
+**Status:** PROPOSED 2026-11-30. P6 APPROVED 2026-12-22 as three plans: P6a plans/plan_pwm_p6_role_helpers.md (kernel lock-root state, `SolutionReader`, `WorkspaceStartupMaintenance`, `DocumentFolder`; DONE 2026-12-22), the watcher plans/plan_pwm_p6_debounced_file_watcher.md (DONE 2026-12-22), and P6b (loader, open-and-swap helper, `ReloadCoordinator`; draft plans/plan_pwm_p6_loader_and_reload_coordinator.md, open). P5 DONE 2026-12-22: plans/closed/plan_pwm_p5_kernel_dependent_role_interfaces.md (the five interfaces move to `IWorkspaceLoadTracking` and `IEditAttributionState` objects reached through accessors; PWM keeps `IWorkspaceHealthReporter` and `ISolutionCandidateSource`). P4 DONE 2026-12-21: plans/closed/plan_pwm_p4_state_helpers.md (P5-P7 are designed after P4 lands). P3 APPROVED 2026-12-20, narrowed to the kernel and lock API: plans/plan_pwm_p3_workspace_kernel_and_lock_api.md (lock-free reads parked in ideas/idea_lock_free_reads_and_concurrent_call_token.md). P2 done in part 2026-12-18 by plans/closed/plan_pwm_p2_role_interface_removal.md (the three breakers, `IRateLimiter` and `IObservedContentLedger` left PWM and `IWorkspaceManager`; accessors `Breakers`, `RateLimiter`, `ObservedContent`); `IScopedOperationLedger` and `ISymbolResolver` are the follow-up, done 2026-12-18 by plans/closed/plan_pwm_p2_followup_ledger_and_symbol_resolver.md (all 10 steps, commits 02b3a732d..6b16b86ad, plan closed in b9ec8abf1). P0: defects fixed 2026-12-07 (commit 68648939e); regression tests added 2026-12-17 by plans/closed/plan_pwm_p0_regression_tests.md (IMPLEMENTED). Owner adopted the composition model; lock-free reads are parked (P3 is the kernel and lock API only); each phase below needs its own plan-design pass. P1: DONE 2026-11-30, implemented by plans/closed/plan_pwm_di_role_registration.md (commits 03a7f24f, 0b644cd8, 1dbee1ac, 66039949, 2f7847d1, c0feebcc, 58a53a1b, b96800ce, c4ecf846, 0e525dec, 0c244775, 9d3c96f7, d601aa50, ed034dbf, 353b20aa, aa41b309, fd9a9b6a, c697da1e, 7b1e58db, d573f95d, bde6cd51).
 
 ## Progress
 
@@ -13,9 +13,9 @@
 | P3 kernel with lock API ([plan](../plans/closed/plan_pwm_p3_workspace_kernel_and_lock_api.md)); lock-free reads parked ([idea](../ideas/idea_lock_free_reads_and_concurrent_call_token.md)) | IMPLEMENTED, steps 1-3 commits 8ed40c4b0, 7456f689b, ac3ced9df, 2e324da64 (kernel and lock API only; helpers in `Engines.Core.Workspace`; D-Q106 closed) | M |
 | P4 state helpers ([plan](../plans/closed/plan_pwm_p4_state_helpers.md)) | done 2026-12-21, commits 9e79f22e6..13783bb08; helpers `DriftList`, `PendingFoldQueue`, `WorkspaceLoadTracker`, `FileBaseline`, `PathKeys` (`ObservedHashLedger` was P2); `FileBaseline` moved `_internalChanges` unchanged as the expected-write registry (retiring it is a follow-up); PWM is 3,187 lines | L |
 | P5 kernel-dependent role interfaces ([plan](../plans/closed/plan_pwm_p5_kernel_dependent_role_interfaces.md)) | done 2026-12-22, commits b1003b919..d51d2550c (13 steps); PWM is 3,170 lines and keeps `IWorkspaceHealthReporter` and `ISolutionCandidateSource` until a later phase; hub accessors `LoadTracking` (`IWorkspaceLoadTracking`) and `EditAttribution` (`IEditAttributionState`, type `EditAttributionState`, state only until P7) | M |
-| P6a clean cuts: kernel lock-root state, `SolutionReader`, `WorkspaceStartupMaintenance`, `DocumentFolder` ([plan](../plans/plan_pwm_p6_role_helpers.md)) | APPROVED 2026-12-22, 9 steps; the swap stays out of the kernel (P6b), `_failedChangesCache` is P7 | M |
-| P6 watcher: `DebouncedFileWatcher` ([plan](../plans/plan_pwm_p6_debounced_file_watcher.md)) | APPROVED 2026-12-22 (commit 24b07240d); never edits PWM at the same time as P6a | M |
-| P6b loader, open-and-swap helper, `ReloadCoordinator` | open; plan designed after the watcher lands | DS |
+| P6a clean cuts: kernel lock-root state, `SolutionReader`, `WorkspaceStartupMaintenance`, `DocumentFolder` ([plan](../plans/plan_pwm_p6_role_helpers.md)) | done 2026-12-22, commits e8f894c87, 0e7e547ed, dde97644a, a9080df99, f7b367943, af67b4ede, a73eb6ae2; the swap stays out of the kernel (P6b), `_failedChangesCache` is P7 | M |
+| P6 watcher: `DebouncedFileWatcher` ([plan](../plans/plan_pwm_p6_debounced_file_watcher.md)) | done 2026-12-22, 7 steps, commits f726645b3, c8f978b7d, c42743649, d0a6484fb, eecd50110, d9cb6b874, 10173e6c4, plus 66d09e7a7 (AddRoot Debug log after Dispose) | M |
+| P6b loader, open-and-swap helper, `ReloadCoordinator` ([draft plan](../plans/plan_pwm_p6_loader_and_reload_coordinator.md)) | open; draft plan exists | DS |
 | P7 write chokepoint as a pipeline | open, after P6 | DS |
 
 ## Motivation
@@ -104,9 +104,10 @@ public sealed class PersistentWorkspaceManager
   helper constructor is allowed only as a migration slice; the field moves into the helper in a later slice.
 - Fields that are reassigned or are value types (`_workspace`, `CurrentSolution`, `_workspaceVersion`, timestamps,
   watcher flags) cannot be shared by reference; they live in `WorkspaceKernel` or in the helper that owns them.
-- Tests that reflect on private field names (`CreateFileDeleteFileTests.cs:494,588,669,735` on `_knownFileHashes`,
-  `FoldPendingGuardTests.cs:393-394` on `_foldRefusedFiles`, `WorkspaceDebounceReloadTests.cs:273` on
-  `ReloadWorkspaceFromDiskAsync`) get a test seam on the helper in the slice that moves the field.
+- Tests that reflect on private names get a test seam on the helper in the slice that moves the member. The reflection
+  sites on `_knownFileHashes` and `_foldRefusedFiles` are gone (P4). The remaining reflection site is
+  `ReloadWorkspaceFromDiskAsync` (`WorkspaceDebounceReloadTests`); the watcher plan removed the `OnDebounceTimerElapsed`
+  reflection (the method is now `OnDebounceElapsedAsync`).
 
 ### Test doubles (consequence, owner-endorsed 2026-11-30)
 
@@ -197,11 +198,14 @@ and load timestamps (plan deferred Step 6), plus:
 `IEditEffectIndexProvider` to `EditAttribution` (plan deferred Step 13). Done 2026-12-22: PWM is down to the 4 core
 interfaces plus `IWorkspaceHealthReporter`, `ISolutionCandidateSource` and `IDisposable` (those two move in a later phase).
 
-**P6 - Role helpers (L, DS for the watcher).** `SolutionReader` (2009-2197), `SolutionLoader` plus
-`WorkspaceStartupMaintenance` (927-1245; plan deferred Step 14), `DebouncedFileWatcher` (1277-1541; plan F2, Q5 still
-open), `DocumentFolder` (fold-on-read, flush, in-memory updates), `ReloadCoordinator` (debounce, reload, open, swap,
-retry; the swap itself becomes a kernel operation). `OnFileSystemChanged` reduces to: own echo per `FileBaseline` ->
-ignore; else enqueue and add to the drift list.
+**P6 - Role helpers (L, DS for the watcher).** `SolutionReader` (thin, built in P6a), `SolutionLoader` plus
+`WorkspaceStartupMaintenance` (plan deferred Step 14; the startup maintenance is P6a, the loader is P6b),
+`DebouncedFileWatcher` (plan F2, Q5 still open; done by the watcher plan), `DocumentFolder` (fold-on-read, flush,
+in-memory updates; P6a), `ReloadCoordinator` (debounce, reload, open, swap, retry; P6b). The swap stays out of the
+kernel: the kernel offers a primitive only, and the swap itself belongs to the P6b open-and-swap helper.
+`_failedChangesCache` is P7. `OnFileSystemChanged` reduces to: own echo per `FileBaseline` ->
+ignore; else enqueue and add to the drift list. `DocumentFolder` reads the watcher overflow through
+`() => _fileWatcher.HasPendingOverflow`; no `Func<bool>` migration marker remains.
 
 **P7 - Write chokepoint as a pipeline (L, DS).** `WriteChokepoint` keeps the serialised core: lock order, version bump,
 in-memory update, baseline record, cache invalidation. The guards become ordered stages in three phases: pre-lock
@@ -257,8 +261,8 @@ ranges, not measured).
    moved unchanged into `FileBaseline` in P4.
 5. Whether `PathComparison.Comparer` and `OrdinalIgnoreCase` actually differ on the supported platforms. Answered: they do not;
    `PathComparison.Comparer` is `StringComparer.OrdinalIgnoreCase`.
-6. Whether `CompilationWarmupCoordinator.OnSolutionReloaded`/`OnWorkspaceSwapped`, called under `_solutionLock`
-   (3598-3606, ~1827), re-enter the manager. Not checked; P3 must know.
+6. Whether `CompilationWarmupCoordinator.OnSolutionReloaded`/`OnWorkspaceSwapped`, called under `_solutionLock`,
+   re-enter the manager. Answered (verified 2026-12-22): warm-up does not re-enter PWM.
 7. Test host registrations in `RoslynSentinel.Tests.Server` and the full list of tests typed on the concrete class (31 of
    196 references read). P1 sizing depends on both.
 8. Which test seams (`SetTestSolution`, `SetTestSolutionRoot`, `SetTestEditAttributionLedger`, `Add*ForTest`) survive once
@@ -275,8 +279,7 @@ ranges, not measured).
 - **Tooling:** the stateful clusters are hand-authored (plan Q13: `MoveMember` refuses them; TOOL-GAP recorded there).
   Expect several `implementer-senior`-sized slices in P3, P4 and P7.
 - **Coupling that breaks silently:** the `as`/`is` sites (P1), reflection on field names, the ratchets keyed
-  `PersistentWorkspaceManager.cs::<member>` (`FirstMatchRatchetTests.cs:150`, `WhitespaceRatchetTests.cs:30`,
-  `PathComparisonRatchetTests.cs:207`), and the constructor shape used by `ActivatorUtilities` (`TestEngines.cs:53`).
+  `PersistentWorkspaceManager.cs::<member>` (only `WhitespaceRatchetTests` keys `ApplyProposedChangesCoreAsync`), and the constructor shape used by `ActivatorUtilities` (`TestEngines.cs:53`).
 - **Sequencing:** `plan_split_persistent_workspace_manager.md` is closed (IMPLEMENTED 2026-11-30, `plans/closed/`), so the phases
   may start; its follow-ups F1-F4, F6, F7 are tracked in TODO.md. The warm-up plan's hook
   calls move unchanged with their enclosing members.

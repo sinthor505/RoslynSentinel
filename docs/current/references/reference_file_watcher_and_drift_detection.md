@@ -22,6 +22,7 @@ All symbols below are in `PersistentWorkspaceManager` (PWM) unless another file 
 | `WorkspaceLoadTracker` (`_loadTracker`) | load state, the reload-failure record, the unfolded-file set, the fold-refused set and the folded-at timestamps | `RecordReloadFailure`, `ClearReloadFailure`, `RecordUnfoldedFile`, `NoteFileFolded`, `MarkFoldRefused`, `IsFoldRefused`, `TryGetFoldedAt` |
 | `ObservedHashLedger` (`_observedLedger`) | per-agent observed content (section 5a; moved out of PWM in P2) | `RecordObserved`, `TryGetObservedHash`, `RefreshObservedForWriter`, `RemoveObservedForAllAgents` |
 | `PathKeys` | the one I/O-free route from a path string to the key every helper uses | `PathKeys.Of(string)` |
+| `DocumentFolder` (`_folder`) | fold-on-read (section 8), the flush of the `PendingFoldQueue` and the in-memory document updates; reads the watcher overflow through `() => _fileWatcher.HasPendingOverflow` | `SyncFileFromDiskIfStaleAsync`, `FlushPendingFoldsAsync`, `RemoveDocumentByPathAsync`, `ApplyInMemoryDocumentUpdatesAsync`, `RecordFoldedDocumentBaseline` (the PWM members of the same names forward to it) |
 
 Every helper is keyed by `FilePathWrapper` (canonical backslash separators, case-insensitive), so `/` and `\` spellings of one
 path are the same entry in the baseline, the drift list and the fold sets. Public PWM members still take and return strings;
@@ -29,7 +30,7 @@ path are the same entry in the baseline, the drift list and the fold sets. Publi
 `RegisterOwnWrites` run outside the workspace write lock). Test seams stay on PWM and forward; reflection-free access to the
 helpers is through `FileBaselineForTest` and `LoadTrackerForTest`. The watcher mechanism is not a PWM field set any more: PWM holds one
 `DebouncedFileWatcher` (`_fileWatcher`, section 1). Still in PWM with a `// TODO: P6` marker: `_failedChangesCache`,
-`_workspaceLoadErrors`, and the debounce state `_debounceRetryCount` and `_foldFailureReloadQueued` (proposed for
+`_workspaceLoadErrors` (and `_failedChangesCache`, a P7 item), and the debounce state `_debounceRetryCount` and `_foldFailureReloadQueued` (proposed for
 `ReloadCoordinator`, parent plan `plan_pwm_p6_role_helpers.md`).
 
 **1. Watchers (`DebouncedFileWatcher`)**
@@ -290,8 +291,8 @@ processes only; an editor, `git` or a shell does not take it.
 
 **8. Fold-on-read: read tools catch up with disk before answering**
 Problem it fixes: a read inside the 500 ms debounce window (or before the watcher event arrives) recorded in-memory text
-older than disk, so the agent's next write was refused. Two primitives on `PersistentWorkspaceManager`, declared on
-`IWorkspaceMutator` (the fake is a no-op):
+older than disk, so the agent's next write was refused. Two primitives, implemented in `DocumentFolder` and forwarded by
+`PersistentWorkspaceManager`, declared on `IWorkspaceMutator` (the fake is a no-op):
 - `FlushPendingFoldsAsync(ct)`: returns at once when the `PendingFoldQueue` is empty (usual case). Otherwise, under a write scope:
   nothing is folded if there is no solution, the watcher overflowed, or the queued set `RequiresFullReload`; else take the OS lock
   (1 s; null root = none) and fold every queued path in one `ApplyInMemoryDocumentUpdatesAsync` call, then bump the workspace
