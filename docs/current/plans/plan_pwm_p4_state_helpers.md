@@ -1,6 +1,6 @@
 # Plan: PWM P4 - state helpers (DriftList, PendingFoldQueue, WorkspaceLoadTracker, FileBaseline, one path key)
 
-**Status:** IN PROGRESS 2026-12-21. Steps 1-4 done (9e79f22e6, 3734e91b2, f2de86996, bfe54033e); Steps 5-12 left (batches B, C). Moves the PWM change-tracking and load state into `DriftList`, `PendingFoldQueue`, `WorkspaceLoadTracker` and `FileBaseline` keyed by `FilePathWrapper`; 12 steps, Batched.
+**Status:** IN PROGRESS 2026-12-21. Steps 1-9 done (9e79f22e6, 3734e91b2, f2de86996, bfe54033e, 3bf291d25, 441751417, f2ccbeeb1, 8dc53410a, f2e1affd3); Steps 10-12 left (batch C). Moves the PWM change-tracking and load state into `DriftList`, `PendingFoldQueue`, `WorkspaceLoadTracker` and `FileBaseline` keyed by `FilePathWrapper`; 12 steps, Batched.
 
 **Part of:** [proposal_pwm_composition_facade.md](../proposals/proposal_pwm_composition_facade.md), phase P4 (state helpers). P1-P3 are done; P5-P7 are designed later, against the post-P4 code.
 
@@ -290,6 +290,7 @@ Regression (unchanged tests that must stay green): `FoldPendingGuardTests` (2 re
 - Done when: `RunTest` filter `FullyQualifiedName~PendingFoldQueueTests` passes.
 - Defaults: as Step 3.
 - Effort: S.
+- Done: 3bf291d25
 
 ### Step 6 - WorkspaceLoadTracker part 1: load counters
 - Files: `WorkspaceLoadTracker.cs` (new), `PersistentWorkspaceManager.cs`.
@@ -307,6 +308,7 @@ Regression (unchanged tests that must stay green): `FoldPendingGuardTests` (2 re
   (Tests), `WorkspaceReloadFailureStatusTests` (Tests.Server), `WorkspaceDebounceReloadTests`, `PersistentWorkspaceManagerApiSnapshotTests` pass.
 - Defaults: a forwarder that is not 1:1 with today's body keeps its extra branch in PWM and says so in the report.
 - Effort: M.
+- Done: 441751417
 
 ### Step 7 - WorkspaceLoadTracker part 2: reload failure and fold sets
 - Files: `WorkspaceLoadTracker.cs`, `PersistentWorkspaceManager.cs`, `RoslynSentinel.Tests.Common/FoldPendingGuardTests.cs`, `docs/current/INBOX.md`.
@@ -336,6 +338,7 @@ Regression (unchanged tests that must stay green): `FoldPendingGuardTests` (2 re
 - Defaults: the lock is a plain `lock` on a private object; if `Attempts` semantics (same trigger only) are unclear, keep today's condition unchanged;
   comments that name the old fields are reworded.
 - Effort: M.
+- Done: f2ccbeeb1 (one more change than listed: `_foldedAtUtc` is keyed by `FilePathWrapper` like the fold sets; the reload-failure lock is `_reloadFailureSync`)
 
 ### Step 8 - WorkspaceLoadTracker unit tests
 - Files: `RoslynSentinel.Tests.Common/WorkspaceLoadTrackerTests.cs` (new).
@@ -346,6 +349,7 @@ Regression (unchanged tests that must stay green): `FoldPendingGuardTests` (2 re
 - Done when: `RunTest` filter `FullyQualifiedName~WorkspaceLoadTrackerTests` passes.
 - Defaults: build the tracker over a `WorkspaceKernel` the way `WorkspaceKernelTests` does.
 - Effort: S.
+- Done: 8dc53410a
 
 ### Step 9 - FileBaseline part 1: hash and BOM
 - Files: `FileBaseline.cs` (new), `PersistentWorkspaceManager.cs`, `RoslynSentinel.Tests.Services.Basic/CreateFileDeleteFileTests.cs`.
@@ -365,6 +369,7 @@ Regression (unchanged tests that must stay green): `FoldPendingGuardTests` (2 re
   `CreateProjectOwnWritesTests` with `suite: full`.
 - Defaults: a missing BOM entry reads as unknown, exactly as today's `TryGetValue`.
 - Effort: M.
+- Done: f2e1affd3
 
 ### Step 10 - FileBaseline part 2: expected writes (was `_internalChanges`)
 - Files: `FileBaseline.cs`, `PersistentWorkspaceManager.cs`.
