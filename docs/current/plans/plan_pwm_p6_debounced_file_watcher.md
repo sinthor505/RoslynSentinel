@@ -1,6 +1,6 @@
 # Plan: PWM P6 - extract the file watcher and debounce from PersistentWorkspaceManager into a reusable DebouncedFileWatcher
 
-**Status:** APPROVED 2026-12-22. Extract PWM's file watcher, filters, debounce timer and fault flags into a reusable `DebouncedFileWatcher` (7 steps, 15 tests).
+**Status:** IMPLEMENTED 2026-12-22. f726645b3, c8f978b7d, c42743649, d0a6484fb, eecd50110, d9cb6b874, plus the Step 6 docs commit.
 
 **Part of:** [PWM P6 role helpers](plan_pwm_p6_role_helpers.md) (draft parent, owned by the "Plan-design PWM composition
 facade proposal P6" session), the `DebouncedFileWatcher` part; parent proposal
@@ -334,6 +334,7 @@ One `Build`/`RunTest` at a time; the dispatcher builds once per pair.
 - Done when: `Build` 0 errors; `WorkspaceDebounceReloadTests.WatcherError_NextDebounce_RecordsWatcherErrorTrigger` passes.
 - Defaults: copy the sibling test's fixture and wait helpers; any surprise in what the debounce records is a RESCOPE.
 - Effort: S.
+- Done: f726645b3
 
 ### Step 1b - Fold-on-read and ignored-directory pins
 - Files: `RoslynSentinel.Tests.Common/FoldOnReadTests.cs`, `RoslynSentinel.Tests.Common/WorkspaceWatcherFoldTests.cs`
@@ -346,6 +347,7 @@ One `Build`/`RunTest` at a time; the dispatcher builds once per pair.
 - Done when: `Build` 0 errors; both tests pass.
 - Defaults: reuse each class's existing fixture helpers.
 - Effort: S.
+- Done: c42743649
 
 ### Step 2 - Build `DebouncedFileWatcher` (no callers yet)
 - Files: `RoslynSentinel.Engines.Core.Workspace/DebouncedFileWatcher.cs` (new),
@@ -376,6 +378,7 @@ One `Build`/`RunTest` at a time; the dispatcher builds once per pair.
 - Defaults: one type per file except the three small types in `WatchedFileEvent.cs`; anything the contract does not
   state follows today's PWM behaviour; a signature change to the contract is a RESCOPE.
 - Effort: M.
+- Done: c8f978b7d
 
 ### Step 3 - Unit tests for `DebouncedFileWatcher`
 - Files: `RoslynSentinel.Tests.Common/DebouncedFileWatcherTests.cs` (new),
@@ -387,6 +390,7 @@ One `Build`/`RunTest` at a time; the dispatcher builds once per pair.
 - Defaults: package version = latest stable matching the repo's `Microsoft.Extensions.*` major; the real-watcher test
   uses a directory under the scratch root's temp area and deletes it in `TearDown`.
 - Effort: S.
+- Done: d0a6484fb
 
 ### Step 4 - Move the own-echo gates into `FileBaseline`
 - Files: `RoslynSentinel.Engines.Core.Workspace/FileBaseline.cs`,
@@ -407,6 +411,7 @@ One `Build`/`RunTest` at a time; the dispatcher builds once per pair.
   in `WorkspaceWatcherFoldTests` cover the moved gates; no new test).
 - Defaults: comments travel with the code; no reordering of gates.
 - Effort: S.
+- Done: eecd50110
 
 ### Step 5 - Wire PWM to `DebouncedFileWatcher`
 - Files: `RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs`,
@@ -453,6 +458,7 @@ One `Build`/`RunTest` at a time; the dispatcher builds once per pair.
   the lock-root line in `OnDebounceTimerElapsed`) and keep those lines as found; comments on removed members move to the
   helper where the behaviour now lives; log texts unchanged; any change to lock acquisition is a RESCOPE.
 - Effort: M.
+- Done: d9cb6b874
 
 ### Step 6 - Docs
 - Files: `docs/current/references/reference_file_watcher_and_drift_detection.md`,
@@ -468,6 +474,7 @@ One `Build`/`RunTest` at a time; the dispatcher builds once per pair.
   current field (other docs, closed plans and the proposal are out of this step).
 - Defaults: proposal line ranges are left to the parent plan (it owns the proposal's P6 section).
 - Effort: S.
+- Done: (this commit)
 
 ## Out of scope
 - `ReloadCoordinator` itself, `SolutionReader`, `SolutionLoader`, `DocumentFolder` (parent plan); P7; lock-free reads.

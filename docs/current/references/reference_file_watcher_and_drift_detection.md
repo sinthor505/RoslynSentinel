@@ -27,26 +27,46 @@ Every helper is keyed by `FilePathWrapper` (canonical backslash separators, case
 path are the same entry in the baseline, the drift list and the fold sets. Public PWM members still take and return strings;
 `GetExternalFileChanges()` returns canonical backslash paths. The helpers are internally thread-safe (the watcher and
 `RegisterOwnWrites` run outside the workspace write lock). Test seams stay on PWM and forward; reflection-free access to the
-helpers is through `FileBaselineForTest` and `LoadTrackerForTest`. Still in PWM with a `// TODO: P6` marker: `_failedChangesCache`,
-`_workspaceLoadErrors`, the watcher flags `_watcherOverflowed` and `_watcherErrored`, and the debounce state `_debounceRetryCount`
-and `_foldFailureReloadQueued`.
+helpers is through `FileBaselineForTest` and `LoadTrackerForTest`. The watcher mechanism is not a PWM field set any more: PWM holds one
+`DebouncedFileWatcher` (`_fileWatcher`, section 1). Still in PWM with a `// TODO: P6` marker: `_failedChangesCache`,
+`_workspaceLoadErrors`, and the debounce state `_debounceRetryCount` and `_foldFailureReloadQueued` (proposed for
+`ReloadCoordinator`, parent plan `plan_pwm_p6_role_helpers.md`).
 
-**1. Watchers**
-- `SetupWatcher` watches the solution directory (recursive). `SetupOutOfTreeWatchers` adds one
-  recursive watcher per project directory outside the solution directory (nested ones deduped).
-- Both use `Filters` built from `WatcherPathFilters.WatchedFilePatterns` (`*.cs`, `*.csproj`, `*.sln`, `*.slnx`, `*.props`, `*.targets`) and
+**1. Watchers (`DebouncedFileWatcher`)**
+`DebouncedFileWatcher` (`Engines.Core.Workspace/DebouncedFileWatcher.cs`, with `DebouncedFileWatcherOptions.cs` and
+`WatchedFileEvent.cs`) is a reusable helper that owns the `FileSystemWatcher` set (one per root), the pure filters, rename
+old-path emission, the latched fault state and the trailing-edge timer. It takes no workspace lock. PWM builds it in its
+constructor from `WatcherPathFilters.CreateDefaultOptions()` (500 ms debounce) with two callbacks:
+- `accept` (`Func<WatchedFileEvent, bool>`, PWM's `AcceptWatcherEvent`, runs on the watcher thread): true arms the debounce.
+  The stateful gates (own-echo, enqueue, drift) live here, not in the helper.
+- `onDebounceElapsed` (`Func<Task>`, PWM's `OnDebounceElapsedAsync`, runs on a pool thread, no payload): the batch stays in
+  `PendingFoldQueue`, which the read-path folds share. An exception escaping it is logged at Error by the helper.
+- `SetupWatcher` calls `ClearRoots` then `AddRoot(solutionDirectory)` (recursive). `SetupOutOfTreeWatchers` adds one recursive
+  root per project directory outside the solution directory, from `WatcherPathFilters.ComputeOutOfTreeRoots` (nested ones deduped).
+- Every watcher uses `Filters` built from `WatcherPathFilters.WatchedFilePatterns` (`*.cs`, `*.csproj`, `*.sln`, `*.slnx`, `*.props`, `*.targets`) and
   `InternalBufferSize = 64 KB`. `NotifyFilter` is `LastWrite | FileName | DirectoryName`.
 - A `FileSystemWatcher` cannot exclude subfolders, and on Windows the name filter is applied in managed
   code after the kernel buffer is filled, so a narrower `Filters` list does not shrink buffer pressure.
   The buffer size and cheap early rejection in the handler are what keep overflow down.
-- `OnWatcherError` sets `_watcherOverflowed` and forces a full reload; it adds no drift entries.
+- Fault latch: a watcher error (the helper's error handler) sets BOTH fault bits (overflowed and errored), arms the timer and
+  adds no drift entries; the debounce then takes the full-reload path. PWM reads them with `TakeFaults()` (atomic
+  read-and-clear), puts bits back with `RestoreFaults(WatcherFaults)` (OR-in) and peeks with `HasPendingOverflow` (the fold-on-read
+  guard, section 8). Nothing reads the bits for status or health.
+- Non-overflow restart: on an error that is not `InternalBufferOverflowException`, the helper disposes and re-creates that
+  root's watcher once per error event (under its private root-map lock, only if the map still holds the watcher that raised the
+  error); a failed re-create logs at Error and leaves that root down until the next `LoadSolution`. `WatcherRestarts` counts
+  the re-creations (tests). The root-map lock guards only the map, is never held across a callback and is outside the lock order.
+- A rename across roots (main root to an out-of-tree root) needs no code: the two watchers report it as Deleted on one and
+  Created on the other, and both paths are queued.
+- `Dispose` is non-blocking and disposes the timer and the watchers before the workspace; events and `Arm` calls after it are ignored.
 
-**2. Handler `OnFileSystemChanged` (order matters)**
-1. Extension gate (`WatcherPathFilters.IsWatchedExtension`, the same list as the watch patterns): `.cs`, `.csproj`, `.sln`, `.slnx`, `.props`, `.targets`.
+**2. Event path (helper gates, then PWM `AcceptWatcherEvent`; order matters)**
+1. Extension gate (`WatcherPathFilters.IsWatchedExtension`, the same list as the watch patterns): `.cs`, `.csproj`, `.sln`, `.slnx`, `.props`, `.targets`. Helper.
 2. `IsIgnoredWatcherPath`: any DIRECTORY segment equal (case-insensitive) to an entry of
    `IgnoredWatcherDirectoryNames` (`bin`, `obj`, `.git`, `.vs`, `node_modules`, `Worktree`) returns
    immediately. It runs before any file I/O on purpose: slow callbacks delay draining the watcher buffer
    and cause overflow. A file merely NAMED like an ignored folder (`obj.cs`) is not ignored.
+   Steps 3 and 4 are `FileBaseline.IsOwnWriteEcho`, called from PWM's `AcceptWatcherEvent` (true = our own echo, ignore).
 3. Content-hash gate (Changed/Created only): if `FileBaseline` has a hash baseline for the path (`TryGetHash`) and the
    on-disk SHA-256 matches it, the event is our own echo or a no-op and is dropped. A path locked by
    `FilePathLock` or an `IOException` is treated as our own write in progress. The hash covers text only, so
@@ -62,14 +82,15 @@ and `_foldFailureReloadQueued`.
 4. Expected-write gate (`FileBaseline.TryGetFreshExpectedWrite`; the registry the chokepoint fills with `ExpectWrite` before it
    writes): an entry written by the chokepoint within the last `EchoWindow` (5 s) whose content still
    matches disk suppresses the event; a tracked delete (an empty-content entry) that is still gone is suppressed. Renamed and
-   other Deleted events fall through as real drift. Before step 1, a `RenamedEventArgs` also queues its OLD path
+   other Deleted events fall through as real drift. Before step 1, a rename also queues its OLD path (the helper emits it as a
+   `WatchedFileEventKind.RenamedFrom` event that `AcceptWatcherEvent` queues without the echo gates)
    (into `PendingFoldQueue` and `DriftList`, when the old extension is watched and the path is not ignored,
    also when the new name is unwatched, as in `Foo.cs` -> `Foo.txt`): the fold then drops the old document and its
    hash baseline, or refolds it if a safe-save re-created the file before the debounce.
-5. Otherwise the path (as `PathKeys.Of(path)`) is added to the `PendingFoldQueue` and the `DriftList` and the 500 ms
-   `_debounceTimer` is re-armed.
+5. Otherwise the path (as `PathKeys.Of(path)`) is added to the `PendingFoldQueue` and the `DriftList` and `AcceptWatcherEvent`
+   returns true, so the helper re-arms its 500 ms trailing-edge timer.
 
-**3. Debounce `OnDebounceTimerElapsed`**
+**3. Debounce `OnDebounceElapsedAsync`**
 Takes the workspace write lock (a `WorkspaceWriteScope` from `WorkspaceKernel.EnterWriteAsync`), snapshots the `PendingFoldQueue` (`Snapshot`) and removes only those keys (`Remove`) (an entry queued
 meanwhile stays queued; its event has re-armed the timer; pinned by
 `WorkspaceWatcherFoldTests.DebounceHandler_PathQueuedAfterSnapshot_StaysQueued`). A change set for which `RequiresFullReload` is true (a
@@ -81,10 +102,10 @@ Otherwise (changed `.cs` only): take the cross-process write lock (section 7) wi
 (2 s) BEFORE reading disk, then `ApplyInMemoryDocumentUpdatesAsync` folds disk text into `CurrentSolution`
 and, via `RecordFoldedDocumentBaseline`, refreshes that file's `FileBaseline` hash to the folded text;
 the lock is released right after the fold, before the needs-reload handling, and the workspace version
-increments. Lock busy: the changes are put back with `PendingFoldQueue.Requeue` (and a pending watcher-error flag
-restored), the timer is re-armed at `DebounceRetryDelayMs` (3000 ms, not the 500 ms debounce), and the handler
+increments. The fault bits are taken with `TakeFaults()` at the start. Lock busy: the changes are put back with `PendingFoldQueue.Requeue` (and a pending watcher-error bit
+restored with `RestoreFaults`), the timer is re-armed with `Arm(DebounceRetryDelayMs)` (3000 ms, not the 500 ms debounce), and the handler
 returns without reading disk, without latching and without recording a reload failure. `_debounceRetryCount` is
-not touched on that path, so busy retries are not capped (a `// TODO` at the acquire marks the up-to-2-s wait
+not touched on that path, so busy retries are not capped (a `// NOTE` at the acquire marks the up-to-2-s wait
 inside the write scope). A manager with no lock root (section 7) skips the lock and folds as before. The handler
 does NOT touch the `DriftList`.
 
@@ -235,7 +256,7 @@ processes only; an editor, `git` or a shell does not take it.
 | Entry point | Wait | On busy |
 | --- | --- | --- |
 | Write chokepoint (`ApplyProposedChangesAsync`) | 10 s | Refuse the batch: `ApplyChangesResult` with `RefusalCode = WriteLockBusy`, every target in `FailedFiles`, summary `WriteLockBusy: another session (<agent>, <tool>, since HH:mm:ss UTC) is writing; retry in a moment`. Nothing written, non-latching |
-| Debounce fold (`OnDebounceTimerElapsed`) | 2 s | Re-queue the changes, re-arm the timer at 3 s, no disk read (section 3) |
+| Debounce fold (`OnDebounceElapsedAsync`) | 2 s | Re-queue the changes, re-arm the timer at 3 s, no disk read (section 3) |
 | Fold-on-read (`SyncFileFromDiskIfStaleAsync`, `FlushPendingFoldsAsync`) | 1 s | Fail open: fold nothing, the read proceeds on in-memory text (section 8) |
 
 - Chokepoint placement: taken (`WorkspaceWriteScope.AcquireOsLockAsync`) after the write scope is entered, `CheckConcurrentEditConflict` and `RevalidateAfterForeignWriteAsync`, before
@@ -343,8 +364,8 @@ Problem it fixes: a `Search` that finds nothing because another agent or session
   intermediate write); acknowledging is optional housekeeping.
 - Adding another ignored folder: add the name to `IgnoredWatcherDirectoryNames` and a case to
   `PersistentWorkspaceManagerWatcherPathTests`.
-- Watching another file type: add it to `WatchedFilePatterns` AND the extension gate in
-  `OnFileSystemChanged` (and the debounce, if it needs a reload).
+- Watching another file type: add it to `WatchedFilePatterns` (the helper derives its extension gate from the patterns, and
+  `IsWatchedExtension` delegates to the same list) and the debounce, if it needs a reload.
 
 ## Gotchas
 - The main-watcher filter used to be `*.cs` only, so in-tree `.csproj`/`.sln` events never arrived
