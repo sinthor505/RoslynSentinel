@@ -430,10 +430,14 @@ public class CreateFileDeleteFileTests
         }
     }
 
+    // The recorded baseline hash for a path, or null when there is none (a missing key reads as null).
+    private static string? RecordedHash(RoslynSentinel.Engines.Core.Workspace.FileBaseline baseline, RoslynSentinel.Common.Paths.FilePathWrapper key)
+        => baseline.TryGetHash(key, out var hash) ? hash : null;
+
     // Timestamp-only touch of a workspace document that has NO recorded baseline hash must not be
     // flagged as external drift (the flag would later latch SessionHalted on a write/delete of it).
     // The fixture cannot produce a baseline-less document naturally (PopulateKnownFileHashes hashes
-    // every loaded document), so the baseline map is cleared via reflection to simulate one; the
+    // every loaded document), so the hash baseline is cleared through FileBaselineForTest to simulate one; the
     // production path under test (OnFileSystemChanged's no-baseline branch) is otherwise real.
     // A real content change afterwards must still be flagged, proving the watcher is live and the
     // fix does not suppress genuine drift.
@@ -452,10 +456,7 @@ public class CreateFileDeleteFileTests
         // Materialize the document text so the production check (TryGetText) can compare it.
         await document.GetTextAsync();
 
-        var hashes = (System.Collections.IDictionary)typeof(PersistentWorkspaceManager)
-            .GetField("_knownFileHashes", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-            .GetValue(workspaceManager)!;
-        hashes.Clear();
+        workspaceManager.FileBaselineForTest.ClearHashesForTest();
 
         File.SetLastWriteTimeUtc(targetFile, DateTime.UtcNow.AddMinutes(-5));
 
@@ -546,9 +547,7 @@ public class CreateFileDeleteFileTests
         var projectFile = workspaceManager.CurrentSolution!.Projects
             .Select(p => p.FilePath)
             .First(f => f is not null && File.Exists(f) && f.StartsWith(fixture.SolutionDirectory, StringComparison.OrdinalIgnoreCase))!;
-        var hashes = (System.Collections.IDictionary)typeof(PersistentWorkspaceManager)
-            .GetField("_knownFileHashes", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-            .GetValue(workspaceManager)!;
+        var baseline = workspaceManager.FileBaselineForTest;
         var key = new RoslynSentinel.Common.Paths.FilePathWrapper(projectFile);
 
         static string HashOf(string content)
@@ -569,12 +568,12 @@ public class CreateFileDeleteFileTests
 
         // Poll the baseline entry until the debounce reload records the edited content's hash.
         deadline = DateTime.UtcNow.AddSeconds(30);
-        while ((hashes[key] as string) != HashOf(editedContent) && DateTime.UtcNow < deadline)
+        while (RecordedHash(baseline, key) != HashOf(editedContent) && DateTime.UtcNow < deadline)
         {
             await Task.Delay(25);
         }
 
-        Assert.That((hashes[key] as string), Is.EqualTo(HashOf(editedContent)),
+        Assert.That(RecordedHash(baseline, key), Is.EqualTo(HashOf(editedContent)),
             "the debounce reload did not re-baseline the project file");
 
         // Drop the content-change flag, then touch the file without changing its content.
@@ -627,9 +626,7 @@ public class CreateFileDeleteFileTests
             var slnxPath = WriteSlnxFixture(root);
             using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
             await workspaceManager.LoadSolutionAsync(slnxPath);
-            var hashes = (System.Collections.IDictionary)typeof(PersistentWorkspaceManager)
-                .GetField("_knownFileHashes", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-                .GetValue(workspaceManager)!;
+            var baseline = workspaceManager.FileBaselineForTest;
             var key = new RoslynSentinel.Common.Paths.FilePathWrapper(slnxPath);
 
             static string HashOf(string content)
@@ -650,12 +647,12 @@ public class CreateFileDeleteFileTests
 
             // Poll the baseline entry until the debounce reload records the edited content's hash.
             deadline = DateTime.UtcNow.AddSeconds(30);
-            while ((hashes[key] as string) != HashOf(editedContent) && DateTime.UtcNow < deadline)
+            while (RecordedHash(baseline, key) != HashOf(editedContent) && DateTime.UtcNow < deadline)
             {
                 await Task.Delay(25);
             }
 
-            Assert.That((hashes[key] as string), Is.EqualTo(HashOf(editedContent)),
+            Assert.That(RecordedHash(baseline, key), Is.EqualTo(HashOf(editedContent)),
                 "the debounce reload did not re-baseline the .slnx file");
 
             // Drop the content-change flag, then touch the file without changing its content.
@@ -676,8 +673,8 @@ public class CreateFileDeleteFileTests
     // (OnDebounceTimerElapsed -> ApplyInMemoryDocumentUpdatesAsync, the real route; nothing is called
     // directly). The fold must record the folded content's hash as the document's baseline so it is never
     // baseline-less afterwards.
-    // What this really covers: (1) the discriminating assertion is the reflection check that
-    // _knownFileHashes moves from the load-time hash to the hash of the folded (drifted) content; without
+    // What this really covers: (1) the discriminating assertion is the baseline check that
+    // the recorded hash moves from the load-time hash to the hash of the folded (drifted) content; without
     // the fix it stays at the load-time hash. (2) The identical-content touch and (3) the further real edit
     // are behaviour pins that would ALSO pass without the fix in this fixture, because the folded document's
     // text is still resident (TryGetText true) so the older no-baseline branch decides them; the case the
@@ -693,11 +690,9 @@ public class CreateFileDeleteFileTests
             .SelectMany(p => p.Documents)
             .First(d => d.FilePath is not null && File.Exists(d.FilePath) && d.FilePath.StartsWith(fixture.SolutionDirectory, StringComparison.OrdinalIgnoreCase))
             .FilePath!;
-        var hashes = (System.Collections.IDictionary)typeof(PersistentWorkspaceManager)
-            .GetField("_knownFileHashes", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-            .GetValue(workspaceManager)!;
+        var baseline = workspaceManager.FileBaselineForTest;
         var key = new RoslynSentinel.Common.Paths.FilePathWrapper(targetFile);
-        var loadTimeHash = (string)hashes[key]!;
+        var loadTimeHash = RecordedHash(baseline, key)!;
 
         static string HashOf(string content)
             => Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(content)));
@@ -719,7 +714,7 @@ public class CreateFileDeleteFileTests
         var foldedContent = await File.ReadAllTextAsync(targetFile) + "\n// drift 1\n";
         await File.WriteAllTextAsync(targetFile, foldedContent);
         Assert.That(await WaitUntilAsync(IsFlagged, 5), Is.True, "the real edit should be flagged");
-        Assert.That(await WaitUntilAsync(() => hashes[key] as string == HashOf(foldedContent), 15), Is.True,
+        Assert.That(await WaitUntilAsync(() => RecordedHash(baseline, key) == HashOf(foldedContent), 15), Is.True,
             "the fold should record the folded content's hash (load-time hash was " + loadTimeHash + ")");
 
         // The recoverable-text reasoning behind RecordFoldedDocumentBaseline: the fold stores constant text (WithDocumentText from a SourceText),

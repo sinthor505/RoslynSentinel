@@ -67,7 +67,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // TODO: P6 moves this
     private readonly ConcurrentDictionary<FilePathWrapper, string> _failedChangesCache = new();
     // _internalChanges/_driftList are the older path-key + ~5s-freshness-window
-    // self-write-suppression mechanism (see OnFileSystemChanged). _knownFileHashes (below) is a
+    // self-write-suppression mechanism (see OnFileSystemChanged). The hash baseline (_fileBaseline, below) is a
     // newer, content-based check layered IN FRONT of this one, not a replacement -> deliberately,
     // per docs/current/ideas/closed/idea_external_drift_hard_blocker.md's "Decisions" section. The hash check
     // is the authoritative signal for "did this file's content actually change"; these older
@@ -109,13 +109,14 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // watcher event whose on-disk hash still matches the recorded hash is provably our own echo or
     // a no-op, regardless of path-key formatting or timing -> see the hard-blocker doc for why this
     // closes a whole class of false positive, not just today's two known bugs.
-    private readonly ConcurrentDictionary<FilePathWrapper, string> _knownFileHashes = new();
-    private readonly ObservedHashLedger _observedLedger = new();
-    // BOM tracking: path (normalized via FilePathWrapper) -> whether the file has a UTF-8 BOM, used to preserve its
+    // BOM tracking (same helper): path -> whether the file has a UTF-8 BOM, used to preserve its
     // encoding when writing changes back. Populated wholesale on LoadSolutionAsync and by RegisterOwnWrites, and re-read
     // from disk for every existing target at the start of each chokepoint write, because the hash gate is BOM-blind and
     // never reports a BOM-only external change. A missing file keeps its entry, so restoring a deleted file keeps its BOM.
-    private readonly ConcurrentDictionary<FilePathWrapper, bool> _knownFileBomPresence = new();
+    private readonly FileBaseline _fileBaseline = new();
+    private readonly ObservedHashLedger _observedLedger = new();
+
+    internal FileBaseline FileBaselineForTest => _fileBaseline;
 
     // Load counters, the load-wait signal and the last load outcome (set in the constructor, over the kernel).
     private readonly WorkspaceLoadTracker _loadTracker;
@@ -320,10 +321,10 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             try
             {
                 var key = new FilePathWrapper(path);
-                _knownFileHashes[key] = WorkspaceFileContent.ComputeContentHash(WorkspaceFileContent.ReadAllTextShared(path));
+                _fileBaseline.RecordHash(key, WorkspaceFileContent.ComputeContentHash(WorkspaceFileContent.ReadAllTextShared(path)));
                 if (path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
                 {
-                    _knownFileBomPresence[key] = WorkspaceFileContent.HasUtf8BomAsync(path);
+                    _fileBaseline.RecordBom(key, WorkspaceFileContent.HasUtf8BomAsync(path));
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -371,14 +372,13 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         }
     }
 
-    // Rebuilds _knownFileHashes wholesale from CurrentSolution's just-loaded documents. Must fully
+    // Rebuilds the hash and BOM baseline wholesale from CurrentSolution's just-loaded documents. Must fully
     // reset (clear then repopulate), not merge, so a hash left over from a previous load can never
     // survive a reload and be compared against unrelated new content -> the same "stale state
     // survives reload" shape ClearExternalFileChanges already guards against for the drift list.
     private void PopulateKnownFileHashes(WorkspaceWriteScope scope)
     {
-        _knownFileHashes.Clear();
-        _knownFileBomPresence.Clear();
+        _fileBaseline.Clear();
         if (CurrentSolution is not { } solution)
         {
             return;
@@ -395,9 +395,9 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             {
                 var content = WorkspaceFileContent.ReadAllTextShared(document.FilePath);
                 var filePath = new FilePathWrapper(document.FilePath);
-                _knownFileHashes[filePath] = WorkspaceFileContent.ComputeContentHash(content);
+                _fileBaseline.RecordHash(filePath, WorkspaceFileContent.ComputeContentHash(content));
                 // Detect whether the file has a UTF-8 BOM by checking the first three bytes.
-                _knownFileBomPresence[filePath] = WorkspaceFileContent.HasUtf8BomAsync(document.FilePath);
+                _fileBaseline.RecordBom(filePath, WorkspaceFileContent.HasUtf8BomAsync(document.FilePath));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -429,7 +429,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
             try
             {
-                _knownFileHashes[new FilePathWrapper(structuralFilePath)] = WorkspaceFileContent.ComputeContentHash(WorkspaceFileContent.ReadAllTextShared(structuralFilePath));
+                _fileBaseline.RecordHash(new FilePathWrapper(structuralFilePath), WorkspaceFileContent.ComputeContentHash(WorkspaceFileContent.ReadAllTextShared(structuralFilePath)));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -453,7 +453,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
             try
             {
-                _knownFileHashes[new FilePathWrapper(path)] = WorkspaceFileContent.ComputeContentHash(WorkspaceFileContent.ReadAllTextShared(path));
+                _fileBaseline.RecordHash(new FilePathWrapper(path), WorkspaceFileContent.ComputeContentHash(WorkspaceFileContent.ReadAllTextShared(path)));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -1039,14 +1039,14 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         }
 
         // ── Content-hash baseline gate (layered in FRONT of the older path-key/timestamp check
-        // below -> see _knownFileHashes's declaration-site comment for why both exist) ──────────
+        // below -> see _fileBaseline's declaration-site comment for why both exist) ──────────
         // Only meaningful for Changed/Created, which have real on-disk content to compare;
         // Renamed/Deleted fall through to the older check unchanged, same as that check already
         // treats them specially.
         if (e.ChangeType is WatcherChangeTypes.Changed or WatcherChangeTypes.Created)
         {
-            var hashKey = new FilePathWrapper(e.FullPath);
-            if (_knownFileHashes.TryGetValue(hashKey, out var recordedHash))
+            var hashKey = PathKeys.Of(e.FullPath);
+            if (_fileBaseline.TryGetHash(hashKey, out var recordedHash))
             {
                 try
                 {
@@ -2099,7 +2099,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             {
                 if (preImages.TryGetValue(target, out var existingText) && existingText is not null)
                 {
-                    _knownFileBomPresence[target] = WorkspaceFileContent.HasUtf8BomAsync(target);
+                    _fileBaseline.RecordBom(target, WorkspaceFileContent.HasUtf8BomAsync(target));
                 }
             }
 
@@ -2117,7 +2117,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 {
                     await FileIoHelper.DeleteAsync(filePath, cancellationToken);
                     succeeded.Add(filePath);
-                    _knownFileHashes.TryRemove(filePath, out _);
+                    _fileBaseline.RemoveHash(filePath);
                     RemoveObservedForAllAgents(filePath);
                     if (_logger.IsEnabled(LogLevel.Information))
                     {
@@ -2206,7 +2206,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                         System.Text.Encoding? encoding = null;
                         // verbatim writes with no BOM encoder: a leading U+FEFF in the text is itself the BOM and must be emitted once, not twice, and the
                         // file's previous BOM state must not add or drop one.
-                        if (!verbatim && _knownFileBomPresence.TryGetValue(filePath, out var hadBom) && hadBom)
+                        if (!verbatim && _fileBaseline.TryGetBom(filePath, out var hadBom) && hadBom)
                         {
                             encoding = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true);
                         }
@@ -2219,8 +2219,8 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                             createdFiles.Add(filePath);
                         }
                         // Update the hash baseline with what we just wrote -> no extra I/O, contentToWrite
-                        // is already in memory. See _knownFileHashes's declaration-site comment.
-                        _knownFileHashes[filePath] = WorkspaceFileContent.ComputeContentHash(contentAsRead);
+                        // is already in memory. See _fileBaseline's declaration-site comment.
+                        _fileBaseline.RecordHash(filePath, WorkspaceFileContent.ComputeContentHash(contentAsRead));
                         // Hash of contentToWrite (the EOL-normalized text that reached disk), not newContent.
                         RefreshObservedForWriter(filePath, WorkspaceFileContent.ComputeContentHash(contentAsRead));
                         if (_logger.IsEnabled(LogLevel.Information))
@@ -2279,13 +2279,13 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                         if (original is null)
                         {
                             await FileIoHelper.DeleteAsync(filePath, CancellationToken.None);
-                            _knownFileHashes.TryRemove(filePath, out _);
+                            _fileBaseline.RemoveHash(filePath);
                             RemoveObservedForAllAgents(filePath);
                         }
                         else
                         {
-                            await FileIoHelper.WriteAllTextAsync(filePath, original, _knownFileBomPresence.TryGetValue(filePath, out var hadBomOnRestore) && hadBomOnRestore ? new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true) : null, CancellationToken.None);
-                            _knownFileHashes[filePath] = WorkspaceFileContent.ComputeContentHash(original);
+                            await FileIoHelper.WriteAllTextAsync(filePath, original, _fileBaseline.TryGetBom(filePath, out var hadBomOnRestore) && hadBomOnRestore ? new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true) : null, CancellationToken.None);
+                            _fileBaseline.RecordHash(filePath, WorkspaceFileContent.ComputeContentHash(original));
                             RefreshObservedForWriter(filePath, WorkspaceFileContent.ComputeContentHash(original));
                         }
                         rolledBack.Add(filePath);
@@ -2639,7 +2639,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 var op = preImages.TryGetValue(filePath, out var preImage) && preImage is null
                     ? EditAttributionOp.Create
                     : EditAttributionOp.Write;
-                _knownFileHashes.TryGetValue(filePath, out var hashAfter);
+                _fileBaseline.TryGetHash(filePath, out var hashAfter);
                 EditAttributions.Append(filePath, context, op, hashAfter);
             }
         }
@@ -2765,7 +2765,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // updates: otherwise the document would be baseline-less, and a later real external edit could be
     // missed by the hash gate while the workspace still serves the folded (stale) text.
     private void RecordFoldedDocumentBaseline(string filePath, string content)
-        => _knownFileHashes[new FilePathWrapper(filePath)] = WorkspaceFileContent.ComputeContentHash(content);
+        => _fileBaseline.RecordHash(new FilePathWrapper(filePath), WorkspaceFileContent.ComputeContentHash(content));
 
     // Fast in-memory path -> O(files), no MSBuild, no I/O beyond reading .cs file content.
     // Returns true when a structural file (.csproj / .sln / .props / .targets) was among the affected files and a
@@ -2803,7 +2803,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 // the type it declared doesn't keep existing twice in the compilation.
                 _kernel.Publish(scope, LinkedDocuments.Remove(CurrentSolution, filePath).Solution);
                 // Drop the baseline too: a re-create with identical content would otherwise hash-match and be dropped.
-                _knownFileHashes.TryRemove(new FilePathWrapper(filePath), out _);
+                _fileBaseline.RemoveHash(new FilePathWrapper(filePath));
                 continue;
             }
 
