@@ -8,8 +8,8 @@ namespace RoslynSentinel.Common.WorkspaceManagement;
 
 /// <summary>
 /// Gives a caller (the MoveFile edge gate) access to the in-process edge-gate lease of a workspace manager. Implemented by
-/// <c>PersistentWorkspaceManager</c> only; deliberately NOT a member of <see cref="IWorkspaceManager"/> or
-/// <see cref="ISolutionProvider"/>, so no fake has to implement it. Callers reach it with an <c>as</c> check.
+/// <c>WorkspaceLoadTracker</c> only; deliberately NOT a member of <see cref="IWorkspaceManager"/> or
+/// <see cref="ISolutionProvider"/>. Callers inject it or reach it through <c>IWorkspaceManager.LoadTracking</c>.
 /// </summary>
 public interface IEdgeGateLeaseSource
 {

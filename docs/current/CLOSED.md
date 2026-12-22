@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## PWM P5 kernel-dependent role interfaces - resolved (2026-12-22)
+
+PWM P5: move the five kernel-dependent role interfaces off PersistentWorkspaceManager (2026-12-21) - `IWorkspaceReloadFailureProvider`, `IBackgroundReloadSource`, `IEdgeGateLeaseSource` to `LoadTracking`, `IEditAttributionLedgerProvider`, `IEditEffectIndexProvider` to `EditAttribution`; 13 steps, about 133 test sites rewritten by `RetargetForwarderCallers` (property mode) and about 45 by hand; effort L - [plan](plans/closed/plan_pwm_p5_kernel_dependent_role_interfaces.md)
+
+Evidence: commits b1003b919..d51d2550c; plan_pwm_p5 closed; 488 tests green
+
 ## PWM P4 state helpers - resolved (2026-12-21)
 
 - [DONE 2026-12-21, commits 9e79f22e6..e7ed71a3e plus the docs commit; move to CLOSED.md at the next triage] PWM P4 state helpers (2026-12-21) - `DriftList`, `PendingFoldQueue`, `WorkspaceLoadTracker`, `FileBaseline` (moved `_internalChanges` unchanged) and `PathKeys`, keyed by `FilePathWrapper`; 12 steps, Batched; F1 and the state-helpers part of F6 below are done by it; effort L - [plan](plans/closed/plan_pwm_p4_state_helpers.md)

@@ -1,8 +1,8 @@
 # Plan: Move the five kernel-dependent role interfaces off PersistentWorkspaceManager (PWM P5)
 
-**Status:** IN PROGRESS 2026-12-22. Steps 1-11 done (b1003b919, 46922bcf9, 383790cec, 71a38d48e, 8ff61e2af, 37d751247, e2f48878f, 1517754a4, 2c06ba7ed, 532765d63, 6610adb87, d51d2550c). Thirteen steps move the five role interfaces off PWM onto `LoadTracking` and `EditAttribution`; run with `/implement-plan`.
+**Status:** IMPLEMENTED 2026-12-22. Steps 1-13 done (b1003b919, 46922bcf9, 383790cec, 71a38d48e, 8ff61e2af, 37d751247, e2f48878f, 1517754a4, 2c06ba7ed, 532765d63, 6610adb87, d51d2550c; docs in the closing commit).
 
-**Part of:** [PWM composition facade proposal](../proposals/proposal_pwm_composition_facade.md), P5 (kernel-dependent role interfaces).
+**Part of:** [PWM composition facade proposal](../../proposals/proposal_pwm_composition_facade.md), P5 (kernel-dependent role interfaces).
 
 ## Problem
 `PersistentWorkspaceManager` still implements `IWorkspaceReloadFailureProvider`, `IBackgroundReloadSource`,
@@ -24,7 +24,7 @@ Owner-confirmed 2026-12-21.
   in the proposal).
 - **Aims:** `FakeWorkspaceManager` uses the real role objects where cheap and fakes only disk, timers and OS locks.
 - **Parent target state:** PWM is a facade that composes named roles and implements 4 interfaces
-  ([proposal](../proposals/proposal_pwm_composition_facade.md), "Target shape").
+  ([proposal](../../proposals/proposal_pwm_composition_facade.md), "Target shape").
 
 ## Decision
 - 2026-12-21 Q1 (owner): option A, two small Common interfaces (`IWorkspaceLoadTracking` extends the three load
