@@ -35,7 +35,7 @@ public class EditAttributionRevalidationTests
 
     // Built on first use, so tests that only need the fake never create the real manager.
     private PersistentWorkspaceManager Manager => _realManager ??= BuildRealManager();
-    private EditAttributionLedger Ledger => ((IEditAttributionLedgerProvider)Manager).EditAttributions;
+    private EditAttributionLedger Ledger => Manager.EditAttribution.EditAttributions;
 
     private PersistentWorkspaceManager BuildRealManager()
     {

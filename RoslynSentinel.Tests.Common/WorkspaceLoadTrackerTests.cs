@@ -194,7 +194,7 @@ public class WorkspaceLoadTrackerTests
         IWorkspaceLoadTracking loadTracking = tracker;
 
         Assert.That(loadTracking.Lease, Is.Not.Null);
-        Assert.That(loadTracking.Lease, Is.SameAs(loadTracking.Lease));
+        Assert.That(loadTracking.Lease, Is.SameAs(tracker.Lease));
 
         Assert.That(loadTracking.ReloadFailure, Is.Null);
         tracker.RecordReloadFailure(

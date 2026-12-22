@@ -95,7 +95,7 @@ public class WorkspaceBuildConfigAndFoldTests
             .SelectMany(p => p.Documents)
             .Select(d => d.FilePath)
             .First(f => f is not null && File.Exists(f) && f.StartsWith(fixture.SolutionDirectory, StringComparison.OrdinalIgnoreCase))!;
-        Assert.That(manager.HasUnfoldedFiles, Is.False);
+        Assert.That(manager.LoadTrackerForTest.HasUnfoldedFiles, Is.False);
 
         // FileShare.None makes the fold's read throw IOException. The fold is called directly (the watcher path swallows a
         // locked file as "our own write"), exactly as ApplyProposedChangesAsync and the debounce handler call it.
@@ -107,7 +107,7 @@ public class WorkspaceBuildConfigAndFoldTests
 
         Assert.That(needsFullReload, Is.False);
         // ApplyProposedChangesAsync computes WorkspaceInSync as !needsFullReload && !HasUnfoldedFiles.
-        Assert.That(manager.HasUnfoldedFiles, Is.True, "an unreadable changed file must leave the workspace reported as not in sync");
+        Assert.That(manager.LoadTrackerForTest.HasUnfoldedFiles, Is.True, "an unreadable changed file must leave the workspace reported as not in sync");
         var failure = manager.LoadTracking.ReloadFailure;
         Assert.That(failure, Is.Not.Null, "the unreadable file must leave a sticky record");
         Assert.That(failure!.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.SourceFileChange));
@@ -128,7 +128,7 @@ public class WorkspaceBuildConfigAndFoldTests
         var secondNeedsFullReload = await manager.ApplyDocumentUpdatesForTestAsync([sourceFile], CancellationToken.None);
 
         Assert.That(secondNeedsFullReload, Is.False);
-        Assert.That(manager.HasUnfoldedFiles, Is.False);
+        Assert.That(manager.LoadTrackerForTest.HasUnfoldedFiles, Is.False);
         Assert.That(manager.LoadTracking.ReloadFailure, Is.Null, "a successful later fold must clear the read-failure record");
 
         var written = await manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string>
@@ -155,11 +155,11 @@ public class WorkspaceBuildConfigAndFoldTests
             await manager.ApplyDocumentUpdatesForTestAsync([sourceFile], CancellationToken.None);
         }
 
-        Assert.That(manager.HasUnfoldedFiles, Is.True);
+        Assert.That(manager.LoadTrackerForTest.HasUnfoldedFiles, Is.True);
 
         await manager.LoadSolutionAsync(fixture.SolutionPath);
 
-        Assert.That(manager.HasUnfoldedFiles, Is.False, "a successful full load resyncs every file from disk");
+        Assert.That(manager.LoadTrackerForTest.HasUnfoldedFiles, Is.False, "a successful full load resyncs every file from disk");
         Assert.That(manager.LoadTracking.ReloadFailure, Is.Null);
     }
 

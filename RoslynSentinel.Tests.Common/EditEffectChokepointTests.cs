@@ -67,7 +67,6 @@ public class EditEffectChokepointTests
             File.WriteAllBytes(file, Encoding.UTF8.GetBytes(CrlfSource));
             var context = StartCall();
             using var manager = NewManager();
-            Assert.That(manager, Is.InstanceOf<IEditEffectIndexProvider>());
             RecordRename(context);
 
             var result = await manager.ApplyProposedChangesAsync(
