@@ -1,5 +1,6 @@
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.CopyAndObsolete;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using System.Threading;
@@ -127,7 +128,7 @@ public class ForwarderDetectionTests
         var result = await DetectAsync(source, null);
 
         Assert.That(result.Forwarders.Select(f => f.ForwarderName), Is.EquivalentTo(new[] { "M" }));
-        Assert.That(result.RefusedMembers, Is.EquivalentTo(new[] { "Legacy" }));
+        Assert.That(result.RefusedMembers, Is.EquivalentTo(new[] { ForwarderRefusal.Describe("Legacy", ForwarderRefusal.NotForwarderShape) }));
     }
 
     [Test]
@@ -159,7 +160,7 @@ public class ForwarderDetectionTests
         var result = await DetectAsync(source, null);
 
         Assert.That(result.Forwarders.Select(f => f.ForwarderName), Is.EquivalentTo(new[] { "M" }));
-        Assert.That(result.RefusedMembers, Is.EquivalentTo(new[] { "Plain" }));
+        Assert.That(result.RefusedMembers, Is.EquivalentTo(new[] { ForwarderRefusal.Describe("Plain", ForwarderRefusal.NotForwarderShape) }));
     }
 
     [Test]
@@ -221,8 +222,77 @@ public class ForwarderDetectionTests
         var result = await DetectAsync(source, new[] { "M", "Helper" });
 
         Assert.That(result.Forwarders.Select(f => f.ForwarderName), Is.EquivalentTo(new[] { "M" }));
-        Assert.That(result.RefusedMembers, Is.EquivalentTo(new[] { "Helper" }));
+        Assert.That(result.RefusedMembers, Is.EquivalentTo(new[] { ForwarderRefusal.Describe("Helper", ForwarderRefusal.NotForwarderShape) }));
     }
+
+    [Test]
+    public async Task NamedProperty_RefusedWithPropertyCause()
+    {
+        var result = await DetectAsync(PropertyAndFieldSource, new[] { "M", "Name" });
+
+        Assert.That(result.Forwarders.Select(f => f.ForwarderName), Is.EquivalentTo(new[] { "M" }));
+        Assert.That(result.RefusedMembers, Is.EquivalentTo(new[] { ForwarderRefusal.Describe("Name", ForwarderRefusal.Property) }));
+    }
+
+    [Test]
+    public async Task NamedField_RefusedWithNonMethodCause()
+    {
+        var result = await DetectAsync(PropertyAndFieldSource, new[] { "M", "_f" });
+
+        Assert.That(result.RefusedMembers, Is.EquivalentTo(new[] { ForwarderRefusal.Describe("_f", ForwarderRefusal.NonMethod("field")) }));
+    }
+
+    [Test]
+    public async Task NamedNonMember_RefusedWithNotAMemberCause()
+    {
+        var result = await DetectAsync(PropertyAndFieldSource, new[] { "M", "Missing" });
+
+        Assert.That(result.RefusedMembers, Is.EquivalentTo(new[] { ForwarderRefusal.Describe("Missing", ForwarderRefusal.NotAMember("Old", new[] { "M" })) }));
+    }
+
+    [Test]
+    public async Task NamedMethodWithNoMatchingOverload_RefusedWithOverloadCause()
+    {
+        var result = await DetectAsync(PropertyAndFieldSource, new[] { "M", "M(string)" });
+
+        Assert.That(result.RefusedMembers, Is.EquivalentTo(new[] { ForwarderRefusal.Describe("M(string)", ForwarderRefusal.NoOverloadMatches("M")) }));
+    }
+
+    [Test]
+    public async Task OnlyPropertyNamed_ThrowsTargetIneligible()
+    {
+        // The refusal text is not asserted: the exception type is the contract; the per-member cause is pinned by NamedProperty_RefusedWithPropertyCause.
+        await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.TargetIneligibleException>(async () => await DetectAsync(PropertyAndFieldSource, new[] { "Name" }));
+    }
+
+    [Test]
+    public async Task OmittedMemberNames_IgnoresProperties()
+    {
+        var result = await DetectAsync(PropertyAndFieldSource, null);
+
+        Assert.That(result.Forwarders.Select(f => f.ForwarderName), Is.EquivalentTo(new[] { "M" }));
+        Assert.That(result.RefusedMembers, Is.Empty);
+    }
+
+    private const string PropertyAndFieldSource = """
+        namespace Shapes;
+
+        public class Target
+        {
+            public void M(int x)
+            {
+            }
+        }
+
+        public class Old
+        {
+            private readonly Target _f = new Target();
+
+            public string Name { get; set; } = "";
+
+            public void M(int x) => _f.M(x);
+        }
+        """;
 
     [Test]
     public async Task DetectionRules_BareNameCoversAllOverloads()

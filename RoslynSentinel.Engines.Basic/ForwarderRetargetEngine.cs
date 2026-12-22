@@ -56,7 +56,9 @@ public sealed class ForwarderRetargetEngine
         var read = ForwarderShapeReader.Read(semanticModel, classDeclaration, memberNames);
         if (read.Forwarders.Count == 0)
         {
-            throw NoForwardersFound(className, filePath, memberNames, read.RefusedMembers);
+            // With memberNames omitted the reader selects every delegating or [Obsolete] method: those names are the verified retry.
+            var selectable = memberNames is null ? read.Forwarders : ForwarderShapeReader.Read(semanticModel, classDeclaration, null).Forwarders;
+            throw NoForwardersFound(className, filePath, memberNames, read.RefusedMembers, selectable.Select(f => f.Symbol.Name).Distinct(StringComparer.Ordinal).ToList());
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -92,18 +94,21 @@ public sealed class ForwarderRetargetEngine
         return new ForwarderRetargetResult(changes, retargeted, unresolved, cleanup.Forwarders, read.RefusedMembers, introduction?.Introduced ?? Array.Empty<IntroducedField>(), cleanup.RemovedHolderFields);
     }
 
-    private static TargetIneligibleException NoForwardersFound(string className, FilePathWrapper filePath, IReadOnlyList<string>? memberNames, IReadOnlyList<string> refusedMembers)
+    private static TargetIneligibleException NoForwardersFound(string className, FilePathWrapper filePath, IReadOnlyList<string>? memberNames, IReadOnlyList<string> refusedMembers, IReadOnlyList<string> selectableMethodNames)
     {
         var checkedText = memberNames is { Count: > 0 }
             ? "members requested: " + string.Join(", ", memberNames)
             : "every delegating method and every [Obsolete] method of the class";
-        var message = $"Class '{className}' in '{System.IO.Path.GetFileName(filePath.Absolute)}' has no forwarder method to retarget (checked {checkedText}).";
+        var message = $"Class '{className}' in '{System.IO.Path.GetFileName(filePath.Absolute)}' has no member to retarget (checked {checkedText}).";
         if (refusedMembers.Count > 0)
         {
-            message += " Refused members: " + string.Join(", ", refusedMembers) + ".";
+            message += " Refused members, each with its cause: " + string.Join("; ", refusedMembers) + ".";
         }
 
-        message += " Recognised forwarder shapes: a method whose body delegates to '_field.M(...)', 'this._field.M(...)' or a static 'Type.M(...)' call, and a method carrying [Obsolete]. Options: name methods of those shapes in memberNames, or omit memberNames to select every delegating method.";
+        message += " Recognised forwarder shapes: a method whose body delegates to '_field.M(...)', 'this._field.M(...)' or a static 'Type.M(...)' call, and a method carrying [Obsolete].";
+        message += selectableMethodNames.Count > 0
+            ? " Options: memberNames naming " + string.Join(", ", selectableMethodNames.Select(n => "'" + n + "'")) + " (methods of that class this tool can retarget), or omit memberNames to select all of them."
+            : $" Class '{className}' has no delegating method and no [Obsolete] method, so there is nothing for this tool to retarget in it.";
         return new TargetIneligibleException(message);
     }
 

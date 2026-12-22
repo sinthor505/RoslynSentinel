@@ -18,6 +18,27 @@ public sealed record ForwarderMethod(IMethodSymbol Symbol, INamedTypeSymbol Targ
 
 public sealed record ForwarderReadResult(IReadOnlyList<ForwarderMethod> Forwarders, IReadOnlyList<string> RefusedMembers);
 
+// The cause text of every refused memberNames entry, in one place. Each RefusedMembers string is "Name: cause".
+public static class ForwarderRefusal
+{
+    // Property mode is not built yet; this is the one spot to change when it lands.
+    public const string Property = "is a property; this tool retargets method forwarders only";
+
+    public const string NotForwarderShape = "is a method but not a recognised forwarder shape (its body must be a single call '_field.M(...)', 'this._field.M(...)' or 'Type.M(...)' passing its own parameters, and it must not be async)";
+
+    public static string NonMethod(string kind) => "is a " + kind + ", not a method; this tool retargets method forwarders only";
+
+    public static string NoOverloadMatches(string name) => "is a method but no overload matches that parameter list; the bare name '" + name + "' covers every overload";
+
+    public static string NotAMember(string className, IReadOnlyList<string> methodNames)
+    {
+        var listed = methodNames.Count > 0 ? "methods of '" + className + "' that can be named: " + string.Join(", ", methodNames) : "'" + className + "' declares no methods";
+        return "is not a member of class '" + className + "' (" + listed + ")";
+    }
+
+    public static string Describe(string member, string cause) => member + ": " + cause;
+}
+
 public static class ForwarderShapeReader
 {
     public static ForwarderReadResult Read(SemanticModel semanticModel, ClassDeclarationSyntax classDeclaration, IReadOnlyList<string>? memberNames)
@@ -73,7 +94,7 @@ public static class ForwarderShapeReader
             }
             else
             {
-                AddRefused(refused, DescribeMember(semanticModel, declaration, symbol, declarations));
+                AddRefused(refused, ForwarderRefusal.Describe(DescribeMember(semanticModel, declaration, symbol, declarations), ForwarderRefusal.NotForwarderShape));
             }
         }
 
@@ -84,12 +105,51 @@ public static class ForwarderShapeReader
             {
                 if (!entryMatched[i])
                 {
-                    AddRefused(refused, memberNames[i].Trim());
+                    var entry = memberNames[i].Trim();
+                    AddRefused(refused, ForwarderRefusal.Describe(entry, CauseForUnmatchedEntry(entry, classDeclaration, classSymbol)));
                 }
             }
         }
 
         return new ForwarderReadResult(forwarders, refused);
+    }
+
+    private static string CauseForUnmatchedEntry(string entry, ClassDeclarationSyntax classDeclaration, INamedTypeSymbol classSymbol)
+    {
+        var open = entry.IndexOf('(');
+        var namePart = open >= 0 ? entry.Substring(0, open).Trim() : entry;
+        var angle = namePart.IndexOf('<');
+        if (angle >= 0)
+        {
+            namePart = namePart.Substring(0, angle).Trim();
+        }
+
+        foreach (var member in classDeclaration.Members)
+        {
+            switch (member)
+            {
+                case MethodDeclarationSyntax method when method.Identifier.ValueText == namePart:
+                    return ForwarderRefusal.NoOverloadMatches(namePart);
+                case PropertyDeclarationSyntax property when property.Identifier.ValueText == namePart:
+                    return ForwarderRefusal.Property;
+                case FieldDeclarationSyntax field when field.Declaration.Variables.Any(v => v.Identifier.ValueText == namePart):
+                    return ForwarderRefusal.NonMethod("field");
+                case EventDeclarationSyntax eventDeclaration when eventDeclaration.Identifier.ValueText == namePart:
+                    return ForwarderRefusal.NonMethod("event");
+                case EventFieldDeclarationSyntax eventField when eventField.Declaration.Variables.Any(v => v.Identifier.ValueText == namePart):
+                    return ForwarderRefusal.NonMethod("event");
+                case BaseTypeDeclarationSyntax nested when nested.Identifier.ValueText == namePart:
+                    return ForwarderRefusal.NonMethod("nested type");
+                case DelegateDeclarationSyntax nestedDelegate when nestedDelegate.Identifier.ValueText == namePart:
+                    return ForwarderRefusal.NonMethod("nested delegate type");
+                case ConstructorDeclarationSyntax when namePart == classDeclaration.Identifier.ValueText:
+                    return ForwarderRefusal.NonMethod("constructor");
+            }
+        }
+
+        // Named methods of this declaration, from the same symbol the reader scans: the names a caller can pass.
+        var methodNames = classDeclaration.Members.OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.ValueText).Distinct(StringComparer.Ordinal).ToList();
+        return ForwarderRefusal.NotAMember(classSymbol.Name, methodNames);
     }
 
     private static void AddRefused(List<string> refused, string text)
