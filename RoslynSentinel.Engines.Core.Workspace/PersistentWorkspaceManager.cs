@@ -55,7 +55,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     private readonly List<FileSystemWatcher> _outOfTreeWatchers = new();
     // Keyed by file path: PathComparison.Comparer (OrdinalIgnoreCase), not the default comparer, so
     // a watcher path and a caller path that differ only in casing (c:\ vs C:\) are one entry.
-    private readonly ConcurrentDictionary<string, DateTime> _pendingChanges = new(PathComparison.Comparer);
+    private readonly PendingFoldQueue _pendingFolds = new();
     private readonly List<string> _workspaceLoadErrors = new();
     private readonly DriftList _driftList = new();
     private volatile bool _watcherOverflowed;
@@ -424,10 +424,10 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     internal void AddExternalChangeForTest(string path) => _driftList.Add(PathKeys.Of(path));
 
     // Test-only seam: queues a pending external change WITHOUT arming the debounce timer, so tests can drive FlushPendingFoldsAsync directly.
-    internal void AddPendingChangeForTest(string path) => _pendingChanges.TryAdd(path, DateTime.UtcNow);
+    internal void AddPendingChangeForTest(string path) => _pendingFolds.Enqueue(PathKeys.Of(path));
 
-    // Test-only seam: whether a path is still queued in _pendingChanges.
-    internal bool IsPendingChangeForTest(string path) => _pendingChanges.ContainsKey(path);
+    // Test-only seam: whether a path is still queued in the pending-fold queue.
+    internal bool IsPendingChangeForTest(string path) => _pendingFolds.Contains(PathKeys.Of(path));
 
     // Test-only seam: runs the watcher handler for a synthetic event, so tests do not depend on FileSystemWatcher timing.
     internal void RaiseFileSystemEventForTest(FileSystemEventArgs e) => OnFileSystemChanged(this, e);
@@ -473,7 +473,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// (for example CreateProject's child process) as their hash baseline, then drops them from the drift list.
     /// With the baseline in place, any later watcher event for these paths hash-matches in OnFileSystemChanged
     /// and is suppressed, so there is no timing race with watcher events that arrive after the writer exits.
-    /// Only the listed paths are touched: unrelated drift stays flagged, and _pendingChanges is left alone so
+    /// Only the listed paths are touched: unrelated drift stays flagged, and the pending-fold queue is left alone so
     /// the debounced reload still picks up what was written.
     /// </summary>
     public void RegisterOwnWrites(IReadOnlyCollection<string> paths)
@@ -1191,9 +1191,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             && WatcherPathFilters.IsWatchedExtension(Path.GetExtension(renamed.OldFullPath))
             && !WatcherPathFilters.IsIgnoredWatcherPath(renamed.OldFullPath))
         {
-            _pendingChanges[renamed.OldFullPath] = DateTime.UtcNow;
-            _driftList.Add(PathKeys.Of(renamed.OldFullPath));
-            _debounceTimer.Change(500, Timeout.Infinite);
+            QueueExternalChange(PathKeys.Of(renamed.OldFullPath));
         }
 
         if (!WatcherPathFilters.IsWatchedExtension(Path.GetExtension(e.FullPath)))
@@ -1321,8 +1319,14 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 e.FullPath, e.ChangeType);
         }
 
-        _pendingChanges[e.FullPath] = DateTime.UtcNow;
-        _driftList.Add(PathKeys.Of(e.FullPath));
+        QueueExternalChange(PathKeys.Of(e.FullPath));
+    }
+
+    // Queues a watcher-seen change for the next fold, flags it as drift and re-arms the debounce timer.
+    private void QueueExternalChange(FilePathWrapper path)
+    {
+        _pendingFolds.Enqueue(path);
+        _driftList.Add(path);
         _debounceTimer.Change(500, Timeout.Infinite);
     }
 
@@ -1388,7 +1392,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     await scope.ReleaseOsLockAsync();
                 }
 
-                _pendingChanges.TryRemove((string)path, out _);
+                _pendingFolds.Remove([path]);
             }
             finally
             {
@@ -1406,7 +1410,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // Never throws on IO errors.
     public async Task FlushPendingFoldsAsync(CancellationToken ct)
     {
-        if (_pendingChanges.IsEmpty)
+        if (_pendingFolds.IsEmpty)
         {
             return;
         }
@@ -1416,8 +1420,9 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             var scope = await _kernel.EnterWriteAsync(ct);
             try
             {
-                var snapshot = _pendingChanges.Keys.ToList();
-                if (CurrentSolution is null || _watcherOverflowed || ReloadTriggerClassifier.RequiresFullReload(snapshot))
+                var snapshot = _pendingFolds.Snapshot();
+                var snapshotPaths = snapshot.Select(p => p.Absolute).ToList();
+                if (CurrentSolution is null || _watcherOverflowed || ReloadTriggerClassifier.RequiresFullReload(snapshotPaths))
                 {
                     return;
                 }
@@ -1430,33 +1435,24 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
                 try
                 {
-                    foreach (var changed in snapshot)
-                    {
-                        _pendingChanges.TryRemove(changed, out _);
-                    }
+                    _pendingFolds.Remove(snapshot);
 
                     bool needsReload;
                     try
                     {
-                        needsReload = await ApplyInMemoryDocumentUpdatesAsync(scope, snapshot, CancellationToken.None);
+                        needsReload = await ApplyInMemoryDocumentUpdatesAsync(scope, snapshotPaths, CancellationToken.None);
                     }
                     catch
                     {
                         // Put the paths back so the debounce handler still folds them.
-                        foreach (var changed in snapshot)
-                        {
-                            _pendingChanges.TryAdd(changed, DateTime.UtcNow);
-                        }
+                        _pendingFolds.Requeue(snapshot);
 
                         throw;
                     }
 
                     if (needsReload)
                     {
-                        foreach (var changed in snapshot)
-                        {
-                            _pendingChanges.TryAdd(changed, DateTime.UtcNow);
-                        }
+                        _pendingFolds.Requeue(snapshot);
 
                         return;
                     }
@@ -1487,6 +1483,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             return;
         }
 
+        IReadOnlyList<FilePathWrapper> snapshot = [];
         List<string> changes = [];
         bool overflowed = false;
         bool watcherErrored = false;
@@ -1494,13 +1491,11 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         try
         {
             scope = await _kernel.EnterWriteAsync(CancellationToken.None);
-            changes = _pendingChanges.Keys.ToList();
+            snapshot = _pendingFolds.Snapshot();
+            changes = snapshot.Select(p => p.Absolute).ToList();
             AfterPendingSnapshotForTest?.Invoke();
             // Remove only what was snapshotted: an event added meanwhile stays queued and has re-armed the timer.
-            foreach (var changed in changes)
-            {
-                _pendingChanges.TryRemove(changed, out _);
-            }
+            _pendingFolds.Remove(snapshot);
             overflowed = _watcherOverflowed;
             _watcherOverflowed = false;
             watcherErrored = _watcherErrored;
@@ -1577,10 +1572,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     if (!foldAcquired.Acquired)
                     {
                         // Busy: re-queue the changes and retry later. No disk read, no latch, no reload-failure record.
-                        foreach (var changed in changes)
-                        {
-                            _pendingChanges.TryAdd(changed, DateTime.UtcNow);
-                        }
+                        _pendingFolds.Requeue(snapshot);
                         if (watcherErrored)
                         {
                             _watcherErrored = true;
@@ -1636,10 +1628,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             if (_debounceRetryCount < MaxDebounceRetries && !_disposed)
             {
                 _debounceRetryCount++;
-                foreach (var changed in changes)
-                {
-                    _pendingChanges.TryAdd(changed, DateTime.UtcNow);
-                }
+                _pendingFolds.Requeue(snapshot);
                 if (overflowed)
                 {
                     _watcherOverflowed = true;
