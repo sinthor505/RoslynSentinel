@@ -63,6 +63,7 @@ internal sealed class DebouncedFileWatcher : IDisposable
     {
         if (IsDisposed)
         {
+            _logger.LogDebug("DebouncedFileWatcher is disposed; not watching {Root}.", root);
             return;
         }
 
@@ -71,6 +72,7 @@ internal sealed class DebouncedFileWatcher : IDisposable
         {
             if (IsDisposed)
             {
+                _logger.LogDebug("DebouncedFileWatcher is disposed; not watching {Root}.", root);
                 return;
             }
 
