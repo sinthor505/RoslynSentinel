@@ -1000,7 +1000,7 @@ public class WorkspaceFileEditService
         if (status == NonProjectFileStatus.ExcludedFromProject)
         {
             // A project that failed to load has no documents, so its files land here too: report the load failure then.
-            var reloadFailure = (_workspaceManager as IWorkspaceReloadFailureProvider)?.ReloadFailure;
+            var reloadFailure = _workspaceManager.LoadTracking.ReloadFailure;
             var projectName = SolutionProjectLocator.FindContainingProject(solution, path.Absolute)!.Name;
             var cause = $"'{DisplayPath(path)}' is in the folder of project '{projectName}' but is not one of its documents";
             if (reloadFailure is null)
