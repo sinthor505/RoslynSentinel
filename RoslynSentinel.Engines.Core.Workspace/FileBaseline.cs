@@ -1,6 +1,10 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using RoslynSentinel.Common.Paths;
+using System;
+using System.IO;
+using Microsoft.Extensions.Logging;
+using RoslynSentinel.Common.Locking;
 
 namespace RoslynSentinel.Engines.Core.Workspace;
 
@@ -46,6 +50,116 @@ internal sealed class FileBaseline
         }
 
         entry = null;
+        return false;
+    }
+
+    // ── Content-hash baseline gate (layered in FRONT of the older path-key/timestamp check
+    // below -> see _fileBaseline's declaration-site comment for why both exist) ──────────
+    // Only meaningful for Changed/Created, which have real on-disk content to compare;
+    // Renamed/Deleted fall through to the older check unchanged, same as that check already
+    // treats them specially.
+    internal bool IsOwnWriteEcho(string fullPath, WatcherChangeTypes changeType, Func<string, bool> isUnchangedTrackedDocument, ILogger logger)
+    {
+        if (changeType is WatcherChangeTypes.Changed or WatcherChangeTypes.Created)
+        {
+            var hashKey = PathKeys.Of(fullPath);
+            if (TryGetHash(hashKey, out var recordedHash))
+            {
+                try
+                {
+                    if (FilePathLock.IsLocked(fullPath))
+                    {
+                        // Write in flight for this exact path -> same race the older check guards
+                        // against below; skip the verification read rather than race the writer's
+                        // open handle.
+                        return true;
+                    }
+
+                    // Throws here are common if the watcher checks are fill in response to the server writing it, and does not indicate a problem. The exception will be caught and handled.
+                    var onDiskContent = File.Exists(fullPath) ? WorkspaceFileContent.ReadAllTextShared(fullPath) : null;
+                    var onDiskHash = onDiskContent is null ? null : WorkspaceFileContent.ComputeContentHash(onDiskContent);
+                    if (logger.IsEnabled(LogLevel.Debug))
+                    {
+                        logger.LogDebug(
+                            "Drift hash check for {PathKey}: recorded={RecordedHash} onDisk={OnDiskHash} match={Match}",
+                            hashKey, recordedHash, onDiskHash ?? "(missing)", onDiskHash == recordedHash);
+                    }
+                    if (onDiskHash == recordedHash)
+                    {
+                        // Hash-confirmed no-op or echo of our own write -> never flag as drift,
+                        // regardless of what the older path-key/timestamp check below would decide.
+                        return true;
+                    }
+                }
+                catch (IOException)
+                {
+                    // Locked/being written concurrently -> can't verify; assume it's our own write
+                    // in progress rather than false-positive an external edit, matching the older
+                    // check's identical fallback below.
+                    return true;
+                }
+            }
+            else if (changeType is WatcherChangeTypes.Changed && isUnchangedTrackedDocument(fullPath))
+            {
+                // No baseline hash (so the gate above could not run), but the file is a workspace
+                // document whose in-memory text already equals the disk -> a timestamp-only touch, not
+                // drift. Deliberately NOT recording a baseline here: a first event cannot tell a real
+                // edit from a touch. Created/Deleted/Renamed and non-document files keep flagging.
+                return true;
+            }
+        }
+
+        // Ignore files written by ApplyProposedChangesAsync -> they are already reflected in
+        // the in-memory workspace and a redundant reload would hold the workspace write lock for tens of
+        // seconds, starving every other caller. Path+timing alone isn't enough to tell our own
+        // write apart from a human editing the same file within the suppression window, so we
+        // also verify the on-disk content still matches what we wrote (Changed/Created events);
+        // Renamed always falls through as real (no content to compare, and always someone else's
+        // action -> nothing in this codebase renames a tracked file directly outside a rename-shaped
+        // multi-file apply that writes both paths' *content*, not a rename). Deleted gets its own
+        // narrower check just below, for a genuine tracked delete via deletePaths.
+        if (TryGetFreshExpectedWrite(PathKeys.Of(fullPath), out var recordedChange))
+        {
+            if (changeType is WatcherChangeTypes.Deleted && recordedChange.Content.Length == 0 && !File.Exists(fullPath))
+            {
+                // Our own tracked delete (ApplyProposedChangesAsync's deletePaths branch records
+                // an empty-string sentinel before deleting -> see its call site). Content can't be
+                // compared the way Changed/Created is, but "we just deleted this path ourselves,
+                // recently, and it's still gone" is unambiguous enough to suppress without a false
+                // positive risk that matters here -> unlike Changed/Created, nothing else could have
+                // legitimately produced a content match to check against for a delete.
+                return true;
+            }
+            else if (changeType is WatcherChangeTypes.Renamed or WatcherChangeTypes.Deleted)
+            {
+                // Fall through -> treat as a real external change.
+            }
+            else if (FilePathLock.IsLocked(fullPath))
+            {
+                // A write to this exact path is still in flight -> reading now would race the
+                // writer's open handle. Skip the verification read entirely rather than let it
+                // throw; this is our own write in progress, not a false-positive external edit.
+                return true;
+            }
+            else
+            {
+                try
+                {
+                    var onDiskContent = File.Exists(fullPath) ? WorkspaceFileContent.ReadAllTextShared(fullPath) : null;
+                    if (onDiskContent == recordedChange.Content)
+                    {
+                        return true;
+                    }
+                }
+                catch (IOException)
+                {
+                    // File locked/being written concurrently -> can't verify, assume it's our
+                    // own write in progress rather than false-positive an external edit.
+                    return true;
+                }
+            }
+        }
+
         return false;
     }
 
