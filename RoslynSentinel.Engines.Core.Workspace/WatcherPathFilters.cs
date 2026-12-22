@@ -68,4 +68,25 @@ internal static class WatcherPathFilters
         var rootWithSep = root + Path.DirectorySeparatorChar;
         return candidate.StartsWith(rootWithSep, StringComparison.OrdinalIgnoreCase);
     }
+
+    // The directories that need their own watcher: the given project directories that lie outside the solution
+    // directory's subtree, deduped to the shortest common ancestor so a directory nested inside another candidate
+    // (whose recursive watcher already covers it) gets none. Input order is kept.
+    internal static IReadOnlyList<string> ComputeOutOfTreeRoots(string solutionDirectory, IEnumerable<string> projectDirectories)
+    {
+        var solutionDirFull = Path.GetFullPath(solutionDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+
+        var outOfTreeDirs = projectDirectories
+            .Select(d => Path.GetFullPath(d).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))
+            .Where(d => !IsUnderDirectory(d, solutionDirFull))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        // Drop any directory that is itself a subdirectory of another candidate -> the parent's
+        // recursive watcher already covers it.
+        return outOfTreeDirs
+            .Where(d => !outOfTreeDirs.Any(other =>
+                !string.Equals(other, d, StringComparison.OrdinalIgnoreCase) && IsUnderDirectory(d, other)))
+            .ToList();
+    }
 }

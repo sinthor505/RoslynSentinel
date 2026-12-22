@@ -51,23 +51,17 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     private readonly ILogger<IWorkspaceManager> _logger;
     
     private readonly WorkspaceKernel _kernel;
-    private FileSystemWatcher? _watcher;
-    private readonly List<FileSystemWatcher> _outOfTreeWatchers = new();
     // Keyed by file path: PathComparison.Comparer (OrdinalIgnoreCase), not the default comparer, so
     // a watcher path and a caller path that differ only in casing (c:\ vs C:\) are one entry.
     private readonly PendingFoldQueue _pendingFolds = new();
     // TODO: P6 moves this
     private readonly List<string> _workspaceLoadErrors = new();
     private readonly DriftList _driftList = new();
-    // TODO: P6 moves this (the watcher flags _watcherOverflowed and _watcherErrored)
-    private volatile bool _watcherOverflowed;
-    // Set by OnWatcherError so a watcher fault is reported as WatcherError, not WatcherOverflow.
-    private volatile bool _watcherErrored;
     private volatile bool _disposed = false;
     // TODO: P6 moves this
     private readonly ConcurrentDictionary<FilePathWrapper, string> _failedChangesCache = new();
     // The expected-write registry (in _fileBaseline) and _driftList are the older path-key + ~5s-freshness-window
-    // self-write-suppression mechanism (see OnFileSystemChanged). The hash baseline (_fileBaseline, below) is a
+    // self-write-suppression mechanism (see AcceptWatcherEvent). The hash baseline (_fileBaseline, below) is a
     // newer, content-based check layered IN FRONT of this one, not a replacement -> deliberately,
     // per docs/current/ideas/closed/idea_external_drift_hard_blocker.md's "Decisions" section. The hash check
     // is the authoritative signal for "did this file's content actually change"; these older
@@ -100,7 +94,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // Content-hash baseline: path (normalized via FilePathWrapper's own case-insensitive, separator-
     // canonicalized equality/hashing) -> SHA-256 of the last content RoslynSentinel itself wrote or
     // loaded for that file. Populated wholesale on LoadSolutionAsync, updated per-file on a
-    // successful ApplyProposedChangesAsync write, and consulted first in OnFileSystemChanged: a
+    // successful ApplyProposedChangesAsync write, and consulted first in AcceptWatcherEvent: a
     // watcher event whose on-disk hash still matches the recorded hash is provably our own echo or
     // a no-op, regardless of path-key formatting or timing -> see the hard-blocker doc for why this
     // closes a whole class of false positive, not just today's two known bugs.
@@ -115,9 +109,10 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
     // Load counters, the load-wait signal and the last load outcome (set in the constructor, over the kernel).
     private readonly WorkspaceLoadTracker _loadTracker;
-    private readonly Timer _debounceTimer;
+    // The file-system watchers (solution directory plus out-of-tree project roots) and the trailing-edge debounce timer.
+    private readonly DebouncedFileWatcher _fileWatcher;
     // Bounded automatic retry of a failed debounce reload; every attempt holds the workspace write lock for a full MSBuild load, so keep it bounded.
-    // TODO: P6 moves this (the debounce state _debounceRetryCount and _foldFailureReloadQueued)
+    // TODO: P6 ReloadCoordinator (parent plan) takes _debounceRetryCount and _foldFailureReloadQueued
     private int _debounceRetryCount;
     // 0/1 guard: at most one reload queued after a failed post-write fold (see the finally in ApplyProposedChangesAsync).
     private int _foldFailureReloadQueued;
@@ -206,7 +201,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         _orientationBreaker = new OrientationCircuitBreaker(logger, OrientationBreakerOptions.TripThreshold);
         Breakers = new WorkspaceBreakers(_mutationBreaker, _orientationBreaker, _unrecoverableBreaker);
         _symbolResolver = new SymbolResolver(ct => GetSolutionAsync(ReadSource.Committed, ct));
-        _debounceTimer = new Timer(OnDebounceTimerElapsed, null, Timeout.Infinite, Timeout.Infinite);
+        _fileWatcher = new DebouncedFileWatcher(WatcherPathFilters.CreateDefaultOptions(), AcceptWatcherEvent, OnDebounceElapsedAsync, logger);
 
         lock (MsBuildRegistrationLock)
         {
@@ -238,10 +233,10 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     internal bool IsPendingChangeForTest(string path) => _pendingFolds.Contains(PathKeys.Of(path));
 
     // Test-only seam: runs the watcher handler for a synthetic event, so tests do not depend on FileSystemWatcher timing.
-    internal void RaiseFileSystemEventForTest(FileSystemEventArgs e) => OnFileSystemChanged(this, e);
+    internal void RaiseFileSystemEventForTest(FileSystemEventArgs e) => _fileWatcher.RaiseEventForTest(e);
 
     // Test-only seam: runs the watcher error handler, so tests do not depend on FileSystemWatcher faults.
-    internal void RaiseWatcherErrorForTest(Exception ex) => OnWatcherError(this, new ErrorEventArgs(ex));
+    internal void RaiseWatcherErrorForTest(Exception ex) => _fileWatcher.RaiseErrorForTest(ex);
 
     // Test-only fault injection: runs right after the chokepoint takes the cross-process write lock and before any write.
     internal Action? AfterWriteLockAcquiredForTest
@@ -249,7 +244,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         get; set;
     }
 
-    // Test-only fault injection: runs in OnDebounceTimerElapsed right after the pending-change snapshot is taken and before the snapshotted keys are removed.
+    // Test-only fault injection: runs in OnDebounceElapsedAsync right after the pending-change snapshot is taken and before the snapshotted keys are removed.
     internal Action? AfterPendingSnapshotForTest
     {
         get; set;
@@ -282,7 +277,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// <summary>
     /// Records the current on-disk content of files the server itself wrote outside the write chokepoint
     /// (for example CreateProject's child process) as their hash baseline, then drops them from the drift list.
-    /// With the baseline in place, any later watcher event for these paths hash-matches in OnFileSystemChanged
+    /// With the baseline in place, any later watcher event for these paths hash-matches in AcceptWatcherEvent
     /// and is suppressed, so there is no timing race with watcher events that arrive after the writer exits.
     /// Only the listed paths are touched: unrelated drift stays flagged, and the pending-fold queue is left alone so
     /// the debounced reload still picks up what was written.
@@ -442,7 +437,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
     // A reload that failed because a project file did not load keeps the old workspace, whose baseline hashes are the
     // previous good file content. Without re-baselining, restoring exactly that content is hash-confirmed as a no-op
-    // by OnFileSystemChanged, no reload runs, and the sticky failure never clears. Re-hash the project and solution
+    // by AcceptWatcherEvent, no reload runs, and the sticky failure never clears. Re-hash the project and solution
     // files as they are on disk now (the broken content), so any later edit - including a revert - triggers the
     // reload that clears it. Called from the debounce handler's catch (must not throw).
     private void RebaselineStructuralFileHashesAfterProjectLoadFailure(WorkspaceWriteScope scope)
@@ -869,25 +864,9 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
     private void SetupWatcher(string directory)
     {
-        _watcher?.Dispose();
-        _watcher = new FileSystemWatcher(directory)
-        {
-            IncludeSubdirectories = true,
-            NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.DirectoryName,
-            InternalBufferSize = 64 * 1024
-        };
-        _watcher.Filters.Clear();
-        foreach (var pattern in WatcherPathFilters.WatchedFilePatterns)
-        {
-            _watcher.Filters.Add(pattern);
-        }
-
-        _watcher.Changed += OnFileSystemChanged;
-        _watcher.Created += OnFileSystemChanged;
-        _watcher.Deleted += OnFileSystemChanged;
-        _watcher.Renamed += OnFileSystemChanged;
-        _watcher.Error += OnWatcherError;
-        _watcher.EnableRaisingEvents = true;
+        // ClearRoots here drops the out-of-tree roots too; SetupOutOfTreeWatchers re-adds them right after.
+        _fileWatcher.ClearRoots();
+        _fileWatcher.AddRoot(directory);
     }
 
     // The main watcher only covers the solution directory's own subtree
@@ -901,37 +880,19 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // watched project's directory doesn't get its own redundant watcher.
     private void SetupOutOfTreeWatchers(string solutionDirectory)
     {
-        foreach (var watcher in _outOfTreeWatchers)
-        {
-            watcher.Dispose();
-        }
-        _outOfTreeWatchers.Clear();
-
         if (CurrentSolution is null)
         {
             return;
         }
 
-        var solutionDirFull = Path.GetFullPath(solutionDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-
-        var outOfTreeDirs = CurrentSolution.Projects
+        var projectDirectories = CurrentSolution.Projects
             .Select(p => p.FilePath)
             .Where(p => !string.IsNullOrEmpty(p))
             .Select(p => Path.GetDirectoryName(p!))
             .Where(d => !string.IsNullOrEmpty(d))
-            .Select(d => Path.GetFullPath(d!).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))
-            .Where(d => !WatcherPathFilters.IsUnderDirectory(d, solutionDirFull))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+            .Select(d => d!);
 
-        // Drop any directory that is itself a subdirectory of another candidate -> the parent's
-        // recursive watcher already covers it.
-        var roots = outOfTreeDirs
-            .Where(d => !outOfTreeDirs.Any(other =>
-                !string.Equals(other, d, StringComparison.OrdinalIgnoreCase) && WatcherPathFilters.IsUnderDirectory(d, other)))
-            .ToList();
-
-        foreach (var dir in roots)
+        foreach (var dir in WatcherPathFilters.ComputeOutOfTreeRoots(solutionDirectory, projectDirectories))
         {
             if (!Directory.Exists(dir))
             {
@@ -940,26 +901,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
             try
             {
-                var watcher = new FileSystemWatcher(dir)
-                {
-                    IncludeSubdirectories = true,
-                    NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.DirectoryName,
-                    InternalBufferSize = 64 * 1024
-                };
-                watcher.Filters.Clear();
-                foreach (var pattern in WatcherPathFilters.WatchedFilePatterns)
-                {
-                    watcher.Filters.Add(pattern);
-                }
-
-                watcher.Changed += OnFileSystemChanged;
-                watcher.Created += OnFileSystemChanged;
-                watcher.Deleted += OnFileSystemChanged;
-                watcher.Renamed += OnFileSystemChanged;
-                watcher.Error += OnWatcherError;
-                watcher.EnableRaisingEvents = true;
-
-                _outOfTreeWatchers.Add(watcher);
+                _fileWatcher.AddRoot(dir);
 
                 if (_logger.IsEnabled(LogLevel.Information))
                 {
@@ -976,69 +918,55 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         }
     }
 
-    // FileSystemWatcher has a fixed-size internal buffer; a burst of changes arriving faster
-    // than we can drain them (bulk git checkout, a codetransform touching hundreds of files, etc.)
-    // overflows it and the OS silently drops the events -> Changed/Created/Deleted/Renamed
-    // simply never fire for them. Without this handler that loss was invisible: CurrentSolution
-    // would keep serving whatever it last had, forever, with no drift recorded and nothing to
-    // reconcile. We don't know which files were affected, so -> same as a .sln change -> force a
-    // full reload rather than silently continuing on stale content.
-    private void OnWatcherError(object sender, ErrorEventArgs e)
-    {
-        if (_logger.IsEnabled(LogLevel.Error))
-        {
-            _logger.LogError(e.GetException(), "FileSystemWatcher error - file change notifications may have been lost. Forcing a full solution reload.");
-        }
-
-        _watcherErrored = true;
-        _watcherOverflowed = true;
-        _debounceTimer.Change(500, Timeout.Infinite);
-    }
-
-    private void OnFileSystemChanged(object sender, FileSystemEventArgs e)
+    // The accept predicate the file watcher calls for each event that passed its extension and ignored-directory gates
+    // (runs on the watcher thread). True queues the path for the next fold, flags drift and arms the debounce; false is an
+    // own-write echo. The helper never arms the timer itself for a false.
+    private bool AcceptWatcherEvent(WatchedFileEvent e)
     {
         // The old name of a rename is queued like a delete, also when the new name is not watched (Foo.cs -> Foo.txt): the
         // fold drops its document and baseline, or refolds it if a safe-save re-created the file before the debounce.
-        if (e is RenamedEventArgs renamed
-            && WatcherPathFilters.IsWatchedExtension(Path.GetExtension(renamed.OldFullPath))
-            && !WatcherPathFilters.IsIgnoredWatcherPath(renamed.OldFullPath))
+        if (e.Kind == WatchedFileEventKind.RenamedFrom)
         {
-            QueueExternalChange(PathKeys.Of(renamed.OldFullPath));
+            QueueExternalChange(PathKeys.Of(e.FullPath));
+            return true;
         }
 
-        if (!WatcherPathFilters.IsWatchedExtension(Path.GetExtension(e.FullPath)))
+        var changeType = e.Kind switch
         {
-            return;
-        }
+            WatchedFileEventKind.Renamed => WatcherChangeTypes.Renamed,
+            WatchedFileEventKind.Deleted => WatcherChangeTypes.Deleted,
+            WatchedFileEventKind.Created => WatcherChangeTypes.Created,
+            _ => WatcherChangeTypes.Changed,
+        };
 
-        // Path check comes first, before any file I/O: bin/obj/Worktree output floods the watcher, and
-        // skipping it here keeps the watcher buffer draining instead of touching disk for every event.
-        if (WatcherPathFilters.IsIgnoredWatcherPath(e.FullPath))
+        if (_fileBaseline.IsOwnWriteEcho(e.FullPath, changeType, IsTrackedDocumentUnchangedOnDisk, _logger))
         {
-            return;
-        }
-
-        if (_fileBaseline.IsOwnWriteEcho(e.FullPath, e.ChangeType, IsTrackedDocumentUnchangedOnDisk, _logger))
-        {
-            return;
+            return false;
         }
 
         if (_logger.IsEnabled(LogLevel.Debug))
         {
             _logger.LogDebug(
                 "Flagging external drift for {PathKey} (ChangeType={ChangeType}) - hash gate found no recorded baseline or a mismatch, falling through to path-key/timestamp tracking.",
-                e.FullPath, e.ChangeType);
+                e.FullPath, changeType);
         }
 
         QueueExternalChange(PathKeys.Of(e.FullPath));
+        return true;
     }
 
-    // Queues a watcher-seen change for the next fold, flags it as drift and re-arms the debounce timer.
+    // Queues a watcher-seen change for the next fold and flags it as drift; the file watcher arms the debounce.
+    private void QueueExternalChangeNoArm(FilePathWrapper path)
+    {
+        _pendingFolds.Enqueue(path);
+        _driftList.Add(path);
+    }
+
+    // Queues a watcher-seen change for the next fold and flags it as drift; the file watcher arms the debounce.
     private void QueueExternalChange(FilePathWrapper path)
     {
         _pendingFolds.Enqueue(path);
         _driftList.Add(path);
-        _debounceTimer.Change(500, Timeout.Infinite);
     }
 
     // Read-path fold for one file. Lock rules: (a) the workspace write lock is taken first, then the OS write lock, never the reverse;
@@ -1133,7 +1061,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             {
                 var snapshot = _pendingFolds.Snapshot();
                 var snapshotPaths = snapshot.Select(p => p.Absolute).ToList();
-                if (CurrentSolution is null || _watcherOverflowed || ReloadTriggerClassifier.RequiresFullReload(snapshotPaths))
+                if (CurrentSolution is null || _fileWatcher.HasPendingOverflow || ReloadTriggerClassifier.RequiresFullReload(snapshotPaths))
                 {
                     return;
                 }
@@ -1186,8 +1114,12 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         }
     }
 
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("AsyncUsage", "AsyncFixer03:Fire-and-forget async-void methods or delegates", Justification = "Event handler")]
-    private async void OnDebounceTimerElapsed(object? state)
+    // Test-only seam: runs the debounce handler directly, so tests do not depend on the timer.
+    internal Task RunDebounceElapsedForTestAsync() => OnDebounceElapsedAsync();
+
+    // The debounce handler the file watcher calls once its trailing-edge timer elapses (on a pool thread). The watcher
+    // logs any exception that escapes it.
+    private async Task OnDebounceElapsedAsync()
     {
         if (_disposed)
         {
@@ -1207,10 +1139,9 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             AfterPendingSnapshotForTest?.Invoke();
             // Remove only what was snapshotted: an event added meanwhile stays queued and has re-armed the timer.
             _pendingFolds.Remove(snapshot);
-            overflowed = _watcherOverflowed;
-            _watcherOverflowed = false;
-            watcherErrored = _watcherErrored;
-            _watcherErrored = false;
+            var faults = _fileWatcher.TakeFaults();
+            overflowed = faults.Overflowed;
+            watcherErrored = faults.Errored;
 
             if (_kernel.Workspace == null || CurrentSolution == null)
             {
@@ -1286,9 +1217,9 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                         _pendingFolds.Requeue(snapshot);
                         if (watcherErrored)
                         {
-                            _watcherErrored = true;
+                            _fileWatcher.RestoreFaults(new WatcherFaults(false, true));
                         }
-                        _debounceTimer.Change(DebounceRetryDelayMs, Timeout.Infinite);
+                        _fileWatcher.Arm(TimeSpan.FromMilliseconds(DebounceRetryDelayMs));
                         return;
                     }
                 }
@@ -1309,8 +1240,8 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     {
                         // Unreachable in practice: a .sln/.slnx/.csproj change already took the full reload above.
                         // Re-queue through the fresh-workspace reload path (which retries) instead of reusing the kernel's workspace.
-                        _watcherOverflowed = true;
-                        _debounceTimer.Change(0, Timeout.Infinite);
+                        _fileWatcher.RestoreFaults(new WatcherFaults(true, false));
+                        _fileWatcher.Arm(TimeSpan.Zero);
                     }
                     else
                     {
@@ -1340,26 +1271,13 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             {
                 _debounceRetryCount++;
                 _pendingFolds.Requeue(snapshot);
-                if (overflowed)
-                {
-                    _watcherOverflowed = true;
-                }
-                if (watcherErrored)
-                {
-                    _watcherErrored = true;
-                }
+                // Restore exactly the fault bits this run took.
+                _fileWatcher.RestoreFaults(new WatcherFaults(overflowed, watcherErrored));
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
                     _logger.LogWarning("Debounced workspace reload failed; one automatic retry is queued.");
                 }
-                try
-                {
-                    _debounceTimer.Change(DebounceRetryDelayMs, Timeout.Infinite);
-                }
-                catch (ObjectDisposedException)
-                {
-                    // Dispose() raced the retry; nothing left to schedule.
-                }
+                _fileWatcher.Arm(TimeSpan.FromMilliseconds(DebounceRetryDelayMs));
             }
             else
             {
@@ -2069,7 +1987,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 // Mark as internal change before writing to avoid FileSystemWatcher loop.
                 // Content is recorded alongside the timestamp so the watcher handler can verify
                 // an incoming event actually matches what we wrote, rather than suppressing by
-                // path+timing alone (see OnFileSystemChanged). Use the EOL-normalized content
+                // path+timing alone (see AcceptWatcherEvent). Use the EOL-normalized content
                 // so the watcher sees what we actually wrote to disk.
                 _fileBaseline.ExpectWrite(filePath, contentAsRead);
 
@@ -2078,7 +1996,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     try
                     {
                         // FileIoHelper holds the per-path lock for the duration of the write, so
-                        // OnFileSystemChanged can check FilePathLock.IsLocked and skip its
+                        // AcceptWatcherEvent can check FilePathLock.IsLocked and skip its
                         // verification read instead of racing the open handle (see the
                         // Changed-event branch above).
                         // Determine the encoding to use: if the file originally had a UTF-8 BOM, preserve it.
@@ -2970,28 +2888,11 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         _disposed = true;
         _warmup?.OnManagerDisposed();
 
-        // A plain _debounceTimer.Dispose() does not wait for an already-running
-        // OnDebounceTimerElapsed callback to finish, so that callback's finally block can still run
-        // concurrently with (or after) _kernel.Dispose() below. That used to throw an unguarded
-        // ObjectDisposedException from inside the finally block -> fatal, since the callback is async
-        // void and the exception has no caller to propagate to. Blocking here on the callback's
-        // completion (via the Dispose(WaitHandle) overload) was tried as the fix, but that wait is
-        // itself unbounded on workspace write lock contention the callback is waiting on -> if the lock is
-        // held by slow, unrelated work (an LLM round-trip, a build) when Dispose() runs, this blocks
-        // indefinitely instead of crashing, trading a crash for a silent hang. See
-        // docs/current/project_dispose_waithandle_deadlock_found.md. The actual fix is the guard
-        // directly around the throwing call, in OnDebounceTimerElapsed's finally block below (catches
-        // ObjectDisposedException from the write scope's release) -> that alone closes the crash without
-        // Dispose() ever needing to block on the callback.
-        _debounceTimer.Dispose();
+        // Non-blocking: stops the debounce timer and the watchers, never waits on a running debounce callback
+        // (see DebouncedFileWatcher.Dispose for why).
+        _fileWatcher.Dispose();
 
         _kernel.Workspace?.Dispose();
-        _watcher?.Dispose();
-        foreach (var watcher in _outOfTreeWatchers)
-        {
-            watcher.Dispose();
-        }
-        _outOfTreeWatchers.Clear();
         _kernel.Dispose();
         GC.SuppressFinalize(this);
     }

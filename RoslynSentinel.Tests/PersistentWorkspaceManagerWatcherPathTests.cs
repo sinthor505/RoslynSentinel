@@ -33,4 +33,22 @@ public class PersistentWorkspaceManagerWatcherPathTests
     {
         Assert.That(WatcherPathFilters.IsIgnoredWatcherPath(fullPath), Is.False);
     }
+
+    [Test]
+    public void ComputeOutOfTreeRoots_DedupesToShortestAncestor_SkipsInTree()
+    {
+        var roots = WatcherPathFilters.ComputeOutOfTreeRoots(
+            @"C:\sol\App",
+            new[]
+            {
+            @"C:\sol\App\A",         // in the solution tree: skipped
+            @"C:\shared\Lib\",       // trailing separator is trimmed
+            @"C:\shared\Lib\Sub",    // nested in Lib: dropped
+            @"C:\other\X",
+            @"C:\SHARED\LIB",        // case-only duplicate of Lib: dropped
+            @"C:\shared\Lib2",       // shares a name prefix with Lib but is not under it: kept
+            });
+
+        Assert.That(roots, Is.EqualTo(new[] { @"C:\shared\Lib", @"C:\other\X", @"C:\shared\Lib2" }));
+    }
 }

@@ -152,8 +152,14 @@ internal sealed class DebouncedFileWatcher : IDisposable
         HandleError(ex, root, current);
     }
 
-    // Non-blocking: later events and Arm calls are ignored. Never waits on a running callback
-    // (finding_dispose_waithandle_deadlock). Timer first, then the watchers.
+    // Non-blocking: later events and Arm calls are ignored. Timer first, then the watchers.
+    // A plain timer Dispose() does not wait for an already-running elapsed callback to finish, so that callback
+    // can still run concurrently with (or after) the consumer's own disposal. Blocking here on the callback's
+    // completion (the Dispose(WaitHandle) overload) was tried, but that wait is unbounded on workspace write
+    // lock contention the callback is waiting on -> if the lock is held by slow, unrelated work (an LLM
+    // round-trip, a build) when Dispose() runs, it hangs silently. See
+    // docs/current/project_dispose_waithandle_deadlock_found.md. The consumer's callback guards its own
+    // release against ObjectDisposedException, which closes the crash without Dispose() ever blocking.
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0)
@@ -236,6 +242,13 @@ internal sealed class DebouncedFileWatcher : IDisposable
         => _extensions.Contains(Path.GetExtension(path))
            && !WatcherPathFilters.IsIgnoredPath(path, _options.IgnoredDirectoryNames);
 
+    // FileSystemWatcher has a fixed-size internal buffer; a burst of changes arriving faster
+    // than we can drain them (bulk git checkout, a codetransform touching hundreds of files, etc.)
+    // overflows it and the OS silently drops the events -> Changed/Created/Deleted/Renamed
+    // simply never fire for them. Without this handler that loss was invisible: the consumer
+    // would keep serving whatever it last had, forever, with no drift recorded and nothing to
+    // reconcile. We don't know which files were affected, so -> same as a .sln change -> latch both
+    // fault bits so the consumer forces a full reload rather than silently continuing on stale content.
     private void HandleError(Exception ex, string? root, FileSystemWatcher? source)
     {
         if (IsDisposed)

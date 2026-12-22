@@ -1,5 +1,3 @@
-using System.Reflection;
-
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -114,7 +112,7 @@ public class WorkspaceWatcherFoldTests
     }
 
     [Test]
-    public void DebounceHandler_PathQueuedAfterSnapshot_StaysQueued()
+    public async Task DebounceHandler_PathQueuedAfterSnapshot_StaysQueued()
     {
         var dir = NewTempDir();
         var file = Path.Combine(dir, "A.cs");
@@ -124,13 +122,9 @@ public class WorkspaceWatcherFoldTests
         manager.AddPendingChangeForTest(snapshotted);
         manager.AfterPendingSnapshotForTest = () => manager.AddPendingChangeForTest(late);
 
-        // Reflection: the handler is a private timer callback with no public entry point. Precedent:
-        // WorkspaceDebounceReloadTests (RoslynSentinel.Tests) reflects on ReloadWorkspaceFromDiskAsync.
-        // The call completes synchronously here: no workspace is loaded (_workspace is null after
-        // SetTestSolution) and _solutionLock is free, so Invoke returns after the snapshot and removal.
-        typeof(PersistentWorkspaceManager)
-            .GetMethod("OnDebounceTimerElapsed", BindingFlags.NonPublic | BindingFlags.Instance)!
-            .Invoke(manager, new object?[] { null });
+        // No workspace is loaded (_workspace is null after SetTestSolution) and the write lock is free, so the
+        // handler returns right after the snapshot and removal.
+        await manager.RunDebounceElapsedForTestAsync();
 
         Assert.That(manager.IsPendingChangeForTest(late), Is.True, "An entry queued between the snapshot and the removal must stay queued.");
         Assert.That(manager.IsPendingChangeForTest(snapshotted), Is.False);
@@ -243,6 +237,19 @@ public class WorkspaceWatcherFoldTests
         manager.RegisterOwnWrites([forwardSlashSpelling]);
 
         Assert.That(manager.GetExternalFileChanges(), Is.Empty);
+    }
+
+    // A watcher thread can still deliver an event while or after the manager is disposed; the file watcher ignores it.
+    [Test]
+    public void RaiseEvent_AfterDispose_DoesNotThrow()
+    {
+        var file = Path.Combine(NewTempDir(), "A.cs");
+        File.WriteAllText(file, Original);
+        var manager = NewManager(file, Original);
+        manager.Dispose();
+
+        Assert.DoesNotThrow(() => manager.RaiseFileSystemEventForTest(
+            new FileSystemEventArgs(WatcherChangeTypes.Changed, Path.GetDirectoryName(file)!, "A.cs")));
     }
 
     // Events under an ignored directory (obj) are dropped in the handler, before any hash or drift work.
