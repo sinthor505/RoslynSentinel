@@ -39,8 +39,26 @@ Owner-confirmed 2026-12-21.
   Original-intent bullet "implements only the four core interfaces and `IDisposable`" is amended by this answer.
 - 2026-12-21 Q11 (owner): option A: a playbook or sweep slice rewrites the ~124 test sites that read PWM role properties
   (`Manager.ReloadFailure` becomes `Manager.LoadTracking.ReloadFailure`, and so on); no property shims stay on PWM.
-  Why: bounded cost, matches the target state. A TOOL-GAP entry is recorded in TODO.md (property-aware mode for
-  `RetargetForwarderCallers`).
+  Why: bounded cost, matches the target state. (The TOOL-GAP part of this answer is superseded by Q16.)
+- 2026-12-21 Q16 (reopens the route of Q11, not its goal): the owner's session "RetargetForwarderCallers property tool gap"
+  closed the gap the same day (commits ae45c3b347 refusals name their cause, 608810220c property mode, 9ea1b5c628
+  description, goldens and tool tests; servers restarted). `RetargetForwarderCallers` now takes `propertyAccessors`
+  (property name to a public accessor path on the old class). Step 9 uses it for the property sites (`ReloadFailure`,
+  `Lease`, `EditEffects`, `EditAttributions`, about 120 sites) and keeps hand edits only for `HasUnfoldedFiles` (the accessor
+  `LoadTrackerForTest` is internal, the tool needs a public one), casts, type tests and the tool's `Unresolved` rows. The
+  TOOL-GAP TODO entry and the "property-aware mode" out-of-scope line are dropped. Why: the same target state with a
+  compiler-aware route and one dryRun instead of hand-edited batches; the owner's other session built the tool for this purpose.
+  Probe record 3 (2026-12-21, live server after restart): `RetargetForwarderCallers` dryRun on
+  `PersistentWorkspaceManager`, `memberNames: ["ReloadFailure","HasUnfoldedFiles","Lease","EditEffects","EditAttributions"]`
+  with `propertyAccessors` `LoadTracking` / `LoadTrackerForTest` / `LoadTracking` / `EditAttribution` / `EditAttribution`:
+  the tool planned the intended rewrites (`Manager.LoadTracking.ReloadFailure`, ...) across Tests, Tests.Server and
+  others and refused to apply only because compile validation found CS1061 (57 sites, `LoadTracking` does not exist on
+  `PersistentWorkspaceManager` yet). The tool treats a property as a forwarder only when it has no initializer and its body
+  is `_field.SameName` (read from `ForwarderShapeReader`), so at HEAD this probe exercised only `ReloadFailure` (and
+  `HasUnfoldedFiles`); `Lease`, `EditEffects` and `EditAttributions` still have initializers and become forwarders in
+  Step 4. So the route works for `ReloadFailure` once Step 4 adds the accessors, and the first Step 9a dryRun is the real
+  check for the other three; this is the first live use of the new mode, and Step 9 reports any defect to that session. The `LoadTrackerForTest` mapping was not evaluated by the dryRun
+  (output truncated), so `HasUnfoldedFiles` stays a hand edit.
 - 2026-12-21 Q6-Q10 (implementer defaults, owner raised no objection): Q6 the tracker owns the lease and implements the
   three load interfaces; Q7 `EditAttribution` is a state holder named `EditAttributionState` (the proposal's
   `EditAttributionGuard` name is dropped: it holds no guard logic until P7), the four guard methods stay in PWM with
@@ -61,7 +79,7 @@ Owner-confirmed 2026-12-21.
   `NoCandidateIntroducible` until `callSiteFixups` supplies the receiver text (key `FilePath:*`, value e.g.
   `Manager.LoadTracker`); the 13 in-class sites are `InsideOldClass` (hand edit). PROPERTY forwarders (`ReloadFailure`,
   `HasUnfoldedFiles`) are refused outright. `SemanticFindReplace` is static-factory only. So the ~124 property sites
-  (57 + 38 + 14 + 15) have no tool: TOOL-GAP, see Q11. The tool is not on by default; enable with `McpToolsetControl`.
+  (57 + 38 + 14 + 15) had no tool at that time (superseded by Q16). The tool is not on by default; enable with `McpToolsetControl`.
 
 - 2026-12-21 Probe record 2 (`RetargetForwarderCallers` dryRun with `callSiteFixups`, members `RecordReloadFailure`,
   `ClearReloadFailure`, fixups `RoslynSentinel.Tests/WorkspaceReloadFailureTests.cs:*` and
@@ -93,6 +111,8 @@ Owner-confirmed 2026-12-21.
   by probe records in this log). Final direction check: no drift from the original intent; two accepted differences from the
   parent proposal are recorded above (Q3: PWM keeps two more interfaces than "4 core"; Q7: `EditAttributionState` instead of
   `EditAttributionGuard`), and the proposal is updated in Step 13.
+- 2026-12-21 Readiness (plan-design), re-check after Q16: independent delta review of the Step 9 rewrite clean at 9ea1b5c62
+  (two JUDGE findings fixed: `Unresolved` handling per reason, probe record 3 scope; nits fixed).
 - 2026-12-21 Tests: see the test table. No eval, no baseline run: the change is a move, the regression suites are the
   baseline (green at HEAD before Step 1, per the run conventions).
 
@@ -117,7 +137,8 @@ Owner-confirmed 2026-12-21.
 | tool | `RetargetForwarderCallers.callSiteFixups` | parameter exists; not on the default toolset (enable with McpToolsetControl) |
 | tool | `RetargetForwarderCallers.dryRun` | parameter exists |
 | probe | `RetargetForwarderCallers` on method forwarders with `callSiteFixups` | probe record 2: Decision 2026-12-21 |
-| probe | `RetargetForwarderCallers` on property forwarders | refused: Decision 2026-12-21 Q5 (not used) |
+| probe | `RetargetForwarderCallers` on property forwarders with `propertyAccessors` | probe record 3: Decision 2026-12-21 Q16 |
+| tool | `RetargetForwarderCallers.propertyAccessors` | parameter exists; not on the default toolset |
 | refs | `P:RoslynSentinel.Engines.Core.Workspace.PersistentWorkspaceManager.BackgroundReloadInProgress` | 0 |
 | number | `(Get-Content RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs).Count` | <= 3200 |
 | slice | Step 1: 2 files, 2 edits | within tier D1 |
@@ -125,9 +146,9 @@ Owner-confirmed 2026-12-21.
 | slice | Step 3: 2 files, 6 edits | within tier D1 |
 | slice | Step 5: 3 files, 10 edits | within tier D1 |
 | slice | Step 7: 2 files, 2 edits | within tier D1 |
-| slice | Step 9a: 8 files, 72 call sites, 1 project, 2 operations | within tier S2 |
-| slice | Step 9b: 9 files, 56 call sites, 2 projects, 2 operations | within tier S2 |
-| slice | Step 9c: 9 files, 37 call sites, 2 projects, 2 operations | within tier S1 |
+| slice | Step 9a: 20 files, 133 call sites, 5 projects, 2 operations | within tier S3 |
+| slice | Step 9b: 8 files, 14 call sites, 3 projects, 1 operations | within tier S2 |
+| slice | Step 9c: 4 files, 30 call sites, 1 projects, 1 operations | within tier S1 |
 
 ## Execution rules
 Run mode: Batched. Thirteen steps (three sweep slices and four implementer-senior slices) across about 60 files in six
@@ -140,9 +161,10 @@ projects; an orchestrator per batch keeps the tracker compaction-proof.
   file and first asks that peer to `COMMIT` or `RELEASE` it. No `.cs` file is dirty and no plan IN PROGRESS touches PWM or
   these interfaces (checked 2026-12-21). Baseline pin: HEAD `a286ef2e9` or later, tree clean for `.cs`.
 - Steps 5 and 6 are one commit: the DI switch makes the injection tests of Step 6 fail until they are updated.
-- Property and cast call sites are rewritten with exact-match `ReplaceSnippet` batches (no semantic tool exists; TOOL-GAP
-  recorded in Step 13). Method call sites use `RetargetForwarderCallers` (probe record 2). Inventories are generated at
-  run time with `Search(mode: references)`; the site counts in this plan are from 2026-12-21 and are sizing, not truth.
+- Property and method call sites are rewritten by `RetargetForwarderCallers` (property mode with `propertyAccessors`,
+  probe record 3 and Decision Q16; method mode with `callSiteFixups`, probe record 2); `HasUnfoldedFiles`, casts, type tests
+  and the tool's `Unresolved` rows are exact-match `ReplaceSnippet` batches. Inventories are generated at run time with
+  `Search(mode: references)`; the site counts in this plan are from 2026-12-21 and are sizing, not truth.
 
 Sizing (`.claude/implementer-tiers.json`: depth tier D1 = 3 files, 15 edits; sweep tier up to S3):
 
@@ -156,9 +178,9 @@ Sizing (`.claude/implementer-tiers.json`: depth tier D1 = 3 files, 15 edits; swe
 | 6 | 3 or 4 (shared helper) | 7 | 3 to 4 | D1 or over | test-writer; implementer-senior if the shared helper makes 4 files |
 | 7 | 2 | 2 | 2 | D1 | implementer |
 | 8 | 1 | about 25 | 1 | over D1 | implementer-senior |
-| 9a | 8 | 72 | 1 | S2 | implementer-sweep |
-| 9b | 9 | 56 | 2 | S2 | implementer-sweep |
-| 9c | 9 | 37 | 2 | S1 | implementer-sweep |
+| 9a | about 20 (tool) | 133 | 5 | S3 | implementer-sweep (two `RetargetForwarderCallers` operations) |
+| 9b | 8 | 14 | 3 | S2 | implementer-sweep |
+| 9c | 4 | 30 | 1 | S1 | implementer-sweep |
 | 10 | 3 plus about 16 compiler-listed test files | about 26 sites plus 6 declaration edits | 5 | over D1 | implementer-senior |
 | 11 | 2 | about 15 | 2 | D1 | implementer |
 | 12 | 0 | gates | n/a | n/a | dispatcher |
@@ -219,7 +241,7 @@ stubs are used and Step 12 only confirms none exist.
 - Effect: text-neutral (the accessors are new; every old member keeps working)
 - Change: (a) `IWorkspaceManager` gains `IWorkspaceLoadTracking LoadTracking { get; }` and `IEditAttributionState EditAttribution { get; }` beside the P2 accessors, with summaries. (b) PWM adds `private readonly EditAttributionState _editAttribution = new();`, `public IWorkspaceLoadTracking LoadTracking => _loadTracker;`, `public IEditAttributionState EditAttribution => _editAttribution;`; its old members now forward to the new objects and keep their types: `Lease => _loadTracker.Lease;` (replace the `{ get; } = new()`), `EditAttributions => _editAttribution.EditAttributions;` (drop the private setter), `EditEffects => _editAttribution.EditEffects;`, `SetTestEditAttributionLedger` calls `_editAttribution.SetLedger(ledger)`. The `ReloadFailure` and `BackgroundReloadInProgress` forwarders already read the tracker and stay. (c) The fake adds a private `WorkspaceLoadTracker` over `new WorkspaceKernel(NullLogger<WorkspaceKernel>.Instance)` and an `EditAttributionState`, implements the two accessors (`LoadTracking => _loadTracker`, `EditAttribution => _editAttribution`), disposes the kernel in its existing `Dispose`, and changes `ReloadFailure { get; set; }` to `get => _loadTracker.ReloadFailure; set => _loadTracker.SetReloadFailureForTest(value);`. The fake still declares `IWorkspaceReloadFailureProvider` until Step 10. (d) `PersistentWorkspaceManagerApiSnapshotTests`: add the property rows `LoadTracking` and `EditAttribution` to `ExpectedSurface` and the `IWorkspaceManager` accessor rows to `ExpectedInterfaceMaps`, copying how `Breakers` and `OperationLedger` are listed, so the surface test stays green from this step on.
 - Done when: `Build` 0 errors (all three projects and every test project compile); `Search(mode: references)` on `IWorkspaceManager` implementers shows exactly PWM and the fake; `RunTest` filter `FullyQualifiedName~PersistentWorkspaceManagerApiSnapshotTests` passes.
-- Defaults: the fake follows the pattern of `Breakers` and `OperationLedger`; if the fake has no `Dispose`, make it `IDisposable`-safe by disposing the kernel in the existing one or a RESCOPE if none exists (it implements `IDisposable` today).
+- Defaults: the PWM property forwarders `ReloadFailure`, `Lease`, `EditEffects` and `EditAttributions` stay plain single-expression forwards of the form `=> _field.SameName` (no logic, same member name): Step 9's `RetargetForwarderCallers` property mode refuses anything else; the fake follows the pattern of `Breakers` and `OperationLedger`; if the fake has no `Dispose`, make it `IDisposable`-safe by disposing the kernel in the existing one or a RESCOPE if none exists (it implements `IDisposable` today).
 - Effort: M. Lane: implementer-senior (about 20 edits in 4 files, over D1).
 
 ### Step 5 - DI resolves the five roles through the accessors
@@ -258,26 +280,26 @@ stubs are used and Step 12 only confirms none exist.
 - Defaults: a site whose receiver text does not match one of the listed forms is reported, not guessed.
 - Effort: M. Lane: implementer-senior.
 
-### Step 9 - Test call-site sweep (three slices)
-- Depends on: Steps 4 and 8 (9a also needs `RetargetForwarderCallers` enabled: `McpToolsetControl(names: ["RetargetForwarderCallers"], enabled: true)`). Pairs with: 9a with 9b; 9c after.
+### Step 9 - Test call-site sweep (one tool slice, two hand slices)
+- Depends on: Steps 4 and 8 (the public accessors `LoadTracking` and `EditAttribution` must exist, or the tool's compile validation fails: probe record 3). 9a needs the tool enabled: `McpToolsetControl(names: ["RetargetForwarderCallers"], enabled: true)`. Order: 9a first, then 9b paired with 9c (disjoint files; 9a edits many of the same files, so it must not overlap them).
 - Effect: text-neutral (receivers only; no assertion changes)
-- Change (all slices): at run time list every site with `Search(mode: references)` on the PWM members `ReloadFailure`, `EditEffects`, `EditAttributions`, `Lease`, `BackgroundReloadInProgress`, `HasUnfoldedFiles`, `RecordReloadFailure`, `ClearReloadFailure` over the slice's projects, plus `Search(mode: text)` for casts and type tests of the five interfaces. Rewrite with these exact patterns (the receiver variable is kept):
-  - `X.ReloadFailure`, `X.Lease`, `X.BackgroundReloadInProgress` -> `X.LoadTracking.<member>`;
-  - `X.EditEffects`, `X.EditAttributions` -> `X.EditAttribution.<member>`;
-  - `X.HasUnfoldedFiles` -> `X.LoadTrackerForTest.HasUnfoldedFiles`;
+- Route (Decision Q16, probe record 3): `RetargetForwarderCallers` property mode (committed ae45c3b347, 608810220c, 9ea1b5c628) rewrites property sites with a per-member accessor; the property forwarders must be plain forwards (`=> _loadTracker.ReloadFailure` and so on, which Step 4 leaves in place). It never marks a property `[Obsolete]` and never removes it (Step 11 does by hand). Sites whose receiver is an interface type, object initializers and `nameof` come back `Unresolved` and are hand sites.
+- **9a - tool slice (all test projects at once, about 133 sites in about 20 files).** Two operations, each `dryRun: true` first, then apply:
+  1. `RetargetForwarderCallers(filePath: "RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs", className: "PersistentWorkspaceManager", memberNames: ["ReloadFailure", "Lease", "EditEffects", "EditAttributions"], propertyAccessors: {"ReloadFailure": "LoadTracking", "Lease": "LoadTracking", "EditEffects": "EditAttribution", "EditAttributions": "EditAttribution"})`. Result: `m.ReloadFailure` becomes `m.LoadTracking.ReloadFailure`, `m.EditEffects` becomes `m.EditAttribution.EditEffects`, and so on (about 120 sites).
+  2. `RetargetForwarderCallers(reason: <why>, filePath: "RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs", className: "PersistentWorkspaceManager", memberNames: ["RecordReloadFailure", "ClearReloadFailure"], callSiteFixups: {"RoslynSentinel.Tests/WorkspaceReloadFailureTests.cs:*": "Manager.LoadTrackerForTest", "RoslynSentinel.Tests/WorkspaceStaleRefusalTests.cs:*": "Manager.LoadTrackerForTest"})` (13 test sites; probe record 2).
+  The 13 PWM-internal sites were done in Step 8 and stay `InsideOldClass`. `BackgroundReloadInProgress` has no direct PWM reference (0). Every `Unresolved` row is listed in the report, then handled by its reason: `ReceiverNotOldClass` (an interface-typed receiver, usually a cast) becomes a hand site for 9b or 9c if one of the hand patterns below matches it, otherwise it is only reported; `InsideOldClass` should not occur after Step 8 (a row that does is reported as a missed Step 8 site); `NameOfUse`, object-initializer rows and every other reason (`MissingAccessor`, `NoCandidateIntroducible`) are reported with file, line and reason and not rewritten. A `NoForwardersFound` or refused-member result for `Lease`, `EditEffects` or `EditAttributions` means Step 4's forwarder bodies are not plain `=> _field.SameName` forwards: stop and report it (probe record 3 could not exercise these three, because at HEAD they still have initializers).
+- **Hand sites (9b and 9c).** At run time list the remaining sites with `Search(mode: references)` on `HasUnfoldedFiles` and with `Search(mode: text)` for casts and type tests of the five interfaces, plus the 9a `Unresolved` rows. Rewrite with these exact patterns (the receiver variable is kept):
+  - `X.HasUnfoldedFiles` -> `X.LoadTrackerForTest.HasUnfoldedFiles` (the tool needs a public accessor, and `LoadTrackerForTest` is internal; 5 sites);
   - `((IEditEffectIndexProvider)X).EditEffects` and `((IEditAttributionLedgerProvider)X).EditAttributions` -> `X.EditAttribution.EditEffects` / `.EditAttributions`; a cast used as an argument, `(IEditEffectIndexProvider)X`, `(IEditAttributionLedgerProvider)X` -> `X.EditAttribution`, and `(IWorkspaceReloadFailureProvider)X` -> `X.LoadTracking`; `((IWorkspaceManager)fake) as IBackgroundReloadSource` -> `fake.LoadTracking`;
   - an `Is.InstanceOf<IEditAttributionLedgerProvider>()` or `Is.InstanceOf<IEditEffectIndexProvider>()` assertion on a manager becomes trivially true once the manager is not the role: delete it (`EditAttributionRecordingTests`, `EditEffectChokepointTests`) and say so in the report; if the deleted line was the test's only assertion, assert `manager.EditAttribution` is not null instead; a test whose name or body claims the fake "lacks" the background-reload role (`SolutionNotLoadedMessageTests.LoadWaitTimedOutFor_FakeWithoutReloadRole_...`) passes `null` for the source parameter instead and is renamed to say so;
   - implicit conversions (a manager passed straight to a parameter typed as one of the five interfaces, for example `reloadFailureProvider: _manager`) are NOT handled in Step 9; the compiler lists them in Step 10;
-  - the fake's own `fake.ReloadFailure = ...` assignments stay as they are (the fake keeps the property); sites whose receiver is `FakeWorkspaceManager` are not rewritten;
-  - `RecordReloadFailure` and `ClearReloadFailure` (13 test sites, all in `Tests`): one `RetargetForwarderCallers` call on PWM with `memberNames: ["RecordReloadFailure", "ClearReloadFailure"]` and `callSiteFixups` mapping `RoslynSentinel.Tests/WorkspaceReloadFailureTests.cs:*` and `RoslynSentinel.Tests/WorkspaceStaleRefusalTests.cs:*` to `Manager.LoadTrackerForTest` (dryRun first, then apply). This belongs to 9a.
-- Slices:
-  - **9a (Tests project, 8 files, about 72 sites, plus the 13 retarget sites):** `WorkspaceDebounceReloadTests`, `WorkspaceReloadFailureTests`, `WorkspaceBuildConfigAndFoldTests`, `WorkspaceStaleRefusalTests`, `WorkspaceReloadTrackingTests`, `DebounceFoldWriteLockTests`, `EditEffectSolutionSwitchTests`, `SolutionNotLoadedMessageTests`.
-  - **9b (Tests.Common and Tests.Server, 9 files, about 56 sites):** `EditEffectChokepointTests`, `EditAttributionRecordingTests`, `EditAttributionConflictRefusalTests`, `EditAttributionRevalidationTests`, `EdgeGateLeaseTests`, `WorkspaceBrokenProjectReloadTests`, `WorkspaceReloadFailureStatusTests`, `LoopLatchTests`, `ToolTelemetryTests`.
-  - **9c (Tests.Services.Basic and Tests.Tools.Basic, 9 files, about 37 sites):** `EditEffectSliceFourTests`, `RenameSymbolRenamesFileTests`, `MoveFileProjectEdgeTests`, `ReplaceSnippetNonProjectFileTests`, `EditEffectEmitterTests`, `MemberAddManyUndoTests`, `SemanticFindReplaceConstructionTests`, `UndoChangeConcurrentEditTests`, `MoveFileSetTests`.
-  - A file the inventory finds that is not listed is added to the slice of its project and reported.
-- Done when (each slice): `Build` 0 errors; the slice's inventory search shows 0 remaining sites with the old patterns in its projects; `RunTest` with the filter of the slice's classes passes (9a: `WorkspaceReloadFailureTests|WorkspaceDebounceReloadTests|WorkspaceBuildConfigAndFoldTests|WorkspaceStaleRefusalTests|WorkspaceReloadTrackingTests|DebounceFoldWriteLockTests|EditEffectSolutionSwitchTests|SolutionNotLoadedMessageTests`; 9b: `EditEffectChokepointTests|EditAttribution|EdgeGateLeaseTests|WorkspaceBrokenProjectReloadTests|WorkspaceReloadFailureStatusTests|LoopLatchTests|ToolTelemetryTests`; 9c: `EditEffectSliceFourTests|RenameSymbolRenamesFileTests|MoveFileProjectEdgeTests|ReplaceSnippetNonProjectFileTests|EditEffectEmitterTests|MemberAddManyUndoTests|SemanticFindReplaceConstructionTests|UndoChangeConcurrentEditTests|MoveFileSetTests`, each as `FullyQualifiedName~` terms joined by `|`).
-- Defaults: a site that does not fit a listed pattern is reported with file and line, not rewritten by guess; at most 3 reported per reason is not a cap on the rewrite; the receiver text is never changed beyond adding the member hop.
-- Effort: L in total (M per slice). Lane: implementer-sweep, sweep tiers S2, S2, S1 (the repeated `ReplaceSnippet` batch pattern above, up to about 10 sites per call).
+  - the fake's own `fake.ReloadFailure = ...` assignments stay as they are (the fake keeps the property); sites whose receiver is `FakeWorkspaceManager` are not rewritten.
+- **9b - hand sites in Tests, Tests.Common and Tests.Server (about 7 files, 14 sites):** `SolutionNotLoadedMessageTests`, `WorkspaceBuildConfigAndFoldTests` (`HasUnfoldedFiles`), `EditAttributionRevalidationTests`, `EditAttributionRecordingTests`, `EditEffectChokepointTests`, `LoopLatchTests`, `ToolTelemetryTests`, `WorkspaceReloadFailureStatusTests`.
+- **9c - hand sites in Tests.Services.Basic (4 files, about 30 sites):** `UndoChangeConcurrentEditTests` (17 casts), `EditEffectEmitterTests`, `MemberAddManyUndoTests`, `SemanticFindReplaceConstructionTests`.
+- A file the inventory finds that is not listed goes to the slice of its project and is reported.
+- Done when (each slice): `Build` 0 errors; the slice's inventory shows 0 remaining sites with the old patterns in its projects (9a: `Search(mode: references)` on the four property members and two methods shows no site outside PWM except the interface-typed or `Unresolved` rows already reported); `RunTest` with the slice's filter passes (9a and the union at the end: `WorkspaceReloadFailureTests|WorkspaceDebounceReloadTests|WorkspaceBuildConfigAndFoldTests|WorkspaceStaleRefusalTests|WorkspaceReloadTrackingTests|DebounceFoldWriteLockTests|EditEffectSolutionSwitchTests|SolutionNotLoadedMessageTests|EditEffectChokepointTests|EditAttribution|EdgeGateLeaseTests|WorkspaceBrokenProjectReloadTests|WorkspaceReloadFailureStatusTests|LoopLatchTests|ToolTelemetryTests|EditEffectSliceFourTests|RenameSymbolRenamesFileTests|MoveFileProjectEdgeTests|ReplaceSnippetNonProjectFileTests|EditEffectEmitterTests|MemberAddManyUndoTests|SemanticFindReplaceConstructionTests|UndoChangeConcurrentEditTests|MoveFileSetTests`, each as `FullyQualifiedName~` terms joined by `|`, run once after 9a and once after 9c).
+- Defaults: a site that does not fit a listed pattern, or a tool refusal that names a cause, is reported with file and line and the cause, not rewritten by guess; if the 9a dryRun reports a defect in the tool itself (wrong site, text that does not name a retry), stop and report it to the tool's owner session instead of editing around it; the receiver text is never changed beyond adding the member hop.
+- Effort: M in total. Lane: 9a implementer-sweep (sweep tier S3, 2 operations, about 25 tool calls); 9b and 9c implementer-sweep (S2 and S1, repeated `ReplaceSnippet` batch pattern, up to about 10 sites per call).
 
 ### Step 10 - Drop the five interface declarations from PWM and the fake; fix the implicit conversions the compiler lists
 - Files: `RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs`, `RoslynSentinel.Tests/Fakes/FakeWorkspaceManager.cs`, `RoslynSentinel.Tests/PersistentWorkspaceManagerApiSnapshotTests.cs`, plus every test file the build errors name (about 16 files in Tests, Tests.Server, Tests.Services.Basic; among them the six `McpServerStatus*Tests`, `ServerStatusCompilationWarmupTests`, `ServerStatusSettingsTests`, `WorkspaceBrokenProjectReloadTests`, `LoadSolutionWaitTests`, `ReplaceRangeTests`, `StaleReadEngineToolsTests`)
@@ -306,11 +328,11 @@ stubs are used and Step 12 only confirms none exist.
 - Defaults: a failing test is reported as new (baseline is 0), never retried away.
 - Effort: S. Lane: dispatcher (plain `Search`, `RunTest`, `Build` calls).
 
-### Step 13 - Docs, TOOL-GAP and parent bookkeeping
+### Step 13 - Docs and parent bookkeeping
 - Files: `docs/current/proposals/proposal_pwm_composition_facade.md`, `docs/current/references/reference_common_family_map.md`, `docs/current/references/reference_architecture_map.md`, `docs/current/TODO.md`, `RoslynSentinel.Common/WorkspaceManagement/EdgeGateLease.cs` (comment), `RoslynSentinel.Common/WorkspaceManagement/IBackgroundReloadSource.cs` (comment)
 - Depends on: Step 11. Pairs with: Step 12.
 - Effect: text-neutral
-- Change: (a) the two Common doc comments that say "Implemented by PersistentWorkspaceManager only" now name `WorkspaceLoadTracker`. (b) `reference_common_family_map.md` (the five interfaces, the two new ones and the `IWorkspaceManager` accessor row) and `reference_architecture_map.md` (tracker section: lease, background reload, reload failure now on `LoadTracking`; `EditAttribution` state holder). (c) Proposal: P5 progress row done with the commits, the target-shape block (`WorkspaceLoadTracker LoadTracking` becomes `IWorkspaceLoadTracking LoadTracking`; `EditAttributionGuard EditAttribution` becomes `IEditAttributionState EditAttribution`, type `EditAttributionState`), the "4 core interfaces" wording (PWM keeps `IWorkspaceHealthReporter` and `ISolutionCandidateSource` until a later phase), open questions 1 and 2 answered, and the Cost/risk line "P2 and P5 remove 13 interfaces" (P5 removes five, PWM keeps eight interface entries). Ask the "PWM composition facade proposal" peer to `COMMIT` or `RELEASE` its edit of the proposal before editing. (d) TODO.md: one line `TOOL-GAP: RetargetForwarderCallers refuses property forwarders (no semantic route for `x.Prop` -> `x.Hub.Prop`); measured 124 test sites in PWM P5`; and the PWM P5 entry marked done.
+- Change: (a) the two Common doc comments that say "Implemented by PersistentWorkspaceManager only" now name `WorkspaceLoadTracker`. (b) `reference_common_family_map.md` (the five interfaces, the two new ones and the `IWorkspaceManager` accessor row) and `reference_architecture_map.md` (tracker section: lease, background reload, reload failure now on `LoadTracking`; `EditAttribution` state holder). (c) Proposal: P5 progress row done with the commits, the target-shape block (`WorkspaceLoadTracker LoadTracking` becomes `IWorkspaceLoadTracking LoadTracking`; `EditAttributionGuard EditAttribution` becomes `IEditAttributionState EditAttribution`, type `EditAttributionState`), the "4 core interfaces" wording (PWM keeps `IWorkspaceHealthReporter` and `ISolutionCandidateSource` until a later phase), open questions 1 and 2 answered, and the Cost/risk line "P2 and P5 remove 13 interfaces" (P5 removes five, PWM keeps eight interface entries). Ask the "PWM composition facade proposal" peer to `COMMIT` or `RELEASE` its edit of the proposal before editing. (d) TODO.md: the PWM P5 entry marked done (no TOOL-GAP line: the gap is closed, Decision Q16).
 - Done when: `Search(mode: text)` finds no remaining "Implemented by PersistentWorkspaceManager only" in the two Common files; `Build` 0 errors.
 - Defaults: wording follows the surrounding style; ASCII only.
 - Effort: S. Lane: main session (docs; two one-line `.cs` comment edits via `ReplaceSnippet`).
@@ -319,7 +341,6 @@ stubs are used and Step 12 only confirms none exist.
 - P6 helpers (watcher, reload coordinator, loader), P7 pipeline, lock-free reads, retiring `_internalChanges`.
 - Moving `IWorkspaceHealthReporter` and `ISolutionCandidateSource` off PWM (Decision Q3).
 - The four guard methods (`CheckConcurrentEditConflict`, `RevalidateAfterForeignWriteAsync`, `CommitEditEffects`, `RecordEditAttributions`): stay in PWM, `// TODO: P7`.
-- A property-aware mode for `RetargetForwarderCallers` (TOOL-GAP entry only).
 - The roles-record constructor for tests (not part of P5).
 
 ## Grounding (2026-12-21)
@@ -345,5 +366,8 @@ No open owner questions (Q1-Q15 settled above).
 - The `SameAs(manager)` role-injection tests (Step 6) are the likeliest red after Step 5; they are in the same commit.
 - `FakeWorkspaceManager` now builds a real `WorkspaceKernel`; if `Tests` cannot see the internal types the build fails in
   Step 4 (the friend list was verified for Tests, Tests.Common and Tests.Server; confirm for `Tests` at run time).
+- Step 9a is the first live use of the new `RetargetForwarderCallers` property mode (committed 2026-12-21, not yet run on
+  a real apply); a tool defect is reported to the session "RetargetForwarderCallers property tool gap" and the affected
+  sites become hand edits in 9b or 9c (the plan's hand patterns cover them).
 - Step 6's shared `RoleHolder` helper depends on the test projects referencing `Tests.Support.Basic` (the step names the
   fallback of one copy per project).
