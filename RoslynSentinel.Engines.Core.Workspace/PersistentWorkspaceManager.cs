@@ -45,8 +45,6 @@ namespace RoslynSentinel.Engines.Core.Workspace;
 /// </summary>
 public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceHealthReporter, IWorkspaceMutator, IWorkspaceReader, ISolutionCandidateSource
 {
-    // The resolved path of the last load request, kept whether or not the load succeeds; offered again as a candidate.
-    private string? _lastRequestedSolutionPath;
 
     private readonly ILogger<IWorkspaceManager> _logger;
     
@@ -54,8 +52,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // Keyed by file path: PathComparison.Comparer (OrdinalIgnoreCase), not the default comparer, so
     // a watcher path and a caller path that differ only in casing (c:\ vs C:\) are one entry.
     private readonly PendingFoldQueue _pendingFolds = new();
-    // TODO: P6 moves this
-    private readonly List<string> _workspaceLoadErrors = new();
     private readonly DriftList _driftList = new();
     private volatile bool _disposed = false;
     // TODO: P7 moves this
@@ -124,7 +120,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
     /// <inheritdoc/>
     public SolutionCandidates GetSolutionCandidates()
-        => SolutionCandidateFinder.Find(Volatile.Read(ref _lastRequestedSolutionPath), BaseRepoDirectory, Directory.GetCurrentDirectory());
+        => SolutionCandidateFinder.Find(_loader.LastRequestedSolutionPath, BaseRepoDirectory, Directory.GetCurrentDirectory());
 
     // Test seam: the load tracker that owns the reload failure and the fold sets.
     internal WorkspaceLoadTracker LoadTrackerForTest => _loadTracker;
@@ -450,290 +446,8 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// <param name="startAfter">
     /// When set, the load registers as pending at once (SolutionLoadStatus.Loading, so calls wait for it) but does its work only after this task completes. Pass a task whose continuations run asynchronously, or the load runs on the completing thread.
     /// </param>
-    public async Task LoadSolutionAsync(string solutionPath, string? baseRepoDir, TimeSpan timeout, WorkspaceReloadTriggerKind trigger, Task? startAfter, CancellationToken cancellationToken)
-    {
-        solutionPath = SolutionPathResolver.ResolveSolutionPath(solutionPath, baseRepoDir, BaseRepoDirectory);
-        Volatile.Write(ref _lastRequestedSolutionPath, solutionPath);
-
-        // Created before BeginLoadTracking so a bad timeout value (CancelAfter throws) cannot leave a pending
-        // load registered. The token covers BOTH the workspace write lock wait and OpenSolutionAsync.
-        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeoutCts.CancelAfter(timeout);
-        var loadToken = timeoutCts.Token;
-
-        // Register as a pending load BEFORE waiting for the workspace write lock, so a request arriving while this
-        // load is still queued already sees SolutionLoadStatus.Loading.
-        _loadTracker.BeginLoadTracking();
-        var terminal = SolutionLoadStatus.Failed;
-        string? failure = null;
-        var failureRecorded = false;
-        try
-        {
-            if (startAfter is not null)
-            {
-                await startAfter.WaitAsync(loadToken);
-                timeoutCts.CancelAfter(timeout);
-            }
-
-            var scope = await _kernel.EnterWriteAsync(loadToken);
-            try
-            {
-                var loadStopwatch = System.Diagnostics.Stopwatch.StartNew();
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    _logger.LogInformation("Loading solution: {SolutionPath}", solutionPath);
-                }
-
-                // Build the new workspace beside the old one and swap only after the open produced a solution:
-                // a failed or cancelled explicit load must not destroy a previously good solution.
-                // Same MSBuild properties as before: suppress NuGet audit (NU1901-NU1904), which blocks design-time loads.
-                var newWorkspace = MSBuildWorkspace.Create(new Dictionary<string, string>
-                {
-                    { "NuGetAudit", "false" },
-                    { "NuGetAuditLevel", "critical" }
-                });
-                _workspaceLoadErrors.Clear();
-                var projectFailures = new ProjectLoadFailureCollector();
-                newWorkspace.RegisterWorkspaceFailedHandler((d) =>
-                {
-                    if (_logger.IsEnabled(LogLevel.Warning))
-                    {
-                        _logger.LogWarning("Workspace error: {Message}", d.Diagnostic.Message);
-                    }
-                    _workspaceLoadErrors.Add(d.Diagnostic.Message);
-                    projectFailures.Observe(d.Diagnostic);
-                });
-
-                var hadUsableSolution = CurrentSolution is { ProjectIds.Count: > 0 };
-                Solution opened;
-                try
-                {
-                    opened = await OpenSolutionOverride(newWorkspace, solutionPath, loadToken);
-                    if (_logger.IsEnabled(LogLevel.Information))
-                    {
-                        _logger.LogInformation("Solution loaded with {ProjectCount} projects in {ElapsedMs} ms.", opened.ProjectIds.Count, loadStopwatch.ElapsedMilliseconds);
-                    }
-                }
-                catch (Exception) when (timeoutCts.IsCancellationRequested)
-                {
-                    // A cancelled load (timeout or caller cancel) must stop here instead of being turned into a
-                    // "partial solution" by the catch-all below. The old workspace was never touched.
-                    newWorkspace.Dispose();
-                    throw;
-                }
-                catch (Exception ex)
-                {
-                    if (_logger.IsEnabled(LogLevel.Error))
-                    {
-                        _logger.LogError(ex, "Failed to open solution '{SolutionPath}'. Some projects might not load correctly.", solutionPath);
-                    }
-                    _workspaceLoadErrors.Add($"Failed to open solution: {WorkspaceReloadCause.Sanitize(ex.Message)}");
-                    _loadTracker.RecordReloadFailure(trigger, Path.GetFileName(solutionPath), ex, oldWorkspaceKept: hadUsableSolution);
-                    failureRecorded = true;
-                    if (hadUsableSolution)
-                    {
-                        // Keep the previously loaded solution and workspace untouched; report the failure to the caller.
-                        newWorkspace.Dispose();
-                        // TODO: a load failure is not a lookup miss (inventory C5b); it is coded NotFound through NotFoundException; reclassify when a load-failure code exists.
-                        throw new NotFoundException($"Solution '{solutionPath}' failed to load: {string.Join(" ", _workspaceLoadErrors)} The previously loaded solution is still active.", missingTargetKind: MissingTargetKinds.File, missingTargetName: solutionPath);
-                    }
-
-                    // First load: even if the solution fails to open, keep the partial solution if any (existing behaviour).
-                    opened = newWorkspace.CurrentSolution;
-                    if (opened.ProjectIds.Count == 0 && _workspaceLoadErrors.Count == 0)
-                    {
-                        _workspaceLoadErrors.Add($"Solution '{solutionPath}' opened but no projects were found. This often indicates MSBuild errors. Check server logs for details.");
-                    }
-                }
-
-                if (!failureRecorded && projectFailures.HasFailures)
-                {
-                    // The open returned a solution in which at least one project failed to load (no throw, that project has
-                    // no documents). An explicit load still swaps it in, like any partial load, but reports the failure so
-                    // the workspace is flagged stale; the next fully clean load clears it. The debounce reload keeps the old
-                    // workspace instead (OpenFreshWorkspaceAsync), because there nobody asked to replace a good solution.
-                    _loadTracker.RecordReloadFailure(trigger, Path.GetFileName(solutionPath), new ProjectLoadFailedException(projectFailures.Describe()), oldWorkspaceKept: false);
-                    failureRecorded = true;
-                }
-
-                // SolutionPath must be set before the swap: RecordStructuralFileHashes reads it.
-                var previousSolutionPath = SolutionPath;
-                SolutionPath = solutionPath;
-                try
-                {
-                    // clearReloadFailure: false - this method clears the record itself below, only on a full success
-                    // (a partial load keeps its ExplicitLoad failure).
-                    _openAndSwap.SwapInFreshWorkspaceLocked(scope, newWorkspace, opened, pruneInternalChanges: false, clearReloadFailure: false);
-                }
-                catch
-                {
-                    if (!ReferenceEquals(_kernel.Workspace, newWorkspace))
-                    {
-                        newWorkspace.Dispose();
-                    }
-                    throw;
-                }
-
-                // A different solution replaced the loaded one: the held edit effects name the old solution's symbols and files, so they go before the
-                // new solution's blobs are seeded (SeedEditEffectsInBackground, below). A reload of the same solution keeps them. After the swap, so a
-                // load that failed and kept the old workspace keeps its effects too. No new lock: we already hold the workspace write lock, and the index's own gate
-                // is a leaf (the chokepoint appends to it under the workspace write lock the same way), so the order workspace write lock -> index gate is unchanged.
-                // NOTE: a seeding task still running from the previous load can add the old solution's effects after this clear (bounded by the seeder's 5 s budget); give the seeder a per-load generation if that shows up.
-                if (previousSolutionPath is not null && !SolutionPathResolver.IsSameSolutionFile(previousSolutionPath, solutionPath))
-                {
-                    // TODO: P6 - EditEffects clear moves with the reload logic out of PWM
-                    _editAttribution.EditEffects.Clear();
-                }
-
-                // NOTE: an open that succeeds with zero projects still replaces a previously good solution; the load then throws below, so the failure is reported, not silent.
-                var solutionDirectory = Path.GetDirectoryName(solutionPath)!;
-                // The repo whose commits decide binary staleness is the loaded solution's, not the binary's location.
-                ServerBinaryStaleness.LoadedSolutionDirectory = solutionDirectory;
-                SetupWatcher(solutionDirectory);
-                SetupOutOfTreeWatchers(solutionDirectory);
-
-                // A full reload re-derives CurrentSolution from disk, so any drift flagged against the
-                // previous in-memory state is stale by construction -> otherwise a flag raised before
-                // the reload permanently blocks writes to that file for the rest of the session, since
-                // a reload does not drain the drift list by itself; the ClearExternalFileChanges call
-                // just below does.
-                ClearExternalFileChanges();
-
-                // The recorded file moves (old path -> new path) describe the previous load's files.
-                FileMoveMemory.Shared.Clear();
-
-                // Rebuild the content-hash baseline from what was just loaded -> same "full reset, not
-                // just added-to" requirement as ClearExternalFileChanges just above, so a stale hash
-                // from a previous load never survives a reload and is compared against genuinely new
-                // content.
-                _structuralBaseline.PopulateKnownFileHashes(scope);
-
-                // OpenSolutionAsync throwing (e.g. solutionPath doesn't exist on disk) previously left
-                // _workspaceLoadErrors populated but returned normally, so a bad path silently reported
-                // success with an empty CurrentSolution. Surface it as a real failure instead -> the
-                // LoadSolution tool wrapper's catch block already turns a thrown SentinelException into a
-                // correct IsError=true SentinelCallToolResult.
-                if (CurrentSolution == null || CurrentSolution.ProjectIds.Count == 0)
-                {
-                    var detail = _workspaceLoadErrors.Count > 0
-                        ? string.Join(" ", _workspaceLoadErrors)
-                        : "no projects were found.";
-                    // TODO: a load failure is not a lookup miss (inventory C5b); it is coded NotFound through NotFoundException; reclassify when a load-failure code exists.
-                    throw new NotFoundException($"Solution '{solutionPath}' failed to load: {detail}", missingTargetKind: MissingTargetKinds.File, missingTargetName: solutionPath);
-                }
-
-                _kernel.MarkSuccessfulLoad(scope, DateTime.UtcNow);
-                // A partial load (open threw but projects remain) keeps its failure record; only a full success clears it.
-                if (!failureRecorded)
-                {
-                    _loadTracker.ClearReloadFailure();
-                }
-                terminal = SolutionLoadStatus.Loaded;
-                _startupMaintenance.SweepLargeResultsInBackground(GetSolutionRoot());
-                // Runtime state retention for operation and validation blobs; build instances are swept from BuildIsolation.GetArtifactsPath.
-                _startupMaintenance.SweepRuntimeStateInBackground(GetSolutionRoot());
-                _startupMaintenance.SeedEditEffectsInBackground(GetSolutionRoot());
-                if (CurrentSolution is { } warmSolution) { _warmup?.OnSolutionLoaded(warmSolution, _kernel.Version); }
-                _startupMaintenance.AttachAnalyzerRuleStore(GetSolutionRoot());
-                // Fire-and-forget: the repo probe is never awaited here and the load response does not depend on it (McpServerStatus is its only waiter).
-                // A null probe (no IRepoProbe registered) means no probe.
-                _repoProbe?.StartRepoProbe(solutionDirectory);
-            }
-            finally
-            {
-                await scope.DisposeAsync();
-            }
-        }
-        catch (Exception) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
-        {
-            // Our own timeout fired (not the caller's token): report it as a timeout with an actionable message.
-            failure = SolutionNotLoadedMessage.LoadCancelledAfterTimeout(timeout);
-            // Doubled for the retry, within the 1-3600 range the load accepts.
-            var retrySeconds = (int)Math.Min(Math.Ceiling(timeout.TotalSeconds) * 2, 3600);
-            var timeoutException = new SolutionLoadTimeoutException(failure)
-            {
-                Facts = [new SolutionNotLoadedHint(SolutionNotLoadedHintKey.CancelledAfterTimeout, Math.Max(1, retrySeconds), solutionPath)],
-            };
-            _loadTracker.RecordReloadFailure(trigger, Path.GetFileName(solutionPath), timeoutException, oldWorkspaceKept: CurrentSolution is { ProjectIds.Count: > 0 });
-            throw timeoutException;
-        }
-        catch (Exception ex)
-        {
-            failure = WorkspaceReloadCause.Sanitize(ex.Message);
-            if (!failureRecorded)
-            {
-                _loadTracker.RecordReloadFailure(trigger, Path.GetFileName(solutionPath), ex, oldWorkspaceKept: CurrentSolution is { ProjectIds.Count: > 0 });
-            }
-            throw;
-        }
-        finally
-        {
-            // A reload that fails or is cancelled before assigning a new snapshot leaves the earlier usable
-            // solution in place -> keep reporting Loaded for it.
-            if (terminal == SolutionLoadStatus.Failed && CurrentSolution is { ProjectIds.Count: > 0 })
-            {
-                terminal = SolutionLoadStatus.Loaded;
-            }
-
-            _loadTracker.EndLoadTracking(terminal, failure);
-        }
-    }
-
-    private void SetupWatcher(string directory)
-    {
-        // ClearRoots here drops the out-of-tree roots too; SetupOutOfTreeWatchers re-adds them right after.
-        _fileWatcher.ClearRoots();
-        _fileWatcher.AddRoot(directory);
-    }
-
-    // The main watcher only covers the solution directory's own subtree
-    // (SetupWatcher(Path.GetDirectoryName(solutionPath))). A project or document referenced from
-    // outside that tree -> a linked file, a shared project pulled in via a relative "..\" path, a
-    // solution folder pointing elsewhere -> is invisible to it: edits there never populate
-    // the drift list and the drift write-guard in ApplyProposedChangesAsync never fires for
-    // them either, so reads would silently serve stale content indefinitely. This sets up one
-    // extra watcher per distinct out-of-tree project directory found in the freshly loaded
-    // solution, deduped to the shortest common ancestor so a project nested inside another
-    // watched project's directory doesn't get its own redundant watcher.
-    private void SetupOutOfTreeWatchers(string solutionDirectory)
-    {
-        if (CurrentSolution is null)
-        {
-            return;
-        }
-
-        var projectDirectories = CurrentSolution.Projects
-            .Select(p => p.FilePath)
-            .Where(p => !string.IsNullOrEmpty(p))
-            .Select(p => Path.GetDirectoryName(p!))
-            .Where(d => !string.IsNullOrEmpty(d))
-            .Select(d => d!);
-
-        foreach (var dir in WatcherPathFilters.ComputeOutOfTreeRoots(solutionDirectory, projectDirectories))
-        {
-            if (!Directory.Exists(dir))
-            {
-                continue;
-            }
-
-            try
-            {
-                _fileWatcher.AddRoot(dir);
-
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    _logger.LogInformation("Watching out-of-tree project directory: {Directory}", dir);
-                }
-            }
-            catch (Exception ex)
-            {
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning(ex, "Failed to set up watcher for out-of-tree directory {Directory}", dir);
-                }
-            }
-        }
-    }
+    public Task LoadSolutionAsync(string solutionPath, string? baseRepoDir, TimeSpan timeout, WorkspaceReloadTriggerKind trigger, Task? startAfter, CancellationToken cancellationToken)
+        => _loader.LoadSolutionAsync(solutionPath, baseRepoDir, timeout, trigger, startAfter, cancellationToken);
 
     // The accept predicate the file watcher calls for each event that passed its extension and ignored-directory gates
     // (runs on the watcher thread). True queues the path for the next fold, flags drift and arms the debounce; false is an
@@ -1022,7 +736,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         return _kernel.Workspace?.Diagnostics.Select(d => d.Message) ?? Enumerable.Empty<string>();
     }
 
-    public List<string> GetWorkspaceLoadErrors() => _workspaceLoadErrors.Distinct().ToList();
+    public List<string> GetWorkspaceLoadErrors() => _loader.GetWorkspaceLoadErrors();
 
     /// <summary>Forwards to <see cref="DocumentFolder.RemoveDocumentByPathAsync"/>: drops a document's in-memory tracking after its file was deleted from disk; no-op if untracked.</summary>
     public Task RemoveDocumentByPathAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
