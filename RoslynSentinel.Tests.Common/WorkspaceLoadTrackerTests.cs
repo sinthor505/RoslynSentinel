@@ -185,4 +185,67 @@ public class WorkspaceLoadTrackerTests
 
         Assert.That(tracker.IsFoldRefused(PathKeys.Of(@"C:\x\Foo.cs")), Is.True);
     }
+
+    [Test]
+    public async Task Tracker_AsLoadTrackingInterface_ExposesLeaseReloadFailureAndBackgroundReload()
+    {
+        using var kernel = NewKernel();
+        var tracker = new WorkspaceLoadTracker(kernel);
+        IWorkspaceLoadTracking loadTracking = tracker;
+
+        Assert.That(loadTracking.Lease, Is.Not.Null);
+        Assert.That(loadTracking.Lease, Is.SameAs(loadTracking.Lease));
+
+        Assert.That(loadTracking.ReloadFailure, Is.Null);
+        tracker.RecordReloadFailure(
+            WorkspaceReloadTriggerKind.ExplicitLoad,
+            @"C:\x\a.cs",
+            new InvalidOperationException("boom"),
+            oldWorkspaceKept: false);
+        Assert.That(loadTracking.ReloadFailure?.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.ExplicitLoad));
+
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Assert.That(loadTracking.BackgroundReloadInProgress, Is.False);
+
+        tracker.RunTrackedBackgroundReload(async () =>
+        {
+            entered.TrySetResult();
+            await release.Task;
+        });
+
+        await entered.Task.WaitAsync(WaitLimit);
+        Assert.That(loadTracking.BackgroundReloadInProgress, Is.True);
+
+        release.TrySetResult();
+        await tracker.WaitForLoadAsync(WaitLimit, CancellationToken.None);
+
+        // The load signal completes just before the in-progress count is lowered on the same background thread.
+        for (var i = 0; i < SpinLimit && loadTracking.BackgroundReloadInProgress; i++)
+        {
+            Thread.Yield();
+        }
+
+        Assert.That(loadTracking.BackgroundReloadInProgress, Is.False);
+    }
+
+    [Test]
+    public void SetReloadFailureForTest_RoundTripsAndNullClears()
+    {
+        using var kernel = NewKernel();
+        var tracker = new WorkspaceLoadTracker(kernel);
+        var failure = new WorkspaceReloadFailure(
+            WorkspaceReloadTriggerKind.ExplicitLoad,
+            null,
+            DateTime.UtcNow,
+            1,
+            false,
+            "cause");
+
+        tracker.SetReloadFailureForTest(failure);
+        Assert.That(tracker.ReloadFailure, Is.SameAs(failure));
+
+        tracker.SetReloadFailureForTest(null);
+        Assert.That(tracker.ReloadFailure, Is.Null);
+    }
 }
