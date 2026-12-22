@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Engines.Core.Workspace;
@@ -142,4 +144,98 @@ internal sealed class WorkspaceLoadTracker(WorkspaceKernel kernel)
         EndLoadTracking(terminal, null, keepLastFailure: true);
         Interlocked.Decrement(ref _backgroundReloadsInProgress);
     }
+
+    // Sticky record of the last failed load/reload, cleared by the next successful full load or reload. Every write goes through
+    // _reloadFailureSync (RecordReloadFailure, ClearReloadFailure, NoteFileFolded's conditional clear); reads are lock-free (Volatile.Read).
+    private WorkspaceReloadFailure? _reloadFailure;
+
+    // Guards writes of _reloadFailure so Attempts is an atomic read-modify-write. Never held while calling out, never nested with _loadStatusSync.
+    private readonly object _reloadFailureSync = new();
+
+    // Changed .cs files the per-file fold could not read, so CurrentSolution still holds their old text. Non-empty means the
+    // workspace is not in sync with disk; a later successful fold of the file, or any successful full load, removes it.
+    private readonly ConcurrentDictionary<FilePathWrapper, byte> _unfoldedFiles = new();
+
+    // Paths already refused once with FoldPending since their last fold; a second mismatch for a path in here proceeds with a
+    // Finding instead of refusing again. Cleared per path in NoteFileFolded and wholesale in ClearReloadFailure.
+    private readonly ConcurrentDictionary<FilePathWrapper, byte> _foldRefusedFiles = new();
+
+    // Per-file UTC time of the last in-memory fold; GetWorkspaceStatus judges a folded file against max(last successful load, this).
+    private readonly ConcurrentDictionary<FilePathWrapper, DateTime> _foldedAtUtc = new();
+
+    /// <summary>The last failed workspace reload, or null when none is recorded.</summary>
+    internal WorkspaceReloadFailure? ReloadFailure => Volatile.Read(ref _reloadFailure);
+
+    /// <summary>True when a changed file could not be read by the per-file fold, so the loaded solution is behind disk for it.</summary>
+    internal bool HasUnfoldedFiles => !_unfoldedFiles.IsEmpty;
+
+    internal void RecordReloadFailure(WorkspaceReloadTriggerKind trigger, string? triggerFile, Exception ex, bool oldWorkspaceKept)
+    {
+        lock (_reloadFailureSync)
+        {
+            var previous = Volatile.Read(ref _reloadFailure);
+            var record = new WorkspaceReloadFailure(
+                trigger,
+                triggerFile is null ? null : Path.GetFileName(triggerFile),
+                DateTime.UtcNow,
+                previous is null ? 1 : previous.Attempts + 1,
+                oldWorkspaceKept,
+                WorkspaceReloadCause.Sanitize(ex));
+            Volatile.Write(ref _reloadFailure, record);
+        }
+    }
+
+    internal void ClearReloadFailure()
+    {
+        lock (_reloadFailureSync)
+        {
+            ClearReloadFailureLocked();
+        }
+    }
+
+    // Caller holds _reloadFailureSync.
+    private void ClearReloadFailureLocked()
+    {
+        Volatile.Write(ref _reloadFailure, null);
+        _unfoldedFiles.Clear();
+        _foldRefusedFiles.Clear();
+    }
+
+    // A fold read failed: remember the file and record a sticky SourceFileChange failure naming it (file name only).
+    internal void RecordUnfoldedFile(string filePath, Exception ex)
+    {
+        _unfoldedFiles[PathKeys.Of(filePath)] = 0;
+        RecordReloadFailure(
+            WorkspaceReloadTriggerKind.SourceFileChange,
+            filePath,
+            new InvalidOperationException($"the changed file could not be read for the in-memory update ({ex.GetType().Name}: {ex.Message})"),
+            oldWorkspaceKept: true);
+    }
+
+    // The file was read (or is gone) so it no longer lags disk. Clears the sticky record when this was the last unfolded
+    // file and the record is still the one RecordUnfoldedFile wrote (a later reload failure of another kind is left alone).
+    internal void NoteFileFolded(string filePath)
+    {
+        var key = PathKeys.Of(filePath);
+        _foldedAtUtc[key] = DateTime.UtcNow;
+        _foldRefusedFiles.TryRemove(key, out _);
+        if (_unfoldedFiles.TryRemove(key, out _) && _unfoldedFiles.IsEmpty)
+        {
+            lock (_reloadFailureSync)
+            {
+                if (Volatile.Read(ref _reloadFailure) is { Trigger: WorkspaceReloadTriggerKind.SourceFileChange })
+                {
+                    ClearReloadFailureLocked();
+                }
+            }
+        }
+    }
+
+    // Marks a path as refused once with FoldPending (see _foldRefusedFiles).
+    internal void MarkFoldRefused(FilePathWrapper path) => _foldRefusedFiles[path] = 0;
+
+    internal bool IsFoldRefused(FilePathWrapper path) => _foldRefusedFiles.ContainsKey(path);
+
+    // The UTC time of the last in-memory fold of the path, when there was one.
+    internal bool TryGetFoldedAt(FilePathWrapper path, out DateTime foldedAtUtc) => _foldedAtUtc.TryGetValue(path, out foldedAtUtc);
 }

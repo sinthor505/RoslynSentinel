@@ -56,12 +56,15 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // Keyed by file path: PathComparison.Comparer (OrdinalIgnoreCase), not the default comparer, so
     // a watcher path and a caller path that differ only in casing (c:\ vs C:\) are one entry.
     private readonly PendingFoldQueue _pendingFolds = new();
+    // TODO: P6 moves this
     private readonly List<string> _workspaceLoadErrors = new();
     private readonly DriftList _driftList = new();
+    // TODO: P6 moves this (the watcher flags _watcherOverflowed and _watcherErrored)
     private volatile bool _watcherOverflowed;
     // Set by OnWatcherError so a watcher fault is reported as WatcherError, not WatcherOverflow.
     private volatile bool _watcherErrored;
     private volatile bool _disposed = false;
+    // TODO: P6 moves this
     private readonly ConcurrentDictionary<FilePathWrapper, string> _failedChangesCache = new();
     // _internalChanges/_driftList are the older path-key + ~5s-freshness-window
     // self-write-suppression mechanism (see OnFileSystemChanged). _knownFileHashes (below) is a
@@ -119,18 +122,9 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
     /// <inheritdoc/>
     public bool BackgroundReloadInProgress => _loadTracker.BackgroundReloadInProgress;
-    // Sticky record of the last failed load/reload, cleared by the next successful full load or reload.
-    private WorkspaceReloadFailure? _reloadFailure;
-    // Changed .cs files the per-file fold could not read, so CurrentSolution still holds their old text. Non-empty means the
-    // workspace is not in sync with disk; a later successful fold of the file, or any successful full load, removes it.
-    private readonly ConcurrentDictionary<string, byte> _unfoldedFiles = new(StringComparer.OrdinalIgnoreCase);
-    // Paths already refused once with FoldPending since their last fold; a second mismatch for a path in here proceeds with a
-    // Finding instead of refusing again. Cleared per path in NoteFileFolded and wholesale in ClearReloadFailure.
-    private readonly ConcurrentDictionary<string, byte> _foldRefusedFiles = new(StringComparer.OrdinalIgnoreCase);
-    // Per-file UTC time of the last in-memory fold; GetWorkspaceStatus judges a folded file against max(last successful load, this).
-    private readonly ConcurrentDictionary<string, DateTime> _foldedAtUtc = new(StringComparer.OrdinalIgnoreCase);
     private readonly Timer _debounceTimer;
     // Bounded automatic retry of a failed debounce reload; every attempt holds the workspace write lock for a full MSBuild load, so keep it bounded.
+    // TODO: P6 moves this (the debounce state _debounceRetryCount and _foldFailureReloadQueued)
     private int _debounceRetryCount;
     // 0/1 guard: at most one reload queued after a failed post-write fold (see the finally in ApplyProposedChangesAsync).
     private int _foldFailureReloadQueued;
@@ -145,55 +139,18 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         => SolutionCandidateFinder.Find(Volatile.Read(ref _lastRequestedSolutionPath), BaseRepoDirectory, Directory.GetCurrentDirectory());
 
     /// <summary>The last failed workspace reload, or null when none is recorded.</summary>
-    public WorkspaceReloadFailure? ReloadFailure => Volatile.Read(ref _reloadFailure);
+    public WorkspaceReloadFailure? ReloadFailure => _loadTracker.ReloadFailure;
 
     internal void RecordReloadFailure(WorkspaceReloadTriggerKind trigger, string? triggerFile, Exception ex, bool oldWorkspaceKept)
-    {
-        var previous = Volatile.Read(ref _reloadFailure);
-        var record = new WorkspaceReloadFailure(
-            trigger,
-            triggerFile is null ? null : Path.GetFileName(triggerFile),
-            DateTime.UtcNow,
-            previous is null ? 1 : previous.Attempts + 1,
-            oldWorkspaceKept,
-            WorkspaceReloadCause.Sanitize(ex));
-        Volatile.Write(ref _reloadFailure, record);
-    }
+        => _loadTracker.RecordReloadFailure(trigger, triggerFile, ex, oldWorkspaceKept);
 
-    internal void ClearReloadFailure()
-    {
-        Volatile.Write(ref _reloadFailure, null);
-        _unfoldedFiles.Clear();
-        _foldRefusedFiles.Clear();
-    }
+    internal void ClearReloadFailure() => _loadTracker.ClearReloadFailure();
 
     /// <summary>True when a changed file could not be read by the per-file fold, so the loaded solution is behind disk for it.</summary>
-    internal bool HasUnfoldedFiles => !_unfoldedFiles.IsEmpty;
+    internal bool HasUnfoldedFiles => _loadTracker.HasUnfoldedFiles;
 
-    // A fold read failed: remember the file and record a sticky SourceFileChange failure naming it (file name only).
-    private void RecordUnfoldedFile(string filePath, Exception ex)
-    {
-        _unfoldedFiles[filePath] = 0;
-        RecordReloadFailure(
-            WorkspaceReloadTriggerKind.SourceFileChange,
-            filePath,
-            new InvalidOperationException($"the changed file could not be read for the in-memory update ({ex.GetType().Name}: {ex.Message})"),
-            oldWorkspaceKept: true);
-    }
-
-    // The file was read (or is gone) so it no longer lags disk. Clears the sticky record when this was the last unfolded
-    // file and the record is still the one RecordUnfoldedFile wrote (a later reload failure of another kind is left alone).
-    private void NoteFileFolded(string filePath)
-    {
-        _foldedAtUtc[filePath] = DateTime.UtcNow;
-        _foldRefusedFiles.TryRemove(filePath, out _);
-        if (_unfoldedFiles.TryRemove(filePath, out _)
-            && _unfoldedFiles.IsEmpty
-            && Volatile.Read(ref _reloadFailure) is { Trigger: WorkspaceReloadTriggerKind.SourceFileChange })
-        {
-            ClearReloadFailure();
-        }
-    }
+    // Test seam: the load tracker that owns the reload failure and the fold sets.
+    internal WorkspaceLoadTracker LoadTrackerForTest => _loadTracker;
 
     public SolutionLoadStatus SolutionLoadStatus => _loadTracker.SolutionLoadStatus;
 
@@ -1786,7 +1743,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     continue;
                 }
 
-                var baseline = _foldedAtUtc.TryGetValue(path, out var foldedAt) && foldedAt > loadedUtc ? foldedAt : loadedUtc;
+                var baseline = _loadTracker.TryGetFoldedAt(PathKeys.Of(path), out var foldedAt) && foldedAt > loadedUtc ? foldedAt : loadedUtc;
                 if (File.GetLastWriteTimeUtc(path) > baseline)
                 {
                     staleCount++;
@@ -1890,7 +1847,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         // edits until a reload succeeds. Structural targets stay allowed so the file that broke the
         // reload can be repaired. exactRestore (undo) is refused too unless AllowExactRestoreWhenWorkspaceStale is set.
         // See docs/current/proposals/closed/proposal_workspace_reload_failure_visibility.md slice 3.
-        var reloadFailure = Volatile.Read(ref _reloadFailure);
+        var reloadFailure = _loadTracker.ReloadFailure;
         if (reloadFailure is not null && !(exactRestore && AllowExactRestoreWhenWorkspaceStale))
         {
             var staleBlocked = changes.Keys.Concat(deletePaths)
@@ -2745,7 +2702,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     {
                         foldInline.Add(target);
                     }
-                    else if (_foldRefusedFiles.ContainsKey((string)target))
+                    else if (_loadTracker.IsFoldRefused(target))
                     {
                         foldFindings.Add(new OtherDataItem("WriteChokepoint", $"{fileName} still differs from disk after a fold; the write proceeded against the in-memory text. Reloading the solution rebuilds the in-memory text from disk.", FindingSeverity.Warning)
                         {
@@ -2773,7 +2730,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             return null;
         }
 
-        // Re-compare after the fold. Marking must follow the fold, because NoteFileFolded clears the marker.
+        // Re-compare after the fold. Marking must follow the fold, because WorkspaceLoadTracker.NoteFileFolded clears the marker.
         var refused = new Dictionary<FilePathWrapper, string>();
         foreach (var target in refuse)
         {
@@ -2788,7 +2745,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             var memoryText = (await solution.GetDocument(documentId)!.GetTextAsync(cancellationToken)).ToString();
             if (FoldComparison.Compare(diskText, memoryText) == FoldComparisonOutcome.Mismatch)
             {
-                _foldRefusedFiles[(string)target] = 0;
+                _loadTracker.MarkFoldRefused(target);
             }
         }
 
@@ -2813,7 +2770,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // Fast in-memory path -> O(files), no MSBuild, no I/O beyond reading .cs file content.
     // Returns true when a structural file (.csproj / .sln / .props / .targets) was among the affected files and a
     // full MSBuild reload is needed; the caller fires that reload after releasing the lock.
-    // A .cs file that cannot be read is skipped and recorded (RecordUnfoldedFile), so HasUnfoldedFiles and ReloadFailure report it.
+    // A .cs file that cannot be read is skipped and recorded (WorkspaceLoadTracker.RecordUnfoldedFile), so HasUnfoldedFiles and ReloadFailure report it.
     // Guards only on CurrentSolution == null so it also works in SetTestSolution test scenarios.
     internal async Task<bool> ApplyInMemoryDocumentUpdatesAsync(WorkspaceWriteScope scope, List<string> affectedFiles, CancellationToken cancellationToken)
     {
@@ -2841,7 +2798,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
             if (!File.Exists(filePath))
             {
-                NoteFileFolded(filePath);
+                _loadTracker.NoteFileFolded(filePath);
                 // File is gone (e.g. the old half of a rename) -> drop its tracked Document so
                 // the type it declared doesn't keep existing twice in the compilation.
                 _kernel.Publish(scope, LinkedDocuments.Remove(CurrentSolution, filePath).Solution);
@@ -2861,11 +2818,11 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 {
                     _logger.LogWarning("Could not read {FilePathWrapper} for in-memory update: {Message}", filePath, ex.Message);
                 }
-                RecordUnfoldedFile(filePath, ex);
+                _loadTracker.RecordUnfoldedFile(filePath, ex);
                 continue;
             }
 
-            NoteFileFolded(filePath);
+            _loadTracker.NoteFileFolded(filePath);
 
             var sourceText = SourceText.From(content, Encoding.UTF8);
 

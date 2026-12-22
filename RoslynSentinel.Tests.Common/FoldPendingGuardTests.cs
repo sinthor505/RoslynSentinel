@@ -341,10 +341,8 @@ public class FoldPendingGuardTests
             AsAgent("agentA");
             // The state a refusal leaves when the refold did not converge (not reachable without a racing writer):
             // the path is marked as refused and memory still differs from disk.
-            var marked = (System.Collections.Concurrent.ConcurrentDictionary<string, byte>)typeof(PersistentWorkspaceManager)
-                .GetField("_foldRefusedFiles", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-                .GetValue(manager)!;
-            marked[file] = 0;
+            manager.LoadTrackerForTest.MarkFoldRefused(file);
+            Assert.That(manager.LoadTrackerForTest.IsFoldRefused(file), Is.True);
 
             var result = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
@@ -469,13 +467,10 @@ public class FoldPendingGuardTests
         }
     }
 
-    // Pre-seeds the private fold ledger (reflection) so the next Mismatch on the file takes the persisting-mismatch path: Warning, no refusal.
+    // Pre-seeds the fold ledger (through the load tracker seam) so the next Mismatch on the file takes the persisting-mismatch path: Warning, no refusal.
     private static void SeedFoldRefused(PersistentWorkspaceManager manager, string file)
     {
-        var field = typeof(PersistentWorkspaceManager).GetField("_foldRefusedFiles", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
-            ?? throw new InvalidOperationException("PersistentWorkspaceManager._foldRefusedFiles not found; update SeedFoldRefused.");
-        var refused = (System.Collections.Concurrent.ConcurrentDictionary<string, byte>)field.GetValue(manager)!;
-        refused[file] = 0;
+        manager.LoadTrackerForTest.MarkFoldRefused(file);
     }
 
     [Test]
