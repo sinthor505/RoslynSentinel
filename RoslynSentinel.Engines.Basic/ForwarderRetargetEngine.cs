@@ -78,7 +78,10 @@ public sealed class ForwarderRetargetEngine
         {
             // With memberNames omitted the reader selects every delegating or [Obsolete] method: those names are the verified retry.
             var selectable = memberNames is null ? read.Forwarders : ForwarderShapeReader.Read(semanticModel, classDeclaration, null).Forwarders;
-            throw NoForwardersFound(className, filePath, memberNames, refusedMembers, selectable.Select(f => f.Symbol.Name).Distinct(StringComparer.Ordinal).ToList());
+            // The class's real property forwarders (read with every property named): the names a propertyAccessors retry can use.
+            var propertyNames = classDeclaration.Members.OfType<PropertyDeclarationSyntax>().Select(p => p.Identifier.ValueText).Distinct(StringComparer.Ordinal).ToList();
+            var selectableProperties = propertyNames.Count == 0 ? Array.Empty<ForwarderProperty>() : ForwarderShapeReader.Read(semanticModel, classDeclaration, propertyNames).Properties;
+            throw NoForwardersFound(className, filePath, memberNames, refusedMembers, selectable.Select(f => f.Symbol.Name).Distinct(StringComparer.Ordinal).ToList(), selectableProperties.Select(p => p.Symbol.Name).ToList());
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -147,7 +150,7 @@ public sealed class ForwarderRetargetEngine
         return accessors;
     }
 
-    private static TargetIneligibleException NoForwardersFound(string className, FilePathWrapper filePath, IReadOnlyList<string>? memberNames, IReadOnlyList<string> refusedMembers, IReadOnlyList<string> selectableMethodNames)
+    private static TargetIneligibleException NoForwardersFound(string className, FilePathWrapper filePath, IReadOnlyList<string>? memberNames, IReadOnlyList<string> refusedMembers, IReadOnlyList<string> selectableMethodNames, IReadOnlyList<string> selectablePropertyNames)
     {
         var checkedText = memberNames is { Count: > 0 }
             ? "members requested: " + string.Join(", ", memberNames)
@@ -162,6 +165,12 @@ public sealed class ForwarderRetargetEngine
         message += selectableMethodNames.Count > 0
             ? " Options: memberNames naming " + string.Join(", ", selectableMethodNames.Select(n => "'" + n + "'")) + " (methods of that class this tool can retarget), or omit memberNames to select all of them."
             : $" Class '{className}' has no delegating method and no [Obsolete] method, so there is nothing for this tool to retarget in it.";
+        if (selectablePropertyNames.Count > 0)
+        {
+            var first = selectablePropertyNames[0];
+            message += " Property forwarders of this class: " + string.Join(", ", selectablePropertyNames.Select(n => "'" + n + "'")) + ". Options: memberNames naming them with propertyAccessors, e.g. propertyAccessors: {\"" + first + "\": \"<public accessor path on the old class>\"}.";
+        }
+
         return new TargetIneligibleException(message);
     }
 

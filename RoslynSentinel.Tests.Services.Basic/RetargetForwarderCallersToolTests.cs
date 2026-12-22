@@ -142,6 +142,82 @@ public sealed class RetargetForwarderCallersToolTests
         Assert.That(workspace.ReadText(ShapesFileName), Does.Contain("_current.M(1);"), "The call must move to the Target receiver.");
     }
 
+    // Old.Count forwards to Target.Count through the private holder _target; LoadTracking is its public accessor.
+    private const string PropertyShapesSource = """
+        namespace Shapes;
+
+        public class Target
+        {
+            public int Count { get; set; }
+        }
+
+        public class Old
+        {
+            private readonly Target _target = new Target();
+
+            public Target LoadTracking => _target;
+
+            public int Count { get => _target.Count; set => _target.Count = value; }
+        }
+
+        public class Caller
+        {
+            private readonly Old _old = new Old();
+
+            public int Run()
+            {
+                _old.Count += 1;
+                return _old.Count;
+            }
+        }
+        """;
+
+    [Test]
+    public async Task PropertyForwarder_DryRunThenApply_InsertsAccessor()
+    {
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, PropertyShapesSource));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var original = workspace.ReadText(ShapesFileName);
+        var sourcePath = workspace.PathOf(ShapesFileName);
+        var accessors = new Dictionary<string, string> { ["Count"] = "LoadTracking" };
+
+        var preview = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: sourcePath, className: "Old", memberNames: new[] { "Count" }, dryRun: true, propertyAccessors: accessors));
+
+        Assert.That(preview.IsError, Is.False, $"error: {preview.ErrorData?.Message}");
+        Assert.That(preview.SuccessData!.Applied.DryRun, Is.True);
+        Assert.That(preview.SuccessData.Retargeted.Count, Is.EqualTo(2));
+        Assert.That(preview.SuccessData.Unresolved, Is.Empty);
+        Assert.That(workspace.ReadText(ShapesFileName), Is.EqualTo(original), "A dry run must not write the source.");
+
+        var applied = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: sourcePath, className: "Old", memberNames: new[] { "Count" }, propertyAccessors: accessors));
+
+        Assert.That(applied.IsError, Is.False, $"error: {applied.ErrorData?.Message}");
+        Assert.That(applied.SuccessData!.Applied.DryRun, Is.False);
+        Assert.That(applied.SuccessData.Retargeted.Count, Is.EqualTo(2));
+        Assert.That(applied.SuccessData.Unresolved, Is.Empty);
+        Assert.That(applied.SuccessData.Forwarders.Single().Kind, Is.EqualTo(ForwarderDispositionKind.KeptRemovalNotRequested));
+        var text = workspace.ReadText(ShapesFileName);
+        Assert.That(text, Does.Contain("_old.LoadTracking.Count += 1;"));
+        Assert.That(text, Does.Contain("return _old.LoadTracking.Count;"));
+    }
+
+    [Test]
+    public async Task PropertyForwarder_WithoutAccessor_ListsMissingAccessorAndWritesNothing()
+    {
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, PropertyShapesSource));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var original = workspace.ReadText(ShapesFileName);
+
+        var result = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Old", memberNames: new[] { "Count" }));
+
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        Assert.That(result.SuccessData!.Retargeted, Is.Empty);
+        Assert.That(result.SuccessData.Unresolved.Select(site => site.Reason), Is.All.EqualTo(RetargetRefusalReason.MissingAccessor));
+        Assert.That(result.SuccessData.Unresolved.Count, Is.EqualTo(2));
+        Assert.That(result.SuccessData.RefusedMembers.Count, Is.EqualTo(1));
+        Assert.That(workspace.ReadText(ShapesFileName), Is.EqualTo(original), "Nothing was retargeted, so nothing is written.");
+    }
+
     [Test]
     public async Task GateFailure_WritesNothing()
     {

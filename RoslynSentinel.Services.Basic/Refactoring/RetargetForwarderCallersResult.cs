@@ -34,6 +34,6 @@ public sealed record RetargetForwarderCallersResult : IHasFacts
     /// <summary>Holder fields removed by the cleanup step.</summary>
     public required IReadOnlyList<RemovedHolderField> RemovedHolderFields { get; init; }
 
-    /// <summary>Members the tool refused to treat as forwarders, with the reason in the text.</summary>
+    /// <summary>Members the tool refused to treat as forwarders or to retarget, one "Name: cause" entry each; the cause names the retry or the block reason.</summary>
     public required IReadOnlyList<string> RefusedMembers { get; init; }
 }
