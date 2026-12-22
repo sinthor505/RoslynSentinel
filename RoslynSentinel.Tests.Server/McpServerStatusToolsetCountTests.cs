@@ -196,7 +196,7 @@ public class McpServerStatusToolsetCountTests
             new ActiveToolSurface("test", none, none, new HashSet<string>(), new HashSet<string>(), null),
             new StoppedByScriptMarker(WasFound: false, Details: null),
             toolsets: service,
-            reloadFailureProvider: _manager);
+            reloadFailureProvider: _manager.LoadTracking);
 
         var status = ((SentinelCallToolResult<McpServerStatusResult>)tools.McpServerStatusTool("test reason")).SuccessData!;
 

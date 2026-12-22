@@ -38,7 +38,7 @@ public class McpServerStatusOperatingModeTests
             _manager,
             new ActiveToolSurface("test", none, none, new HashSet<string>(), new HashSet<string>(), null),
             new StoppedByScriptMarker(WasFound: false, Details: null),
-            reloadFailureProvider: _manager);
+            reloadFailureProvider: _manager.LoadTracking);
 
         var result = (SentinelCallToolResult<McpServerStatusResult>)tools.McpServerStatusTool(
             "test reason");

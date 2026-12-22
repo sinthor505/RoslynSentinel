@@ -105,6 +105,6 @@ public class LoadSolutionForceReloadRestoreIntegrationTests
         var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
         return new WorkspaceProjectManagementService(
             workspaceManager, provider.GetRequiredService<StructuralRefinementEngine>(), NullLogger<WorkspaceProjectManagementService>.Instance, provider.GetRequiredService<ProjectSetupEngine>(),
-            SolutionRestore.RestoreAsync, backgroundReloadSource: workspaceManager, editAttributionLedgerProvider: workspaceManager); // opts in to the real restore: the test-host ambient default is a no-op
+            SolutionRestore.RestoreAsync, backgroundReloadSource: workspaceManager.LoadTracking, editAttributionLedgerProvider: workspaceManager.EditAttribution); // opts in to the real restore: the test-host ambient default is a no-op
     }
 }

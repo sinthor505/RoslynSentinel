@@ -10,7 +10,7 @@ namespace RoslynSentinel.Tests;
 [Category("PersistentWorkspaceManagerApiSnapshot")]
 public class PersistentWorkspaceManagerApiSnapshotTests
 {
-    private const int ExpectedInterfaceCount = 13;
+    private const int ExpectedInterfaceCount = 8;
 
     private const BindingFlags DeclaredPublic =
         BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
@@ -83,10 +83,6 @@ new("Property", "EditEffects", "RoslynSentinel.Common.OperationLedger.EditEffect
 
     private static readonly MapEntry[] ExpectedInterfaceMaps =
     [
-        new("RoslynSentinel.Common.WorkspaceManagement.IBackgroundReloadSource", "get_BackgroundReloadInProgress", "", "get_BackgroundReloadInProgress"),
-        new("RoslynSentinel.Common.WorkspaceManagement.IEdgeGateLeaseSource", "get_Lease", "", "get_Lease"),
-new("RoslynSentinel.Common.OperationLedger.IEditAttributionLedgerProvider", "get_EditAttributions", "", "get_EditAttributions"),
-new("RoslynSentinel.Common.OperationLedger.IEditEffectIndexProvider", "get_EditEffects", "", "get_EditEffects"),
         new("RoslynSentinel.Common.LineEndings.IEolResolver", "ResolveEol", "System.String, System.String", "ResolveEol"),
         new("RoslynSentinel.Common.WorkspaceManagement.ISolutionCandidateSource", "GetSolutionCandidates", "", "GetSolutionCandidates"),
         new("RoslynSentinel.Common.WorkspaceManagement.ISolutionProvider", "GetCurrentSolutionAsync", "System.Threading.CancellationToken", "GetCurrentSolutionAsync"),
@@ -136,7 +132,6 @@ new("RoslynSentinel.Common.OperationLedger.IEditEffectIndexProvider", "get_EditE
         new("RoslynSentinel.Common.WorkspaceManagement.IWorkspaceReader", "GetDocumentsAsync", "RoslynSentinel.Common.Lookup.DocumentScope, RoslynSentinel.Common.WorkspaceManagement.ReadSource, System.Threading.CancellationToken", "GetDocumentsAsync"),
         new("RoslynSentinel.Common.WorkspaceManagement.IWorkspaceReader", "GetSolutionAsync", "RoslynSentinel.Common.WorkspaceManagement.ReadSource, System.Threading.CancellationToken", "GetSolutionAsync"),
         new("RoslynSentinel.Common.WorkspaceManagement.IWorkspaceReader", "TryGetSolutionAsync", "RoslynSentinel.Common.WorkspaceManagement.ReadSource, System.Threading.CancellationToken", "TryGetSolutionAsync"),
-        new("RoslynSentinel.Common.WorkspaceManagement.IWorkspaceReloadFailureProvider", "get_ReloadFailure", "", "get_ReloadFailure"),
         new("System.IDisposable", "Dispose", "", "Dispose"),
     ];
 

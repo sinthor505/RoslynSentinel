@@ -22,7 +22,7 @@ public class ServerStatusCompilationWarmupTests
             new ActiveToolSurface("test", new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), null),
             new StoppedByScriptMarker(WasFound: false, Details: null),
             warmup: warmup,
-            reloadFailureProvider: manager);
+            reloadFailureProvider: manager.LoadTracking);
 
         var result = (SentinelCallToolResult<McpServerStatusResult>)tools.McpServerStatusTool("test reason");
         Assert.That(result.IsError, Is.False);

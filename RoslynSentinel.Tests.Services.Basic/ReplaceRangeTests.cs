@@ -443,8 +443,8 @@ public class ReplaceRangeTests
             NullLogger.Instance,
             validationEngine,
             provider.GetRequiredService<SymbolNavigationEngine>(),
-            editEffectIndexProvider: manager,
-            editAttributionLedgerProvider: manager);
+editEffectIndexProvider: manager.EditAttribution,
+ editAttributionLedgerProvider: manager.EditAttribution);
         string ReadDisk() => File.ReadAllText(Path.Combine(fixture.SolutionDirectory, relativePath));
 
         var apply = await TestCall.Run(() => editImpl.ReplaceRange(

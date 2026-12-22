@@ -92,7 +92,7 @@ public class ServerStatusSettingsTests
             manager,
             new ActiveToolSurface("test", new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), null),
             new StoppedByScriptMarker(WasFound: false, Details: null),
-            reloadFailureProvider: manager);
+            reloadFailureProvider: manager.LoadTracking);
 
         var result = (SentinelCallToolResult<McpServerStatusResult>)tools.McpServerStatusTool("test reason", settings: listing);
         Assert.That(result.IsError, Is.False);
@@ -220,7 +220,7 @@ public class ServerStatusSettingsTests
             manager,
             new ActiveToolSurface("test", new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), null),
             new StoppedByScriptMarker(WasFound: false, Details: null),
-            reloadFailureProvider: manager);
+            reloadFailureProvider: manager.LoadTracking);
 
         var result = (SentinelCallToolResult<McpServerStatusResult>)(view is null
             ? tools.McpServerStatusTool("test reason")

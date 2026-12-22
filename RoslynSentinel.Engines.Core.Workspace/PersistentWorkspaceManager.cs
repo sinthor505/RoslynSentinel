@@ -43,7 +43,7 @@ namespace RoslynSentinel.Engines.Core.Workspace;
 /// <c>RoslynSentinel.Tests.TestSolutionFixture</c>, which stands up a disposable on-disk copy of
 /// the Samples/ContosoOrders scenario and loads it through this class.
 /// </summary>
-public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceHealthReporter, IWorkspaceMutator, IWorkspaceReader, IWorkspaceReloadFailureProvider, IEditAttributionLedgerProvider, IEditEffectIndexProvider, IEdgeGateLeaseSource, IBackgroundReloadSource, ISolutionCandidateSource
+public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceHealthReporter, IWorkspaceMutator, IWorkspaceReader, ISolutionCandidateSource
 {
     // The resolved path of the last load request, kept whether or not the load succeeds; offered again as a candidate.
     private string? _lastRequestedSolutionPath;
@@ -1593,7 +1593,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             if (await WaitForLoadAsync(DefaultLoadTimeout, cancellationToken) == SolutionLoadStatus.Loading)
             {
                 // D18: when the load being waited on includes a post-write background reload, the text names it.
-                throw new SolutionLoadTimeoutException(SolutionNotLoadedMessage.LoadWaitTimedOutFor(this, DefaultLoadTimeout))
+                throw new SolutionLoadTimeoutException(SolutionNotLoadedMessage.LoadWaitTimedOutFor(LoadTracking, DefaultLoadTimeout))
                 {
                     Facts = [new SolutionNotLoadedHint(SolutionNotLoadedHintKey.WaitTimedOut)],
                 };

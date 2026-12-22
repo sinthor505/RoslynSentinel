@@ -34,7 +34,7 @@ public class McpServerStatusFieldTests
             surface ?? Surface(),
             new StoppedByScriptMarker(WasFound: false, Details: null),
             surface: controller,
-            reloadFailureProvider: _manager);
+            reloadFailureProvider: _manager.LoadTracking);
 
         var result = (SentinelCallToolResult<McpServerStatusResult>)tools.McpServerStatusTool("test reason");
         return result.SuccessData!;

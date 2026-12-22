@@ -169,9 +169,7 @@ public class SolutionNotLoadedMessageTests
     public void LoadWaitTimedOutFor_NullReloadSource_ReturnsThePlainText()
     {
         var waited = TimeSpan.FromSeconds(30);
-        using var fake = new FakeWorkspaceManager(WorkspaceAccess.ReadWrite);
 
-        Assert.That(SolutionNotLoadedMessage.LoadWaitTimedOutFor(null, waited), Is.EqualTo(SolutionNotLoadedMessage.LoadWaitTimedOut(waited)));
         Assert.That(SolutionNotLoadedMessage.LoadWaitTimedOutFor(null, waited), Is.EqualTo(SolutionNotLoadedMessage.LoadWaitTimedOut(waited)));
     }
 

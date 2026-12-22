@@ -387,8 +387,8 @@ public class EditEffectUndoTests
         NullLogger.Instance,
         Support.Basic.TestEngines.ValidationEngine(_workspaceManager),
         Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager),
-        editEffectIndexProvider: _workspaceManager,
-        editAttributionLedgerProvider: _workspaceManager);
+editEffectIndexProvider: _workspaceManager.EditAttribution,
+ editAttributionLedgerProvider: _workspaceManager.EditAttribution);
 
     [Test]
     [Category("RefactoringSignatureTools")]

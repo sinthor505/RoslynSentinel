@@ -269,6 +269,6 @@ public class LoadSolutionForceReloadRestoreTests
     {
         var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
         return new WorkspaceProjectManagementService(
-            workspaceManager, provider.GetRequiredService<StructuralRefinementEngine>(), NullLogger<WorkspaceProjectManagementService>.Instance, provider.GetRequiredService<ProjectSetupEngine>(), restore, backgroundReloadSource: workspaceManager, editAttributionLedgerProvider: workspaceManager);
+            workspaceManager, provider.GetRequiredService<StructuralRefinementEngine>(), NullLogger<WorkspaceProjectManagementService>.Instance, provider.GetRequiredService<ProjectSetupEngine>(), restore, backgroundReloadSource: workspaceManager.LoadTracking, editAttributionLedgerProvider: workspaceManager.EditAttribution);
     }
 }

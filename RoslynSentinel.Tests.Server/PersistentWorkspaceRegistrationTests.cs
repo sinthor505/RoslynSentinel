@@ -26,17 +26,8 @@ public class PersistentWorkspaceRegistrationTests
         var provider = TestServiceProviderBuilder.BuildWithRealWorkspace();
         var manager = provider.GetRequiredService<PersistentWorkspaceManager>();
 
-        // TODO: delete with Step 10 (PWM stops implementing the five role interfaces)
-        var loadAndEditRoles = new HashSet<Type>
-        {
-            typeof(IWorkspaceReloadFailureProvider),
-            typeof(IBackgroundReloadSource),
-            typeof(IEdgeGateLeaseSource),
-            typeof(IEditAttributionLedgerProvider),
-            typeof(IEditEffectIndexProvider),
-        };
         var roles = typeof(PersistentWorkspaceManager).GetInterfaces()
-            .Where(type => !ExcludedFromRoleForwarding.Contains(type) && !loadAndEditRoles.Contains(type))
+            .Where(type => !ExcludedFromRoleForwarding.Contains(type))
             .ToList();
 
         Assert.That(roles, Is.Not.Empty);
