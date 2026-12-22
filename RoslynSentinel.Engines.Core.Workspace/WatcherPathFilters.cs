@@ -8,7 +8,35 @@ internal static class WatcherPathFilters
 
     // True when the file extension (with the dot) is one OnFileSystemChanged acts on.
     internal static bool IsWatchedExtension(string extension)
-        => WatchedFilePatterns.Any(pattern => string.Equals(pattern[1..], extension, StringComparison.OrdinalIgnoreCase));
+        => DefaultWatchedExtensions.Contains(extension);
+
+    private static readonly HashSet<string> DefaultWatchedExtensions = ExtensionsFromPatterns(WatchedFilePatterns);
+
+    // The single definition of the pattern-to-extension derivation: every pattern is "*.<ext>"; the result holds
+    // the extensions with the dot, compared case-insensitively. Any other pattern shape is rejected.
+    internal static HashSet<string> ExtensionsFromPatterns(IReadOnlyList<string> patterns)
+    {
+        var extensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var pattern in patterns)
+        {
+            if (pattern is null || pattern.Length < 3 || !pattern.StartsWith("*.", StringComparison.Ordinal)
+                || pattern.IndexOfAny(new[] { '*', '?', '\\', '/' }, 1) >= 0)
+            {
+                throw new ArgumentException($"Watcher pattern '{pattern}' must have the shape '*.<ext>'.", nameof(patterns));
+            }
+
+            extensions.Add(pattern[1..]);
+        }
+
+        return extensions;
+    }
+
+    // The options PersistentWorkspaceManager's watcher runs with: today's patterns and ignored names, 500 ms debounce.
+    internal static DebouncedFileWatcherOptions CreateDefaultOptions()
+        => new(
+            WatchedFilePatterns,
+            new HashSet<string>(IgnoredWatcherDirectoryNames, StringComparer.OrdinalIgnoreCase),
+            TimeSpan.FromMilliseconds(500));
 
     // Directory-segment names whose contents are never watched (build output, VCS, IDE, packages, harness clones).
     private static readonly string[] IgnoredWatcherDirectoryNames = { "bin", "obj", ".git", ".vs", "node_modules", "Worktree" };
@@ -16,16 +44,19 @@ internal static class WatcherPathFilters
     // True when any DIRECTORY segment of the path equals an ignored name. The final file-name segment is
     // excluded, so a file called "obj.cs" is not ignored.
     internal static bool IsIgnoredWatcherPath(string fullPath)
+        => IsIgnoredPath(fullPath, DefaultIgnoredNames);
+
+    private static readonly HashSet<string> DefaultIgnoredNames = new(IgnoredWatcherDirectoryNames, StringComparer.OrdinalIgnoreCase);
+
+    // Same rule with the ignored names supplied (the names set must compare case-insensitively).
+    internal static bool IsIgnoredPath(string path, IReadOnlySet<string> ignoredNames)
     {
-        var segments = fullPath.Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries);
+        var segments = path.Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries);
         for (int i = 0; i < segments.Length - 1; i++)
         {
-            foreach (var ignored in IgnoredWatcherDirectoryNames)
+            if (ignoredNames.Contains(segments[i]))
             {
-                if (string.Equals(segments[i], ignored, StringComparison.OrdinalIgnoreCase))
-                {
-                    return true;
-                }
+                return true;
             }
         }
 
