@@ -200,7 +200,7 @@ public class MemberAddManyUndoTests
         var summary = add.SuccessData as AppliedChangeSummary;
         Assert.That(summary?.ChangeId, Is.Not.Null.And.Not.Empty, "no changeId in the add result; serialized: " + JsonSerializer.Serialize(add.SuccessData));
         var changeId = summary!.ChangeId!;
-        var index = ((IEditEffectIndexProvider)_workspaceManager).EditEffects;
+        var index = _workspaceManager.EditAttribution.EditEffects;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(index.Find("A"), Has.Count.EqualTo(1), "the chokepoint committed the A effect with the write");

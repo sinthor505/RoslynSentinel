@@ -120,7 +120,7 @@ public class UndoChangeConcurrentEditTests
         var changeId = data.GetProperty("changeId").GetString()!;
 
         var agentBText = ConsumersSource.Replace("new Widget(1, \"a\")", "new Widget(7, \"b\")");
-        var agentBStartSeq = ((IEditAttributionLedgerProvider)_workspaceManager).EditAttributions.CurrentSeq;
+        var agentBStartSeq = _workspaceManager.EditAttribution.EditAttributions.CurrentSeq;
         OperationContext.Set(new OperationContext("agent-b", "implementer", "ReplaceSnippet", "other agent edit", agentBStartSeq));
         var agentBWrite = await ((PersistentWorkspaceManager)_workspaceManager).ApplyProposedChangesAsync(
             new()
@@ -137,8 +137,8 @@ public class UndoChangeConcurrentEditTests
             NullLogger.Instance,
             _validationEngine,
             provider.GetRequiredService<SymbolNavigationEngine>(),
-            editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
-            editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
+            editEffectIndexProvider: _workspaceManager.EditAttribution,
+            editAttributionLedgerProvider: _workspaceManager.EditAttribution);
         var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo refusal under concurrent edit"), changeId));
 
         Assert.That(undo.IsError, Is.True);
@@ -165,8 +165,8 @@ public class UndoChangeConcurrentEditTests
             NullLogger.Instance,
             _validationEngine,
             provider.GetRequiredService<SymbolNavigationEngine>(),
-            editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
-            editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
+            editEffectIndexProvider: _workspaceManager.EditAttribution,
+            editAttributionLedgerProvider: _workspaceManager.EditAttribution);
         var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo with no intervening write"), changeId));
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
@@ -190,8 +190,8 @@ public class UndoChangeConcurrentEditTests
             NullLogger.Instance,
             _validationEngine,
             provider.GetRequiredService<SymbolNavigationEngine>(),
-            editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
-            editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
+            editEffectIndexProvider: _workspaceManager.EditAttribution,
+            editAttributionLedgerProvider: _workspaceManager.EditAttribution);
         var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo line-delta summary"), changeId));
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
@@ -213,8 +213,8 @@ public class UndoChangeConcurrentEditTests
             NullLogger.Instance,
             _validationEngine,
             provider.GetRequiredService<SymbolNavigationEngine>(),
-            editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
-            editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
+            editEffectIndexProvider: _workspaceManager.EditAttribution,
+            editAttributionLedgerProvider: _workspaceManager.EditAttribution);
         var apply = await TestCall.Run(() => editImpl.ReplaceSnippet(
             new ToolCallReason("testing replace snippet undo"),
             ProposedChangeAction.apply,
@@ -281,8 +281,8 @@ public class UndoChangeConcurrentEditTests
             NullLogger.Instance,
             _validationEngine,
             provider.GetRequiredService<SymbolNavigationEngine>(),
-            editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
-            editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
+            editEffectIndexProvider: _workspaceManager.EditAttribution,
+            editAttributionLedgerProvider: _workspaceManager.EditAttribution);
         var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo refused by open ledger"), changeId));
 
         Assert.That(undo.IsError, Is.True);
@@ -303,7 +303,7 @@ public class UndoChangeConcurrentEditTests
         var changeId = data.GetProperty("changeId").GetString()!;
 
         var agentBText = ConsumersSource.Replace("new Widget(1, \"a\")", "new Widget(7, \"b\")");
-        var agentBStartSeq = ((IEditAttributionLedgerProvider)_workspaceManager).EditAttributions.CurrentSeq;
+        var agentBStartSeq = _workspaceManager.EditAttribution.EditAttributions.CurrentSeq;
         OperationContext.Set(new OperationContext("agent-b", "implementer", "ReplaceSnippet", "other agent edit", agentBStartSeq));
         var agentBWrite = await ((PersistentWorkspaceManager)_workspaceManager).ApplyProposedChangesAsync(
             new()
@@ -320,8 +320,8 @@ public class UndoChangeConcurrentEditTests
             NullLogger.Instance,
             _validationEngine,
             provider.GetRequiredService<SymbolNavigationEngine>(),
-            editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
-            editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
+            editEffectIndexProvider: _workspaceManager.EditAttribution,
+            editAttributionLedgerProvider: _workspaceManager.EditAttribution);
         var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo without agent id"), changeId));
 
         // The ledger guard ("was changed after agent") needs an agent id and stays silent; the identity-free disk-text guard refuses.
@@ -338,8 +338,8 @@ public class UndoChangeConcurrentEditTests
         NullLogger.Instance,
         _validationEngine,
         Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager),
-        editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
-        editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
+        editEffectIndexProvider: _workspaceManager.EditAttribution,
+        editAttributionLedgerProvider: _workspaceManager.EditAttribution);
 
     private async Task<string> ApplyAsAgentAAsync()
     {
@@ -357,7 +357,7 @@ public class UndoChangeConcurrentEditTests
         var changeId = await ApplyAsAgentAAsync();
 
         var laterText = ReadSeeded(ConsumersPath) + "// later edit by the same agent\r\n";
-        var startSeq = ((IEditAttributionLedgerProvider)_workspaceManager).EditAttributions.CurrentSeq;
+        var startSeq = _workspaceManager.EditAttribution.EditAttributions.CurrentSeq;
         OperationContext.Set(new OperationContext("agent-a", "implementer", "ReplaceSnippet", "later edit same agent", startSeq));
         var later = await ((PersistentWorkspaceManager)_workspaceManager).ApplyProposedChangesAsync(
             new()

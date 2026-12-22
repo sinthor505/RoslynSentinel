@@ -89,6 +89,6 @@ public class LoadSolutionWaitTests
     {
         var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
         return new WorkspaceProjectManagementService(
-            workspaceManager, provider.GetRequiredService<StructuralRefinementEngine>(), NullLogger<WorkspaceProjectManagementService>.Instance, provider.GetRequiredService<ProjectSetupEngine>(), backgroundReloadSource: workspaceManager as IBackgroundReloadSource, editAttributionLedgerProvider: workspaceManager as IEditAttributionLedgerProvider);
+            workspaceManager, provider.GetRequiredService<StructuralRefinementEngine>(), NullLogger<WorkspaceProjectManagementService>.Instance, provider.GetRequiredService<ProjectSetupEngine>(), backgroundReloadSource: workspaceManager.LoadTracking, editAttributionLedgerProvider: workspaceManager.EditAttribution);
     }
 }

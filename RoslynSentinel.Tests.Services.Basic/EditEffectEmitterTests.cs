@@ -403,7 +403,7 @@ public class EditEffectUndoTests
 
         Assert.That(rename.IsError, Is.False, rename.ErrorData?.Message);
         var changeId = JsonSerializer.SerializeToElement(rename.SuccessData).GetProperty("changeId").GetString()!;
-        var index = ((IEditEffectIndexProvider)_workspaceManager).EditEffects;
+        var index = _workspaceManager.EditAttribution.EditEffects;
         var committed = index.Find("Create");
         Assert.That(committed, Has.Count.EqualTo(1), "the chokepoint committed the effect with the write");
         Assert.That(committed[0].Kind, Is.EqualTo(EditEffectKind.Renamed));
@@ -431,6 +431,6 @@ public class EditEffectUndoTests
         var undo = await TestCall.Run(() => NewEditService().UndoChange(new ToolCallReason("undo an unknown change"), "deadbeef"));
 
         Assert.That(undo.IsError, Is.True, "no blob exists for that id");
-        Assert.That(((IEditEffectIndexProvider)_workspaceManager).EditEffects.Find("Create"), Has.Count.EqualTo(1));
+        Assert.That(_workspaceManager.EditAttribution.EditEffects.Find("Create"), Has.Count.EqualTo(1));
     }
 }
