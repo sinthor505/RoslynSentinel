@@ -114,11 +114,6 @@ public static class EngineServiceCollectionExtensionsBasic
         typeof(IWorkspaceReader),
         typeof(IWorkspaceMutator),
         typeof(IWorkspaceHealthReporter),
-        typeof(IWorkspaceReloadFailureProvider),
-        typeof(IEditAttributionLedgerProvider),
-        typeof(IEditEffectIndexProvider),
-        typeof(IEdgeGateLeaseSource),
-        typeof(IBackgroundReloadSource),
         typeof(RoslynSentinel.Common.WorkspaceManagement.ISolutionCandidateSource),
     };
 
@@ -136,6 +131,11 @@ public static class EngineServiceCollectionExtensionsBasic
         (typeof(IObservedContentLedger), m => m.ObservedContent),
         (typeof(IScopedOperationLedger), m => m.OperationLedger),
         (typeof(ISymbolResolver), m => m.Symbols),
+        (typeof(IWorkspaceReloadFailureProvider), m => m.LoadTracking),
+        (typeof(IBackgroundReloadSource), m => m.LoadTracking),
+        (typeof(IEdgeGateLeaseSource), m => m.LoadTracking),
+        (typeof(IEditAttributionLedgerProvider), m => m.EditAttribution),
+        (typeof(IEditEffectIndexProvider), m => m.EditAttribution),
     };
 
     /// <summary>

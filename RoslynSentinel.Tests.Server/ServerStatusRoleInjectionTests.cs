@@ -10,6 +10,7 @@ using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Server.Advanced.ServerControl;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -40,13 +41,18 @@ public class ServerStatusRoleInjectionTests
         var activeSurface = new ActiveToolSurface("test", none, none, new HashSet<string>(), new HashSet<string>(), null);
         var tools = ActivatorUtilities.CreateInstance<ServerStatusTools>(provider, activeSurface, new StoppedByScriptMarker(WasFound: false, Details: null));
 
-        var roleValues = typeof(ServerStatusTools)
+        var roleFields = typeof(ServerStatusTools)
             .GetFields(BindingFlags.Instance | BindingFlags.NonPublic)
             .Where(field => RoleTypes.Contains(field.FieldType))
-            .Select(field => field.GetValue(tools))
             .ToList();
 
-        Assert.That(roleValues, Is.Not.Empty, "ServerStatusTools has no role-typed field");
-        Assert.That(roleValues, Is.All.SameAs(manager), "a role field is not wired to the container's PersistentWorkspaceManager");
+        Assert.That(roleFields, Is.Not.Empty, "ServerStatusTools has no role-typed field");
+        foreach (var field in roleFields)
+        {
+            var value = field.GetValue(tools);
+            Assert.That(value, Is.Not.Null, $"role field of type {field.FieldType.Name} is null");
+            Assert.That(value, Is.SameAs(RoleHolder.For(field.FieldType, manager)),
+                $"role field of type {field.FieldType.Name} is not wired to the manager's role holder");
+        }
     }
 }

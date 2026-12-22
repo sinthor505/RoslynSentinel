@@ -15,6 +15,7 @@ using RoslynSentinel.Services.Basic.BuildTest;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.GitOps;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -64,17 +65,17 @@ public class RoleInjectionTests
         type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic);
 
     // Records, per owner type, how many role-typed fields it holds, and a mismatch for each one that is not the manager.
-    private static void CollectRoleFields(object owner, Dictionary<Type, int> counts, List<string> mismatches, object manager)
+    private static void CollectRoleFields(object owner, Dictionary<Type, int> counts, List<string> mismatches, IWorkspaceManager manager)
     {
         var ownerType = owner.GetType();
         foreach (var field in InstanceFields(ownerType).Where(f => RoleTypes.Contains(f.FieldType)))
         {
             counts[ownerType] = counts.GetValueOrDefault(ownerType) + 1;
             var value = field.GetValue(owner);
-            if (!ReferenceEquals(value, manager))
+            if (value is null || !ReferenceEquals(value, RoleHolder.For(field.FieldType, manager)))
             {
                 mismatches.Add($"{ownerType.Name} field of type {field.FieldType.Name} holds " +
-                               (value is null ? "null" : value.GetType().Name) + ", not the container's PersistentWorkspaceManager");
+                               (value is null ? "null" : value.GetType().Name) + ", not the manager's role holder");
             }
         }
     }

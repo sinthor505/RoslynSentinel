@@ -20,23 +20,23 @@ public class PersistentWorkspaceRegistrationTests
         typeof(IEolResolver),           // inherited through IWorkspaceMutator/IWorkspaceReader, not a role
     };
 
-    // Roles that FakeWorkspaceManager does not implement, so AddWorkspaceRoles(fake) registers them as null.
-    private static readonly Type[] RolesTheFakeLacks =
-    {
-        typeof(IEditAttributionLedgerProvider),
-        typeof(IEditEffectIndexProvider),
-        typeof(IEdgeGateLeaseSource),
-        typeof(IBackgroundReloadSource),
-    };
-
     [Test]
     public void EveryRoleInterface_ResolvesToManagerSingleton()
     {
         var provider = TestServiceProviderBuilder.BuildWithRealWorkspace();
         var manager = provider.GetRequiredService<PersistentWorkspaceManager>();
 
+        // TODO: delete with Step 10 (PWM stops implementing the five role interfaces)
+        var loadAndEditRoles = new HashSet<Type>
+        {
+            typeof(IWorkspaceReloadFailureProvider),
+            typeof(IBackgroundReloadSource),
+            typeof(IEdgeGateLeaseSource),
+            typeof(IEditAttributionLedgerProvider),
+            typeof(IEditEffectIndexProvider),
+        };
         var roles = typeof(PersistentWorkspaceManager).GetInterfaces()
-            .Where(type => !ExcludedFromRoleForwarding.Contains(type))
+            .Where(type => !ExcludedFromRoleForwarding.Contains(type) && !loadAndEditRoles.Contains(type))
             .ToList();
 
         Assert.That(roles, Is.Not.Empty);
@@ -79,22 +79,21 @@ public class PersistentWorkspaceRegistrationTests
     }
 
     [Test]
-    public void FakeContainer_RolesTheFakeLacks_ResolveNull()
+    public void LoadAndEditRoles_ResolveNonNullForFake()
     {
         var fake = FakeWorkspaceManager.ReadOnly();
         var provider = new ServiceCollection().AddWorkspaceRoles(fake).BuildServiceProvider();
 
-        AssertFakeLacksRolesResolveNull(provider);
-        Assert.That(provider.GetService<IWorkspaceManager>(), Is.SameAs(fake));
-    }
-
-    [Test]
-    public void FakeBuilderContainer_RolesTheFakeLacks_ResolveNull()
-    {
-        var provider = TestServiceProviderBuilder.Build();
-
-        AssertFakeLacksRolesResolveNull(provider);
-        Assert.That(provider.GetService<IWorkspaceManager>(), Is.InstanceOf<FakeWorkspaceManager>());
+        Assert.That(provider.GetService<IWorkspaceReloadFailureProvider>(), Is.Not.Null);
+        Assert.That(provider.GetService<IWorkspaceReloadFailureProvider>(), Is.SameAs(fake.LoadTracking));
+        Assert.That(provider.GetService<IBackgroundReloadSource>(), Is.Not.Null);
+        Assert.That(provider.GetService<IBackgroundReloadSource>(), Is.SameAs(fake.LoadTracking));
+        Assert.That(provider.GetService<IEdgeGateLeaseSource>(), Is.Not.Null);
+        Assert.That(provider.GetService<IEdgeGateLeaseSource>(), Is.SameAs(fake.LoadTracking));
+        Assert.That(provider.GetService<IEditAttributionLedgerProvider>(), Is.Not.Null);
+        Assert.That(provider.GetService<IEditAttributionLedgerProvider>(), Is.SameAs(fake.EditAttribution));
+        Assert.That(provider.GetService<IEditEffectIndexProvider>(), Is.Not.Null);
+        Assert.That(provider.GetService<IEditEffectIndexProvider>(), Is.SameAs(fake.EditAttribution));
     }
 
     [Test]
@@ -135,12 +134,22 @@ public class PersistentWorkspaceRegistrationTests
         }
     }
 
-    private static void AssertFakeLacksRolesResolveNull(IServiceProvider provider)
+    [Test]
+    public void LoadAndEditRoles_ResolveToLoadTrackingAndEditAttribution()
     {
-        foreach (var type in RolesTheFakeLacks)
-        {
-            Assert.That(provider.GetService(type), Is.Null, type.Name);
-        }
+        var provider = TestServiceProviderBuilder.BuildWithRealWorkspace();
+        var manager = provider.GetRequiredService<PersistentWorkspaceManager>();
+
+        Assert.That(provider.GetService<IWorkspaceReloadFailureProvider>(), Is.Not.Null);
+        Assert.That(provider.GetService<IWorkspaceReloadFailureProvider>(), Is.SameAs(manager.LoadTracking));
+        Assert.That(provider.GetService<IBackgroundReloadSource>(), Is.Not.Null);
+        Assert.That(provider.GetService<IBackgroundReloadSource>(), Is.SameAs(manager.LoadTracking));
+        Assert.That(provider.GetService<IEdgeGateLeaseSource>(), Is.Not.Null);
+        Assert.That(provider.GetService<IEdgeGateLeaseSource>(), Is.SameAs(manager.LoadTracking));
+        Assert.That(provider.GetService<IEditAttributionLedgerProvider>(), Is.Not.Null);
+        Assert.That(provider.GetService<IEditAttributionLedgerProvider>(), Is.SameAs(manager.EditAttribution));
+        Assert.That(provider.GetService<IEditEffectIndexProvider>(), Is.Not.Null);
+        Assert.That(provider.GetService<IEditEffectIndexProvider>(), Is.SameAs(manager.EditAttribution));
     }
 
     // Pins Q6/Q16/Q17 of plan_pwm_p2_role_interface_removal: no role interface is inherited by IWorkspaceManager or PersistentWorkspaceManager.
