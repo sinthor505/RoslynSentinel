@@ -1,6 +1,6 @@
 # Reference: file watcher, external-drift flagging and per-file write protection
 
-**Status:** CURRENT 2026-12-17 (the rename, BOM, delete-fold, debounce-drain and lock-release passages re-verified against `68648939e`; the rest as of 2026-11-09). Verified against `RoslynSentinel.Engines.Workspace/PersistentWorkspaceManager.cs`, `Engines.Workspace/CrossProcessWriteLock.cs` (both in `Common` until 2026-12-13), `Common/NotFound/NotFoundEvidence.cs` and the `Tools.Basic` read tools after plan_stale_read_guard_followups steps 1-9h (anchor and engine tools opted in, outline/InspectSymbol recording, create-on-write, `FoldPending` guard, drift halt removed, cross-process write lock, debounce fold under the lock, fold-on-read, zero-hit Search hint). Sections 3-9 describe the model AS IMPLEMENTED; sections 7-9 are new (lock, fold-on-read, zero-hit hint). Symbols cited by name because line numbers shift.
+**Status:** CURRENT 2026-12-21 (state ownership, watch patterns, handler order, drift list and fold-refusal passages re-verified after PWM P4, commits `9e79f22e6..e7ed71a3e`; the rename, BOM, delete-fold, debounce-drain and lock-release passages re-verified against `68648939e`; the rest as of 2026-11-09). Verified against `RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs`, `Engines.Core.Workspace/CrossProcessWriteLock.cs`, the helpers `DriftList`, `PendingFoldQueue`, `WorkspaceLoadTracker`, `FileBaseline`, `PathKeys` and `ObservedHashLedger` beside them, `Common/NotFound/NotFoundEvidence.cs` and the `Tools.Basic` read tools after plan_stale_read_guard_followups steps 1-9h (anchor and engine tools opted in, outline/InspectSymbol recording, create-on-write, `FoldPending` guard, drift halt removed, cross-process write lock, debounce fold under the lock, fold-on-read, zero-hit Search hint). Sections 3-9 describe the model AS IMPLEMENTED; sections 7-9 are new (lock, fold-on-read, zero-hit hint). Symbols cited by name because line numbers shift.
 
 ## Purpose
 How the server notices that a source file changed outside its own write path, what protects a write
@@ -11,12 +11,30 @@ watcher, the drift flagging, the write guards, the write lock, the read-tool fol
 a write target latched the whole session (`SessionHalted`); that latch is gone (section 4).
 
 ## How it works
-All symbols below are in `PersistentWorkspaceManager` (PWM) unless another file is named.
+All symbols below are in `PersistentWorkspaceManager` (PWM) unless another file is named. PWM is in the project
+`RoslynSentinel.Engines.Core.Workspace`, as are the state helpers it holds (the fields named in the table are PWM's):
+
+| Helper (PWM field) | Owns | Main members |
+| --- | --- | --- |
+| `FileBaseline` (`_fileBaseline`) | the content-hash baseline and the BOM-presence map (two maps behind one API), and the expected-write registry | `RecordHash`, `RecordBom`, `RemoveHash`, `TryGetHash`, `TryGetBom`, `Clear`; `ExpectWrite`, `TryGetFreshExpectedWrite`, `PruneExpired` (`EchoWindow` = 5 s, an injected `TimeProvider`) |
+| `DriftList` (`_driftList`) | the drift visibility list (what `ExternalFileDrift` shows) | `Add`, `Snapshot`, `Clear`, `Remove` (lock-guarded set) |
+| `PendingFoldQueue` (`_pendingFolds`) | the paths waiting for a fold from disk | `Enqueue`, `Contains`, `IsEmpty`, `Snapshot` (non-removing), `Remove`, `Requeue` |
+| `WorkspaceLoadTracker` (`_loadTracker`) | load state, the reload-failure record, the unfolded-file set, the fold-refused set and the folded-at timestamps | `RecordReloadFailure`, `ClearReloadFailure`, `RecordUnfoldedFile`, `NoteFileFolded`, `MarkFoldRefused`, `IsFoldRefused`, `TryGetFoldedAt` |
+| `ObservedHashLedger` (`_observedLedger`) | per-agent observed content (section 5a; moved out of PWM in P2) | `RecordObserved`, `TryGetObservedHash`, `RefreshObservedForWriter`, `RemoveObservedForAllAgents` |
+| `PathKeys` | the one I/O-free route from a path string to the key every helper uses | `PathKeys.Of(string)` |
+
+Every helper is keyed by `FilePathWrapper` (canonical backslash separators, case-insensitive), so `/` and `\` spellings of one
+path are the same entry in the baseline, the drift list and the fold sets. Public PWM members still take and return strings;
+`GetExternalFileChanges()` returns canonical backslash paths. The helpers are internally thread-safe (the watcher and
+`RegisterOwnWrites` run outside the workspace write lock). Test seams stay on PWM and forward; reflection-free access to the
+helpers is through `FileBaselineForTest` and `LoadTrackerForTest`. Still in PWM with a `// TODO: P6` marker: `_failedChangesCache`,
+`_workspaceLoadErrors`, the watcher flags `_watcherOverflowed` and `_watcherErrored`, and the debounce state `_debounceRetryCount`
+and `_foldFailureReloadQueued`.
 
 **1. Watchers**
 - `SetupWatcher` watches the solution directory (recursive). `SetupOutOfTreeWatchers` adds one
   recursive watcher per project directory outside the solution directory (nested ones deduped).
-- Both use `Filters` built from `WatchedFilePatterns` (`*.cs`, `*.csproj`, `*.sln`, `*.slnx`) and
+- Both use `Filters` built from `WatcherPathFilters.WatchedFilePatterns` (`*.cs`, `*.csproj`, `*.sln`, `*.slnx`, `*.props`, `*.targets`) and
   `InternalBufferSize = 64 KB`. `NotifyFilter` is `LastWrite | FileName | DirectoryName`.
 - A `FileSystemWatcher` cannot exclude subfolders, and on Windows the name filter is applied in managed
   code after the kernel buffer is filled, so a narrower `Filters` list does not shrink buffer pressure.
@@ -24,30 +42,35 @@ All symbols below are in `PersistentWorkspaceManager` (PWM) unless another file 
 - `OnWatcherError` sets `_watcherOverflowed` and forces a full reload; it adds no drift entries.
 
 **2. Handler `OnFileSystemChanged` (order matters)**
-1. Extension gate: `.cs`, `.csproj`, `.sln`, `.slnx`.
+1. Extension gate (`WatcherPathFilters.IsWatchedExtension`, the same list as the watch patterns): `.cs`, `.csproj`, `.sln`, `.slnx`, `.props`, `.targets`.
 2. `IsIgnoredWatcherPath`: any DIRECTORY segment equal (case-insensitive) to an entry of
    `IgnoredWatcherDirectoryNames` (`bin`, `obj`, `.git`, `.vs`, `node_modules`, `Worktree`) returns
    immediately. It runs before any file I/O on purpose: slow callbacks delay draining the watcher buffer
    and cause overflow. A file merely NAMED like an ignored folder (`obj.cs`) is not ignored.
-3. Content-hash gate (Changed/Created only): if `_knownFileHashes` has a baseline for the path and the
+3. Content-hash gate (Changed/Created only): if `FileBaseline` has a hash baseline for the path (`TryGetHash`) and the
    on-disk SHA-256 matches it, the event is our own echo or a no-op and is dropped. A path locked by
    `FilePathLock` or an `IOException` is treated as our own write in progress. The hash covers text only, so
    the gate is BOM-blind: a BOM-only external change is dropped and never reported as drift, by design. The
    write chokepoint compensates: before writing, it re-reads each existing target's BOM from disk
-   (`_knownFileBomPresence`), so the write keeps the BOM found on disk instead of flipping it. A fold that
-   removes a document (delete or rename) also drops its `_knownFileHashes` entry, so a later external
+   (`FileBaseline.RecordBom`), so the write keeps the BOM found on disk instead of flipping it. A fold that
+   removes a document (delete or rename) also drops its hash entry (`RemoveHash`; the BOM entry stays), so a later external
    re-create with identical content is not mistaken for an echo.
-4. `_internalChanges` gate: an entry written by the chokepoint within the last 5 s whose content still
-   matches disk suppresses the event; a tracked delete that is still gone is suppressed. Renamed and
+   - No-baseline branch (Changed only, when `FileBaseline` has NO hash for the path): `IsTrackedDocumentUnchangedOnDisk` returns true
+     when the path is a `CurrentSolution` document whose already-materialized text equals the file on disk; the event is a
+     timestamp-only touch and is dropped. No baseline is recorded there (a first event cannot tell a real edit from a touch).
+     Created, Deleted, Renamed and non-document files fall through.
+4. Expected-write gate (`FileBaseline.TryGetFreshExpectedWrite`; the registry the chokepoint fills with `ExpectWrite` before it
+   writes): an entry written by the chokepoint within the last `EchoWindow` (5 s) whose content still
+   matches disk suppresses the event; a tracked delete (an empty-content entry) that is still gone is suppressed. Renamed and
    other Deleted events fall through as real drift. Before step 1, a `RenamedEventArgs` also queues its OLD path
-   (into `_pendingChanges` and `_externalChanges`, when the old extension is watched and the path is not ignored,
+   (into `PendingFoldQueue` and `DriftList`, when the old extension is watched and the path is not ignored,
    also when the new name is unwatched, as in `Foo.cs` -> `Foo.txt`): the fold then drops the old document and its
-   `_knownFileHashes` baseline, or refolds it if a safe-save re-created the file before the debounce.
-5. Otherwise the path is added to `_pendingChanges` and `_externalChanges` and the 500 ms
+   hash baseline, or refolds it if a safe-save re-created the file before the debounce.
+5. Otherwise the path (as `PathKeys.Of(path)`) is added to the `PendingFoldQueue` and the `DriftList` and the 500 ms
    `_debounceTimer` is re-armed.
 
 **3. Debounce `OnDebounceTimerElapsed`**
-Takes the workspace write lock (a `WorkspaceWriteScope` from `WorkspaceKernel.EnterWriteAsync`), snapshots the keys of `_pendingChanges` and removes only those keys (an entry queued
+Takes the workspace write lock (a `WorkspaceWriteScope` from `WorkspaceKernel.EnterWriteAsync`), snapshots the `PendingFoldQueue` (`Snapshot`) and removes only those keys (`Remove`) (an entry queued
 meanwhile stays queued; its event has re-armed the timer; pinned by
 `WorkspaceWatcherFoldTests.DebounceHandler_PathQueuedAfterSnapshot_StaysQueued`). A change set for which `RequiresFullReload` is true (a
 `.sln`/`.slnx`, a `.csproj`, or a build config file such as `.props`/`.targets`) or a watcher overflow ->
@@ -56,35 +79,35 @@ reads many files for seconds and must not hold other processes' writers off (rul
 version of this section said a `.csproj` change was a project reload; it is a full reload.)
 Otherwise (changed `.cs` only): take the cross-process write lock (section 7) with the debounce wait
 (2 s) BEFORE reading disk, then `ApplyInMemoryDocumentUpdatesAsync` folds disk text into `CurrentSolution`
-and, via `RecordFoldedDocumentBaseline`, refreshes that file's `_knownFileHashes` baseline to the folded text;
+and, via `RecordFoldedDocumentBaseline`, refreshes that file's `FileBaseline` hash to the folded text;
 the lock is released right after the fold, before the needs-reload handling, and the workspace version
-increments. Lock busy: the changes are put back into `_pendingChanges` (and a pending watcher-error flag
+increments. Lock busy: the changes are put back with `PendingFoldQueue.Requeue` (and a pending watcher-error flag
 restored), the timer is re-armed at `DebounceRetryDelayMs` (3000 ms, not the 500 ms debounce), and the handler
 returns without reading disk, without latching and without recording a reload failure. `_debounceRetryCount` is
 not touched on that path, so busy retries are not capped (a `// TODO` at the acquire marks the up-to-2-s wait
 inside the write scope). A manager with no lock root (section 7) skips the lock and folds as before. The handler
-does NOT touch `_externalChanges`.
+does NOT touch the `DriftList`.
 
 **4. The drift list (and the retired latch)**
-- `_externalChanges` is filled by step 5 of the handler and read only for visibility: `ExternalFileDrift`
-  (`List`, `Status`) and the hint text in `DriftMessages`. The write chokepoint no longer consults it. Until
-  2026-11-09 a write or delete target found in it set `_sessionHalted` and threw `SessionHaltedException`,
-  which refused every later write by every agent in the session; that block is deleted (a comment marks
-  its place in `ApplyProposedChangesAsync`). Drift on a file an agent read or edited is now caught per
+- The `DriftList` (`_driftList`) is filled by step 5 of the handler and read only for visibility: `ExternalFileDrift`
+  (`List`, `Status`, through `GetExternalFileChanges()`) and the hint text in `DriftMessages`. The write chokepoint does not consult it. Until
+  2026-11-09 a write or delete target found in it set a session-halt latch and threw `SessionHaltedException`,
+  which refused every later write by every agent in the session; that block is deleted, and the latch field
+  (`_sessionHalted`) no longer exists in PWM. Drift on a file an agent read or edited is caught per
   agent by `StaleRead` (section 5); drift on a file the writer never touched is written without a refusal.
-- The session halt that remains is the unrecoverable breaker (`IUnrecoverableBreaker`): a separate throw at
+- `GetExternalFileChanges()` returns `DriftList.Snapshot()`: canonical backslash separators (`PathKeys.Of`), de-duplicated.
+  `ClearExternalFileChanges()` clears the list; `ClearExternalFileChanges(paths)` removes only the named entries, matched by
+  canonical key (case-insensitive, `/` and `\` the same path), with no drain-and-re-add window, so a concurrent reader does not
+  miss a kept entry.
+- The session halt that remains is the unrecoverable breaker (`IUnrecoverableBreaker`): a throw at
   the top of the chokepoint (`throw new SessionHaltedException(unrecoverableHalt)`), no reset, pinned by
-  `UnrecoverableBreakerTests`. It does not go through `_sessionHalted`.
-- `_sessionHalted` is dead: nothing sets it (the only writer left is `ClearSessionHalt`, which
-  `Acknowledge` still calls as a no-op), but its entry check at the top of the chokepoint and its readers
-  (`HaltInfo`, which feeds `HaltStamp`; `IdleRestartMonitor`, which feeds `IdleRestartPolicy`;
-  `ServerStatusTools`; the `Status` operation of `ExternalFileDrift`) remain and always see false. A `// TODO` at the removed block tracks the
-  cleanup slice. Consequence: `ExternalFileDrift(Status)` prints `SessionHalted=False` even during a
-  breaker halt (it reads `IsSessionHalted()`, which is `_sessionHalted` only); the breaker is visible through
-  the response halt stamp, not through that operation.
-- `LoadSolutionAsync` (forced reload) calls `ClearExternalFileChanges()` and `PopulateKnownFileHashes()`, so a
-  reload empties the list. (A stale code comment in `LoadSolutionAsync` still says only the clear call
-  drains the list; the call right below it is what happens.)
+  `UnrecoverableBreakerTests`. `ExternalFileDrift(Status)` reports only the tracked files; the breaker is visible through
+  the response halt stamp.
+- `RegisterOwnWrites(paths)` (caller: `ProjectSetupEngine.CreateProjectAsync`, for files the `CreateProject` child process wrote)
+  stays a PWM orchestration of two helpers: it records each existing file's hash (and, for `.cs`, BOM) in `FileBaseline`, then removes
+  the paths from the `DriftList`; the pending-fold queue is left alone so the debounced reload still picks the files up.
+- `LoadSolutionAsync` (forced reload) calls `ClearExternalFileChanges()` and `PopulateKnownFileHashes()` (which repopulates
+  `FileBaseline`), so a reload empties the list.
 - `GetContentExternalFileChangesAsync` (in-memory vs disk comparison) feeds only the post-call log line
   in `OutcomeStages.CreateDriftFilter` (`Server.Advanced/Response/OutcomeStages.cs`).
 
@@ -97,7 +120,7 @@ checks -> EOL pre-pass -> deletes and writes -> rollback decision -> create-on-w
 lock, then the in-process lock (scope disposal). Compile validation runs before the write lock is taken, so it is outside both locks.)
 
 *5a. Observed-content ledger (what an agent has seen)*
-- `_observedHashes` holds, per `(agent key, path)`, the `ContentFingerprint.Compute` hash of the whole
+- `ObservedHashLedger` (PWM field `_observedLedger`; its `_observedHashes` map moved out of PWM in P2) holds, per `(agent key, path)`, the `ContentFingerprint.Compute` hash of the whole
   file text this server last returned to that agent. Agent key = `ToolCallContext.Current?.AgentId ?? ""`.
   Interface: `Common/OperationLedger/IObservedContentLedger.cs` (`RecordObserved`), composed into `IWorkspaceManager`.
 - Recorded by `ReadFile` (every content branch, partial reads count as the whole file),
@@ -171,25 +194,25 @@ you last read it"). A target with no entry is allowed.
   changing on disk; retry in a moment"); the retry then sees the fresh text. Not Roslyn syntax equivalence
   (`IsEquivalentTo`): it ignores comments, so an external comment edit would count as equal and be
   overwritten.
-- Refuse once per fold: `_foldRefusedFiles` marks a path only if it STILL mismatches after the inline fold;
+- Refuse once per fold: the `WorkspaceLoadTracker` fold-refused set (`MarkFoldRefused`, `IsFoldRefused`) marks a path only if it STILL mismatches after the inline fold;
   `NoteFileFolded` clears the mark (and `ClearReloadFailure` clears all). A marked path that mismatches again
   does not refuse a second time: the write proceeds against the in-memory text and the result carries a
   Warning finding "still differs from disk after a fold" whose recovery text is `WorkspaceStaleText.Recovery`
   (`LoadSolution(forceReload: true)`; the sentence is reused from the stale-workspace refusal, so its
-  ".csproj/.sln" wording is a little off for this case). Test gap: that persisting-mismatch Warning path has no
-  test.
+  ".csproj/.sln" wording is a little off for this case). That persisting-mismatch Warning path is tested by
+  `FoldPendingGuardTests.PersistingMismatchAfterFold_ProceedsWithWarningFindingNamingForceReload`.
 - Inline fold instead of enqueue plus timer because a `SetTestSolution` manager's debounce handler returns
   early (an enqueue would never complete there) and refuse-once timing would depend on the timer.
 
-**6. `ExternalFileDrift`** (`Tools.Basic/AdminTools.cs`)
-`Status` (tracked count; the `SessionHalted=` part is always False, see section 4), `List` (the tracked
-paths) and `Acknowledge`. `Acknowledge` only removes entries from the visibility list: `ConfirmAll` drains it,
+**6. `ExternalFileDrift`** (tool in `Tools.Basic/AdminTools.cs`; logic in `RoslynSentinel.Services.Basic/FileEdits/ExternalFileDriftService.cs`)
+`Status` (the tracked files from `GetExternalFileChanges()`), `List` (the same tracked
+paths) and `Acknowledge` (plus the scoped-operation ledger operations, which are not drift). `Acknowledge` only removes entries from the visibility list: `ConfirmAll` drains it,
 `ConfirmWithListedFiles` removes the named entries and leaves the rest listed. It does not change whether a
 write is allowed, and it is never needed to resume writing. `DriftMessages` and the tool description say so.
 The only way to make a refused file writable is to re-read it (`StaleRead`) or retry after the fold
 (`FoldPending`).
 
-**7. Cross-process write lock** (`CrossProcessWriteLock`, `Engines.Workspace/CrossProcessWriteLock.cs`)
+**7. Cross-process write lock** (`CrossProcessWriteLock`, `Engines.Core.Workspace/CrossProcessWriteLock.cs`)
 Purpose: two server processes on the same solution root must not interleave writes, and a process must not
 read disk mid-write by another server process (the write truncates, then writes). It serializes RoslynSentinel
 processes only; an editor, `git` or a shell does not take it.
@@ -248,14 +271,14 @@ processes only; an editor, `git` or a shell does not take it.
 Problem it fixes: a read inside the 500 ms debounce window (or before the watcher event arrives) recorded in-memory text
 older than disk, so the agent's next write was refused. Two primitives on `PersistentWorkspaceManager`, declared on
 `IWorkspaceMutator` (the fake is a no-op):
-- `FlushPendingFoldsAsync(ct)`: returns at once when `_pendingChanges` is empty (usual case). Otherwise, under a write scope:
+- `FlushPendingFoldsAsync(ct)`: returns at once when the `PendingFoldQueue` is empty (usual case). Otherwise, under a write scope:
   nothing is folded if there is no solution, the watcher overflowed, or the queued set `RequiresFullReload`; else take the OS lock
   (1 s; null root = none) and fold every queued path in one `ApplyInMemoryDocumentUpdatesAsync` call, then bump the workspace
   version. A busy lock, a fold that says it needs a full reload, or an exception re-queues/leaves the paths for the debounce
   handler. Cost scales with the number of pending changes.
 - `SyncFileFromDiskIfStaleAsync(path, ct)`: under a write scope, find the document for the path (none -> return), read disk
   (missing -> return), compare with the in-memory text ordinally; equal -> return (cost: one disk read and a string compare).
-  Differing -> take the OS lock (1 s), fold that one path, bump the version, remove it from `_pendingChanges`. Catches a change
+  Differing -> take the OS lock (1 s), fold that one path, bump the version, remove it from the `PendingFoldQueue`. Catches a change
   the watcher has not delivered yet. A fold that needs a full reload leaves the path queued.
 - Both FAIL OPEN and never throw on I/O errors (only cancellation propagates): a read tool must not fail because the lock was
   busy or the file vanished. The cost of failing open is that the read returns and records in-memory text that may still lag disk; a

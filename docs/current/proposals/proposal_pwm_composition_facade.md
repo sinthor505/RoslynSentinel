@@ -1,6 +1,6 @@
 # Turn PersistentWorkspaceManager into a facade that composes named roles
 
-**Status:** PROPOSED 2026-11-30. P4 APPROVED 2026-12-21: plans/plan_pwm_p4_state_helpers.md (P5-P7 are designed after P4 lands). P3 APPROVED 2026-12-20, narrowed to the kernel and lock API: plans/plan_pwm_p3_workspace_kernel_and_lock_api.md (lock-free reads parked in ideas/idea_lock_free_reads_and_concurrent_call_token.md). P2 done in part 2026-12-18 by plans/closed/plan_pwm_p2_role_interface_removal.md (the three breakers, `IRateLimiter` and `IObservedContentLedger` left PWM and `IWorkspaceManager`; accessors `Breakers`, `RateLimiter`, `ObservedContent`); `IScopedOperationLedger` and `ISymbolResolver` are the follow-up, done 2026-12-18 by plans/closed/plan_pwm_p2_followup_ledger_and_symbol_resolver.md (all 10 steps, commits 02b3a732d..6b16b86ad, plan closed in b9ec8abf1). P0: defects fixed 2026-12-07 (commit 68648939e); regression tests added 2026-12-17 by plans/closed/plan_pwm_p0_regression_tests.md (IMPLEMENTED). Owner adopted the composition model; lock-free reads are parked (P3 is the kernel and lock API only); each phase below needs its own plan-design pass. P1: DONE 2026-11-30, implemented by plans/closed/plan_pwm_di_role_registration.md (commits 03a7f24f, 0b644cd8, 1dbee1ac, 66039949, 2f7847d1, c0feebcc, 58a53a1b, b96800ce, c4ecf846, 0e525dec, 0c244775, 9d3c96f7, d601aa50, ed034dbf, 353b20aa, aa41b309, fd9a9b6a, c697da1e, 7b1e58db, d573f95d, bde6cd51).
+**Status:** PROPOSED 2026-11-30. P4 DONE 2026-12-21: plans/plan_pwm_p4_state_helpers.md (P5-P7 are designed after P4 lands). P3 APPROVED 2026-12-20, narrowed to the kernel and lock API: plans/plan_pwm_p3_workspace_kernel_and_lock_api.md (lock-free reads parked in ideas/idea_lock_free_reads_and_concurrent_call_token.md). P2 done in part 2026-12-18 by plans/closed/plan_pwm_p2_role_interface_removal.md (the three breakers, `IRateLimiter` and `IObservedContentLedger` left PWM and `IWorkspaceManager`; accessors `Breakers`, `RateLimiter`, `ObservedContent`); `IScopedOperationLedger` and `ISymbolResolver` are the follow-up, done 2026-12-18 by plans/closed/plan_pwm_p2_followup_ledger_and_symbol_resolver.md (all 10 steps, commits 02b3a732d..6b16b86ad, plan closed in b9ec8abf1). P0: defects fixed 2026-12-07 (commit 68648939e); regression tests added 2026-12-17 by plans/closed/plan_pwm_p0_regression_tests.md (IMPLEMENTED). Owner adopted the composition model; lock-free reads are parked (P3 is the kernel and lock API only); each phase below needs its own plan-design pass. P1: DONE 2026-11-30, implemented by plans/closed/plan_pwm_di_role_registration.md (commits 03a7f24f, 0b644cd8, 1dbee1ac, 66039949, 2f7847d1, c0feebcc, 58a53a1b, b96800ce, c4ecf846, 0e525dec, 0c244775, 9d3c96f7, d601aa50, ed034dbf, 353b20aa, aa41b309, fd9a9b6a, c697da1e, 7b1e58db, d573f95d, bde6cd51).
 
 ## Progress
 
@@ -11,7 +11,7 @@
 | P2 breakers, `IRateLimiter`, `IObservedContentLedger` off PWM and `IWorkspaceManager` ([plan](../plans/closed/plan_pwm_p2_role_interface_removal.md)) | done 2026-12-18 | L |
 | P2 follow-up: `IScopedOperationLedger` and `ISymbolResolver` ([plan](../plans/closed/plan_pwm_p2_followup_ledger_and_symbol_resolver.md)) | done 2026-12-18 (opener logic in `OpenerTrackingLedger`; `SymbolResolver` reached through `Symbols`; accessor `OperationLedger`) | L |
 | P3 kernel with lock API ([plan](../plans/closed/plan_pwm_p3_workspace_kernel_and_lock_api.md)); lock-free reads parked ([idea](../ideas/idea_lock_free_reads_and_concurrent_call_token.md)) | IMPLEMENTED, steps 1-3 commits 8ed40c4b0, 7456f689b, ac3ced9df, 2e324da64 (kernel and lock API only; helpers in `Engines.Core.Workspace`; D-Q106 closed) | M |
-| P4 state helpers ([plan](../plans/plan_pwm_p4_state_helpers.md)) | APPROVED 2026-12-21 (`FileBaseline` moves `_internalChanges` unchanged; retiring it is a follow-up) | L |
+| P4 state helpers ([plan](../plans/plan_pwm_p4_state_helpers.md)) | done 2026-12-21, commits 9e79f22e6..e7ed71a3e (docs commit follows); helpers `DriftList`, `PendingFoldQueue`, `WorkspaceLoadTracker`, `FileBaseline`, `PathKeys` (`ObservedHashLedger` was P2); `FileBaseline` moved `_internalChanges` unchanged as the expected-write registry (retiring it is a follow-up); PWM is 3,187 lines | L |
 | P5 kernel-dependent role interfaces | open, after P4 | M |
 | P6 role helpers (reader, loader, watcher, folder, reload) | open, after P5 | DS |
 | P7 write chokepoint as a pipeline | open, after P6 | DS |
@@ -172,18 +172,23 @@ and load timestamps (plan deferred Step 6), plus:
   writers and logs a warning (`SlowReadWaitEvent`) when the wait is 250 ms or more. Lock-free reads (owner preference: publish the
   immutable `Solution` with a volatile write and read it without the lock, so reads during a reload see the previous solution) are parked.
 
-**P4 - State helpers (M-L, DS for FileBaseline).**
-- `FileBaseline`: `_knownFileHashes` and `_knownFileBomPresence` as one entry per path (`Hash`, `HasBom`), plus a
-  pre-write registry of expected hashes and delete markers. It retires `_internalChanges`: the hash gate today only
-  sees Changed/Created events (`PersistentWorkspaceManager.cs:1430`) and a new file has no baseline until after the write
-  (2768), so registration before the write is what covers own deletes and creates. `RegisterOwnWrites` becomes one call.
-- `PendingFoldQueue`: `_pendingChanges` with `Enqueue`, atomic `DrainSnapshot`, `Requeue`.
-- `DriftList`: `_externalChanges` with add, list, acknowledge by path.
-- `ObservedHashLedger`: plan Step 8.
-- `WorkspaceLoadTracker`: load state, reload failure, `_unfoldedFiles`, `_foldRefusedFiles`, `_foldedAtUtc` (plan
-  deferred Step 12; reads the kernel).
-- One path-key type for all helpers; today the same file is keyed by `FilePathWrapper`, `PathComparison.Comparer` and
-  `OrdinalIgnoreCase`.
+**P4 - State helpers (M-L, DS for FileBaseline). DONE 2026-12-21, commits 9e79f22e6..e7ed71a3e (docs commit follows), by
+[plans/plan_pwm_p4_state_helpers.md](../plans/plan_pwm_p4_state_helpers.md).** Helpers as built, all in `RoslynSentinel.Engines.Core.Workspace`:
+- `FileBaseline` (`PersistentWorkspaceManager._fileBaseline`): the former `_knownFileHashes` and `_knownFileBomPresence` as two maps behind one API
+  (`RecordHash`, `RecordBom`, `RemoveHash`, `TryGetHash`, `TryGetBom`, `Clear`), plus the expected-write registry that was `_internalChanges`, moved
+  unchanged (`ExpectWrite`, `TryGetFreshExpectedWrite`, `PruneExpired`, `EchoWindow` 5 s, an injected `TimeProvider`). It does NOT retire
+  `_internalChanges`: the hash gate only sees Changed/Created events and a new file has no baseline until after the write, so the registration before
+  the write still covers own deletes and creates; retiring it is a follow-up together with the registry questions of open question 4.
+  `RegisterOwnWrites` stays a PWM orchestration of baseline plus drift clear.
+- `PendingFoldQueue` (`_pendingFolds`): the former `_pendingChanges`, a set with `Enqueue`, a non-removing `Snapshot`, `Remove` and `Requeue`.
+- `DriftList` (`_driftList`): the former `_externalChanges`, a lock-guarded set with `Add`, `Snapshot`, `Clear`, `Remove`.
+- `WorkspaceLoadTracker` (`_loadTracker`): load state, reload failure, `_unfoldedFiles`, `_foldRefusedFiles`, `_foldedAtUtc` (reads the kernel).
+- `PathKeys.Of(string)`: the one I/O-free route from a string to the `FilePathWrapper` key every helper uses.
+- `ObservedHashLedger` was P2 (`_observedLedger`).
+- Deviations from the text above: two maps (hash and BOM) behind one API instead of one entry per path (a delete removes the hash and keeps the BOM);
+  `RegisterOwnWrites` is not one call (it spans two helpers); `_internalChanges` moved instead of retired. PWM is 3,187 lines after P4.
+- Left for P6, each with a `// TODO: P6` marker in PWM: `_failedChangesCache`, `_workspaceLoadErrors`, the watcher flags (`_watcherOverflowed`,
+  `_watcherErrored`) and the debounce state (`_debounceRetryCount`, `_foldFailureReloadQueued`).
 
 **P5 - Kernel-dependent role interfaces (M, public-API exception).** Move `IWorkspaceReloadFailureProvider`,
 `IBackgroundReloadSource`, `IEdgeGateLeaseSource` to `LoadTracking` and `IEditAttributionLedgerProvider`,
@@ -245,22 +250,25 @@ ranges, not measured).
 3. Lock-free reads (parked, see the idea doc): which readers, if any, rely on reading the solution under the write lock for
    consistency with a following write. Not traced.
 4. Pre-write registry semantics: multiple writers to one path, writes outside the chokepoint (`CreateProject` uses
-   `RegisterOwnWrites`, `ProjectStructureEngine.cs:1854`), registry expiry without a time window.
-5. Whether `PathComparison.Comparer` and `OrdinalIgnoreCase` actually differ on the supported platforms. Not checked.
+   `RegisterOwnWrites`, called from `ProjectSetupEngine.CreateProjectAsync`), registry expiry without a time window. Still open; the registry
+   moved unchanged into `FileBaseline` in P4.
+5. Whether `PathComparison.Comparer` and `OrdinalIgnoreCase` actually differ on the supported platforms. Answered: they do not;
+   `PathComparison.Comparer` is `StringComparer.OrdinalIgnoreCase`.
 6. Whether `CompilationWarmupCoordinator.OnSolutionReloaded`/`OnWorkspaceSwapped`, called under `_solutionLock`
    (3598-3606, ~1827), re-enter the manager. Not checked; P3 must know.
 7. Test host registrations in `RoslynSentinel.Tests.Server` and the full list of tests typed on the concrete class (31 of
    196 references read). P1 sizing depends on both.
 8. Which test seams (`SetTestSolution`, `SetTestSolutionRoot`, `SetTestEditAttributionLedger`, `Add*ForTest`) survive once
-   tests can construct helpers directly.
+   tests can construct helpers directly. Answered in P4: the seams stay on PWM and forward; the reflection sites on the moved fields now use
+   internal seams on the helpers (`FileBaselineForTest`, `LoadTrackerForTest`).
 
 ## Cost / risk
 
 - **Public API:** P2 and P5 remove 13 interfaces from PWM; each needs an explicit owner exception like the plan's F5.
   P1 first makes that removal invisible to consumers.
-- **Behaviour changes:** lock-free reads (parked, not part of P3) and retiring `_internalChanges` (P4) change timing and drift noise. No
-  test pins `_internalChanges` today, so its removal will not turn the suite red by itself; P4 adds echo-suppression
-  tests first.
+- **Behaviour changes:** lock-free reads (parked, not part of P3) and retiring `_internalChanges` (a follow-up; P4 moved it unchanged into
+  `FileBaseline`) change timing and drift noise. No test pinned `_internalChanges` before P4; P4 added echo-suppression
+  tests first (`FileBaselineTests`).
 - **Tooling:** the stateful clusters are hand-authored (plan Q13: `MoveMember` refuses them; TOOL-GAP recorded there).
   Expect several `implementer-senior`-sized slices in P3, P4 and P7.
 - **Coupling that breaks silently:** the `as`/`is` sites (P1), reflection on field names, the ratchets keyed
@@ -269,7 +277,7 @@ ranges, not measured).
 - **Sequencing:** `plan_split_persistent_workspace_manager.md` is closed (IMPLEMENTED 2026-11-30, `plans/closed/`), so the phases
   may start; its follow-ups F1-F4, F6, F7 are tracked in TODO.md. The warm-up plan's hook
   calls move unchanged with their enclosing members.
-- **Docs:** `reference_file_watcher_and_drift_detection.md` already disagrees with the source in four places (watch
+- **Docs:** (fixed in P4's docs step, 2026-12-21) `reference_file_watcher_and_drift_detection.md` disagreed with the source in four places (watch
   patterns omit `*.props`/`*.targets`; handler order omits the no-baseline branch at 1469-1476; it says the
   persisting-mismatch path is untested, but `FoldPendingGuardTests.cs:428` covers it; the `_knownFileBomPresence`
   comment claims a per-write update); `reference_architecture_map.md` changes with P3 and P7.

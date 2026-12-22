@@ -21,8 +21,8 @@ the rule is a convention, repeated in the method's remarks.
 
 In order, the method:
 
-1. Checks the session-halt latch (`_sessionHalted`, `SessionHaltedException`). Nothing sets the latch any more (the drift halt was
-   removed, see step 5), so this check is dead code awaiting a cleanup slice (`// TODO` in the method).
+1. (Removed.) There is no session-halt latch check any more: the drift halt was removed (see step 5) and the `_sessionHalted` field no
+   longer exists in PWM.
 2. Refuses everything if the unrecoverable breaker has tripped (`IUnrecoverableBreaker.StateMessage`); this is the only session halt left.
 3. Refuses any target covered by an open scoped operation ledger entry (`_ledger.IsBlocked`), returning a failed `ApplyChangesResult`.
 4. Refuses a path given as both a write and a delete target.
@@ -69,7 +69,7 @@ In order, the method:
    Ladder: exact equal -> proceed; equal after BOM, EOL and per-line trailing-whitespace normalization -> proceed with an Info
    finding; otherwise fold the refused files from disk inline (under the held write scope) and refuse the whole batch once with
    `ToolErrorCode.FoldPending` ("is changing on disk; retry in a moment"). A path that still mismatches after the fold is marked
-   in `_foldRefusedFiles`; its next write proceeds with a Warning finding that names `LoadSolution(forceReload: true)`. A target with
+   in the `WorkspaceLoadTracker` fold-refused set (`MarkFoldRefused`); its next write proceeds with a Warning finding that names `LoadSolution(forceReload: true)`. A target with
    no document or no disk pre-image is unchecked. Non-latching; `StaleRead` takes precedence.
 8. EOL pre-pass (`ComputeEolPrePass`, see "EOL policy" below): for every target it computes the bytes to write (the whole file
    converted to the resolved EOL) and refuses with `ToolErrorCode.EolChangeRefused` only if the converted text is not a
@@ -81,7 +81,7 @@ In order, the method:
 9. Processes deletes as their own pass, then writes each file: skips content byte-identical to the pre-image (compared to the
    EOL-converted bytes, so an EOL-only change is written, not dropped), optionally logs
    formatter divergence at Debug (observation only), preserves a UTF-8 BOM,
-   marks `_internalChanges` (watcher-loop suppression), then writes through `FileIoHelper.WriteAllTextAsync`
+   registers the write in the `FileBaseline` expected-write registry (`ExpectWrite`; watcher-loop suppression), then writes through `FileIoHelper.WriteAllTextAsync`
    (per-path lock) with retry on `IOException` (`retryCount`, 500 ms apart). Failed content is cached in `_failedChangesCache`
    for `RetryFailedChanges`.
 10. If `rollbackOnPartialFailure` and some files failed after others succeeded, restores the succeeded files to their pre-images
@@ -198,8 +198,8 @@ A new writer of workspace source should go through the chokepoint, not add to th
 
 Three bypasses were found and fixed on 2026-08-22 (a raw write in `SortAndDeduplicateUsingsAsync`, a write-then-resync in
 `FormatDocumentSafeAsync`, and a hand-rolled `UndoChange` revert loop). Each lacked drift refusal, pre-image capture, rollback
-and watcher-loop suppression; the undo path in particular produced spurious external-drift warnings because `_internalChanges`
-was never marked. The shared `ValidateAndApplyHelper` was extracted in commit `cb70952`.
+and watcher-loop suppression; the undo path in particular produced spurious external-drift warnings because the write was
+never registered as an expected write (then `_internalChanges`, now the `FileBaseline` expected-write registry). The shared `ValidateAndApplyHelper` was extracted in commit `cb70952`.
 
 ## Usage
 
