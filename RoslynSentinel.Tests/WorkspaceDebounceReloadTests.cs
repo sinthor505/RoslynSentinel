@@ -324,13 +324,7 @@ public class WorkspaceDebounceReloadTests
     }
 
     private static Task InvokeReloadFromDiskAsync(PersistentWorkspaceManager manager)
-    {
-        var method = typeof(PersistentWorkspaceManager).GetMethod(
-            "ReloadWorkspaceFromDiskAsync",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
-            ?? throw new InvalidOperationException("PersistentWorkspaceManager.ReloadWorkspaceFromDiskAsync not found");
-        return (Task)method.Invoke(manager, new object[] { CancellationToken.None })!;
-    }
+        => manager.ReloadCoordinatorForTest.ReloadWorkspaceFromDiskAsync(CancellationToken.None);
 
     private static string FindFixtureProjectFile(PersistentWorkspaceManager manager, TestSolutionFixture fixture)
         => manager.CurrentSolution!.Projects

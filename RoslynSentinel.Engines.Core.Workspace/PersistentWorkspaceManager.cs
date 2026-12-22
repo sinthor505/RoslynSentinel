@@ -107,14 +107,8 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     private readonly WorkspaceLoadTracker _loadTracker;
     // The file-system watchers (solution directory plus out-of-tree project roots) and the trailing-edge debounce timer.
     private readonly DebouncedFileWatcher _fileWatcher;
-    // Bounded automatic retry of a failed debounce reload; every attempt holds the workspace write lock for a full MSBuild load, so keep it bounded.
-    // TODO: P6 ReloadCoordinator (parent plan) takes _debounceRetryCount and _foldFailureReloadQueued
-    private int _debounceRetryCount;
-    // 0/1 guard: at most one reload queued after a failed post-write fold (see the finally in ApplyProposedChangesAsync).
-    private int _foldFailureReloadQueued;
-    private const int MaxDebounceRetries = 1;
-    // Delay before the automatic debounce retry (test seam).
-    internal int DebounceRetryDelayMs { get; set; } = 3000;
+    // Delay before the automatic debounce retry (test seam); forwards to the coordinator, which owns the retry state.
+    internal int DebounceRetryDelayMs { get => _coordinator.DebounceRetryDelayMs; set => _coordinator.DebounceRetryDelayMs = value; }
 
     public SolutionLoadState LoadState => _loadTracker.LoadState;
 
@@ -219,7 +213,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         _openAndSwap = new WorkspaceOpenAndSwap(_kernel, _loadTracker, _fileBaseline, _warmup, _structuralBaseline, logger);
         _loader = new SolutionLoader(_kernel, _loadTracker, _structuralBaseline, _openAndSwap, () => _fileWatcher!, () => BaseRepoDirectory, _driftList, _editAttribution, _startupMaintenance, _repoProbe, _warmup, logger);
         _coordinator = new ReloadCoordinator(_kernel, _loadTracker, _structuralBaseline, _openAndSwap, _pendingFolds, _folder, () => _fileWatcher!, () => _disposed, () => AfterPendingSnapshotForTest, _warmup, logger);
-        _fileWatcher = new DebouncedFileWatcher(WatcherPathFilters.CreateDefaultOptions(), AcceptWatcherEvent, OnDebounceElapsedAsync, logger);
+        _fileWatcher = new DebouncedFileWatcher(WatcherPathFilters.CreateDefaultOptions(), AcceptWatcherEvent, _coordinator.OnDebounceElapsedAsync, logger);
 
         lock (MsBuildRegistrationLock)
         {
@@ -509,191 +503,10 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         => _folder.FlushPendingFoldsAsync(ct);
 
     // Test-only seam: runs the debounce handler directly, so tests do not depend on the timer.
-    internal Task RunDebounceElapsedForTestAsync() => OnDebounceElapsedAsync();
+    internal Task RunDebounceElapsedForTestAsync() => _coordinator.OnDebounceElapsedAsync();
 
-    // The debounce handler the file watcher calls once its trailing-edge timer elapses (on a pool thread). The watcher
-    // logs any exception that escapes it.
-    private async Task OnDebounceElapsedAsync()
-    {
-        if (_disposed)
-        {
-            return;
-        }
-
-        IReadOnlyList<FilePathWrapper> snapshot = [];
-        List<string> changes = [];
-        bool overflowed = false;
-        bool watcherErrored = false;
-        WorkspaceWriteScope? scope = null;
-        try
-        {
-            scope = await _kernel.EnterWriteAsync(CancellationToken.None);
-            snapshot = _pendingFolds.Snapshot();
-            changes = snapshot.Select(p => p.Absolute).ToList();
-            AfterPendingSnapshotForTest?.Invoke();
-            // Remove only what was snapshotted: an event added meanwhile stays queued and has re-armed the timer.
-            _pendingFolds.Remove(snapshot);
-            var faults = _fileWatcher.TakeFaults();
-            overflowed = faults.Overflowed;
-            watcherErrored = faults.Errored;
-
-            if (_kernel.Workspace == null || CurrentSolution == null)
-            {
-                return;
-            }
-
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Processing {Count} file system changes and reloading solution if necessary...", changes.Count);
-            }
-
-            bool solutionNeedsReload = overflowed || ReloadTriggerClassifier.RequiresFullReload(changes);
-
-            if (solutionNeedsReload)
-            {
-                _logger.LogInformation(overflowed ? "Reloading entire solution (watcher overflow - change set unknown)..." : "Reloading entire solution...");
-                var slnPath = _kernel.Workspace.CurrentSolution.FilePath;
-                if (!string.IsNullOrEmpty(slnPath))
-                {
-                    // Reload into a fresh MSBuildWorkspace rather than reusing the kernel's workspace: if
-                    // OpenSolutionAsync throws partway through (e.g. the .sln transiently
-                    // disappears mid-write during a concurrent git checkout), a reused workspace
-                    // is left in a half-reloaded state whose projects resolve with broken
-                    // references -> every subsequent build/diagnostic call then reports mass
-                    // CS0234/CS0246 errors until the next explicit LoadSolution. Building a new
-                    // instance and only swapping it in on success keeps the existing workspace
-                    // (and CurrentSolution) untouched and valid on failure.
-                    var (newWorkspace, newSolution) = await _openAndSwap.OpenFreshWorkspaceAsync(slnPath, CancellationToken.None);
-                    try
-                    {
-                        // pruneInternalChanges: false keeps this path's existing behaviour (it never pruned).
-                        _openAndSwap.SwapInFreshWorkspaceLocked(scope, newWorkspace, newSolution, pruneInternalChanges: false);
-                        _warmup?.OnSolutionReloaded(newSolution, _kernel.Version);
-                        _structuralBaseline.RecordBuildConfigFileHashes(scope, changes);
-                    }
-                    catch
-                    {
-                        // The swap throws only before it assigns the kernel's workspace (RecordStructuralFileHashes runs first);
-                        // dispose the unused new instance, but never one that has already become the kernel's workspace.
-                        if (!ReferenceEquals(_kernel.Workspace, newWorkspace))
-                        {
-                            newWorkspace.Dispose();
-                        }
-                        throw;
-                    }
-                }
-                else
-                {
-                    var emptyPathTrigger = ReloadTriggerClassifier.ClassifyReloadTrigger(changes, watcherErrored, overflowed, out var emptyPathFile);
-                    _loadTracker.RecordReloadFailure(emptyPathTrigger, emptyPathFile, new InvalidOperationException("The loaded solution has no file path, so it cannot be reloaded."), oldWorkspaceKept: true);
-                }
-            }
-            else
-            {
-                // No .csproj/.sln involved -> resetting to the workspace's own CurrentSolution
-                // here would discard every edit accumulated in-memory since the last full
-                // load/reload (WithDocumentText/AddDocument only ever update this manager's
-                // in-memory CurrentSolution property, never the underlying MSBuildWorkspace). Fold just
-                // the changed .cs files into the existing CurrentSolution instead.
-                // Lock rules (same as the write chokepoint): (a) the workspace write lock is already held here, so the OS write
-                // lock is taken inside it, never the reverse; (b) the FileStream lock is NOT re-entrant, so it is taken
-                // only at this entry point - ApplyInMemoryDocumentUpdatesAsync must never take it; (c) it is released
-                // before the reload handling below and is never held across a full MSBuild reload.
-                var foldLockRoot = _kernel.WriteLockRoot();
-                if (foldLockRoot is not null)
-                {
-                    var foldHolder = new WriteLockHolder(null, "server-debounce", "DebounceFold", "folding external file changes into the workspace", DateTime.UtcNow);
-                    // NOTE: the debounce busy path waits up to DebounceWait while holding the workspace write lock (accepted for v1, plan_stale_read_guard_followups Step 9c)
-                    var foldAcquired = await scope.AcquireOsLockAsync(foldHolder, WriteLockOptions.DebounceWait, CancellationToken.None);
-                    if (!foldAcquired.Acquired)
-                    {
-                        // Busy: re-queue the changes and retry later. No disk read, no latch, no reload-failure record.
-                        _pendingFolds.Requeue(snapshot);
-                        if (watcherErrored)
-                        {
-                            _fileWatcher.RestoreFaults(new WatcherFaults(false, true));
-                        }
-                        _fileWatcher.Arm(TimeSpan.FromMilliseconds(DebounceRetryDelayMs));
-                        return;
-                    }
-                }
-
-                bool needsReloadAfterAll;
-                try
-                {
-                    needsReloadAfterAll = await ApplyInMemoryDocumentUpdatesAsync(scope, changes, CancellationToken.None);
-                }
-                finally
-                {
-                    await scope.ReleaseOsLockAsync();
-                }
-                if (needsReloadAfterAll)
-                {
-                    var slnPath = _kernel.Workspace.CurrentSolution.FilePath;
-                    if (!string.IsNullOrEmpty(slnPath))
-                    {
-                        // Unreachable in practice: a .sln/.slnx/.csproj change already took the full reload above.
-                        // Re-queue through the fresh-workspace reload path (which retries) instead of reusing the kernel's workspace.
-                        _fileWatcher.RestoreFaults(new WatcherFaults(true, false));
-                        _fileWatcher.Arm(TimeSpan.Zero);
-                    }
-                    else
-                    {
-                        var emptyPathTrigger = ReloadTriggerClassifier.ClassifyReloadTrigger(changes, watcherErrored, overflowed, out var emptyPathFile);
-                        _loadTracker.RecordReloadFailure(emptyPathTrigger, emptyPathFile, new InvalidOperationException("The loaded solution has no file path, so it cannot be reloaded."), oldWorkspaceKept: true);
-                    }
-                }
-                else
-                {
-                    _kernel.BumpVersion(scope);
-                }
-            }
-            _debounceRetryCount = 0;
-        }
-        catch (ObjectDisposedException)
-        {
-            // Timer fired after Dispose() -> semaphore or workspace already gone, safe to ignore.
-        }
-        catch (Exception ex)
-        {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "ErrorData refreshing workspace.");
-            }
-
-            if (_debounceRetryCount < MaxDebounceRetries && !_disposed)
-            {
-                _debounceRetryCount++;
-                _pendingFolds.Requeue(snapshot);
-                // Restore exactly the fault bits this run took.
-                _fileWatcher.RestoreFaults(new WatcherFaults(overflowed, watcherErrored));
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning("Debounced workspace reload failed; one automatic retry is queued.");
-                }
-                _fileWatcher.Arm(TimeSpan.FromMilliseconds(DebounceRetryDelayMs));
-            }
-            else
-            {
-                _debounceRetryCount = 0;
-                var trigger = ReloadTriggerClassifier.ClassifyReloadTrigger(changes, watcherErrored, overflowed, out var triggerFile);
-                _loadTracker.RecordReloadFailure(trigger, triggerFile, ex, oldWorkspaceKept: true);
-                if (ex is ProjectLoadFailedException)
-                {
-                    _structuralBaseline.RebaselineStructuralFileHashesAfterProjectLoadFailure(scope!);
-                }
-            }
-        }
-        finally
-        {
-            if (scope is not null)
-            {
-                // DisposeAsync tolerates Dispose() racing us between EnterWriteAsync returning and the release:
-                // the lock object is gone, nothing left to release into.
-                await scope.DisposeAsync();
-            }
-        }
-    }
+    // Test seam: the coordinator that owns the debounce handler and the background reloads.
+    internal ReloadCoordinator ReloadCoordinatorForTest => _coordinator;
 
     public Solution? CurrentSolution => _kernel.Solution;
 
@@ -1495,54 +1308,8 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             scope.AfterLeaseDisposeForTest = AfterWriteLeaseDisposeForTest;
             await scope.DisposeAsync();
 
-            // The watcher suppresses the echo of our own write, so a failed post-write fold is not repaired by it.
-            // Without this reload only a manual LoadSolution(forceReload: true) clears the PostWriteSync latch.
-            // The reload is one-shot per failing write and never stacked (the guard). A successful swap clears the
-            // latch (SwapInFreshWorkspaceLocked); a failure leaves the PostWriteReload latch.
-            if (foldFailed && !needsFullReload && _kernel.Workspace != null && !string.IsNullOrEmpty(SolutionPath)
-                && Interlocked.CompareExchange(ref _foldFailureReloadQueued, 1, 0) == 0)
-            {
-                // Tracked as a load (D12): the status is Loading from here until the reload ends.
-                _loadTracker.RunTrackedBackgroundReload(async () =>
-                {
-                    try
-                    {
-                        await ReloadWorkspaceFromDiskAsync(CancellationToken.None);
-                    }
-                    catch (Exception ex)
-                    {
-                        if (_logger.IsEnabled(LogLevel.Error))
-                        {
-                            _logger.LogError(ex, "Background workspace reload after a failed post-write fold failed.");
-                        }
-                        _loadTracker.RecordReloadFailure(WorkspaceReloadTriggerKind.PostWriteReload, null, ex, oldWorkspaceKept: true);
-                    }
-                    finally
-                    {
-                        Volatile.Write(ref _foldFailureReloadQueued, 0);
-                    }
-                });
-            }
-
-            if (needsFullReload && _kernel.Workspace != null && !string.IsNullOrEmpty(SolutionPath))
-            {
-                // Tracked as a load (D12): the status is Loading when this call returns, so the next call's read entry waits for the reload.
-                _loadTracker.RunTrackedBackgroundReload(async () =>
-                {
-                    try
-                    {
-                        await ReloadWorkspaceFromDiskAsync(CancellationToken.None);
-                    }
-                    catch (Exception ex)
-                    {
-                        if (_logger.IsEnabled(LogLevel.Error))
-                        {
-                            _logger.LogError(ex, "Background workspace reload failed.");
-                        }
-                        _loadTracker.RecordReloadFailure(WorkspaceReloadTriggerKind.PostWriteReload, null, ex, oldWorkspaceKept: true);
-                    }
-                });
-            }
+            // The post-write background reloads (fold-failure one-shot and the full reload) start only after the release above.
+            _coordinator.RunPostWriteReloads(foldFailed, needsFullReload);
         }
     }
 
@@ -1877,88 +1644,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         }
     }
 
-    // Full MSBuild reload -> runs outside the lock, re-acquires it only to swap CurrentSolution.
-    // Callers fire this on a background Task.Run after releasing the main lock.
-    private async Task ReloadWorkspaceFromDiskAsync(CancellationToken cancellationToken)
-    {
-        if (_disposed)
-        {
-            return;
-        }
-
-        var slnPath = SolutionPath;
-        if (string.IsNullOrEmpty(slnPath))
-        {
-            return;
-        }
-
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Background MSBuild reload: {SlnPath}", slnPath);
-        }
-
-        // Open outside the lock (slow MSBuild load); OpenFreshWorkspaceAsync disposes the new instance itself if the open throws.
-        MSBuildWorkspace newWorkspace;
-        Solution newSolution;
-        try
-        {
-            (newWorkspace, newSolution) = await _openAndSwap.OpenFreshWorkspaceAsync(slnPath, cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Background MSBuild reload failed for {SlnPath}", slnPath);
-            }
-            _loadTracker.RecordReloadFailure(WorkspaceReloadTriggerKind.PostWriteReload, slnPath, ex, oldWorkspaceKept: true);
-            // Same as the debounce path: re-baseline under the lock, so reverting a broken project file is seen as a change.
-            if (ex is ProjectLoadFailedException && !_disposed)
-            {
-                var rebaselineScope = await _kernel.EnterWriteAsync(CancellationToken.None);
-                try
-                {
-                    _structuralBaseline.RebaselineStructuralFileHashesAfterProjectLoadFailure(rebaselineScope);
-                }
-                finally
-                {
-                    await rebaselineScope.DisposeAsync();
-                }
-            }
-            return;
-        }
-
-        // Brief re-acquisition of the lock only to swap the workspace and solution.
-        WorkspaceWriteScope scope;
-        try
-        {
-            scope = await _kernel.EnterWriteAsync(cancellationToken);
-        }
-        catch
-        {
-            newWorkspace.Dispose();
-            throw;
-        }
-
-        try
-        {
-            _openAndSwap.SwapInFreshWorkspaceLocked(scope, newWorkspace, newSolution, pruneInternalChanges: true);
-            _warmup?.OnSolutionReloaded(newSolution, _kernel.Version);
-        }
-        catch
-        {
-            // The swap throws only before it assigns the kernel's workspace; never dispose an instance that already became it.
-            if (!ReferenceEquals(_kernel.Workspace, newWorkspace))
-            {
-                newWorkspace.Dispose();
-            }
-            throw;
-        }
-        finally
-        {
-            await scope.DisposeAsync();
-        }
-    }
-
     // Test seam so tests can make the MSBuild open throw; default is the real open.
     internal Func<MSBuildWorkspace, string, CancellationToken, Task<Solution>> OpenSolutionOverride { get => _openAndSwap.OpenSolutionOverride; set => _openAndSwap.OpenSolutionOverride = value; }
 
@@ -2006,6 +1691,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         _disposed = true;
         _warmup?.OnManagerDisposed();
 
+        // Dispose order: watcher first, then the workspace, then the kernel; the coordinator holds no disposable state.
         // Non-blocking: stops the debounce timer and the watchers, never waits on a running debounce callback
         // (see DebouncedFileWatcher.Dispose for why).
         _fileWatcher.Dispose();
