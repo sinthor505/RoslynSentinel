@@ -1,6 +1,6 @@
 # Plan: PWM P4 - state helpers (DriftList, PendingFoldQueue, WorkspaceLoadTracker, FileBaseline, one path key)
 
-**Status:** APPROVED 2026-12-21. Moves the PWM change-tracking and load state into `DriftList`, `PendingFoldQueue`, `WorkspaceLoadTracker` and `FileBaseline` keyed by `FilePathWrapper`; 12 steps, Batched.
+**Status:** IN PROGRESS 2026-12-21. Steps 1-4 done (9e79f22e6, 3734e91b2, f2de86996, bfe54033e); Steps 5-12 left (batches B, C). Moves the PWM change-tracking and load state into `DriftList`, `PendingFoldQueue`, `WorkspaceLoadTracker` and `FileBaseline` keyed by `FilePathWrapper`; 12 steps, Batched.
 
 **Part of:** [proposal_pwm_composition_facade.md](../proposals/proposal_pwm_composition_facade.md), phase P4 (state helpers). P1-P3 are done; P5-P7 are designed later, against the post-P4 code.
 
@@ -220,6 +220,7 @@ Regression (unchanged tests that must stay green): `FoldPendingGuardTests` (2 re
   `RealWorkspaceManagerRatchetTests` still passes.
 - Defaults: a case that cannot be driven without the real watcher is dropped with a one-line note in the report, not mocked.
 - Effort: S.
+- Done: 9e79f22e6
 
 ### Step 2 - PathKeys and DriftList, rewire PWM
 - Files: `RoslynSentinel.Engines.Core.Workspace/PathKeys.cs` (new), `DriftList.cs` (new), `PersistentWorkspaceManager.cs`,
@@ -242,6 +243,7 @@ Regression (unchanged tests that must stay green): `FoldPendingGuardTests` (2 re
 - Defaults: if `PathComparisonRatchetTests` goes red because a `PathComparison.Comparer` use disappeared, regenerate its baseline
   (the count may only fall); no other ratchet edit. Order of `Snapshot()` is unspecified.
 - Effort: M.
+- Done: 3734e91b2 (field named `_driftList`)
 
 ### Step 3 - DriftList and PathKeys unit tests
 - Files: `RoslynSentinel.Tests.Common/DriftListTests.cs` (new).
@@ -254,6 +256,7 @@ Regression (unchanged tests that must stay green): `FoldPendingGuardTests` (2 re
 - Done when: `RunTest` filter `FullyQualifiedName~DriftListTests` passes.
 - Defaults: no timing asserts, fixed iteration counts.
 - Effort: S.
+- Done: f2de86996
 
 ### Step 4 - PendingFoldQueue, rewire PWM
 - Files: `PendingFoldQueue.cs` (new), `PersistentWorkspaceManager.cs`.
@@ -277,6 +280,7 @@ Regression (unchanged tests that must stay green): `FoldPendingGuardTests` (2 re
   `FoldPendingGuardTests`, `StaleReadGuardTests`, `WorkspaceDebounceReloadTests`, `PersistentWorkspaceManagerApiSnapshotTests` pass.
 - Defaults: read each of the 14 sites before editing and keep its order of operations; an unexplained ordering difference is a RESCOPE.
 - Effort: M.
+- Done: bfe54033e (field named `_pendingFolds`; in `SyncFileFromDiskIfStaleAsync` the `Remove([path])` stays where the old removal was, after the fold lock is released, which is today's order)
 
 ### Step 5 - PendingFoldQueue unit tests
 - Files: `RoslynSentinel.Tests.Common/PendingFoldQueueTests.cs` (new).
