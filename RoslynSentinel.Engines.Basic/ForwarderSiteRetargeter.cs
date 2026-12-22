@@ -20,12 +20,34 @@ public sealed record SiteRetargetResult(IReadOnlyList<SiteEdit> Edits, IReadOnly
 
 public static class ForwarderSiteRetargeter
 {
-    public static async Task<SiteRetargetResult> RetargetAsync(Solution solution, string? solutionRoot, INamedTypeSymbol oldClass, IReadOnlyList<ForwarderMethod> forwarders, Dictionary<string, string>? callSiteFixups, IReadOnlyList<IntroductionPlan> plannedIntroductions, CancellationToken cancellationToken)
+    public static async Task<SiteRetargetResult> RetargetAsync(Solution solution, string? solutionRoot, INamedTypeSymbol oldClass, IReadOnlyList<ForwarderMethod> forwarders, IReadOnlyList<ForwarderProperty> properties, IReadOnlyDictionary<string, string>? propertyAccessors, Dictionary<string, string>? callSiteFixups, IReadOnlyList<IntroductionPlan> plannedIntroductions, CancellationToken cancellationToken)
     {
         var edits = new List<SiteEdit>();
         var unresolved = new List<UnresolvedSite>();
         var fixups = CallSiteFixupMap.Parse(callSiteFixups, solutionRoot);
         var seen = new HashSet<(DocumentId DocumentId, TextSpan Span)>();
+        foreach (var property in properties)
+        {
+            string? accessor = null;
+            propertyAccessors?.TryGetValue(property.Symbol.Name, out accessor);
+            var propertyReferences = await SymbolFinder.FindReferencesAsync(property.Symbol, solution, cancellationToken);
+            foreach (var location in propertyReferences.SelectMany(r => r.Locations))
+            {
+                if (!location.Location.IsInSource || location.Document.FilePath is null)
+                {
+                    continue;
+                }
+
+                // Cascaded references (overrides, interface members) can report one site twice.
+                if (!seen.Add((location.Document.Id, location.Location.SourceSpan)))
+                {
+                    continue;
+                }
+
+                await RetargetPropertySiteAsync(location, property, accessor, oldClass, edits, unresolved, cancellationToken);
+            }
+        }
+
         foreach (var forwarder in forwarders)
         {
             var references = await SymbolFinder.FindReferencesAsync(forwarder.Symbol, solution, cancellationToken);
@@ -146,6 +168,134 @@ public static class ForwarderSiteRetargeter
 
         var receiverExpression = memberAccess.Expression;
         edits.Add(new SiteEdit(document.Id, new TextChange(receiverExpression.Span, newReceiver), new RewrittenCallSite(filePath, line, receiverExpression.ToString(), newReceiver)));
+    }
+
+    // A property site: the accessor path is inserted immediately before the member name, so reads, writes, compound assignments and m?.P all keep their shape.
+    private static async Task RetargetPropertySiteAsync(ReferenceLocation location, ForwarderProperty property, string? accessor, INamedTypeSymbol oldClass, List<SiteEdit> edits, List<UnresolvedSite> unresolved, CancellationToken cancellationToken)
+    {
+        var document = location.Document;
+        var filePath = document.FilePath!;
+        var span = location.Location.SourceSpan;
+        var line = location.Location.GetLineSpan().StartLinePosition.Line + 1;
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
+        var model = await document.GetSemanticModelAsync(cancellationToken);
+        if (root is null || model is null)
+        {
+            unresolved.Add(new UnresolvedSite(filePath, line, property.Symbol.Name, RetargetRefusalReason.NoCandidateIntroducible, Array.Empty<string>()));
+            return;
+        }
+
+        var referenceNode = root.FindNode(span, findInsideTrivia: true);
+        var name = referenceNode.AncestorsAndSelf().OfType<SimpleNameSyntax>().FirstInOrderOrDefault(n => n.Identifier.Span == span);
+        var memberAccess = name?.Parent is MemberAccessExpressionSyntax parentAccess && parentAccess.Name == name ? parentAccess : referenceNode.Parent as MemberAccessExpressionSyntax;
+        var callExpression = memberAccess?.ToString() ?? referenceNode.ToString();
+
+        void Refuse(RetargetRefusalReason reason, IReadOnlyList<string>? relatedNames = null)
+        {
+            unresolved.Add(new UnresolvedSite(filePath, line, callExpression, reason, relatedNames ?? Array.Empty<string>()));
+        }
+
+        if (IsInsideOldClass(model, referenceNode, oldClass, cancellationToken))
+        {
+            Refuse(RetargetRefusalReason.InsideOldClass);
+            return;
+        }
+
+        if (IsInsideCref(root, span))
+        {
+            Refuse(RetargetRefusalReason.DocCommentReference);
+            return;
+        }
+
+        if (name is null)
+        {
+            Refuse(RetargetRefusalReason.NonSimpleReceiver);
+            return;
+        }
+
+        if (IsNameOfUse(model, referenceNode, cancellationToken))
+        {
+            Refuse(RetargetRefusalReason.NameOfUse);
+            return;
+        }
+
+        // The static type the property is read from: the receiver's, or the enclosing type for a bare name.
+        ITypeSymbol? receiverType;
+        if (memberAccess is not null && memberAccess.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.SimpleMemberAccessExpression))
+        {
+            receiverType = model.GetTypeInfo(memberAccess.Expression, cancellationToken).Type;
+        }
+        else if (name.Parent is MemberBindingExpressionSyntax binding)
+        {
+            var conditional = binding.Ancestors().OfType<ConditionalAccessExpressionSyntax>().FirstInOrderOrDefault(c => c.WhenNotNull.Span.Contains(binding.Span));
+            receiverType = conditional is null ? null : model.GetTypeInfo(conditional.Expression, cancellationToken).Type;
+        }
+        else if (memberAccess is null && name.Parent is AssignmentExpressionSyntax { Parent: InitializerExpressionSyntax initializer } initializerAssignment && initializerAssignment.Left == name && initializer.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.ObjectInitializerExpression))
+        {
+            // new Old { P = x } and 'with { P = x }' name the property with no receiver to put the accessor on.
+            Refuse(RetargetRefusalReason.ReceiverNotOldClass);
+            return;
+        }
+        else if (memberAccess is null && name.Parent is not (NameEqualsSyntax or NameColonSyntax))
+        {
+            var enclosing = name.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault();
+            receiverType = enclosing is null ? null : model.GetDeclaredSymbol(enclosing, cancellationToken) as ITypeSymbol;
+        }
+        else
+        {
+            Refuse(RetargetRefusalReason.NonSimpleReceiver);
+            return;
+        }
+
+        // SymbolFinder cascades to interface members the property implements, so a site through the interface type is found too; it is not a call of this forwarder.
+        if (!IsOldClassOrSubclass(receiverType, oldClass))
+        {
+            Refuse(RetargetRefusalReason.ReceiverNotOldClass);
+            return;
+        }
+
+        var sourceText = await document.GetTextAsync(cancellationToken);
+        if (accessor is null && property.ReceiverKind == ForwarderReceiverKind.StaticType && property.Symbol.IsStatic)
+        {
+            // A static forwarder needs no accessor: the qualifier (or a bare name) is re-pointed at the target type.
+            var qualifierPosition = memberAccess is not null ? memberAccess.Expression.SpanStart : name.SpanStart;
+            var targetClassName = property.TargetType.ToMinimalDisplayString(model, qualifierPosition);
+            if (MoveMemberTextEdits.BuildReferenceEdit(root, span, targetClassName) is not { } qualifierChange)
+            {
+                Refuse(RetargetRefusalReason.NonSimpleReceiver);
+                return;
+            }
+
+            edits.Add(new SiteEdit(document.Id, qualifierChange, new RewrittenCallSite(filePath, line, sourceText.ToString(qualifierChange.Span), qualifierChange.NewText ?? string.Empty)));
+            return;
+        }
+
+        if (accessor is null)
+        {
+            Refuse(RetargetRefusalReason.MissingAccessor, property.HolderName is null ? Array.Empty<string>() : new[] { property.HolderName });
+            return;
+        }
+
+        var insert = new TextChange(new TextSpan(name.SpanStart, 0), accessor + ".");
+        edits.Add(new SiteEdit(document.Id, insert, new RewrittenCallSite(filePath, line, name.Identifier.ValueText, accessor + "." + name.Identifier.ValueText)));
+    }
+
+    private static bool IsOldClassOrSubclass(ITypeSymbol? type, INamedTypeSymbol oldClass)
+    {
+        if (type is ITypeParameterSymbol typeParameter)
+        {
+            return typeParameter.ConstraintTypes.Any(constraint => IsOldClassOrSubclass(constraint, oldClass));
+        }
+
+        for (var current = type; current is not null; current = current.BaseType)
+        {
+            if (SameType(current, oldClass))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static string? ResolveInstanceReceiver(SemanticModel model, SimpleNameSyntax name, MemberAccessExpressionSyntax memberAccess, ForwarderMethod forwarder, IReadOnlyList<IntroductionPlan> plannedIntroductions, CallSiteFixupMap fixups, string filePath, int line, CancellationToken cancellationToken, out RetargetRefusalReason refusal, out IReadOnlyList<string> relatedNames)

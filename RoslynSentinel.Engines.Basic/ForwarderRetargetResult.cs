@@ -29,6 +29,12 @@ public enum RetargetRefusalReason
     MissingInitializerTemplate,
     OverlappingEdit,
     InitializerNotDerivable,
+
+    /// <summary>A property forwarder site with no propertyAccessors entry; RelatedNames holds the private holder's name.</summary>
+    MissingAccessor,
+
+    /// <summary>A property site whose receiver is not the old class or a subclass (an interface-typed receiver, a type parameter, or an object initializer with no receiver); RelatedNames is empty.</summary>
+    ReceiverNotOldClass,
 }
 
 public enum ForwarderDispositionKind

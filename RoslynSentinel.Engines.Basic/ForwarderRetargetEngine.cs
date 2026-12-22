@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common.ErrorVocabulary;
@@ -27,8 +28,9 @@ public sealed class ForwarderRetargetEngine
         _workspaceManager = workspaceManager;
     }
 
-    public async Task<ForwarderRetargetResult> RetargetAsync(FilePathWrapper filePath, string className, IReadOnlyList<string>? memberNames, Dictionary<string, string>? callSiteFixups, IReadOnlyDictionary<string, string>? introduceInitializers, bool removeForwarders, bool deriveInitializers = false, CancellationToken cancellationToken = default)
+    public async Task<ForwarderRetargetResult> RetargetAsync(FilePathWrapper filePath, string className, IReadOnlyList<string>? memberNames, Dictionary<string, string>? callSiteFixups, IReadOnlyDictionary<string, string>? introduceInitializers, bool removeForwarders, bool deriveInitializers = false, IReadOnlyDictionary<string, string>? propertyAccessors = null, CancellationToken cancellationToken = default)
     {
+        var accessors = NormalizeAccessors(propertyAccessors);
         var original = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var solutionRoot = _workspaceManager.GetSolutionRoot();
         var document = DocumentLookup.RequireDocument(original, filePath);
@@ -54,11 +56,29 @@ public sealed class ForwarderRetargetEngine
         }
 
         var read = ForwarderShapeReader.Read(semanticModel, classDeclaration, memberNames);
-        if (read.Forwarders.Count == 0)
+        var refusedMembers = new List<string>(read.RefusedMembers);
+        var properties = read.Properties;
+        if (removeForwarders && properties.Count > 0)
+        {
+            // Properties are never removed: the property part of the call is refused, not silently skipped.
+            refusedMembers.AddRange(properties.Select(p => ForwarderRefusal.Describe(p.Symbol.Name, ForwarderRefusal.PropertyNotRemovable)));
+            properties = Array.Empty<ForwarderProperty>();
+        }
+        else
+        {
+            refusedMembers.AddRange(properties
+                .Where(p => !accessors.ContainsKey(p.Symbol.Name) && !(p.ReceiverKind == ForwarderReceiverKind.StaticType && p.Symbol.IsStatic))
+                .Select(p => ForwarderRefusal.Describe(p.Symbol.Name, ForwarderRefusal.MissingAccessor(p.HolderName ?? p.TargetType.Name))));
+        }
+
+        refusedMembers.AddRange(accessors.Keys
+            .Where(key => read.Properties.All(p => p.Symbol.Name != key))
+            .Select(key => ForwarderRefusal.Describe(key, ForwarderRefusal.AccessorEntryWithoutProperty)));
+        if (read.Forwarders.Count == 0 && properties.Count == 0)
         {
             // With memberNames omitted the reader selects every delegating or [Obsolete] method: those names are the verified retry.
             var selectable = memberNames is null ? read.Forwarders : ForwarderShapeReader.Read(semanticModel, classDeclaration, null).Forwarders;
-            throw NoForwardersFound(className, filePath, memberNames, read.RefusedMembers, selectable.Select(f => f.Symbol.Name).Distinct(StringComparer.Ordinal).ToList());
+            throw NoForwardersFound(className, filePath, memberNames, refusedMembers, selectable.Select(f => f.Symbol.Name).Distinct(StringComparer.Ordinal).ToList());
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -70,7 +90,7 @@ public sealed class ForwarderRetargetEngine
         }
 
         var plans = introduction?.Plans ?? Array.Empty<IntroductionPlan>();
-        var retarget = await ForwarderSiteRetargeter.RetargetAsync(original, solutionRoot, oldClass, read.Forwarders, callSiteFixups, plans, cancellationToken);
+        var retarget = await ForwarderSiteRetargeter.RetargetAsync(original, solutionRoot, oldClass, read.Forwarders, properties, accessors, callSiteFixups, plans, cancellationToken);
 
         // Merge: introducer edits win; an overlapping site edit is dropped, reported OverlappingEdit and removed from Retargeted.
         var dropped = new List<SiteEdit>();
@@ -91,7 +111,40 @@ public sealed class ForwarderRetargetEngine
 
         var retargeted = keptEdits.Select(e => e.Row).OrderBy(r => r.FilePath, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Line).ToList();
         var unresolved = MergeUnresolved(retarget.Unresolved, introduction?.Refused ?? Array.Empty<UnresolvedSite>(), overlapRows);
-        return new ForwarderRetargetResult(changes, retargeted, unresolved, cleanup.Forwarders, read.RefusedMembers, introduction?.Introduced ?? Array.Empty<IntroducedField>(), cleanup.RemovedHolderFields);
+        // A property forwarder is never marked [Obsolete] or removed; it is reported kept, with the unresolved sites that still use it.
+        var dispositions = new List<ForwarderDisposition>(cleanup.Forwarders);
+        foreach (var property in properties)
+        {
+            var propertyName = property.Symbol.Name;
+            var remaining = unresolved.Count(u => u.CallExpression == propertyName || u.CallExpression.EndsWith("." + propertyName, StringComparison.Ordinal));
+            dispositions.Add(new ForwarderDisposition(propertyName, property.TargetType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat), remaining > 0 ? ForwarderDispositionKind.KeptUnresolvedCallers : ForwarderDispositionKind.KeptRemovalNotRequested, remaining, false));
+        }
+
+        return new ForwarderRetargetResult(changes, retargeted, unresolved, dispositions, refusedMembers, introduction?.Introduced ?? Array.Empty<IntroducedField>(), cleanup.RemovedHolderFields);
+    }
+
+    // Trims keys and values and refuses any value that is not identifier(.identifier)*; the compile check later proves the path is accessible and typed right.
+    private static Dictionary<string, string> NormalizeAccessors(IReadOnlyDictionary<string, string>? propertyAccessors)
+    {
+        var accessors = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (propertyAccessors is null)
+        {
+            return accessors;
+        }
+
+        foreach (var pair in propertyAccessors)
+        {
+            var key = pair.Key.Trim();
+            var text = (pair.Value ?? string.Empty).Trim();
+            if (text.Length == 0 || !text.Split('.').All(part => SyntaxFacts.IsValidIdentifier(part) && SyntaxFacts.GetKeywordKind(part) == SyntaxKind.None))
+            {
+                throw new InvalidArgumentException(ForwarderRefusal.BadAccessorText(key, text));
+            }
+
+            accessors[key] = text;
+        }
+
+        return accessors;
     }
 
     private static TargetIneligibleException NoForwardersFound(string className, FilePathWrapper filePath, IReadOnlyList<string>? memberNames, IReadOnlyList<string> refusedMembers, IReadOnlyList<string> selectableMethodNames)

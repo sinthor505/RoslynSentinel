@@ -932,11 +932,11 @@ public class CoreRefactoringService
         };
     }
 
-    public async Task<RetargetForwarderCallersResult> RetargetForwarderCallersTool(ToolCallReason reason, string filePath, string className, string[]? memberNames = null, Dictionary<string, string>? callSiteFixups = null, Dictionary<string, string>? introduceInitializers = null, bool removeForwarders = false, bool dryRun = false, bool returnDiff = false, bool deriveInitializers = false, bool offerDeriveRetry = true, CancellationToken cancellationToken = default)
+    public async Task<RetargetForwarderCallersResult> RetargetForwarderCallersTool(ToolCallReason reason, string filePath, string className, string[]? memberNames = null, Dictionary<string, string>? callSiteFixups = null, Dictionary<string, string>? introduceInitializers = null, bool removeForwarders = false, bool dryRun = false, bool returnDiff = false, bool deriveInitializers = false, bool offerDeriveRetry = true, Dictionary<string, string>? propertyAccessors = null, CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
         // Partial application is the default: unresolved sites are listed in Unresolved, never returned as an error.
-        var result = await _forwarderRetargetEngine.RetargetAsync(resolvedFilePath, className, memberNames, callSiteFixups, introduceInitializers, removeForwarders, deriveInitializers: deriveInitializers, cancellationToken: cancellationToken);
+        var result = await _forwarderRetargetEngine.RetargetAsync(resolvedFilePath, className, memberNames, callSiteFixups, introduceInitializers, removeForwarders, deriveInitializers: deriveInitializers, propertyAccessors: propertyAccessors, cancellationToken: cancellationToken);
         var changes = result.Changes;
         var note = $"Retargeted {result.Retargeted.Count} call site(s) of forwarders in '{className}'; {result.Unresolved.Count} unresolved.";
         var apply = await ValidateAndApplyAsync(changes, note, RetargetForwarderCallersToolName, dryRun, returnDiff, cancellationToken: cancellationToken);
@@ -946,7 +946,7 @@ public class CoreRefactoringService
         }
 
         IReadOnlyList<IEngineHint> facts = offerDeriveRetry && !deriveInitializers && introduceInitializers is not { Count: > 0 }
-            ? await DeriveRetryFactsAsync(result, resolvedFilePath, className, memberNames, callSiteFixups, removeForwarders, dryRun, cancellationToken)
+            ? await DeriveRetryFactsAsync(result, resolvedFilePath, className, memberNames, callSiteFixups, removeForwarders, dryRun, propertyAccessors, cancellationToken)
             : [];
         return new RetargetForwarderCallersResult
         {
@@ -965,7 +965,7 @@ public class CoreRefactoringService
     /// The deriveInitializers retry of a retarget that ran without any initializer option. Offered only when a trial of exactly the
     /// retried call (nothing is written) resolves a further site and compiles; it runs against the solution as this call left it.
     /// </summary>
-    private async Task<IReadOnlyList<IEngineHint>> DeriveRetryFactsAsync(ForwarderRetargetResult result, FilePathWrapper filePath, string className, string[]? memberNames, Dictionary<string, string>? callSiteFixups, bool removeForwarders, bool dryRun, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<IEngineHint>> DeriveRetryFactsAsync(ForwarderRetargetResult result, FilePathWrapper filePath, string className, string[]? memberNames, Dictionary<string, string>? callSiteFixups, bool removeForwarders, bool dryRun, Dictionary<string, string>? propertyAccessors, CancellationToken cancellationToken)
     {
         // Introduction only serves a site with no receiver candidate, so no other refusal reason is worth a trial.
         if (!result.Unresolved.Any(site => site.Reason == RetargetRefusalReason.NoCandidateIntroducible))
@@ -977,7 +977,7 @@ public class CoreRefactoringService
         var retryFixups = dryRun ? callSiteFixups : null;
         try
         {
-            var trial = await _forwarderRetargetEngine.RetargetAsync(filePath, className, memberNames, retryFixups, introduceInitializers: null, removeForwarders, deriveInitializers: true, cancellationToken: cancellationToken);
+            var trial = await _forwarderRetargetEngine.RetargetAsync(filePath, className, memberNames, retryFixups, introduceInitializers: null, removeForwarders, deriveInitializers: true, propertyAccessors: propertyAccessors, cancellationToken: cancellationToken);
             var alreadyResolved = dryRun ? result.Retargeted.Count : 0;
             if (trial.Retargeted.Count <= alreadyResolved || (await _validationEngine.ValidateChangesAsync(trial.Changes, null, cancellationToken)).IsError)
             {

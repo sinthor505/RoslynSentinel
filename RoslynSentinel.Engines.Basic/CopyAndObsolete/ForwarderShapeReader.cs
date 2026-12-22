@@ -16,13 +16,26 @@ public enum ForwarderReceiverKind
 
 public sealed record ForwarderMethod(IMethodSymbol Symbol, INamedTypeSymbol TargetType, ForwarderReceiverKind ReceiverKind, string? ReceiverFieldName, bool HasObsolete);
 
-public sealed record ForwarderReadResult(IReadOnlyList<ForwarderMethod> Forwarders, IReadOnlyList<string> RefusedMembers);
+/// <summary>A property whose getter (and setter, when present) forward to the same-named member of a holder: <c>X P => _f.P;</c>. HolderName is the private field (null for StaticType).</summary>
+public sealed record ForwarderProperty(IPropertySymbol Symbol, INamedTypeSymbol TargetType, ForwarderReceiverKind ReceiverKind, string? HolderName, bool HasGetter, bool HasSetter);
+
+public sealed record ForwarderReadResult(IReadOnlyList<ForwarderMethod> Forwarders, IReadOnlyList<string> RefusedMembers, IReadOnlyList<ForwarderProperty> Properties);
 
 // The cause text of every refused memberNames entry, in one place. Each RefusedMembers string is "Name: cause".
 public static class ForwarderRefusal
 {
-    // Property mode is not built yet; this is the one spot to change when it lands.
-    public const string Property = "is a property; this tool retargets method forwarders only";
+    // A named property whose accessors are not a forwarder shape. Block reason: nothing to retarget callers onto; retry only by naming a property that has the shape.
+    public const string Property = "is a property but not a forwarder shape (its getter must be '=> _field.Name', 'this._field.Name' or 'Type.Name' with the same member name as the property, any setter must be '_field.Name = value' on the same holder, and init accessors and initializers are not supported); name a property of that shape or retarget it by hand";
+
+    // A property forwarder with no entry in propertyAccessors: the private holder cannot be named by callers.
+    public static string MissingAccessor(string holder) => "is a property forwarder over the private holder '" + holder + "'; callers need a public accessor on the old class to reach it. Retry with propertyAccessors: {\"<this property>\": \"<public accessor path on the old class>\"}";
+
+    // removeForwarders was requested together with a property forwarder.
+    public const string PropertyNotRemovable = "is a property forwarder and removeForwarders does not remove properties, so it was not retargeted in this call; retarget it with a separate call naming it in memberNames and removeForwarders false";
+
+    public const string AccessorEntryWithoutProperty = "has a propertyAccessors entry but is not a property forwarder selected by memberNames; name it in memberNames or drop the entry";
+
+    public static string BadAccessorText(string property, string text) => "propertyAccessors entry for '" + property + "' is '" + text + "', which is not a member path; pass identifiers joined by dots, e.g. {\"" + property + "\": \"LoadTracking\"}";
 
     public const string NotForwarderShape = "is a method but not a recognised forwarder shape (its body must be a single call '_field.M(...)', 'this._field.M(...)' or 'Type.M(...)' passing its own parameters, and it must not be async)";
 
@@ -45,9 +58,10 @@ public static class ForwarderShapeReader
     {
         var forwarders = new List<ForwarderMethod>();
         var refused = new List<string>();
+        var properties = new List<ForwarderProperty>();
         if (semanticModel.GetDeclaredSymbol(classDeclaration) is not INamedTypeSymbol classSymbol)
         {
-            return new ForwarderReadResult(forwarders, refused);
+            return new ForwarderReadResult(forwarders, refused, properties);
         }
 
         var obsoleteType = semanticModel.Compilation.GetTypeByMetadataName("System.ObsoleteAttribute");
@@ -100,6 +114,36 @@ public static class ForwarderShapeReader
 
         if (memberNames is not null)
         {
+            // A property is considered only when named; an omitted memberNames never selects one.
+            foreach (var declaration in classDeclaration.Members.OfType<PropertyDeclarationSyntax>())
+            {
+                var propertyName = declaration.Identifier.ValueText;
+                var matched = false;
+                for (var i = 0; i < memberNames.Count; i++)
+                {
+                    if (memberNames[i].Trim() == propertyName)
+                    {
+                        entryMatched[i] = true;
+                        matched = true;
+                    }
+                }
+
+                if (!matched)
+                {
+                    continue;
+                }
+
+                var property = semanticModel.GetDeclaredSymbol(declaration) is IPropertySymbol propertySymbol ? TryReadPropertyForwarder(semanticModel, declaration, propertySymbol, classSymbol) : null;
+                if (property is not null)
+                {
+                    properties.Add(property);
+                }
+                else
+                {
+                    AddRefused(refused, ForwarderRefusal.Describe(propertyName, ForwarderRefusal.Property));
+                }
+            }
+
             // A named entry that matched no method cannot be retargeted either; surface it rather than dropping it.
             for (var i = 0; i < memberNames.Count; i++)
             {
@@ -111,7 +155,150 @@ public static class ForwarderShapeReader
             }
         }
 
-        return new ForwarderReadResult(forwarders, refused);
+        return new ForwarderReadResult(forwarders, refused, properties);
+    }
+
+    private static ForwarderProperty? TryReadPropertyForwarder(SemanticModel semanticModel, PropertyDeclarationSyntax declaration, IPropertySymbol symbol, INamedTypeSymbol classSymbol)
+    {
+        if (declaration.Initializer is not null)
+        {
+            return null;
+        }
+
+        ExpressionSyntax? getter = null;
+        ExpressionSyntax? setter = null;
+        var hasGetter = false;
+        var hasSetter = false;
+        if (declaration.ExpressionBody is { } arrow)
+        {
+            hasGetter = true;
+            getter = arrow.Expression;
+        }
+        else if (declaration.AccessorList is { } list)
+        {
+            foreach (var accessor in list.Accessors)
+            {
+                var expression = GetSingleExpression(accessor.ExpressionBody, accessor.Body);
+                if (accessor.IsKind(SyntaxKind.GetAccessorDeclaration) && !hasGetter)
+                {
+                    hasGetter = true;
+                    getter = expression;
+                }
+                else if (accessor.IsKind(SyntaxKind.SetAccessorDeclaration) && !hasSetter)
+                {
+                    hasSetter = true;
+                    setter = expression;
+                }
+                else
+                {
+                    // An init accessor, an event-style accessor or a repeated accessor.
+                    return null;
+                }
+            }
+        }
+
+        if (!hasGetter || getter is null || (hasSetter && setter is null))
+        {
+            return null;
+        }
+
+        if (!TryReadHolderAccess(semanticModel, getter, symbol.Name, classSymbol, out var kind, out var holderName, out var targetType))
+        {
+            return null;
+        }
+
+        if (hasSetter)
+        {
+            if (setter is not AssignmentExpressionSyntax assignment
+                || !assignment.IsKind(SyntaxKind.SimpleAssignmentExpression)
+                || assignment.Right is not IdentifierNameSyntax { Identifier.ValueText: "value" }
+                || !TryReadHolderAccess(semanticModel, assignment.Left, symbol.Name, classSymbol, out var setKind, out var setHolderName, out _)
+                || setKind != kind
+                || setHolderName != holderName)
+            {
+                return null;
+            }
+        }
+
+        return new ForwarderProperty(symbol, targetType!, kind, holderName, hasGetter, hasSetter);
+    }
+
+    private static ExpressionSyntax? GetSingleExpression(ArrowExpressionClauseSyntax? arrow, BlockSyntax? block)
+    {
+        if (arrow is not null)
+        {
+            return arrow.Expression;
+        }
+
+        if (block is { Statements.Count: 1 })
+        {
+            return block.Statements[0] switch
+            {
+                ReturnStatementSyntax returnStatement => returnStatement.Expression,
+                ExpressionStatementSyntax expressionStatement => expressionStatement.Expression,
+                _ => null,
+            };
+        }
+
+        return null;
+    }
+
+    // Reads '_f.Name', 'this._f.Name' or 'Type.Name' where Name is the property's own name and binds to a property or field of the holder.
+    private static bool TryReadHolderAccess(SemanticModel semanticModel, ExpressionSyntax expression, string memberName, INamedTypeSymbol classSymbol, out ForwarderReceiverKind kind, out string? holderName, out INamedTypeSymbol? targetType)
+    {
+        kind = default;
+        holderName = null;
+        targetType = null;
+        if (expression is not MemberAccessExpressionSyntax access
+            || !access.IsKind(SyntaxKind.SimpleMemberAccessExpression)
+            || access.Name is not IdentifierNameSyntax { Identifier.ValueText: var accessedName }
+            || accessedName != memberName
+            || semanticModel.GetSymbolInfo(access).Symbol is not { Kind: SymbolKind.Property or SymbolKind.Field } targetSymbol)
+        {
+            return false;
+        }
+
+        var receiver = access.Expression;
+        if (receiver is MemberAccessExpressionSyntax thisAccess
+            && thisAccess.IsKind(SyntaxKind.SimpleMemberAccessExpression)
+            && thisAccess.Expression is ThisExpressionSyntax
+            && semanticModel.GetSymbolInfo(thisAccess).Symbol is IFieldSymbol thisField
+            && IsInstanceFieldOf(thisField, classSymbol)
+            && thisField.Type is INamedTypeSymbol thisFieldType
+            && !targetSymbol.IsStatic)
+        {
+            kind = ForwarderReceiverKind.ThisField;
+            holderName = thisField.Name;
+            targetType = thisFieldType;
+            return true;
+        }
+
+        if (receiver is IdentifierNameSyntax or MemberAccessExpressionSyntax or AliasQualifiedNameSyntax)
+        {
+            var receiverSymbol = semanticModel.GetSymbolInfo(receiver).Symbol;
+            if (receiverSymbol is IFieldSymbol field
+                && receiver is IdentifierNameSyntax
+                && IsInstanceFieldOf(field, classSymbol)
+                && field.Type is INamedTypeSymbol fieldType
+                && !targetSymbol.IsStatic)
+            {
+                kind = ForwarderReceiverKind.Field;
+                holderName = field.Name;
+                targetType = fieldType;
+                return true;
+            }
+
+            if (receiverSymbol is INamedTypeSymbol staticType
+                && targetSymbol.IsStatic
+                && !SymbolEqualityComparer.Default.Equals(staticType.OriginalDefinition, classSymbol.OriginalDefinition))
+            {
+                kind = ForwarderReceiverKind.StaticType;
+                targetType = staticType;
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static string CauseForUnmatchedEntry(string entry, ClassDeclarationSyntax classDeclaration, INamedTypeSymbol classSymbol)
