@@ -1,6 +1,6 @@
 # Plan: Move the five kernel-dependent role interfaces off PersistentWorkspaceManager (PWM P5)
 
-**Status:** IN PROGRESS 2026-12-22. Steps 1-6 done (b1003b919, 46922bcf9, 383790cec, 71a38d48e, 8ff61e2af). Thirteen steps move the five role interfaces off PWM onto `LoadTracking` and `EditAttribution`; run with `/implement-plan`.
+**Status:** IN PROGRESS 2026-12-22. Steps 1-8 done (b1003b919, 46922bcf9, 383790cec, 71a38d48e, 8ff61e2af, 37d751247, e2f48878f). Thirteen steps move the five role interfaces off PWM onto `LoadTracking` and `EditAttribution`; run with `/implement-plan`.
 
 **Part of:** [PWM composition facade proposal](../proposals/proposal_pwm_composition_facade.md), P5 (kernel-dependent role interfaces).
 
@@ -276,6 +276,7 @@ stubs are used and Step 12 only confirms none exist.
 - Done when: `Build` 0 errors; `Search(mode: text, query: "as IWorkspaceReloadFailureProvider")` and the same for `as IEditAttributionLedgerProvider` return 0 matches in non-test projects.
 - Defaults: behaviour for a manager that is not PWM stays null-safe where the code was null-safe.
 - Effort: S. Lane: implementer.
+- Done: 37d751247
 
 ### Step 8 - PWM-internal call sites go to the new objects
 - Files: `RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs`
@@ -285,6 +286,7 @@ stubs are used and Step 12 only confirms none exist.
 - Done when: `Build` 0 errors; `Search(mode: references)` on the PWM members `RecordReloadFailure`, `ClearReloadFailure`, `HasUnfoldedFiles`, `Lease`, `EditAttributions` and `EditEffects` shows no reference whose receiver is the implicit `this` inside PWM.
 - Defaults: a site whose receiver text does not match one of the listed forms is reported, not guessed.
 - Effort: M. Lane: implementer-senior.
+- Done: e2f48878f (counts matched the plan: 11 + 2 + 1 + 1 + 4 + 3 sites; P6 and P7 TODO markers added)
 
 ### Step 9 - Test call-site sweep (one tool slice, two hand slices)
 - Depends on: Steps 4 and 8 (the public accessors `LoadTracking` and `EditAttribution` must exist, or the tool's compile validation fails: probe record 3). 9a needs the tool enabled: `McpToolsetControl(names: ["RetargetForwarderCallers"], enabled: true)`. Order: 9a first, then 9b paired with 9c (disjoint files; 9a edits many of the same files, so it must not overlap them).
