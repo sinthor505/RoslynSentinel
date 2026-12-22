@@ -10,6 +10,7 @@ In-flight slices.
 
 ## P2 Next
 
+- [READY] PWM P6a: kernel lock-root state, `SolutionReader`, `WorkspaceStartupMaintenance` and `DocumentFolder` out of PersistentWorkspaceManager (2026-12-22) - nine steps; PWM about 500 lines smaller; runs beside the watcher plan, never editing PWM at the same time; effort M - [plan](plans/plan_pwm_p6_role_helpers.md)
 - [READY] PWM P6: extract the file watcher and debounce into a reusable `DebouncedFileWatcher` (2026-12-22) - settles F2 and Q5 of the PersistentWorkspaceManager split; runs beside the parent P6a plan, never editing PWM at the same time; effort M - [plan](plans/plan_pwm_p6_debounced_file_watcher.md)
 - [OPEN] `Invoke-WorktreeTests.ps1` stalls on a leftover Roslyn build host (2026-12-19) - a filtered run of 7c693125 sat about 25 minutes after `Tests.Services.Basic` had written its trx: its `Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.dll` process was still alive (no CPU) and that project's log was empty, and stopping it let the run finish with a `summary.json`; likely (not verified) the orphan held the output pipe open; wait on the test process rather than the pipe, or add a per-project time limit that kills the process tree; effort S
 - [OPEN] Session test-run policy, Step 7 measurement, due 2026-12-26 (2026-12-12) - Steps 1-6 are done (policy, script defaults, hygiene check, `enforce-test-scope` hook); count unapproved solution-wide runs against the baseline in the plan; effort S - [plan](plans/plan_session_test_run_policy.md)
