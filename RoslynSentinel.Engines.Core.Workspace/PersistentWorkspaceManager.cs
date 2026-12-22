@@ -189,6 +189,8 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
     private readonly SentinelConfiguration? _analyzerRuleConfig;
 
+    private readonly WorkspaceStartupMaintenance _startupMaintenance;
+
     public PersistentWorkspaceManager(ILogger<IWorkspaceManager> logger, IRepoProbe? repoProbe = null, SentinelConfiguration? analyzerRuleConfig = null, IWorkspaceWarmup? warmup = null)
     {
         _logger = logger;
@@ -200,6 +202,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         _repoProbe = repoProbe;
         _warmup = warmup;
         _analyzerRuleConfig = analyzerRuleConfig;
+        _startupMaintenance = new WorkspaceStartupMaintenance(_logger, _analyzerRuleConfig, _editAttribution);
         _unrecoverableBreaker = new UnrecoverableCircuitBreaker(logger);
         _mutationBreaker = new MutationCircuitBreaker(logger);
         _orientationBreaker = new OrientationCircuitBreaker(logger, OrientationBreakerOptions.TripThreshold);
@@ -724,12 +727,12 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     _loadTracker.ClearReloadFailure();
                 }
                 terminal = SolutionLoadStatus.Loaded;
-                SweepLargeResultsInBackground(GetSolutionRoot());
+                _startupMaintenance.SweepLargeResultsInBackground(GetSolutionRoot());
                 // Runtime state retention for operation and validation blobs; build instances are swept from BuildIsolation.GetArtifactsPath.
-                SweepRuntimeStateInBackground(GetSolutionRoot());
-                SeedEditEffectsInBackground(GetSolutionRoot());
+                _startupMaintenance.SweepRuntimeStateInBackground(GetSolutionRoot());
+                _startupMaintenance.SeedEditEffectsInBackground(GetSolutionRoot());
                 if (CurrentSolution is { } warmSolution) { _warmup?.OnSolutionLoaded(warmSolution, _kernel.Version); }
-                AttachAnalyzerRuleStore(GetSolutionRoot());
+                _startupMaintenance.AttachAnalyzerRuleStore(GetSolutionRoot());
                 // Fire-and-forget: the repo probe is never awaited here and the load response does not depend on it (McpServerStatus is its only waiter).
                 // A null probe (no IRepoProbe registered) means no probe.
                 _repoProbe?.StartRepoProbe(solutionDirectory);
@@ -772,98 +775,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
             _loadTracker.EndLoadTracking(terminal, failure);
         }
-    }
-
-    private void SweepLargeResultsInBackground(string? solutionRoot)
-    {
-        if (string.IsNullOrWhiteSpace(solutionRoot))
-        {
-            return;
-        }
-
-        _ = Task.Run(() =>
-        {
-            try
-            {
-                var deleted = LargeResultHelper.SweepExpired(solutionRoot, TimeSpan.FromDays(LargeResultHelper.RetentionDays));
-                if (deleted > 0)
-                {
-                    if (_logger.IsEnabled(LogLevel.Information))
-                    {
-                        _logger.LogInformation("Swept {DeletedCount} expired large result files from {SolutionRoot}", deleted, solutionRoot);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Large-result sweep failed under {Root}", solutionRoot);
-            }
-        });
-    }
-
-    private void SweepRuntimeStateInBackground(string? solutionRoot)
-    {
-        if (string.IsNullOrWhiteSpace(solutionRoot))
-        {
-            return;
-        }
-
-        _ = Task.Run(() =>
-        {
-            try
-            {
-                var operations = RuntimeStateRetention.SweepOperations(solutionRoot, RuntimeStateRetention.OperationsMaxAge, RuntimeStateRetention.OperationsMaxCount);
-                var validation = RuntimeStateRetention.SweepValidation(solutionRoot, RuntimeStateRetention.ValidationMaxAge);
-                RuntimeStateRetention.SweepTestRuns(solutionRoot, TimeSpan.FromDays(TestRunRetentionOptions.RetentionDays), TestRunRetentionOptions.MaxTotalMb * 1024L * 1024L);
-                if ((operations + validation) > 0 && _logger.IsEnabled(LogLevel.Information))
-                {
-                    _logger.LogInformation("Swept {OperationCount} operation blobs and {ValidationCount} validation files from {SolutionRoot}", operations, validation, solutionRoot);
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Runtime-state sweep failed under {Root}", solutionRoot);
-            }
-        });
-    }
-
-    /// <summary>Applies the disabled analyzer rules persisted under the solution root (.roslynsentinel/analyzer-rules.json) and makes later rule changes persist there.</summary>
-    private void AttachAnalyzerRuleStore(string? solutionRoot)
-    {
-        if (_analyzerRuleConfig is null || string.IsNullOrWhiteSpace(solutionRoot))
-        {
-            return;
-        }
-
-        _analyzerRuleConfig.AttachStore(new AnalyzerRuleStore(solutionRoot, _logger));
-    }
-
-    // Reads the last hour of operation blobs into the edit effect index (EditEffectSeeder), so an agent's own renames and removals from before a
-    // server restart still explain a not-found. Off the load path and outside every lock: the load response never waits for it, and the
-    // index has its own gate. Fail-open (the seeder never throws; the catch is for a thread-pool fault only).
-    // TODO: P6 - seeding moves with the reload logic out of PWM
-    private void SeedEditEffectsInBackground(string? solutionRoot)
-    {
-        if (string.IsNullOrWhiteSpace(solutionRoot))
-        {
-            return;
-        }
-
-        _ = Task.Run(() =>
-        {
-            try
-            {
-                var offered = EditEffectSeeder.Seed(_editAttribution.EditEffects, solutionRoot, DateTime.UtcNow);
-                if (offered > 0 && _logger.IsEnabled(LogLevel.Information))
-                {
-                    _logger.LogInformation("Seeded the edit effect index with {EffectCount} effect(s) from recent operation blobs under {SolutionRoot}", offered, solutionRoot);
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Edit effect seeding failed under {Root}", solutionRoot);
-            }
-        });
     }
 
     private void SetupWatcher(string directory)
