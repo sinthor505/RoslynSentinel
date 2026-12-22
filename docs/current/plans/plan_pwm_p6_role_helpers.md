@@ -1,6 +1,6 @@
 # Plan: PWM P6a - extract SolutionReader, WorkspaceStartupMaintenance and DocumentFolder; move the lock-root state into the kernel
 
-**Status:** APPROVED 2026-12-22. Nine steps: kernel lock-root state, `SolutionReader`, `WorkspaceStartupMaintenance`, `DocumentFolder`, tests, docs.
+**Status:** IMPLEMENTED 2026-12-22. e8f894c87, 0e7e547ed, dde97644a, a9080df99, f7b367943, af67b4ede, a73eb6ae2, 2234a08bb, plus the Step 9 bookkeeping commit. Nine steps: kernel lock-root state, `SolutionReader`, `WorkspaceStartupMaintenance`, `DocumentFolder`, tests, docs.
 
 **Part of:** [PWM composition facade proposal](../proposals/proposal_pwm_composition_facade.md), phase P6 (after P5, before P7). This
 is P6a, the clean cuts. P6b (loader, open-and-swap helper, reload coordinator) is `plan_pwm_p6_loader_and_reload_coordinator.md`
@@ -255,6 +255,7 @@ with Step 8 (docs). Steps 3, 5, 6 edit different members of `PersistentWorkspace
 ## Steps
 
 ### Step 1 - Kernel lock-root members and their tests
+- Done: e8f894c87
 - Files: `RoslynSentinel.Engines.Core.Workspace/WorkspaceKernel.cs`, `RoslynSentinel.Tests.Common/WorkspaceKernelTests.cs`
 - Depends on: none
 - Effect: text-neutral (new members, no callers yet)
@@ -272,6 +273,7 @@ with Step 8 (docs). Steps 3, 5, 6 edit different members of `PersistentWorkspace
 - Effort: S
 
 ### Step 2 - Route the scope and PWM through the kernel's lock root
+- Done: 0e7e547ed
 - Files: `RoslynSentinel.Engines.Core.Workspace/WorkspaceKernel.cs`, `RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs`, `RoslynSentinel.Tests.Common/WorkspaceKernelTests.cs`
 - Depends on: Step 1
 - Effect: text-neutral
@@ -294,6 +296,7 @@ with Step 8 (docs). Steps 3, 5, 6 edit different members of `PersistentWorkspace
 - Effort: M
 
 ### Step 3 - SolutionReader
+- Done: dde97644a
 - Files: `RoslynSentinel.Engines.Core.Workspace/SolutionReader.cs` (new), `RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs`
 - Depends on: Step 2 (the reader uses `WorkspaceKernel.SolutionRoot()`, which reads `kernel.SolutionPath`; only Step 2 makes PWM write through to it)
 - Effect: text-neutral
@@ -312,6 +315,7 @@ with Step 8 (docs). Steps 3, 5, 6 edit different members of `PersistentWorkspace
 - Effort: M
 
 ### Step 4 - SolutionReader tests
+- Done: a9080df99
 - Files: `RoslynSentinel.Tests.Common/SolutionReaderTests.cs` (new)
 - Depends on: Step 3. Pairs with: Step 5 (disjoint files; the dispatcher builds once).
 - Effect: text-neutral
@@ -325,6 +329,7 @@ with Step 8 (docs). Steps 3, 5, 6 edit different members of `PersistentWorkspace
 - Effort: S
 
 ### Step 5 - WorkspaceStartupMaintenance
+- Done: f7b367943
 - Files: `RoslynSentinel.Engines.Core.Workspace/WorkspaceStartupMaintenance.cs` (new), `RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs`
 - Depends on: sequenced after Step 3 (same file, and both edit the PWM constructor); no code dependency
 - Effect: text-neutral
@@ -343,6 +348,7 @@ with Step 8 (docs). Steps 3, 5, 6 edit different members of `PersistentWorkspace
 - Effort: M
 
 ### Step 6 - DocumentFolder
+- Done: af67b4ede
 - Files: `RoslynSentinel.Engines.Core.Workspace/DocumentFolder.cs` (new), `RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs`
 - Depends on: Step 2 (kernel lock root), Step 5 (sequence on the shared file)
 - Effect: text-neutral
@@ -368,6 +374,7 @@ with Step 8 (docs). Steps 3, 5, 6 edit different members of `PersistentWorkspace
 - Effort: M (senior lane: about 280 lines, hand-authored)
 
 ### Step 7 - DocumentFolder tests
+- Done: a73eb6ae2
 - Files: `RoslynSentinel.Tests.Common/DocumentFolderTests.cs` (new)
 - Depends on: Step 6. Pairs with: Step 8 (docs).
 - Effect: text-neutral
@@ -381,6 +388,7 @@ with Step 8 (docs). Steps 3, 5, 6 edit different members of `PersistentWorkspace
 - Effort: S
 
 ### Step 8 - Docs
+- Done: 2234a08bb
 - Files: `docs/current/proposals/proposal_pwm_composition_facade.md`, `docs/current/references/reference_architecture_map.md`, `docs/current/references/reference_file_watcher_and_drift_detection.md`
 - Depends on: Step 6. Pairs with: Step 7.
 - Effect: text-neutral
@@ -402,6 +410,7 @@ with Step 8 (docs). Steps 3, 5, 6 edit different members of `PersistentWorkspace
 - Effort: S
 
 ### Step 9 - Verification gates and bookkeeping (dispatcher)
+- Done: (this commit)
 - Files: `docs/current/TODO.md`, `docs/current/INBOX.md`, `docs/current/proposals/proposal_pwm_composition_facade.md`
 - Depends on: Steps 1-8
 - Effect: text-neutral
