@@ -66,19 +66,17 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     private volatile bool _disposed = false;
     // TODO: P6 moves this
     private readonly ConcurrentDictionary<FilePathWrapper, string> _failedChangesCache = new();
-    // _internalChanges/_driftList are the older path-key + ~5s-freshness-window
+    // The expected-write registry (in _fileBaseline) and _driftList are the older path-key + ~5s-freshness-window
     // self-write-suppression mechanism (see OnFileSystemChanged). The hash baseline (_fileBaseline, below) is a
     // newer, content-based check layered IN FRONT of this one, not a replacement -> deliberately,
     // per docs/current/ideas/closed/idea_external_drift_hard_blocker.md's "Decisions" section. The hash check
     // is the authoritative signal for "did this file's content actually change"; these older
-    // fields remain unreplaced behind it for now. Do not read the coexistence of both mechanisms
+    // mechanisms remain unreplaced behind it for now. Do not read the coexistence of both mechanisms
     // as an unintentional half-finished migration -> it is a deliberate staged rollout, and
-    // _internalChanges/_driftList are an intentional future-removal candidate once the
+    // the expected-write registry/_driftList are an intentional future-removal candidate once the
     // hash-based gate has proven itself in production, not a bug to "clean up" reflexively.
-    // Keyed by file path with PathComparison.Comparer: written with the caller's FilePathWrapper
-    // casing, read with the watcher's e.FullPath casing -> a default (ordinal) comparer made a
-    // c:\ vs C:\ difference miss the self-write suppression and read as external drift.
-    private readonly ConcurrentDictionary<string, (DateTime Timestamp, string Content)> _internalChanges = new(PathComparison.Comparer);
+    // The registry is keyed by FilePathWrapper: written with the caller's casing, read with the watcher's
+    // e.FullPath casing (via PathKeys.Of) -> the wrapper's canonical form makes a c:\ vs C:\ difference still match.
     // While the workspace is stale, UndoChange (the only exactRestore caller) is refused like any other
     // source write. Flip to true to let undo through, since it writes back a pre-image this server captured
     // itself. See docs/current/proposals/closed/proposal_workspace_reload_failure_visibility.md slice 3.
@@ -1101,8 +1099,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         // action -> nothing in this codebase renames a tracked file directly outside a rename-shaped
         // multi-file apply that writes both paths' *content*, not a rename). Deleted gets its own
         // narrower check just below, for a genuine tracked delete via deletePaths.
-        if (_internalChanges.TryGetValue(e.FullPath, out var recordedChange) &&
-            (DateTime.UtcNow - recordedChange.Timestamp).TotalSeconds < 5)
+        if (_fileBaseline.TryGetFreshExpectedWrite(PathKeys.Of(e.FullPath), out var recordedChange))
         {
             if (e.ChangeType is WatcherChangeTypes.Deleted && recordedChange.Content.Length == 0 && !File.Exists(e.FullPath))
             {
@@ -2112,7 +2109,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             // here too).
             foreach (var filePath in deletePaths)
             {
-                _internalChanges[filePath] = (DateTime.UtcNow, string.Empty);
+                _fileBaseline.ExpectWrite(filePath, string.Empty);
                 try
                 {
                     await FileIoHelper.DeleteAsync(filePath, cancellationToken);
@@ -2192,7 +2189,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 // an incoming event actually matches what we wrote, rather than suppressing by
                 // path+timing alone (see OnFileSystemChanged). Use the EOL-normalized content
                 // so the watcher sees what we actually wrote to disk.
-                _internalChanges[filePath] = (DateTime.UtcNow, contentAsRead);
+                _fileBaseline.ExpectWrite(filePath, contentAsRead);
 
                 for (int attempt = 0; attempt <= retryCount; attempt++)
                 {
@@ -2275,7 +2272,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     try
                     {
                         preImages.TryGetValue(filePath, out var original);
-                        _internalChanges[filePath] = (DateTime.UtcNow, original ?? "");
+                        _fileBaseline.ExpectWrite(filePath, original ?? "");
                         if (original is null)
                         {
                             await FileIoHelper.DeleteAsync(filePath, CancellationToken.None);
@@ -2856,16 +2853,9 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
         _kernel.MarkLoadedAt(scope, DateTime.UtcNow);
 
-        // Prune expired _internalChanges entries to prevent the FileSystemWatcher from
+        // Prune expired expected-write entries to prevent the FileSystemWatcher from
         // treating stale entries as live and re-arming the debounce timer.
-        var cutoff = DateTime.UtcNow.AddSeconds(-5);
-        foreach (var key in _internalChanges.Keys.ToList())
-        {
-            if (_internalChanges.TryGetValue(key, out var entry) && entry.Timestamp < cutoff)
-            {
-                _internalChanges.TryRemove(key, out _);
-            }
-        }
+        _fileBaseline.PruneExpired();
 
         return needsFullReload;
     }
@@ -3032,14 +3022,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
         if (pruneInternalChanges)
         {
-            var cutoff = DateTime.UtcNow.AddSeconds(-5);
-            foreach (var key in _internalChanges.Keys.ToList())
-            {
-                if (_internalChanges.TryGetValue(key, out var entry) && entry.Timestamp < cutoff)
-                {
-                    _internalChanges.TryRemove(key, out _);
-                }
-            }
+            _fileBaseline.PruneExpired();
         }
 
         if (clearReloadFailure)
