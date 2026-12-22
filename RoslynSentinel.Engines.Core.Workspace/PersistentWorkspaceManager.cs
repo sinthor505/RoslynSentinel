@@ -88,13 +88,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         get => _eolPrePass.ModeOverride; set => _eolPrePass.ModeOverride = value;
     }
 
-    // Edit attribution ledger, not the scoped operation ledger. Owned here and deliberately not registered in DI,
-    // so there is only one live instance; ScopedOperationLedgerEngine has a DI copy that differs from the live one.
-
-    /// <inheritdoc/>
-    public EditAttributionLedger EditAttributions => _editAttribution.EditAttributions;
-
-    // Edit attribution role: owns the ledger and the effect index; the old members above and below forward to it.
+    // Edit attribution role: owns the ledger and the effect index.
     private readonly EditAttributionState _editAttribution = new();
 
     /// <inheritdoc/>
@@ -102,12 +96,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
     /// <inheritdoc/>
     public IWorkspaceLoadTracking LoadTracking => _loadTracker;
-
-    // Edit effect index: symbol-level facts (renamed, removed, moved, ...) committed by the write chokepoint. Owned here like the edit
-    // attribution ledger and deliberately not registered in DI, so there is only one live instance.
-
-    /// <inheritdoc/>
-    public EditEffectIndex EditEffects => _editAttribution.EditEffects;
 
     // Content-hash baseline: path (normalized via FilePathWrapper's own case-insensitive, separator-
     // canonicalized equality/hashing) -> SHA-256 of the last content RoslynSentinel itself wrote or
@@ -127,9 +115,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
     // Load counters, the load-wait signal and the last load outcome (set in the constructor, over the kernel).
     private readonly WorkspaceLoadTracker _loadTracker;
-
-    /// <inheritdoc/>
-    public bool BackgroundReloadInProgress => _loadTracker.BackgroundReloadInProgress;
     private readonly Timer _debounceTimer;
     // Bounded automatic retry of a failed debounce reload; every attempt holds the workspace write lock for a full MSBuild load, so keep it bounded.
     // TODO: P6 moves this (the debounce state _debounceRetryCount and _foldFailureReloadQueued)
@@ -145,19 +130,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// <inheritdoc/>
     public SolutionCandidates GetSolutionCandidates()
         => SolutionCandidateFinder.Find(Volatile.Read(ref _lastRequestedSolutionPath), BaseRepoDirectory, Directory.GetCurrentDirectory());
-
-    /// <summary>The last failed workspace reload, or null when none is recorded.</summary>
-    public WorkspaceReloadFailure? ReloadFailure => _loadTracker.ReloadFailure;
-
-    [System.Obsolete("Use WorkspaceLoadTracker.RecordReloadFailure")]
-    internal void RecordReloadFailure(WorkspaceReloadTriggerKind trigger, string? triggerFile, Exception ex, bool oldWorkspaceKept)
-        => _loadTracker.RecordReloadFailure(trigger, triggerFile, ex, oldWorkspaceKept);
-
-    [System.Obsolete("Use WorkspaceLoadTracker.ClearReloadFailure")]
-    internal void ClearReloadFailure() => _loadTracker.ClearReloadFailure();
-
-    /// <summary>True when a changed file could not be read by the per-file fold, so the loaded solution is behind disk for it.</summary>
-    internal bool HasUnfoldedFiles => _loadTracker.HasUnfoldedFiles;
 
     // Test seam: the load tracker that owns the reload failure and the fold sets.
     internal WorkspaceLoadTracker LoadTrackerForTest => _loadTracker;
@@ -210,12 +182,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// ResolveFromWire for a load in progress.
     /// </summary>
     public TimeSpan DefaultLoadTimeout { get; set; } = SolutionLoadWait.DefaultTimeout;
-
-    // In-process edge-gate lease (plan_multi_file_movefile Step 20, D13(f)). Not the workspace write lock and not CrossProcessWriteLock: it is a plain
-    // in-process object that other writers wait on at the top of ApplyProposedChangesAsync. Tests shorten it via Lease.MaxWait.
-
-    /// <inheritdoc />
-    public EdgeGateLease Lease => _loadTracker.Lease;
 
     private readonly EolPrePass _eolPrePass;
 
