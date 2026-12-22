@@ -69,9 +69,9 @@ public class WorkspaceBrokenProjectReloadTests
         Assert.That(StatusFor(manager).WorkspaceStale, Is.False, "precondition: a healthy load is not stale");
 
         await File.WriteAllTextAsync(CoreProjectPath(fixture), BrokenProjectXml);
-        await WaitUntilAsync(() => manager.ReloadFailure is not null, TimeSpan.FromSeconds(20));
+        await WaitUntilAsync(() => manager.LoadTracking.ReloadFailure is not null, TimeSpan.FromSeconds(20));
 
-        var failure = manager.ReloadFailure;
+        var failure = manager.LoadTracking.ReloadFailure;
         Assert.That(failure, Is.Not.Null, "a debounce reload of a syntax-broken project file did not record a failure within 20 s");
         Assert.That(failure!.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.ProjectFileChange));
         Assert.That(failure.TriggerFile, Is.EqualTo(CoreProjectFileName));
@@ -100,14 +100,14 @@ public class WorkspaceBrokenProjectReloadTests
         var originalXml = await File.ReadAllTextAsync(projectPath);
 
         await File.WriteAllTextAsync(projectPath, BrokenProjectXml);
-        await WaitUntilAsync(() => manager.ReloadFailure is not null, TimeSpan.FromSeconds(20));
-        Assert.That(manager.ReloadFailure, Is.Not.Null, "precondition: the broken project file must record a failure");
+        await WaitUntilAsync(() => manager.LoadTracking.ReloadFailure is not null, TimeSpan.FromSeconds(20));
+        Assert.That(manager.LoadTracking.ReloadFailure, Is.Not.Null, "precondition: the broken project file must record a failure");
         var versionBeforeFix = manager.WorkspaceVersion;
 
         await File.WriteAllTextAsync(projectPath, originalXml);
-        await WaitUntilAsync(() => manager.ReloadFailure is null, TimeSpan.FromSeconds(20));
+        await WaitUntilAsync(() => manager.LoadTracking.ReloadFailure is null, TimeSpan.FromSeconds(20));
 
-        Assert.That(manager.ReloadFailure, Is.Null, "the clean debounce reload after the fix did not clear the failure within 20 s");
+        Assert.That(manager.LoadTracking.ReloadFailure, Is.Null, "the clean debounce reload after the fix did not clear the failure within 20 s");
         Assert.That(manager.WorkspaceVersion, Is.GreaterThan(versionBeforeFix));
         Assert.That(CoreDocumentCount(manager), Is.EqualTo(coreDocumentsBefore));
         Assert.That(StatusFor(manager).WorkspaceStale, Is.False);
@@ -133,7 +133,7 @@ public class WorkspaceBrokenProjectReloadTests
         Assert.That(CoreDocumentCount(manager), Is.LessThan(coreDocumentsBefore), "the debounce reload of the source-less project did not complete within 20 s");
         var core = manager.CurrentSolution!.Projects.Single(p => p.Name == CoreProjectName);
         Assert.That(core.Documents.Any(d => d.Name == "OrderService.cs"), Is.False, "the sources must no longer be part of the project");
-        Assert.That(manager.ReloadFailure, Is.Null, "a valid project with no source files is not a reload failure");
+        Assert.That(manager.LoadTracking.ReloadFailure, Is.Null, "a valid project with no source files is not a reload failure");
         Assert.That(StatusFor(manager).WorkspaceStale, Is.False);
     }
 
@@ -149,7 +149,7 @@ public class WorkspaceBrokenProjectReloadTests
         await File.WriteAllTextAsync(projectPath, BrokenProjectXml);
         await manager.LoadSolutionAsync(fixture.SolutionPath);
 
-        var failure = manager.ReloadFailure;
+        var failure = manager.LoadTracking.ReloadFailure;
         Assert.That(failure, Is.Not.Null, "an explicit load that returns a project which failed to load must record a failure");
         Assert.That(failure!.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.ExplicitLoad));
         Assert.That(failure.OldWorkspaceKept, Is.False);
@@ -160,7 +160,7 @@ public class WorkspaceBrokenProjectReloadTests
         await File.WriteAllTextAsync(projectPath, originalXml);
         await manager.LoadSolutionAsync(fixture.SolutionPath);
 
-        Assert.That(manager.ReloadFailure, Is.Null, "a clean explicit load after the fix clears the sticky failure");
+        Assert.That(manager.LoadTracking.ReloadFailure, Is.Null, "a clean explicit load after the fix clears the sticky failure");
         Assert.That(StatusFor(manager).WorkspaceStale, Is.False);
         Assert.That(CoreDocumentCount(manager), Is.GreaterThan(0));
     }
@@ -178,7 +178,7 @@ public class WorkspaceBrokenProjectReloadTests
 
         var core = manager.CurrentSolution!.Projects.Single(p => p.Name == CoreProjectName);
         Assert.That(core.Documents.Any(d => d.Name == "OrderService.cs"), Is.False, "precondition: the project has no source files");
-        Assert.That(manager.ReloadFailure, Is.Null, "a valid project with no source files is not a reload failure");
+        Assert.That(manager.LoadTracking.ReloadFailure, Is.Null, "a valid project with no source files is not a reload failure");
         Assert.That(StatusFor(manager).WorkspaceStale, Is.False);
     }
 }

@@ -131,8 +131,8 @@ public class WorkspaceReloadTrackingTests
 
             Assert.That(status, Is.EqualTo(SolutionLoadStatus.Loaded),
                 "a reload that fails with the old workspace kept ends Loaded, not Failed");
-            Assert.That(_manager.ReloadFailure, Is.Not.Null, "the reload failure must be recorded");
-            Assert.That(_manager.ReloadFailure!.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.PostWriteReload));
+            Assert.That(_manager.LoadTracking.ReloadFailure, Is.Not.Null, "the reload failure must be recorded");
+            Assert.That(_manager.LoadTracking.ReloadFailure!.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.PostWriteReload));
             Assert.That(_manager.LoadState.LastLoadFailure, Is.EqualTo(lastLoadFailureBefore),
                 "a background reload failure must not overwrite the last explicit load failure");
         }

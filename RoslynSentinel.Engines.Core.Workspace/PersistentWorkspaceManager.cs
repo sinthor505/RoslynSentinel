@@ -149,9 +149,11 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// <summary>The last failed workspace reload, or null when none is recorded.</summary>
     public WorkspaceReloadFailure? ReloadFailure => _loadTracker.ReloadFailure;
 
+    [System.Obsolete("Use WorkspaceLoadTracker.RecordReloadFailure")]
     internal void RecordReloadFailure(WorkspaceReloadTriggerKind trigger, string? triggerFile, Exception ex, bool oldWorkspaceKept)
         => _loadTracker.RecordReloadFailure(trigger, triggerFile, ex, oldWorkspaceKept);
 
+    [System.Obsolete("Use WorkspaceLoadTracker.ClearReloadFailure")]
     internal void ClearReloadFailure() => _loadTracker.ClearReloadFailure();
 
     /// <summary>True when a changed file could not be read by the per-file fold, so the loaded solution is behind disk for it.</summary>

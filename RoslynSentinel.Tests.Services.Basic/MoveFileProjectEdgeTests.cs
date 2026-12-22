@@ -384,7 +384,7 @@ public sealed class MoveFileProjectEdgeTests
         using var fixture = new TestSolutionFixture();
         var scenario = BuildEdgeScenario(fixture);
         using var manager = await LoadWithExtrasAsync(fixture);
-        manager.Lease.MaxWait = TimeSpan.FromMilliseconds(200);
+        manager.LoadTracking.Lease.MaxWait = TimeSpan.FromMilliseconds(200);
         var tools = BuildTools(manager);
         var csprojBefore = File.ReadAllText(scenario.ExtrasCsprojPath);
         var sourceBefore = File.ReadAllBytes(scenario.Source);
@@ -411,7 +411,7 @@ public sealed class MoveFileProjectEdgeTests
         Assert.That(File.ReadAllBytes(scenario.Destination), Is.EqualTo(sourceBefore), "The destination holds the original bytes.");
         Assert.That(File.ReadAllText(scenario.ProbePath), Does.Contain("=> 2"), "The foreign write stands.");
         Assert.That(AllText(result), Does.Not.Contain(WorkspaceChangedFragment), "A retry that succeeded reports no window-miss fact.");
-        Assert.That(manager.Lease.IsHeld, Is.False, "The gate released the lease.");
+        Assert.That(manager.LoadTracking.Lease.IsHeld, Is.False, "The gate released the lease.");
         await WaitForReloadAsync(manager);
     }
 
@@ -424,7 +424,7 @@ public sealed class MoveFileProjectEdgeTests
         using var fixture = new TestSolutionFixture();
         var scenario = BuildEdgeScenario(fixture);
         using var manager = await LoadWithExtrasAsync(fixture);
-        manager.Lease.MaxWait = TimeSpan.FromMilliseconds(200);
+        manager.LoadTracking.Lease.MaxWait = TimeSpan.FromMilliseconds(200);
         var tools = BuildTools(manager);
         var csprojBefore = File.ReadAllBytes(scenario.ExtrasCsprojPath);
         var sourceBefore = File.ReadAllBytes(scenario.Source);
@@ -448,6 +448,6 @@ public sealed class MoveFileProjectEdgeTests
         Assert.That(File.ReadAllBytes(scenario.ExtrasCsprojPath), Is.EqualTo(csprojBefore), "The csproj is unchanged.");
         Assert.That(File.ReadAllBytes(scenario.Source), Is.EqualTo(sourceBefore), "The source is unchanged.");
         Assert.That(File.Exists(scenario.Destination), Is.False, "Nothing reached the destination.");
-        Assert.That(manager.Lease.IsHeld, Is.False, "The gate released the lease.");
+        Assert.That(manager.LoadTracking.Lease.IsHeld, Is.False, "The gate released the lease.");
     }
 }

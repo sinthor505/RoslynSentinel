@@ -315,7 +315,7 @@ public class EditEffectDeleteFileEmitterTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(File.Exists(path), Is.False);
-        var index = _workspaceManager.EditEffects;
+        var index = _workspaceManager.EditAttribution.EditEffects;
         var byName = index.Find("Gone");
         Assert.That(byName.Select(e => e.Kind), Is.EquivalentTo(new[] { EditEffectKind.Removed, EditEffectKind.FileDeleted }), "the type and the file share the name Gone");
         var removed = byName.Single(e => e.Kind == EditEffectKind.Removed);
@@ -345,7 +345,7 @@ public class EditEffectDeleteFileEmitterTests
         var path = Path.Combine(_fixture!.SolutionDirectory, "ContosoOrders.Core", "Del", "Gone.cs");
         var result = await TestCall.Run(() => NewTools().DeleteFileTool(reason: "delete the file", path));
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var index = _workspaceManager.EditEffects;
+        var index = _workspaceManager.EditAttribution.EditEffects;
 
         var typeNote = EditEffectEvidence.Find(index, "GoneKind", "session-1", ServerInstanceIdentity.Id, "agent-1", solution: null, solutionRoot: null, DateTime.UtcNow);
         var fileNote = EditEffectEvidence.Find(index, "Gone", "session-1", ServerInstanceIdentity.Id, "agent-1", solution: null, solutionRoot: null, DateTime.UtcNow);
@@ -365,7 +365,7 @@ public class EditEffectDeleteFileEmitterTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(File.Exists(path), Is.False);
-        Assert.That(_workspaceManager.EditEffects.Count, Is.EqualTo(0));
+        Assert.That(_workspaceManager.EditAttribution.EditEffects.Count, Is.EqualTo(0));
     }
 }
 
@@ -454,9 +454,9 @@ public class EditEffectSeedAtLoadTests
         WriteBlob(operations, "abc12345", now.AddMinutes(-5), effect);
 
         await _workspaceManager.LoadSolutionAsync(_fixture!.SolutionPath);
-        await WaitUntilAsync(() => _workspaceManager.EditEffects.Count > 0);
+        await WaitUntilAsync(() => _workspaceManager.EditAttribution.EditEffects.Count > 0);
 
-        var seeded = _workspaceManager.EditEffects.Find("Size").Single();
+        var seeded = _workspaceManager.EditAttribution.EditEffects.Find("Size").Single();
         using (Assert.EnterMultipleScope())
         {
             Assert.That(seeded.ChangeId, Is.EqualTo("abc12345"), "the blob's change id");
@@ -467,8 +467,8 @@ public class EditEffectSeedAtLoadTests
 
         await _workspaceManager.LoadSolutionAsync(_fixture.SolutionPath);
         await Task.Delay(500);
-        EditEffectSeeder.Seed(_workspaceManager.EditEffects, root, DateTime.UtcNow);
-        Assert.That(_workspaceManager.EditEffects.Count, Is.EqualTo(1), "an effect already in the index is not seeded again");
+        EditEffectSeeder.Seed(_workspaceManager.EditAttribution.EditEffects, root, DateTime.UtcNow);
+        Assert.That(_workspaceManager.EditAttribution.EditEffects.Count, Is.EqualTo(1), "an effect already in the index is not seeded again");
     }
 
     [Test]

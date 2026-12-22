@@ -44,7 +44,7 @@ public class WorkspaceStaleRefusalTests
     public async Task StaleWorkspace_CsWrite_IsRefusedAndNothingWritten()
     {
         await Manager.LoadSolutionAsync(_fixture.SolutionPath);
-        Manager.RecordReloadFailure(WorkspaceReloadTriggerKind.ProjectFileChange, "Test.csproj", new InvalidOperationException("boom"), oldWorkspaceKept: true);
+        Manager.LoadTrackerForTest.RecordReloadFailure(WorkspaceReloadTriggerKind.ProjectFileChange, "Test.csproj", new InvalidOperationException("boom"), oldWorkspaceKept: true);
         var target = Path.Combine(ProjectDirectory(), "StaleProbe_Refused.cs");
 
         var result = await Manager.ApplyProposedChangesAsync(NewFileChange(target));
@@ -54,14 +54,14 @@ public class WorkspaceStaleRefusalTests
         Assert.That(result.FailedFiles.Keys, Is.EquivalentTo(new[] { new FilePathWrapper(target) }), "the refusal lists exactly the refused target");
         Assert.That(result.Facts.OfType<WorkspaceReloadHint>().Single().SolutionPath, Is.EqualTo(Manager.CurrentSolution!.FilePath), "the refusal carries the reload fact with the solution path");
         Assert.That(File.Exists(target), Is.False, "a refused write must not touch disk");
-        Assert.That(Manager.ReloadFailure, Is.Not.Null, "the latch stays set until a reload succeeds");
+        Assert.That(Manager.LoadTracking.ReloadFailure, Is.Not.Null, "the latch stays set until a reload succeeds");
     }
 
     [Test]
     public async Task StaleWorkspace_MixedCsAndCsprojTargets_IsRefused()
     {
         await Manager.LoadSolutionAsync(_fixture.SolutionPath);
-        Manager.RecordReloadFailure(WorkspaceReloadTriggerKind.ProjectFileChange, "Test.csproj", new InvalidOperationException("boom"), oldWorkspaceKept: true);
+        Manager.LoadTrackerForTest.RecordReloadFailure(WorkspaceReloadTriggerKind.ProjectFileChange, "Test.csproj", new InvalidOperationException("boom"), oldWorkspaceKept: true);
         var dir = ProjectDirectory();
         var csTarget = Path.Combine(dir, "StaleProbe_Mixed.cs");
         var projTarget = Path.Combine(dir, "StaleProbe_Mixed.csproj");
@@ -84,12 +84,12 @@ public class WorkspaceStaleRefusalTests
     public async Task StaleWorkspace_AfterSuccessfulReload_WriteIsAllowed()
     {
         await Manager.LoadSolutionAsync(_fixture.SolutionPath);
-        Manager.RecordReloadFailure(WorkspaceReloadTriggerKind.ProjectFileChange, "Test.csproj", new InvalidOperationException("boom"), oldWorkspaceKept: true);
-        Assert.That(Manager.ReloadFailure, Is.Not.Null, "precondition: the failure must be recorded");
+        Manager.LoadTrackerForTest.RecordReloadFailure(WorkspaceReloadTriggerKind.ProjectFileChange, "Test.csproj", new InvalidOperationException("boom"), oldWorkspaceKept: true);
+        Assert.That(Manager.LoadTracking.ReloadFailure, Is.Not.Null, "precondition: the failure must be recorded");
 
         await Manager.LoadSolutionAsync(_fixture.SolutionPath);
 
-        Assert.That(Manager.ReloadFailure, Is.Null, "a successful reload must clear the failure");
+        Assert.That(Manager.LoadTracking.ReloadFailure, Is.Null, "a successful reload must clear the failure");
         var target = Path.Combine(ProjectDirectory(), "StaleProbe_Recovered.cs");
 
         var result = await Manager.ApplyProposedChangesAsync(NewFileChange(target));
@@ -102,7 +102,7 @@ public class WorkspaceStaleRefusalTests
     public async Task NoFailure_CsWrite_IsNotRefused()
     {
         await Manager.LoadSolutionAsync(_fixture.SolutionPath);
-        Assert.That(Manager.ReloadFailure, Is.Null, "precondition: no failure recorded");
+        Assert.That(Manager.LoadTracking.ReloadFailure, Is.Null, "precondition: no failure recorded");
         var target = Path.Combine(ProjectDirectory(), "StaleProbe_NoFailure.cs");
 
         var result = await Manager.ApplyProposedChangesAsync(NewFileChange(target));
@@ -117,7 +117,7 @@ public class WorkspaceStaleRefusalTests
     public async Task StaleWorkspace_ExactRestoreWrite_IsRefusedWhileExemptionIsOff()
     {
         await Manager.LoadSolutionAsync(_fixture.SolutionPath);
-        Manager.RecordReloadFailure(WorkspaceReloadTriggerKind.ProjectFileChange, "Test.csproj", new InvalidOperationException("boom"), oldWorkspaceKept: true);
+        Manager.LoadTrackerForTest.RecordReloadFailure(WorkspaceReloadTriggerKind.ProjectFileChange, "Test.csproj", new InvalidOperationException("boom"), oldWorkspaceKept: true);
         var target = Path.Combine(ProjectDirectory(), "StaleProbe_ExactRestore.cs");
 
         var result = await Manager.ApplyProposedChangesAsync(NewFileChange(target), exactRestore: true);

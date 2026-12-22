@@ -239,7 +239,7 @@ public class EditAttributionConflictRefusalTests
                 new() { [file] = Variant(3) }, retryCount: 0, validateChanges: false);
             Assert.That(writeB.IsError, Is.False, writeB.Summary);
 
-            var startSeq = manager.EditAttributions.CurrentSeq;
+            var startSeq = manager.EditAttribution.EditAttributions.CurrentSeq;
             OperationContext.Set(new OperationContext("A", "coder", "ReplaceSnippet", "after B", startSeq));
             var result = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);

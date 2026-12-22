@@ -29,9 +29,9 @@ public class WorkspaceDebounceReloadTests
         var originalContent = await File.ReadAllTextAsync(projectFile);
         await File.WriteAllTextAsync(projectFile, originalContent + "\n<!-- debounce reload failure -->\n");
 
-        await WaitUntilAsync(() => manager.ReloadFailure is not null, TimeSpan.FromSeconds(30));
+        await WaitUntilAsync(() => manager.LoadTracking.ReloadFailure is not null, TimeSpan.FromSeconds(30));
 
-        var failure = manager.ReloadFailure;
+        var failure = manager.LoadTracking.ReloadFailure;
         Assert.That(failure, Is.Not.Null, "the debounce reload did not record a failure within 30 s");
         Assert.That(failure!.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.ProjectFileChange));
         Assert.That(failure.OldWorkspaceKept, Is.True);
@@ -59,17 +59,17 @@ public class WorkspaceDebounceReloadTests
         manager.OpenSolutionOverride = (ws, path, ct) => throw new IOException("boom");
         var originalContent = await File.ReadAllTextAsync(projectFile);
         await File.WriteAllTextAsync(projectFile, originalContent + "\n<!-- debounce reload failure -->\n");
-        await WaitUntilAsync(() => manager.ReloadFailure is not null, TimeSpan.FromSeconds(30));
-        Assert.That(manager.ReloadFailure, Is.Not.Null, "the debounce reload did not record a failure within 30 s");
+        await WaitUntilAsync(() => manager.LoadTracking.ReloadFailure is not null, TimeSpan.FromSeconds(30));
+        Assert.That(manager.LoadTracking.ReloadFailure, Is.Not.Null, "the debounce reload did not record a failure within 30 s");
 
         // Restore the default open, then edit again: the next debounce reload must succeed and clear the failure.
         var versionBeforeRetry = manager.WorkspaceVersion;
         manager.OpenSolutionOverride = defaultOpen;
         var failedContent = await File.ReadAllTextAsync(projectFile);
         await File.WriteAllTextAsync(projectFile, failedContent + "\n<!-- debounce reload success -->\n");
-        await WaitUntilAsync(() => manager.ReloadFailure is null, TimeSpan.FromSeconds(30));
+        await WaitUntilAsync(() => manager.LoadTracking.ReloadFailure is null, TimeSpan.FromSeconds(30));
 
-        Assert.That(manager.ReloadFailure, Is.Null, "the successful debounce reload did not clear the failure within 30 s");
+        Assert.That(manager.LoadTracking.ReloadFailure, Is.Null, "the successful debounce reload did not clear the failure within 30 s");
         Assert.That(manager.CurrentSolution, Is.Not.SameAs(before));
         Assert.That(manager.CurrentSolution!.Projects.Count(), Is.EqualTo(projectCountBefore));
         Assert.That(manager.WorkspaceVersion, Is.GreaterThan(versionBeforeRetry));
@@ -90,7 +90,7 @@ public class WorkspaceDebounceReloadTests
         // The private post-write reload is invoked directly; it is not reachable through a public mutation seam.
         await InvokeReloadFromDiskAsync(manager);
 
-        var failure = manager.ReloadFailure;
+        var failure = manager.LoadTracking.ReloadFailure;
         Assert.That(failure, Is.Not.Null, "the post-write reload did not record a failure");
         Assert.That(failure!.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.PostWriteReload));
         Assert.That(failure.OldWorkspaceKept, Is.True);
@@ -115,13 +115,13 @@ public class WorkspaceDebounceReloadTests
 
         manager.OpenSolutionOverride = (ws, path, ct) => throw new IOException("boom");
         await InvokeReloadFromDiskAsync(manager);
-        Assert.That(manager.ReloadFailure, Is.Not.Null, "the first post-write reload did not record a failure");
+        Assert.That(manager.LoadTracking.ReloadFailure, Is.Not.Null, "the first post-write reload did not record a failure");
 
         var versionBeforeRetry = manager.WorkspaceVersion;
         manager.OpenSolutionOverride = defaultOpen;
         await InvokeReloadFromDiskAsync(manager);
 
-        Assert.That(manager.ReloadFailure, Is.Null, "the successful post-write reload did not clear the failure");
+        Assert.That(manager.LoadTracking.ReloadFailure, Is.Null, "the successful post-write reload did not clear the failure");
         Assert.That(manager.CurrentSolution, Is.Not.SameAs(before));
         Assert.That(manager.CurrentSolution!.Projects.Count(), Is.EqualTo(projectCountBefore));
         Assert.That(manager.WorkspaceVersion, Is.GreaterThan(versionBeforeRetry));
@@ -175,8 +175,8 @@ public class WorkspaceDebounceReloadTests
         Assert.That(first.WorkspaceInSync, Is.False, "a failed post-write fold must leave the workspace out of sync");
 
         // The queued reload swaps in a fresh workspace from disk, which clears the PostWriteSync latch without LoadSolution.
-        await WaitUntilAsync(() => manager.ReloadFailure is null, TimeSpan.FromSeconds(60));
-        Assert.That(manager.ReloadFailure, Is.Null, "the queued post-write reload did not clear the fold-failure latch");
+        await WaitUntilAsync(() => manager.LoadTracking.ReloadFailure is null, TimeSpan.FromSeconds(60));
+        Assert.That(manager.LoadTracking.ReloadFailure, Is.Null, "the queued post-write reload did not clear the fold-failure latch");
 
         var second = await manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [new FilePathWrapper(path)] = firstText + "// second\n" });
         Assert.That(second.Summary, Does.Not.StartWith("Refused"), second.Summary);
@@ -209,10 +209,10 @@ public class WorkspaceDebounceReloadTests
         Assert.That(first.WorkspaceInSync, Is.False, "a failed post-write fold must leave the workspace out of sync");
 
         // The queued reload also fails: the latch moves to PostWriteReload, the old workspace is kept, and it stays set.
-        await WaitUntilAsync(() => manager.ReloadFailure is { Trigger: WorkspaceReloadTriggerKind.PostWriteReload }, TimeSpan.FromSeconds(60));
-        Assert.That(manager.ReloadFailure, Is.Not.Null, "the failed queued reload did not record a failure");
-        Assert.That(manager.ReloadFailure!.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.PostWriteReload));
-        Assert.That(manager.ReloadFailure.OldWorkspaceKept, Is.True);
+        await WaitUntilAsync(() => manager.LoadTracking.ReloadFailure is { Trigger: WorkspaceReloadTriggerKind.PostWriteReload }, TimeSpan.FromSeconds(60));
+        Assert.That(manager.LoadTracking.ReloadFailure, Is.Not.Null, "the failed queued reload did not record a failure");
+        Assert.That(manager.LoadTracking.ReloadFailure!.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.PostWriteReload));
+        Assert.That(manager.LoadTracking.ReloadFailure.OldWorkspaceKept, Is.True);
 
         var second = await manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [new FilePathWrapper(path)] = original + "\n// fold failure test\n// second\n" });
         Assert.That(second.Summary, Does.StartWith("Refused - the workspace is stale"), second.Summary);
@@ -252,13 +252,13 @@ public class WorkspaceDebounceReloadTests
         var failureSeen = false;
         await WaitUntilAsync(() =>
         {
-            failureSeen |= manager.ReloadFailure is not null;
+            failureSeen |= manager.LoadTracking.ReloadFailure is not null;
             return !ReferenceEquals(manager.CurrentSolution, before);
         }, TimeSpan.FromSeconds(20));
 
         Assert.That(manager.CurrentSolution, Is.Not.SameAs(before), "the retried debounce reload did not swap in a new solution within 20 s");
         Assert.That(failureSeen, Is.False, "ReloadFailure was recorded even though the retry succeeded");
-        Assert.That(manager.ReloadFailure, Is.Null);
+        Assert.That(manager.LoadTracking.ReloadFailure, Is.Null);
         Assert.That(Volatile.Read(ref openCalls), Is.GreaterThanOrEqualTo(2));
         Assert.That(manager.CurrentSolution!.Projects.Count(), Is.EqualTo(projectCountBefore));
     }
@@ -283,9 +283,9 @@ public class WorkspaceDebounceReloadTests
 
         var originalContent = await File.ReadAllTextAsync(projectFile);
         await File.WriteAllTextAsync(projectFile, originalContent + "\n<!-- debounce reload double failure -->\n");
-        await WaitUntilAsync(() => manager.ReloadFailure is not null, TimeSpan.FromSeconds(20));
+        await WaitUntilAsync(() => manager.LoadTracking.ReloadFailure is not null, TimeSpan.FromSeconds(20));
 
-        var failure = manager.ReloadFailure;
+        var failure = manager.LoadTracking.ReloadFailure;
         Assert.That(failure, Is.Not.Null, "the retried debounce reload did not record a failure within 20 s");
         // >= because file-watcher events can add an extra debounce run.
         Assert.That(Volatile.Read(ref openCalls), Is.GreaterThanOrEqualTo(2));

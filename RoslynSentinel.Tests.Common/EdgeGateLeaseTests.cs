@@ -76,8 +76,8 @@ public class EdgeGateLeaseTests
         using var fixture = new TestSolutionFixture();
         var file = WriteProbeFile(fixture);
         using var manager = await LoadManagerAsync(fixture);
-        manager.Lease.MaxWait = TimeSpan.FromMilliseconds(300);
-        using var holder = await manager.Lease.AcquireAsync(CancellationToken.None);
+        manager.LoadTracking.Lease.MaxWait = TimeSpan.FromMilliseconds(300);
+        using var holder = await manager.LoadTracking.Lease.AcquireAsync(CancellationToken.None);
 
         var competing = StartFromOtherFlow(() => manager.ApplyProposedChangesAsync(Change(file, 3), retryCount: 0, validateChanges: false));
         await Task.Delay(StillWaitingWindow);
@@ -100,14 +100,14 @@ public class EdgeGateLeaseTests
         var file = WriteProbeFile(fixture);
         using var manager = await LoadManagerAsync(fixture);
         // MaxWait is left at its default (30 s). A wrong implementation would wait the full bound; the guard fails first.
-        Assert.That(manager.Lease.MaxWait, Is.GreaterThan(GuardTimeout), "Test setup: MaxWait must exceed the guard so a wrong wait is caught by the guard.");
-        using var holder = await manager.Lease.AcquireAsync(CancellationToken.None);
+        Assert.That(manager.LoadTracking.Lease.MaxWait, Is.GreaterThan(GuardTimeout), "Test setup: MaxWait must exceed the guard so a wrong wait is caught by the guard.");
+        using var holder = await manager.LoadTracking.Lease.AcquireAsync(CancellationToken.None);
 
         // Same flow as the acquirer (no StartFromOtherFlow): the flow token equals the holder identity, so there is no wait.
         var result = await manager.ApplyProposedChangesAsync(Change(file, 2), retryCount: 0, validateChanges: false).WaitAsync(GuardTimeout);
 
         Assert.That(result.IsError, Is.False, result.Summary);
-        Assert.That(manager.Lease.IsHeld, Is.True, "The holder's own apply must complete while the lease is still held.");
+        Assert.That(manager.LoadTracking.Lease.IsHeld, Is.True, "The holder's own apply must complete while the lease is still held.");
         Assert.That(LeaseFinding(result), Is.Null, "The holder passes through without waiting, so there is no EdgeGateLease finding.");
         Assert.That(await File.ReadAllTextAsync(file), Does.Contain("=> 2"));
     }
@@ -119,8 +119,8 @@ public class EdgeGateLeaseTests
         using var fixture = new TestSolutionFixture();
         var file = WriteProbeFile(fixture);
         using var manager = await LoadManagerAsync(fixture);
-        Assert.That(manager.Lease.MaxWait, Is.GreaterThan(GuardTimeout), "Test setup: MaxWait must exceed the guard so an unreleased wait is caught by the guard.");
-        using var holder = await manager.Lease.AcquireAsync(CancellationToken.None);
+        Assert.That(manager.LoadTracking.Lease.MaxWait, Is.GreaterThan(GuardTimeout), "Test setup: MaxWait must exceed the guard so an unreleased wait is caught by the guard.");
+        using var holder = await manager.LoadTracking.Lease.AcquireAsync(CancellationToken.None);
 
         var competing = StartFromOtherFlow(() => manager.ApplyProposedChangesAsync(Change(file, 3), retryCount: 0, validateChanges: false));
         await Task.Delay(StillWaitingWindow);
@@ -132,7 +132,7 @@ public class EdgeGateLeaseTests
         Assert.That(result.IsError, Is.False, result.Summary);
         Assert.That(LeaseFinding(result), Is.Not.Null, "A writer that waited must report an EdgeGateLease finding.");
         Assert.That(LeaseFinding(result)!.Severity, Is.EqualTo(FindingSeverity.Info), "Released before MaxWait: the finding reports a release, not a timeout.");
-        Assert.That(manager.Lease.IsHeld, Is.False);
+        Assert.That(manager.LoadTracking.Lease.IsHeld, Is.False);
     }
 
     [Test]
@@ -142,13 +142,13 @@ public class EdgeGateLeaseTests
         using var fixture = new TestSolutionFixture();
         WriteProbeFile(fixture);
         using var manager = await LoadManagerAsync(fixture);
-        using var holder = await manager.Lease.AcquireAsync(CancellationToken.None);
+        using var holder = await manager.LoadTracking.Lease.AcquireAsync(CancellationToken.None);
 
         // A read from another flow. The read path never consults the lease, so it returns while the lease is held.
         var solution = await StartFromOtherFlow(() => manager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None)).WaitAsync(GuardTimeout);
 
         Assert.That(solution, Is.Not.Null);
-        Assert.That(manager.Lease.IsHeld, Is.True, "Reading must neither release nor wait on the lease.");
+        Assert.That(manager.LoadTracking.Lease.IsHeld, Is.True, "Reading must neither release nor wait on the lease.");
     }
 
     [Test]
@@ -158,7 +158,7 @@ public class EdgeGateLeaseTests
         using var fixture = new TestSolutionFixture();
         var file = WriteProbeFile(fixture);
         using var manager = await LoadManagerAsync(fixture);
-        Assert.That(manager.Lease.IsHeld, Is.False, "Test setup: no lease is held.");
+        Assert.That(manager.LoadTracking.Lease.IsHeld, Is.False, "Test setup: no lease is held.");
 
         var result = await manager.ApplyProposedChangesAsync(Change(file, 2), retryCount: 0, validateChanges: false).WaitAsync(GuardTimeout);
 

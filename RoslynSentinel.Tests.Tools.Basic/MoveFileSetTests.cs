@@ -350,7 +350,7 @@ public sealed class MoveFileSetTests
             Assert.That(toolName, Is.EqualTo("MoveFile"));
         }
 
-        var fileMoved = stems.Sum(stem => manager.EditEffects.FindFileMovesByNewFileStem(stem).Count);
+        var fileMoved = stems.Sum(stem => manager.EditAttribution.EditEffects.FindFileMovesByNewFileStem(stem).Count);
         Assert.That(fileMoved, Is.EqualTo(3), "One FileMoved effect per pair.");
     }
 

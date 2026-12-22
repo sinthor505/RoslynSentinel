@@ -75,7 +75,7 @@ public class EditEffectChokepointTests
 
             Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(context.TakePendingEffects(), Is.Empty, "the chokepoint took the pending effects");
-            var committed = manager.EditEffects.Find("X");
+            var committed = manager.EditAttribution.EditEffects.Find("X");
             Assert.That(committed, Has.Count.EqualTo(1));
             Assert.That(committed[0].ChangeId, Is.Null, "the change id is minted by the caller after the chokepoint returns");
             Assert.That(committed[0].ToolCallId, Is.EqualTo("a76e9f1c"));
@@ -85,9 +85,9 @@ public class EditEffectChokepointTests
                 "RenameSymbol", "abc12345", [new OperationItemRecord { FilePath = file, Outcome = ItemRecordOutcome.Succeeded }], dir);
 
             Assert.That(blob.Written, Is.True, blob.Diagnostic);
-            Assert.That(manager.EditEffects.Find("X").Single().ChangeId, Is.EqualTo("abc12345"));
-            Assert.That(manager.EditEffects.MarkReverted("abc12345"), Is.EqualTo(1));
-            Assert.That(manager.EditEffects.Find("X"), Is.Empty);
+            Assert.That(manager.EditAttribution.EditEffects.Find("X").Single().ChangeId, Is.EqualTo("abc12345"));
+            Assert.That(manager.EditAttribution.EditEffects.MarkReverted("abc12345"), Is.EqualTo(1));
+            Assert.That(manager.EditAttribution.EditEffects.Find("X"), Is.Empty);
         }
         finally
         {
@@ -157,7 +157,7 @@ public class EditEffectChokepointTests
                     retryCount: 0, validateChanges: false, rollbackOnPartialFailure: true);
 
                 Assert.That(result.IsError, Is.True, "B's refused write must fail the batch");
-                Assert.That(manager.EditEffects.Count, Is.EqualTo(0));
+                Assert.That(manager.EditAttribution.EditEffects.Count, Is.EqualTo(0));
                 Assert.That(context.TakePendingEffects(), Is.Empty);
                 Assert.That(context.StampCommittedEffects("abc12345"), Is.Empty);
             }
@@ -199,7 +199,7 @@ public class EditEffectChokepointTests
 
                 Assert.That(result.IsError, Is.True);
                 Assert.That(result.SucceededFiles, Has.Count.EqualTo(1), "file A did land");
-                Assert.That(manager.EditEffects.Count, Is.EqualTo(0), "an effect claims a whole operation, so a partly failed batch commits none");
+                Assert.That(manager.EditAttribution.EditEffects.Count, Is.EqualTo(0), "an effect claims a whole operation, so a partly failed batch commits none");
                 Assert.That(context.TakePendingEffects(), Is.Empty);
             }
             finally
@@ -231,7 +231,7 @@ public class EditEffectChokepointTests
                 deletePaths: new List<FilePathWrapper> { file });
 
             Assert.That(result.IsError, Is.True);
-            Assert.That(manager.EditEffects.Count, Is.EqualTo(0));
+            Assert.That(manager.EditAttribution.EditEffects.Count, Is.EqualTo(0));
             Assert.That(context.TakePendingEffects(), Is.Empty, "a refusal must not leave effects for a later apply in the same call");
         }
         finally
@@ -256,7 +256,7 @@ public class EditEffectChokepointTests
                 new() { [file] = CrlfSource }, retryCount: 0, validateChanges: false);
 
             Assert.That(result.IsError, Is.False, result.Summary);
-            Assert.That(manager.EditEffects.Count, Is.EqualTo(0), "nothing changed on disk, so nothing happened to the symbol");
+            Assert.That(manager.EditAttribution.EditEffects.Count, Is.EqualTo(0), "nothing changed on disk, so nothing happened to the symbol");
             Assert.That(context.TakePendingEffects(), Is.Empty);
         }
         finally
@@ -280,7 +280,7 @@ public class EditEffectChokepointTests
                 new() { [file] = CrlfSource.Replace("X()", "Z()") }, retryCount: 0, validateChanges: false);
 
             Assert.That(result.IsError, Is.False, result.Summary);
-            Assert.That(manager.EditEffects.Count, Is.EqualTo(0));
+            Assert.That(manager.EditAttribution.EditEffects.Count, Is.EqualTo(0));
         }
         finally
         {

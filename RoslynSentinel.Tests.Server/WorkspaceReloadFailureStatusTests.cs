@@ -62,7 +62,7 @@ public class WorkspaceReloadFailureStatusTests
         var thrown = await Assert.CatchAsync(async () => await Manager.LoadSolutionAsync(MissingSolutionPath()));
 
         Assert.That(thrown, Is.Not.Null, "a missing solution must surface as a load failure");
-        var failure = Manager.ReloadFailure;
+        var failure = Manager.LoadTracking.ReloadFailure;
         Assert.That(failure, Is.Not.Null, "the failed explicit load must be recorded");
         Assert.That(failure!.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.ExplicitLoad));
         Assert.That(failure.TriggerFile, Is.EqualTo(MissingSolutionFileName));
@@ -83,7 +83,7 @@ public class WorkspaceReloadFailureStatusTests
         var thrown = await Assert.CatchAsync(async () => await Manager.LoadSolutionAsync(MissingSolutionPath(), null, SolutionLoadWait.DefaultTimeout, WorkspaceReloadTriggerKind.StartupLoad));
 
         Assert.That(thrown, Is.Not.Null, "a missing solution must surface as a load failure");
-        var failure = Manager.ReloadFailure;
+        var failure = Manager.LoadTracking.ReloadFailure;
         Assert.That(failure, Is.Not.Null, "the failed startup load must be recorded");
         Assert.That(failure!.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.StartupLoad));
         Assert.That(failure.TriggerFile, Is.EqualTo(MissingSolutionFileName));
@@ -97,13 +97,13 @@ public class WorkspaceReloadFailureStatusTests
 
         Assert.That(Manager.SolutionLoadStatus, Is.EqualTo(SolutionLoadStatus.Loading), "a pending startup load must register as Loading at once");
         Assert.That(load.IsCompleted, Is.False, "the load must not do its work before startAfter completes");
-        Assert.That(Manager.ReloadFailure, Is.Null, "nothing may be recorded before the load runs");
+        Assert.That(Manager.LoadTracking.ReloadFailure, Is.Null, "nothing may be recorded before the load runs");
 
         gate.SetResult();
         var thrown = await Assert.CatchAsync(async () => await load);
 
         Assert.That(thrown, Is.Not.Null, "a missing solution must surface as a load failure");
-        var failure = Manager.ReloadFailure;
+        var failure = Manager.LoadTracking.ReloadFailure;
         Assert.That(failure, Is.Not.Null, "the failed startup load must be recorded");
         Assert.That(failure!.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.StartupLoad));
         Assert.That(failure.TriggerFile, Is.EqualTo(MissingSolutionFileName));
@@ -113,12 +113,12 @@ public class WorkspaceReloadFailureStatusTests
     public async Task LoadSolutionAsync_GoodLoadAfterFailedLoad_ClearsReloadFailure()
     {
         await Assert.CatchAsync(async () => await Manager.LoadSolutionAsync(MissingSolutionPath()));
-        Assert.That(Manager.ReloadFailure, Is.Not.Null, "precondition: the bad load must record a failure");
+        Assert.That(Manager.LoadTracking.ReloadFailure, Is.Not.Null, "precondition: the bad load must record a failure");
 
         await Manager.LoadSolutionAsync(_fixture.SolutionPath);
 
         Assert.That(Manager.SolutionLoadStatus, Is.EqualTo(SolutionLoadStatus.Loaded));
-        Assert.That(Manager.ReloadFailure, Is.Null, "a full successful load clears the sticky failure");
+        Assert.That(Manager.LoadTracking.ReloadFailure, Is.Null, "a full successful load clears the sticky failure");
     }
 
     [Test]
@@ -171,7 +171,7 @@ public class WorkspaceReloadFailureStatusTests
 
         Assert.That(ReferenceEquals(Manager.CurrentSolution, before), Is.True, "a failed reload must keep the previous solution instance");
         Assert.That(Manager.WorkspaceVersion, Is.EqualTo(versionBefore), "a failed reload must not bump the workspace version");
-        var failure = Manager.ReloadFailure;
+        var failure = Manager.LoadTracking.ReloadFailure;
         Assert.That(failure, Is.Not.Null, "the failed reload must be recorded");
         Assert.That(failure!.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.ExplicitLoad));
         Assert.That(failure.OldWorkspaceKept, Is.True);
@@ -189,13 +189,13 @@ public class WorkspaceReloadFailureStatusTests
         var defaultOpen = Manager.OpenSolutionOverride;
         Manager.OpenSolutionOverride = (ws, path, ct) => throw new IOException("boom");
         await Assert.ThrowsAsync<NotFoundException>(async () => await Manager.LoadSolutionAsync(_fixture.SolutionPath));
-        Assert.That(Manager.ReloadFailure, Is.Not.Null, "precondition: the failed reload must be recorded");
+        Assert.That(Manager.LoadTracking.ReloadFailure, Is.Not.Null, "precondition: the failed reload must be recorded");
 
         var versionBeforeRetry = Manager.WorkspaceVersion;
         Manager.OpenSolutionOverride = defaultOpen;
         await Manager.LoadSolutionAsync(_fixture.SolutionPath);
 
-        Assert.That(Manager.ReloadFailure, Is.Null, "a successful reload clears the sticky failure");
+        Assert.That(Manager.LoadTracking.ReloadFailure, Is.Null, "a successful reload clears the sticky failure");
         Assert.That(Manager.CurrentSolution, Is.Not.SameAs(before), "a successful reload swaps in a new solution instance");
         Assert.That(Manager.CurrentSolution!.Projects.Count(), Is.EqualTo(projectCountBefore));
         Assert.That(Manager.WorkspaceVersion, Is.GreaterThan(versionBeforeRetry));

@@ -59,7 +59,7 @@ public class EditAttributionRecordingTests
 
             Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(manager, Is.InstanceOf<IEditAttributionLedgerProvider>());
-            var history = manager.EditAttributions.GetHistory(file);
+            var history = manager.EditAttribution.EditAttributions.GetHistory(file);
             Assert.That(history, Has.Count.EqualTo(1));
             var entry = history[0];
             Assert.That(entry.AgentId, Is.EqualTo("agent-1"));
@@ -88,7 +88,7 @@ public class EditAttributionRecordingTests
                 new() { [file] = CrlfSource }, retryCount: 0, validateChanges: false);
 
             Assert.That(result.IsError, Is.False, result.Summary);
-            var history = manager.EditAttributions.GetHistory(file);
+            var history = manager.EditAttribution.EditAttributions.GetHistory(file);
             Assert.That(history, Has.Count.EqualTo(1));
             Assert.That(history[0].Op, Is.EqualTo(EditAttributionOp.Create));
         }
@@ -113,7 +113,7 @@ public class EditAttributionRecordingTests
                 deletePaths: new List<FilePathWrapper> { file });
 
             Assert.That(result.IsError, Is.False, result.Summary);
-            var history = manager.EditAttributions.GetHistory(file);
+            var history = manager.EditAttribution.EditAttributions.GetHistory(file);
             Assert.That(history, Has.Count.EqualTo(1));
             Assert.That(history[0].Op, Is.EqualTo(EditAttributionOp.Delete));
             Assert.That(history[0].HashAfter, Is.Null);
@@ -138,8 +138,8 @@ public class EditAttributionRecordingTests
                 new() { [file] = CrlfSource }, retryCount: 0, validateChanges: false);
 
             Assert.That(result.IsError, Is.False, result.Summary);
-            Assert.That(manager.EditAttributions.GetHistory(file), Is.Empty);
-            Assert.That(manager.EditAttributions.CurrentSeq, Is.EqualTo(0L));
+            Assert.That(manager.EditAttribution.EditAttributions.GetHistory(file), Is.Empty);
+            Assert.That(manager.EditAttribution.EditAttributions.CurrentSeq, Is.EqualTo(0L));
         }
         finally
         {
@@ -171,7 +171,7 @@ public class EditAttributionRecordingTests
                     changes, retryCount: 0, validateChanges: false, rollbackOnPartialFailure: true);
 
                 Assert.That(result.IsError, Is.True, "B's refused write must fail the batch");
-                Assert.That(manager.EditAttributions.CurrentSeq, Is.EqualTo(0L));
+                Assert.That(manager.EditAttribution.EditAttributions.CurrentSeq, Is.EqualTo(0L));
             }
             finally
             {
@@ -208,8 +208,8 @@ public class EditAttributionRecordingTests
                     changes, retryCount: 0, validateChanges: false, rollbackOnPartialFailure: false);
 
                 Assert.That(result.IsError, Is.True, "B's refused write must fail the batch");
-                Assert.That(manager.EditAttributions.GetHistory(fileA), Has.Count.EqualTo(1));
-                Assert.That(manager.EditAttributions.GetHistory(fileB), Is.Empty);
+                Assert.That(manager.EditAttribution.EditAttributions.GetHistory(fileA), Has.Count.EqualTo(1));
+                Assert.That(manager.EditAttribution.EditAttributions.GetHistory(fileB), Is.Empty);
             }
             finally
             {
@@ -237,7 +237,7 @@ public class EditAttributionRecordingTests
                 new() { [file] = CrlfSource.Replace("=> 1", "=> 2") }, retryCount: 0, validateChanges: false);
 
             Assert.That(result.IsError, Is.False, result.Summary);
-            var history = manager.EditAttributions.GetHistory(file);
+            var history = manager.EditAttribution.EditAttributions.GetHistory(file);
             Assert.That(history, Has.Count.EqualTo(1));
             Assert.That(history[0].AgentId, Is.Null);
         }

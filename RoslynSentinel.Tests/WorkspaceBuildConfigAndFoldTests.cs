@@ -78,7 +78,7 @@ public class WorkspaceBuildConfigAndFoldTests
         await WaitUntilAsync(() => !ReferenceEquals(manager.CurrentSolution, before), TimeSpan.FromSeconds(30));
 
         Assert.That(manager.CurrentSolution, Is.Not.SameAs(before), "a new Directory.Build.props did not trigger the full reload within 30 s");
-        Assert.That(manager.ReloadFailure, Is.Null);
+        Assert.That(manager.LoadTracking.ReloadFailure, Is.Null);
     }
 
     [Test]
@@ -108,7 +108,7 @@ public class WorkspaceBuildConfigAndFoldTests
         Assert.That(needsFullReload, Is.False);
         // ApplyProposedChangesAsync computes WorkspaceInSync as !needsFullReload && !HasUnfoldedFiles.
         Assert.That(manager.HasUnfoldedFiles, Is.True, "an unreadable changed file must leave the workspace reported as not in sync");
-        var failure = manager.ReloadFailure;
+        var failure = manager.LoadTracking.ReloadFailure;
         Assert.That(failure, Is.Not.Null, "the unreadable file must leave a sticky record");
         Assert.That(failure!.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.SourceFileChange));
         Assert.That(failure.TriggerFile, Is.EqualTo(Path.GetFileName(sourceFile)));
@@ -129,7 +129,7 @@ public class WorkspaceBuildConfigAndFoldTests
 
         Assert.That(secondNeedsFullReload, Is.False);
         Assert.That(manager.HasUnfoldedFiles, Is.False);
-        Assert.That(manager.ReloadFailure, Is.Null, "a successful later fold must clear the read-failure record");
+        Assert.That(manager.LoadTracking.ReloadFailure, Is.Null, "a successful later fold must clear the read-failure record");
 
         var written = await manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string>
         {
@@ -160,7 +160,7 @@ public class WorkspaceBuildConfigAndFoldTests
         await manager.LoadSolutionAsync(fixture.SolutionPath);
 
         Assert.That(manager.HasUnfoldedFiles, Is.False, "a successful full load resyncs every file from disk");
-        Assert.That(manager.ReloadFailure, Is.Null);
+        Assert.That(manager.LoadTracking.ReloadFailure, Is.Null);
     }
 
     private static async Task WaitUntilAsync(Func<bool> condition, TimeSpan timeout)

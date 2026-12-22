@@ -88,39 +88,39 @@ public class EditEffectSolutionSwitchTests
     public async Task ReloadingTheSameSolution_KeepsTheEffects_EvenWhenThePathIsSpelledDifferently()
     {
         await Manager.LoadSolutionAsync(_first!.SolutionPath);
-        Manager.EditEffects.Append([Effect("Kept", DateTime.UtcNow)]);
+        Manager.EditAttribution.EditEffects.Append([Effect("Kept", DateTime.UtcNow)]);
 
         await Manager.LoadSolutionAsync(_first.SolutionPath);
-        Assert.That(Manager.EditEffects.Find("Kept"), Has.Count.EqualTo(1), "a reload of the same solution keeps the index");
+        Assert.That(Manager.EditAttribution.EditEffects.Find("Kept"), Has.Count.EqualTo(1), "a reload of the same solution keeps the index");
 
         var respelled = _first.SolutionPath.Replace('\\', '/');
         await Manager.LoadSolutionAsync(respelled);
-        Assert.That(Manager.EditEffects.Find("Kept"), Has.Count.EqualTo(1), "the same file under another separator style is the same solution");
+        Assert.That(Manager.EditAttribution.EditEffects.Find("Kept"), Has.Count.EqualTo(1), "the same file under another separator style is the same solution");
 
         await Manager.LoadSolutionAsync(_first.SolutionPath.ToUpperInvariant());
-        Assert.That(Manager.EditEffects.Find("Kept"), Has.Count.EqualTo(1), "path identity ignores case, as everywhere else in the server");
+        Assert.That(Manager.EditAttribution.EditEffects.Find("Kept"), Has.Count.EqualTo(1), "path identity ignores case, as everywhere else in the server");
     }
 
     [Test]
     public async Task LoadingADifferentSolution_ClearsTheEffects()
     {
         await Manager.LoadSolutionAsync(_first!.SolutionPath);
-        Manager.EditEffects.Append([Effect("FromFirst", DateTime.UtcNow)]);
-        Assert.That(Manager.EditEffects.Count, Is.EqualTo(1));
+        Manager.EditAttribution.EditEffects.Append([Effect("FromFirst", DateTime.UtcNow)]);
+        Assert.That(Manager.EditAttribution.EditEffects.Count, Is.EqualTo(1));
 
         await Manager.LoadSolutionAsync(_second!.SolutionPath);
 
-        Assert.That(Manager.EditEffects.Count, Is.EqualTo(0), "the old solution's effects do not explain a miss in the new one");
+        Assert.That(Manager.EditAttribution.EditEffects.Count, Is.EqualTo(0), "the old solution's effects do not explain a miss in the new one");
     }
 
     [Test]
     public async Task LoadingTheFirstSolution_KeepsEffectsRecordedBeforeAnyLoad()
     {
-        Manager.EditEffects.Append([Effect("Early", DateTime.UtcNow)]);
+        Manager.EditAttribution.EditEffects.Append([Effect("Early", DateTime.UtcNow)]);
 
         await Manager.LoadSolutionAsync(_first!.SolutionPath);
 
-        Assert.That(Manager.EditEffects.Find("Early"), Has.Count.EqualTo(1), "there was no previous solution to clear for");
+        Assert.That(Manager.EditAttribution.EditEffects.Find("Early"), Has.Count.EqualTo(1), "there was no previous solution to clear for");
     }
 
     [Test]
@@ -131,16 +131,16 @@ public class EditEffectSolutionSwitchTests
         WriteBlob(_second!, "bbb22222", Effect("FromSecond", now.AddMinutes(-2)));
 
         await Manager.LoadSolutionAsync(_first.SolutionPath);
-        await WaitUntilAsync(() => Manager.EditEffects.Find("FromFirst").Count > 0);
-        Assert.That(Manager.EditEffects.Find("FromFirst"), Has.Count.EqualTo(1), "the first solution's blob is seeded at its load");
-        Assert.That(Manager.EditEffects.Find("FromSecond"), Is.Empty);
+        await WaitUntilAsync(() => Manager.EditAttribution.EditEffects.Find("FromFirst").Count > 0);
+        Assert.That(Manager.EditAttribution.EditEffects.Find("FromFirst"), Has.Count.EqualTo(1), "the first solution's blob is seeded at its load");
+        Assert.That(Manager.EditAttribution.EditEffects.Find("FromSecond"), Is.Empty);
 
         await Manager.LoadSolutionAsync(_second.SolutionPath);
-        await WaitUntilAsync(() => Manager.EditEffects.Find("FromSecond").Count > 0);
+        await WaitUntilAsync(() => Manager.EditAttribution.EditEffects.Find("FromSecond").Count > 0);
 
-        Assert.That(Manager.EditEffects.Find("FromSecond"), Has.Count.EqualTo(1), "the second solution's blob is seeded after the clear");
-        Assert.That(Manager.EditEffects.Find("FromFirst"), Is.Empty, "the first solution's effects were cleared by the switch and its folder is not read again");
-        Assert.That(Manager.EditEffects.Count, Is.EqualTo(1));
+        Assert.That(Manager.EditAttribution.EditEffects.Find("FromSecond"), Has.Count.EqualTo(1), "the second solution's blob is seeded after the clear");
+        Assert.That(Manager.EditAttribution.EditEffects.Find("FromFirst"), Is.Empty, "the first solution's effects were cleared by the switch and its folder is not read again");
+        Assert.That(Manager.EditAttribution.EditEffects.Count, Is.EqualTo(1));
     }
 
     [Test]

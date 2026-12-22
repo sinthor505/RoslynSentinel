@@ -426,7 +426,7 @@ public class RenameSymbolRenamesFileTests
         var rename = await h.RenameAsync("T:T.Calc", "StandardCalc");
 
         Assert.That(rename.IsError, Is.False, rename.ErrorData?.Message);
-        var moved = h.RealManager.EditEffects.Find("Calc").Where(e => e.Kind == EditEffectKind.FileMoved).ToList();
+        var moved = h.RealManager.EditAttribution.EditEffects.Find("Calc").Where(e => e.Kind == EditEffectKind.FileMoved).ToList();
         Assert.That(moved, Has.Count.EqualTo(1), "one FileMoved effect for the one moved file");
         using (Assert.EnterMultipleScope())
         {
@@ -445,7 +445,7 @@ public class RenameSymbolRenamesFileTests
         var result = await TestCall.Run(() => h.Tools.RenameSymbol(reason: "test message", projectName: ProjectName, docCommentId: "T:T.Calc", newName: "StandardCalc", dryRun: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(h.RealManager.EditEffects.Find("Calc").Where(e => e.Kind == EditEffectKind.FileMoved), Is.Empty, "a dry run moves nothing, so it records no move");
+        Assert.That(h.RealManager.EditAttribution.EditEffects.Find("Calc").Where(e => e.Kind == EditEffectKind.FileMoved), Is.Empty, "a dry run moves nothing, so it records no move");
     }
 
     [Test]

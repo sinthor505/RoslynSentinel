@@ -223,7 +223,7 @@ public class ReplaceSnippetNonProjectFileTests
             WriteUnderRoot(fixture, "ContosoOrders.Tests/ContosoOrders.Tests.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n");
         });
         var probe = Path.Combine(h.Fixture.SolutionDirectory, "ContosoOrders.Tests", "PartialLoadProbe.cs");
-        Assert.That(h.Manager.ReloadFailure, Is.Not.Null, "precondition: the broken project must record a load failure");
+        Assert.That(h.Manager.LoadTracking.ReloadFailure, Is.Not.Null, "precondition: the broken project must record a load failure");
 
         var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(reason: "edit a file of a failed project", action: ProposedChangeAction.apply, filePath: probe, oldContent: "=> 1", newContent: "=> 2"));
 
