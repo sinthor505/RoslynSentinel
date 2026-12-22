@@ -1,6 +1,6 @@
 # Plan: Move the five kernel-dependent role interfaces off PersistentWorkspaceManager (PWM P5)
 
-**Status:** IN PROGRESS 2026-12-22. Steps 1-9 done (b1003b919, 46922bcf9, 383790cec, 71a38d48e, 8ff61e2af, 37d751247, e2f48878f, 1517754a4, 2c06ba7ed, 532765d63). Thirteen steps move the five role interfaces off PWM onto `LoadTracking` and `EditAttribution`; run with `/implement-plan`.
+**Status:** IN PROGRESS 2026-12-22. Steps 1-11 done (b1003b919, 46922bcf9, 383790cec, 71a38d48e, 8ff61e2af, 37d751247, e2f48878f, 1517754a4, 2c06ba7ed, 532765d63, 6610adb87, d51d2550c). Thirteen steps move the five role interfaces off PWM onto `LoadTracking` and `EditAttribution`; run with `/implement-plan`.
 
 **Part of:** [PWM composition facade proposal](../proposals/proposal_pwm_composition_facade.md), P5 (kernel-dependent role interfaces).
 
@@ -318,6 +318,7 @@ stubs are used and Step 12 only confirms none exist.
 - Done when: `Build` 0 errors; the cast guard of (e) is clean or every match is explained; `RunTest` filter `FullyQualifiedName~PersistentWorkspaceManagerApiSnapshotTests|FullyQualifiedName~PersistentWorkspaceRegistrationTests|FullyQualifiedName~McpServerStatus|FullyQualifiedName~ServerStatus|FullyQualifiedName~LoadSolutionWaitTests|FullyQualifiedName~ReplaceRangeTests|FullyQualifiedName~StaleReadEngineToolsTests|FullyQualifiedName~LoadSolutionForceReloadRestore|FullyQualifiedName~LoadSolutionHandWrittenCsprojRestore` passes.
 - Defaults: PWM keeps its other interfaces (Decision Q3); `IDisposable` unchanged; a build error of another kind is a RESCOPE.
 - Effort: M. Lane: implementer-senior.
+- Done: 6610adb87 (26 compiler-listed hop fixes plus 1 inside PWM, `LoadWaitTimedOutFor(this, ...)`; cast guard 28 matches, all legitimate: doc comments, role tables, `RoleHolder`, `AccessorRoleTypes`; also tidied `SolutionNotLoadedMessageTests` null-source test; 151 tests green)
 
 ### Step 11 - Delete the forwarding members from PWM
 - Files: `RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs`, `RoslynSentinel.Tests/PersistentWorkspaceManagerApiSnapshotTests.cs`
@@ -327,6 +328,7 @@ stubs are used and Step 12 only confirms none exist.
 - Done when: `Build` 0 errors with no CS0618; `RunTest` filter `FullyQualifiedName~PersistentWorkspaceManagerApiSnapshotTests` passes.
 - Defaults: none beyond the change; PWM line count is reported.
 - Effort: S. Lane: implementer.
+- Done: d51d2550c (PWM 3170 lines; 0 references remained; snapshot test green)
 
 ### Step 12 - Verification gates
 - Files: none (reads and test runs)
