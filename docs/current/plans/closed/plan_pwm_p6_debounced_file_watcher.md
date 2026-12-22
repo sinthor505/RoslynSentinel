@@ -1,10 +1,10 @@
 # Plan: PWM P6 - extract the file watcher and debounce from PersistentWorkspaceManager into a reusable DebouncedFileWatcher
 
-**Status:** IMPLEMENTED 2026-12-22. f726645b3, c8f978b7d, c42743649, d0a6484fb, eecd50110, d9cb6b874, plus the Step 6 docs commit.
+**Status:** IMPLEMENTED 2026-12-22. f726645b3, c8f978b7d, c42743649, d0a6484fb, eecd50110, d9cb6b874, 10173e6c4 (Step 6 docs), plus 66d09e7a7 (a later AddRoot Debug-log follow-up).
 
 **Part of:** [PWM P6 role helpers](plan_pwm_p6_role_helpers.md) (draft parent, owned by the "Plan-design PWM composition
 facade proposal P6" session), the `DebouncedFileWatcher` part; parent proposal
-[PWM composition facade](../proposals/proposal_pwm_composition_facade.md), phase P6.
+[PWM composition facade](../../proposals/proposal_pwm_composition_facade.md), phase P6.
 
 ## Problem
 `PersistentWorkspaceManager` (PWM, `RoslynSentinel.Engines.Core.Workspace`, 3,170 lines) still holds the file watcher,
@@ -474,7 +474,7 @@ One `Build`/`RunTest` at a time; the dispatcher builds once per pair.
   current field (other docs, closed plans and the proposal are out of this step).
 - Defaults: proposal line ranges are left to the parent plan (it owns the proposal's P6 section).
 - Effort: S.
-- Done: (this commit)
+- Done: 10173e6c4
 
 ## Out of scope
 - `ReloadCoordinator` itself, `SolutionReader`, `SolutionLoader`, `DocumentFolder` (parent plan); P7; lock-free reads.

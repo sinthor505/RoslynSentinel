@@ -2,7 +2,7 @@
 
 **Status:** IMPLEMENTED 2026-12-22. e8f894c87, 0e7e547ed, dde97644a, a9080df99, f7b367943, af67b4ede, a73eb6ae2, 2234a08bb, plus the Step 9 bookkeeping commit. Nine steps: kernel lock-root state, `SolutionReader`, `WorkspaceStartupMaintenance`, `DocumentFolder`, tests, docs.
 
-**Part of:** [PWM composition facade proposal](../proposals/proposal_pwm_composition_facade.md), phase P6 (after P5, before P7). This
+**Part of:** [PWM composition facade proposal](../../proposals/proposal_pwm_composition_facade.md), phase P6 (after P5, before P7). This
 is P6a, the clean cuts. P6b (loader, open-and-swap helper, reload coordinator) is `plan_pwm_p6_loader_and_reload_coordinator.md`
 (not yet written; waits for the watcher plan). The watcher helper is [plan_pwm_p6_debounced_file_watcher.md](plan_pwm_p6_debounced_file_watcher.md)
 (peer session `3f5f2ce7`). This file keeps the name `plan_pwm_p6_role_helpers.md` so the watcher plan's link stays valid.

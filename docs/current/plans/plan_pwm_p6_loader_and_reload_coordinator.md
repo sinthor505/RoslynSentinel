@@ -2,8 +2,8 @@
 
 **Status:** DRAFT 2026-12-22. plan-design parked after phase 2 (grounding): finish it once the watcher plan is implemented and P6a is implemented or in flight. 4 owner decisions open, 1 re-grounding pass needed.
 
-**Part of:** [PWM composition facade proposal](../proposals/proposal_pwm_composition_facade.md), phase P6, part b. Siblings: P6a [plan_pwm_p6_role_helpers.md](plan_pwm_p6_role_helpers.md)
-(APPROVED, commit 09426df7b), the watcher [plan_pwm_p6_debounced_file_watcher.md](plan_pwm_p6_debounced_file_watcher.md) (APPROVED, commit 24b07240d).
+**Part of:** [PWM composition facade proposal](../proposals/proposal_pwm_composition_facade.md), phase P6, part b. Siblings: P6a [plan_pwm_p6_role_helpers.md](closed/plan_pwm_p6_role_helpers.md)
+(APPROVED, commit 09426df7b), the watcher [plan_pwm_p6_debounced_file_watcher.md](closed/plan_pwm_p6_debounced_file_watcher.md) (APPROVED, commit 24b07240d).
 
 ## How to finish this draft (for the session that picks it up)
 Re-invoke `/plan-design` on this file after the watcher plan's Step 5 is implemented. Then:
