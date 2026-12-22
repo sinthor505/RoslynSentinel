@@ -367,119 +367,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         }
     }
 
-    // Rebuilds the hash and BOM baseline wholesale from CurrentSolution's just-loaded documents. Must fully
-    // reset (clear then repopulate), not merge, so a hash left over from a previous load can never
-    // survive a reload and be compared against unrelated new content -> the same "stale state
-    // survives reload" shape ClearExternalFileChanges already guards against for the drift list.
-    private void PopulateKnownFileHashes(WorkspaceWriteScope scope)
-    {
-        _fileBaseline.Clear();
-        if (CurrentSolution is not { } solution)
-        {
-            return;
-        }
-
-        foreach (var document in solution.Projects.SelectMany(p => p.Documents))
-        {
-            if (document.FilePath is null || !File.Exists(document.FilePath))
-            {
-                continue;
-            }
-
-            try
-            {
-                var content = WorkspaceFileContent.ReadAllTextShared(document.FilePath);
-                var filePath = new FilePathWrapper(document.FilePath);
-                _fileBaseline.RecordHash(filePath, WorkspaceFileContent.ComputeContentHash(content));
-                // Detect whether the file has a UTF-8 BOM by checking the first three bytes.
-                _fileBaseline.RecordBom(filePath, WorkspaceFileContent.HasUtf8BomAsync(document.FilePath));
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // Locked/mid-write (or unreadable) during load -> leave unhashed; the next write or watcher event
-                // that touches this path will populate it then.
-            }
-        }
-
-        // The watcher also reports .csproj/.sln/.slnx, which are not documents and so were never
-        // baselined above: a timestamp-only touch of them was flagged as external drift.
-        RecordStructuralFileHashes(scope, solution);
-    }
-
-    // Baselines the content hash of the given solution's project files and of the solution file(s), so
-    // the hash gate suppresses timestamp-only touches of them. Called after a load (PopulateKnownFileHashes)
-    // and before a debounce-driven .csproj/.sln reload swaps in its new CurrentSolution. Does not clear or
-    // re-hash tracked documents. Hash only (no BOM/EOL): nothing writes these through the document path.
-    private void RecordStructuralFileHashes(WorkspaceWriteScope scope, Solution solution)
-    {
-        var structuralFilePaths = solution.Projects.Select(p => p.FilePath)
-            .Append(SolutionPath)
-            .Append(solution.FilePath);
-        foreach (var structuralFilePath in structuralFilePaths)
-        {
-            if (string.IsNullOrEmpty(structuralFilePath) || !File.Exists(structuralFilePath))
-            {
-                continue;
-            }
-
-            try
-            {
-                _fileBaseline.RecordHash(new FilePathWrapper(structuralFilePath), WorkspaceFileContent.ComputeContentHash(WorkspaceFileContent.ReadAllTextShared(structuralFilePath)));
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // Locked/mid-write (or unreadable) during load -> leave unhashed (keeps flagging, the old behavior).
-            }
-        }
-    }
-
-    // Baselines the content hash of the .props/.targets files that triggered a full reload, so a later timestamp-only touch of one
-    // is hash-confirmed as a no-op instead of reloading again. Not part of RecordStructuralFileHashes: the build-config files a
-    // project imports are not known without evaluating it, so they are baselined lazily, once they have changed. Called with
-    // Never throws on IO errors.
-    private void RecordBuildConfigFileHashes(WorkspaceWriteScope scope, IEnumerable<string> changedPaths)
-    {
-        foreach (var path in changedPaths)
-        {
-            if (!WorkspaceStaleText.IsBuildConfigFile(path) || !File.Exists(path))
-            {
-                continue;
-            }
-
-            try
-            {
-                _fileBaseline.RecordHash(new FilePathWrapper(path), WorkspaceFileContent.ComputeContentHash(WorkspaceFileContent.ReadAllTextShared(path)));
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // Locked/mid-write -> leave unhashed (keeps flagging, the old behavior).
-            }
-        }
-    }
-
-    // A reload that failed because a project file did not load keeps the old workspace, whose baseline hashes are the
-    // previous good file content. Without re-baselining, restoring exactly that content is hash-confirmed as a no-op
-    // by AcceptWatcherEvent, no reload runs, and the sticky failure never clears. Re-hash the project and solution
-    // files as they are on disk now (the broken content), so any later edit - including a revert - triggers the
-    // reload that clears it. Called from the debounce handler's catch (must not throw).
-    private void RebaselineStructuralFileHashesAfterProjectLoadFailure(WorkspaceWriteScope scope)
-    {
-        try
-        {
-            if (CurrentSolution is { } solution)
-            {
-                RecordStructuralFileHashes(scope, solution);
-            }
-        }
-        catch (Exception ex)
-        {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Re-baselining project file hashes after a failed reload did not complete.");
-            }
-        }
-    }
-
     /// <summary>
     /// Compares every tracked document's in-memory text against the bytes currently on disk.
     /// Unlike <see cref="GetExternalFileChanges"/> (which relies on the FileSystemWatcher and can miss
@@ -719,7 +606,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 // just added-to" requirement as ClearExternalFileChanges just above, so a stale hash
                 // from a previous load never survives a reload and is compared against genuinely new
                 // content.
-                PopulateKnownFileHashes(scope);
+                _structuralBaseline.PopulateKnownFileHashes(scope);
 
                 // OpenSolutionAsync throwing (e.g. solutionPath doesn't exist on disk) previously left
                 // _workspaceLoadErrors populated but returned normally, so a bad path silently reported
@@ -968,7 +855,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                         // pruneInternalChanges: false keeps this path's existing behaviour (it never pruned).
                         SwapInFreshWorkspaceLocked(scope, newWorkspace, newSolution, pruneInternalChanges: false);
                         _warmup?.OnSolutionReloaded(newSolution, _kernel.Version);
-                        RecordBuildConfigFileHashes(scope, changes);
+                        _structuralBaseline.RecordBuildConfigFileHashes(scope, changes);
                     }
                     catch
                     {
@@ -1079,7 +966,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 _loadTracker.RecordReloadFailure(trigger, triggerFile, ex, oldWorkspaceKept: true);
                 if (ex is ProjectLoadFailedException)
                 {
-                    RebaselineStructuralFileHashesAfterProjectLoadFailure(scope!);
+                    _structuralBaseline.RebaselineStructuralFileHashesAfterProjectLoadFailure(scope!);
                 }
             }
         }
@@ -2316,7 +2203,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 var rebaselineScope = await _kernel.EnterWriteAsync(CancellationToken.None);
                 try
                 {
-                    RebaselineStructuralFileHashesAfterProjectLoadFailure(rebaselineScope);
+                    _structuralBaseline.RebaselineStructuralFileHashesAfterProjectLoadFailure(rebaselineScope);
                 }
                 finally
                 {
@@ -2411,7 +2298,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // so a throw leaves the old state intact; the old workspace is disposed last.
     private void SwapInFreshWorkspaceLocked(WorkspaceWriteScope scope, MSBuildWorkspace newWorkspace, Solution newSolution, bool pruneInternalChanges, bool clearReloadFailure = true)
     {
-        RecordStructuralFileHashes(scope, newSolution);
+        _structuralBaseline.RecordStructuralFileHashes(scope, newSolution);
 
         var old = _kernel.Workspace;
         _kernel.SetWorkspace(scope, newWorkspace);
