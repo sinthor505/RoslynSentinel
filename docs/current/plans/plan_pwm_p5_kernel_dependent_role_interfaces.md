@@ -1,6 +1,6 @@
 # Plan: Move the five kernel-dependent role interfaces off PersistentWorkspaceManager (PWM P5)
 
-**Status:** APPROVED 2026-12-21. Thirteen steps move the five role interfaces off PWM onto `LoadTracking` and `EditAttribution`; run with `/implement-plan`.
+**Status:** IN PROGRESS 2026-12-22. Steps 1-4 done (b1003b919, 46922bcf9, 383790cec, 71a38d48e). Thirteen steps move the five role interfaces off PWM onto `LoadTracking` and `EditAttribution`; run with `/implement-plan`.
 
 **Part of:** [PWM composition facade proposal](../proposals/proposal_pwm_composition_facade.md), P5 (kernel-dependent role interfaces).
 
@@ -216,6 +216,7 @@ stubs are used and Step 12 only confirms none exist.
 - Done when: `Build` 0 errors.
 - Defaults: namespaces match the five existing interfaces (verified); no new members; a doubt about the namespace is a RESCOPE.
 - Effort: S. Lane: implementer.
+- Done: b1003b919
 
 ### Step 2 - Tracker and state holder implement the interfaces
 - Files: `RoslynSentinel.Engines.Core.Workspace/WorkspaceLoadTracker.cs`, `RoslynSentinel.Engines.Core.Workspace/EditAttributionState.cs` (new)
@@ -225,6 +226,7 @@ stubs are used and Step 12 only confirms none exist.
 - Done when: `Build` 0 errors; `Search(mode: references)` on `EditAttributionState` finds the declaration only (no users yet).
 - Defaults: members public on the internal types, explicit interface implementation is not used; `SetReloadFailureForTest` takes the same lock `RecordReloadFailure` uses (read the tracker first; a design doubt is a RESCOPE).
 - Effort: S. Lane: implementer.
+- Done: 46922bcf9
 
 ### Step 3 - Tests for the tracker interface and the state holder
 - Files: `RoslynSentinel.Tests.Common/WorkspaceLoadTrackerTests.cs`, `RoslynSentinel.Tests.Common/EditAttributionStateTests.cs` (new)
@@ -234,6 +236,7 @@ stubs are used and Step 12 only confirms none exist.
 - Done when: `Build` 0 errors; `RunTest` filter `FullyQualifiedName~WorkspaceLoadTrackerTests|FullyQualifiedName~EditAttributionStateTests` passes.
 - Defaults: assert structured values (instances, a bool, the failure's `Kind`), never text.
 - Effort: S. Lane: test-writer.
+- Done: 383790cec (plan-vs-code note: `WorkspaceReloadFailure` has no `Kind`; the test asserts `Trigger`, a `WorkspaceReloadTriggerKind`)
 
 ### Step 4 - Accessors on `IWorkspaceManager`, PWM and the fake
 - Files: `RoslynSentinel.Common/WorkspaceManagement/IWorkspaceManager.cs`, `RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs`, `RoslynSentinel.Tests/Fakes/FakeWorkspaceManager.cs`, `RoslynSentinel.Tests/PersistentWorkspaceManagerApiSnapshotTests.cs`
@@ -243,6 +246,7 @@ stubs are used and Step 12 only confirms none exist.
 - Done when: `Build` 0 errors (all three projects and every test project compile); `Search(mode: references)` on `IWorkspaceManager` implementers shows exactly PWM and the fake; `RunTest` filter `FullyQualifiedName~PersistentWorkspaceManagerApiSnapshotTests` passes.
 - Defaults: the PWM property forwarders `ReloadFailure`, `Lease`, `EditEffects` and `EditAttributions` stay plain single-expression forwards of the form `=> _field.SameName` (no logic, same member name): Step 9's `RetargetForwarderCallers` property mode refuses anything else; the fake follows the pattern of `Breakers` and `OperationLedger`; if the fake has no `Dispose`, make it `IDisposable`-safe by disposing the kernel in the existing one or a RESCOPE if none exists (it implements `IDisposable` today).
 - Effort: M. Lane: implementer-senior (about 20 edits in 4 files, over D1).
+- Done: 71a38d48e
 
 ### Step 5 - DI resolves the five roles through the accessors
 - Files: `RoslynSentinel.Engines.Basic/EngineServiceCollectionExtensionsBasic.cs`, `RoslynSentinel.Tests/Fakes/FakeWorkspaceManager.cs`, `RoslynSentinel.Tests.Server/PersistentWorkspaceRegistrationTests.cs`
