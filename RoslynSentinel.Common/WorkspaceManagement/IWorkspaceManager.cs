@@ -64,4 +64,16 @@ public interface IWorkspaceManager :
     {
         get;
     }
+
+    /// <summary>Load-tracking role of this manager: load counters, load-wait signal, last reload outcome and the edge-gate lease.</summary>
+    IWorkspaceLoadTracking LoadTracking
+    {
+        get;
+    }
+
+    /// <summary>Edit attribution role of this manager: the attribution ledger and the edit effect index.</summary>
+    IEditAttributionState EditAttribution
+    {
+        get;
+    }
 }

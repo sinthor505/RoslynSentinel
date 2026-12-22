@@ -34,6 +34,13 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
 {
     private readonly ScopedOperationLedgerEngine _ledger = new();
 
+    // Real load tracker over a real kernel (never used for loading); ReloadFailure below writes through it.
+    private readonly WorkspaceKernel _kernel = new(NullLogger<WorkspaceKernel>.Instance);
+
+    private readonly WorkspaceLoadTracker _loadTracker;
+
+    private readonly EditAttributionState _editAttribution = new();
+
     private readonly SymbolResolver _symbols;
 
     private readonly MutationCircuitBreaker _mutationBreaker = new(NullLogger.Instance);
@@ -51,6 +58,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     public FakeWorkspaceManager(WorkspaceAccess access, int? orientationBreakerThreshold = null)
     {
         Access = access;
+        _loadTracker = new WorkspaceLoadTracker(_kernel);
         _orientationBreaker = new(NullLogger.Instance, orientationBreakerThreshold ?? OrientationBreakerOptions.TripThreshold);
         _symbols = new SymbolResolver(ct => GetSolutionAsync(ReadSource.Committed, ct));
         Breakers = new WorkspaceBreakers(_mutationBreaker, _orientationBreaker, _unrecoverableBreaker);
@@ -202,6 +210,12 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     /// <summary>Symbol resolver role; the real SymbolResolver over this fake's committed solution.</summary>
     public ISymbolResolver Symbols => _symbols;
 
+    /// <summary>Load-tracking role; the real WorkspaceLoadTracker over a kernel that never loads.</summary>
+    public IWorkspaceLoadTracking LoadTracking => _loadTracker;
+
+    /// <summary>Edit attribution role; the real EditAttributionState.</summary>
+    public IEditAttributionState EditAttribution => _editAttribution;
+
     public int ProjectCount => CurrentSolution?.ProjectIds.Count ?? 0;
     public string? SolutionPath
     {
@@ -214,7 +228,8 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     /// <summary>Settable stand-in for the real manager's sticky reload failure; null (no failure) by default.</summary>
     public WorkspaceReloadFailure? ReloadFailure
     {
-        get; set;
+        get => _loadTracker.ReloadFailure;
+        set => _loadTracker.SetReloadFailureForTest(value);
     }
 
     /// <summary>Makes <see cref="SolutionLoadStatus"/> (and so <see cref="WaitForLoadAsync"/>) report this value, e.g. a load that never finishes.</summary>
@@ -425,6 +440,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     }
     public void Dispose()
     {
+        _kernel.Dispose();
     }
     // The fake has no disk scan, so the content-checked list is the same as the settable ExternalFileChanges list.
     public Task<List<string>> GetContentExternalFileChangesAsync(CancellationToken cancellationToken = default) => Task.FromResult(GetExternalFileChanges());

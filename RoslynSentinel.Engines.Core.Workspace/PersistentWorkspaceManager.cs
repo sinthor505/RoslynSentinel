@@ -92,13 +92,22 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // so there is only one live instance; ScopedOperationLedgerEngine has a DI copy that differs from the live one.
 
     /// <inheritdoc/>
-    public EditAttributionLedger EditAttributions { get; private set; } = new();
+    public EditAttributionLedger EditAttributions => _editAttribution.EditAttributions;
+
+    // Edit attribution role: owns the ledger and the effect index; the old members above and below forward to it.
+    private readonly EditAttributionState _editAttribution = new();
+
+    /// <inheritdoc/>
+    public IEditAttributionState EditAttribution => _editAttribution;
+
+    /// <inheritdoc/>
+    public IWorkspaceLoadTracking LoadTracking => _loadTracker;
 
     // Edit effect index: symbol-level facts (renamed, removed, moved, ...) committed by the write chokepoint. Owned here like the edit
     // attribution ledger and deliberately not registered in DI, so there is only one live instance.
 
     /// <inheritdoc/>
-    public EditEffectIndex EditEffects { get; } = new();
+    public EditEffectIndex EditEffects => _editAttribution.EditEffects;
 
     // Content-hash baseline: path (normalized via FilePathWrapper's own case-insensitive, separator-
     // canonicalized equality/hashing) -> SHA-256 of the last content RoslynSentinel itself wrote or
@@ -204,7 +213,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // in-process object that other writers wait on at the top of ApplyProposedChangesAsync. Tests shorten it via Lease.MaxWait.
 
     /// <inheritdoc />
-    public EdgeGateLease Lease { get; } = new();
+    public EdgeGateLease Lease => _loadTracker.Lease;
 
     private readonly EolPrePass _eolPrePass;
 
@@ -1645,7 +1654,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// <summary>Replaces the edit attribution ledger so a test can make recording throw.</summary>
     public void SetTestEditAttributionLedger(EditAttributionLedger ledger)
     {
-        EditAttributions = ledger;
+        _editAttribution.SetLedger(ledger);
     }
 
     /// <summary>
