@@ -10,7 +10,7 @@ Entries moved here from TODO.md on 2026-10-17 carry their original text plus an 
 
 ## PWM P4 state helpers - resolved (2026-12-21)
 
-- [DONE 2026-12-21, commits 9e79f22e6..e7ed71a3e plus the docs commit; move to CLOSED.md at the next triage] PWM P4 state helpers (2026-12-21) - `DriftList`, `PendingFoldQueue`, `WorkspaceLoadTracker`, `FileBaseline` (moved `_internalChanges` unchanged) and `PathKeys`, keyed by `FilePathWrapper`; 12 steps, Batched; F1 and the state-helpers part of F6 below are done by it; effort L - [plan](plans/plan_pwm_p4_state_helpers.md)
+- [DONE 2026-12-21, commits 9e79f22e6..e7ed71a3e plus the docs commit; move to CLOSED.md at the next triage] PWM P4 state helpers (2026-12-21) - `DriftList`, `PendingFoldQueue`, `WorkspaceLoadTracker`, `FileBaseline` (moved `_internalChanges` unchanged) and `PathKeys`, keyed by `FilePathWrapper`; 12 steps, Batched; F1 and the state-helpers part of F6 below are done by it; effort L - [plan](plans/closed/plan_pwm_p4_state_helpers.md)
 
 Evidence: 9e79f22e6, 3734e91b2, f2de86996, bfe54033e, 3bf291d25, 441751417, f2ccbeeb1, 8dc53410a, f2e1affd3, 3a44e2f65, e7ed71a3e, 13783bb08; PWM 3395 -> 3187 lines; plan_pwm_p4_state_helpers.md
 

@@ -2,7 +2,7 @@
 
 **Status:** IMPLEMENTED 2026-12-21. 9e79f22e6, 3734e91b2, f2de86996, bfe54033e, 3bf291d25, 441751417, f2ccbeeb1, 8dc53410a, f2e1affd3, 3a44e2f65, e7ed71a3e, 13783bb08; PWM 3395 -> 3187 lines. Moves the PWM change-tracking and load state into `DriftList`, `PendingFoldQueue`, `WorkspaceLoadTracker` and `FileBaseline` keyed by `FilePathWrapper`; 12 steps, Batched.
 
-**Part of:** [proposal_pwm_composition_facade.md](../proposals/proposal_pwm_composition_facade.md), phase P4 (state helpers). P1-P3 are done; P5-P7 are designed later, against the post-P4 code.
+**Part of:** [proposal_pwm_composition_facade.md](../../proposals/proposal_pwm_composition_facade.md), phase P4 (state helpers). P1-P3 are done; P5-P7 are designed later, against the post-P4 code.
 
 ## Problem
 `PersistentWorkspaceManager` (PWM, `RoslynSentinel.Engines.Core.Workspace`, one 3,396-line file) keeps its
