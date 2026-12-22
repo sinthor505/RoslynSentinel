@@ -563,7 +563,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 {
                     // clearReloadFailure: false - this method clears the record itself below, only on a full success
                     // (a partial load keeps its ExplicitLoad failure).
-                    SwapInFreshWorkspaceLocked(scope, newWorkspace, opened, pruneInternalChanges: false, clearReloadFailure: false);
+                    _openAndSwap.SwapInFreshWorkspaceLocked(scope, newWorkspace, opened, pruneInternalChanges: false, clearReloadFailure: false);
                 }
                 catch
                 {
@@ -849,11 +849,11 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     // CS0234/CS0246 errors until the next explicit LoadSolution. Building a new
                     // instance and only swapping it in on success keeps the existing workspace
                     // (and CurrentSolution) untouched and valid on failure.
-                    var (newWorkspace, newSolution) = await OpenFreshWorkspaceAsync(slnPath, CancellationToken.None);
+                    var (newWorkspace, newSolution) = await _openAndSwap.OpenFreshWorkspaceAsync(slnPath, CancellationToken.None);
                     try
                     {
                         // pruneInternalChanges: false keeps this path's existing behaviour (it never pruned).
-                        SwapInFreshWorkspaceLocked(scope, newWorkspace, newSolution, pruneInternalChanges: false);
+                        _openAndSwap.SwapInFreshWorkspaceLocked(scope, newWorkspace, newSolution, pruneInternalChanges: false);
                         _warmup?.OnSolutionReloaded(newSolution, _kernel.Version);
                         _structuralBaseline.RecordBuildConfigFileHashes(scope, changes);
                     }
@@ -2188,7 +2188,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         Solution newSolution;
         try
         {
-            (newWorkspace, newSolution) = await OpenFreshWorkspaceAsync(slnPath, cancellationToken);
+            (newWorkspace, newSolution) = await _openAndSwap.OpenFreshWorkspaceAsync(slnPath, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -2227,7 +2227,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
         try
         {
-            SwapInFreshWorkspaceLocked(scope, newWorkspace, newSolution, pruneInternalChanges: true);
+            _openAndSwap.SwapInFreshWorkspaceLocked(scope, newWorkspace, newSolution, pruneInternalChanges: true);
             _warmup?.OnSolutionReloaded(newSolution, _kernel.Version);
         }
         catch
@@ -2246,93 +2246,12 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     }
 
     // Test seam so tests can make the MSBuild open throw; default is the real open.
-    internal Func<MSBuildWorkspace, string, CancellationToken, Task<Solution>> OpenSolutionOverride { get; set; } = static (ws, path, ct) => ws.OpenSolutionAsync(path, null, ct);
+    internal Func<MSBuildWorkspace, string, CancellationToken, Task<Solution>> OpenSolutionOverride { get => _openAndSwap.OpenSolutionOverride; set => _openAndSwap.OpenSolutionOverride = value; }
 
     // Test seam: when set, replaces the post-write in-memory fold call so a test can make the fold throw; null in production.
     internal Func<WorkspaceWriteScope, List<string>, CancellationToken, Task<bool>>? PostWriteFoldOverride
     {
         get; set;
-    }
-
-    // No lock needed; the old workspace is never touched here.
-    private async Task<(MSBuildWorkspace Workspace, Solution Solution)> OpenFreshWorkspaceAsync(string solutionPath, CancellationToken cancellationToken)
-    {
-        // Same MSBuild properties as LoadSolutionAsync so NuGet audit (NU1901-NU1904) does not block loading.
-        var workspace = MSBuildWorkspace.Create(new Dictionary<string, string>
-        {
-            { "NuGetAudit", "false" },
-            { "NuGetAuditLevel", "critical" }
-        });
-        var projectFailures = new ProjectLoadFailureCollector();
-        workspace.RegisterWorkspaceFailedHandler(d =>
-        {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning("Refresh error: {Message}", d.Diagnostic.Message);
-            }
-            projectFailures.Observe(d.Diagnostic);
-        });
-
-        try
-        {
-            var solution = await OpenSolutionOverride(workspace, solutionPath, cancellationToken);
-            if (projectFailures.HasFailures)
-            {
-                // MSBuildWorkspace reports an unparseable or missing project file only through WorkspaceFailed and still
-                // returns a solution in which that project has no documents, so the open does not throw. Fail the reload
-                // here instead: the callers keep the previous (complete) workspace, record the failure, and the debounce
-                // path retries once. A swap would silently drop the project's documents.
-                throw new ProjectLoadFailedException(projectFailures.Describe());
-            }
-
-            return (workspace, solution);
-        }
-        catch
-        {
-            workspace.Dispose();
-            throw;
-        }
-    }
-
-    // Step order matters: hashes are recorded before anything is swapped,
-    // so a throw leaves the old state intact; the old workspace is disposed last.
-    private void SwapInFreshWorkspaceLocked(WorkspaceWriteScope scope, MSBuildWorkspace newWorkspace, Solution newSolution, bool pruneInternalChanges, bool clearReloadFailure = true)
-    {
-        _structuralBaseline.RecordStructuralFileHashes(scope, newSolution);
-
-        var old = _kernel.Workspace;
-        _kernel.SetWorkspace(scope, newWorkspace);
-        _kernel.Publish(scope, newSolution);
-
-        _warmup?.OnWorkspaceSwapped();
-
-        _kernel.MarkLoadedAt(scope, DateTime.UtcNow);
-        _kernel.BumpVersion(scope);
-
-        if (pruneInternalChanges)
-        {
-            _fileBaseline.PruneExpired();
-        }
-
-        if (clearReloadFailure)
-        {
-            // A successful reload swap is a successful full load; LoadSolutionAsync passes clearReloadFailure: false
-            // and sets the field itself on full success.
-            _kernel.MarkSuccessfulLoad(scope, DateTime.UtcNow);
-            _loadTracker.ClearReloadFailure();
-        }
-
-        try
-        {
-            old?.Dispose();
-        }
-        catch (Exception ex)
-        {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Disposing the replaced workspace failed");
-            }
-        }
     }
 
     /// <summary>
