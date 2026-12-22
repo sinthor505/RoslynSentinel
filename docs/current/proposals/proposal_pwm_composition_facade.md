@@ -11,7 +11,7 @@
 | P2 breakers, `IRateLimiter`, `IObservedContentLedger` off PWM and `IWorkspaceManager` ([plan](../plans/closed/plan_pwm_p2_role_interface_removal.md)) | done 2026-12-18 | L |
 | P2 follow-up: `IScopedOperationLedger` and `ISymbolResolver` ([plan](../plans/closed/plan_pwm_p2_followup_ledger_and_symbol_resolver.md)) | done 2026-12-18 (opener logic in `OpenerTrackingLedger`; `SymbolResolver` reached through `Symbols`; accessor `OperationLedger`) | L |
 | P3 kernel with lock API ([plan](../plans/closed/plan_pwm_p3_workspace_kernel_and_lock_api.md)); lock-free reads parked ([idea](../ideas/idea_lock_free_reads_and_concurrent_call_token.md)) | IMPLEMENTED, steps 1-3 commits 8ed40c4b0, 7456f689b, ac3ced9df, 2e324da64 (kernel and lock API only; helpers in `Engines.Core.Workspace`; D-Q106 closed) | M |
-| P4 state helpers ([plan](../plans/plan_pwm_p4_state_helpers.md)) | done 2026-12-21, commits 9e79f22e6..e7ed71a3e (docs commit follows); helpers `DriftList`, `PendingFoldQueue`, `WorkspaceLoadTracker`, `FileBaseline`, `PathKeys` (`ObservedHashLedger` was P2); `FileBaseline` moved `_internalChanges` unchanged as the expected-write registry (retiring it is a follow-up); PWM is 3,187 lines | L |
+| P4 state helpers ([plan](../plans/plan_pwm_p4_state_helpers.md)) | done 2026-12-21, commits 9e79f22e6..13783bb08; helpers `DriftList`, `PendingFoldQueue`, `WorkspaceLoadTracker`, `FileBaseline`, `PathKeys` (`ObservedHashLedger` was P2); `FileBaseline` moved `_internalChanges` unchanged as the expected-write registry (retiring it is a follow-up); PWM is 3,187 lines | L |
 | P5 kernel-dependent role interfaces | open, after P4 | M |
 | P6 role helpers (reader, loader, watcher, folder, reload) | open, after P5 | DS |
 | P7 write chokepoint as a pipeline | open, after P6 | DS |
@@ -172,7 +172,7 @@ and load timestamps (plan deferred Step 6), plus:
   writers and logs a warning (`SlowReadWaitEvent`) when the wait is 250 ms or more. Lock-free reads (owner preference: publish the
   immutable `Solution` with a volatile write and read it without the lock, so reads during a reload see the previous solution) are parked.
 
-**P4 - State helpers (M-L, DS for FileBaseline). DONE 2026-12-21, commits 9e79f22e6..e7ed71a3e (docs commit follows), by
+**P4 - State helpers (M-L, DS for FileBaseline). DONE 2026-12-21, commits 9e79f22e6..13783bb08, by
 [plans/plan_pwm_p4_state_helpers.md](../plans/plan_pwm_p4_state_helpers.md).** Helpers as built, all in `RoslynSentinel.Engines.Core.Workspace`:
 - `FileBaseline` (`PersistentWorkspaceManager._fileBaseline`): the former `_knownFileHashes` and `_knownFileBomPresence` as two maps behind one API
   (`RecordHash`, `RecordBom`, `RemoveHash`, `TryGetHash`, `TryGetBom`, `Clear`), plus the expected-write registry that was `_internalChanges`, moved

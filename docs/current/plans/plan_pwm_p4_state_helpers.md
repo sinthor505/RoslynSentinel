@@ -1,6 +1,6 @@
 # Plan: PWM P4 - state helpers (DriftList, PendingFoldQueue, WorkspaceLoadTracker, FileBaseline, one path key)
 
-**Status:** IN PROGRESS 2026-12-21. Steps 1-9 done (9e79f22e6, 3734e91b2, f2de86996, bfe54033e, 3bf291d25, 441751417, f2ccbeeb1, 8dc53410a, f2e1affd3); Steps 10-12 left (batch C). Moves the PWM change-tracking and load state into `DriftList`, `PendingFoldQueue`, `WorkspaceLoadTracker` and `FileBaseline` keyed by `FilePathWrapper`; 12 steps, Batched.
+**Status:** IMPLEMENTED 2026-12-21. 9e79f22e6, 3734e91b2, f2de86996, bfe54033e, 3bf291d25, 441751417, f2ccbeeb1, 8dc53410a, f2e1affd3, 3a44e2f65, e7ed71a3e, 13783bb08; PWM 3395 -> 3187 lines. Moves the PWM change-tracking and load state into `DriftList`, `PendingFoldQueue`, `WorkspaceLoadTracker` and `FileBaseline` keyed by `FilePathWrapper`; 12 steps, Batched.
 
 **Part of:** [proposal_pwm_composition_facade.md](../proposals/proposal_pwm_composition_facade.md), phase P4 (state helpers). P1-P3 are done; P5-P7 are designed later, against the post-P4 code.
 
@@ -390,6 +390,7 @@ Regression (unchanged tests that must stay green): `FoldPendingGuardTests` (2 re
 - Defaults: preserve today's boundaries exactly; any difference is a RESCOPE. Steps 9 and 10 touch the same chokepoint regions (delete pass,
   write loop, rollback) twice; that is accepted to keep each slice small.
 - Effort: M.
+- Done: 3a44e2f65 (expected-write keys are `FilePathWrapper`, so `/` and `\` spellings also match; the IOException-counts-as-own-write rule stayed in PWM)
 
 ### Step 11 - FileBaseline unit tests
 - Files: `RoslynSentinel.Tests.Common/FileBaselineTests.cs` (new).
@@ -399,6 +400,7 @@ Regression (unchanged tests that must stay green): `FoldPendingGuardTests` (2 re
 - Done when: `RunTest` filter `FullyQualifiedName~FileBaselineTests` passes.
 - Defaults: none.
 - Effort: S.
+- Done: e7ed71a3e
 
 ### Step 12 - Docs, ratchets, final verification
 - Files: `docs/current/proposals/proposal_pwm_composition_facade.md`, `docs/current/references/reference_file_watcher_and_drift_detection.md`,
@@ -426,6 +428,7 @@ Regression (unchanged tests that must stay green): `FoldPendingGuardTests` (2 re
 - Done when: the listed runs pass; the PWM line count is recorded in the report and is below 3396.
 - Defaults: docs state facts as built; no new design text.
 - Effort: M.
+- Done: 13783bb08 (verification green: Tests.Common 106, Services.Basic 68, Tests 72, Tests.Server 11, Ratchets 29; PWM 3187 lines)
 
 ## Out of scope
 - P5-P7; retiring `_internalChanges` (follow-up once the helper exists); `_failedChangesCache`, `_workspaceLoadErrors`, watcher flags
