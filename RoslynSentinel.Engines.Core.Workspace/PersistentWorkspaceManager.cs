@@ -58,7 +58,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     private readonly List<string> _workspaceLoadErrors = new();
     private readonly DriftList _driftList = new();
     private volatile bool _disposed = false;
-    // TODO: P6 moves this
+    // TODO: P7 moves this
     private readonly ConcurrentDictionary<FilePathWrapper, string> _failedChangesCache = new();
     // The expected-write registry (in _fileBaseline) and _driftList are the older path-key + ~5s-freshness-window
     // self-write-suppression mechanism (see AcceptWatcherEvent). The hash baseline (_fileBaseline, below) is a
@@ -191,11 +191,15 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
     private readonly WorkspaceStartupMaintenance _startupMaintenance;
 
+    // Folds on-disk changes into the in-memory solution (read-path folds, the in-memory document update, deleted-document removal).
+    private readonly DocumentFolder _folder;
+
     public PersistentWorkspaceManager(ILogger<IWorkspaceManager> logger, IRepoProbe? repoProbe = null, SentinelConfiguration? analyzerRuleConfig = null, IWorkspaceWarmup? warmup = null)
     {
         _logger = logger;
         _kernel = new WorkspaceKernel(logger);
         _loadTracker = new WorkspaceLoadTracker(_kernel);
+        _folder = new DocumentFolder(_kernel, _pendingFolds, _loadTracker, _fileBaseline, () => _fileWatcher.HasPendingOverflow, logger);
         _reader = new SolutionReader(_kernel, _loadTracker);
         _eolPrePass = new EolPrePass(logger);
         _ledger = new OpenerTrackingLedger(new ScopedOperationLedgerEngine(), logger);
@@ -884,150 +888,13 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         _driftList.Add(path);
     }
 
-    // Read-path fold for one file. Lock rules: (a) the workspace write lock is taken first, then the OS write lock, never the reverse;
-    // (b) the OS lock is a FileShare.None FileStream and NOT re-entrant, so it is taken only at this entry point and in
-    // FlushPendingFoldsAsync, never inside ApplyInMemoryDocumentUpdatesAsync and never from a region already holding it;
-    // (c) it is never held across compile validation or a full MSBuild reload. Never throws on IO errors.
-    public async Task SyncFileFromDiskIfStaleAsync(FilePathWrapper path, CancellationToken ct)
-    {
-        if (CurrentSolution is null)
-        {
-            return;
-        }
+    /// <summary>Forwards to <see cref="DocumentFolder.SyncFileFromDiskIfStaleAsync"/>.</summary>
+    public Task SyncFileFromDiskIfStaleAsync(FilePathWrapper path, CancellationToken ct)
+        => _folder.SyncFileFromDiskIfStaleAsync(path, ct);
 
-        try
-        {
-            var scope = await _kernel.EnterWriteAsync(ct);
-            try
-            {
-                var solution = CurrentSolution;
-                if (solution is null)
-                {
-                    return;
-                }
-
-                var documentId = solution.GetDocumentIdsWithFilePath(path).FirstOrDefault();
-                if (documentId is null)
-                {
-                    return;
-                }
-
-                var diskText = await FileIoHelper.ReadAllTextIfExistsAsync(path, ct);
-                if (diskText is null)
-                {
-                    return;
-                }
-
-                var memoryText = (await solution.GetDocument(documentId)!.GetTextAsync(ct)).ToString();
-                if (string.Equals(memoryText, diskText, StringComparison.Ordinal))
-                {
-                    return;
-                }
-
-                var acquired = await AcquireFoldOnReadLockAsync(scope, ct);
-                if (acquired is { Acquired: false })
-                {
-                    return;
-                }
-
-                try
-                {
-                    var needsReload = await ApplyInMemoryDocumentUpdatesAsync(scope, new List<string> { (string)path }, CancellationToken.None);
-                    if (needsReload)
-                    {
-                        // The debounce path owns reloads; the path stays queued.
-                        return;
-                    }
-
-                    _kernel.BumpVersion(scope);
-                }
-                finally
-                {
-                    await scope.ReleaseOsLockAsync();
-                }
-
-                _pendingFolds.Remove([path]);
-            }
-            finally
-            {
-                await scope.DisposeAsync();
-            }
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            // Read path: a vanished or unreadable file must not fail the read; nothing is folded.
-        }
-    }
-
-    // Folds every queued external change in one pass, with the same lock rules (a)-(c) as SyncFileFromDiskIfStaleAsync.
-    // A full reload, a watcher overflow, a busy lock or a missing solution leaves everything queued for the debounce handler.
-    // Never throws on IO errors.
-    public async Task FlushPendingFoldsAsync(CancellationToken ct)
-    {
-        if (_pendingFolds.IsEmpty)
-        {
-            return;
-        }
-
-        try
-        {
-            var scope = await _kernel.EnterWriteAsync(ct);
-            try
-            {
-                var snapshot = _pendingFolds.Snapshot();
-                var snapshotPaths = snapshot.Select(p => p.Absolute).ToList();
-                if (CurrentSolution is null || _fileWatcher.HasPendingOverflow || ReloadTriggerClassifier.RequiresFullReload(snapshotPaths))
-                {
-                    return;
-                }
-
-                var acquired = await AcquireFoldOnReadLockAsync(scope, ct);
-                if (acquired is { Acquired: false })
-                {
-                    return;
-                }
-
-                try
-                {
-                    _pendingFolds.Remove(snapshot);
-
-                    bool needsReload;
-                    try
-                    {
-                        needsReload = await ApplyInMemoryDocumentUpdatesAsync(scope, snapshotPaths, CancellationToken.None);
-                    }
-                    catch
-                    {
-                        // Put the paths back so the debounce handler still folds them.
-                        _pendingFolds.Requeue(snapshot);
-
-                        throw;
-                    }
-
-                    if (needsReload)
-                    {
-                        _pendingFolds.Requeue(snapshot);
-
-                        return;
-                    }
-
-                    _kernel.BumpVersion(scope);
-                }
-                finally
-                {
-                    await scope.ReleaseOsLockAsync();
-                }
-            }
-            finally
-            {
-                await scope.DisposeAsync();
-            }
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            // Read path: nothing is folded; the changes stay queued for the debounce handler.
-        }
-    }
+    /// <summary>Forwards to <see cref="DocumentFolder.FlushPendingFoldsAsync"/>.</summary>
+    public Task FlushPendingFoldsAsync(CancellationToken ct)
+        => _folder.FlushPendingFoldsAsync(ct);
 
     // Test-only seam: runs the debounce handler directly, so tests do not depend on the timer.
     internal Task RunDebounceElapsedForTestAsync() => OnDebounceElapsedAsync();
@@ -1259,29 +1126,9 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
     public List<string> GetWorkspaceLoadErrors() => _workspaceLoadErrors.Distinct().ToList();
 
-    /// <summary>
-    /// Removes a document's in-memory tracking from CurrentSolution after its underlying file
-    /// has been deleted from disk directly (e.g. as the old half of a file rename). Without this,
-    /// the deleted file's Document stays tracked -> and if a new Document was added at a different
-    /// path with the same type declaration (as SyncTypeAndFilename does), the two coexist as a
-    /// duplicate type in the compilation, corrupting symbol resolution for everything downstream.
-    /// No-op if the path isn't currently tracked.
-    /// </summary>
-    public async Task RemoveDocumentByPathAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
-    {
-        var scope = await _kernel.EnterWriteAsync(cancellationToken);
-        try
-        {
-            if (CurrentSolution != null)
-            {
-                _kernel.Publish(scope, LinkedDocuments.Remove(CurrentSolution, filePath).Solution);
-            }
-        }
-        finally
-        {
-            await scope.DisposeAsync();
-        }
-    }
+    /// <summary>Forwards to <see cref="DocumentFolder.RemoveDocumentByPathAsync"/>: drops a document's in-memory tracking after its file was deleted from disk; no-op if untracked.</summary>
+    public Task RemoveDocumentByPathAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
+        => _folder.RemoveDocumentByPathAsync(filePath, cancellationToken);
 
     /// <summary>Forwards to <see cref="SolutionReader.GetCurrentSolutionAsync"/>.</summary>
     public Task<Solution> GetCurrentSolutionAsync(CancellationToken cancellationToken) => _reader.GetCurrentSolutionAsync(cancellationToken);
@@ -1319,20 +1166,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     internal void SetTestSolutionRoot(string root)
     {
         _kernel.TestSolutionRoot = root;
-    }
-
-    /// <summary>Acquires the cross-process write lock for the FoldOnRead paths. Null: no lock root (test solutions); not Acquired: busy; else Lease.</summary>
-    private async Task<WriteLockAcquireResult?> AcquireFoldOnReadLockAsync(WorkspaceWriteScope scope, CancellationToken ct)
-    {
-        var lockRoot = _kernel.WriteLockRoot();
-        if (lockRoot is null)
-        {
-            return null;
-        }
-
-        var ctx = OperationContext.Current;
-        var holder = new WriteLockHolder(ctx?.SessionId, ctx?.AgentId, ctx?.OperationName ?? "FoldOnRead", ctx?.Reason, DateTime.UtcNow);
-        return await scope.AcquireOsLockAsync(holder, WriteLockOptions.FoldOnReadWait, ct);
     }
 
     /// <summary>Builds the refusal result of the write chokepoint: IsError true, nothing written. The extras default to the values the early refusals used.</summary>
@@ -2414,109 +2247,9 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             validationResult: validationReport);
     }
 
-    // A document whose text was just folded into CurrentSolution from disk (WithDocumentText/AddDocument)
-    // now holds constant, recoverable text that is exactly `content`. Record that content's hash as its
-    // baseline, using the same hash/key convention as PopulateKnownFileHashes and the successful-write
-    // updates: otherwise the document would be baseline-less, and a later real external edit could be
-    // missed by the hash gate while the workspace still serves the folded (stale) text.
-    private void RecordFoldedDocumentBaseline(string filePath, string content)
-        => _fileBaseline.RecordHash(new FilePathWrapper(filePath), WorkspaceFileContent.ComputeContentHash(content));
-
-    // Fast in-memory path -> O(files), no MSBuild, no I/O beyond reading .cs file content.
-    // Returns true when a structural file (.csproj / .sln / .props / .targets) was among the affected files and a
-    // full MSBuild reload is needed; the caller fires that reload after releasing the lock.
-    // A .cs file that cannot be read is skipped and recorded (WorkspaceLoadTracker.RecordUnfoldedFile), so HasUnfoldedFiles and ReloadFailure report it.
-    // Guards only on CurrentSolution == null so it also works in SetTestSolution test scenarios.
-    internal async Task<bool> ApplyInMemoryDocumentUpdatesAsync(WorkspaceWriteScope scope, List<string> affectedFiles, CancellationToken cancellationToken)
-    {
-        if (CurrentSolution == null)
-        {
-            return false;
-        }
-
-        bool needsFullReload = false;
-
-        foreach (var filePath in affectedFiles)
-        {
-            var ext = Path.GetExtension(filePath).ToLowerInvariant();
-
-            if (WorkspaceStaleText.IsStructuralTarget(filePath))
-            {
-                needsFullReload = true;
-                continue;
-            }
-
-            if (ext != ".cs")
-            {
-                continue;
-            }
-
-            if (!File.Exists(filePath))
-            {
-                _loadTracker.NoteFileFolded(filePath);
-                // File is gone (e.g. the old half of a rename) -> drop its tracked Document so
-                // the type it declared doesn't keep existing twice in the compilation.
-                _kernel.Publish(scope, LinkedDocuments.Remove(CurrentSolution, filePath).Solution);
-                // Drop the baseline too: a re-create with identical content would otherwise hash-match and be dropped.
-                _fileBaseline.RemoveHash(new FilePathWrapper(filePath));
-                continue;
-            }
-
-            string content;
-            try
-            {
-                content = await FileIoHelper.ReadAllTextAsync(filePath, cancellationToken);
-            }
-            catch (Exception ex)
-            {
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning("Could not read {FilePathWrapper} for in-memory update: {Message}", filePath, ex.Message);
-                }
-                _loadTracker.RecordUnfoldedFile(filePath, ex);
-                continue;
-            }
-
-            _loadTracker.NoteFileFolded(filePath);
-
-            var sourceText = SourceText.From(content, Encoding.UTF8);
-
-            var updated = LinkedDocuments.WithText(CurrentSolution, filePath, sourceText);
-
-            if (updated.ProjectIds.Count > 0)
-            {
-                _kernel.Publish(scope, updated.Solution);
-                RecordFoldedDocumentBaseline(filePath, content);
-            }
-            else
-            {
-                // NOTE: a new file in a multi-targeted project is folded into the first target only; the others miss it until reload.
-                var project = SolutionProjectLocator.FindContainingProject(CurrentSolution, filePath);
-                if (project != null)
-                {
-                    var docId = DocumentId.CreateNewId(project.Id);
-                    var fileName = Path.GetFileName(filePath);
-                    _kernel.Publish(scope, CurrentSolution.AddDocument(docId, fileName, sourceText, filePath: filePath));
-                    RecordFoldedDocumentBaseline(filePath, content);
-                }
-                else
-                {
-                    if (_logger.IsEnabled(LogLevel.Warning))
-                    {
-                        _logger.LogWarning("New .cs file {FilePathWrapper} does not belong to any project in the solution; skipping in-memory update.", filePath);
-                    }
-                }
-            }
-        }
-
-        _kernel.MarkLoadedAt(scope, DateTime.UtcNow);
-
-        // Prune expired expected-write entries to prevent the FileSystemWatcher from
-        // treating stale entries as live and re-arming the debounce timer.
-        _fileBaseline.PruneExpired();
-
-        return needsFullReload;
-    }
+    /// <summary>Forwards to <see cref="DocumentFolder.ApplyInMemoryDocumentUpdatesAsync"/>.</summary>
+    internal Task<bool> ApplyInMemoryDocumentUpdatesAsync(WorkspaceWriteScope scope, List<string> affectedFiles, CancellationToken cancellationToken)
+        => _folder.ApplyInMemoryDocumentUpdatesAsync(scope, affectedFiles, cancellationToken);
 
     /// <summary>Test seam: enters a write scope and folds the files in memory, for tests that call the fold without holding the lock.</summary>
     internal async Task<bool> ApplyDocumentUpdatesForTestAsync(List<string> affectedFiles, CancellationToken cancellationToken)
