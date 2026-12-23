@@ -40,7 +40,7 @@ namespace RoslynSentinel.Tests.Asyncify;
 /// </summary>
 [TestFixture]
 [Category("AsyncifyTools")] // sentinel:auto-category
-// TODO: stays on AsyncifyTools: custom construction, a direct service call would skip ThrowIfOpen() (plan_tool_tests_codemod_retarget)
+// NOTE: stays on AsyncifyTools: custom construction, and Flag goes through the tool-layer ToolCall.RunAsync wrapper this file covers (plan_tool_tests_codemod_retarget)
 public class AsyncifyToolsTests
 {
     private IWorkspaceManager _workspaceManager;

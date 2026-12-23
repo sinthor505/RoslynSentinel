@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Advanced.Migration;
@@ -98,8 +100,8 @@ public class MsToolAugmentExtractMethodMissTests
         Assert.That(message, Does.Not.Contain("not found."), "No bare 'not found.' sentence.");
     }
 
-    // Runs one extractEntireBody call whose method name does not exist: one failed item, the file untouched. Returns the item's reason.
-    private async Task<string> RunMissAsync(string methodName)
+    // Runs one extractEntireBody call whose method name does not exist: one failed item, the file untouched. Returns the batch summary: its one failure carries the reason, and Facts carries the typed hints.
+    private async Task<BatchResultSummary> RunMissAsync(string methodName)
     {
         var path = Path.Combine(_tempDir, FileName);
         var result = await TestCall.Run(() => _asyncifyTools.ExtractEventHandlersTool(
@@ -119,16 +121,17 @@ public class MsToolAugmentExtractMethodMissTests
         Assert.That(result.SuccessData, Is.Not.Null, result.ErrorData?.Message);
         Assert.That(result.SuccessData!.Failed, Is.EqualTo(1));
         Assert.That(await _workspaceManager.ReadCommittedTextAsync(path), Is.EqualTo(Source), "A refused lookup must not write the file.");
-        return result.SuccessData.Failures[0].Reason;
+        return result.SuccessData;
     }
 
     [Test, CancelAfter(10000)]
     public async Task ExtractEntireBody_NearMethodName_OffersTheRankedRetryForContextSnippet()
     {
-        var reason = await RunMissAsync("ComputeTotl");
+        var summary = await RunMissAsync("ComputeTotl");
+        var reason = summary.Failures[0].Reason;
 
         Assert.That(reason, Does.Contain("Method 'ComputeTotl' was not found in"));
-        // TODO SIGNAL-GAP: the batch failure keeps only Reason (FailureDetail, RoslynSentinel.Common/Migration/BatchTypes.cs:222), so the RetryTargetHint facts of the near name do not reach it; assert them (ErrorAssert-style fact list and the rendered contextSnippet call) once the batch failure carries Facts.
+        Assert.That(summary.Facts.OfType<RetryTargetHint>().Select(h => h.CorrectedValue), Does.Contain("ComputeTotal"));
         Assert.That(reason, Does.Contain("Did you mean 'ComputeTotal'?"));
         Assert.That(reason, Does.Contain("Retry with contextSnippet: 'ComputeTotal'."));
         Assert.That(reason, Does.Contain("With extractEntireBody: true, contextSnippet is read as the name of the method whose body is extracted."));
@@ -138,12 +141,12 @@ public class MsToolAugmentExtractMethodMissTests
     [Test, CancelAfter(10000)]
     public async Task ExtractEntireBody_NoSimilarMethodName_StatesNoCandidate()
     {
-        var reason = await RunMissAsync("Qzxvbnm");
+        var summary = await RunMissAsync("Qzxvbnm");
+        var reason = summary.Failures[0].Reason;
 
         Assert.That(reason, Does.Contain("No method declared in"));
         Assert.That(reason, Does.Contain("has a similar name to 'Qzxvbnm'"));
-        // TODO: SIGNAL-GAP: the batch failure keeps only Reason (FailureDetail, RoslynSentinel.Common/Migration/BatchTypes.cs:222), so the
-        // NoSimilarName fact set by MsToolAugmentEngine.cs:1576 is not reachable here; assert it once the batch failure carries Facts.
+        Assert.That(summary.Facts.OfType<DeclarationNotFoundHint>().Select(h => h.Key), Does.Contain(DeclarationNotFoundHintKey.NoSimilarName));
         Assert.That(reason, Does.Contain("With extractEntireBody: true, contextSnippet is read as the name of the method whose body is extracted."));
         AssertFactsAndOptionsOnly(reason);
     }
