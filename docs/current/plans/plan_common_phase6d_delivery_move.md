@@ -1,6 +1,6 @@
 # Plan: Phase 6d - move result delivery and tool-surface types out of Common
 
-**Status:** IN PROGRESS 2026-12-23. Steps 1-3 done (8784fa872, d58cf2e03, d00b290d6).
+**Status:** IN PROGRESS 2026-12-23. Steps 1-5 done (8784fa872, d58cf2e03, d00b290d6, 5b768c48e, 25a9a31f0).
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 6, slice 6d.
 
@@ -231,6 +231,7 @@ Run mode: Batched (ten steps across most projects). Lane: `implementer-senior` f
 - Done when: `Build` 0 errors; dispatcher: `Tests.Server` classes matching `CandidateRowRendering`, `RenderSeam`, `WireGolden`, `SelectionNote`, `HintRendering`.
 - Defaults: if `Arguments` has another declared type, the parameter takes that type.
 - Effort: S
+- Done: 5b768c48e
 
 ### Step 5 - Tests that would lose sight of moved types (6d.12)
 - Files, whole class to `RoslynSentinel.Tests.Server/`: `Tests/ResponseHintsWireShapeTests.cs`, `Tests/ParameterSurfaceTests.cs`,
@@ -252,6 +253,7 @@ Run mode: Batched (ten steps across most projects). Lane: `implementer-senior` f
 - Done when: `Build` 0 errors; dispatcher: the moved classes in `Tests.Server`, `ToolCallTranscriptTests`, `ProcessStateWriteRatchetTests`.
 - Defaults: the number of tests over the affected projects is the same before and after.
 - Effort: M
+- Done: 25a9a31f0 (moved and split classes: 232 tests before and after)
 
 ### Step 6 - Delivery to `Server.Advanced`, envelope to `Tools.Core`
 - Files from `RoslynSentinel.Common/`: to `Server.Advanced/Delivery/`: `CallContext/ToolCallContext.cs`, `CallContext/ToolCallEchoOptions.cs`,
