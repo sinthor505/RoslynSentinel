@@ -208,7 +208,7 @@ public class PathComparisonRatchetTests
         // Kind b: comparer-less string.Equals / x.Equals(y) on a path string (pre-existing; phase 5b removes these).
 
         // Kind c: hand-rolled .Documents scans on .FilePath outside DocumentLookup (pre-existing; phase 5b removes these).
-        ["RoslynSentinel.Engines.Advanced/AsyncOptimizationEngine.cs::c"] = 4,
+        ["RoslynSentinel.Engines.Advanced/AsyncOptimizationEngine.cs::c"] = 1,
         ["RoslynSentinel.Engines.Analysis/ControlFlowEngine.cs::c"] = 1,
         ["RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs::c"] = 2,
         ["RoslynSentinel.Engines.Core/Support/DiagnosticEngine.cs::c"] = 1,
