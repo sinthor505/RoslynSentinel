@@ -2,7 +2,10 @@
 // CodeGenerationEngine is sync/JSON-only (no workspace needed for its primary methods).
 using Microsoft.Extensions.Logging.Abstractions;
 
+using System.IO;
+
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 
 using RoslynSentinel.Engines.Core.Navigation;
@@ -53,5 +56,50 @@ public class SymbolNavigationEngineTests
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Service.cs", "public class Service { }")]);
         _workspaceManager.SetTestSolution(solution);
         await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.FindReadonlyFieldCandidatesAsync("DoesNotExist.cs"));
+    }
+
+    [Test]
+    public async Task LocateSymbol_PartialTypeOverThreeFiles_ReturnsOneCandidate()
+    {
+        // A partial type is declared in three files; the engine must return one candidate for it,
+        // the declaration in the file that sorts first by ordinal path ("Alpha.cs"), not in the first-declared "Zeta.cs".
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [
+            ("Zeta.cs", "public partial class Widget { public int Z; }"),
+            ("Mid.cs", "public partial class Widget { public int M; }"),
+            ("Alpha.cs", "public partial class Widget { public int A; }")]);
+        _workspaceManager.SetTestSolution(solution);
+        var results = await _engine.LocateSymbolAsync("Widget");
+        Assert.That(results.Count, Is.EqualTo(1), "A partial type must yield exactly one candidate");
+        Assert.That(results[0].FilePath, Is.EqualTo("Alpha.cs"), "The candidate must be the ordinal-first declaring file");
+    }
+
+    [Test]
+    public async Task LocateSymbol_TwoDistinctSameNameTypes_ReturnsTwoCandidates()
+    {
+        // Same simple name in two namespaces are two symbols; each keeps its own candidate.
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [
+            ("A.cs", "namespace NsA { public class Shared { } }"),
+            ("B.cs", "namespace NsB { public class Shared { } }")]);
+        _workspaceManager.SetTestSolution(solution);
+        var results = await _engine.LocateSymbolAsync("Shared");
+        Assert.That(results.Count, Is.EqualTo(2), "Two distinct same-name types must yield two candidates");
+        Assert.That(results.Select(r => r.FilePath).OrderBy(p => p, StringComparer.Ordinal).ToList(),
+            Is.EqualTo(new List<string> { "A.cs", "B.cs" }), "Each candidate must come from its own declaring file");
+    }
+
+    [Test]
+    public async Task LocateSymbol_PartialTypeWithScopedFilePath_ReturnsTheScopedPartFile()
+    {
+        // With a scoped filePath, the scope filter runs before the pick, so the one candidate is the scoped part.
+        var root = Path.Combine(Path.GetTempPath(), "SymbolNavigationPartialScope");
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", Path.Combine(root, "TestProj.csproj"), [
+            ("Zeta.cs", "public partial class Widget { public int Z; }", Path.Combine(root, "Zeta.cs")),
+            ("Mid.cs", "public partial class Widget { public int M; }", Path.Combine(root, "Mid.cs")),
+            ("Alpha.cs", "public partial class Widget { public int A; }", Path.Combine(root, "Alpha.cs"))]);
+        _workspaceManager.SetTestSolution(solution);
+        var scope = new FilePathWrapper(Path.Combine(root, "Mid.cs"), "", validated: true);
+        var results = await _engine.LocateSymbolAsync("Widget", filePath: scope);
+        Assert.That(results.Count, Is.EqualTo(1), "A scoped partial type must yield exactly one candidate");
+        Assert.That(results[0].FilePath, Is.EqualTo(Path.Combine(root, "Mid.cs")), "The candidate must be the scoped part file");
     }
 }

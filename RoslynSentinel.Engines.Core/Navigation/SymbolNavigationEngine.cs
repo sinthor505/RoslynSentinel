@@ -321,18 +321,25 @@ public class SymbolNavigationEngine
                 // Null for symbols that don't support it (e.g. locals, labels).
                 var docCommentId = symbol.GetDocumentationCommentId();
 
-                foreach (var location in symbol.Locations.Where(l => l.IsInSource))
+                // One candidate per symbol: a partial type or partial method is declared in several
+                // source files, and the caller needs one declaration site, not one per part. Rule: drop
+                // locations outside the scoped filePath (when given), then take the first by file path
+                // (StringComparer.Ordinal) and, within that file, by position (SourceSpan.Start).
+                // Two different symbols with the same simple name are separate symbols, so each still
+                // yields its own candidate.
+                var declaringLocations = symbol.Locations
+                    .Where(l => l.IsInSource && !string.IsNullOrEmpty(l.SourceTree?.FilePath))
+                    .Where(l => scopedFilePath == null || PathComparison.Comparer.Equals(scopedFilePath, l.SourceTree!.FilePath))
+                    .OrderBy(l => l.SourceTree!.FilePath, StringComparer.Ordinal)
+                    .ThenBy(l => l.SourceSpan.Start);
+                if (!declaringLocations.Any())
                 {
-                    var filePath2 = location.SourceTree?.FilePath;
-                    if (string.IsNullOrEmpty(filePath2))
-                    {
-                        continue;
-                    }
+                    continue;
+                }
 
-                    if (scopedFilePath != null && !PathComparison.Comparer.Equals(scopedFilePath, filePath2))
-                    {
-                        continue;
-                    }
+                foreach (var location in new[] { declaringLocations.FirstInOrder() })
+                {
+                    var filePath2 = location.SourceTree!.FilePath!;
 
                     var lineSpan = location.GetLineSpan();
                     var line = lineSpan.StartLinePosition.Line + 1;
