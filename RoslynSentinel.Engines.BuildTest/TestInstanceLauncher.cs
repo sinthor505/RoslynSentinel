@@ -670,7 +670,7 @@ public sealed class TestInstanceLauncher
             foreach (var directory in Directory.EnumerateDirectories(solutionDirectory, "RoslynSentinel.*", SearchOption.TopDirectoryOnly))
             {
                 var name = Path.GetFileName(directory);
-                // TODO: server-source project list is hand-kept in four places (see INBOX 2026-12-03)
+                // NOTE: the server-source project list is hand-kept in four places; update all of them together
                 if (name == "RoslynSentinel.Common"
                     || name == "RoslynSentinel.Git"
                     || name == "RoslynSentinel.Rendering"
