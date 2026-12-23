@@ -10,6 +10,7 @@ Entries moved here from TODO.md on 2026-10-17 carry their original text plus an 
 
 ## TODO marker review: stale and fixed markers, INBOX lines closed (2026-12-23)
 
+- 2026-12-19 21:00 CS1501/CS7036 batch hint names another tool's batchEdits parameter: FIXED, Options reworded to tool-neutral text (T85; T84 escaped-quote wording also reworded).
 - 2026-12-20 04:37 SIGNAL-GAP scoped near-name retry (enum member, constructor parameter, attribute): FIXED, ScopedMessage now returns a RetryTargetHint per candidate (skill todo-markers, T156).
 - 2026-12-18 22:58 SIGNAL-GAP other-file ReadTargetHint carries no declaring type: FIXED, the container name is passed (T129).
 - 2026-12-19 04:40 / 13:10 / 23:25 SearchRetryProbeTests.ProbeAsync_WithZeroBudget_ReturnsNoRetries flaky under parallel runs: FIXED, ProbeAsync returns early on a zero budget (T167/T168; race diagnosed from reading, unproven).

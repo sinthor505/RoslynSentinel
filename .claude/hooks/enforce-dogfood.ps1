@@ -969,7 +969,7 @@ function Find-TrackedFile([string]$full, [object[]]$patterns) {
 
 # The first tracked file a delete in $command would remove, else $null. Relative targets resolve against the payload's
 # cwd, moved by any earlier cd in the command. Not seen (allowed): targets that arrive by pipeline or unknown variable.
-# TODO: tracked deletes via pipeline input (gci | Remove-Item, xargs rm), find -delete, [IO.File]::Delete and a Bash `then rm` are not seen.
+# NOTE: tracked deletes via pipeline input (gci | Remove-Item, xargs rm), find -delete, [IO.File]::Delete and a Bash `then rm` are not seen.
 function Find-TrackedDelete([string]$command, [string]$cwd) {
     $text = Remove-HereStrings $command
     # Cheap pre-filter: no parsing and no git process unless a delete verb is at a command position.

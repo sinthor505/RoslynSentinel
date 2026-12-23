@@ -646,12 +646,11 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
                 var newContentNote = label == "oldContent"
                     ? " newContent is written to the file as sent, so escapes in it end up in the code."
                     : string.Empty;
-                // TODO: The model reads this text and the file JSON-encoded, so "plain quotes (\")" arrives as (\") and the file's line as .\"; - the example shows the escaped form as the plain one (thinking smoke 192447 T8-T13: reasoning "has \"; instead of \";", oldContent kept .\"; on the line); name the characters instead of showing them, or give the corrected line in a form that survives JSON encoding
                 var what = (sawQuote, sawBackslash) switch
                 {
-                    (true, true) => "backslash-escaped quotes (\\\") and doubled backslashes (\\\\) where the file has plain quotes (\") and single backslashes (\\)",
-                    (true, false) => "backslash-escaped quotes (\\\") where the file has plain quotes (\")",
-                    _ => "doubled backslashes (\\\\) where the file has single backslashes (\\)",
+                    (true, true) => "backslash-escaped double quotes and doubled backslashes where the file has plain double quotes and single backslashes",
+                    (true, false) => "backslash-escaped double quotes where the file has plain double quotes",
+                    _ => "doubled backslashes where the file has single backslashes",
                 };
                 return $"Your {label} contains {what}: {changedCount} line(s), first at line {firstChangedLine} of {label}. With those escapes removed, {label} matches the file.{newContentNote}";
             }

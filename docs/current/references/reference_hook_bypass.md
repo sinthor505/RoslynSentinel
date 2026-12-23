@@ -38,6 +38,8 @@ a benign command can still be blocked. Never reword the shell command. Instead:
 - A genuinely manual C#/git operation (see above): use a bypass route.
 - A read-only command on another repo, with its absolute path after `git -C`, is an allowed route,
   not rewording.
+- Known gap (accepted): tracked deletes that arrive by pipeline input (`gci | Remove-Item`, `xargs rm`),
+  `find -delete`, `[IO.File]::Delete` or a Bash `then rm` are not seen by `Find-TrackedDelete`, so they pass.
 - Otherwise: report the false positive and stop.
 
 ## Custom subagent definitions

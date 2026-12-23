@@ -625,7 +625,7 @@ public class SnippetErrorFormatterTests
         var ex = Build(source, snippet, result);
 
         Assert.That(ex, Is.InstanceOf<NotFoundException>());
-        Assert.That(ex.Message, Does.StartWith("Your oldContent contains backslash-escaped quotes (\\\") where the file has plain quotes (\"): 3 line(s), first at line 5 of oldContent. "));
+        Assert.That(ex.Message, Does.StartWith("Your oldContent contains backslash-escaped double quotes where the file has plain double quotes: 3 line(s), first at line 5 of oldContent. "));
         Assert.That(ex.Message, Does.Contain("newContent is written to the file as sent, so escapes in it end up in the code."));
         Assert.That(ex.Message, Does.Not.Contain("Send "));
         Assert.That(ex.Message, Does.Contain("oldContent was not found"), "the usual message still follows the diagnosis");
@@ -676,7 +676,7 @@ public class SnippetErrorFormatterTests
 
         var ex = Build(source, snippet, result);
 
-        Assert.That(ex.Message, Does.StartWith("Your oldContent contains backslash-escaped quotes (\\\") and doubled backslashes (\\\\) where the file has plain quotes (\") and single backslashes (\\): 1 line(s), first at line 2 of oldContent. "));
+        Assert.That(ex.Message, Does.StartWith("Your oldContent contains backslash-escaped double quotes and doubled backslashes where the file has plain double quotes and single backslashes: 1 line(s), first at line 2 of oldContent. "));
     }
 
     [Test]

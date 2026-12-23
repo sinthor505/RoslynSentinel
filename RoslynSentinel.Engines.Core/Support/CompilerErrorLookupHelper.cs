@@ -365,8 +365,7 @@ public static class CompilerErrorLookupHelper
         SymbolNavigationEngine symbolNavigationEngine,
         CancellationToken cancellationToken)
     {
-        // TODO: the arity hint names another tool's batchEdits parameter in engine text; reword it or move it to a fact
-        const string Options = "  Options: add a batchEdits item that edits the declaration, or change the call sites to match the current signature.";
+        const string Options = "  Options: add an edit that changes the declaration, or change the call sites to match the current signature.";
 
         // CS7036 names the overload as 'Ns.Type.Method(int, string)' (a constructor as 'Type.Type(int)'); CS1501 names the method only.
         string? displayedSignature = null;
