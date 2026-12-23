@@ -25,6 +25,9 @@ public static class WireJson
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
             TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver(),
         };
+        // The SDK's McpJsonUtilities.DefaultOptions carries exactly one converter: a plain JsonStringEnumConverter (no naming
+        // policy, so enum names keep their declared casing). Same here, so enums are strings on the wire and in WireLength.
+        options.Converters.Add(new JsonStringEnumConverter());
         options.MakeReadOnly();
         return options;
     }
