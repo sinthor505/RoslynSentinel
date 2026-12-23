@@ -8,14 +8,15 @@ using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Rendering;
+using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Server.Advanced;
 
@@ -165,7 +166,7 @@ public static class CallToolFailureHandler
 
             var surface = services.GetService<ActiveToolSurface>();
             var candidateSource = services.GetService<RoslynSentinel.Common.WorkspaceManagement.ISolutionCandidateSource>();
-            var context = new RenderContext(toolName, surface is null ? _ => true : surface.IsCallable, null, RoslynSentinel.Common.CallContext.ToolCallContext.Current?.Arguments,
+            var context = new RenderContext(toolName, surface is null ? _ => true : surface.IsCallable, null, RoslynSentinel.Server.Advanced.Delivery.ToolCallContext.Current?.Arguments,
                 candidateSource is null ? null : candidateSource.GetSolutionCandidates);
             return dispatcher.Render(error.Facts, context);
         }

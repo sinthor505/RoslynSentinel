@@ -52,10 +52,10 @@ public class OperationResultCodeSweepTests
     {
         // Common: the validate-then-apply carrier that services turn into an envelope; it is not a wire payload.
         "RoslynSentinel.Common.EditApplication.ApplyOutcome.Error",
-        // Common: the offload pointer carries the nested error body on purpose (plan_result_envelope_status_rules Step 2).
-        "RoslynSentinel.Common.OffloadPointerResult.ErrorData",
-        // Common: the tool response envelope's own error slot; the one place a ResultError is meant to be on the wire.
-        "RoslynSentinel.Common.Envelope.SentinelCallToolResult`1.ErrorData",
+        // Server.Advanced: the offload pointer carries the nested error body on purpose (plan_result_envelope_status_rules Step 2).
+        "RoslynSentinel.Server.Advanced.Paging.OffloadPointerResult.ErrorData",
+        // Tools.Core: the tool response envelope's own error slot; the one place a ResultError is meant to be on the wire.
+        "RoslynSentinel.Tools.Core.Envelope.SentinelCallToolResult`1.ErrorData",
         // Engines.Basic: engine-internal records, not wire payloads.
         "RoslynSentinel.Engines.Basic.CallerRewriteResult.Refusal",
         "RoslynSentinel.Engines.Basic.CopyAndObsoleteCheckResult.Refusal",

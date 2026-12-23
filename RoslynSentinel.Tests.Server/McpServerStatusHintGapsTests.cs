@@ -1,10 +1,10 @@
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tests.Server;
 

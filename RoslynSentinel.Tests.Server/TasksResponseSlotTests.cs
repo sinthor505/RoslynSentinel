@@ -11,12 +11,13 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Tests.Engines.Advanced;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tests.Server;
 

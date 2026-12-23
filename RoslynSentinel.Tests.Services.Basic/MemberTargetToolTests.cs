@@ -1,10 +1,10 @@
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
 using static RoslynSentinel.Tests.Support.Sources;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 

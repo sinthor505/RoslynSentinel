@@ -2,7 +2,6 @@ using System.Reflection;
 using System.Text.Json;
 
 using RoslynSentinel.Common.EngineHints;
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Rendering;
@@ -10,6 +9,7 @@ using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tests.Server;
 

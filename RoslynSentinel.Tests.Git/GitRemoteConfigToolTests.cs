@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Git;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
@@ -9,6 +8,7 @@ using RoslynSentinel.Tools.Core;
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Services.Basic.GitOps;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tests.Git;
 

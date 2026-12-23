@@ -13,7 +13,7 @@ public class ModelEvalRootSetUp
     [OneTimeSetUp]
     public void ApplyAmbientTestHostDefaults()
     {
-        RoslynSentinel.Common.CallContext.ToolCallTranscript.UseTestHostDefaults();
+        RoslynSentinel.Server.Advanced.Delivery.ToolCallTranscript.UseTestHostDefaults();
         TestHostAmbientDefaults.Apply();
     }
 }

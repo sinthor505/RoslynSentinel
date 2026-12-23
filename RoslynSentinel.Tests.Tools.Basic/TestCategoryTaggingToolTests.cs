@@ -6,7 +6,6 @@ using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
@@ -15,6 +14,7 @@ using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Refactoring;
+using RoslynSentinel.Tools.Core.Envelope;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;

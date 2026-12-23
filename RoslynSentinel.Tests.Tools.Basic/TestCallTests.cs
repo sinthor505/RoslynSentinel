@@ -1,6 +1,6 @@
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 

@@ -5,7 +5,6 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
@@ -19,6 +18,7 @@ using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tools.Experimental;
 

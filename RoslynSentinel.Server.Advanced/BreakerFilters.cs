@@ -8,10 +8,11 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Configuration;
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ToolSurface;
+using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Server.Advanced.ToolSurface;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Server.Advanced;
 

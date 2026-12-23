@@ -8,15 +8,16 @@ using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Rendering;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tests.Server;
 

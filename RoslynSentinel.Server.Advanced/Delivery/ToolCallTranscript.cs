@@ -6,7 +6,7 @@ using System.Text.Json.Nodes;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common.CallContext;
+namespace RoslynSentinel.Server.Advanced.Delivery;
 
 /// <summary>
 /// Always-on server-side call transcript of one server host (one session): one JSONL line per <c>tools/call</c> with the

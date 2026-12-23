@@ -6,9 +6,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 using ModelContextProtocol.Protocol;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
-using RoslynSentinel.Common.Envelope;
+using RoslynSentinel.Server.Advanced.Delivery;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Server.Advanced.ToolSurface;
 

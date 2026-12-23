@@ -8,13 +8,13 @@ using NUnit.Framework;
 
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

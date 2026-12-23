@@ -2,10 +2,12 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Paging;
+using RoslynSentinel.Server.Advanced.Delivery;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Server.Advanced.Paging;
 
 /// <summary>
 /// Pure sequence pager for a tool result's wire envelope, used by <see cref="ToolResultMarshaller"/> for the first page and

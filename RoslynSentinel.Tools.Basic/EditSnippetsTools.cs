@@ -3,11 +3,11 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Services.Basic.BatchItems;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tools.Basic;
 

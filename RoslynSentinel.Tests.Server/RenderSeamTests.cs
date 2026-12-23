@@ -12,7 +12,6 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common.EngineHints;
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Common.ToolSurface;
@@ -27,6 +26,7 @@ using RoslynSentinel.Tools.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tests.Server;
 

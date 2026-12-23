@@ -9,7 +9,6 @@ using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common.Configuration;
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.BuildTest;
@@ -21,6 +20,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tools.Core.CallArgs;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tests.Server;
 

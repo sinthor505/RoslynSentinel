@@ -39,11 +39,11 @@ public class LargeResultOffloadFilterTests
     [SetUp]
     public async Task SetUp()
     {
-        _previousMarshallerMode = Environment.GetEnvironmentVariable(RoslynSentinel.Common.ResultMarshallerOptions.EnvVarName);
+        _previousMarshallerMode = Environment.GetEnvironmentVariable(RoslynSentinel.Server.Advanced.Delivery.ResultMarshallerOptions.EnvVarName);
         // The marshaller is registered only when the mode is not off at host build (AddRoslynSentinelToolsBasic), so the one test
         // named ...ModeOn builds its host with the mode on; every other test pins off.
         Environment.SetEnvironmentVariable(
-            RoslynSentinel.Common.ResultMarshallerOptions.EnvVarName,
+            RoslynSentinel.Server.Advanced.Delivery.ResultMarshallerOptions.EnvVarName,
             TestContext.CurrentContext.Test.Name.EndsWith("ModeOn", StringComparison.Ordinal) ? "on" : "off");
         _solutionDirectory = Path.Combine(Path.GetTempPath(), "LargeResultOffloadFilterTests_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_solutionDirectory);
@@ -115,7 +115,7 @@ public class LargeResultOffloadFilterTests
         {
             // Best-effort temp cleanup; a lingering handle must not fail the test.
         }
-        Environment.SetEnvironmentVariable(RoslynSentinel.Common.ResultMarshallerOptions.EnvVarName, _previousMarshallerMode);
+        Environment.SetEnvironmentVariable(RoslynSentinel.Server.Advanced.Delivery.ResultMarshallerOptions.EnvVarName, _previousMarshallerMode);
     }
 
     // Pages a stored backstop result to its end through GetLargeResult with offset only: the backstop now stores a marshaller-compatible

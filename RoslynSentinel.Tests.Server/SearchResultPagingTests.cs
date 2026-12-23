@@ -7,6 +7,7 @@ using ModelContextProtocol;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Server.Advanced.Paging;
 using RoslynSentinel.Services.Core.Navigation;
 
 namespace RoslynSentinel.Tests.Server;

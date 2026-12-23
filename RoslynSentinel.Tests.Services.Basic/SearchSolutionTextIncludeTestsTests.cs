@@ -10,7 +10,6 @@ using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.EngineHints;
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Core.Data;
 using RoslynSentinel.Services.Core.Navigation;
@@ -18,6 +17,7 @@ using RoslynSentinel.Tests;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 

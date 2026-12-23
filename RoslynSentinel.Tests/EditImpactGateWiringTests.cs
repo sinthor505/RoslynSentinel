@@ -8,7 +8,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Tests.Fakes;
@@ -16,6 +15,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tests;
 

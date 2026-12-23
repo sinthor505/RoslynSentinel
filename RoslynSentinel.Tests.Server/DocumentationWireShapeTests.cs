@@ -2,12 +2,13 @@ using System.Text.Json;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.Docs;
+using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Services.Basic.Docs;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tests.Server;
 

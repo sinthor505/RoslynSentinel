@@ -22,4 +22,8 @@
     <Using Include="ModelContextProtocol.Server" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="RoslynSentinel.Server.Advanced" />
+    <InternalsVisibleTo Include="RoslynSentinel.Tests.Server" />
+  </ItemGroup>
 </Project>

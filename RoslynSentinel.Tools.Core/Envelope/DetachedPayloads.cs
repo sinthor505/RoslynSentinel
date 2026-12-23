@@ -1,7 +1,7 @@
 using System.Collections;
 using RoslynSentinel.Common.CallContext;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Tools.Core.Envelope;
 
 /// <summary>
 /// Non-generic view of something that carries detached payloads (a <c>SentinelCallToolResult</c> or a

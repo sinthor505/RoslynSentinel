@@ -8,7 +8,6 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
@@ -18,6 +17,7 @@ using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Advanced.Generation;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tools.Advanced;
 

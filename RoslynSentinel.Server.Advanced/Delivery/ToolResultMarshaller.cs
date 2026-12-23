@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.NotFound;
@@ -13,8 +14,10 @@ using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Server.Advanced.Paging;
+using RoslynSentinel.Tools.Core.Envelope;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Server.Advanced.Delivery;
 
 /// <summary>
 /// The <see cref="IToolResultMarshaller"/> registered when <c>ROSLYNSENTINEL_RESULT_MARSHALLER</c> is not <c>off</c>.
@@ -202,7 +205,7 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
             var name = context?.OperationName ?? toolName;
             var trace = envelope.IsError
                 ? envelope.ErrorTrace
-                : (envelope.UntypedSuccessData as Resolution.ISelectionResult)?.Selection?.Trace;
+                : (envelope.UntypedSuccessData as RoslynSentinel.Common.Resolution.ISelectionResult)?.Selection?.Trace;
             trace?.LogTo(_logger, name, context?.OperationId);
         }
         catch (Exception ex)

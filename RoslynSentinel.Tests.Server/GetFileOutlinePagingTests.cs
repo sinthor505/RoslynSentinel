@@ -38,8 +38,8 @@ public class GetFileOutlinePagingTests
     [SetUp]
     public void SetUp()
     {
-        _previousMarshallerMode = Environment.GetEnvironmentVariable(RoslynSentinel.Common.ResultMarshallerOptions.EnvVarName);
-        Environment.SetEnvironmentVariable(RoslynSentinel.Common.ResultMarshallerOptions.EnvVarName, "on");
+        _previousMarshallerMode = Environment.GetEnvironmentVariable(RoslynSentinel.Server.Advanced.Delivery.ResultMarshallerOptions.EnvVarName);
+        Environment.SetEnvironmentVariable(RoslynSentinel.Server.Advanced.Delivery.ResultMarshallerOptions.EnvVarName, "on");
         // Per-test temp directory standing in for the solution directory; no MSBuild load, no sample copy.
         _solutionDirectory = Path.Combine(Path.GetTempPath(), "GetFileOutlinePagingTests_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(_solutionDirectory, "ContosoOrders.Core"));
@@ -67,7 +67,7 @@ public class GetFileOutlinePagingTests
         {
             // Best-effort temp cleanup; a lingering handle must not fail the test.
         }
-        Environment.SetEnvironmentVariable(RoslynSentinel.Common.ResultMarshallerOptions.EnvVarName, _previousMarshallerMode);
+        Environment.SetEnvironmentVariable(RoslynSentinel.Server.Advanced.Delivery.ResultMarshallerOptions.EnvVarName, _previousMarshallerMode);
     }
 
     // Seeds one file with the given classes of one-line methods and starts an in-process server and client over it.

@@ -25,6 +25,7 @@ using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.CallArgs;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Server.Advanced.ServerControl;
 

@@ -5,9 +5,11 @@ using ModelContextProtocol;
 
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Paging;
+using RoslynSentinel.Server.Advanced.Paging;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tests.Server;
 

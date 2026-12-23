@@ -4,8 +4,4 @@
 # Refresh after lowering counts: set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run
 # ToolCallContextReferenceRatchetTests.ToolCallContextReferences_NeverExceedTheBaseline.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
-# Total: 7
-EnvelopeWire.cs | 1
-ToolCallContext.cs | 4
-ToolResultMarshaller.cs | 1
-WirePaths.cs | 1
+# Total: 0

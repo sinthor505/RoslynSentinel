@@ -13,6 +13,7 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Common.NotFound;

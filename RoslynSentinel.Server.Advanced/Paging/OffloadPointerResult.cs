@@ -1,4 +1,6 @@
-namespace RoslynSentinel.Common;
+using RoslynSentinel.Common;
+
+namespace RoslynSentinel.Server.Advanced.Paging;
 
 /// <summary>
 /// The pointer that replaces an over-threshold tool result body in the offload filter. Serialized with

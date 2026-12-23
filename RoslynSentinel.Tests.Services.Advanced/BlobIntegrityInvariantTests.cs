@@ -15,7 +15,6 @@
 // temp solution root (blobs go under it) is enough.
 
 using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Tests.Fakes;
@@ -23,6 +22,7 @@ using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Services.Advanced.Refactoring;
+using RoslynSentinel.Tools.Core.Envelope;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Services.Advanced;

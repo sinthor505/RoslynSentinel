@@ -1,3 +1,5 @@
+using RoslynSentinel.Tools.Core.Envelope;
+
 namespace RoslynSentinel.Tests.Server;
 
 /// <summary>

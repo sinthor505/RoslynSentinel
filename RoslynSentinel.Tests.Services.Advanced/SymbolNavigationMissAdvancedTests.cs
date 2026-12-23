@@ -1,4 +1,3 @@
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tools.Advanced;
@@ -7,6 +6,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Services.Advanced.Analysis;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tests.Services.Advanced;
 

@@ -8,7 +8,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using ModelContextProtocol.Protocol;
 
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.Core.NotFound;
@@ -17,6 +16,7 @@ using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tests.Server;
 

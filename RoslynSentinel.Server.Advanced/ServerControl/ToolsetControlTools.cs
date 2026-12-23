@@ -5,12 +5,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Server.Advanced.ServerControl;
 

@@ -4,7 +4,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
@@ -21,6 +20,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 using RoslynSentinel.Services.Advanced.Analysis;
 using RoslynSentinel.Services.Advanced.Scan;
+using RoslynSentinel.Tools.Core.Envelope;
 
 #pragma warning disable CS8618
 

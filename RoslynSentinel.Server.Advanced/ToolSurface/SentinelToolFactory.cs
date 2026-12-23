@@ -5,7 +5,6 @@ using System.Security.Claims;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Envelope;
 
 using Microsoft.Extensions.AI;
@@ -14,6 +13,8 @@ using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using RoslynSentinel.Server.Advanced.Delivery;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Server.Advanced.ToolSurface;
 

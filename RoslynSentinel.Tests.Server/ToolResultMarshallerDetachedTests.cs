@@ -9,10 +9,12 @@ using ModelContextProtocol;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.BuildTest;
+using RoslynSentinel.Server.Advanced.Delivery;
+using RoslynSentinel.Server.Advanced.Paging;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tests.Server;
 

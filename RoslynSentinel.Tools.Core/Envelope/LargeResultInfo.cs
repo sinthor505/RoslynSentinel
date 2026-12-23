@@ -1,9 +1,10 @@
-namespace RoslynSentinel.Common.Envelope;
+using RoslynSentinel.Common;
+
+namespace RoslynSentinel.Tools.Core.Envelope;
 
 /// <summary>
 /// Metadata for a large result written to <c>.roslynsentinel/largeresults/largeresult_*.json</c>.
 /// </summary>
-// TODO: LargeResultInfo moves to Tools.Core in Phase 6d (plan_common_phase6d_delivery_move 6d.3)
 public record LargeResultInfo
 {
     public string ResultType

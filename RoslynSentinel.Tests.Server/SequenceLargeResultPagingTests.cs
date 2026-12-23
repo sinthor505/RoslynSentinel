@@ -6,8 +6,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using ModelContextProtocol;
 
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Server.Advanced.Delivery;
+using RoslynSentinel.Server.Advanced.Paging;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Tools.Basic;
@@ -16,6 +17,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tests.Server;
 

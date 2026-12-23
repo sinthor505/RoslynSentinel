@@ -2,7 +2,6 @@
 // class, an explicit preferredTarget wins, and the automatic pick is carried for the note on ReadFile and Member(view).
 
 using RoslynSentinel.Common.Configuration;
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Rendering;
@@ -11,6 +10,7 @@ using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 

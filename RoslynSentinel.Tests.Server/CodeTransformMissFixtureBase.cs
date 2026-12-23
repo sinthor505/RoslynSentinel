@@ -2,9 +2,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Tools.Core.Envelope;
 using RoslynSentinel.Tools.Experimental;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;

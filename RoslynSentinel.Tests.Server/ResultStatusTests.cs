@@ -4,7 +4,6 @@ using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Llm;
@@ -21,6 +20,7 @@ using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tests.Server;
 

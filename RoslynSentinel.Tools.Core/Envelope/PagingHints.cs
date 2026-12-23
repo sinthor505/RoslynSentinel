@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Envelope;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Tools.Core.Envelope;
 
 /// <summary>
 /// Server-side mark on a result's paging state. Set on <see cref="SentinelCallToolResult{TSuccess}.Paging"/>;

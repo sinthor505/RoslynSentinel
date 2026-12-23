@@ -2,9 +2,9 @@ using System.ComponentModel;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.CallGuards;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Server.Advanced.ServerControl;
 

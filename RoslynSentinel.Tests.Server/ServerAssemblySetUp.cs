@@ -12,7 +12,7 @@ public sealed class ServerAssemblySetUp
     public void LoadServerAssembly()
     {
         // Keeps in-process test hosts from writing call transcripts into the real-session folder.
-        RoslynSentinel.Common.CallContext.ToolCallTranscript.UseTestHostDefaults();
+        RoslynSentinel.Server.Advanced.Delivery.ToolCallTranscript.UseTestHostDefaults();
         _ = typeof(RoslynSentinel.Server.Advanced.DeclaredToolCatalog).Assembly;
     }
 }

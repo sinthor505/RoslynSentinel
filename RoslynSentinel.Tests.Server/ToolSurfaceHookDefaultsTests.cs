@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Tests.Server;

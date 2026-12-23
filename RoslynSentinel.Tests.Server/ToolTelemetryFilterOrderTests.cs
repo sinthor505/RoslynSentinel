@@ -5,11 +5,11 @@ using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
-using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Server.Advanced;
 
+using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Server;

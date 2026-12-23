@@ -1,9 +1,9 @@
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Services.Advanced.Scan;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tests.Services.Advanced;
 

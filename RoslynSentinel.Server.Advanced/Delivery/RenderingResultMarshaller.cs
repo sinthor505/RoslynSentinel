@@ -3,14 +3,13 @@ using System.Text.Json;
 
 using Microsoft.Extensions.Logging;
 
-using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EngineHints;
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Common;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Server.Advanced.Delivery;
 
@@ -55,7 +54,7 @@ public sealed class RenderingResultMarshaller : IToolResultMarshaller
     {
         if (result is IErrorItemsEnvelope envelope && FactsOf(envelope) is { Count: > 0 } facts)
         {
-            var context = new RenderContext(toolName, _surface is null ? _ => true : _surface.IsCallable, null, RoslynSentinel.Common.CallContext.ToolCallContext.Current?.Arguments,
+            var context = new RenderContext(toolName, _surface is null ? _ => true : _surface.IsCallable, null, RoslynSentinel.Server.Advanced.Delivery.ToolCallContext.Current?.Arguments,
                 _solutionCandidates is { } source ? source.GetSolutionCandidates : null);
             var hints = _dispatcher.Render(facts, context);
             if (hints.Count > 0)

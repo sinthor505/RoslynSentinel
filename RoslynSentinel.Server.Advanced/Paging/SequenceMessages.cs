@@ -1,8 +1,9 @@
 using System.Text.Json.Nodes;
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Paging;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Server.Advanced.Paging;
 
 /// <summary>The model-facing text of a sequence page (proposal_sequence_pager.md, Decided 5), one wording for the marshaller and GetLargeResult.</summary>
 public static class SequenceMessages

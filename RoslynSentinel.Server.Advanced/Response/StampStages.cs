@@ -216,7 +216,7 @@ public static class StampStages
                 }
 
                 var echoEnabled = context.Server.Services?.GetService<ToolCallEchoSettings>()?.Enabled
-                    ?? RoslynSentinel.Common.CallContext.ToolCallEchoOptions.Enabled;
+                    ?? RoslynSentinel.Server.Advanced.Delivery.ToolCallEchoOptions.Enabled;
                 if (!echoEnabled || toolCallId is null)
                 {
                     return await next(context, cancellationToken);

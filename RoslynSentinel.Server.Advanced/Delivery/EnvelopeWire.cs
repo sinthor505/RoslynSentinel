@@ -1,7 +1,8 @@
 using System.Text.Json;
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Tools.Core.Envelope;
 
-namespace RoslynSentinel.Common.Envelope;
+namespace RoslynSentinel.Server.Advanced.Delivery;
 
 /// <summary>
 /// Serializes a tool result that the SDK does not handle itself, and records the envelope on the current call so that

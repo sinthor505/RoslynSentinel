@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Text.Json;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Server.Advanced.Delivery;
 
 /// <summary>
 /// Owns the wire form of a tool's typed result. <c>SentinelToolFactory</c> calls it from the

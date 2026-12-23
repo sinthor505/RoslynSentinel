@@ -1,6 +1,7 @@
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
 
-namespace RoslynSentinel.Common.Envelope;
+namespace RoslynSentinel.Tools.Core.Envelope;
 
 /// <summary>
 /// Typed envelope returned by Tool scan tools.
@@ -12,7 +13,6 @@ namespace RoslynSentinel.Common.Envelope;
 /// <remarks>
 /// <typeparamref name="TSuccess"/> is the type of <see cref="SuccessData"/>; <see cref="ErrorData"/> is always the shared <see cref="ResultError"/>.
 /// </remarks>
-// TODO: SentinelCallToolResult moves to Tools.Core in Phase 6d (plan_common_phase6d_delivery_move 6d.3)
 public record SentinelCallToolResult<TSuccess> : IOperationResult, IErrorItemsEnvelope, IDetachedPayloadSource
 {
     // Fails closed: an envelope nobody marked successful is an error, so a construction site that forgets to

@@ -1,4 +1,6 @@
-namespace RoslynSentinel.Common;
+using RoslynSentinel.Tools.Core.Envelope;
+
+namespace RoslynSentinel.Server.Advanced.Delivery;
 
 /// <summary>
 /// Per-call slot written by <see cref="ToolResultMarshaller"/> with the offload threshold (in characters) it resolved for

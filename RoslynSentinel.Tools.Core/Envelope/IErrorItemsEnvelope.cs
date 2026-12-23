@@ -1,7 +1,8 @@
-namespace RoslynSentinel.Common.Envelope;
+using RoslynSentinel.Common;
+
+namespace RoslynSentinel.Tools.Core.Envelope;
 
 /// <summary>Non-generic view of a <see cref="SentinelCallToolResult{TSuccess}"/>, so a caller holding the result as an object can add items to an error without reflection.</summary>
-// TODO: IErrorItemsEnvelope moves to Tools.Core in Phase 6d (plan_common_phase6d_delivery_move 6d.3)
 public interface IErrorItemsEnvelope
 {
     /// <summary>True when the operation did not succeed.</summary>

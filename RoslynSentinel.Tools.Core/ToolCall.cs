@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
 
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Services.Core;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tools.Core;
 

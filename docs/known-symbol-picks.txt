@@ -1,5 +1,4 @@
 # Baselined symbol picks, count<TAB>file::member. Shrink-only: FirstMatchRatchetTests.SymbolPicks_AreOnlyInTheBaseline.
-1	RoslynSentinel.Common/ResultPager.cs::LargestOf
 1	RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs::RewriteCallerAsyncBodyAsync
 1	RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs::SemanticBridgeCallRewriteAsync
 2	RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs::TryTransformCallerAsync
@@ -34,3 +33,4 @@
 1	RoslynSentinel.Engines.Core/Resolution/TypeNameLookup.cs::BuildRowsAsync
 1	RoslynSentinel.Engines.Core/Support/SummaryCommentEditor.cs::ResolveSummaryTargetAsync
 1	RoslynSentinel.Git/GitProcess.cs::ResolveGitExecutablePath
+1	RoslynSentinel.Server.Advanced/Paging/ResultPager.cs::LargestOf

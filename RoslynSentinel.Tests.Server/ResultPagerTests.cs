@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 using ModelContextProtocol;
+using RoslynSentinel.Server.Advanced.Paging;
 using RoslynSentinel.Services.Core.Data;
 
 namespace RoslynSentinel.Tests.Server;

@@ -3,8 +3,9 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using ModelContextProtocol;
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Paging;
+using RoslynSentinel.Server.Advanced.Paging;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tests.Server;
 

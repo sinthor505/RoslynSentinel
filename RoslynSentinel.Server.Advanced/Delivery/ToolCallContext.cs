@@ -1,7 +1,8 @@
+using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Data;
-using RoslynSentinel.Common.Envelope;
+using RoslynSentinel.Tools.Core.Envelope;
 
-namespace RoslynSentinel.Common.CallContext;
+namespace RoslynSentinel.Server.Advanced.Delivery;
 
 /// <summary>
 /// The per-call companion of <see cref="OperationContext"/> for MCP tool calls, where the operation name is the tool

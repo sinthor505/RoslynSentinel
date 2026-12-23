@@ -1,4 +1,6 @@
-namespace RoslynSentinel.Common;
+using RoslynSentinel.Common;
+
+namespace RoslynSentinel.Tools.Core.Envelope;
 /// <summary>
 /// Per-call signal from <see cref="ToolResultMarshaller"/> to the generic large-result offload filter: "this response is over
 /// the inline budget on purpose" (proposal_sequence_pager.md Decided 4: one unit larger than a page is returned alone, and a

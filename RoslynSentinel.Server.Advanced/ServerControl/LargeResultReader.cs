@@ -11,10 +11,12 @@ using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Server.Advanced.Paging;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Server.Advanced.ServerControl;
 

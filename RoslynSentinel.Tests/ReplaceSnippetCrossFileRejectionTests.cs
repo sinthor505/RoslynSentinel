@@ -2,7 +2,6 @@
 // The single-edit rejection must name the untouched caller file and the batchEdits route, and must not blame the
 // caller's call shape. A caller-first edit is rejected in the edited file, so it must not claim an untouched file.
 // Runs on InMemoryWorkspace (real compile gate, no disk writes).
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.EditValidation;
@@ -11,6 +10,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tests;
 
