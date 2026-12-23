@@ -2,7 +2,7 @@
 
 # Code TODO markers
 
-229 markers in 164 files. Links are relative to this file.
+216 markers in 152 files. Links are relative to this file.
 
 ## .claude/hooks/enforce-dogfood.ps1 (1)
 
@@ -583,66 +583,17 @@
 
 - [15](../../RoslynSentinel.Tests.Tools.Advanced/DescribeAdvancedToolOptionsToolTests.cs#L15) `// TODO: stays on the tool class: DescribeAdvancedToolOptionsTool has no service method (plan_tool_tests_codemod_retarget)`
 
-## RoslynSentinel.Tests.Tools.Advanced/RoleInjectionAdvancedTests.cs (1)
-
-- [81](../../RoslynSentinel.Tests.Tools.Advanced/RoleInjectionAdvancedTests.cs#L81) `// TODO: stays on SubAgentTools/SubAgentEvalTools: the test reflects over those instances (plan_tool_tests_codemod_retarget)`
-
-## RoslynSentinel.Tests.Tools.Advanced/TestFactoryResolveAdvancedTests.cs (1)
-
-- [20](../../RoslynSentinel.Tests.Tools.Advanced/TestFactoryResolveAdvancedTests.cs#L20) `// TODO: stays on the tool classes: this tests the tool factories themselves (plan_tool_tests_codemod_retarget)`
-
-## RoslynSentinel.Tests.Tools.Advanced/ToolsAdvancedProjectContentTests.cs (1)
-
-- [10](../../RoslynSentinel.Tests.Tools.Advanced/ToolsAdvancedProjectContentTests.cs#L10) `// TODO: stays on typeof(ScanTools): the test reflects on the tool assembly (plan_tool_tests_codemod_retarget)`
-
 ## RoslynSentinel.Tests.Tools.Advanced/WrapRangeAndGenerationTests.cs (1)
 
 - [176](../../RoslynSentinel.Tests.Tools.Advanced/WrapRangeAndGenerationTests.cs#L176) `// TODO: GenerateMapping has no service method, so these calls stay on GenerationTools (plan_tool_tests_codemod_retarget).`
-
-## RoslynSentinel.Tests.Tools.Basic/AdminToolsTests.cs (1)
-
-- [15](../../RoslynSentinel.Tests.Tools.Basic/AdminToolsTests.cs#L15) `// TODO: tests the tool surface by reflection, so plan_tool_tests_codemod_retarget leaves these tests on AdminTools.`
 
 ## RoslynSentinel.Tests.Tools.Basic/BatteryTwentyTests.cs (1)
 
 - [107](../../RoslynSentinel.Tests.Tools.Basic/BatteryTwentyTests.cs#L107) `// TODO: SIGNAL-GAP: no typed field separates a no-match note, a glob-matched-nothing note or a cap-truncation note from one another; only the note text does, so the text checks stay.`
 
-## RoslynSentinel.Tests.Tools.Basic/DocumentationWireShapeTests.cs (1)
+## RoslynSentinel.Tests.Tools.Basic/MoveFileSetTests.cs (1)
 
-- [14](../../RoslynSentinel.Tests.Tools.Basic/DocumentationWireShapeTests.cs#L14) `// TODO: stays on DocumentationTools: it reflects on the tool class (typeof/nameof/GetMethod), so plan_tool_tests_codemod_retarget did not retarget it.`
-
-## RoslynSentinel.Tests.Tools.Basic/MoveFileSetTests.cs (2)
-
-- [41](../../RoslynSentinel.Tests.Tools.Basic/MoveFileSetTests.cs#L41) `// TODO: stays on WholeFileWriteTools: a test reflects over MoveFileTool (typeof/nameof/GetMethod), so plan_tool_tests_codemod_retarget did not retarget this file.`
 - [252](../../RoslynSentinel.Tests.Tools.Basic/MoveFileSetTests.cs#L252) `// TODO: SIGNAL-GAP: removed, left-in-place and would-remove folder facts differ only by message text (WholeFileWriteService.ResolveSourceFolderFacts); a typed fact code would replace these text checks.`
-
-## RoslynSentinel.Tests.Tools.Basic/RoleInjectionTests.cs (1)
-
-- [88](../../RoslynSentinel.Tests.Tools.Basic/RoleInjectionTests.cs#L88) `// TODO: stays on the tool classes: this test reflects over the tool instances, so plan_tool_tests_codemod_retarget did not retarget it.`
-
-## RoslynSentinel.Tests.Tools.Basic/TestCategoryTaggingToolTests.cs (1)
-
-- [67](../../RoslynSentinel.Tests.Tools.Basic/TestCategoryTaggingToolTests.cs#L67) `// TODO: stays on TestCategoryTaggingTools: tests reflect over TagTestCategoriesTool (typeof/nameof/GetMethod), so plan_tool_tests_codemod_retarget did not retarget this file.`
-
-## RoslynSentinel.Tests.Tools.Basic/TestFactoryResolveTests.cs (1)
-
-- [282](../../RoslynSentinel.Tests.Tools.Basic/TestFactoryResolveTests.cs#L282) `// TODO: stays on the tool classes: these tests assert the factory returns the tool instance (Is.TypeOf), so plan_tool_tests_codemod_retarget did not retarget this file.`
-
-## RoslynSentinel.Tests.Tools.Basic/ToolClassRegistrationTests.cs (1)
-
-- [20](../../RoslynSentinel.Tests.Tools.Basic/ToolClassRegistrationTests.cs#L20) `// TODO: stays on WorkspaceTools: the tests reflect on tool class registration (plan_tool_tests_codemod_retarget)`
-
-## RoslynSentinel.Tests.Tools.Basic/ToolsBasicProjectContentTests.cs (1)
-
-- [10](../../RoslynSentinel.Tests.Tools.Basic/ToolsBasicProjectContentTests.cs#L10) `// TODO: stays on typeof(WorkspaceTools): the test reflects on the tool assembly content (plan_tool_tests_codemod_retarget)`
-
-## RoslynSentinel.Tests.Tools.Basic/ToolServiceFactoryCoverageTests.cs (1)
-
-- [15](../../RoslynSentinel.Tests.Tools.Basic/ToolServiceFactoryCoverageTests.cs#L15) `// TODO: DeclarationTools coverage here stays on the tool class (reflects over tool types) for plan_tool_tests_codemod_retarget.`
-
-## RoslynSentinel.Tests.Tools.Basic/UsingDocsTypedMemberTests.cs (1)
-
-- [18](../../RoslynSentinel.Tests.Tools.Basic/UsingDocsTypedMemberTests.cs#L18) `// TODO: reflects on the tool surface, so plan_tool_tests_codemod_retarget leaves this class on RefactoringExtractionDocsTools.`
 
 ## RoslynSentinel.Tests/CompileGateRejectionSizeTests.cs (1)
 
