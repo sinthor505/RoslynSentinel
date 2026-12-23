@@ -219,6 +219,39 @@ public sealed class MoveSetEdgeAnalyzerTests
     }
 
     [Test]
+    public async Task Analyze_TwoReferencingFilesAndOneRequestedReferrer_RecordsEveryReference()
+    {
+        // Pins: rows in both directions (to a moved type from two outside files and one requested file; from the moved file to a staying type), absolute paths, flags and lines.
+        var solution = BuildSolution(
+            new SolutionProject("Src", [], [
+                new SourceFile("Moved.cs", "namespace Src\n{\n    public class Moved\n    {\n        public Stay.StayType Field;\n    }\n}"),
+                new SourceFile("Requested.cs", "namespace Src\n{\n    public class Requested\n    {\n        public Src.Moved Field;\n    }\n}"),
+                new SourceFile("StayType.cs", "namespace Stay { public class StayType { } }"),
+            ]),
+            new SolutionProject("Dest", [], [new SourceFile("Placeholder.cs", "namespace Dest { public class Placeholder { } }")]),
+            new SolutionProject("ConsumerA", ["Src"], [new SourceFile("A.cs", "namespace ConsumerA { public class A { public Src.Moved Field; } }")]),
+            new SolutionProject("ConsumerB", ["Src"], [new SourceFile("B.cs", "namespace ConsumerB\n{\n    public class B\n    {\n        public Src.Moved Field;\n    }\n}")]));
+        var plan = PlanOf(Move("Src", "Moved.cs", "Dest"), Move("Src", "Requested.cs", "Dest"));
+
+        var all = await MoveSetEdgeAnalyzer.AnalyzeAllAsync(plan, solution, CancellationToken.None);
+
+        string Abs(string project, string file) => Path.Combine(Root, project, file);
+        var rows = all.References.Select(r => (r.FromFile, r.FromProject, r.FromRequested, r.ToFile, r.ToProject, r.ToRequested, r.TypeName, r.TypeIsInternal, r.Line)).ToArray();
+        Assert.That(rows, Is.EquivalentTo(new[]
+        {
+            (Abs("ConsumerA", "A.cs"), "ConsumerA", false, Abs("Src", "Moved.cs"), "Src", true, "Src.Moved", false, 1),
+            (Abs("ConsumerB", "B.cs"), "ConsumerB", false, Abs("Src", "Moved.cs"), "Src", true, "Src.Moved", false, 5),
+            (Abs("Src", "Requested.cs"), "Src", true, Abs("Src", "Moved.cs"), "Src", true, "Src.Moved", false, 5),
+            (Abs("Src", "Moved.cs"), "Src", true, Abs("Src", "StayType.cs"), "Src", false, "Stay.StayType", false, 5),
+        }));
+        Assert.That(all.Accepted.Select(e => (e.Kind, e.FromProject, e.ToProject)), Is.SupersetOf(new[]
+        {
+            (ProjectEdgeKind.ProjectReference, "ConsumerA", "Dest"),
+            (ProjectEdgeKind.ProjectReference, "ConsumerB", "Dest"),
+        }));
+    }
+
+    [Test]
     public async Task AugmentBaseline_ReceiverAssemblyNameDiffersFromProjectName_InternalsVisibleToNamesTheAssembly()
     {
         // Pins: the in-memory InternalsVisibleTo document names the receiving project's AssemblyName, not its project name, and ReceiverAssemblyName returns it.

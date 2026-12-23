@@ -94,8 +94,27 @@ public enum ProjectEdgeKind
 /// <summary>A project edge the move set needs but that is absent, with the reason it is needed.</summary>
 public sealed record NeededProjectEdge(ProjectEdgeKind Kind, string FromProject, string ToProject, string Reason);
 
-/// <summary>The result of one edge analysis pass: the edges to add, the ProjectReference edges withheld as cyclic, and the missing-package facts.</summary>
-public sealed record MoveSetEdgeAnalysis(IReadOnlyList<NeededProjectEdge> Accepted, IReadOnlyList<NeededProjectEdge> Cyclic, IReadOnlyList<MoveFact> PackageFacts);
+/// <summary>
+/// One reference location between a requested (moved) file and a type declared in another file: to a type declared in a requested file from any file,
+/// or from a requested file to a type declared in a non-requested file. Paths are absolute; projects are the current (pre-move) project names.
+/// </summary>
+public sealed record MoveSetReference(
+    string FromFile,
+    string FromProject,
+    bool FromRequested,
+    string ToFile,
+    string ToProject,
+    bool ToRequested,
+    string TypeName,
+    bool TypeIsInternal,
+    int Line);
+
+/// <summary>The result of one edge analysis pass: the edges to add, the ProjectReference edges withheld as cyclic, the missing-package facts, and the typed reference rows.</summary>
+public sealed record MoveSetEdgeAnalysis(IReadOnlyList<NeededProjectEdge> Accepted, IReadOnlyList<NeededProjectEdge> Cyclic, IReadOnlyList<MoveFact> PackageFacts)
+{
+    /// <summary>The reference rows behind the edges (one per non-candidate reference location); empty when the analyzer did not run.</summary>
+    public IReadOnlyList<MoveSetReference> References { get; init; } = [];
+}
 
 /// <summary>Diagnostics grouped by the move set file they bind to.</summary>
 public sealed record MoveSetErrorGroup(string FilePath, string? SourcePath, bool OutsideSet, IReadOnlyList<string> Diagnostics);

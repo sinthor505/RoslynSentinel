@@ -36,7 +36,7 @@ public static class MoveSetEdgeAnalyzer
     public static async Task<MoveSetEdgeAnalysis> AnalyzeAllAsync(MoveSetPlanResult plan, Solution committed, CancellationToken cancellationToken)
     {
         var result = await AnalyzeCoreAsync(plan, committed, cancellationToken);
-        return new MoveSetEdgeAnalysis(result.Accepted, result.Cyclic, result.PackageFacts);
+        return new MoveSetEdgeAnalysis(result.Accepted, result.Cyclic, result.PackageFacts) { References = result.References };
     }
 
     /// <summary>
@@ -117,22 +117,24 @@ public static class MoveSetEdgeAnalyzer
     // Accepted: edges to add (ProjectReference edges first, then InternalsVisibleTo edges). Cyclic: ProjectReference candidates
     // dropped because adding them would close a cycle. PackageFacts: referenced assemblies that are not projects and are
     // absent from the destination (never an edge: a restore cannot be modelled in memory).
-    private static async Task<(List<NeededProjectEdge> Accepted, List<NeededProjectEdge> Cyclic, List<MoveFact> PackageFacts)> AnalyzeCoreAsync(
+    private static async Task<(List<NeededProjectEdge> Accepted, List<NeededProjectEdge> Cyclic, List<MoveFact> PackageFacts, List<MoveSetReference> References)> AnalyzeCoreAsync(
         MoveSetPlanResult plan, Solution committed, CancellationToken cancellationToken)
     {
         var accepted = new List<NeededProjectEdge>();
         var cyclic = new List<NeededProjectEdge>();
         var packageFacts = new List<MoveFact>();
+        var references = new List<MoveSetReference>();
 
         // (a) P12: when no C# move crosses a project boundary there is nothing to analyze; return before any semantic work.
         if (!plan.Moves.Any(IsCrossProjectCSharpMove))
         {
-            return (accepted, cyclic, packageFacts);
+            return (accepted, cyclic, packageFacts, references);
         }
 
         // Every moved C# document maps to its destination project: a symbol declared in one is "in the set" and lives in that project after the move.
         var movedDestination = new Dictionary<DocumentId, string?>();
         var crossMoves = new List<(PlannedFileMove Move, Document Document)>();
+        var movedDocuments = new List<(PlannedFileMove Move, Document Document)>();
         foreach (var move in plan.Moves)
         {
             if (!IsCSharpFile(move.Source.Absolute) || FindSourceDocument(committed, move) is not { } document)
@@ -141,6 +143,7 @@ public static class MoveSetEdgeAnalyzer
             }
 
             movedDestination[document.Id] = move.DestinationProjectName;
+            movedDocuments.Add((move, document));
             if (IsCrossProjectCSharpMove(move))
             {
                 crossMoves.Add((move, document));
@@ -192,6 +195,25 @@ public static class MoveSetEdgeAnalyzer
 
         var packageSeen = new HashSet<(string Project, string Assembly)>();
 
+        // Reference rows (M.1): one per reference location, deduped by referring document, position and type.
+        var referenceSeen = new HashSet<(DocumentId From, int Start, string Type)>();
+        void AddReference(Document from, TextSpan span, Document to, INamedTypeSymbol type, bool fromRequested, bool toRequested)
+        {
+            if (from.FilePath is not { } fromFile || to.FilePath is not { } toFile)
+            {
+                return;
+            }
+
+            var typeName = type.ToDisplayString();
+            if (!referenceSeen.Add((from.Id, span.Start, typeName)))
+            {
+                return;
+            }
+
+            var line = from.GetTextAsync(cancellationToken).GetAwaiter().GetResult().Lines.GetLineFromPosition(span.Start).LineNumber + 1;
+            references.Add(new MoveSetReference(fromFile, from.Project.Name, fromRequested, toFile, to.Project.Name, toRequested, typeName, IsInternalOnly(type), line));
+        }
+
         // (b) + (d): every symbol a moved file references whose home project differs from the destination needs a reference from the destination,
         // and an InternalsVisibleTo grant when it is internal and the grant is not already in place.
         foreach (var (move, document) in crossMoves)
@@ -213,8 +235,20 @@ public static class MoveSetEdgeAnalyzer
                 var symbol = CandidateSymbolPick.FromSymbolInfo(info)?.OriginalDefinition;
                 if (symbol is null
                     || symbol.Kind is not (SymbolKind.NamedType or SymbolKind.Method or SymbolKind.Property or SymbolKind.Field or SymbolKind.Event)
-                    || symbol is INamedTypeSymbol { TypeKind: TypeKind.Error }
-                    || !seenSymbols.Add(symbol)
+                    || symbol is INamedTypeSymbol { TypeKind: TypeKind.Error })
+                {
+                    continue;
+                }
+
+                // Row (ii): a type name in the requested file that resolves to a type declared in a non-requested document (before the per-symbol dedupe).
+                if (symbol is INamedTypeSymbol referencedType
+                    && DeclaringDocument(committed, referencedType) is { } declaringDocument
+                    && !movedDestination.ContainsKey(declaringDocument.Id))
+                {
+                    AddReference(document, name.Span, declaringDocument, referencedType, fromRequested: true, toRequested: false);
+                }
+
+                if (!seenSymbols.Add(symbol)
                     || !TryGetHome(committed, symbol, movedDestination, cancellationToken, out var home, out var homeName))
                 {
                     continue;
@@ -253,10 +287,13 @@ public static class MoveSetEdgeAnalyzer
 
         // (c) + (e): every project outside the set that references a moved type needs a reference to the destination (this covers the
         // source project's remaining code), and an InternalsVisibleTo grant from the destination when the type is internal.
-        foreach (var (move, document) in crossMoves)
+        // Every requested C# document is visited so row (i) covers moves inside one project too; edges come from cross-project moves only.
+        foreach (var (move, document) in movedDocuments)
         {
-            var destinationName = move.DestinationProjectName!;
-            if (FindProject(committed, destinationName) is not { } destination
+            var isCross = IsCrossProjectCSharpMove(move);
+            var destinationName = move.DestinationProjectName;
+            var destination = destinationName is null ? null : FindProject(committed, destinationName);
+            if ((isCross && destination is null)
                 || await document.GetSemanticModelAsync(cancellationToken) is not { } model
                 || await document.GetSyntaxRootAsync(cancellationToken) is not { } root)
             {
@@ -276,7 +313,15 @@ public static class MoveSetEdgeAnalyzer
                 {
                     foreach (var location in referenced.Locations)
                     {
-                        if (!location.IsCandidateLocation && !movedDestination.ContainsKey(location.Document.Id))
+                        if (location.IsCandidateLocation)
+                        {
+                            continue;
+                        }
+
+                        // Row (i): before the moved-document skip, so a reference from another requested document is recorded too.
+                        var fromRequested = movedDestination.ContainsKey(location.Document.Id);
+                        AddReference(location.Document, location.Location.SourceSpan, document, type, fromRequested, toRequested: true);
+                        if (isCross && !fromRequested)
                         {
                             siteProjects.TryAdd(location.Document.Project.Id, location.Document.Project);
                         }
@@ -285,16 +330,16 @@ public static class MoveSetEdgeAnalyzer
 
                 foreach (var site in siteProjects.Values)
                 {
-                    if (site.Id == destination.Id)
+                    if (site.Id == destination!.Id)
                     {
                         continue;
                     }
 
                     var reason = $"project '{site.Name}' references '{type.ToDisplayString()}', moved by '{move.Source.Absolute}' into project '{destinationName}'.";
-                    AddCandidate(ProjectEdgeKind.ProjectReference, site.Name, destinationName, reason);
+                    AddCandidate(ProjectEdgeKind.ProjectReference, site.Name, destinationName!, reason);
                     if (internalOnly && !await GrantsAccessAsync(destination, site))
                     {
-                        AddCandidate(ProjectEdgeKind.InternalsVisibleTo, destinationName, site.Name, reason + " It is internal.");
+                        AddCandidate(ProjectEdgeKind.InternalsVisibleTo, destinationName!, site.Name, reason + " It is internal.");
                     }
                 }
             }
@@ -334,8 +379,12 @@ public static class MoveSetEdgeAnalyzer
 
         // A grant the receiving project could never use (its reference would close a cycle) is not an edge either.
         accepted.AddRange(candidates.Where(e => e.Kind == ProjectEdgeKind.InternalsVisibleTo && !cyclicPairs.Contains((e.ToProject, e.FromProject))));
-        return (accepted, cyclic, packageFacts);
+        return (accepted, cyclic, packageFacts, references);
     }
+
+    // The committed document that declares the symbol's first source location, or null (metadata or unknown).
+    private static Document? DeclaringDocument(Solution committed, ISymbol symbol)
+        => symbol.Locations.FirstOrDefault(l => l.IsInSource)?.SourceTree is { } tree ? committed.GetDocument(tree) : null;
 
     private static bool IsCSharpFile(string path) => string.Equals(Path.GetExtension(path), ".cs", StringComparison.OrdinalIgnoreCase);
 
