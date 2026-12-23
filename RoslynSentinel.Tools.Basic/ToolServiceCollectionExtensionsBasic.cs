@@ -96,6 +96,7 @@ public static class ToolServiceCollectionExtensionsBasic
         services.TryAddSingleton<WorkspaceReadNavigationTools>();
         services.TryAddSingleton<SearchTools>();
         services.TryAddSingleton<WorkspaceTools>();
+        services.TryAddSingleton<WorkspaceManagementTools>();
 
         return services;
     }

@@ -69,7 +69,7 @@ public static class ToolClassRegistry
     /// </summary>
     private static readonly string[] ClaudeLeanToolClasses =
     [
-        "WorkspaceTools", "WorkspaceReadNavigationTools", "SearchTools", "LargeResultTools", "SymbolNavigationTools", "SymbolRelationshipTools", "TypePlacementTools", "GitTools",
+        "WorkspaceTools", "WorkspaceManagementTools", "WorkspaceReadNavigationTools", "SearchTools", "LargeResultTools", "SymbolNavigationTools", "SymbolRelationshipTools", "TypePlacementTools", "GitTools",
         "RefactoringExtractionDocsTools", "RefactoringStructuralTools", "RefactoringSignatureTools",
         "CoreRefactoringTools", "AdvancedRefactoringTools", "AdminTools", "ServerControlTools", "WholeFileWriteTools", "ToolsetControlTools", "DeclarationTools", "ParameterEditTools",
         "SemanticFindReplaceTools", "NamedArgumentsTools", "TestCategoryTaggingTools", "QualifyCrefsTools",
@@ -85,7 +85,7 @@ public static class ToolClassRegistry
     /// </summary>
     public static readonly IReadOnlySet<string> ClaudeLeanOnDemandToolClasses = new HashSet<string>(
         [
-            "WorkspaceTools", "WorkspaceReadNavigationTools", "SearchTools", "LargeResultTools", "DocumentationTools", "SymbolNavigationTools", "SymbolRelationshipTools", "TypePlacementTools", "GitTools", "GitRemoteTools", "TypedMemberTools",
+            "WorkspaceTools", "WorkspaceManagementTools", "WorkspaceReadNavigationTools", "SearchTools", "LargeResultTools", "DocumentationTools", "SymbolNavigationTools", "SymbolRelationshipTools", "TypePlacementTools", "GitTools", "GitRemoteTools", "TypedMemberTools",
             "RefactoringExtractionDocsTools", "RefactoringStructuralTools", "RefactoringSignatureTools",
             "CoreRefactoringTools", "AdvancedRefactoringTools", "AdminTools", "ServerControlTools", "WholeFileWriteTools", "DeclarationTools", "ParameterEditTools",
             "SemanticFindReplaceTools", "NamedArgumentsTools", "TestCategoryTaggingTools", "QualifyCrefsTools", "SubAgentTools",
@@ -133,7 +133,7 @@ public static class ToolClassRegistry
     public static readonly IReadOnlyDictionary<string, string[]> ModeToToolClasses =
         new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
         {
-            ["Workspace"] = ["WorkspaceTools", "WorkspaceReadNavigationTools", "SearchTools", "LargeResultTools", "DocumentationTools", "SymbolNavigationTools", "SymbolRelationshipTools", "TypePlacementTools", "GitTools", "GitRemoteTools"],
+            ["Workspace"] = ["WorkspaceTools", "WorkspaceManagementTools", "WorkspaceReadNavigationTools", "SearchTools", "LargeResultTools", "DocumentationTools", "SymbolNavigationTools", "SymbolRelationshipTools", "TypePlacementTools", "GitTools", "GitRemoteTools"],
             ["Admin"] = ["AdminTools", "ServerControlTools"],
             ["WholeFileWrite"] = ["WholeFileWriteTools"],
             ["Refactor"] = ["RefactoringExtractionDocsTools", "RefactoringStructuralTools", "TypedMemberTools", "RefactoringSignatureTools", "CoreRefactoringTools", "AdvancedRefactoringTools"],
@@ -150,7 +150,7 @@ public static class ToolClassRegistry
             ["NamedArguments"] = ["NamedArgumentsTools"],
             ["TestCategories"] = ["TestCategoryTaggingTools"],
             ["QualifyCrefs"] = ["QualifyCrefsTools"],
-            ["Claude"] = ["WorkspaceTools", "WorkspaceReadNavigationTools", "SearchTools", "LargeResultTools", "DocumentationTools", "SymbolNavigationTools", "SymbolRelationshipTools", "GitTools", "GitRemoteTools", "RefactoringExtractionDocsTools", "RefactoringStructuralTools", "TypedMemberTools", "RefactoringSignatureTools", "CoreRefactoringTools", "AdvancedRefactoringTools", "AdminTools", "ServerControlTools", "WholeFileWriteTools"],
+            ["Claude"] = ["WorkspaceTools", "WorkspaceManagementTools", "WorkspaceReadNavigationTools", "SearchTools", "LargeResultTools", "DocumentationTools", "SymbolNavigationTools", "SymbolRelationshipTools", "GitTools", "GitRemoteTools", "RefactoringExtractionDocsTools", "RefactoringStructuralTools", "TypedMemberTools", "RefactoringSignatureTools", "CoreRefactoringTools", "AdvancedRefactoringTools", "AdminTools", "ServerControlTools", "WholeFileWriteTools"],
             ["SemanticFindReplace"] = ["SemanticFindReplaceTools"],
             [ClaudeLeanMode] = ClaudeLeanToolClasses,
             [ExperimentalMode] = ["CodeTransformTools"],

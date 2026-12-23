@@ -40,7 +40,6 @@ namespace RoslynSentinel.Tools.Basic;
 /// registered twice. See docs/current/plans/closed/plan_split_workspace_refactoring_tools_for_di.md.
 /// </summary>
 [McpServerToolType]
-// TODO: workspace-management slice into Services.Core/Tools.Core (needs a split of WorkspaceProjectManagementService; plan_services_core_tools_core_navigation Step B7)
 public class WorkspaceTools
 {
     private readonly SymbolNavigationEngine _symbolNavigationEngine;    // Added by AddConstructorParameter
@@ -54,15 +53,11 @@ public class WorkspaceTools
     private readonly ILogger<WorkspaceTools> _logger;
     private readonly WorkspaceReadNavigationService _readNav;
 
-    private readonly WorkspaceManagementService _workspaceManagement;
-
     private readonly ProjectManagementService _projectManagementService;
 
     private readonly WorkspaceBuildTestService _buildTest;
 
     private readonly WorkspaceFileEditService _fileEdit;
-
-    private readonly WorkspaceHealthMiscService _healthMisc;
 
     private readonly WorkspaceReadNavigationTools _readNavTools;
 
@@ -83,12 +78,9 @@ public class WorkspaceTools
 
         // The Service classes carry the tool bodies; the tool methods below call them directly. Built here
         // (not taken as ctor params) so the many `new WorkspaceTools(...)` call sites need no update.
-        _workspaceManagement = new WorkspaceManagementService(workspaceManager, logger,             // Built internally (not a WorkspaceTools ctor param) so the many `new WorkspaceTools(...)` test call sites need no update.
-            backgroundReloadSource: backgroundReloadSource);
         _projectManagementService = new ProjectManagementService(workspaceManager, logger, new ProjectSetupEngine(workspaceManager));
         _buildTest = new WorkspaceBuildTestService(workspaceManager, diagnosticEngine, buildEngine, testRunEngine, logger, editAttributionLedgerProvider: editAttributionLedgerProvider);
         _fileEdit = new WorkspaceFileEditService(workspaceManager, readNav, logger, validationEngine, symbolNavigationEngine, editEffectIndexProvider: editEffectIndexProvider, editAttributionLedgerProvider: editAttributionLedgerProvider);
-        _healthMisc = new WorkspaceHealthMiscService(workspaceManager, config, logger);
 
         // Search's mode:symbol/references dispatch targets. Built internally (not taken as ctor
         // params) so the many existing `new WorkspaceTools(...)` call sites across the test suite
@@ -99,65 +91,6 @@ public class WorkspaceTools
         _searchTools = new SearchTools(search);
         _readNavTools = new WorkspaceReadNavigationTools(readNav, readNavLogger);
     }
-    [McpServerTool(Name = "AnalyzerRules")]
-    [Produces(DataTag.Report)]
-    [Description("Queries or updates analyzer rules that produce findings.")]
-    public Task<object> AnalyzerRulesTool(
-        [Description(ToolParams.Reason)] ToolCallReason reason,
-        [Description("list: all rules with category, description and enabled state. get: rules named in names. update: batch-updates rules in enabled.")]
-        AnalyzerRulesAction action,
-        [Description("Required for action=get: rule names to look up.")]
-        List<string>? names = null,
-        [Description("Required for action=update: [{Key, Value}] pairs to apply (Key = rule name, Value = true to enable). Rule names come from action=list.")]
-        List<KeyValuePair<string, bool>>? enabled = null,
-        [Description("Test-only: delay before acting.")]
-        int delaySeconds = 0,
-        CancellationToken cancellationToken = default)
-        => _healthMisc.AnalyzerRules(reason, action, names, enabled, delaySeconds, cancellationToken);
-    [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]
-    [McpServerTool(Name = "ListSolutionItems", ReadOnly = true)]
-    [Produces(DataTag.FileList)]
-    [Produces(DataTag.ProjectList)]
-    [Produces(DataTag.DependencyList)]
-    [Description("Lists projects, files, dependencies, or solution-folder items in the loaded solution.")]
-    public Task<object> ListSolutionItemsTool(
-        [Description(ToolParams.Reason)] ToolCallReason reason,
-        [Description("files/dependencies: of projectName, or of every project when omitted. projects/solutionItems: list every project or solution-folder item (solutionItems aren't searchable via Search). all: everything in one call.")]
-        [ExternalInputRequired(DataTag.Scope)] SolutionItemsKind kind,
-        [Description("kind=files/dependencies: limit to this project (omit for all projects).")]
-        [Consumes(DataTag.ProjectName)] string? projectName = null,
-        CancellationToken cancellationToken = default)
-        => _workspaceManagement.ListSolutionItems(reason, kind, projectName, cancellationToken);
-
-    /// <summary>
-    /// Hard cap on how many files ListWorkspaceSolutionsTool will walk before giving up -> protects
-    /// against a caller passing an overly broad root (see the drive-root guard below) that isn't
-    /// caught by that check but still turns out to contain far more than any real workspace would
-    /// (e.g. a node_modules-style tree, or a root one level above the intended one).
-    /// </summary>
-    private const int ListWorkspaceSolutionsMaxFilesWalked = 200_000;
-    [McpServerTool(Name = "ListWorkspaceSolutions", ReadOnly = true)]
-    [Produces(DataTag.FileList)]
-    [Produces(DataTag.SolutionList)]
-    [Description("Lists .sln/.slnx files under a directory, for use with LoadSolution.")]
-    public List<SolutionFileInfo> ListWorkspaceSolutionsTool(
-        [Description(ToolParams.Reason)] ToolCallReason reason,
-        [Description("A real project/repo directory, not a drive root.")] string workspacePath,
-        CancellationToken cancellationToken = default)
-        => _workspaceManagement.ListWorkspaceSolutions(reason, workspacePath, cancellationToken);
-    // current directory, --base-repo-dir (if set), or the server's install directory.
-    [McpServerTool(Name = "LoadSolution")]
-    [Produces(DataTag.ResultOnly)]
-    [Description("Loads a .NET solution into memory; required before any tool that needs a loaded solution. Absolute paths work; for a relative path omit baseRepoDir. A load already in progress (for example the start-up auto-load) is awaited, not repeated.")]
-    public Task<object> LoadSolutionTool(
-        [Description(ToolParams.Reason)] ToolCallReason reason,
-        [Consumes(DataTag.SolutionFilepath, required: true)] string solutionPath,
-        [ToolOption(ToolOptionTag.RepoDirectory)][Description("Base directory for a relative solutionPath. Must exist on this host - omit rather than guess.")] string? baseRepoDir = null,
-        [Description("true = discard in-memory state and reload from disk even if this solution is already loaded. Default false: no-op when already loaded.")] bool forceReload = false,
-        [Description("Seconds to wait (1-3600, default 30) for a load in progress or one this call starts; a load this call starts is cancelled on expiry and the error names timeoutSeconds.")] int timeoutSeconds = 30,
-        CancellationToken cancellationToken = default)
-        => _workspaceManagement.LoadSolution(reason, solutionPath, baseRepoDir, forceReload, timeoutSeconds, cancellationToken);
-
     // ListExternalDiskChanges/AcknowledgeExternalFileChanges moved to AdminTools.cs,
     // gated behind the "Admin" mode -> see docs/current/ideas/closed/idea_external_drift_hard_blocker.md.
     // Not model-visible by default anymore; reconciliation is an out-of-band operator action now.
@@ -367,24 +300,6 @@ public class WorkspaceTools
         [Consumes(DataTag.OperationId, required: true)] string changeId,
         CancellationToken cancellationToken = default)
         => _fileEdit.UndoChange(reason, changeId, cancellationToken);
-
-    // ── 8. GetWorkspaceHealthTool ─────────────────────────────────────────────────
-    [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]
-    [McpServerTool(Name = "GetWorkspaceHealth", ReadOnly = true)]
-    [Produces(DataTag.ResultOnly)]
-    [Description("Reports live workspace/solution health: loaded state, project/document counts, and staleness.")]
-    public Task<WorkspaceHealthReport> GetWorkspaceHealthTool(
-        [Description(ToolParams.Reason)] ToolCallReason reason,
-        CancellationToken cancellationToken = default)
-        => _healthMisc.GetWorkspaceHealth(reason, cancellationToken);
-
-    [McpServerTool(Name = "ListProjectFrameworkTargets", ReadOnly = true)]
-    [Produces(DataTag.Report)]
-    [Description("Returns each project's TargetFramework value.")]
-    public Task<List<ProjectFrameworkSummary>> ListProjectFrameworkTargetsTool(
-        [Description(ToolParams.Reason)] ToolCallReason reason,
-        CancellationToken cancellationToken = default)
-        => _workspaceManagement.ListProjectFrameworkTargets(reason, cancellationToken);
 
     private readonly SymbolNavigationService _symbolNavigation;
 

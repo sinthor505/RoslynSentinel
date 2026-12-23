@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.CallArgs;
 
 namespace RoslynSentinel.Rendering;

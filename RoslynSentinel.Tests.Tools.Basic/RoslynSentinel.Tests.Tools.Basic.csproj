@@ -53,6 +53,7 @@
     <ProjectReference Include="..\RoslynSentinel.Tests\RoslynSentinel.Tests.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Tests.Support.Basic\RoslynSentinel.Tests.Support.Basic.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Tools.Basic\RoslynSentinel.Tools.Basic.csproj" />
+    <ProjectReference Include="..\RoslynSentinel.Tools.Core\RoslynSentinel.Tools.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

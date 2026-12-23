@@ -114,16 +114,10 @@
 | WholeFileWriteTools | DeleteFile | Claude, claude-lean, WholeFileWrite | - | Deletes a file from disk; fails if it doesn't exist. |
 | WholeFileWriteTools | MoveFile | Claude, claude-lean, WholeFileWrite | - | Moves or renames text files in one step that is checked against the build (destinations may be in other projects) and... |
 | WholeFileWriteTools | WriteFile | Claude, claude-lean, WholeFileWrite | - | Writes a whole file to disk, creating or overwriting it. |
-| WorkspaceTools | AnalyzerRules | Claude, Workspace | - | Queries or updates analyzer rules that produce findings. |
 | WorkspaceTools | Build | Claude, claude-lean, Workspace | - | Compiles the solution. level=quickBuild: in-memory Roslyn diagnostics (fast). |
 | WorkspaceTools | CreateFile | Claude, claude-lean, Workspace | - | Creates a new file; fails if it already exists (never overwrites). |
 | WorkspaceTools | CreateProject | Claude, Workspace | - | Creates a new project and adds it to the loaded solution. |
 | WorkspaceTools | GetDiagnostics | Claude, claude-lean, Workspace | - | Gets compiler diagnostics for a file, project, or the whole solution. |
-| WorkspaceTools | GetWorkspaceHealth | Claude, Workspace | Allowed | Reports live workspace/solution health: loaded state, project/document counts, and staleness. |
-| WorkspaceTools | ListProjectFrameworkTargets | Claude, Workspace | - | Returns each project's TargetFramework value. |
-| WorkspaceTools | ListSolutionItems | Claude, claude-lean, Workspace | Allowed | Lists projects, files, dependencies, or solution-folder items in the loaded solution. |
-| WorkspaceTools | ListWorkspaceSolutions | Claude, Workspace | - | Lists .sln/.slnx files under a directory, for use with LoadSolution. |
-| WorkspaceTools | LoadSolution | Claude, claude-lean, Workspace | - | Loads a .NET solution into memory; required before any tool that needs a loaded solution. |
 | WorkspaceTools | ReadFile | Claude, claude-lean, Workspace | Allowed | Returns a file's raw text verbatim, or a 1-based line-range slice via startLine/endLine. |
 | WorkspaceTools | ReplaceRange | Claude, claude-lean, Workspace | - | Replaces or deletes the block of whole lines from firstLineText through lastLineText. |
 | WorkspaceTools | ReplaceSnippet | Claude, claude-lean, Workspace | - | Replaces one text block with another in a file, for small localized edits. |
@@ -139,6 +133,12 @@
 | SymbolNavigationTools | GetTypeInfo | Claude, SymbolNavigation, Workspace | - | Returns type information for a type you already know the name of - hierarchy, members, or both. |
 | SymbolNavigationTools | InspectSymbol | Claude, claude-lean, SymbolNavigation, Workspace | - | Inspects a symbol in depth. |
 | SymbolNavigationTools | LocateSymbol | Claude, SymbolNavigation, Workspace | - | Locates declaration sites for a symbol by name. |
+| WorkspaceManagementTools | AnalyzerRules | Claude, Workspace | - | Queries or updates analyzer rules that produce findings. |
+| WorkspaceManagementTools | GetWorkspaceHealth | Claude, Workspace | Allowed | Reports live workspace/solution health: loaded state, project/document counts, and staleness. |
+| WorkspaceManagementTools | ListProjectFrameworkTargets | Claude, Workspace | - | Returns each project's TargetFramework value. |
+| WorkspaceManagementTools | ListSolutionItems | Claude, claude-lean, Workspace | Allowed | Lists projects, files, dependencies, or solution-folder items in the loaded solution. |
+| WorkspaceManagementTools | ListWorkspaceSolutions | Claude, Workspace | - | Lists .sln/.slnx files under a directory, for use with LoadSolution. |
+| WorkspaceManagementTools | LoadSolution | Claude, claude-lean, Workspace | - | Loads a .NET solution into memory; required before any tool that needs a loaded solution. |
 | WorkspaceReadNavigationTools | GetFileOutline | Claude, claude-lean, Workspace, WorkspaceReadNav | Allowed | Returns a structural outline of a file: types with their members, 1-based line ranges, and signature/contextSnippet... |
 | WorkspaceReadNavigationTools | GetMethodSource | Claude, claude-lean, Workspace, WorkspaceReadNav | - | Returns a method's or constructor's full source text and attributes. |
 | WorkspaceReadNavigationTools | GetOperationDetail | Claude, Workspace, WorkspaceReadNav | Allowed | Returns a filtered, paged slice of an operation result blob by changeId. |

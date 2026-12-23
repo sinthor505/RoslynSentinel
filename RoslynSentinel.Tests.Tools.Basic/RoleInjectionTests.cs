@@ -17,6 +17,7 @@ using RoslynSentinel.Services.Basic.GitOps;
 using RoslynSentinel.Services.Core.WorkspaceManagement;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -91,6 +92,7 @@ public class RoleInjectionTests
             _provider.GetRequiredService<WorkspaceTools>(),
             _provider.GetRequiredService<WholeFileWriteTools>(),
             _provider.GetRequiredService<GitTools>(),
+            _provider.GetRequiredService<WorkspaceManagementTools>(),
         };
 
         var roleFieldCounts = new Dictionary<Type, int>();
@@ -121,7 +123,7 @@ public class RoleInjectionTests
         foreach (var consumer in ConsumerTypes)
         {
             Assert.That(visitedConsumers, Does.Contain(consumer),
-                $"{consumer.Name} was not reached from the resolved Tools.Basic tool classes");
+                $"{consumer.Name} was not reached from the resolved tool classes");
             Assert.That(roleFieldCounts.GetValueOrDefault(consumer), Is.GreaterThanOrEqualTo(1),
                 $"{consumer.Name} has no role-typed field, so no role reached it from the container");
         }

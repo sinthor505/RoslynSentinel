@@ -1,7 +1,7 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Tools.Core.CallArgs;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Tools.Core;
 
 /// <summary>Builds typed arguments for a call to the ListWorkspaceSolutions tool.</summary>
 public sealed class ListWorkspaceSolutionsCallArgs : IToolCallArgs

@@ -55,6 +55,7 @@ ScanTools.GetPublicApiSurfaceTool | object
 ScanTools.RunScanDetectorTool | object
 ScanTools.ScanBreakingChangesTool | object
 ScanTools.ScanDuplicateBlocksInClassTool | object
+SearchTools.SearchSolutionTool | object
 SemanticFindReplaceTools.SemanticFindReplaceTool | object
 ServerControlTools.McpServerControlTool | object
 SymbolNavigationTools.GetTypeInfoTool | object
@@ -70,16 +71,15 @@ WholeFileWriteTools.ApplyDiffTool | object
 WholeFileWriteTools.ApplyUnifiedDiffTool | object
 WholeFileWriteTools.DeleteFileTool | object
 WholeFileWriteTools.WriteFileTool | object
+WorkspaceManagementTools.AnalyzerRulesTool | object
+WorkspaceManagementTools.ListSolutionItemsTool | object
+WorkspaceManagementTools.LoadSolutionTool | object
 WorkspaceReadNavigationTools.GetOperationDetailTool | object
 WorkspaceReadNavigationTools.ListAllTool | object
-SearchTools.SearchSolutionTool | object
-WorkspaceTools.AnalyzerRulesTool | object
 WorkspaceTools.BuildTool | object
 WorkspaceTools.CreateFileTool | object
 WorkspaceTools.CreateProjectTool | object
 WorkspaceTools.GetDiagnosticsTool | object
-WorkspaceTools.ListSolutionItemsTool | object
-WorkspaceTools.LoadSolutionTool | object
 WorkspaceTools.ReadFileTool | object
 WorkspaceTools.RetryFailedChangesTool | object
 WorkspaceTools.RunTestTool | object

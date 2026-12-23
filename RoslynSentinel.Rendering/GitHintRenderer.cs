@@ -2,6 +2,7 @@ using System.Linq;
 using RoslynSentinel.Common;
 using RoslynSentinel.Git;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.CallArgs;
 
 namespace RoslynSentinel.Rendering;

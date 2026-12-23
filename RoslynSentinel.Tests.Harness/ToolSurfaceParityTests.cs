@@ -143,7 +143,7 @@ public class ToolSurfaceParityTests
 
         yield return Case(
             "planstep-default-include",
-            "--include-tools=WorkspaceTools,WorkspaceReadNavigationTools,SearchTools,LargeResultTools,WholeFileWriteTools,RefactoringStructuralTools,"
+            "--include-tools=WorkspaceTools,WorkspaceManagementTools,WorkspaceReadNavigationTools,SearchTools,LargeResultTools,WholeFileWriteTools,RefactoringStructuralTools,"
             + "RefactoringSignatureTools,RefactoringExtractionDocsTools,CoreRefactoringTools");
 
         // Edge pins: a claude-lean-only class outside claude-lean registers nothing today; a single include class.

@@ -192,7 +192,7 @@ public class FileToolHintRenderingTests
         Func<Task<object>> call = reader switch
         {
             Reader.InspectSymbol => () => Create<SymbolNavigationTools>().InspectSymbolTool("test message", "A.cs", "class A", InspectSymbolAspect.info),
-            Reader.ListSolutionItems => () => Create<WorkspaceTools>().ListSolutionItemsTool("test message", SolutionItemsKind.solutionItems),
+            Reader.ListSolutionItems => () => Create<WorkspaceManagementTools>().ListSolutionItemsTool("test message", SolutionItemsKind.solutionItems),
             _ => async () => await new LargeResultTools(new LargeResultReader(_workspace, NullLogger<LargeResultReader>.Instance))
                 .GetLargeResultTool("test message", "0123456789abcdef0123456789abcdef"),
         };
@@ -220,7 +220,7 @@ public class FileToolHintRenderingTests
     {
         LoadSource();
 
-        using var wire = await RunAsync("ListSolutionItems", () => Create<WorkspaceTools>().ListSolutionItemsTool("test message", (SolutionItemsKind)999));
+        using var wire = await RunAsync("ListSolutionItems", () => Create<WorkspaceManagementTools>().ListSolutionItemsTool("test message", (SolutionItemsKind)999));
 
         AssertErrorCode(wire, FailureCode.InvalidArgument);
         var arguments = SingleCall(wire, "ListSolutionItems");

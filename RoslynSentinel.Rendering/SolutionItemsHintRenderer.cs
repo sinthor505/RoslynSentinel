@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using RoslynSentinel.Common;
 using RoslynSentinel.Services.Core.WorkspaceManagement;
-using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Rendering;
 

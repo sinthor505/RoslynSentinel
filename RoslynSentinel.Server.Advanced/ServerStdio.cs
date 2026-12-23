@@ -33,6 +33,7 @@ namespace RoslynSentinel.Server.Advanced
         private static readonly Type[] ActiveToolTypes =
         [
             typeof(WorkspaceTools),
+        typeof(WorkspaceManagementTools),
         typeof(DocumentationTools),
         typeof(SymbolNavigationTools),
         typeof(RefactoringStructuralTools),
