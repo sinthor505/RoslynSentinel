@@ -131,10 +131,10 @@ public class LoadSolutionForceReloadRestoreTests
     public void DescribeRestoreResult_EachOutcome_StatesFactsWithoutPolicyWords()
     {
         var timeout = TimeSpan.FromMinutes(5);
-        var notStarted = WorkspaceProjectManagementService.DescribeRestoreResult(new SolutionRestoreResult(false, false, false, null, "", TimeSpan.Zero), timeout);
-        var timedOut = WorkspaceProjectManagementService.DescribeRestoreResult(new SolutionRestoreResult(false, true, true, null, "", TimeSpan.FromMinutes(5)), timeout);
-        var failed = WorkspaceProjectManagementService.DescribeRestoreResult(new SolutionRestoreResult(false, true, false, 1, "", TimeSpan.FromSeconds(3)), timeout);
-        var succeeded = WorkspaceProjectManagementService.DescribeRestoreResult(Ok(), timeout);
+        var notStarted = SolutionRestoreAdvisor.DescribeRestoreResult(new SolutionRestoreResult(false, false, false, null, "", TimeSpan.Zero), timeout);
+        var timedOut = SolutionRestoreAdvisor.DescribeRestoreResult(new SolutionRestoreResult(false, true, true, null, "", TimeSpan.FromMinutes(5)), timeout);
+        var failed = SolutionRestoreAdvisor.DescribeRestoreResult(new SolutionRestoreResult(false, true, false, 1, "", TimeSpan.FromSeconds(3)), timeout);
+        var succeeded = SolutionRestoreAdvisor.DescribeRestoreResult(Ok(), timeout);
 
         Assert.That(notStarted, Does.Contain("could not be started"));
         Assert.That(timedOut, Does.Contain("300 s").And.Contain("terminated"));

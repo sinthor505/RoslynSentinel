@@ -237,7 +237,7 @@ public class WorkspaceBuildTestService
             }
 
             var findings = new List<OtherDataItem>();
-            foreach (var (name, _, state) in WorkspaceProjectManagementService.AnalyzeRestoreState(csprojPaths))
+            foreach (var (name, _, state) in SolutionRestoreAdvisor.AnalyzeRestoreState(csprojPaths))
             {
                 // State is "assets missing", or "<csprojTicks>|<propsTicks>|<assetsTicks>|<mismatch reason>" for stale assets.
                 var cause = state == "assets missing"
