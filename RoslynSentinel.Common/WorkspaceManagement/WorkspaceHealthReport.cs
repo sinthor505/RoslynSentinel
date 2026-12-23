@@ -1,4 +1,3 @@
-using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Common.WorkspaceManagement;
@@ -18,7 +17,6 @@ public record WorkspaceHealthReport(
     int StaleDocumentCount = 0,
     bool RequiresReload = false,
     List<string>? SampleStaleFiles = null,
-    BuildResult? BuildVerification = null,
     bool IsFreshStartup = false,
     DateTime? ServerStartedUtc = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult, IHasFacts

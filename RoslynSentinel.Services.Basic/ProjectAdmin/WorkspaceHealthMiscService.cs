@@ -10,9 +10,6 @@ using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.BuildTest;
-using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Basic.BuildTest;
 using RoslynSentinel.Services.Core;
 
 namespace RoslynSentinel.Services.Basic.ProjectAdmin;
@@ -25,7 +22,6 @@ public class WorkspaceHealthMiscService
 {
     private readonly IWorkspaceManager _workspaceManager;
     private readonly SentinelConfiguration _config;
-    private readonly BuildEngine _buildEngine;
     private readonly ILogger _logger;
 
 
@@ -33,7 +29,6 @@ public class WorkspaceHealthMiscService
     {
         _workspaceManager = workspaceManager;
         _config = new SentinelConfiguration();
-        _buildEngine = new BuildEngine(workspaceManager, new DiagnosticEngine(workspaceManager));
         _logger = NullLogger<WorkspaceHealthMiscService>.Instance;
     }
 
@@ -41,25 +36,14 @@ public class WorkspaceHealthMiscService
     {
         _workspaceManager = workspaceManager;
         _config = config;
-        _buildEngine = new BuildEngine(workspaceManager, new DiagnosticEngine(workspaceManager));
         _logger = NullLogger<WorkspaceHealthMiscService>.Instance;
     }
 
     public WorkspaceHealthMiscService(IWorkspaceManager workspaceManager, SentinelConfiguration config,
-    BuildEngine buildEngine)
+        ILogger logger)
     {
         _workspaceManager = workspaceManager;
         _config = config;
-        _buildEngine = buildEngine;
-        _logger = NullLogger<WorkspaceHealthMiscService>.Instance;
-    }
-
-    public WorkspaceHealthMiscService(IWorkspaceManager workspaceManager, SentinelConfiguration config,
-        BuildEngine buildEngine, ILogger logger)
-    {
-        _workspaceManager = workspaceManager;
-        _config = config;
-        _buildEngine = buildEngine;
         _logger = logger;
     }
 
@@ -169,36 +153,13 @@ public class WorkspaceHealthMiscService
         };
     }
 
-    public async Task<WorkspaceHealthReport> GetWorkspaceHealth(ToolCallReason reason, BuildVerifyLevel verify = BuildVerifyLevel.noBuild,
-        CancellationToken cancellationToken = default)
+    public Task<WorkspaceHealthReport> GetWorkspaceHealth(ToolCallReason reason, CancellationToken cancellationToken = default)
     {
         if (_logger.IsEnabled(LogLevel.Information))
         {
             _logger.LogInformation("GetWorkspaceHealth called");
         }
 
-        var result = await GetWorkspaceHealthAsync(cancellationToken: cancellationToken);
-        IReadOnlyList<OtherDataItem>? buildFindings = null;
-
-        // Verification needs a loaded solution with projects; without one there is nothing to build and the health report stands alone.
-        if (verify != BuildVerifyLevel.noBuild && result.HasLoadedSolution && result.ProjectCount > 0)
-        {
-            var (data, notRunFinding) = await WorkspaceBuildTestService.RunVerificationBuildAsync(() => verify is BuildVerifyLevel.fullBuild or BuildVerifyLevel.fullBuildThrowaway
-                ? _buildEngine.RunFullBuildAsync(cancellationToken, level: WorkspaceBuildTestService.VerificationBuildLevel(verify))
-                : _buildEngine.RunQuickBuildAsync(ScopeLevel.solution, null, cancellationToken));
-            if (notRunFinding is not null)
-            {
-                buildFindings = [notRunFinding];
-            }
-
-            if (data is not null)
-            {
-                // The projector does not cap errors, so a long list is cut by the marshaller (ResultPager.Fit, nested under buildVerification).
-                var dependencies = await WorkspaceBuildTestService.GetTransitiveDependenciesAsync(_workspaceManager, _logger, cancellationToken);
-                result = result with { BuildVerification = BuildResultProjector.Project(data, new BuildProjection(20, IncludeOutput: false, IncludeWarnings: false), dependencies) };
-            }
-        }
-
-        return result with { OtherData = OtherDataItem.Merge(result.OtherData, buildFindings) };
+        return GetWorkspaceHealthAsync(cancellationToken: cancellationToken);
     }
 }

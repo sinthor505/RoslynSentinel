@@ -1375,17 +1375,6 @@ public class Order
         Assert.That(data.BuildVerification, Is.Not.Null);
         Assert.That(data.BuildVerification!.Outcome, Is.EqualTo(BuildOutcome.Succeeded));
     }
-
-    [Test]
-    public async Task GetWorkspaceHealth_VerifyQuickBuild_AttachesBuildVerification()
-    {
-        SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceHealthMisc.GetWorkspaceHealth(reason: "test message", verify: BuildVerifyLevel.quickBuild));
-
-        Assert.That(!result.IsError, Is.True);
-        var data = (WorkspaceHealthReport)result.SuccessData!;
-        Assert.That(data.BuildVerification, Is.Not.Null);
-    }
     [Test]
     public async Task Build_QuickBuild_ZeroProjectScope_ReturnsStructuredErrorWithScopeResolvedNothingFact()
     {

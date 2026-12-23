@@ -19,38 +19,6 @@ public class SurfaceAwareHintsBuildTestingTests
 {
 
     [Test]
-    public async Task GetWorkspaceHealth_QuickBuild_OneProjectBuildsAndEmptySolutionSkipsBuild()
-    {
-        // Pins only the verification gate; the zero-project facts are pinned by the engine-level tests above.
-        var withProjectManager = FakeWorkspaceManager.ReadWrite();
-        withProjectManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("Real", new[] { ("Real.cs", "namespace Real; public class C { }") }));
-        withProjectManager.SolutionPath = "C:/fake/Real.slnx";
-        var withProject = new WorkspaceHealthMiscService(withProjectManager, new SentinelConfiguration(),
-            TestTools.Create<BuildEngine>(withProjectManager),
-            NullLogger<WorkspaceHealthMiscService>.Instance);
-
-        var built = await TestCall.Run(() => withProject.GetWorkspaceHealth(reason: "surface health check", verify: BuildVerifyLevel.quickBuild));
-
-        Assert.That(built.IsError, Is.False);
-        Assert.That(built.SuccessData!.BuildVerification, Is.Not.Null);
-
-        var emptyManager = FakeWorkspaceManager.ReadWrite();
-        emptyManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
-        emptyManager.SolutionPath = "C:/fake/Empty.slnx";
-        var empty = new WorkspaceHealthMiscService(emptyManager, new SentinelConfiguration(),
-            TestTools.Create<BuildEngine>(emptyManager),
-            NullLogger<WorkspaceHealthMiscService>.Instance);
-
-        var skipped = await TestCall.Run(() => empty.GetWorkspaceHealth(reason: "surface health check", verify: BuildVerifyLevel.quickBuild));
-
-        Assert.That(skipped.IsError, Is.False);
-        Assert.That(skipped.SuccessData!.BuildVerification, Is.Null);
-
-        withProjectManager.Dispose();
-        emptyManager.Dispose();
-    }
-
-    [Test]
     public async Task RunQuickBuildAsync_ZeroProjectsSolutionScope_ThrowsNoProjectsWithScopeResolvedNothingFact()
     {
         var workspaceManager = FakeWorkspaceManager.ReadWrite();

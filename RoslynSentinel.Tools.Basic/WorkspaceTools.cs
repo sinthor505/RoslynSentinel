@@ -86,7 +86,7 @@ public class WorkspaceTools
             backgroundReloadSource: backgroundReloadSource, editAttributionLedgerProvider: editAttributionLedgerProvider);
         _buildTest = new WorkspaceBuildTestService(workspaceManager, diagnosticEngine, buildEngine, testRunEngine, logger, editAttributionLedgerProvider: editAttributionLedgerProvider);
         _fileEdit = new WorkspaceFileEditService(workspaceManager, readNav, logger, validationEngine, symbolNavigationEngine, editEffectIndexProvider: editEffectIndexProvider, editAttributionLedgerProvider: editAttributionLedgerProvider);
-        _healthMisc = new WorkspaceHealthMiscService(workspaceManager, config, buildEngine, logger);
+        _healthMisc = new WorkspaceHealthMiscService(workspaceManager, config, logger);
 
         // Search's mode:symbol/references dispatch targets. Built internally (not taken as ctor
         // params) so the many existing `new WorkspaceTools(...)` call sites across the test suite
@@ -398,10 +398,8 @@ public class WorkspaceTools
     [Description("Reports live workspace/solution health: loaded state, project/document counts, and staleness.")]
     public Task<WorkspaceHealthReport> GetWorkspaceHealthTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
-        [Description("quickBuild/fullBuild/fullBuildThrowaway also run a build check; fullBuild runs as fullBuildThrowaway here, so the solution's bin/obj are untouched. A build that could not run is reported as a finding.")]
-        BuildVerifyLevel verify = BuildVerifyLevel.noBuild,
         CancellationToken cancellationToken = default)
-        => _healthMisc.GetWorkspaceHealth(reason, verify, cancellationToken);
+        => _healthMisc.GetWorkspaceHealth(reason, cancellationToken);
 
     [McpServerTool(Name = "ListProjectFrameworkTargets", ReadOnly = true)]
     [Produces(DataTag.Report)]

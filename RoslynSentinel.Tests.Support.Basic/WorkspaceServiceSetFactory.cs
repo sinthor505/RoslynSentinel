@@ -67,7 +67,7 @@ public static class WorkspaceServiceSetFactory
             new RoslynSentinel.Services.Basic.FileEdits.WorkspaceFileEditService(workspaceManager, readNav, logger, validationEngine, symbolNavigationEngine, editEffectIndexProvider: editEffects, editAttributionLedgerProvider: attribution),
             new RoslynSentinel.Services.Basic.Navigation.SearchService(readNav, symbolNavigation, symbolRelationship, new RoslynSentinel.Services.Core.Navigation.SearchRetryProbe(readNav, symbolNavigation, workspaceManager)),
             readNav,
-            new RoslynSentinel.Services.Basic.ProjectAdmin.WorkspaceHealthMiscService(workspaceManager, config, buildEngine, logger),
+            new RoslynSentinel.Services.Basic.ProjectAdmin.WorkspaceHealthMiscService(workspaceManager, config, logger),
             new RoslynSentinel.Services.Basic.ProjectAdmin.WorkspaceProjectManagementService(workspaceManager, structuralRefinementEngine, logger,
                 new RoslynSentinel.Engines.Basic.ProjectStructure.ProjectSetupEngine(workspaceManager),
                 backgroundReloadSource: provider.GetService<IBackgroundReloadSource>(), editAttributionLedgerProvider: attribution));
