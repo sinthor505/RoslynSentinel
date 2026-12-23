@@ -1,6 +1,6 @@
 # Plan: MoveFile set moves - every blocker in one refusal, a namespace per file, a movable-subset mode
 
-**Status:** APPROVED 2026-12-22. `MoveFile` cycle refusals list every blocker, `update` gives each file its folder namespace, and an opt-in `movableSubsetOnly` moves the largest movable subset to one destination project.
+**Status:** IN PROGRESS 2026-12-23. Steps 1-4 done (c9b93d25b, 7b0d8bbca, 04cdc9390, 34221c2b5); Step 5 (live acceptance) left. Was: APPROVED 2026-12-22. `MoveFile` cycle refusals list every blocker, `update` gives each file its folder namespace, and an opt-in `movableSubsetOnly` moves the largest movable subset to one destination project.
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 6 enabling work (owner
 2026-12-22, 6c.10 = B). Runs first in the 2026-12-22 overnight chain, before [5.5 workspace](plan_services_core_tools_core_workspace.md);
@@ -178,6 +178,7 @@ no implementer tier row applies, so the plan has no `slice` rows.
 ## Steps
 
 ### Step 1 - Typed reference rows in the edge analyzer (text-neutral)
+- Done: c9b93d25b
 - Files: `RoslynSentinel.Engines.Basic/MoveSetPlanResult.cs`, `RoslynSentinel.Engines.Basic/MemberMove/MoveSetEdgeAnalyzer.cs`,
   `RoslynSentinel.Tests.Engines.Basic/MoveSetEdgeAnalyzerTests.cs`.
 - Depends on: none.
@@ -193,6 +194,7 @@ no implementer tier row applies, so the plan has no `slice` rows.
 - Effort: S
 
 ### Step 2 - `movableSubsetOnly` (M.3, M.6, behaviour-changing, opt-in)
+- Done: 7b0d8bbca
 - Files: new `RoslynSentinel.Engines.Basic/MemberMove/MoveSetSubsetPlanner.cs`; `RoslynSentinel.Engines.Basic/MoveSetPlanResult.cs`
   (`MoveBlocker`, `MoveBlockerKind`, `MoveLeftBehind`, `MoveSetSubsetInput`, `MoveSetSubsetPlan`, `MoveSetCycleRefusedException`);
   `RoslynSentinel.Engines.Basic/FileMovePair.cs` (`MoveFileParameterNames.MovableSubsetOnly`); `RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs`;
@@ -217,6 +219,7 @@ no implementer tier row applies, so the plan has no `slice` rows.
 - Effort: M
 
 ### Step 3 - The cycle refusal lists every blocker (M.2, behaviour-changing)
+- Done: 04cdc9390
 - Files: `RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs` (`AnalyzeEdgesAsync` and the throw site),
   `RoslynSentinel.Tests.Tools.Basic/MoveFileSetTests.cs`.
 - Depends on: Step 2 (the exception type, the rows and the retry name).
@@ -233,6 +236,7 @@ no implementer tier row applies, so the plan has no `slice` rows.
 - Effort: S
 
 ### Step 4 - `update` gives each file its own folder namespace (M.4, behaviour-changing)
+- Done: 34221c2b5
 - Files: `RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs` (`ComposeNamespaceUpdateAsync`),
   `RoslynSentinel.Engines.Basic/NamespaceEdit/ChangeNamespaceEngine.cs` (`PlanMovesAsync`, `ShadowingFactsAsync`), `ChangeNamespaceRequest`
   (`Search(mode: symbol)`), `RoslynSentinel.Common/ToolEnums.cs` (`MoveFileNamespaceHandling` summary), `RoslynSentinel.Tools.Basic/WholeFileWriteTools.cs`
