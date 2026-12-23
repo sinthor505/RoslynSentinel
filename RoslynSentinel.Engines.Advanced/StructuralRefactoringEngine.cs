@@ -1014,53 +1014,47 @@ public class StructuralRefactoringEngine
 
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
         var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireClass(root, className, filePath);
-        // TODO: classNode is never null now (RequireClass throws); drop this check and the trailing return when this member is next rewritten.
-        if (classNode != null)
+        var membersToMove = SelectMembersToMove(classNode, memberNames);
+        // Extract namespace
+        var namespaceDeclOpt = root?.DescendantNodes().OfType<NamespaceDeclarationSyntax>().FirstInOrderOrDefault();
+        var fileScopedNamespaceOpt = root?.DescendantNodes().OfType<FileScopedNamespaceDeclarationSyntax>().AnyOneOrDefault();
+        var namespaceName = namespaceDeclOpt?.Name.ToString() ?? fileScopedNamespaceOpt?.Name.ToString();
+        // Extract usings
+        var usings = root?.ChildNodes().OfType<UsingDirectiveSyntax>().ToList() ?? new List<UsingDirectiveSyntax>();
+        // Build new partial class
+        var newClassNode = SyntaxFactory.ClassDeclaration(className).WithModifiers(SyntaxFactory.TokenList(SyntaxFactory.Token(SyntaxKind.PublicKeyword), SyntaxFactory.Token(SyntaxKind.PartialKeyword))).WithMembers(SyntaxFactory.List(membersToMove));
+        // Build new compilation unit with usings and namespace
+        CompilationUnitSyntax newCompilationUnit = SyntaxFactory.CompilationUnit();
+        if (usings.Count != 0)
         {
-            var membersToMove = SelectMembersToMove(classNode, memberNames);
-            // Extract namespace
-            var namespaceDeclOpt = root?.DescendantNodes().OfType<NamespaceDeclarationSyntax>().FirstInOrderOrDefault();
-            var fileScopedNamespaceOpt = root?.DescendantNodes().OfType<FileScopedNamespaceDeclarationSyntax>().AnyOneOrDefault();
-            var namespaceName = namespaceDeclOpt?.Name.ToString() ?? fileScopedNamespaceOpt?.Name.ToString();
-            // Extract usings
-            var usings = root?.ChildNodes().OfType<UsingDirectiveSyntax>().ToList() ?? new List<UsingDirectiveSyntax>();
-            // Build new partial class
-            var newClassNode = SyntaxFactory.ClassDeclaration(className).WithModifiers(SyntaxFactory.TokenList(SyntaxFactory.Token(SyntaxKind.PublicKeyword), SyntaxFactory.Token(SyntaxKind.PartialKeyword))).WithMembers(SyntaxFactory.List(membersToMove));
-            // Build new compilation unit with usings and namespace
-            CompilationUnitSyntax newCompilationUnit = SyntaxFactory.CompilationUnit();
-            if (usings.Count != 0)
-            {
-                newCompilationUnit = newCompilationUnit.WithUsings(SyntaxFactory.List(usings));
-            }
-
-            if (!string.IsNullOrEmpty(namespaceName))
-            {
-                // The namespace kind follows the source file: the moved members keep their own indentation, which only
-                // fits the new file when the class sits at the same nesting depth as in the source.
-                var namespaceDecl = fileScopedNamespaceOpt != null && namespaceDeclOpt == null
-                    ? (BaseNamespaceDeclarationSyntax)SyntaxFactory.FileScopedNamespaceDeclaration(SyntaxFactory.ParseName(namespaceName)).WithMembers(SyntaxFactory.SingletonList<MemberDeclarationSyntax>(newClassNode))
-                    : SyntaxFactory.NamespaceDeclaration(SyntaxFactory.ParseName(namespaceName)).WithMembers(SyntaxFactory.SingletonList<MemberDeclarationSyntax>(newClassNode));
-                newCompilationUnit = newCompilationUnit.WithMembers(SyntaxFactory.SingletonList<MemberDeclarationSyntax>(namespaceDecl));
-            }
-            else
-            {
-                newCompilationUnit = newCompilationUnit.WithMembers(SyntaxFactory.SingletonList<MemberDeclarationSyntax>(newClassNode));
-            }
-
-            // A new file that embeds existing code: the using directives and the moved members (with their comments) are
-            // left byte-exact, only the synthesized namespace and class structure is formatted.
-            var formattedCode = await RoslynFormattingHelper.FormatNewRootKeepingTriviaAsync(document, newCompilationUnit, n => n is not (UsingDirectiveSyntax or MemberDeclarationSyntax { Parent: ClassDeclarationSyntax }), await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken);
-
-            return new DocumentChangeSet
-            {
-                {
-                    Path.Combine(Path.GetDirectoryName(filePath)!, $"{className}.Partial.cs"),
-                    formattedCode
-                }
-            };
+            newCompilationUnit = newCompilationUnit.WithUsings(SyntaxFactory.List(usings));
         }
 
-        return new DocumentChangeSet();
+        if (!string.IsNullOrEmpty(namespaceName))
+        {
+            // The namespace kind follows the source file: the moved members keep their own indentation, which only
+            // fits the new file when the class sits at the same nesting depth as in the source.
+            var namespaceDecl = fileScopedNamespaceOpt != null && namespaceDeclOpt == null
+                ? (BaseNamespaceDeclarationSyntax)SyntaxFactory.FileScopedNamespaceDeclaration(SyntaxFactory.ParseName(namespaceName)).WithMembers(SyntaxFactory.SingletonList<MemberDeclarationSyntax>(newClassNode))
+                : SyntaxFactory.NamespaceDeclaration(SyntaxFactory.ParseName(namespaceName)).WithMembers(SyntaxFactory.SingletonList<MemberDeclarationSyntax>(newClassNode));
+            newCompilationUnit = newCompilationUnit.WithMembers(SyntaxFactory.SingletonList<MemberDeclarationSyntax>(namespaceDecl));
+        }
+        else
+        {
+            newCompilationUnit = newCompilationUnit.WithMembers(SyntaxFactory.SingletonList<MemberDeclarationSyntax>(newClassNode));
+        }
+
+        // A new file that embeds existing code: the using directives and the moved members (with their comments) are
+        // left byte-exact, only the synthesized namespace and class structure is formatted.
+        var formattedCode = await RoslynFormattingHelper.FormatNewRootKeepingTriviaAsync(document, newCompilationUnit, n => n is not (UsingDirectiveSyntax or MemberDeclarationSyntax { Parent: ClassDeclarationSyntax }), await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken);
+
+        return new DocumentChangeSet
+        {
+            {
+                Path.Combine(Path.GetDirectoryName(filePath)!, $"{className}.Partial.cs"),
+                formattedCode
+            }
+        };
     }
 
     /// <summary>

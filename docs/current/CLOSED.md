@@ -11,6 +11,7 @@ Entries moved here from TODO.md on 2026-10-17 carry their original text plus an 
 ## TODO marker review: stale and fixed markers, INBOX lines closed (2026-12-23)
 
 - 2026-12-19 16:00 Missing-parameter hint renders ListWorkspaceSolutions() without its required workspacePath: FIXED, the hint call now passes workspacePath (skill todo-markers, Server.Advanced batch A).
+- 2026-12-20 09:00 ExtractMembersToPartialAsync keeps an unreachable classNode null wrapper and empty return: FIXED, dead check removed (RequireClass throws; skill todo-markers).
 
 ## MoveFile set moves: every blocker in one refusal, a namespace per file, movableSubsetOnly - resolved (2026-12-23)
 
