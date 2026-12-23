@@ -10,7 +10,7 @@ using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Common.EngineHints;
 
-namespace RoslynSentinel.Tests.Services.Advanced;
+namespace RoslynSentinel.Tests.Server;
 
 // In-memory (InMemoryWorkspace) refusal tests proving that name-keyed tools refuse an ambiguous name with a
 // structured Ambiguous error and leave the file untouched. Each source holds exactly two candidates for the name.
@@ -281,4 +281,9 @@ public sealed class AmbiguousNameTargetToolTests
         Assert.That(result.ErrorData?.Message, Does.Contain("999"));
         Assert.That(result.ErrorData!.Facts.OfType<SourceOutlineHint>().Select(hint => hint.Purpose), Is.EqualTo(new[] { SourceOutlinePurpose.LocateLines }));
     }
+
+    // GetCallGraph_OverloadsWithoutSnippet validates a hint against the real tool catalog, which comes from the
+    // server hooks (idempotent; the hook tests that clear them are NonParallelizable and never run beside this fixture).
+    [OneTimeSetUp]
+    public void InstallToolSurfaceHooks() => RoslynSentinel.Server.Advanced.ToolSurfaceHooks.Install();
 }

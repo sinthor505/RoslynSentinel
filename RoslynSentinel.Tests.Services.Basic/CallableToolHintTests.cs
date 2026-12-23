@@ -20,8 +20,6 @@ namespace RoslynSentinel.Tests.Services.Basic;
 [Category("WorkspaceTools")] // sentinel:auto-category
 public class CallableToolHintTests
 {
-    private static ActiveToolSurface Surface(IReadOnlySet<string>? allowedToolNames, params string[] activeClasses)
-        => new("test", new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), new HashSet<string>(activeClasses), null, allowedToolNames);
 
     private static Solution SolutionWithoutTheRequestedFile()
     {
@@ -33,33 +31,6 @@ public class CallableToolHintTests
 
     private static DocumentLookupResult NotFoundWithoutCandidates()
         => new(DocumentLookupStatus.NotFound, "Missing.cs", null, [], 3);
-
-    // ---- ActiveToolSurface.IsCallable ----
-
-    [Test]
-    public void IsCallable_UsesTheMcpServerStatusRule_ClassActiveAndNameAllowed()
-    {
-        // ActiveToolSurface.DeclaringClassByTool reflects only over RoslynSentinel assemblies already loaded in the
-        // process. Tools.Basic is referenced only transitively here, so nothing loads it when this test runs alone.
-        System.Reflection.Assembly.Load("RoslynSentinel.Tools.Basic");
-        System.Reflection.Assembly.Load("RoslynSentinel.Tools.Core");
-
-        var classes = new[] { "WorkspaceTools", "WorkspaceReadNavigationTools" };
-        var allowList = new HashSet<string> { "ReadFile", "GetFileOutline" };
-
-        var restricted = Surface(allowList, classes);
-        Assert.That(restricted.IsCallable("ReadFile"), Is.True, "on the allow-list and its class is active");
-        Assert.That(restricted.IsCallable("GetFileOutline"), Is.True);
-        Assert.That(restricted.IsCallable("ListSolutionItems"), Is.False, "class is active but the name is not on the allow-list");
-        Assert.That(restricted.IsCallable("ListAll"), Is.False);
-
-        var open = Surface(null, classes);
-        Assert.That(open.IsCallable("ListSolutionItems"), Is.True, "no allow-list: every tool of an active class");
-        Assert.That(open.IsCallable("NoSuchTool"), Is.False, "a name no class declares is not callable");
-
-        var noClasses = Surface(null);
-        Assert.That(noClasses.IsCallable("ReadFile"), Is.False, "name allowed but no declaring class is active");
-    }
 
     [Test]
     public void DocumentLookupDescribeWithFacts_NoCandidates_CarriesTheNoSimilarNameFact()

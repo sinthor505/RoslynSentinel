@@ -5,7 +5,7 @@ using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tests.Services.Basic;
+namespace RoslynSentinel.Tests.Server;
 
 // MoveMember and ChangeSignature halves of the ambiguous-name refusal tests (InMemoryWorkspace).
 // The SyncInterface halves stay in Tests.Tools.Advanced (AmbiguousNameTargetToolTests).
@@ -281,4 +281,9 @@ public sealed class AmbiguousNameTargetCoreToolTests
         Assert.That(rows.Select(r => (r.Selections!.Single().Name, r.Selections!.Single().ContainerName)), Is.EquivalentTo(new[] { ("Run", "First"), ("Run", "Second") }));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
+
+    // ChangeSignature_OverloadsWithoutSnippet validates a hint against the real tool catalog, which comes from the
+    // server hooks (idempotent; the hook tests that clear them are NonParallelizable and never run beside this fixture).
+    [OneTimeSetUp]
+    public void InstallToolSurfaceHooks() => RoslynSentinel.Server.Advanced.ToolSurfaceHooks.Install();
 }
