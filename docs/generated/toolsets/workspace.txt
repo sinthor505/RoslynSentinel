@@ -2,7 +2,6 @@
 Build
 CreateFile
 CreateProject
-DeleteUnusedSymbol
 FindReferences
 GetBestInsertionPoint
 GetDiagnostics

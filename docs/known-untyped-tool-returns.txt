@@ -17,6 +17,7 @@ CodeTransformTools.ApplyClassCodeTransform | object
 CodeTransformTools.ApplyFileCodeTransform | object
 CodeTransformTools.ApplyMethodCodeTransform | object
 CodeTransformTools.Generate | object
+CoreRefactoringTools.DeleteUnusedSymbolTool | object
 CoreRefactoringTools.MoveAllTypesToFilesTool | object
 DocumentationTools.ProjectDocTool | object
 GenerationTools.GenerateClassesFromJsonTool | object
@@ -76,7 +77,6 @@ WorkspaceTools.AnalyzerRulesTool | object
 WorkspaceTools.BuildTool | object
 WorkspaceTools.CreateFileTool | object
 WorkspaceTools.CreateProjectTool | object
-WorkspaceTools.DeleteUnusedSymbolTool | object
 WorkspaceTools.GetDiagnosticsTool | object
 WorkspaceTools.ListSolutionItemsTool | object
 WorkspaceTools.LoadSolutionTool | object

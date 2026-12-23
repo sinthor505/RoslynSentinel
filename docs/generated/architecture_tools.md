@@ -72,6 +72,7 @@
 | AdminTools | ExternalFileDrift | Admin, Claude, claude-lean | Allowed | Inspect and clear external file drift: a tracked file changed on disk outside this server. |
 | CoreRefactoringTools | ChangeNamespace | Claude, Refactor | - | Changes the namespace of a file's types (a folder: every .cs under it, subfolders included, no globs): moves the... |
 | CoreRefactoringTools | ChangeSignature | Claude, claude-lean, Refactor | - | Reorders, adds, removes or renames method parameters and updates all call sites and every override and interface... |
+| CoreRefactoringTools | DeleteUnusedSymbol | Claude, Refactor | - | Deletes a symbol only if it has zero usages anywhere in the codebase. |
 | CoreRefactoringTools | ExtractClassWithForwarders | Claude, Refactor | - | Extracts methods of a class into a new class and leaves forwarders in the source, keeping its public surface. |
 | CoreRefactoringTools | MoveAllTypesToFiles | Claude, Refactor | - | Moves secondary types out of a file into their own files. |
 | CoreRefactoringTools | MoveMember | Claude, claude-lean, Refactor | - | Moves methods/properties/fields from one class to another, rewriting call sites. |
@@ -117,7 +118,6 @@
 | WorkspaceTools | Build | Claude, claude-lean, Workspace | - | Compiles the solution. level=quickBuild: in-memory Roslyn diagnostics (fast). |
 | WorkspaceTools | CreateFile | Claude, claude-lean, Workspace | - | Creates a new file; fails if it already exists (never overwrites). |
 | WorkspaceTools | CreateProject | Claude, Workspace | - | Creates a new project and adds it to the loaded solution. |
-| WorkspaceTools | DeleteUnusedSymbol | Claude, Workspace | - | Deletes a symbol only if it has zero usages anywhere in the codebase. |
 | WorkspaceTools | GetDiagnostics | Claude, claude-lean, Workspace | - | Gets compiler diagnostics for a file, project, or the whole solution. |
 | WorkspaceTools | GetWorkspaceHealth | Claude, Workspace | Allowed | Reports live workspace/solution health: loaded state, project/document counts, and staleness. |
 | WorkspaceTools | ListProjectFrameworkTargets | Claude, Workspace | - | Returns each project's TargetFramework value. |

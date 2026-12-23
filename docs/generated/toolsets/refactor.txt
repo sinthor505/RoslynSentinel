@@ -3,6 +3,7 @@ ChangeNamespace
 ChangeSignature
 ConstructorParameter
 ConvertAnonymousToNamed
+DeleteUnusedSymbol
 ExtractClassWithForwarders
 ExtractLocalVariable
 ExtractMembers
