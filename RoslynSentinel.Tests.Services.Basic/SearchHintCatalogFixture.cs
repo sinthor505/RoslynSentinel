@@ -9,6 +9,8 @@ namespace RoslynSentinel.Tests.Services.Basic;
 // this catalog makes a rendered Search(...) call possible, so the negative assertion is meaningful.
 // ToolCallHint.Current is process-wide static state: tests that call Install() must be [NonParallelizable].
 // Dispose resets ToolCallHint.Current to null.
+// writes the process-wide ToolCallHint.Current; callers are NonParallelizable too
+[NonParallelizable]
 public static class SearchHintCatalogFixture
 {
     private const string SearchSchema = """{"type":"object","properties":{"reason":{"type":"string"},"mode":{"type":"string","enum":["symbol","text","references"]},"query":{"type":"string"},"maxResults":{"type":"integer"}},"required":["reason","mode"]}""";
