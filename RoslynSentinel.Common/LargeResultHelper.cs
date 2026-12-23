@@ -208,8 +208,8 @@ public record ResultWrapper
     /// <summary>
     /// <see cref="ResultWrapperType.Envelope"/> files only: the pageable sequence the marshaller resolved (and paged the
     /// first response from) when it stored the result. <c>GetLargeResult</c> rebuilds later pages from it with
-    /// <see cref="SequencePager.BuildPage"/>. Absent for files written before this field existed and for results fitted
-    /// by <see cref="ResultPager"/> instead; such files keep the <see cref="Omitted"/>/path scheme.
+/// <c>SequencePager.BuildPage</c>. Absent for files written before this field existed and for results fitted
+/// by <c>ResultPager</c> instead; such files keep the <see cref="Omitted"/>/path scheme.
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SequenceDescriptor? Sequence

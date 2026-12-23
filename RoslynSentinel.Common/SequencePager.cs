@@ -533,7 +533,7 @@ public enum SequenceKind
     Lines,
 }
 /// <summary>
-/// The resolved pageable sequence of a result envelope (<see cref="SequencePager.ResolveSequence"/>): which nodes
+/// The resolved pageable sequence of a result envelope (<c>SequencePager.ResolveSequence</c>): which nodes
 /// hold the units and in which order they are walked. Deterministic for a given envelope, so the same descriptor
 /// can be rebuilt later from the stored result.
 /// </summary>

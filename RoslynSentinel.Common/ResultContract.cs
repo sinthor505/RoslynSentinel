@@ -224,7 +224,7 @@ public static class FailureCode
 
 // ── ErrorData detail ─────────────────────────────────────────────────────────────
 
-/// <summary>Structured error returned inside <see cref="SentinelCallToolResult{T}"/>.</summary>
+/// <summary>Structured error returned inside <c>SentinelCallToolResult{T}</c>.</summary>
 public record ResultError(
     string ErrorCode,
     string Message,

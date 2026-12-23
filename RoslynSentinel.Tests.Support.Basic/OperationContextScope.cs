@@ -29,7 +29,7 @@ public sealed class OperationContextScope : IDisposable
         long startSeq = 0) =>
         Begin(new OperationContext(agentId, agentType, operationName, reason, startSeq));
 
-    /// <summary>Sets the given context (any derived type, for example <see cref="ToolCallContext"/>) as the current one.</summary>
+    /// <summary>Sets the given context (any derived type, for example <c>ToolCallContext</c>) as the current one.</summary>
     public static OperationContextScope Begin(OperationContext context)
     {
         ArgumentNullException.ThrowIfNull(context);

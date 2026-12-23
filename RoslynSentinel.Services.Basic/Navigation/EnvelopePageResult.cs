@@ -7,7 +7,7 @@ namespace RoslynSentinel.Services.Basic.Navigation;
 /// <summary>
 /// One page of one node of a stored <see cref="ResultWrapperType.Envelope"/> result: <c>GetLargeResult</c> by <c>path</c>.
 /// Exactly one of <see cref="Items"/> (a JSON array node, <see cref="Unit"/> <c>items</c>) and <see cref="Text"/> (a string
-/// node, <see cref="Unit"/> <c>lines</c>) is set. The page is fitted to the inline budget by <see cref="ResultPager"/>
+/// node, <see cref="Unit"/> <c>lines</c>) is set. The page is fitted to the inline budget by <c>ResultPager</c>
 /// before it is returned, so the result marshaller never cuts it again.
 /// </summary>
 public sealed record EnvelopePageResult : IOtherDataResult
