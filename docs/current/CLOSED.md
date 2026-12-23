@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## `Search` lists a partial type once - resolved (2026-12-23)
+
+`Search` lists a partial type once (2026-12-14) - `SymbolNavigationEngine.cs:297-345` emits one candidate row per `symbol.Locations` entry, so a type partial over 7 files lists 7 rows (the largest refusals, 11.6k-14.0k chars, 55% with no retry); fold the locations of one symbol into one candidate, same-name different symbols still list; acceptance: a lookup of a 3-file partial returns one candidate; the `GetMethodSource` overload refusal stays as is (owner 2026-12-18); effort S - [finding](findings/finding_ambiguous_refusals_in_practice_and_widening_coverage.md)
+
+Evidence: 74135dd1; SymbolNavigationEngineTests LocateSymbol_PartialTypeOverThreeFiles_ReturnsOneCandidate, TwoDistinctSameNameTypes_ReturnsTwoCandidates, scoped-file test
+
 ## `Invoke-WorktreeTests.ps1` stalls on a leftover Roslyn build host - resolved (2026-12-23)
 
 `Invoke-WorktreeTests.ps1` stalls on a leftover Roslyn build host (2026-12-19) - a filtered run of 7c693125 sat about 25 minutes after `Tests.Services.Basic` had written its trx: its `Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.dll` process was still alive (no CPU) and that project's log was empty; the pipe-hold hypothesis does not fit (the script redirects to files, `scripts/Invoke-WorktreeTests.ps1:432-436`); decided 2026-12-23: give the `Wait-Process` a per-project time limit that kills the process tree (code TODO at `Invoke-WorktreeTests.ps1:294`); effort S
