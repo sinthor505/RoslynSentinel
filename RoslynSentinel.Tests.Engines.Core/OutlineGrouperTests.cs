@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis.CSharp;
 
 using RoslynSentinel.Engines.Core.Navigation;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Core;
 
 /// <summary>
 /// Unit tests for OutlineGrouper: member nesting, type chains, member counts, filters,

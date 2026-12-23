@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.CSharp;
 
 using RoslynSentinel.Engines.Core.Navigation;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Core;
 
 /// <summary>
 /// Measurement report for the outline walk (plan_get_file_outline_nesting_filters_signatures, T14).

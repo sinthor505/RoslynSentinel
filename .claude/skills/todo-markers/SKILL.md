@@ -13,7 +13,11 @@ items and to commit each batch to master. Never push. Report the breakdown, then
 waiting.
 
 The main session triages, dispatches, commits and reports. It does not open code to judge a marker,
-does not review diffs and does not write or suggest fixes.
+does not review diffs and does not write or suggest fixes. Haiku agents do the code-reading checks and
+the diff review (sections 3a and 4); Sonnet only takes escalations and MEDIUM items.
+
+**Trial (started 2026-12-23):** Haiku does the staleness check, QUICK fixes and diff review. Revert to
+all-Sonnet batches if Haiku verdicts are wrong or escalations are frequent; note the outcome here.
 
 ## 1. List
 
@@ -45,6 +49,15 @@ to DECISION, never to NOTE.
 Triage is an estimate; the implementer confirms each verdict against the code. Report the counts per
 group, then go on.
 
+## 3a. Staleness check (Haiku)
+
+Dispatch `explore-tier2` (Haiku, read-only), one agent per project, about 10 markers each (keep each
+agent well under 100k context; split larger projects). Brief: the markers (id, file:line, text,
+triage group); for each, read the code and answer `<id> STALE|QUICK|MEDIUM|NOTE|DECISION|PLANNED` with
+one line of evidence (what proves it stale, or the one spot and change for QUICK). Read-only; no edits.
+Take these verdicts as the groups for section 4; a changed verdict updates the tracker. Agents may
+run in parallel (read-only).
+
 ## 3. Tracker
 
 Write it before the first dispatch, per "Tracker" in
@@ -53,10 +66,10 @@ the starting number, one row per marker (id, file, group, status), batches and c
 
 ## 4. Batches
 
-- Dispatch `implementer-senior` only. Haiku lanes need more briefing and smaller slices than this
-  work is worth.
-- Group QUICK, STALE, NOTE and MEDIUM items by project, about 10 per batch, fewer when MEDIUM items
-  dominate. STALE-looking and quick items first. Files do not overlap between batches that run at once.
+- STALE, QUICK and NOTE items go to the Haiku `implementer`, one project per batch (3 files max per
+  its tier limits; split otherwise). MEDIUM items go to `implementer-senior`. A Haiku `ESCALATE:` or
+  failed build resumes on `implementer-senior` via `SendMessage`.
+- Group items by project, about 10 per batch, fewer when MEDIUM items dominate. STALE-looking and quick items first. Files do not overlap between batches that run at once.
 - Load `dispatch-implementer` and follow its "Concurrent C# dispatches" and "Tests and test runs"
   sections (at most two agents, foreground).
 - Before each batch, `Git(status)`: skip markers in files with another session's uncommitted edits
@@ -77,8 +90,12 @@ Report per marker: <id> FIXED|STALE|NOTE|DECISION|PLANNED|BLOCKED - one line. Th
 (file:line, text, suggested group), test classes touched, and for each DECISION its impact in one line.
 ```
 
-After each report: commit the batch's files (`Git`, scope `listed`), start the detached test run for
-the touched classes, update the tracker. Take verdicts from the report without re-reading the code.
+After each report, quick review: dispatch `explore-tier2` (Haiku) with the batch's file list and the
+report; it reads `Git(diff)` and answers `OK` or concerns only (wrong marker removed, behaviour change
+without a test, unrelated edits, a NOTE that is not deliberate). Concerns go to `implementer-senior`
+for a fix before the commit. Then commit the batch's files (`Git`, scope `listed`), start the detached
+test run for the touched classes, update the tracker. Take verdicts from the reports without
+re-reading the code.
 For a fixed or stale issue that also has an `INBOX.md` line or a TODO.md entry, close it there
 (INBOX header rules; `scripts/Close-TodoItem.ps1`).
 
