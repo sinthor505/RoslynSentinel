@@ -15,10 +15,6 @@ waiting.
 The main session triages, dispatches, commits and reports. It does not open code to judge a marker,
 does not review diffs and does not write or suggest fixes. Haiku agents do the code-reading checks and
 the diff review (sections 3a and 4); Sonnet only takes escalations and MEDIUM items.
-
-**Trial (started 2026-12-23):** Haiku does the staleness check, QUICK fixes and diff review. Revert to
-all-Sonnet batches if Haiku verdicts are wrong or escalations are frequent; note the outcome here.
-
 ## 1. List
 
 ```
