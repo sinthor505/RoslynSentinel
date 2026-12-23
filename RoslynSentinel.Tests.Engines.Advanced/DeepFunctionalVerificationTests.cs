@@ -221,7 +221,7 @@ public class C {
             _workspaceManager.SetTestSolution(solution);
 
             // Act
-            var report = await Support.Basic.TestTools.Create<ProjectSetupEngine>(_workspaceManager).GetProjectDependenciesAsync("MyProj", CancellationToken.None);
+            var report = await Support.Basic.TestTools.Create<RoslynSentinel.Engines.Core.ProjectStructure.ProjectStructureReader>(_workspaceManager).GetProjectDependenciesAsync("MyProj", CancellationToken.None);
 
             // Assert
             Assert.That(report.PackageReferences, Contains.Item("Newtonsoft.Json"));

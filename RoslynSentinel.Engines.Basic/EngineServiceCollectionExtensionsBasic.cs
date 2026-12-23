@@ -66,6 +66,7 @@ public static class EngineServiceCollectionExtensionsBasic
         // Process-wide static installed here so both production hosts and the shared test host (TestEngines.CreateProvider calls this extension) install it in one place; a test that swaps it must restore it.
         RepoQueryProvider.Current = GitReaders.Default;
         services.AddSingleton<ProjectSetupEngine>();
+        services.TryAddSingleton<RoslynSentinel.Engines.Core.ProjectStructure.ProjectStructureReader>();
         services.AddSingleton<BasicRefactoringEngine>();
         services.AddSingleton<SummaryCommentEditor>();
         services.AddSingleton<SemanticReplaceEngine>();

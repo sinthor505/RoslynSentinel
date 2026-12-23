@@ -45,8 +45,6 @@ public record SolutionFileInfo(string Path, string Format);
 public class WorkspaceProjectManagementService
 {
     private readonly IWorkspaceManager _workspaceManager;
-    // TODO: drop _projectSetupEngine once GetProjectDependenciesAsync/GetProjectFrameworkSummaryAsync move to ProjectStructureReader (plan_services_core_tools_core_workspace Step 1 read-method MoveMember, left undone; Step 5 done-when needs it)
-    private readonly ProjectSetupEngine _projectSetupEngine;
     private readonly ProjectStructureReader _projectStructureReader;
     private readonly ILogger _logger;
 
@@ -57,12 +55,10 @@ public class WorkspaceProjectManagementService
     private const int ListWorkspaceSolutionsMaxFilesWalked = 5000;
 
     /// <param name="restoreSolution">Seam for the restore that LoadSolution (forceReload, or unrestored projects) and CreateProject run; null = resolved at call time to <see cref="SolutionRestore.AmbientRestore"/> when a test assembly set one, else the real <see cref="SolutionRestore.RestoreAsync"/>. A test that needs the real restore passes <see cref="SolutionRestore.RestoreAsync"/> here.</param>
-    public WorkspaceProjectManagementService(IWorkspaceManager workspaceManager, ILogger logger, ProjectSetupEngine projectSetupEngine, Func<string, TimeSpan, CancellationToken, Task<SolutionRestoreResult>>? restoreSolution = null,
-        IBackgroundReloadSource? backgroundReloadSource = null,
+    public WorkspaceProjectManagementService(IWorkspaceManager workspaceManager, ILogger logger, Func<string, TimeSpan, CancellationToken, Task<SolutionRestoreResult>>? restoreSolution = null, IBackgroundReloadSource? backgroundReloadSource = null,
         ProjectStructureReader? projectStructureReader = null)
     {
         _workspaceManager = workspaceManager;
-        _projectSetupEngine = projectSetupEngine;
         _projectStructureReader = projectStructureReader ?? new ProjectStructureReader(workspaceManager);
         _logger = logger;
         _restoreAdvisor = new SolutionRestoreAdvisor(logger, restoreSolution);
@@ -123,13 +119,13 @@ public class WorkspaceProjectManagementService
                 var dependencyGroups = new List<ProjectFilesAndDependencies>();
                 foreach (var project in wholeSolution.Projects)
                 {
-                    dependencyGroups.Add(new ProjectFilesAndDependencies(project.Name, null, await _projectSetupEngine.GetProjectDependenciesAsync(project.Name, cancellationToken)));
+                    dependencyGroups.Add(new ProjectFilesAndDependencies(project.Name, null, await _projectStructureReader.GetProjectDependenciesAsync(project.Name, cancellationToken)));
                 }
 
                 return dependencyGroups;
             }
 
-            var result = await _projectSetupEngine.GetProjectDependenciesAsync(projectName, cancellationToken);
+            var result = await _projectStructureReader.GetProjectDependenciesAsync(projectName, cancellationToken);
             return result;
         }
 
@@ -165,7 +161,7 @@ public class WorkspaceProjectManagementService
                     filesByPath[path] = path;
                 }
 
-                var dependencies = await _projectSetupEngine.GetProjectDependenciesAsync(project.Name, cancellationToken);
+                var dependencies = await _projectStructureReader.GetProjectDependenciesAsync(project.Name, cancellationToken);
                 projectDetails.Add(new ProjectFilesAndDependencies(project.Name, filesByPath.Values.ToList(), dependencies));
             }
 
@@ -374,7 +370,7 @@ public class WorkspaceProjectManagementService
 
     public async Task<List<ProjectFrameworkSummary>> ListProjectFrameworkTargets(ToolCallReason reason, CancellationToken cancellationToken = default)
     {
-        var result = await _projectSetupEngine.GetProjectFrameworkSummaryAsync(cancellationToken);
+        var result = await _projectStructureReader.GetProjectFrameworkSummaryAsync(cancellationToken);
         return result;
     }
 }

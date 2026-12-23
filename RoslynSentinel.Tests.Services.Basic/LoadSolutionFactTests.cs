@@ -107,6 +107,6 @@ public class LoadSolutionFactTests
     {
         var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
         return new WorkspaceProjectManagementService(
-            workspaceManager, NullLogger<WorkspaceProjectManagementService>.Instance, provider.GetRequiredService<ProjectSetupEngine>(), SolutionRestore.NoOpRestoreForTests);
+            workspaceManager, NullLogger<WorkspaceProjectManagementService>.Instance, SolutionRestore.NoOpRestoreForTests);
     }
 }

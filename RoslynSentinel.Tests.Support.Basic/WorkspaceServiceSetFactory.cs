@@ -68,8 +68,7 @@ public static class WorkspaceServiceSetFactory
             new RoslynSentinel.Services.Basic.Navigation.SearchService(readNav, symbolNavigation, symbolRelationship, new RoslynSentinel.Services.Core.Navigation.SearchRetryProbe(readNav, symbolNavigation, workspaceManager)),
             readNav,
             new RoslynSentinel.Services.Basic.ProjectAdmin.WorkspaceHealthMiscService(workspaceManager, config, logger),
-            new RoslynSentinel.Services.Basic.ProjectAdmin.WorkspaceProjectManagementService(workspaceManager, logger, new RoslynSentinel.Engines.Basic.ProjectStructure.ProjectSetupEngine(workspaceManager),
-                backgroundReloadSource: provider.GetService<IBackgroundReloadSource>()),
+            new RoslynSentinel.Services.Basic.ProjectAdmin.WorkspaceProjectManagementService(workspaceManager, logger, backgroundReloadSource: provider.GetService<IBackgroundReloadSource>()),
             ActivatorUtilities.CreateInstance<CoreRefactoringService>(provider, workspaceManager, structuralRefinementEngine, logger),
             new RoslynSentinel.Services.Basic.ProjectAdmin.ProjectManagementService(workspaceManager, logger,
                 new RoslynSentinel.Engines.Basic.ProjectStructure.ProjectSetupEngine(workspaceManager)));

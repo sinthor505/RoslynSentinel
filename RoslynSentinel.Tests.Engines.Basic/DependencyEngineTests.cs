@@ -31,7 +31,7 @@ public class DependencyEngineTests
         // AdhocWorkspace projects have no ProjectReferences and no .csproj file
         var solution = TestSolutionBuilder.CreateSolutionWithProject("OrderService", [("Order.cs", "public class Order { }")]);
         _workspaceManager.SetTestSolution(solution);
-        var report = await Support.Basic.TestTools.Create<ProjectSetupEngine>(_workspaceManager).GetProjectDependenciesAsync("OrderService", CancellationToken.None);
+        var report = await Support.Basic.TestTools.Create<RoslynSentinel.Engines.Core.ProjectStructure.ProjectStructureReader>(_workspaceManager).GetProjectDependenciesAsync("OrderService", CancellationToken.None);
         Assert.That(report.ProjectReferences, Is.Empty, "In-memory project has no project references");
         Assert.That(report.PackageReferences, Is.Empty, "In-memory project has no .csproj file to parse");
     }
@@ -41,6 +41,6 @@ public class DependencyEngineTests
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Test.cs", "public class Foo { }")]);
         _workspaceManager.SetTestSolution(solution);
-        await Assert.ThrowsAsync<NotFoundException>(async () => await Support.Basic.TestTools.Create<ProjectSetupEngine>(_workspaceManager).GetProjectDependenciesAsync("NonExistent", CancellationToken.None));
+        await Assert.ThrowsAsync<NotFoundException>(async () => await Support.Basic.TestTools.Create<RoslynSentinel.Engines.Core.ProjectStructure.ProjectStructureReader>(_workspaceManager).GetProjectDependenciesAsync("NonExistent", CancellationToken.None));
     }
 }

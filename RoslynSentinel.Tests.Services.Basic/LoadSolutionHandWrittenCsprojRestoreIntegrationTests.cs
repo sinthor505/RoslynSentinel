@@ -132,7 +132,6 @@ public class LoadSolutionHandWrittenCsprojRestoreIntegrationTests
     {
         var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
         return new WorkspaceProjectManagementService(
-            workspaceManager, NullLogger<WorkspaceProjectManagementService>.Instance, provider.GetRequiredService<ProjectSetupEngine>(), SolutionRestore.RestoreAsync,
-            backgroundReloadSource: workspaceManager.LoadTracking); // opts in to the real restore: the test-host ambient default is a no-op
+            workspaceManager, NullLogger<WorkspaceProjectManagementService>.Instance, SolutionRestore.RestoreAsync, backgroundReloadSource: workspaceManager.LoadTracking); // opts in to the real restore: the test-host ambient default is a no-op
     }
 }
