@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Raise the implementer tier one step - resolved (2026-12-23)
+
+Raise the implementer tier one step (2026-12-01) - owner 2026-12-19: no pattern of significant errors in the December runs of `.claude/journal/implementer-ledger.md`, so raise the `.claude/implementer-tiers.json` depth cap one tier now (tier 1 -> 2; confirm the index base in plan_implementer_lanes_tiers_and_tool_gap_reporting.md first; sweep is already at its top entry) instead of running the replay ladder, and add to the `dispatch-implementer` skill that the dispatcher watches for struggles and failures and reports them; the worktree replay stays dropped unless monitoring shows a pattern; effort S - [idea](ideas/idea_haiku55_implementer_tier_limit_evals.md)
+
+Evidence: implementer-tiers.json depth.tier 2 (D2); dispatch-implementer SKILL names D2/T2 and dispatcher reporting of struggles
+
 ## Cut the MCP SDK dependency below Tools.* and add layering ratchets R1-R3 - resolved (2026-12-23)
 
 Cut the MCP SDK dependency below `Tools.*` and add layering ratchets R1-R3 (2026-12-23) - code done 2026-12-23 (Steps 1-7), awaiting close-out; separate from 6d; effort L - [plan](plans/closed/plan_sdk_free_below_tools.md)
