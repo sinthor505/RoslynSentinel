@@ -135,4 +135,138 @@ public sealed class AdvancedEditEffectEmitterTests
             Assert.That(effects[0].SimpleName, Is.EqualTo("Size"));
         }
     }
+
+    private const string AnonymousSource = "namespace Emit;\r\n\r\npublic class Holder\r\n{\r\n    public void Run()\r\n    {\r\n        var item = new { Id = 1, Name = \"x\" };\r\n    }\r\n}\r\n";
+
+    private const string InterfaceOnlySource = "namespace Emit;\r\n\r\npublic interface IProcessor\r\n{\r\n    void Process(string name, int age);\r\n}\r\n";
+
+    private const string CounterSource = "namespace Emit;\r\n\r\npublic class Counter\r\n{\r\n    public string Label() => \"Unknown\";\r\n}\r\n";
+
+    private const string ImplementSource = "namespace Emit;\r\n\r\npublic interface IWorker\r\n{\r\n    void Work();\r\n}\r\n\r\npublic class Worker : IWorker\r\n{\r\n}\r\n";
+
+    private const string SyncSource = "namespace Emit;\r\n\r\npublic interface IWorker\r\n{\r\n    void Work();\r\n}\r\n\r\npublic class Worker : IWorker\r\n{\r\n    public void Work() { }\r\n    public void Extra() { }\r\n}\r\n";
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task ConvertAnonymousToNamed_Apply_RecordsAnAddedEffectForTheNewClass()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Holder.cs", AnonymousSource));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
+        var context = StartCall("ConvertAnonymousToNamed");
+
+        var result = await TestCall.Run(() => tools.ConvertAnonymousToNamedTool(reason: "name the anonymous type", filePath: workspace.PathOf("Holder.cs"), newClassName: "ItemData"));
+
+        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var effects = context.TakePendingEffects();
+        Assert.That(effects, Has.Count.EqualTo(1));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(effects[0].Kind, Is.EqualTo(EditEffectKind.Added));
+            Assert.That(effects[0].SimpleName, Is.EqualTo("ItemData"));
+            Assert.That(effects[0].NewContainer, Is.EqualTo("Emit"));
+            Assert.That(effects[0].NewFilePath, Does.EndWith("ItemData.cs"));
+        }
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task ConvertAnonymousToNamed_DryRun_RecordsNothing()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Holder.cs", AnonymousSource));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
+        var context = StartCall("ConvertAnonymousToNamed");
+
+        var result = await TestCall.Run(() => tools.ConvertAnonymousToNamedTool(reason: "dry run naming", filePath: workspace.PathOf("Holder.cs"), newClassName: "ItemData", dryRun: true));
+
+        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(context.TakePendingEffects(), Is.Empty, "a dry run writes nothing, so it records nothing");
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task IntroduceParameterObject_Apply_RecordsAnAddedEffectForTheParameterObjectType()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Processor.cs", InterfaceOnlySource));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
+        var context = StartCall("IntroduceParameterObject");
+
+        var result = await TestCall.Run(() => tools.IntroduceParameterObjectTool(reason: "group the parameters", filePath: workspace.PathOf("Processor.cs"), methodName: "Process"));
+
+        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var effects = context.TakePendingEffects();
+        Assert.That(effects, Has.Count.EqualTo(1));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(effects[0].Kind, Is.EqualTo(EditEffectKind.Added));
+            Assert.That(effects[0].SimpleName, Is.EqualTo("ProcessParameters"));
+            Assert.That(effects[0].NewContainer, Is.EqualTo("Emit"));
+            Assert.That(effects[0].NewFilePath, Does.EndWith("Processor.cs"));
+        }
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task IntroduceSymbol_Field_RecordsAnAddedEffectForTheField()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Counter.cs", CounterSource));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
+        var context = StartCall("IntroduceSymbol");
+
+        var result = await TestCall.Run(() => tools.IntroduceSymbolTool(reason: "extract a field", filePath: workspace.PathOf("Counter.cs"), contextSnippet: "\"Unknown\"", newName: "unknownLabel", newType: IntroduceAsType.field));
+
+        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var effects = context.TakePendingEffects();
+        Assert.That(effects, Has.Count.EqualTo(1));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(effects[0].Kind, Is.EqualTo(EditEffectKind.Added));
+            Assert.That(effects[0].SimpleName, Is.EqualTo("unknownLabel"));
+            Assert.That(effects[0].NewContainer, Is.EqualTo("Counter"));
+            Assert.That(effects[0].NewFilePath, Does.EndWith("Counter.cs"));
+        }
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task SyncInterface_Implement_RecordsAnAddedEffectForTheImplementedMember()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Worker.cs", ImplementSource));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
+        var context = StartCall("SyncInterface");
+
+        var result = await TestCall.Run(() => tools.SyncInterfaceTool(reason: "implement the interface", filePath: workspace.PathOf("Worker.cs"), interfaceName: "IWorker", action: SyncInterfaceAction.implement, className: "Worker"));
+
+        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var effects = context.TakePendingEffects();
+        Assert.That(effects, Has.Count.EqualTo(1));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(effects[0].Kind, Is.EqualTo(EditEffectKind.Added));
+            Assert.That(effects[0].SimpleName, Is.EqualTo("Work"));
+            Assert.That(effects[0].NewContainer, Is.EqualTo("Worker"));
+            Assert.That(effects[0].NewFilePath, Does.EndWith("Worker.cs"));
+        }
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task SyncInterface_Sync_RecordsAnAddedEffectForTheMemberAddedToTheInterface()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Worker.cs", SyncSource));
+        var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
+        var context = StartCall("SyncInterface");
+
+        var result = await TestCall.Run(() => tools.SyncInterfaceTool(reason: "sync the interface", filePath: workspace.PathOf("Worker.cs"), interfaceName: "IWorker", action: SyncInterfaceAction.sync, className: "Worker"));
+
+        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var effects = context.TakePendingEffects();
+        Assert.That(effects, Has.Count.EqualTo(1));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(effects[0].Kind, Is.EqualTo(EditEffectKind.Added));
+            Assert.That(effects[0].SimpleName, Is.EqualTo("Extra"));
+            Assert.That(effects[0].NewContainer, Is.EqualTo("IWorker"));
+            Assert.That(effects[0].NewFilePath, Does.EndWith("Worker.cs"));
+        }
+    }
 }

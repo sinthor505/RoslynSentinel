@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Advanced wrappers record Added EditEffect - resolved (2026-12-23)
+
+Adding edits through the Advanced wrappers record no Added `EditEffect` (2026-12-14) - `ConvertAnonymousToNamed`, `IntroduceParameterObject`, `IntroduceSymbol`, `SyncInterface`, `GenerateMapping`; the marker is a NOTE (not a `TODO:`) at `AdvancedRefactoringService.cs:63` in `ValidateAndApplyAsync`; check the planned edit-effects retirement (`SolutionLoader.cs:188` TODO) before starting; effort S
+
+Evidence: punchlist item 9; AdvancedEditEffectEmitterTests, GenerateMappingEditEffectTests (IntroduceSymbol parameter/local left, code TODO)
+
 ## MoveMember with a staying private helper - resolved (2026-12-23)
 
 TOOL-GAP: `MoveMember` cannot move methods into an existing class in another project when they call a private helper that stays behind (2026-12-11) - refused although the target had its own matching `SetSource`; hit splitting test files, worked around with `MoveFile` copyAndObsolete + `ReplaceRange`; `MemberMoveEngine.cs` `RequireNoUnmovedDependencies` (sibling binding, about :1008) binds a staying sibling to the target only for fields, not methods: bind a staying static helper to the target's matching member when signature and body are equivalent (a signature-only match could silently change behaviour); the same refusal reported a same-name field of the same type from a referenced project as 'incompatible' (`fieldMap` IWorkspaceManager, 2026-12-19 and 2026-12-20 probes); effort M

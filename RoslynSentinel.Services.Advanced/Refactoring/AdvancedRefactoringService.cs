@@ -60,7 +60,6 @@ public class AdvancedRefactoringService
         DocumentLookup.RequireDocument(solution, filePath);
     }
 
-    // NOTE: only moves and removals pass recordEffects; the adding edits (ConvertAnonymousToNamed, IntroduceParameterObject, IntroduceSymbol, SyncInterface, GenerationTools.GenerateMapping) record no Added effect
     /// <summary>
     /// Validates proposed changes against the current in-memory solution and, unless
     /// <paramref name = "dryRun"/> is set, writes them straight to disk (write-through -> no
@@ -83,7 +82,8 @@ public class AdvancedRefactoringService
         // Changes dict, so showing just the new class declaration here would mean duplicating its
         // formatting logic. Revisit only if that engine method starts returning the new class's text
         // alongside the file changes.
-        var apply = await ValidateAndApplyAsync(changes, $"Convert anonymous object to '{newClassName}'.", "ConvertAnonymousToNamed", dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true);
+        var addedEffect = await AddedDeclarationFacts.EmitterAsync(_workspaceManager, changes, AddedDeclarationKinds.Types, dryRun, cancellationToken);
+        var apply = await ValidateAndApplyAsync(changes, $"Convert anonymous object to '{newClassName}'.", "ConvertAnonymousToNamed", dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true, recordEffects: addedEffect);
         if (apply.Error is not null)
             throw WriteRefusal.ToException(apply.Error);
         return writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), $"Converted anonymous object to named class '{newClassName}' in {Path.GetFileName(resolvedFilePath)}.", validated: true));
@@ -180,7 +180,8 @@ public class AdvancedRefactoringService
             {
                 [resolvedFilePath] = result.UpdatedText
             };
-        var apply = await ValidateAndApplyAsync(changes, $"Introduce parameter object for '{methodName}'.", "IntroduceParameterObject", dryRun, returnDiff, cancellationToken: cancellationToken);
+        var addedEffect = await AddedDeclarationFacts.EmitterAsync(_workspaceManager, changes, AddedDeclarationKinds.Types, dryRun, cancellationToken);
+        var apply = await ValidateAndApplyAsync(changes, $"Introduce parameter object for '{methodName}'.", "IntroduceParameterObject", dryRun, returnDiff, cancellationToken: cancellationToken, recordEffects: addedEffect);
         if (apply.Error is not null)
             throw WriteRefusal.ToException(apply.Error);
         return writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), IntroduceParameterObjectDescription(methodName, resolvedFilePath, result.Message), validated: true));
@@ -218,7 +219,8 @@ public class AdvancedRefactoringService
             {
                 [resolvedFilePath] = constResult.UpdatedContent
             };
-            var constApply = await ValidateAndApplyAsync(constChanges, $"Introduce constant '{newName}'.", "Introduce(constant)", dryRun, returnDiff, cancellationToken: cancellationToken); // hint-ok: operation label, not a call to make
+            var constAdded = await AddedDeclarationFacts.EmitterAsync(_workspaceManager, constChanges, AddedDeclarationKinds.Fields, dryRun, cancellationToken);
+            var constApply = await ValidateAndApplyAsync(constChanges, $"Introduce constant '{newName}'.", "Introduce(constant)", dryRun, returnDiff, cancellationToken: cancellationToken, recordEffects: constAdded); // hint-ok: operation label, not a call to make
             if (constApply.Error is not null)
                 throw WriteRefusal.ToException(constApply.Error);
             return writeTarget.WithFinding(AppliedChangeSummary.From(constApply, [resolvedFilePath], $"Introduced '{newName}' as a constant in {Path.GetFileName(resolvedFilePath)}.", validated: true));
@@ -237,7 +239,10 @@ public class AdvancedRefactoringService
         {
             [resolvedFilePath] = result.UpdatedText
         };
-        var apply = await ValidateAndApplyAsync(changes, stageDesc, $"Introduce({newType})", dryRun, returnDiff, cancellationToken: cancellationToken); // hint-ok: operation label, not a call to make
+        // Only a field is a named declaration a later call can look up; a local variable or parameter records no Added effect.
+        // TODO: IntroduceSymbol(newType: parameter) adds a parameter to an existing method and records no Added effect.
+        var addedEffect = newType == IntroduceAsType.field ? await AddedDeclarationFacts.EmitterAsync(_workspaceManager, changes, AddedDeclarationKinds.Fields, dryRun, cancellationToken) : null;
+        var apply = await ValidateAndApplyAsync(changes, stageDesc, $"Introduce({newType})", dryRun, returnDiff, cancellationToken: cancellationToken, recordEffects: addedEffect); // hint-ok: operation label, not a call to make
         if (apply.Error is not null)
             throw WriteRefusal.ToException(apply.Error);
         return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [resolvedFilePath], $"Introduced '{newName}' as {(newType == IntroduceAsType.localVariable ? "a local variable" : newType)} in {Path.GetFileName(resolvedFilePath)}.", validated: true));
@@ -357,7 +362,8 @@ public class AdvancedRefactoringService
             {
                 [resolvedFilePath] = implResult.UpdatedText
             };
-            var implApply = await ValidateAndApplyAsync(implChanges, $"Implement '{interfaceName}' on '{className}'.", "SyncInterface_implement", dryRun, returnDiff, cancellationToken: cancellationToken);
+            var implAdded = await AddedDeclarationFacts.EmitterAsync(_workspaceManager, implChanges, AddedDeclarationKinds.Members, dryRun, cancellationToken);
+            var implApply = await ValidateAndApplyAsync(implChanges, $"Implement '{interfaceName}' on '{className}'.", "SyncInterface_implement", dryRun, returnDiff, cancellationToken: cancellationToken, recordEffects: implAdded);
             if (implApply.Error is not null)
                 throw WriteRefusal.ToException(implApply.Error);
             return writeTarget.WithFinding(AppliedChangeSummary.From(implApply, [resolvedFilePath], $"Implemented '{interfaceName}' on '{className}' in {Path.GetFileName(resolvedFilePath)}.", validated: true));
@@ -379,7 +385,8 @@ public class AdvancedRefactoringService
             {
                 [syncTargetFile] = syncResult.UpdatedText
             };
-            var syncApply = await ValidateAndApplyAsync(syncChanges, $"Sync '{interfaceName}' to '{className}' implementation.", "SyncInterface_sync", dryRun, returnDiff, cancellationToken: cancellationToken);
+            var syncAdded = await AddedDeclarationFacts.EmitterAsync(_workspaceManager, syncChanges, AddedDeclarationKinds.Members, dryRun, cancellationToken);
+            var syncApply = await ValidateAndApplyAsync(syncChanges, $"Sync '{interfaceName}' to '{className}' implementation.", "SyncInterface_sync", dryRun, returnDiff, cancellationToken: cancellationToken, recordEffects: syncAdded);
             if (syncApply.Error is not null)
                 throw WriteRefusal.ToException(syncApply.Error);
             return writeTarget.WithFinding(AppliedChangeSummary.From(syncApply, [syncTargetFile], $"Synced '{interfaceName}' to '{className}' implementation in {Path.GetFileName(syncTargetFile)}.", validated: true));

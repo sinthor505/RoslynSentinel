@@ -67,14 +67,15 @@ public class GenerationTools
         IProgress<EngineProgress>? progress = default,
         IReadOnlyCollection<FilePathWrapper>? removePaths = null,
         CancellationToken cancellationToken = default,
-        IReadOnlyCollection<FilePathWrapper>? deletePaths = null) =>
+        IReadOnlyCollection<FilePathWrapper>? deletePaths = null,
+        Action? recordEffects = null) =>
         _validateAndApply.ValidateAndApplyAsync(
             _validationEngine, _workspaceManager, _logger, changes, operationName,
             dryRun, returnDiff, progress, removePaths, cancellationToken, deletePaths,
             describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList()),
             describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, removePaths, deletePaths),
             // The wrapper's only caller, GenerateMapping, writes the mapper into a new file beside the source type.
-            createsFiles: true);
+            createsFiles: true, recordEffects: recordEffects);
 
     [McpServerTool(Name = "GenerateClassesFromJson")]
     [Produces(DataTag.ResultOnly)]
@@ -142,7 +143,9 @@ public class GenerationTools
             var result = await _mappingEngine.GenerateMappingFileAsync(filePathResolved, fromType, toType, cancellationToken);
             FilePathWrapper newFilePath = result.FilePath;
             var changes = new DocumentChangeSet { [newFilePath] = result.UpdatedText };
-            var apply = await ValidateAndApplyAsync(changes, $"Generate mapping from '{fromType}' to '{toType}'.", "GenerateMapping", dryRun, returnDiff, progress.ToEngineProgress(), cancellationToken: cancellationToken);
+            // The new file declares the mapper class (and its method); the effect names the class, the method is implied by it.
+            var addedEffect = await RoslynSentinel.Engines.Core.EditValidation.AddedDeclarationFacts.EmitterAsync(_workspaceManager, changes, RoslynSentinel.Engines.Core.EditValidation.AddedDeclarationKinds.Types, dryRun, cancellationToken);
+            var apply = await ValidateAndApplyAsync(changes, $"Generate mapping from '{fromType}' to '{toType}'.", "GenerateMapping", dryRun, returnDiff, progress.ToEngineProgress(), cancellationToken: cancellationToken, recordEffects: addedEffect);
             if (apply.Error is not null)
                 throw new RoslynSentinel.Common.ErrorVocabulary.ResultErrorException(apply.Error);
             return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [newFilePath], $"Generated mapping from '{fromType}' to '{toType}' in new file {Path.GetFileName(newFilePath)}.", validated: true));
