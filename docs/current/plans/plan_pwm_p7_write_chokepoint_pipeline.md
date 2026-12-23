@@ -1,6 +1,6 @@
 # Plan: move the write chokepoint out of PersistentWorkspaceManager into a WriteChokepoint role with ordered guard stages
 
-**Status:** DRAFT 2026-12-22. plan-design phase 7: 0 of 23 questions open; Q22 (guards throw) recorded, Step 6 and Step 8 text not yet rewritten for it, then a delta readiness review. Was APPROVED 2026-12-22 before Q22.
+**Status:** APPROVED 2026-12-22. Eight steps move the write chokepoint into a WriteChokepoint role whose named guard methods, by lock phase, refuse by throwing an internal WriteRefusedException caught once in the core method; ten guard-order pins first; the opener conflict gets its own refusal code.
 
 **Part of:** [proposal_pwm_composition_facade.md](../proposals/proposal_pwm_composition_facade.md), phase P7 (write chokepoint as a pipeline).
 
@@ -83,7 +83,8 @@ plan follow-up F3 in `plans/closed/plan_split_persistent_workspace_manager.md`).
   (`plans/closed/plan_pwm_p6_loader_and_reload_coordinator.md` Q9, `plans/closed/plan_pwm_p6_role_helpers.md` Q5);
   the same route landed P6b the same day. No new probe. `ExtractMethod` (gated) was considered for Step 6 and not
   relied on: the guards are early-return blocks whose extraction needs a nullable-result rewrite at each call, which
-  is a hand edit either way; an implementer may still use it for a block without early returns.
+  is a hand edit either way; an implementer may still use it for a block without early returns (after Q22, a guard
+  block whose `return Refuse(...)` was first turned into a `throw` in place has none).
 - 2026-12-22, Q1 (owner chose B, reconfirmed after a detailed B/C/C' comparison): a new `internal sealed
   WriteChokepoint` in `Engines.Core.Workspace` whose core method reads as the ordered guard list grouped by phase; each
   guard is a named method returning `ApplyChangesResult?` (null = pass). Data that gates a phase (`WorkspaceWriteScope`,
@@ -93,7 +94,9 @@ plan follow-up F3 in `plans/closed/plan_split_persistent_workspace_manager.md`).
   `RetryFailedChangesAsync` become forwarders to the chokepoint; `ResolveEol` stays a PWM forwarder to `_eolPrePass`
   (PWM keeps `_eolPrePass` for `EolModeOverride`). Why: meets the "each guard readable" aim and keeps P3's lock proof;
   a stage interface (C) has one consumer, loses compile-checked data flow and the scope proof, and failed checklist
-  item 7. Converting a B guard to a class later stays mechanical.
+  item 7. Converting a B guard to a class later stays mechanical. (Guard shape revised by Q22: guards throw
+  `WriteRefusedException` instead of returning `ApplyChangesResult?`, so contents to write become a return value, not an
+  `out` parameter.)
 - 2026-12-22, Q4 (owner chose B1): the edit-attribution rules move to `EditAttributionState`: `FindForeignWritesSince`
   (the conflict query, returns `ForeignWrite` facts), `RecordAttributions` and `CommitEffects` (the post-write records,
   from the `DiskWriteResult`). `WriteChokepoint` maps facts to refusals and keeps the compile, `Refuse`, `RereadFacts`,
@@ -135,7 +138,8 @@ plan follow-up F3 in `plans/closed/plan_split_persistent_workspace_manager.md`).
   `WriteRequest`, was rejected: every guard method and `WriteAttempt` would carry up to 11 parameters, and the PWM
   forwarder already has to pass all of them once.
 - 2026-12-22, Q18 (readiness round 1, decided, report): hot path. P7 adds one `WriteRequest`, one `WriteAttempt` and one
-  `DiskWriteResult` allocation per write and about 20 direct method calls; no I/O, no lock change. Against a write that
+  `DiskWriteResult` allocation per write and about 20 direct method calls; no I/O, no lock change. After Q22 a refused
+  write also throws and catches one exception (tens of microseconds); refusals are not the hot path. Against a write that
   does disk I/O and an optional compile this is negligible, so no performance check is added.
 - 2026-12-22, Q19 (owner-approved exception to the hard requirement "guard order pinned by a test before the move";
   narrowed by Q20, owner kept it after the options "test hook" and "turn the refusal into an invariant throw" were
@@ -163,8 +167,8 @@ plan follow-up F3 in `plans/closed/plan_split_persistent_workspace_manager.md`).
   both fail open on any bug today, so Step 6 adds a `// TODO:` there and an INBOX line (not changed in P7). Step 6's
   mechanical check compares the `throw` sites instead of `Refuse(...)` calls. Why: null-as-pass lets a guard pass by
   accident, and a throw cannot; the earlier reasons for returning were change cost, not robustness. If Q23 later makes
-  the public call throw, the boundary catch is deleted and nothing else changes. Pending: rewrite Step 6 (guard shape,
-  filters, check) and the "Guards return `ApplyChangesResult?`" sentence, then a delta readiness review.
+  the public call throw, the boundary catch is deleted and nothing else changes. Applied on 2026-12-22 (Q24, Q25):
+  Steps 4, 6, 7, the Tests table and Risks; Step 8 adds the Q23 entry.
 - 2026-12-22, Q23 (owner: own plan, not P7): `ApplyChangesResult` derives its outcome (`IsCompileRejection`, `Code` from
   `IsError`/`RefusalCode`/`ValidationResult`; an OS failure gets `WriteFailed` only by elimination) and many callers branch
   on `RefusalCode` directly. Follow-up plan: a stored, always-set outcome and code built by factories (leaning) or a
@@ -172,17 +176,48 @@ plan follow-up F3 in `plans/closed/plan_split_persistent_workspace_manager.md`).
   success), as an overload parameter or `ApplyProposedChangesBatchAsync`, so the result-or-throw behaviour follows the
   declared intent; the existing `rollbackOnPartialFailure` parameter is the only batch signal today. Step 8 adds the
   TODO.md entry.
+- 2026-12-22, Q24 (review of Q22 against the source at b25973b49, decided, report): Q22 holds as recorded.
+  - Swallow risk: of the `catch` blocks in `ApplyProposedChangesCoreAsync` and its guard helpers, only the two named
+    in Q22 wrap a refusal (`CheckConcurrentEditConflict`, `RevalidateAfterForeignWriteAsync`, both
+    `catch (Exception ex) when (ex is not OperationCanceledException)`). The others (pre-image read, delete loop, the
+    debug formatter, write loop, rollback, post-write fold, `CommitEditEffects`, `RecordEditAttributions`) wrap no
+    guard; `CheckFoldPendingAsync` has no catch; the main `try` has only a `finally`.
+  - The filter keeps today's fail-open on a bug in building the refusal (`DescribeWriter`, `RereadFacts`); moving the
+    throw out of the `try` would turn that into a failed write, a behaviour change, so the filter is used.
+  - Lock release and order: the boundary catch wraps the whole body (pre-lock guards included) outside the existing
+    `try`/`finally`, so the scope dispose and `RunPostWriteReloads` run before the catch returns, as they run before
+    a `return` completes today.
+  - Type: `internal sealed class WriteRefusedException(ApplyChangesResult result) : Exception(...)` in
+    `WriteChokepoint.cs`, the `ProjectLoadFailedException` pattern. It deliberately does not derive from
+    `SentinelException` (not a tool error; it must never leave `ApplyCoreAsync`). `BroadCatchFamilyFilterTests` scans
+    only `Services.*`/`Tools.*` and is not affected.
+  - Simplifications Q22 enables, applied in Step 6: the EOL guard returns the contents to write (no `out`); a guard
+    block can be turned into a `throw` in place before extraction.
+  - Coverage: the guard-order pairs 6-8 fail if either filter is missing (the catch would swallow the refusal and the
+    write would run), and every refusal test in the regression set fails if the boundary catch is missing.
+- 2026-12-22, Q25 (delta readiness review of Q22-Q24, fresh reviewer, settled, report): the reviewer confirmed Q24's
+  catch inventory and the behaviour equivalence line by line. Fixed: Step 6 now gives every guard and core-step
+  signature, where `WriteAttempt` is created, what stays inline, and the local-to-member mapping that normalizes the
+  Done-when compare; Step 7 says only `RefuseIfConcurrentEdit` keeps the filter; Risks names the fallback coverage if
+  pairs 6-7 are skipped; the stale-read guard is `RefuseIfStaleReadAsync` (it awaits). Kept: the name
+  `WriteRefusedException` (owner's Q22 name; internal, documented as never leaving `ApplyCoreAsync`; the public
+  `WriteRefusal.ToException` produces `EditRefusedException` for tool callers, which this type is not, so neither is
+  reused for the other). Not added: a ratchet that every future `catch (Exception)` around a guard carries the filter
+  (one class, guarded by the order pins).
 - 2026-12-22, Readiness (plan-design): independent review clean at b25973b49 (round 1: 22 findings settled; round 2:
   9 findings settled, Q19 owner-approved; round 3 delta for Q20/Q21: 4 MECH findings fixed, no JUDGE open).
   Verify-PlanAnchors: 52 MATCH, 8 SKIP (probe and slice-tier rows).
+- 2026-12-22, Readiness (plan-design, after Q22): delta review clean at bea65e149 (Q25: 2 MECH, 4 JUDGE, 5 SELF
+  findings settled, none for the owner). Verify-PlanAnchors: 55 MATCH, 8 SKIP.
 
 ## Current design
 
-- Built: `WriteChokepoint` (core method listing the guards by phase; named guard methods; retry cache and
+- Built: `WriteChokepoint` (core method listing the guards by phase; named guard methods that throw the internal
+  `WriteRefusedException`, caught once in the core method and returned as the result; retry cache and
   `RetryFailedChangesAsync`); `WriteRequest`, `WriteAttempt`, `DiskWriteResult`; `EditAttributionState` fact methods with
   `ForeignWrite`; `WriteRefusalText`; `FailureCode.ScopedLedgerOwnedByOtherAgent`; PWM forwarders; ten new order pins.
 - Left out: stage interface; other order or behaviour changes; the two PWM interfaces; the test-double end state; the
-  MULTI-AGENT text fix (own follow-up).
+  MULTI-AGENT text fix (own follow-up); a public throw or stored outcome on `ApplyChangesResult` (Q23, own plan).
 - Exceptions: Q19 (EOL pair unpinned, covered by a mechanical order check); Q20 (new refusal code for the opener
   conflict).
 
@@ -248,7 +283,10 @@ plan follow-up F3 in `plans/closed/plan_split_persistent_workspace_manager.md`).
 | slice | Step 3: 4 files, 6 edits, 4 projects | implementer-senior |
 | slice | Step 4: 4 files, 7 edits, 1 project | implementer-senior |
 | slice | Step 5: 4 files, about 22 member moves, 3 projects | implementer-senior |
-| slice | Step 6: 2 files, about 20 method extractions, 2 projects | implementer-senior |
+| slice | Step 6: 3 files, about 13 refusal sites turned into throws, about 20 method extractions, 2 projects | implementer-senior |
+| snippet | `RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs`: `catch (Exception ex) when (ex is not OperationCanceledException)` | 4 matches (pre-image read, formatter, concurrent edit, revalidation; Q24) |
+| snippet | `RoslynSentinel.Common/WorkspaceManagement/WorkspaceReloadFailure.cs`: `internal sealed class ProjectLoadFailedException(string message) : Exception(message);` | 1 match (pattern for `WriteRefusedException`) |
+| path | `docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md` | exists (Q23 follow-up context) |
 | slice | Step 7: 3 files, 12 edits, 2 projects | implementer-senior |
 
 ## Execution rules
@@ -283,7 +321,7 @@ unchanged production code before anything else lands.
 | 3 | 4 | 6 | 1 | 4 | over D1 files | implementer-senior |
 | 4 | 4 | 7 | 1 (PWM ctor) | 1 | skeleton | implementer-senior |
 | 5 | 4 | about 22 moves | 0 (forwarders) | 3 | over D1 edits | implementer-senior |
-| 6 | 2 | about 20 extractions | 0 | 2 | over D1 edits | implementer-senior |
+| 6 | 3 | about 13 throws, about 20 extractions | 0 | 2 | over D1 edits | implementer-senior |
 | 7 | 3 | 12 | 3 | 2 | over D1 edits | implementer-senior |
 | 8 | docs | - | - | - | - | dispatcher |
 
@@ -396,6 +434,11 @@ unchanged production code before anything else lands.
     and so on; the `ReloadCoordinator` pattern, no CS9113), plus
     `internal Task<ApplyChangesResult> ApplyAsync(WriteRequest request, CancellationToken cancellationToken)` and
     `internal Task<ApplyChangesResult> RetryFailedChangesAsync(List<string>? specificFiles, int retryCount, CancellationToken cancellationToken)` (both Step 5).
+  - In `WriteChokepoint.cs`:
+    `internal sealed class WriteRefusedException(ApplyChangesResult result) : Exception("The write chokepoint refused the change; the refusal is in Result.")`
+    with `internal ApplyChangesResult Result { get; } = result;` and a `/// <summary>`: control flow inside
+    `WriteChokepoint` only (Decision Q22, Q24); caught in `ApplyCoreAsync` and never thrown past it; deliberately not a
+    `SentinelException`. Pattern: `ProjectLoadFailedException` (`RoslynSentinel.Common/WorkspaceManagement/WorkspaceReloadFailure.cs`).
   - `internal sealed record ForeignWrite(string Path, EditAttribution Writer);`
   - On `EditAttributionState` (all Step 7):
     `internal IReadOnlyList<ForeignWrite> FindForeignWritesSince(IEnumerable<string> targets, string agentId, long startSeq)`,
@@ -417,6 +460,7 @@ unchanged production code before anything else lands.
     - `NEW-DTO: ForeignWrite (Item, Engines.Core.Workspace)` / `Evaluated: EditAttribution - no path field` /
       `Wire impact: none`.
     - `DTO-EXEMPT: WriteAttempt is per-call mutable working state of WriteChokepoint, never returned or serialized`.
+    - `DTO-EXEMPT: WriteRefusedException is an internal control-flow exception, caught inside WriteChokepoint`.
 - Done when: `Build` 0 errors and no new warnings; `PersistentWorkspaceManagerApiSnapshotTests` passes.
 - Defaults: one `CreateFile` per new file, one `batchEdits` call per existing file; a signature that does not compile as
   written is a RESCOPE, not a silent change.
@@ -470,43 +514,76 @@ unchanged production code before anything else lands.
 - Lane: implementer-senior. Effort: M.
 
 ### Step 6 - Core method as the guard list, named guard methods
-- Files: `RoslynSentinel.Engines.Core.Workspace/WriteChokepoint.cs`, `RoslynSentinel.Tests.Ratchets/WhitespaceRatchetTests.cs`.
+- Files: `RoslynSentinel.Engines.Core.Workspace/WriteChokepoint.cs`, `RoslynSentinel.Tests.Ratchets/WhitespaceRatchetTests.cs`,
+  `docs/current/INBOX.md` (one line).
 - Depends on: Step 5.
 - Effect: text-neutral (behaviour-neutral restructuring; the order pins guard the order).
-- Change: split `ApplyCoreAsync` so it reads as the guard list by phase (the flow reviewed with the owner 2026-12-22),
-  with a section comment per phase:
-  - pre-lock: `ThrowIfHalted`, `RefuseIfWorkspaceStale`, `RefuseIfOpenerConflict`, `RefuseIfLedgerBlocks`,
-    `RefuseIfWriteDeleteOverlap`, `RefuseIfCompileFailsAsync`;
-  - kernel lock: `RefuseIfConcurrentEdit` (renamed `CheckConcurrentEditConflict`),
-    `RefuseIfForeignWriteBreaksBuildAsync` (renamed `RevalidateAfterForeignWriteAsync`), `AcquireOsLockOrRefuseAsync`;
-  - OS lock: `CapturePreImagesAsync`, `RefuseIfStaleRead`, `RefuseIfFoldPendingAsync` (renamed `CheckFoldPendingAsync`),
-    `RefuseIfEolNonUniform(WriteAttempt attempt, IReadOnlyDictionary<string, string?> preImages, out Dictionary<string, string> contentsToWrite)`
-    (findings go to `attempt.EolFindings`; the type of `contentsToWrite` is that of `EolPrePassResult.ContentsToWrite`,
-    use it if it differs; moved text-for-text: its refusal is unreachable today, Decision Q11);
-  - write, each filling one `DiskWriteResult write` created before the deletes: `RecordBomState`, `ApplyDeletes`
-    (`...Async` if it awaits), `WriteFilesAsync` (the write loop, holding the debug `Formatter.Format` call),
-    `RollbackAsync`;
-  - post-write: `RecordObservedState` (observed create-on-write, then `MarkWritten`), `RecordWrite` (calls
-    `RecordEditAttributions` then `CommitEditEffects`, each keeping its own log-and-pass catch, now reading `write`; the
-    `CommitEditEffects` call becomes `CommitEditEffects(scope, write.Succeeded, write.NoOp, write.Failed.Count == 0)` and
-    `RecordEditAttributions` reads `write.Succeeded`/`write.NoOp`/`write.PostImages` the same way),
-    `SyncInMemoryAsync`, `BuildResult`.
-  Stay inline in `ApplyCoreAsync`: the activity touch, the retry-cache clear for the batch and the
-  solution-not-loaded throw (one or two lines each).
-  Guards return `ApplyChangesResult?`. Scope, pre-images and contents to write are parameters (`out` for contents to
-  write). The locals `succeeded`, `noOp`, `failed`, `rolledBack`, `rollbackFailed`, `postImages`, `createdFiles` become
-  the members of `write` with the same name in PascalCase; `missingBeforeWrite`, `needsFullReload`, `foldFailed` and
-  `workspaceInSync` become `WriteAttempt` members of the local's type; no tuples. Add
+- Change, part 1, refusals throw (Decision Q22, Q24):
+  - Every refusal site in `ApplyCoreAsync` and its guard helpers (each `return Refuse(...)`, and each
+    `return conflict;`/`return revalidation;`/`return foldRefusal;` pass-through) becomes
+    `throw new WriteRefusedException(Refuse(...))`, or the helper throws and its caller just calls it. Halt keeps
+    throwing `SessionHaltedException`; the solution-not-loaded throw is unchanged.
+  - Wrap the whole body of `ApplyCoreAsync` (pre-lock guards included, outside the existing `try`/`finally`) in
+    `try { ... } catch (WriteRefusedException refused) { return refused.Result; }`; no other catch of it.
+  - The two log-and-pass catches in `CheckConcurrentEditConflict` and `RevalidateAfterForeignWriteAsync` become
+    `catch (Exception ex) when (ex is not OperationCanceledException and not WriteRefusedException)`; add at each
+    `// TODO: fails open on any bug (logs and lets the write through); decide fail-closed` and one matching INBOX line.
+  - Doing this first, in place, leaves blocks without early returns, so part 2 can extract them (`ExtractMethod` if
+    active, or by hand).
+- Change, part 2, split `ApplyCoreAsync` so it reads as the guard list by phase (the flow reviewed with the owner
+  2026-12-22), with a section comment per phase. All are `private` instance methods of `WriteChokepoint`; `attempt` is
+  the `WriteAttempt`, `ct` the cancellation token; a guard that needs a request value reads `attempt.Request.X` (it may
+  bind it to a local of the old name inside the method). A condition that today wraps a guard call (`!exactRestore`, the
+  `staleReadPolicy` check, `lockRoot is not null`) moves into the guard as an early `return`.
+  - pre-lock: `void ThrowIfHalted()`, `void RefuseIfWorkspaceStale(attempt)`, `void RefuseIfOpenerConflict(attempt)`,
+    `void RefuseIfLedgerBlocks(attempt)`, `void RefuseIfWriteDeleteOverlap(attempt)`,
+    `Task RefuseIfCompileFailsAsync(attempt, ct)` (sets `attempt.ValidationReport`, calls `MarkGatePassed` on pass);
+  - kernel lock: `void RefuseIfConcurrentEdit(scope, attempt)` (renamed `CheckConcurrentEditConflict`),
+    `Task RefuseIfForeignWriteBreaksBuildAsync(scope, attempt, ct)` (renamed `RevalidateAfterForeignWriteAsync`),
+    `Task AcquireOsLockOrRefuseAsync(scope, attempt, ct)` (the whole `lockRoot` block, including
+    `_afterWriteLockAcquired()?.Invoke()`; returns nothing);
+  - OS lock: `Task<Dictionary<string, string?>> CapturePreImagesAsync(attempt, ct)` (fills
+    `attempt.MissingBeforeWrite`), `Task RefuseIfStaleReadAsync(attempt, preImages, ct)` (it awaits `GetTextAsync`;
+    fills `attempt.UnobservedTargets`), `Task RefuseIfFoldPendingAsync(scope, attempt, preImages, ct)` (renamed
+    `CheckFoldPendingAsync`; fills `attempt.FoldFindings`),
+    `Dictionary<string, string> ComputeContentsToWriteOrRefuse(attempt, preImages)` (returns the contents to write, sets
+    `attempt.EolFindings`; refusal moved text-for-text: unreachable today, Decision Q11), `void RecordBomState(attempt,
+    preImages)`;
+  - write, each filling one `DiskWriteResult write` created just before the deletes:
+    `Task ApplyDeletesAsync(attempt, write, ct)`, `Task WriteFilesAsync(attempt, preImages, contentsToWrite, write, ct)`
+    (the write loop with the debug `Formatter.Format` call and the `_failedChangesCache` writes),
+    `Task RollbackAsync(attempt, preImages, write, ct)` (the rollback block as it is, including any retry-cache update);
+  - post-write: `void RecordObservedState(attempt, write)` (observed create-on-write, then `MarkWritten`),
+    `void RecordWrite(scope, attempt, preImages, write)` (calls `RecordEditAttributions` then `CommitEditEffects`, each
+    keeping its own log-and-pass catch, now reading `write`; the `CommitEditEffects` call becomes
+    `CommitEditEffects(scope, write.Succeeded, write.NoOp, write.Failed.Count == 0)` and `RecordEditAttributions` reads
+    `write.Succeeded`/`write.NoOp`/`write.PostImages` the same way), `Task SyncInMemoryAsync(scope, attempt, write)`
+    (sets `attempt.NeedsFullReload`, `attempt.WorkspaceInSync`, `attempt.FoldFailed`),
+    `ApplyChangesResult BuildResult(attempt, preImages, write)`.
+  Stay inline in `ApplyCoreAsync`: creating `attempt` (first statement, before the boundary `try`, so the `finally`
+  reads `attempt.FoldFailed` and `attempt.NeedsFullReload`), the activity touch, `EnterWriteAsync`, the retry-cache
+  clear for the batch, the `try`/`finally` with the scope dispose and `RunPostWriteReloads`, and the
+  solution-not-loaded throw. Exact parameter types follow the locals they replace; a different parameter list that
+  compiles and keeps the call order is fine and is reported.
+  Local-to-member mapping (also the normalization table for the Done-when compare): `changes`, `deletePaths`,
+  `exactRestore`, `operationLabel`, `staleReadPolicy`, `verbatim`, ... -> `attempt.Request.<PascalCase>`;
+  `validationReport` -> `attempt.ValidationReport`; `unobservedTargets`, `foldFindings`, `eolFindings`,
+  `missingBeforeWrite`, `needsFullReload`, `foldFailed`, `workspaceInSync` -> `attempt.<PascalCase>` (Step 6 adds the
+  last four to `WriteAttempt` with the locals' types); `succeeded`, `noOp`, `failed`, `rolledBack`, `rollbackFailed`,
+  `postImages`, `createdFiles` -> `write.<PascalCase>`; no tuples. Add
   `// TODO: ConcurrentEditRefused text carries dispatcher policy (MULTI-AGENT line); move it to the dispatch brief` at
   both `ConcurrentEditRefused` texts. `WhitespaceRatchetTests` key ->
   `RoslynSentinel.Engines.Core.Workspace/WriteChokepoint.cs::WriteFilesAsync`.
 - Done when: `Build` 0 errors; chokepoint regression set passes (all `WriteChokepointGuardOrderTests` included);
   mechanical check for the guard no test pins: the dispatcher extends the Step 5 compare script to list, before
-  (Step 5 commit) and after, every `Refuse(...)` argument list and the order of guard and core-step calls, and finds
-  no difference other than the renames above; report the `ApplyCoreAsync` line count (aim about 100-120).
+  (Step 5 commit) and after, every `Refuse(...)` argument list (before: in `return Refuse(...)`; after: in
+  `throw new WriteRefusedException(Refuse(...))`) and the order of guard and core-step calls, normalized by the
+  local-to-member mapping above, and finds no difference other than the renames above; it also confirms `catch (WriteRefusedException` appears exactly once and both
+  log-and-pass filters name `WriteRefusedException`; report the `ApplyCoreAsync` line count (aim about 100-120).
 - Defaults: names as listed; a core step over about 80 lines may be split further and the split reported (then the
   ratchet key follows the method holding `Formatter.Format`); the call order of guards and core steps is unchanged; a
-  guard whose extraction would change behaviour stays inline and is reported.
+  guard whose extraction would change behaviour stays inline and is reported; a refusal found inside any other
+  `catch (Exception)` block than the two named is a RESCOPE (Q24 found none).
 - Lane: implementer-senior. Effort: M.
 
 ### Step 7 - Edit-attribution rules on EditAttributionState
@@ -521,7 +598,8 @@ unchanged production code before anything else lands.
   no-op, the call-site expression after Step 6; null context returns; not wrote -> `TakePendingEffects`; else
   `CommitPendingEffects(EditEffects)`). `RefuseIfConcurrentEdit` and `RecordWrite` call them and keep their
   `exactRestore` and context pre-checks, `Refuse`, `DescribeWriter`, `RereadFacts` and their own log-and-pass
-  try/catch (attribution and effects keep separate catches); the chokepoint passes
+  try/catch (`RefuseIfConcurrentEdit` keeps its `WriteRefusedException` filter from Step 6; the attribution and
+  effects catches wrap no refusal, have no such filter and stay separate); the chokepoint passes
   `path => _fileBaseline.TryGetHash(path, out var hash) ? hash : null`. Delete the chokepoint's now-empty
   `RecordEditAttributions` and `CommitEditEffects` if `RecordWrite` calls the state directly. Remove all four
   `// TODO: P7 - state is on EditAttributionState ...` markers. Update the `EditAttributionState` class doc ("holds no
@@ -544,7 +622,9 @@ unchanged production code before anything else lands.
   `docs/current/proposals/proposal_cross_session_write_journal.md` (references to moved members),
   `docs/current/INBOX.md` (one line correcting the 2026-12-22 13:00 `_failedChangesCache` line),
   `docs/current/TODO.md` (P7 line; new entry "typed writer hint for ConcurrentEditRefused, MULTI-AGENT rule into the
-  dispatch brief" per Decision Q14, effort S-M), this plan.
+  dispatch brief" per Decision Q14, effort S-M; new `[DS]` entry "ApplyChangesResult outcome redesign: stored, always-set
+  outcome and code via factories or a public throw for refusals; evaluate caller-declared batch intent" per Decision
+  Q23, linking this plan and `proposals/proposal_throw_typed_exceptions_not_failure_results.md`), this plan.
 - Depends on: Steps 1-7.
 - Effect: docs only.
 - Change: as listed; `Search(mode: text, query: "NotImplementedException")` over `WriteChokepoint.cs`,
@@ -564,7 +644,7 @@ unchanged production code before anything else lands.
 | `EditAttributionStateTests.RecordAttributions_SkipsNoOpAndLabelsCreateWriteDelete` | engine | attribution record rules | in-memory ledger, a `DiskWriteResult` | entry count, `Op`, `HashAfter` | green |
 | `EditAttributionStateTests.CommitEffects_DropsPendingEffectsWhenNothingWasWritten` | engine | effect commit rule | in-memory `EditEffectIndex`, `OperationContext`, a `DiskWriteResult` | index contents | green |
 | `FoldPendingGuardTests` (changed literals) | engine | fold reason single source | as today | `Does.Contain(WriteRefusalText.FoldPendingReason)` | green |
-| Chokepoint regression set (Execution rules) | engine/service | everything else unchanged | as today | as today | green after Steps 2, 3, 5, 6, 7 |
+| Chokepoint regression set (Execution rules) | engine/service | everything else unchanged; after Step 6 also that no `WriteRefusedException` escapes (every refusal test gets a result, not an exception) and that the two log-and-pass filters let the refusal through (guard-order pairs 6-8) | as today | as today | green after Steps 2, 3, 5, 6, 7 |
 
 No baseline run: nothing is judged against a measured number (performance: Decision Q18). No out-of-process work.
 
@@ -581,6 +661,7 @@ No baseline run: nothing is judged against a measured number (performance: Decis
 
 - Step 1 pairs 6 and 7 (revalidation) need a foreign write between the compile gate and the lock; if the
   `EditAttributionRevalidationTests` setup cannot combine it with the other condition, the pair is skipped and reported
-  (Defaults).
+  (Defaults). The Step 6 filter coverage then rests on `EditAttributionConflictRefusalTests` and
+  `EditAttributionRevalidationTests` in the regression set (a swallowed refusal lets the write through and fails them).
 - Steps 5 and 6 are large hand moves in one file; the order pins, the regression set and the Step 5 and 6 mechanical
   checks are the guard.
