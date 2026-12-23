@@ -8,6 +8,18 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## `MoveType` drops plain `//` comments above a moved type - resolved (2026-12-23)
+
+`MoveType` drops plain `//` comments above a moved type; `ChangeNamespace` leaves a redundant `using` of the file's own namespace for non-moving files (2026-12-14) - doc comments are kept (test at `BasicRefactoringEngine.cs:271`); probe both with a read-only dry run first (the `MoveFile` redundant-using claim is unverified; the `ChangeNamespaceEngine.cs:170` code TODO cited earlier does not exist); effort M
+
+Evidence: 80ee3704 (SplitFileRewriter keeps the contiguous // block directly above the type; tests MoveTypeToFile_KeepsAdjacentPlainCommentBlock, _DropsDetachedPlainComment, _DropsRegionDirective). ChangeNamespace half does NOT reproduce: ChangeNamespaceEngineTests.Change_CallerAlreadyInTheNewNamespace_GetsNoSelfUsing already pins no self-using for non-moving files in the new namespace (37/37 ChangeNamespaceEngineTests pass). The MoveFile redundant-using variant was never verified and is not claimed here.
+
+## Hand-built `ResultError` sites flatten errors - resolved (2026-12-23)
+
+Hand-built `ResultError` sites flatten errors (2026-12-14) - `MigrationScanSummary` already forwards the inner `FlagPhase` facts (`IHasFacts`, `MigrationEnvelope.cs:48-70`); left: the hand-built `ResultError` and re-wrap sites (`AsyncifyService.cs:322`, `IntelligenceService.cs:138`, `AdvancedRefactoringService.cs:216`, `SubAgentModelRun.cs:37-135`, plus Build/RunTest and `ScanTools` sites still to locate), no typed per-item failure (owner 2026-12-18); effort S - [finding](findings/finding_per_area_data_carrier_variants.md)
+
+Evidence: 833b4e5e (AdvancedRefactoringService IntroduceSymbol constant branch now copies constResult.Facts; owner ruling 2026-12-18: fix only the one real loss). AsyncifyService already copies Facts (applyResult.Facts, line 315). SubAgentModelRun sites are by-design message-only validation errors. Build/RunTest and ScanTools sites no longer exist. Tools.Experimental CodeTransformTools sites are argument-required refusals (low tier). No dedicated test: ExtractConstantSafeAsync error path with Facts is not cheaply reachable; IntroduceInlineTests and BatteryTwentyFourTests pass.
+
 ## `Search` lists a partial type once - resolved (2026-12-23)
 
 `Search` lists a partial type once (2026-12-14) - `SymbolNavigationEngine.cs:297-345` emits one candidate row per `symbol.Locations` entry, so a type partial over 7 files lists 7 rows (the largest refusals, 11.6k-14.0k chars, 55% with no retry); fold the locations of one symbol into one candidate, same-name different symbols still list; acceptance: a lookup of a 3-file partial returns one candidate; the `GetMethodSource` overload refusal stays as is (owner 2026-12-18); effort S - [finding](findings/finding_ambiguous_refusals_in_practice_and_widening_coverage.md)
