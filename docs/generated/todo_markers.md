@@ -2,7 +2,7 @@
 
 # Code TODO markers
 
-233 markers in 165 files. Links are relative to this file.
+229 markers in 164 files. Links are relative to this file.
 
 ## .claude/hooks/enforce-dogfood.ps1 (1)
 
@@ -154,7 +154,7 @@
 
 ## RoslynSentinel.Engines.Basic/ProjectStructure/ProjectSetupEngine.cs (1)
 
-- [196](../../RoslynSentinel.Engines.Basic/ProjectStructure/ProjectSetupEngine.cs#L196) `// TODO: implement SplitProjectByFolderAsync: create the target project, move the folder's documents with references, IVT and package references`
+- [197](../../RoslynSentinel.Engines.Basic/ProjectStructure/ProjectSetupEngine.cs#L197) `// TODO: implement SplitProjectByFolderAsync: create the target project, move the folder's documents with references, IVT and package references`
 
 ## RoslynSentinel.Engines.Basic/SemanticReplace/InvocationReplacer.cs (1)
 
@@ -353,10 +353,6 @@
 
 - [1156](../../RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs#L1156) `// TODO: the lift's rewritten rows are still prose in Note; type them like RenameSymbol.callSites`
 
-## RoslynSentinel.Services.Basic/Navigation/EnvelopePageResult.cs (1)
-
-- [7](../../RoslynSentinel.Services.Basic/Navigation/EnvelopePageResult.cs#L7) `// TODO: no user found; remove or use`
-
 ## RoslynSentinel.Services.Basic/Navigation/SearchService.cs (1)
 
 - [227](../../RoslynSentinel.Services.Basic/Navigation/SearchService.cs#L227) `// TODO: fileGlob for references/callers/implementations/attribute modes (post-filter would also need the ListSummary byFile counts recomputed)`
@@ -365,23 +361,20 @@
 
 - [9](../../RoslynSentinel.Services.Basic/ProjectAdmin/LoadSolutionResult.cs#L9) `// TODO: SIGNAL-GAP no typed field for already-loaded/loaded/reloaded or the restore outcome, so tests pin Message text.`
 
-## RoslynSentinel.Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs (2)
+## RoslynSentinel.Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs (1)
 
 - [44](../../RoslynSentinel.Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs#L44) `// TODO: workspace-management slice into Services.Core/Tools.Core (needs a split of WorkspaceProjectManagementService; plan_services_core_tools_core_navigation Step B7)`
-- [885](../../RoslynSentinel.Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs#L885) `// TODO: the target project this creates (engine CreateProjectAsync) is not restored the way CreateProject restores its project (punchlist #19 follow-up)`
 
-## RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs (5)
+## RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs (4)
 
 - [813](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L813) `// TODO: dryRun of a forwarding mode shows phase 1 only; which call sites stay on forwarders is unknown until the move applies.`
 - [814](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L814) `// TODO: moved-effect recording is skipped in keep mode (phase 1 keeps a forwarder under the old name), so a later lookup does not see the member as moved.`
 - [815](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L815) `// TODO: LineChanges, EditSpans and Diff of a forwarding mode cover phase 1 only; the phase 2 edits are listed through AffectedFiles.`
-- [816](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L816) `// TODO: signature-form memberNames (for example "Save(int)") are passed to the retarget phase as given; the engine may not match them to the forwarder.`
-- [888](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L888) `// TODO: remove the now-unused receiver field instead of only naming it (parked in TODO.md): keep the IFieldSymbol on ForwarderMethod (ForwarderShapeReader.TryReadForwarder), then in ForwarderCleanup.CleanUpForwardersAsync reuse MemberEditEngine.RemoveMemberSetAsync, which refuses while references remain.`
+- [887](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L887) `// TODO: remove the now-unused receiver field instead of only naming it (parked in TODO.md): keep the IFieldSymbol on ForwarderMethod (ForwarderShapeReader.TryReadForwarder), then in ForwarderCleanup.CleanUpForwardersAsync reuse MemberEditEngine.RemoveMemberSetAsync, which refuses while references remain.`
 
-## RoslynSentinel.Services.Basic/Refactoring/RefactoringStructuralService.cs (2)
+## RoslynSentinel.Services.Basic/Refactoring/RefactoringStructuralService.cs (1)
 
 - [221](../../RoslynSentinel.Services.Basic/Refactoring/RefactoringStructuralService.cs#L221) `// TODO: the view results (Member, UsingDirective, SummaryComment, MethodSignature, ConstructorParameter) have no other-data list, so a bare-name view carries no FileResolved finding; adding one is a wire-shape change.`
-- [867](../../RoslynSentinel.Services.Basic/Refactoring/RefactoringStructuralService.cs#L867) `// TODO: for an interface member the caller list may include implementing members' callers; it refuses on the implementations anyway.`
 
 ## RoslynSentinel.Services.Core/Navigation/SymbolNavigationService.cs (1)
 
