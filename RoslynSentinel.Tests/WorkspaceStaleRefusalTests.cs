@@ -111,10 +111,9 @@ public class WorkspaceStaleRefusalTests
         Assert.That(File.Exists(target), Is.True, "the write must land when no failure is recorded");
     }
 
-    // Pins the current undo behaviour: exactRestore (UndoChange) is refused while stale because
-    // AllowExactRestoreWhenWorkspaceStale is false. This test must change if that constant is flipped.
+    // Pins the current undo behaviour: exactRestore (UndoChange) is refused while stale.
     [Test]
-    public async Task StaleWorkspace_ExactRestoreWrite_IsRefusedWhileExemptionIsOff()
+    public async Task StaleWorkspace_ExactRestoreWrite_IsRefused()
     {
         await Manager.LoadSolutionAsync(_fixture.SolutionPath);
         Manager.LoadTrackerForTest.RecordReloadFailure(WorkspaceReloadTriggerKind.ProjectFileChange, "Test.csproj", new InvalidOperationException("boom"), oldWorkspaceKept: true);
