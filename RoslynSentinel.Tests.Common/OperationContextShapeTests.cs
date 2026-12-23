@@ -12,7 +12,7 @@ public class OperationContextShapeTests
     [Test]
     public void DeliveryMembers_LiveOnToolCallContext_NotOnOperationContext()
     {
-        string[] deliveryMembers = ["Arguments", "WireShape", "Response", "Detached", "Detach", "DetachCurrent"];
+        string[] deliveryMembers = ["Arguments", "Response", "Detached", "Detach", "DetachCurrent"];
 
         foreach (var name in deliveryMembers)
         {

@@ -6,7 +6,7 @@ namespace RoslynSentinel.Common.CallContext;
 /// <summary>
 /// The per-call companion of <see cref="OperationContext"/> for MCP tool calls, where the operation name is the tool
 /// name. Set by the request filter through <see cref="OperationContext.Set"/>. It carries the delivery state of the call:
-/// the argument snapshot, the wire shape, the last envelope and the detached payloads.
+/// the argument snapshot, the last envelope and the detached payloads.
 /// </summary>
 public sealed class ToolCallContext : OperationContext, IDetachedPayloadSource
 {
@@ -24,9 +24,6 @@ public sealed class ToolCallContext : OperationContext, IDetachedPayloadSource
 
     /// <summary>Snapshot of the call's arguments without the identity keys, for rendering retry calls; null when the request had none.</summary>
     public IReadOnlyDictionary<string, System.Text.Json.JsonElement>? Arguments { get; init; }
-
-    /// <summary>The wire shape of this call's response, set by the host; null when none was, and then the startup setting applies (see <see cref="WirePaths.Current"/>).</summary>
-    public WireShapeKind? WireShape { get; init; }
 
     /// <summary>The last envelope serialized for this call, set by EnvelopeWire; read by the response stages of a later plan.</summary>
     public IErrorItemsEnvelope? Response { get; set; }

@@ -80,8 +80,7 @@ public static class AgentIdentityCapture
         Func<string?>? solutionRoot = null,
         Func<EditEffectIndex?>? editEffects = null,
         Func<Microsoft.CodeAnalysis.Solution?>? currentSolution = null,
-        Func<bool?>? workspaceCurrent = null,
-        Func<WireShapeKind?>? wireShape = null)
+        Func<bool?>? workspaceCurrent = null)
     {
         try
         {
@@ -119,7 +118,6 @@ public static class AgentIdentityCapture
                 EditEffects = lookup ? TryGet(editEffects) : null,
                 CurrentSolution = lookup ? currentSolution : null,
                 WorkspaceCurrent = TryGetWorkspaceCurrent(workspaceCurrent),
-                WireShape = wireShape?.Invoke() ?? WireShapeOptions.Selected,
             });
         }
         catch (Exception ex)

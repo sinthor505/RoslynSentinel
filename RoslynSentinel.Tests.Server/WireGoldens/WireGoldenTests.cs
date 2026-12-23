@@ -160,7 +160,17 @@ public sealed class WireGoldenTests
         Assert.That(WirePathOptions.Enabled, Is.True);
         Assert.That(NearMissRecorder.IsActive, Is.False);
 
-        var goldens = await RunRigsAsync(WireShapeKind.SingleData);
+        List<(string Name, string Text)> goldens;
+        WireShapeOptions.Configure(["--wire-shape=single-data"]);
+        try
+        {
+            goldens = await RunRigsAsync();
+        }
+        finally
+        {
+            WireShapeOptions.Configure([]);
+        }
+
         var shaped = goldens
             .Where(g => ShapedGoldenNames.Contains("Shape." + g.Name))
             .Select(g => (Name: "Shape." + g.Name, g.Text))
@@ -213,14 +223,14 @@ public sealed class WireGoldenTests
     private static string GoldenFolder() =>
         Path.Combine(RepoRootLocator.Find(AppContext.BaseDirectory), "RoslynSentinel.Tests.Server", "Resources", "Golden", "wire");
 
-    private static async Task<List<(string Name, string Text)>> RunRigsAsync(WireShapeKind? wireShape = null)
+    private static async Task<List<(string Name, string Text)>> RunRigsAsync()
     {
         var goldens = new List<(string Name, string Text)>();
 
         await using (var stale = await WireGoldenRig.StartAsync(
                          "Stale",
                          SmallFiles,
-                         fake => fake.ReloadFailure = StaleReloadFailure(), wireShape: wireShape))
+                         fake => fake.ReloadFailure = StaleReloadFailure()))
         {
             await stale.CallAsync("ReadFile", "ReadFile", new() { ["filePath"] = stale.DocumentPath("Calculator.cs"), ["startLine"] = 1, ["endLine"] = 3 });
             await stale.CallAsync("SearchHit", "Search", new() { ["mode"] = "text", ["query"] = "Multiply" });
@@ -243,7 +253,7 @@ public sealed class WireGoldenTests
         }
 
         // Real tools on a small solution, then the ledger gate, argument validation and the thrown and hint tools.
-        await using (var a = await WireGoldenRig.StartAsync("A", SmallFiles, wireShape: wireShape))
+        await using (var a = await WireGoldenRig.StartAsync("A", SmallFiles))
         {
             string calc = a.DocumentPath("Calculator.cs");
             await a.CallAsync("ReadFile.whole", "ReadFile", new() { ["filePath"] = calc });
@@ -281,7 +291,7 @@ public sealed class WireGoldenTests
             goldens.AddRange(CollectGoldens(a));
         }
 
-        await using (var h = await WireGoldenRig.StartAsync("Halt", SmallFiles, fake => fake.Breakers.Unrecoverable.Trip("ReplaceSnippet", "chg-1", "probe diagnostic"), wireShape: wireShape))
+        await using (var h = await WireGoldenRig.StartAsync("Halt", SmallFiles, fake => fake.Breakers.Unrecoverable.Trip("ReplaceSnippet", "chg-1", "probe diagnostic")))
         {
             await h.CallAsync("ReadFileAllowed", "ReadFile", new() { ["filePath"] = h.DocumentPath("Calculator.cs"), ["startLine"] = 1, ["endLine"] = 3 });
             await h.CallAsync("SearchRefused", "Search", new() { ["mode"] = "text", ["query"] = "Multiply" });
@@ -303,7 +313,7 @@ public sealed class WireGoldenTests
             goldens.AddRange(CollectGoldens(h));
         }
 
-        await using (var o = await WireGoldenRig.StartAsync("Orient", SmallFiles, orientationThreshold: 3, wireShape: wireShape))
+        await using (var o = await WireGoldenRig.StartAsync("Orient", SmallFiles, orientationThreshold: 3))
         {
             for (int i = 0; i < 3; i++)
             {
@@ -320,7 +330,7 @@ public sealed class WireGoldenTests
         StartupSettings.ConfigureAll(["--golden-probe-unknown-flag"], Array.Empty<StartupSetting>(), SettingScope.Server | SettingScope.ServerStdio, true);
         try
         {
-            await using var c = await WireGoldenRig.StartAsync("Config", SmallFiles, wireShape: wireShape);
+            await using var c = await WireGoldenRig.StartAsync("Config", SmallFiles);
             await c.CallAsync("SearchRefused", "Search", new() { ["mode"] = "text", ["query"] = "Multiply" });
             goldens.AddRange(CollectGoldens(c));
         }
@@ -329,7 +339,7 @@ public sealed class WireGoldenTests
             StartupSettings.ConfigureAll([], Array.Empty<StartupSetting>(), SettingScope.Server | SettingScope.ServerStdio, true);
         }
 
-        await using (var b = await WireGoldenRig.StartAsync("Big", [("BigClasses.cs", BigClassesSource())], wireShape: wireShape))
+        await using (var b = await WireGoldenRig.StartAsync("Big", [("BigClasses.cs", BigClassesSource())]))
         {
             string big = b.DocumentPath("BigClasses.cs");
             string paged = (await b.CallAsync("Paged.GetFileOutline", "GetFileOutline", new() { ["filePath"] = big })).Blocks[0];
@@ -343,14 +353,14 @@ public sealed class WireGoldenTests
         }
 
         // Echo on: the same response shape with toolCallId present. Halt has its own rig, as it cannot be undone in one.
-        await using (var e = await WireGoldenRig.StartAsync("Echo", SmallFiles, echoOn: true, wireShape: wireShape))
+        await using (var e = await WireGoldenRig.StartAsync("Echo", SmallFiles, echoOn: true))
         {
             await e.CallAsync("ReadFile.range", "ReadFile", new() { ["filePath"] = e.DocumentPath("Calculator.cs"), ["startLine"] = 5, ["endLine"] = 8 });
             await e.CallAsync("Thrown.GoldenThrow", "GoldenThrow", new());
             goldens.AddRange(CollectGoldens(e));
         }
 
-        await using (var eh = await WireGoldenRig.StartAsync("Echo", SmallFiles, fake => fake.Breakers.Unrecoverable.Trip("ReplaceSnippet", "chg-1", "probe diagnostic"), echoOn: true, wireShape: wireShape))
+        await using (var eh = await WireGoldenRig.StartAsync("Echo", SmallFiles, fake => fake.Breakers.Unrecoverable.Trip("ReplaceSnippet", "chg-1", "probe diagnostic"), echoOn: true))
         {
             await eh.CallAsync("Halt.SearchRefused", "Search", new() { ["mode"] = "text", ["query"] = "Multiply" });
             goldens.AddRange(CollectGoldens(eh));
@@ -360,7 +370,7 @@ public sealed class WireGoldenTests
         LoopLatchOptions.Configure(["--loop-latch"]);
         try
         {
-            await using var latch = await WireGoldenRig.StartAsync("Latch", SmallFiles, wireShape: wireShape);
+            await using var latch = await WireGoldenRig.StartAsync("Latch", SmallFiles);
             for (int i = 1; i <= 3; i++)
             {
                 await latch.CallAsync($"miss{i}", "ReadFile", new() { ["filePath"] = latch.DocumentPath("NoSuch.cs") });
@@ -377,7 +387,7 @@ public sealed class WireGoldenTests
         ErrorPolicyOptions.Configure(["--error-policy-mode=pointer"]);
         try
         {
-            await using (var ep = await WireGoldenRig.StartAsync("ErrorPolicy", SmallFiles, wireShape: wireShape))
+            await using (var ep = await WireGoldenRig.StartAsync("ErrorPolicy", SmallFiles))
             {
                 await ep.CallAsync("ReadFile.miss", "ReadFile", new() { ["filePath"] = ep.DocumentPath("NoSuch.cs") });
                 goldens.AddRange(CollectGoldens(ep));
@@ -392,19 +402,19 @@ public sealed class WireGoldenTests
                          {
                              fake.ReloadFailure = StaleReloadFailure();
                              fake.Breakers.Unrecoverable.Trip("ReplaceSnippet", "chg-1", "probe diagnostic");
-                         }, wireShape: wireShape))
+                         }))
         {
             await ReadCalculatorHeadAsync(both, "ReadFile");
             goldens.AddRange(CollectGoldens(both));
         }
 
-        await using (var mutation = await WireGoldenRig.StartAsync("Mutation", SmallFiles, fake => fake.Breakers.Manual.RecordBatchOutcome(0, 21, 0, 0), wireShape: wireShape))
+        await using (var mutation = await WireGoldenRig.StartAsync("Mutation", SmallFiles, fake => fake.Breakers.Manual.RecordBatchOutcome(0, 21, 0, 0)))
         {
             await ReadCalculatorHeadAsync(mutation, "ReadFile");
             goldens.AddRange(CollectGoldens(mutation));
         }
 
-        await using (var fresh = await WireGoldenRig.StartAsync("Fresh", SmallFiles, echoOn: true, wireShape: wireShape))
+        await using (var fresh = await WireGoldenRig.StartAsync("Fresh", SmallFiles, echoOn: true))
         {
             Program.isFreshStartup = true;
             await ReadCalculatorHeadAsync(fresh, "ReadFile");
@@ -416,7 +426,7 @@ public sealed class WireGoldenTests
         Environment.SetEnvironmentVariable(ResultMarshallerOptions.EnvVarName, "off");
         try
         {
-            await using var off = await WireGoldenRig.StartAsync("Offload", [("BigClasses.cs", BigClassesSource())], wireShape: wireShape);
+            await using var off = await WireGoldenRig.StartAsync("Offload", [("BigClasses.cs", BigClassesSource())]);
             await off.CallAsync("Search.offloaded", "Search", new() { ["mode"] = "text", ["query"] = "public void" });
             goldens.AddRange(CollectGoldens(off));
         }
@@ -427,7 +437,7 @@ public sealed class WireGoldenTests
 
         // Oversize body on the fit path (marshaller on): the dictionary is cut and listed in largeResult.omitted[]. A path-based
         // GetLargeResult then pages the cut part, taking the resultId and the omitted[].path from the first response.
-        await using (var om = await WireGoldenRig.StartAsync("Omit", SmallFiles, wireShape: wireShape))
+        await using (var om = await WireGoldenRig.StartAsync("Omit", SmallFiles))
         {
             string cut = (await om.CallAsync("GoldenOversize", "GoldenOversize", new())).Blocks[0];
             Match cutResultId = Regex.Match(cut, "\"resultId\":\"([0-9a-f]{32})\"");

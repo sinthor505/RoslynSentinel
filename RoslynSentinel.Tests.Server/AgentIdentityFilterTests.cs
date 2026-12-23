@@ -265,7 +265,6 @@ public class AgentIdentityFilterTests
                 Assert.That(typed.Arguments!.ContainsKey("reason"), Is.True);
                 Assert.That(typed.Arguments.ContainsKey(AgentIdentityCapture.AgentIdKey), Is.False);
                 Assert.That(typed.Arguments.ContainsKey(AgentIdentityCapture.AgentTypeKey), Is.False);
-                Assert.That(typed.WireShape, Is.Not.Null);
             }
         }
         finally

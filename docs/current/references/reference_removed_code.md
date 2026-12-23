@@ -32,6 +32,14 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### WireShapeSettings (per-call wire shape override)
+- Removed: 2026-12-23
+- Was: `RoslynSentinel.Server.Advanced/WireShapeSettings.cs`, `ToolCallContext.WireShape`, the `wireShape` parameter of `AgentIdentityCapture.Enter`
+- Did: let a host override the `--wire-shape` startup setting per call through a DI singleton.
+- Why removed: only the golden test rig registered it; the rig now selects the shape with `WireShapeOptions.Configure`.
+- Bring back if: one process has to serve clients with different wire shapes.
+- Last commit containing it: 8ba7cebc8
+
 ### IKnownToolClassNames and KnownToolClassNames
 - Removed: 2026-12-21
 - Was: `RoslynSentinel.Common/IKnownToolClassNames.cs`, `RoslynSentinel.Server.Advanced/KnownToolClassNames.cs`
