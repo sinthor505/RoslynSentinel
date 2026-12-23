@@ -178,30 +178,42 @@ public static class OutlineWalker
         {
             MethodDeclarationSyntax method => method.Identifier.Text,
             ConstructorDeclarationSyntax ctor => ctor.Identifier.Text,
+            OperatorDeclarationSyntax op => "operator " + op.OperatorToken.Text,
+            ConversionOperatorDeclarationSyntax conversion => $"{conversion.ImplicitOrExplicitKeyword.Text} operator {conversion.Type}",
             _ => "?",
         };
         var typeParameters = declaration is MethodDeclarationSyntax generic && generic.TypeParameterList is not null
             ? "<" + string.Join(", ", generic.TypeParameterList.Parameters.Select(p => p.Identifier.Text)) + ">"
             : string.Empty;
-        var parameters = string.Join(", ", declaration.ParameterList.Parameters.Select(p =>
-        {
-            var prefix = string.Concat(p.Modifiers
-                .Where(m => m.IsKind(SyntaxKind.RefKeyword) || m.IsKind(SyntaxKind.OutKeyword) || m.IsKind(SyntaxKind.InKeyword)
-                    || m.IsKind(SyntaxKind.ParamsKeyword) || m.IsKind(SyntaxKind.ThisKeyword) || m.IsKind(SyntaxKind.ScopedKeyword))
-                .Select(m => m.Text + " "));
-            var type = Regex.Replace(p.Type?.ToString() ?? string.Empty, @"\s+", " ").Trim();
-            return prefix + type;
-        }));
-        return name + typeParameters + "(" + parameters + ")";
+        return name + typeParameters + "(" + ParameterTypes(declaration.ParameterList) + ")";
     }
+
+    /// <summary>Signature text for an indexer row, for example <c>this[int, string]</c>.</summary>
+    public static string BuildSignature(IndexerDeclarationSyntax declaration) => "this[" + ParameterTypes(declaration.ParameterList) + "]";
+
+    private static string ParameterTypes(BaseParameterListSyntax list) => string.Join(", ", list.Parameters.Select(p =>
+    {
+        var prefix = string.Concat(p.Modifiers
+            .Where(m => m.IsKind(SyntaxKind.RefKeyword) || m.IsKind(SyntaxKind.OutKeyword) || m.IsKind(SyntaxKind.InKeyword)
+                || m.IsKind(SyntaxKind.ParamsKeyword) || m.IsKind(SyntaxKind.ThisKeyword) || m.IsKind(SyntaxKind.ScopedKeyword))
+            .Select(m => m.Text + " "));
+        var type = Regex.Replace(p.Type?.ToString() ?? string.Empty, @"\s+", " ").Trim();
+        return prefix + type;
+    }));
 
     /// <summary>Source line near an overloaded method or constructor declaration used as a disambiguating snippet, or null when none is available.</summary>
     public static string? PickContextSnippet(BaseMethodDeclarationSyntax declaration, SourceText text)
+        => PickContextSnippet(declaration, declaration.AttributeLists, declaration.ParameterList.CloseParenToken.Span.End, text);
+
+    /// <summary>Source line near an overloaded indexer declaration used as a disambiguating snippet, or null when none is available.</summary>
+    public static string? PickContextSnippet(IndexerDeclarationSyntax declaration, SourceText text)
+        => PickContextSnippet(declaration, declaration.AttributeLists, declaration.ParameterList.CloseBracketToken.Span.End, text);
+
+    private static string? PickContextSnippet(MemberDeclarationSyntax declaration, SyntaxList<AttributeListSyntax> attributeLists, int endPos, SourceText text)
     {
-        var startPos = declaration.AttributeLists.Count > 0
-            ? declaration.AttributeLists.Last().GetLastToken().GetNextToken().SpanStart
+        var startPos = attributeLists.Count > 0
+            ? attributeLists.Last().GetLastToken().GetNextToken().SpanStart
             : declaration.SpanStart;
-        var endPos = declaration.ParameterList.CloseParenToken.Span.End;
         var lastPos = Math.Min(endPos, text.Length - 1);
         var firstLine = text.Lines.GetLineFromPosition(startPos).LineNumber;
         var lastLine = text.Lines.GetLineFromPosition(lastPos).LineNumber;
@@ -229,12 +241,11 @@ public static class OutlineWalker
         return null;
     }
 
-    // TODO: AnnotateOverloads handles only methods and constructors, so overloaded operators, indexers and conversions get no Signature or ContextSnippet to tell them apart.
-    /// <summary>Sets Signature and ContextSnippet on overloaded method and constructor entries; other entries pass through unchanged.</summary>
+    /// <summary>Sets Signature and ContextSnippet on overloaded method, constructor, operator, conversion and indexer entries; other entries pass through unchanged.</summary>
     internal static List<OutlineDeclaration> AnnotateOverloads(List<OutlineDeclaration> entries, SourceText text)
     {
         var overloadNodes = entries
-            .Where(e => e.Node is MethodDeclarationSyntax or ConstructorDeclarationSyntax)
+            .Where(e => e.Node is MethodDeclarationSyntax or ConstructorDeclarationSyntax or OperatorDeclarationSyntax or ConversionOperatorDeclarationSyntax or IndexerDeclarationSyntax)
             .GroupBy(e => (e.Item.Kind, e.Item.Name, e.Node.Parent))
             .Where(g => g.Count() > 1)
             .SelectMany(g => g)
@@ -244,8 +255,8 @@ public static class OutlineWalker
             ? new OutlineDeclaration(
                 entry.Item with
                 {
-                    Signature = BuildSignature((BaseMethodDeclarationSyntax)entry.Node),
-                    ContextSnippet = PickContextSnippet((BaseMethodDeclarationSyntax)entry.Node, text),
+                    Signature = entry.Node is IndexerDeclarationSyntax indexer ? BuildSignature(indexer) : BuildSignature((BaseMethodDeclarationSyntax)entry.Node),
+                    ContextSnippet = entry.Node is IndexerDeclarationSyntax indexerNode ? PickContextSnippet(indexerNode, text) : PickContextSnippet((BaseMethodDeclarationSyntax)entry.Node, text),
                 },
                 entry.Node)
             : entry).ToList();

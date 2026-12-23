@@ -67,7 +67,7 @@ public class SymbolNavigationService
             solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
             foreach (var project in solution.Projects)
             {
-                if (TestProjectDetector.IsTestProject(project))
+                if (TestProjectCheck.IsTestProject(project))
                 {
                     excluded++;
                 }
@@ -95,7 +95,7 @@ public class SymbolNavigationService
             var testsFiltered = !includeTests && projectName == null && !pinnedToFile;
             var searchedProjects = solution.Projects
                 .Where(p => projectName == null || p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase))
-                .Where(p => !testsFiltered || !TestProjectDetector.IsTestProject(p))
+                .Where(p => !testsFiltered || !TestProjectCheck.IsTestProject(p))
                 .ToList();
             var scope = projectName != null
                 ? $"project '{projectName}'"
@@ -162,11 +162,14 @@ public class SymbolNavigationService
             if (!filePathResolved.Validated
                 && (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded || string.IsNullOrWhiteSpace(filePathResolved.Absolute)))
             {
-                // TODO: a not-loaded InspectSymbol reports InvalidArgument; it should be SolutionNotLoadedException like the other tools.
-                throw new InvalidArgumentException(filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded ? SolutionNotLoadedMessage.Build(_workspaceManager.LoadState) : "path could not be resolved.")
+                if (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded)
                 {
-                    Facts = filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded ? SolutionNotLoadedMessage.FactsFor(_workspaceManager.LoadState) : [],
-                };
+                    throw new SolutionNotLoadedException(SolutionNotLoadedMessage.Build(_workspaceManager.LoadState))
+                    {
+                        Facts = SolutionNotLoadedMessage.FactsFor(_workspaceManager.LoadState),
+                    };
+                }
+                throw new InvalidArgumentException("path could not be resolved.");
             }
             var lookup = await _workspaceManager.GetDocumentAsync(filePathResolved, ReadSource.Committed, cancellationToken);
             // A missing or ambiguous file throws with its file-miss facts; the boundary maps it.

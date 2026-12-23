@@ -90,6 +90,18 @@ public class EngineFactRendererTests
     }
 
     [Test]
+    public void ExtensionLookupHint_OnlySearchCallable_FrameworkTypeAddsKeywordAlias()
+    {
+        IFactRenderer renderer = new ExtensionLookupHintRenderer();
+        var searchOnly = new RenderContext(null, name => name == SearchCallArgs.ToolName);
+
+        var hints = renderer.Render(new ExtensionLookupHint("Int32"), searchOnly);
+
+        Assert.That(hints, Has.Count.EqualTo(1));
+        Assert.That(hints[0].Arguments["query"], Is.EqualTo(@"this\s+(\S+\.)?(?:Int32|int)\b"));
+    }
+
+    [Test]
     public void ExtensionLookupHint_ToolNotCallable_ReturnsEmpty()
     {
         IFactRenderer renderer = new ExtensionLookupHintRenderer();

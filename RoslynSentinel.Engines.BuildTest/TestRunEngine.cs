@@ -225,7 +225,7 @@ public class TestRunEngine
             var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
 
             targets = solution.Projects
-                .Where(p => p.FilePath is not null && TestProjectDetector.IsTestProject(p))
+                .Where(p => p.FilePath is not null && TestProjectCheck.IsTestProject(p))
                 .Select(p => (p.Name, p.FilePath!))
                 .OrderBy(t => t.Name)
                 .ToList();

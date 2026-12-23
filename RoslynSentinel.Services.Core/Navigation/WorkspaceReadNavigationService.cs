@@ -598,7 +598,7 @@ public class WorkspaceReadNavigationService
         var allMatches = maxItems is null ? null : new List<(string FilePath, string ProjectName)>();
         foreach (var project in projects)
         {
-            var isHiddenTestProject = hideTestProjects && TestProjectDetector.IsTestProject(project);
+            var isHiddenTestProject = hideTestProjects && TestProjectCheck.IsTestProject(project);
             foreach (var document in project.Documents)
             {
                 if (string.IsNullOrEmpty(document.FilePath))
@@ -1107,7 +1107,7 @@ public class WorkspaceReadNavigationService
         // includeTests is only a view filter. Test-project matches are counted per project (hidden
         // when includeTests is false) so the otherData note can say exactly what to rerun with.
         var projectScans = solution.Projects
-            .Select(p => (Project: p, IsTest: TestProjectDetector.IsTestProject(p)))
+            .Select(p => (Project: p, IsTest: TestProjectCheck.IsTestProject(p)))
             .ToList();
         // FilePathWrapper.Relative is empty unless a root is supplied; a '/'-containing fileGlob
         // is matched against Relative, so omitting the root made every such glob match 0 files.

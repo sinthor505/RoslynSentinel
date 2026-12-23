@@ -239,7 +239,7 @@ public class SymbolRelationshipService
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         foreach (var project in solution.Projects)
         {
-            if (!TestProjectDetector.IsTestProject(project))
+            if (!TestProjectCheck.IsTestProject(project))
             {
                 continue;
             }

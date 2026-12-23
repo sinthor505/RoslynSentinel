@@ -240,7 +240,7 @@ public class SymbolNavigationEngine
         IEnumerable<Microsoft.CodeAnalysis.Project> searchProjects = ProjectLookup.RequireProjects(solution, projectName);
         if (!includeTests && string.IsNullOrWhiteSpace(projectName) && scopedFilePath == null)
         {
-            searchProjects = solution.Projects.Where(p => !TestProjectDetector.IsTestProject(p));
+            searchProjects = solution.Projects.Where(p => !TestProjectCheck.IsTestProject(p));
         }
 
         var filter = symbolKind.ToLowerInvariant() switch

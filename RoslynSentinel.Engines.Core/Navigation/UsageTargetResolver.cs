@@ -844,7 +844,7 @@ internal class UsageTargetResolver
     private static bool IsInTestProject(Solution solution, ISymbol symbol)
     {
         var documents = symbol.Locations.Where(l => l.IsInSource).Select(l => solution.GetDocument(l.SourceTree)).OfType<Document>().ToList();
-        return documents.Count > 0 && documents.All(d => TestProjectDetector.IsTestProject(d.Project));
+        return documents.Count > 0 && documents.All(d => TestProjectCheck.IsTestProject(d.Project));
     }
 
     // The one root of the override/implementation family a member belongs to: the top of its override chain, or the single
@@ -1279,7 +1279,7 @@ internal class UsageTargetResolver
         foreach (var group in dropped)
         {
             var lines = group.Locations
-                .Where(l => l.Location.IsInSource && (includeTests || !TestProjectDetector.IsTestProject(l.Document.Project)))
+                .Where(l => l.Location.IsInSource && (includeTests || !TestProjectCheck.IsTestProject(l.Document.Project)))
                 .Select(l => LineKey(l.Location))
                 .Where(key => !shown.Contains(key))
                 .ToList();

@@ -10,13 +10,9 @@ public static class TestProjectDetector
     private static readonly ConcurrentDictionary<string, (DateTime LastWriteUtc, bool UsesNUnit)> NUnitCache =
     new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>"Is this a test project"; see <see cref="RoslynSentinel.Common.Lookup.TestProjectCheck.IsTestProject"/>, which owns the check.</summary>
-    // TODO: repoint callers (Engines.*, Services.Basic) to Common.Lookup.TestProjectCheck, then remove this forwarder.
-    public static bool IsTestProject(Microsoft.CodeAnalysis.Project project) => RoslynSentinel.Common.Lookup.TestProjectCheck.IsTestProject(project);
-
     /// <summary>True when the project file at <paramref name="projectPath"/> references the NUnit test adapter (NUnit3TestAdapter),
     /// the adapter that understands the `TestCategory` filter property the fast RunTest suite uses. Another adapter (xunit)
-    /// rejects an unknown filter property, so the fast suite leaves such projects' filter alone. Cached like <see cref="IsTestProject"/>.</summary>
+    /// rejects an unknown filter property, so the fast suite leaves such projects' filter alone. Cached like <see cref="RoslynSentinel.Common.Lookup.TestProjectCheck.IsTestProject"/>.</summary>
     public static bool UsesNUnitAdapter(string projectPath)
     {
         if (string.IsNullOrEmpty(projectPath) || !File.Exists(projectPath))

@@ -379,7 +379,7 @@ public class UsageQueryEngine
         }
         else
         {
-            documents = solution.Projects.Where(p => includeTests || !TestProjectDetector.IsTestProject(p)).SelectMany(p => p.Documents).Cast<Document?>();
+            documents = solution.Projects.Where(p => includeTests || !TestProjectCheck.IsTestProject(p)).SelectMany(p => p.Documents).Cast<Document?>();
         }
 
         var results = new List<AttributeUsageSite>();
@@ -580,7 +580,7 @@ public class UsageQueryEngine
             throw ProjectLookup.NotFound(projectName, solution);
         }
 
-        var scopeProjects = solution.Projects.Where(p => (includeTests || !TestProjectDetector.IsTestProject(p)) && (string.IsNullOrEmpty(projectName) || string.Equals(p.Name, projectName, StringComparison.OrdinalIgnoreCase))).ToList();
+        var scopeProjects = solution.Projects.Where(p => (includeTests || !TestProjectCheck.IsTestProject(p)) && (string.IsNullOrEmpty(projectName) || string.Equals(p.Name, projectName, StringComparison.OrdinalIgnoreCase))).ToList();
         var scopeIds = scopeProjects.Select(p => p.Id).ToHashSet();
         // Resolve every matching attribute type (source or metadata, any namespace unless the query was
         // qualified). The same attribute resolves again from every project that sees it -> keep one.

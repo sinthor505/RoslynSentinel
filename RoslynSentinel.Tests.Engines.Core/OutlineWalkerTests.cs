@@ -160,4 +160,43 @@ public class Wrapped
             }
         }
     }
+
+    [Test]
+    public void Signature_OverloadedOperatorsIndexersAndConversions_GetSignatureAndSnippet()
+    {
+        const string source = """
+public struct Money
+{
+    public static Money operator +(Money a, Money b) => a;
+    public static Money operator +(Money a, int b) => a;
+    public static Money operator -(Money a) => a;
+    public static implicit operator Money(int v) => default;
+    public static implicit operator Money(string v) => default;
+    public int this[int i] => i;
+    public int this[string key] => 0;
+}
+""";
+        var (text, _, rows) = Extract(source);
+
+        var signatures = rows.Where(r => r.Item.Signature is not null).Select(r => r.Item.Signature).ToList();
+        Assert.That(signatures, Is.EquivalentTo(new[]
+        {
+            "operator +(Money, Money)",
+            "operator +(Money, int)",
+            "implicit operator Money(int)",
+            "implicit operator Money(string)",
+            "this[int]",
+            "this[string]",
+        }));
+
+        // The lone unary minus is not overloaded and stays unannotated.
+        Assert.That(rows.Single(r => r.Item.Name == "operator -").Item.Signature, Is.Null);
+
+        foreach (var row in rows.Where(r => r.Item.Signature is not null))
+        {
+            Assert.That(row.Item.ContextSnippet, Is.Not.Null, row.Item.Signature);
+            var result = SnippetLookup.Resolve(text, row.Item.ContextSnippet!, null, null);
+            Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.Matched), row.Item.Signature);
+        }
+    }
 }

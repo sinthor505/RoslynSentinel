@@ -124,7 +124,7 @@ public sealed class TypeConsumersEngine
 
             var project = scanProjects[index];
             var isDeclaring = project.Id == declaring.Id;
-            var isTest = !isDeclaring && (TestProjectDetector.IsTestProject(project) || namedTestProjects.Contains(project.Name));
+            var isTest = !isDeclaring && (TestProjectCheck.IsTestProject(project) || namedTestProjects.Contains(project.Name));
             foreach (var use in uses)
             {
                 if (!declared.TryGetValue(use.UsedType, out var used))

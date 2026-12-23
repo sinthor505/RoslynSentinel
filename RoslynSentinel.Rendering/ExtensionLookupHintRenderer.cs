@@ -50,7 +50,29 @@ public sealed class ExtensionLookupHintRenderer : FactRenderer<ExtensionLookupHi
             simpleName = simpleName[(dot + 1)..];
         }
 
-        // TODO: a framework type name (Int32) misses extensions written with its keyword alias (this int); add the alias as an alternative.
-        return $@"this\s+(\S+\.)?{Regex.Escape(simpleName)}\b";
+        var name = KeywordAliases.TryGetValue(simpleName, out var alias)
+            ? $"(?:{Regex.Escape(simpleName)}|{alias})"
+            : Regex.Escape(simpleName);
+        return $@"this\s+(\S+\.)?{name}\b";
     }
+
+    /// <summary>Framework type names mapped to the C# keyword that extensions are usually written with.</summary>
+    private static readonly Dictionary<string, string> KeywordAliases = new()
+    {
+        ["Boolean"] = "bool",
+        ["Byte"] = "byte",
+        ["SByte"] = "sbyte",
+        ["Char"] = "char",
+        ["Decimal"] = "decimal",
+        ["Double"] = "double",
+        ["Single"] = "float",
+        ["Int16"] = "short",
+        ["UInt16"] = "ushort",
+        ["Int32"] = "int",
+        ["UInt32"] = "uint",
+        ["Int64"] = "long",
+        ["UInt64"] = "ulong",
+        ["Object"] = "object",
+        ["String"] = "string",
+    };
 }

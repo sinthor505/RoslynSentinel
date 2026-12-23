@@ -199,8 +199,7 @@ public class FileToolHintRenderingTests
 
         using var wire = await RunAsync(reader.ToString(), call);
 
-        // InspectSymbol reports this case as InvalidArgument, the others as SolutionNotLoaded.
-        AssertLoadsCandidate(wire, reader == Reader.InspectSymbol ? FailureCode.InvalidArgument : FailureCode.SolutionNotLoaded);
+        AssertLoadsCandidate(wire, FailureCode.SolutionNotLoaded);
     }
 
     [TestCase(InspectSymbolAspect.info)]

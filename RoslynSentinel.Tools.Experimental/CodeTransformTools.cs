@@ -60,11 +60,9 @@ public class CodeTransformTools
     // ── write path (only the transforms that write to disk) ──────────────────
     private readonly ValidationEngine _validationEngine;
     private readonly ValidateAndApplyService _validateAndApply;
-    // TODO: unused since the surface parameters went; drop the field and the constructor parameter
-    private readonly ActiveToolSurface? _activeToolSurface;
     private readonly RoslynFeatureRunner? _roslynFeatureRunner;
 
-    public CodeTransformTools(TypeStructureEngine refactoringEngine, StaticConversionEngine staticConversionEngine, MemberTransformEngine memberTransformEngine, LogicSimplificationEngine logicOptimizationEngine, AsyncOptimizationEngine asyncOptimizationEngine, SyntaxUpgradeEngine syntaxUpgradeEngine, CodeStyleEngine codeStyleEngine, LogicSimplificationEngine advancedLogicEngine, SyntaxModernizationEngine modernizationEngine, CodeGenerationEngine codeGenerationEngine, IDEStyleEngine ideStyleEngine, CodeHealingEngine codeHealingEngine, AdvancedRefactoringEngine advancedRefactoringEngine, CodeAugmentEngine augmentEngine, DocumentationEngine documentationEngine, SolutionStructureEngine solutionStructureEngine, BackgroundServiceModernizationEngine backgroundServiceModernizationEngine, ThreadSafetyEngine threadSafetyEngine, OutParamRefactoringEngine outParamRefactoringEngine, LogicSimplificationEngine codeFlowEngine, StructuralRefactoringEngine advancedStructuralEngine, TestingEngine testingEngine, PathDrivenTestEngine pathDrivenTestEngine, IWorkspaceManager workspaceManager, ILogger<CodeTransformTools> logger, ApiGenerationEngine apiGenerationEngine, AntiPatternEngine antiPatternEngine, ValidationEngine validationEngine, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null, RoslynFeatureRunner? roslynFeatureRunner = null)
+    public CodeTransformTools(TypeStructureEngine refactoringEngine, StaticConversionEngine staticConversionEngine, MemberTransformEngine memberTransformEngine, LogicSimplificationEngine logicOptimizationEngine, AsyncOptimizationEngine asyncOptimizationEngine, SyntaxUpgradeEngine syntaxUpgradeEngine, CodeStyleEngine codeStyleEngine, LogicSimplificationEngine advancedLogicEngine, SyntaxModernizationEngine modernizationEngine, CodeGenerationEngine codeGenerationEngine, IDEStyleEngine ideStyleEngine, CodeHealingEngine codeHealingEngine, AdvancedRefactoringEngine advancedRefactoringEngine, CodeAugmentEngine augmentEngine, DocumentationEngine documentationEngine, SolutionStructureEngine solutionStructureEngine, BackgroundServiceModernizationEngine backgroundServiceModernizationEngine, ThreadSafetyEngine threadSafetyEngine, OutParamRefactoringEngine outParamRefactoringEngine, LogicSimplificationEngine codeFlowEngine, StructuralRefactoringEngine advancedStructuralEngine, TestingEngine testingEngine, PathDrivenTestEngine pathDrivenTestEngine, IWorkspaceManager workspaceManager, ILogger<CodeTransformTools> logger, ApiGenerationEngine apiGenerationEngine, AntiPatternEngine antiPatternEngine, ValidationEngine validationEngine, ValidateAndApplyService validateAndApply, RoslynFeatureRunner? roslynFeatureRunner = null)
     {
         _roslynFeatureRunner = roslynFeatureRunner;
         _refactoringEngine = refactoringEngine;
@@ -96,7 +94,6 @@ public class CodeTransformTools
         _antiPatternEngine = antiPatternEngine;
         _validationEngine = validationEngine;
         _validateAndApply = validateAndApply;
-        _activeToolSurface = activeToolSurface;
     }
 
     // ── 1. apply_file_codetransform ─────────────────────────────────────────────────
