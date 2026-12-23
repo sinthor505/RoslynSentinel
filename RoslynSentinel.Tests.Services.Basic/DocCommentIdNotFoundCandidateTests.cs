@@ -23,6 +23,8 @@ namespace RoslynSentinel.Tests.Services.Basic;
 [Category("RefactoringSignatureTools")]
 // Subject is the wording of the message: exempt from the long-message-pin ratchet (MessageTextRatchetTests).
 [Category("MessageTextSubject")]
+// ToolCallHint.Current is a process-wide static: the tests Install() a catalog, so they must not run in parallel.
+[NonParallelizable]
 public class DocCommentIdNotFoundCandidateTests
 {
     private const string ProjectName = "OrderApp";
@@ -68,6 +70,7 @@ public class DocCommentIdNotFoundCandidateTests
     [Test]
     public async Task RenameSymbol_MisspeltMethodId_NamesCandidateWithItsIdAndTheCorrectedRenameCall()
     {
+        using var _ = SearchHintCatalogFixture.Install();
         const string misspelt = "M:Fixture.OrderPricingCalculator.CalcDsc(System.Decimal,System.Decimal)";
         var result = await RenameAsync(misspelt);
 
@@ -82,6 +85,7 @@ public class DocCommentIdNotFoundCandidateTests
             Assert.That(message, Does.Contain($"docCommentId '{CorrectedCalcDiscId}'"), "the candidate's exact id is stated as a fact");
             Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)),
                 Does.Contain(("CalcDisc", misspelt, CorrectedCalcDiscId)), "the retry fact repeats the caller's own call with the id corrected");
+            Assert.That(ToolCallHint.Call("Search", ("mode", "symbol")), Does.StartWith("Search("), "the fixture catalog renders a Search call, so the absence below is meaningful");
             Assert.That(message, Does.Not.Contain("Search("), "the per-candidate Search call is replaced");
             Assert.That(message, Does.Not.Contain("CalcDsc(System.Decimal"), "the corrected call does not repeat the misspelt id");
             Assert.That(message, Does.Contain($"project '{ProjectName}'"), "the scope names the project searched");
@@ -112,6 +116,7 @@ public class DocCommentIdNotFoundCandidateTests
     [Test]
     public async Task PreviewRenameImpact_MisspeltMethodId_NamesCandidateWithItsIdAndTheCorrectedPreviewCall()
     {
+        using var _ = SearchHintCatalogFixture.Install();
         const string misspelt = "M:Fixture.OrderPricingCalculator.CalcDsc(System.Decimal,System.Decimal)";
         var result = await PreviewAsync(misspelt);
 
@@ -124,6 +129,7 @@ public class DocCommentIdNotFoundCandidateTests
             Assert.That(message, Does.Contain($"docCommentId '{CorrectedCalcDiscId}'"), "the candidate's exact id is stated as a fact");
             Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)),
                 Does.Contain(("CalcDisc", misspelt, CorrectedCalcDiscId)), "the retry fact repeats the caller's own call with the id corrected");
+            Assert.That(ToolCallHint.Call("Search", ("mode", "symbol")), Does.StartWith("Search("), "the fixture catalog renders a Search call, so the absence below is meaningful");
             Assert.That(message, Does.Not.Contain("Search("), "the per-candidate Search call is replaced");
             Assert.That(message, Does.Not.Contain("no longer resolves"));
         }
@@ -169,6 +175,7 @@ public class DocCommentIdNotFoundCandidateTests
     [Test]
     public async Task DeleteUnusedSymbol_MisspeltMethodId_NamesCandidateAndDeletesNothing()
     {
+        using var _ = SearchHintCatalogFixture.Install();
         const string misspelt = "M:Fixture.OrderPricingCalculator.CalcDsc(System.Decimal,System.Decimal)";
         using var workspace = InMemoryWorkspace.Create((OrderPricingFixture.FileName, OrderPricingFixture.Source));
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
@@ -185,6 +192,7 @@ public class DocCommentIdNotFoundCandidateTests
             Assert.That(result.ErrorData.Message, Does.Contain($"docCommentId '{CorrectedCalcDiscId}'"), "the candidate's exact id is stated as a fact");
             Assert.That(result.ErrorData.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)),
                 Does.Contain(("CalcDisc", misspelt, CorrectedCalcDiscId)), "the retry fact repeats the caller's own call with the id corrected");
+            Assert.That(ToolCallHint.Call("Search", ("mode", "symbol")), Does.StartWith("Search("), "the fixture catalog renders a Search call, so the absence below is meaningful");
             Assert.That(result.ErrorData.Message, Does.Not.Contain("Search("), "the per-candidate Search call is replaced");
         }
     }

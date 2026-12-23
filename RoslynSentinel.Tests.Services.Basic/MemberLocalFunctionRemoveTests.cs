@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tools.Basic;
@@ -30,8 +31,11 @@ public sealed class MemberLocalFunctionRemoveTests
 
     [Test]
     [Category("RefactoringStructuralTools")] // sentinel:auto-category
+    // ToolCallHint.Current is a process-wide static: this test Install()s a catalog, so it must not run in parallel.
+    [NonParallelizable]
     public async Task RemoveMember_UsedLocalFunction_RefusedWithUsageAndFileUnchanged()
     {
+        using var _ = SearchHintCatalogFixture.Install();
         const string src = "public class Order\n{\n    public int Run()\n    {\n        int Helper() => 1;\n        return Helper();\n    }\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Order.cs", src));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
@@ -39,6 +43,7 @@ public sealed class MemberLocalFunctionRemoveTests
         Assert.That(result.IsError, Is.True, "A local function with a call inside its enclosing method must not be removed.");
         Assert.That(result.ErrorData?.Message, Does.Contain("usages"), "The refusal must name the usage.");
         Assert.That(result.ErrorData?.Message, Does.Contain("inside Order.Run").And.Contain("at line 6 of this file"), "The refusal lists the usage lines.");
+        Assert.That(ToolCallHint.Call("Search", ("mode", "symbol")), Does.StartWith("Search("), "the fixture catalog renders a Search call, so the absence below is meaningful");
         Assert.That(result.ErrorData?.Message, Does.Not.Contain("Search("), "Search cannot resolve a local function, so the refusal must not point at it.");
         var orderText = workspace.ReadText("Order.cs");
         Assert.That(orderText, Does.Contain("int Helper() => 1;"));
