@@ -44,8 +44,8 @@
 - **Lock and holder sidecar as built (2026-11-09) - the attribution hook for `WriteLockBusy`.**
   [plan_stale_read_guard_followups.md](../plans/closed/plan_stale_read_guard_followups.md) Step 9 (9a-9f) built
   `RoslynSentinel.Common/CrossProcessWriteLock.cs`: an OS-held `FileShare.None` lock on
-  `<solution root>/.roslynsentinel/write.lock`, taken inside `_solutionLock` after `CheckConcurrentEditConflict` and
-  `RevalidateAfterForeignWriteAsync` and before pre-image capture, released in the chokepoint's `finally` after the in-memory
+  `<solution root>/.roslynsentinel/write.lock`, taken inside `_solutionLock` after `WriteChokepoint.RefuseIfConcurrentEdit` and
+  `RefuseIfForeignWriteBreaksBuildAsync` and before pre-image capture, released in the chokepoint's `finally` after the in-memory
   resync. The holder is written to a SIDECAR `write.lock.holder.json` (`WriteLockHolder(SessionId, AgentId, ToolName, Reason,
   SinceUtc)`; a waiter cannot read the exclusive holder's lock file) and deleted on release; a waiter that times out (10 s at the
   chokepoint) reads it best-effort and `WriteRefusal.TryMap` returns `WriteLockBusy` naming agent, tool and since-time, or "holder
@@ -129,7 +129,7 @@ Later lines are entries:
 
 ### Where the append happens
 
-At the write chokepoint, `PersistentWorkspaceManager.ApplyProposedChangesAsync` (line 1439), **before**
+At the write chokepoint, `WriteChokepoint.ApplyCoreAsync` (reached through the `PersistentWorkspaceManager.ApplyProposedChangesAsync` forwarder), **before**
 files are written, with `hashAfter` computed from the content about to be written. Reasons:
 
 - The blob writer runs after the apply returns ("outside the chokepoint by design",

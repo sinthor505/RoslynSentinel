@@ -13,7 +13,8 @@ operation blobs, project-documentation output and debug dumps (see "Not source-c
 
 ### The chokepoint
 
-`PersistentWorkspaceManager.ApplyProposedChangesAsync` (`RoslynSentinel.Engines.Workspace/PersistentWorkspaceManager.cs`;
+`PersistentWorkspaceManager.ApplyProposedChangesAsync` (a forwarder in `RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs`;
+the chokepoint itself is `WriteChokepoint.ApplyAsync` / `ApplyCoreAsync` in `Engines.Core.Workspace/WriteChokepoint.cs`, each guard a named method that refuses by throwing an internal `WriteRefusedException` caught once in `ApplyCoreAsync`;
 interface `Common/WorkspaceManagement/IWorkspaceMutator.cs`; the in-memory test double is `Tests/Fakes/FakeWorkspaceManager`).
 `IWorkspaceManager`, `ISolutionProvider` and `IWorkspaceReader` all resolve to the same
 `PersistentWorkspaceManager` singleton, so nothing structurally stops a caller from writing a file itself:
@@ -30,10 +31,10 @@ In order, the method:
    does not latch the session. Drift on a file the writer read or edited is caught per agent by step 7b, and in-memory text that lags
    disk by step 7c. `ExternalFileDrift` lists the drift for visibility only; `Acknowledge` clears that list and never gates writes.
 6. Optionally compile-validates the whole batch (`validateChanges`, via `ValidationEngine`) before taking either lock.
-7. Enters the workspace write scope (`WorkspaceKernel.EnterWriteAsync`, a `WorkspaceWriteScope`), then (under it, in this order) `CheckConcurrentEditConflict` (refuses with
+7. Enters the workspace write scope (`WorkspaceKernel.EnterWriteAsync`, a `WorkspaceWriteScope`), then (under it, in this order) `RefuseIfConcurrentEdit` (refuses with
    `ToolErrorCode.ConcurrentEditRefused` when another known agent wrote a target after this call started) and
-   `RevalidateAfterForeignWriteAsync` (a second compile gate when another agent wrote elsewhere), then the cross-process write
-   lock (7a), then captures a **pre-image** of every target (null = file did not exist), used for
+   `RefuseIfForeignWriteBreaksBuildAsync` (a second compile gate when another agent wrote elsewhere), then the cross-process write
+   lock (7a, `AcquireOsLockOrRefuseAsync`), then captures a **pre-image** of every target (null = file did not exist), used for
    `OperationItemRecord.BeforeSource` and `UndoChange`.
 7a. Cross-process write lock (`CrossProcessWriteLock`, `Engines.Workspace/CrossProcessWriteLock.cs`): an OS-held `FileShare.None` lock on
    `<solution root>/.roslynsentinel/write.lock`, taken after the checks above and before pre-image capture, so the stale-read and
@@ -43,7 +44,7 @@ In order, the method:
    `write.lock.holder.json`, nothing written; `WriteRefusal.TryMap` maps it). Released in the method's `finally`, after the
    in-memory resync (step 11) and before the scope is disposed (scope disposal releases the OS lock, then the in-process lock), on success, refusal and exception alike. Root =
    `GetSolutionRoot()` or the `SetTestSolutionRoot` test seam; a null root (a `SetTestSolution` manager with no on-disk solution)
-   takes no OS lock. Never held across compile validation (step 6 and `RevalidateAfterForeignWriteAsync`) or a full reload (the
+   takes no OS lock. Never held across compile validation (step 6 and `RefuseIfForeignWriteBreaksBuildAsync`) or a full reload (the
    background reload for `needsFullReload` starts after release). Rules for changing this method (lock order, no re-entrancy):
    `reference_architecture_map.md`, "Write chokepoint". Detail and the other two acquisition points (debounce fold, fold-on-read):
    `reference_file_watcher_and_drift_detection.md` section 7.
@@ -64,14 +65,14 @@ In order, the method:
    `ToolErrorCode.WriteFailed`, with one `WriteFailureFile` (path, `NotWritten`/`Written`/`NotRestored`, reason) per file in
    `StructuredDetail`. The Asyncify, batch-engine and commenting callers carry a refusal in summary text instead.
    Details: `reference_file_watcher_and_drift_detection.md` section 5.
-7c. `FoldPending` guard (`CheckFoldPendingAsync`), directly after 7b, for every policy including `None` (deletes included; not
+7c. `FoldPending` guard (`RefuseIfFoldPendingAsync`), directly after 7b, for every policy including `None` (deletes included; not
    `exactRestore`): if a target's in-memory document text differs from the disk pre-image just captured, it is not written over.
    Ladder: exact equal -> proceed; equal after BOM, EOL and per-line trailing-whitespace normalization -> proceed with an Info
    finding; otherwise fold the refused files from disk inline (under the held write scope) and refuse the whole batch once with
    `ToolErrorCode.FoldPending` ("is changing on disk; retry in a moment"). A path that still mismatches after the fold is marked
    in the `WorkspaceLoadTracker` fold-refused set (`MarkFoldRefused`); its next write proceeds with a Warning finding that names `LoadSolution(forceReload: true)`. A target with
    no document or no disk pre-image is unchecked. Non-latching; `StaleRead` takes precedence.
-8. EOL pre-pass (`ComputeEolPrePass`, see "EOL policy" below): for every target it computes the bytes to write (the whole file
+8. EOL pre-pass (`ComputeContentsToWriteOrRefuse`, under the OS lock; see "EOL policy" below): for every target it computes the bytes to write (the whole file
    converted to the resolved EOL) and refuses with `ToolErrorCode.EolChangeRefused` only if the converted text is not a
    single line-ending style. Nothing is deleted or written before this pass finishes.
    In `ValidateAndApplyService` (not in the chokepoint), before the compile gate: when a
@@ -82,14 +83,14 @@ In order, the method:
    EOL-converted bytes, so an EOL-only change is written, not dropped), optionally logs
    formatter divergence at Debug (observation only), preserves a UTF-8 BOM,
    registers the write in the `FileBaseline` expected-write registry (`ExpectWrite`; watcher-loop suppression), then writes through `FileIoHelper.WriteAllTextAsync`
-   (per-path lock) with retry on `IOException` (`retryCount`, 500 ms apart). Failed content is cached in `_failedChangesCache`
-   for `RetryFailedChanges`.
+   (per-path lock) with retry on `IOException` (`retryCount`, 500 ms apart). Failed content is cached in `WriteChokepoint`'s `_failedChangesCache`
+   (`WriteFilesAsync`) for `RetryFailedChanges`.
 10. If `rollbackOnPartialFailure` and some files failed after others succeeded, restores the succeeded files to their pre-images
     (and the writer's EXISTING observed-content entries to the pre-image hashes; the restore never creates one). Inside the write
     loop each successful write refreshes only an existing entry; after the rollback decision, a batch that is still successful
     creates the writer's entry for every file it wrote (not for no-op writes), so engine and anchor writers are protected against a
     later external change to a file they wrote. A delete creates no entry and drops the path's entries for every agent.
-    A rolled-back batch also removes its failed files from `_failedChangesCache` (the caller repeats the edit, not
+    A rolled-back batch also removes its failed files from `_failedChangesCache` (`RollbackAsync`; the caller repeats the edit, not
     `RetryFailedChanges`); files whose restore failed are reported in `ApplyChangesResult.RollbackFailedFiles`.
     Multi-file writes that pass the flag include the `ReplaceSnippet`/`ReplaceRange` apply tail, `ApplyDiff` in files format,
     the rename lift, the near-miss corrector, `UndoChange` and `ValidateAndApplyService`.

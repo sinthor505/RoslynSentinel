@@ -205,7 +205,7 @@ One singleton; `ISolutionProvider`, `IWorkspaceManager`, `IWorkspaceReader` all 
 (`AddRoslynSentinelEnginesBasic`). It holds the in-memory `Solution`, a `DebouncedFileWatcher` (`_fileWatcher`, beside it in `Engines.Core.Workspace`: the
 `FileSystemWatcher` set, filters, trailing-edge timer and the latched overflow/errored faults read through `TakeFaults`,
 `RestoreFaults` and `HasPendingOverflow`; PWM gives it `AcceptWatcherEvent` and the coordinator's `OnDebounceElapsedAsync`; see
-`reference_file_watcher_and_drift_detection.md` section 1), five state helpers beside it in `Engines.Core.Workspace` (`FileBaseline.cs`, `DriftList.cs`, `PendingFoldQueue.cs`, `WorkspaceLoadTracker.cs`, `PathKeys.cs`: `FileBaseline` holds the content hashes, the BOMs and the expected-write registry, `DriftList` is the drift list `ExternalFileDrift` shows, `PendingFoldQueue` holds the paths waiting for a fold, `WorkspaceLoadTracker` holds load state, the reload failure, the background-reload flag, the edge-gate lease and the fold sets (reached through `LoadTracking`, typed `IWorkspaceLoadTracking`; `EditAttributionState` holds the attribution ledger and edit-effect index, reached through `EditAttribution`, typed `IEditAttributionState`; the guard methods stay in PWM until P7), `PathKeys` is the shared path key; all are keyed by `FilePathWrapper`; `_sessionHalted` no longer exists), three role helpers beside it (`SolutionReader.cs`: the read side of the solution; `WorkspaceStartupMaintenance.cs`: startup maintenance; `DocumentFolder.cs`: fold-on-read, flush and the in-memory document updates, reading the watcher overflow through `() => _fileWatcher.HasPendingOverflow`; the PWM members of those names are forwarders), the kernel's lock-root state (`WorkspaceKernel.WriteLockRoot()` and the `TestSolutionRoot` seam; the kernel offers a swap primitive only), four loader-side helpers beside it (P6b; PWM is 1,743 lines; the PWM members of those names are forwarders): `SolutionLoader.cs` (the explicit load with its inline open, watcher setup, owner of `_workspaceLoadErrors` and the last requested solution path), `WorkspaceOpenAndSwap.cs` (the swap into the kernel, `OpenFreshWorkspaceAsync` returning `OpenedWorkspace`, the `OpenSolutionOverride` seam, the MSBuild properties), `StructuralBaselineRecorder.cs` (the structural and build-config file hashes) and `ReloadCoordinator.cs` (the debounce handler, the background reload, the retry state and `RunPostWriteReloads`, which the write chokepoint calls; reached by tests through `ReloadCoordinatorForTest`), the scoped operation ledger (held by `OpenerTrackingLedger`, reached through `OperationLedger`), the breakers (`Breakers`), the rate limiter (`RateLimiter`) and the observed-content
+`reference_file_watcher_and_drift_detection.md` section 1), five state helpers beside it in `Engines.Core.Workspace` (`FileBaseline.cs`, `DriftList.cs`, `PendingFoldQueue.cs`, `WorkspaceLoadTracker.cs`, `PathKeys.cs`: `FileBaseline` holds the content hashes, the BOMs and the expected-write registry, `DriftList` is the drift list `ExternalFileDrift` shows, `PendingFoldQueue` holds the paths waiting for a fold, `WorkspaceLoadTracker` holds load state, the reload failure, the background-reload flag, the edge-gate lease and the fold sets (reached through `LoadTracking`, typed `IWorkspaceLoadTracking`; `EditAttributionState` holds the attribution ledger and edit-effect index, reached through `EditAttribution`, typed `IEditAttributionState`; it also owns the edit-attribution rules `FindForeignWritesSince`, `RecordAttributions` and `CommitEffects`; the guard methods live in `WriteChokepoint`), `PathKeys` is the shared path key; all are keyed by `FilePathWrapper`; `_sessionHalted` no longer exists), three role helpers beside it (`SolutionReader.cs`: the read side of the solution; `WorkspaceStartupMaintenance.cs`: startup maintenance; `DocumentFolder.cs`: fold-on-read, flush and the in-memory document updates, reading the watcher overflow through `() => _fileWatcher.HasPendingOverflow`; the PWM members of those names are forwarders), the kernel's lock-root state (`WorkspaceKernel.WriteLockRoot()` and the `TestSolutionRoot` seam; the kernel offers a swap primitive only), four loader-side helpers beside it (P6b; the PWM members of those names are forwarders): `SolutionLoader.cs` (the explicit load with its inline open, watcher setup, owner of `_workspaceLoadErrors` and the last requested solution path), `WorkspaceOpenAndSwap.cs` (the swap into the kernel, `OpenFreshWorkspaceAsync` returning `OpenedWorkspace`, the `OpenSolutionOverride` seam, the MSBuild properties), `StructuralBaselineRecorder.cs` (the structural and build-config file hashes) and `ReloadCoordinator.cs` (the debounce handler, the background reload, the retry state and `RunPostWriteReloads`, which the write chokepoint calls; reached by tests through `ReloadCoordinatorForTest`), the write chokepoint (P7: `WriteChokepoint.cs`, see "Write chokepoint"; PWM keeps one-line forwarders `ApplyProposedChangesAsync` and `RetryFailedChangesAsync` and is 746 lines), the scoped operation ledger (held by `OpenerTrackingLedger`, reached through `OperationLedger`), the breakers (`Breakers`), the rate limiter (`RateLimiter`) and the observed-content
 ledger (`ObservedContent`, held as `_observedLedger`) and the symbol resolver (`SymbolResolver`, reached through `Symbols`). Neither `PersistentWorkspaceManager` nor `IWorkspaceManager`
 implements the seven role interfaces (`IManualCircuitBreaker`, `IAutomaticCircuitBreaker`, `IUnrecoverableBreaker`,
 `IRateLimiter`, `IObservedContentLedger`, `IScopedOperationLedger`, `ISymbolResolver`): they expose the five accessors instead (`Breakers`, `RateLimiter`, `ObservedContent`, `OperationLedger`, `Symbols`), and `AddWorkspaceRoles`
@@ -218,15 +218,29 @@ default 30) is cancelled and surfaces `SolutionLoadTimeout`.
 
 ### Write chokepoint
 
-`PersistentWorkspaceManager.ApplyProposedChangesAsync` (interface `Common/WorkspaceManagement/IWorkspaceMutator.cs`). Every
-`.cs` write must go through it, directly or via a caller that does. Order of refusals, verified in source 2026-11-09:
-unrecoverable breaker (the only session halt; the old `_sessionHalted` latch no longer exists) ->
-failed-reload refusal -> scoped-ledger opener and per-target block -> write/delete overlap -> optional compile validation
--> workspace write lock (`WorkspaceKernel.EnterWriteAsync`, returns a `WorkspaceWriteScope`) -> `CheckConcurrentEditConflict` -> `RevalidateAfterForeignWriteAsync` -> **cross-process write lock**
-(`CrossProcessWriteLock`, `WriteLockBusy` on timeout) -> pre-image capture ->
-stale-read check (`StaleRead`) -> `FoldPending` guard -> EOL pre-pass -> deletes -> writes -> rollback -> create-on-write
-of the writer's observed entry -> in-memory resync -> (`finally`) scope disposal (releases the OS write lock, then the in-process lock). The external-drift check
-that used to follow the overlap check is gone: drift never refuses a write by itself.
+`PersistentWorkspaceManager.ApplyProposedChangesAsync` (interface `Common/WorkspaceManagement/IWorkspaceMutator.cs`) is a
+one-line forwarder to `WriteChokepoint.ApplyAsync` (`Engines.Core.Workspace/WriteChokepoint.cs`, internal; P7). Every
+`.cs` write must go through it, directly or via a caller that does. `ApplyCoreAsync` reads as the ordered guard list; each
+guard is a named method that refuses by throwing an internal `WriteRefusedException`, caught once in `ApplyCoreAsync` and
+returned as the `ApplyChangesResult` (the halt throws `SessionHaltedException`, which escapes). Order, by lock phase
+(pinned by `WriteChokepointGuardOrderTests`):
+- pre-lock: `ThrowIfHalted` (unrecoverable breaker, the only session halt; the old `_sessionHalted` latch no longer
+  exists) -> `RefuseIfWorkspaceStale` (failed-reload refusal) -> `RefuseIfOpenerConflict` (`ScopedLedgerOwnedByOtherAgent`)
+  -> `RefuseIfLedgerBlocks` (`ScopedLedgerBlocked`) -> `RefuseIfWriteDeleteOverlap` -> `RefuseIfCompileFailsAsync`
+  (optional compile validation);
+- kernel lock (`WorkspaceKernel.EnterWriteAsync`, returns a `WorkspaceWriteScope`): `RefuseIfConcurrentEdit` ->
+  `RefuseIfForeignWriteBreaksBuildAsync` -> `AcquireOsLockOrRefuseAsync` (**cross-process write lock**,
+  `CrossProcessWriteLock`, `WriteLockBusy` on timeout);
+- OS lock: `CapturePreImagesAsync` -> `RefuseIfStaleReadAsync` (`StaleRead`) -> `RefuseIfFoldPendingAsync` (`FoldPending`)
+  -> `ComputeContentsToWriteOrRefuse` (EOL pre-pass) -> `RecordBomState`;
+- write: `ApplyDeletesAsync` -> `WriteFilesAsync` -> `RollbackAsync`;
+- post-write (still under both locks): `RecordObservedState` (create-on-write of the writer's observed entry) ->
+  `RecordWrite` (edit attribution and edit effects, the rules on `EditAttributionState`) -> `SyncInMemoryAsync` ->
+  `BuildResult`;
+- after release: the `finally` disposes the scope (releases the OS write lock, then the in-process lock) and calls
+  `ReloadCoordinator.RunPostWriteReloads`.
+`RetryFailedChangesAsync` and its `_failedChangesCache` live on `WriteChokepoint` too. The external-drift check that used
+to follow the overlap check is gone: drift never refuses a write by itself.
 
 **Lock-order and re-entrancy rules (read before changing the chokepoint, the debounce handler or a read-path fold).** There are two
 locks: the in-process workspace write lock (a `SemaphoreSlim` owned by `WorkspaceKernel`, held through a `WorkspaceWriteScope`; `Engines.Core.Workspace/WorkspaceKernel.cs`) and the OS write lock (`WorkspaceWriteScope.AcquireOsLockAsync`), a `FileShare.None` `FileStream` on
@@ -242,7 +256,7 @@ locks: the in-process workspace write lock (a `SemaphoreSlim` owned by `Workspac
   two read-path folds) already run under a write scope and own the decision. A new helper that is called from a region already holding the
   OS lock must not acquire it either.
 - **(c) The OS lock is never held across compile validation or a full reload.** `ValidationEngine.ValidateChangesAsync` runs before the write lock is taken, and
-  `RevalidateAfterForeignWriteAsync` runs before the OS lock is taken. The debounce handler releases the OS lock right after the fold and takes
+  `RefuseIfForeignWriteBreaksBuildAsync` runs before the OS lock is taken. The debounce handler releases the OS lock right after the fold and takes
   none for a full MSBuild reload, and the chokepoint's background reload starts after release. A hold across either would block other
   processes' writers for seconds. The in-process lock is different: the debounce full reload holds the in-process write lock (its scope) across
   the MSBuild open; only the OS lock is not taken.
@@ -284,8 +298,8 @@ reports `operatingMode`, `operatingModeSource` and `callerAgentId`. In `MultiAge
 
 The edit attribution ledger (`Common/OperationLedger/EditAttributionLedger.cs`, in memory, per server, last 8 writes per file; not the scoped
 operation ledger) records who wrote each file. Inside the workspace write scope (before the OS write lock), after the refusals above, the chokepoint refuses with
-`ConcurrentEditRefused` when a different known agent wrote a target after this call started (`CheckConcurrentEditConflict`), or
-wrote anywhere since the call started and re-running the compile gate now finds new errors (`RevalidateAfterForeignWriteAsync`,
+`ConcurrentEditRefused` when a different known agent wrote a target after this call started (`WriteChokepoint.RefuseIfConcurrentEdit`, querying `EditAttributionState.FindForeignWritesSince`), or
+wrote anywhere since the call started and re-running the compile gate now finds new errors (`RefuseIfForeignWriteBreaksBuildAsync`,
 only for a call whose gate passed, `OperationContext.GatePassed`). `UndoChange` refuses over another agent's later write, using
 `OperationItemRecord.AppliedByAgentId`. `Common/OperationLedger/EditAttributionFindings.cs` adds last-writer `Findings` to `Build`,
 `GetDiagnostics`, compile-gate failures and `Git(status)`. `Common/NotFound/NotFoundEvidence.cs` adds them to not-found errors by searching

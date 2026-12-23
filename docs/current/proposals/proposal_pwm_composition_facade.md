@@ -1,6 +1,6 @@
 # Turn PersistentWorkspaceManager into a facade that composes named roles
 
-**Status:** PROPOSED 2026-11-30. P7 APPROVED 2026-12-22. Plan: plans/plan_pwm_p7_write_chokepoint_pipeline.md. P6 APPROVED 2026-12-22 as three plans: P6a plans/closed/plan_pwm_p6_role_helpers.md (kernel lock-root state, `SolutionReader`, `WorkspaceStartupMaintenance`, `DocumentFolder`; DONE 2026-12-22), the watcher plans/closed/plan_pwm_p6_debounced_file_watcher.md (DONE 2026-12-22), and P6b (loader, open-and-swap helper, `StructuralBaselineRecorder`, `ReloadCoordinator`; DONE 2026-12-22 plans/closed/plan_pwm_p6_loader_and_reload_coordinator.md; PWM is 1,743 lines). P5 DONE 2026-12-22: plans/closed/plan_pwm_p5_kernel_dependent_role_interfaces.md (the five interfaces move to `IWorkspaceLoadTracking` and `IEditAttributionState` objects reached through accessors; PWM keeps `IWorkspaceHealthReporter` and `ISolutionCandidateSource`). P4 DONE 2026-12-21: plans/closed/plan_pwm_p4_state_helpers.md (P5-P7 are designed after P4 lands). P3 APPROVED 2026-12-20, narrowed to the kernel and lock API: plans/plan_pwm_p3_workspace_kernel_and_lock_api.md (lock-free reads parked in ideas/idea_lock_free_reads_and_concurrent_call_token.md). P2 done in part 2026-12-18 by plans/closed/plan_pwm_p2_role_interface_removal.md (the three breakers, `IRateLimiter` and `IObservedContentLedger` left PWM and `IWorkspaceManager`; accessors `Breakers`, `RateLimiter`, `ObservedContent`); `IScopedOperationLedger` and `ISymbolResolver` are the follow-up, done 2026-12-18 by plans/closed/plan_pwm_p2_followup_ledger_and_symbol_resolver.md (all 10 steps, commits 02b3a732d..6b16b86ad, plan closed in b9ec8abf1). P0: defects fixed 2026-12-07 (commit 68648939e); regression tests added 2026-12-17 by plans/closed/plan_pwm_p0_regression_tests.md (IMPLEMENTED). Owner adopted the composition model; lock-free reads are parked (P3 is the kernel and lock API only); each phase below needs its own plan-design pass. P1: DONE 2026-11-30, implemented by plans/closed/plan_pwm_di_role_registration.md (commits 03a7f24f, 0b644cd8, 1dbee1ac, 66039949, 2f7847d1, c0feebcc, 58a53a1b, b96800ce, c4ecf846, 0e525dec, 0c244775, 9d3c96f7, d601aa50, ed034dbf, 353b20aa, aa41b309, fd9a9b6a, c697da1e, 7b1e58db, d573f95d, bde6cd51).
+**Status:** PROPOSED 2026-11-30. P7 DONE 2026-12-23 (code landed, Steps 1-7; PWM is 746 lines; interim toward the end state): plans/plan_pwm_p7_write_chokepoint_pipeline.md. P6 APPROVED 2026-12-22 as three plans: P6a plans/closed/plan_pwm_p6_role_helpers.md (kernel lock-root state, `SolutionReader`, `WorkspaceStartupMaintenance`, `DocumentFolder`; DONE 2026-12-22), the watcher plans/closed/plan_pwm_p6_debounced_file_watcher.md (DONE 2026-12-22), and P6b (loader, open-and-swap helper, `StructuralBaselineRecorder`, `ReloadCoordinator`; DONE 2026-12-22 plans/closed/plan_pwm_p6_loader_and_reload_coordinator.md; PWM is 1,743 lines). P5 DONE 2026-12-22: plans/closed/plan_pwm_p5_kernel_dependent_role_interfaces.md (the five interfaces move to `IWorkspaceLoadTracking` and `IEditAttributionState` objects reached through accessors; PWM keeps `IWorkspaceHealthReporter` and `ISolutionCandidateSource`). P4 DONE 2026-12-21: plans/closed/plan_pwm_p4_state_helpers.md (P5-P7 are designed after P4 lands). P3 APPROVED 2026-12-20, narrowed to the kernel and lock API: plans/plan_pwm_p3_workspace_kernel_and_lock_api.md (lock-free reads parked in ideas/idea_lock_free_reads_and_concurrent_call_token.md). P2 done in part 2026-12-18 by plans/closed/plan_pwm_p2_role_interface_removal.md (the three breakers, `IRateLimiter` and `IObservedContentLedger` left PWM and `IWorkspaceManager`; accessors `Breakers`, `RateLimiter`, `ObservedContent`); `IScopedOperationLedger` and `ISymbolResolver` are the follow-up, done 2026-12-18 by plans/closed/plan_pwm_p2_followup_ledger_and_symbol_resolver.md (all 10 steps, commits 02b3a732d..6b16b86ad, plan closed in b9ec8abf1). P0: defects fixed 2026-12-07 (commit 68648939e); regression tests added 2026-12-17 by plans/closed/plan_pwm_p0_regression_tests.md (IMPLEMENTED). Owner adopted the composition model; lock-free reads are parked (P3 is the kernel and lock API only); each phase below needs its own plan-design pass. P1: DONE 2026-11-30, implemented by plans/closed/plan_pwm_di_role_registration.md (commits 03a7f24f, 0b644cd8, 1dbee1ac, 66039949, 2f7847d1, c0feebcc, 58a53a1b, b96800ce, c4ecf846, 0e525dec, 0c244775, 9d3c96f7, d601aa50, ed034dbf, 353b20aa, aa41b309, fd9a9b6a, c697da1e, 7b1e58db, d573f95d, bde6cd51).
 
 ## Progress
 
@@ -16,7 +16,7 @@
 | P6a clean cuts: kernel lock-root state, `SolutionReader`, `WorkspaceStartupMaintenance`, `DocumentFolder` ([plan](../plans/closed/plan_pwm_p6_role_helpers.md)) | done 2026-12-22, commits e8f894c87, 0e7e547ed, dde97644a, a9080df99, f7b367943, af67b4ede, a73eb6ae2; the swap stays out of the kernel (P6b), `_failedChangesCache` is P7 | M |
 | P6 watcher: `DebouncedFileWatcher` ([plan](../plans/closed/plan_pwm_p6_debounced_file_watcher.md)) | done 2026-12-22, 7 steps, commits f726645b3, c8f978b7d, c42743649, d0a6484fb, eecd50110, d9cb6b874, 10173e6c4, plus 66d09e7a7 (AddRoot Debug log after Dispose) | M |
 | P6b loader, open-and-swap helper, `StructuralBaselineRecorder`, `ReloadCoordinator` ([plan](../plans/closed/plan_pwm_p6_loader_and_reload_coordinator.md)) | done 2026-12-22, 7 steps, commits dc858acb4, d6234f373, eaa0a3986, 2bef68bc9, c2fd932bc, 5a1137086, 202df1f28; PWM is 1,743 lines (the fourth helper is owner-accepted; the 300-500 line target waits for P7) | M |
-| P7 write chokepoint as a pipeline ([plan](../plans/plan_pwm_p7_write_chokepoint_pipeline.md)) | APPROVED 2026-12-22, not started; interim toward the end state (PWM about 800 lines after it; the two remaining interfaces and the test-double end state are separate plans) | L |
+| P7 write chokepoint as a pipeline ([plan](../plans/plan_pwm_p7_write_chokepoint_pipeline.md)) | done 2026-12-23, commits 1f96a2629..87eafab3b (Steps 1-5), cd51ba16b (Step 6), 520971cd91 (Step 7); `WriteChokepoint` holds the chokepoint, `EditAttributionState` the attribution rules; PWM is 746 lines. P7 is interim (Decision Q16): the 300-500 aim is re-checked when the `IWorkspaceHealthReporter`/`ISolutionCandidateSource` plan and the test-double plan are designed. Remaining bulk: those two interfaces, the test seams, and the watcher accept, drift and `LoadSolutionAsync` forwarders pinned by `PersistentWorkspaceManagerApiSnapshotTests` | L |
 
 ## Motivation
 
@@ -84,7 +84,7 @@ public sealed class PersistentWorkspaceManager
     public ISymbolResolver Symbols { get; }
     public IObservedContentLedger ObservedContent { get; }
     public IWorkspaceLoadTracking LoadTracking { get; }   // reload failure, background reload, edge gate (WorkspaceLoadTracker)
-    public IEditAttributionState EditAttribution { get; } // attribution ledger, edit effects (EditAttributionState; state only until P7)
+    public IEditAttributionState EditAttribution { get; } // attribution ledger, edit effects (EditAttributionState; also owns the attribution rules since P7)
 }
 ```
 
@@ -207,11 +207,18 @@ kernel: the kernel offers a primitive only, and the swap itself belongs to the P
 ignore; else enqueue and add to the drift list. `DocumentFolder` reads the watcher overflow through
 `() => _fileWatcher.HasPendingOverflow`; no `Func<bool>` migration marker remains.
 
-**P7 - Write chokepoint as a pipeline (L, DS).** `WriteChokepoint` keeps the serialised core: lock order, version bump,
-in-memory update, baseline record, cache invalidation. The guards become ordered stages in three phases: pre-lock
-(halt, EOL pre-pass), in-lock (stale read, fold pending, concurrent edit, revalidation), post-write (edit attribution,
-edit effects). Refusal codes and text stay identical; the order is behaviour and is pinned by a test before the move
-(plan F3).
+**P7 - Write chokepoint as a pipeline (L, DS).** Done 2026-12-23. `WriteChokepoint`
+(`Engines.Core.Workspace`) keeps the serialised core: lock order, disk write, rollback, baseline and observed-state
+record, in-memory update, version bump; there is no cache invalidation. `ApplyCoreAsync` reads as an ordered list of
+named guard methods in the code's phases: pre-lock (halt, workspace stale, opener conflict, ledger block, write/delete
+overlap, compile gate), kernel lock (concurrent edit, revalidation after a foreign write, OS lock acquire, where
+`WriteLockBusy` is a guard), OS lock (pre-image capture, stale read, fold pending, the EOL pre-pass, BOM record), write
+(deletes, write loop, rollback), post-write (observed state, edit attribution, edit effects, in-memory sync, result).
+Guards refuse by throwing an internal `WriteRefusedException`, caught once in `ApplyCoreAsync`, so the public result
+contract is unchanged. The edit-attribution rules (`FindForeignWritesSince`, `RecordAttributions`, `CommitEffects`) live
+on `EditAttributionState`. The order is behaviour and is pinned by `WriteChokepointGuardOrderTests` (plan F3); the
+opener conflict has its own code `ScopedLedgerOwnedByOtherAgent`. PWM keeps one-line forwarders
+(`ApplyProposedChangesAsync`, `RetryFailedChangesAsync`).
 
 ### End state
 
@@ -279,7 +286,7 @@ ranges, not measured).
 - **Tooling:** the stateful clusters are hand-authored (plan Q13: `MoveMember` refuses them; TOOL-GAP recorded there).
   Expect several `implementer-senior`-sized slices in P3, P4 and P7.
 - **Coupling that breaks silently:** the `as`/`is` sites (P1), reflection on field names, the ratchets keyed
-  `PersistentWorkspaceManager.cs::<member>` (only `WhitespaceRatchetTests` keys `ApplyProposedChangesCoreAsync`), and the constructor shape used by `ActivatorUtilities` (`TestEngines.cs:53`).
+  `PersistentWorkspaceManager.cs::<member>` (only `WhitespaceRatchetTests` keys a method, now `WriteChokepoint.cs::WriteFilesAsync`), and the constructor shape used by `ActivatorUtilities` (`TestEngines.cs:53`).
 - **Sequencing:** `plan_split_persistent_workspace_manager.md` is closed (IMPLEMENTED 2026-11-30, `plans/closed/`), so the phases
   may start; its follow-ups F1-F4, F6, F7 are tracked in TODO.md. The warm-up plan's hook
   calls move unchanged with their enclosing members.

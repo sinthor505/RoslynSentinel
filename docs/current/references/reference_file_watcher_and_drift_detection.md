@@ -31,7 +31,7 @@ path are the same entry in the baseline, the drift list and the fold sets. Publi
 helpers is through `FileBaselineForTest` and `LoadTrackerForTest`. The watcher mechanism is not a PWM field set any more: PWM holds one
 `DebouncedFileWatcher` (`_fileWatcher`, section 1). The debounce handler, the background reload and the retry state (`_debounceRetryCount`,
 `_foldFailureReloadQueued`) live in `ReloadCoordinator`; the explicit load, `SetupWatcher`, `SetupOutOfTreeWatchers` and `_workspaceLoadErrors` live in `SolutionLoader`
-(plan `plan_pwm_p6_loader_and_reload_coordinator.md`). Still in PWM with a `// TODO: P6` marker: `_failedChangesCache` (a P7 item).
+(plan `plan_pwm_p6_loader_and_reload_coordinator.md`). `_failedChangesCache` (the retry cache for failed writes) lives in `WriteChokepoint` since P7.
 
 **1. Watchers (`DebouncedFileWatcher`)**
 `DebouncedFileWatcher` (`Engines.Core.Workspace/DebouncedFileWatcher.cs`, with `DebouncedFileWatcherOptions.cs` and
@@ -137,7 +137,7 @@ does NOT touch the `DriftList`.
 Two checks inside `ApplyProposedChangesAsync`, in this order, after the cross-process write lock (section 7) and
 pre-image capture and before the EOL pre-pass: the stale-read check, then the `FoldPending` guard. Both refuse
 the WHOLE batch before anything is written or deleted and never latch. (Write path in full, as built: workspace write lock (`WorkspaceWriteScope`) ->
-`CheckConcurrentEditConflict` -> `RevalidateAfterForeignWriteAsync` -> OS write lock -> pre-image capture -> these two
+`RefuseIfConcurrentEdit` -> `RefuseIfForeignWriteBreaksBuildAsync` -> OS write lock -> pre-image capture -> these two
 checks -> EOL pre-pass -> deletes and writes -> rollback decision -> create-on-write -> in-memory resync -> release the OS
 lock, then the in-process lock (scope disposal). Compile validation runs before the write lock is taken, so it is outside both locks.)
 
@@ -204,7 +204,7 @@ you last read it"). A target with no entry is allowed.
   Entries survive reloads (content comparison makes stale entries harmless).
 
 *5d. `FoldPending` guard (in-memory text lags disk)*
-- Runs for every policy including `None`, for deletes too, except `exactRestore`, in `CheckFoldPendingAsync`
+- Runs for every policy including `None`, for deletes too, except `exactRestore`, in `RefuseIfFoldPendingAsync`
   right after the stale check, so `StaleRead` wins for an agent that is really stale. It compares each
   target's disk pre-image with its in-memory document text (`FoldComparison.Compare`). A target with no
   document (a new file) or no disk pre-image is not checked.
@@ -260,13 +260,13 @@ processes only; an editor, `git` or a shell does not take it.
 | Debounce fold (`OnDebounceElapsedAsync`) | 2 s | Re-queue the changes, re-arm the timer at 3 s, no disk read (section 3) |
 | Fold-on-read (`SyncFileFromDiskIfStaleAsync`, `FlushPendingFoldsAsync`) | 1 s | Fail open: fold nothing, the read proceeds on in-memory text (section 8) |
 
-- Chokepoint placement: taken (`WorkspaceWriteScope.AcquireOsLockAsync`) after the write scope is entered, `CheckConcurrentEditConflict` and `RevalidateAfterForeignWriteAsync`, before
+- Chokepoint placement: taken (`WorkspaceWriteScope.AcquireOsLockAsync`) after the write scope is entered, `RefuseIfConcurrentEdit` and `RefuseIfForeignWriteBreaksBuildAsync`, before
   pre-image capture, so the stale-read and `FoldPending` checks compare against a disk no other server process can change
   until release. Released in the method's `finally` after the in-memory resync and before the in-process lock is released (scope disposal releases the OS lock, then the semaphore). A
   refusal that returns before the write (stale, `FoldPending`, EOL, validation) releases through the same `finally`. A
   background full reload queued by `needsFullReload` starts after both locks are released.
 - Never held across compile validation: `ValidationEngine.ValidateChangesAsync` runs before the write lock is taken, and
-  `RevalidateAfterForeignWriteAsync` (a second compile under the write scope) runs before the OS lock is taken.
+  `RefuseIfForeignWriteBreaksBuildAsync` (a second compile under the write scope) runs before the OS lock is taken.
 - Holder identity comes from `ToolCallContext.Current` (`SessionId`, `AgentId`, `ToolName`, else the chokepoint's operation
   label, and `Reason`); any part may be null and prints as "unknown". The debounce handler uses a synthetic holder (agent
   `server-debounce`, tool `DebounceFold`); fold-on-read uses the call's context with tool name `FoldOnRead` as fallback.
