@@ -20,6 +20,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.Docs;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Tools.Basic;

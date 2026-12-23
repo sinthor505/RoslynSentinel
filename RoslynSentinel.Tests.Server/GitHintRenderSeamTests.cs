@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Git;
 using RoslynSentinel.Rendering;
+using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;

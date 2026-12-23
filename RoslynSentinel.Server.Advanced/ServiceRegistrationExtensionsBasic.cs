@@ -18,6 +18,7 @@ using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Rendering;
+using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.Lifecycle;
 using RoslynSentinel.Server.Advanced.Response;
 using RoslynSentinel.Server.Advanced.Telemetry;

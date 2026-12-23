@@ -136,7 +136,9 @@ public static class CallToolFailureHandler
     {
         try
         {
-            return CandidateRowRendering.Fill(error.StructuredDetail, toolName) is { } rows ? error with { StructuredDetail = rows } : error;
+            var call = ToolCallContext.Current;
+            var name = call?.OperationName is { Length: > 0 } current ? current : toolName;
+            return CandidateRowRendering.Fill(error.StructuredDetail, name, call?.Arguments) is { } rows ? error with { StructuredDetail = rows } : error;
         }
         catch (Exception renderFailure)
         {

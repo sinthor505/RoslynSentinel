@@ -6,8 +6,8 @@ using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests.Ratchets;
 
-// Ratchet for references to ToolCallContext in the Common, Git, Engines, Services and Tools projects (not Rendering, not
-// Server.*). The server companion of OperationContext must not gain users below Rendering. Counts identifier tokens only,
+// Ratchet for references to ToolCallContext in the Common, Git, Engines, Services, Tools and Rendering projects (not
+// Server.*). The server companion of OperationContext must not gain users below Server. Counts identifier tokens only,
 // so comments, doc crefs and string literals do not count. The scanned name is a string literal, not nameof: the rename
 // step would otherwise make the scan follow the new type name. Counts are kept per file name in
 // docs/known-tool-call-context-references.txt, which is regenerated only at the end of the migration (plan D9).
@@ -17,11 +17,11 @@ public class ToolCallContextReferenceRatchetTests
 {
     private const string BaselineRelativePath = "docs/known-tool-call-context-references.txt";
     private const string ContextName = "ToolCallContext";
-    private const string FailureAdvice = "Read OperationContext; ToolCallContext is the server companion. Code below Rendering should not add a new ToolCallContext user.";
+    private const string FailureAdvice = "Read OperationContext; ToolCallContext is the server companion. Code below Server should not add a new ToolCallContext user.";
 
     private static readonly string[] HeaderLines =
     {
-        "# ToolCallContext identifier tokens per source file in the Common, Git, Engines, Services and Tools projects.",
+        "# ToolCallContext identifier tokens per source file in the Common, Git, Engines, Services, Tools and Rendering projects.",
         "# Counted by ToolCallContextReferenceRatchetTests: identifier tokens only, so comments, doc crefs and string literals do not count.",
         "# Growth fails: read OperationContext; ToolCallContext is the server companion. A decrease passes with a warning.",
         "# Refresh after lowering counts: set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run",
@@ -40,7 +40,7 @@ public class ToolCallContextReferenceRatchetTests
         }
 
         // The guard against a broken scan is that source files were parsed at all; an empty count is otherwise legitimate.
-        Assert.That(parsedFiles, Is.GreaterThan(0), "The scan parsed no Common, Git, Engines, Services or Tools source files.");
+        Assert.That(parsedFiles, Is.GreaterThan(0), "The scan parsed no Common, Git, Engines, Services, Tools or Rendering source files.");
         SourceCountBaseline.Verify(repo, BaselineRelativePath, counts, HeaderLines, FailureAdvice);
     }
 
@@ -124,9 +124,9 @@ public class ToolCallContextReferenceRatchetTests
         return counts;
     }
 
-    // Common and Git are exact names (test projects share their prefixes); Engines, Services and Tools are prefix families.
+    // Common, Git and Rendering are exact names (test projects share their prefixes); Engines, Services and Tools are prefix families.
     private static bool IncludeProject(string dirName) =>
-        dirName is "RoslynSentinel.Common" or "RoslynSentinel.Git"
+        dirName is "RoslynSentinel.Common" or "RoslynSentinel.Git" or "RoslynSentinel.Rendering"
         || dirName.StartsWith("RoslynSentinel.Engines.", StringComparison.Ordinal)
         || dirName.StartsWith("RoslynSentinel.Services.", StringComparison.Ordinal)
         || dirName.StartsWith("RoslynSentinel.Tools.", StringComparison.Ordinal);

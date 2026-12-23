@@ -8,9 +8,11 @@ using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Rendering;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Common;
 
-namespace RoslynSentinel.Rendering;
+namespace RoslynSentinel.Server.Advanced.Delivery;
 
 /// <summary>Wraps an <see cref="IToolResultMarshaller"/> and renders engine facts into the tool result.</summary>
 public sealed class RenderingResultMarshaller : IToolResultMarshaller
@@ -79,7 +81,9 @@ public sealed class RenderingResultMarshaller : IToolResultMarshaller
 
             if (envelope.IsError)
             {
-                return CandidateRowRendering.Fill(envelope.StructuredDetail, toolName) is { } rows ? envelope.WithStructuredDetail(rows) : result;
+                var call = ToolCallContext.Current;
+                var name = call?.OperationName is { Length: > 0 } current ? current : toolName;
+                return CandidateRowRendering.Fill(envelope.StructuredDetail, name, call?.Arguments) is { } rows ? envelope.WithStructuredDetail(rows) : result;
             }
 
             if (envelope.UntypedSuccessData is not ISelectionResult { Selection: { } selection })

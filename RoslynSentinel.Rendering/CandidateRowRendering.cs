@@ -1,5 +1,6 @@
-using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Lookup;
+
+using System.Text.Json;
 
 namespace RoslynSentinel.Rendering;
 
@@ -7,20 +8,18 @@ namespace RoslynSentinel.Rendering;
 public static class CandidateRowRendering
 {
     /// <summary>
-    /// <paramref name="detail"/> with each <see cref="AmbiguousCandidate"/> rendered for the current call's tool (else
-    /// <paramref name="toolName"/>) and arguments; other items are kept. Null when there is nothing to fill.
+    /// <paramref name="detail"/> with each <see cref="AmbiguousCandidate"/> rendered for <paramref name="toolName"/> and
+    /// <paramref name="arguments"/>; other items are kept. Null when there is nothing to fill.
     /// </summary>
-    public static IReadOnlyList<object>? Fill(IReadOnlyList<object>? detail, string? toolName)
+    public static IReadOnlyList<object>? Fill(IReadOnlyList<object>? detail, string? toolName, IReadOnlyDictionary<string, JsonElement>? arguments)
     {
-        var context = ToolCallContext.Current;
-        var name = context?.OperationName is { Length: > 0 } current ? current : toolName;
-        if (string.IsNullOrWhiteSpace(name) || detail is null || !detail.Any(item => item is AmbiguousCandidate))
+        if (string.IsNullOrWhiteSpace(toolName) || detail is null || !detail.Any(item => item is AmbiguousCandidate))
         {
             return null;
         }
 
         return detail
-            .Select(item => item is AmbiguousCandidate row ? CandidateCallRenderer.RenderRow(row, name, context?.Arguments) : item)
+            .Select(item => item is AmbiguousCandidate row ? CandidateCallRenderer.RenderRow(row, toolName, arguments) : item)
             .ToList();
     }
 }

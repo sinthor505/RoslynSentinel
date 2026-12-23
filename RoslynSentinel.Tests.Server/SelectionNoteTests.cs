@@ -10,6 +10,7 @@ using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Rendering;
+using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Server;

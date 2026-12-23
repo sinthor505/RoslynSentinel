@@ -16,6 +16,7 @@ using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Rendering;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -169,5 +170,24 @@ public class CandidateRowRenderingTests
         Assert.That(host.Services.GetService<IToolResultMarshaller>(), Is.Null);
 
         AssertEachRowSelectsItsContainer(CallsIn(await ThrownWireAsync(host)));
+    }
+
+    [Test]
+    public void Fill_NoCallContext_UsesThePassedArguments()
+    {
+        OperationContext.Set(null);
+        var rows = ToolErrorDetail.ToResultError(Refusal(), "Member").StructuredDetail!;
+        var arguments = new Dictionary<string, JsonElement>
+        {
+            ["filePath"] = JsonSerializer.SerializeToElement(FilePath),
+            ["memberName"] = JsonSerializer.SerializeToElement("Run"),
+        };
+
+        var filled = CandidateRowRendering.Fill(rows, "Member", arguments);
+
+        Assert.That(filled, Has.Count.EqualTo(2));
+        Assert.That(
+            filled!.Cast<AmbiguousCandidate>().Select(row => row.Call),
+            Is.EqualTo(rows.Cast<AmbiguousCandidate>().Select(row => CandidateCallRenderer.RenderRow(row, "Member", arguments).Call)));
     }
 }
