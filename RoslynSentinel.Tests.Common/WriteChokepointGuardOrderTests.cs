@@ -19,7 +19,7 @@ namespace RoslynSentinel.Tests.Common;
 
 // Guard order at the write chokepoint (plan_pwm_p7_write_chokepoint_pipeline, Step 1; Decisions Q11 and Q19). Each test
 // sets up two refusal conditions on one ApplyProposedChangesAsync call and asserts which outcome wins. The order pinned
-// is the one in PersistentWorkspaceManager.ApplyProposedChangesCoreAsync: halt, workspace stale, opener, per-target
+// is the one in WriteChokepoint.ApplyCoreAsync: halt, workspace stale, opener, per-target
 // ledger, write/delete overlap, compile gate, concurrent edit, revalidation, cross-process write lock, stale read.
 // Every test uses the real manager (TestEngines), as the seam tests it copies from do. Structured asserts only.
 [TestFixture]
