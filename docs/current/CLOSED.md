@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Wrong or stale tool and test text - resolved (2026-12-23)
+
+Wrong or stale tool and test text (2026-12-15) - `ReplaceRange` description says "Compile-checked before writing", untrue for a new file in no project (`WorkspaceTools.cs:132`, `ValidationEngine.cs:196-199`; text pinned at `EditArmToolSurfaceTests.cs:214` and in `_catalog.json` goldens, goldens not yet checked); test comments citing the old `PersistentWorkspaceManager.cs:2891` (now `BuildUnobservedTargetFinding`, `Engines.Core.Workspace/PersistentWorkspaceManager.cs:1536`): `CreateFileDeleteFileTests.cs:1059/1083/1256`, and `UndoChangeTests.cs:183,240` cite the old Common path; `StaleReadWriteToolsTests:270` no longer cites it; effort S
+
+Evidence: 0a9af8cd; ReplaceRange description now "Compile-checked before writing, except .cs files in no project." (goldens regenerated, EditArmToolSurfaceTests updated; Harness 103/103, ModelEval 51/51, Tests.Server budget+ratchet green; claude-lean budget 56515 met exactly). Test comments cite WriteChokepoint.BuildUnobservedTargetFinding by name. UndoChangeTests:183 dropped the stale Common path; :240 and StaleReadWriteToolsTests:270 were not stale.
+
 ## `MoveType` drops plain `//` comments above a moved type - resolved (2026-12-23)
 
 `MoveType` drops plain `//` comments above a moved type; `ChangeNamespace` leaves a redundant `using` of the file's own namespace for non-moving files (2026-12-14) - doc comments are kept (test at `BasicRefactoringEngine.cs:271`); probe both with a read-only dry run first (the `MoveFile` redundant-using claim is unverified; the `ChangeNamespaceEngine.cs:170` code TODO cited earlier does not exist); effort M
