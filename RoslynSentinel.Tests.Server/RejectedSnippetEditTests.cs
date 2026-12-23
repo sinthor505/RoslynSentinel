@@ -16,7 +16,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tests.Services.Basic;
+namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
 [Category("EditImpactGate")]

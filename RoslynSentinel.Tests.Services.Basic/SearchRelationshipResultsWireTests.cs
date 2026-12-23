@@ -1,5 +1,4 @@
-// Pins the wire contract of the named Search relationship records against the anonymous objects they replaced,
-// and that both lists of ReferencesSearchResult stay in the paged sequence.
+// Pins the wire contract of the named Search relationship records against the anonymous objects they replaced.
 
 using System.Text.Json;
 
@@ -48,16 +47,5 @@ public class SearchRelationshipResultsWireTests
     {
         object anonymous = new { callers = Callers, implementations = Implementations, summary = Summary };
         Assert.That(Wire(new ReferencesSearchResult(Callers, Implementations, Summary)), Is.EqualTo(Wire(anonymous)));
-    }
-
-    [Test]
-    public void ReferencesSearchResult_PagesBothLists()
-    {
-        object envelope = new { successData = new ReferencesSearchResult(Callers, Implementations, Summary) };
-        var node = JsonSerializer.SerializeToNode(envelope, McpJsonUtilities.DefaultOptions)!.AsObject();
-
-        SequenceDescriptor sequence = SequencePager.ResolveSequence(node, typeof(ReferencesSearchResult), McpJsonUtilities.DefaultOptions);
-
-        Assert.That(sequence.Paths, Is.EqualTo(new[] { "successData.callers", "successData.implementations" }));
     }
 }

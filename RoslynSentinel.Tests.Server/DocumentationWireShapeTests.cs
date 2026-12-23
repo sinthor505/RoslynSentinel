@@ -9,7 +9,7 @@ using RoslynSentinel.Services.Basic.Docs;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Server;
 
 // NOTE: stays on DocumentationTools: it reflects on the tool class (typeof/nameof/GetMethod), so plan_tool_tests_codemod_retarget did not retarget it.
 // D-Q125: the trailer results carry engine-only members (Facts, Outcome) that must never reach the wire.

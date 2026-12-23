@@ -199,7 +199,7 @@ public class ToolCallTranscriptTests
     [Test]
     public void DefaultFolder_UnderATestAssembly_IsTheTestHostFolder()
     {
-        // The SetUpFixture base applied UseTestHostDefaults, so the parameterless ctor (the production DI default) must not
+        // ServerAssemblySetUp applied UseTestHostDefaults, so the parameterless ctor (the production DI default) must not
         // point at the real-session folder.
         var transcript = new ToolCallTranscript();
 

@@ -22,7 +22,7 @@ using RoslynSentinel.Services.Core;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
 public class ResultStatusTests

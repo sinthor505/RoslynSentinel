@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Tests;
+namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
 [Category("ParameterSurface")]

@@ -9,7 +9,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tests;
+namespace RoslynSentinel.Tests.Server;
 
 // Wire and typed-envelope checks for the response hints slot and for RenameSymbol's typed callSites. Hints serialize as
 // {kind, text} and are omitted when unset. A dry run carries neither callSites nor hints; a real rename carries the rewritten

@@ -39,6 +39,7 @@ public class ModelEvalAssemblySetUp
     public async Task OneTimeSetUp()
     {
         // Transcripts of in-process eval hosts go to call-transcripts-tests, not the real-session folder.
+        RoslynSentinel.Common.CallContext.ToolCallTranscript.UseTestHostDefaults();
         TestHostAmbientDefaults.Apply();
         // Applies every Server, AgentLoop and TestHarness setting from its env var (registry-driven; the in-process eval server never runs
         // ServerStdio/ServerHttp) and fails fast on an invalid value, so a bad env var fails the run instead of being ignored.

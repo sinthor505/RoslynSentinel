@@ -10,5 +10,9 @@ namespace RoslynSentinel.Tests;
 public class HarnessAssemblySetUp
 {
     [OneTimeSetUp]
-    public void ApplyAmbientTestHostDefaults() => TestHostAmbientDefaults.Apply();
+    public void ApplyAmbientTestHostDefaults()
+    {
+        RoslynSentinel.Common.CallContext.ToolCallTranscript.UseTestHostDefaults();
+        TestHostAmbientDefaults.Apply();
+    }
 }

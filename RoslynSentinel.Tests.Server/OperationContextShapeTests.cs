@@ -3,7 +3,7 @@ using System.Reflection;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 
-namespace RoslynSentinel.Tests.Common;
+namespace RoslynSentinel.Tests.Server;
 
 public class OperationContextShapeTests
 {

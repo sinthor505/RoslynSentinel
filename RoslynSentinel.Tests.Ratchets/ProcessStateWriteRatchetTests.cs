@@ -64,8 +64,8 @@ public class ProcessStateWriteRatchetTests
             "Environment.SetEnvironmentVariable",
             "GIT_TRACE2_EVENT: stray trace lines are filtered by GUID directory."),
         new(
-            "RoslynSentinel.Tests/TestHostAmbientDefaults.cs",
-            "Apply",
+            "RoslynSentinel.Tests.Server/ServerAssemblySetUp.cs",
+            "LoadServerAssembly",
             "ToolCallTranscript.UseTestHostDefaults",
             "Assembly setup, before any test."),
         new(

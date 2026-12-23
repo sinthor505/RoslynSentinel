@@ -11,5 +11,9 @@ namespace RoslynSentinel.Tests;
 public class ModelEvalRootSetUp
 {
     [OneTimeSetUp]
-    public void ApplyAmbientTestHostDefaults() => TestHostAmbientDefaults.Apply();
+    public void ApplyAmbientTestHostDefaults()
+    {
+        RoslynSentinel.Common.CallContext.ToolCallTranscript.UseTestHostDefaults();
+        TestHostAmbientDefaults.Apply();
+    }
 }

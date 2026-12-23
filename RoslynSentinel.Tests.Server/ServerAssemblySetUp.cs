@@ -9,5 +9,10 @@
 public sealed class ServerAssemblySetUp
 {
     [OneTimeSetUp]
-    public void LoadServerAssembly() => _ = typeof(RoslynSentinel.Server.Advanced.DeclaredToolCatalog).Assembly;
+    public void LoadServerAssembly()
+    {
+        // Keeps in-process test hosts from writing call transcripts into the real-session folder.
+        RoslynSentinel.Common.CallContext.ToolCallTranscript.UseTestHostDefaults();
+        _ = typeof(RoslynSentinel.Server.Advanced.DeclaredToolCatalog).Assembly;
+    }
 }
