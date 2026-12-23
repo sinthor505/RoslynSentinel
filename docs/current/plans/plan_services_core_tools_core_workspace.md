@@ -124,7 +124,7 @@ Phase 5.5 makes workspace management and simple navigation vertical `*.Core` sli
 
 Run mode: Batched (default). Every code step is `implementer-senior` (class splits with dry runs; no tier row applies).
 
-- **Run order:** after the [MoveFile set-moves plan](plan_movefile_set_moves.md) (shares no files; order only to keep the overnight chain
+- **Run order:** after the [MoveFile set-moves plan](closed/plan_movefile_set_moves.md) (shares no files; order only to keep the overnight chain
   simple). 6d and 6c are re-planned after the MoveFile plan lands (owner 2026-12-22); this plan does not wait for them.
 - **Compile gate:** every `MoveFile`/`MoveMember`/`RenameSymbol` runs `dryRun: true` first. Navigation R6 lessons: `addInternalsVisibleTo`
   does not add grants (add a needed `InternalsVisibleTo` by `Edit` of the csproj); remove stale `using`s with `UsingDirective(remove)` before

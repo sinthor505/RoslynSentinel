@@ -55,7 +55,7 @@ call context any more. The parked `BuildModel` move (TODO.md) waits on this slic
     playbook from the Step 1 inventory. A file-level cycle across two families moves into one folder in one call: the evidence cycle
     (`NotFoundEvidence`, `EditEffectEvidence`, `EditAttributionFindings`, `EditAttributionWording`) into `Engines.Core/NotFound`, the
     `DocumentLookup`/`FileNotFoundMessage` pair into `Engines.Core/Lookup`.
-- **2026-12-22, 6c.10 (owner, Option B):** a separate small plan, [plan_movefile_set_moves.md](plan_movefile_set_moves.md), runs between 6d
+- **2026-12-22, 6c.10 (owner, Option B):** a separate small plan, [plan_movefile_set_moves.md](closed/plan_movefile_set_moves.md), runs between 6d
   and 6c and gives `MoveFile` (1) a refusal that lists every blocking reference with the referencing file, (2) per-file folder namespaces under
   `update` in one call, (3) a movable-subset mode that moves the largest subset no remaining source file uses and reports the stayers with
   their pins. 6c then runs as a handful of `MoveFile` calls by `implementer-senior`, with no playbook or private server. `TypeConsumers` gives
@@ -106,7 +106,7 @@ call context any more. The parked `BuildModel` move (TODO.md) waits on this slic
 
 Run mode: Batched (default; several slices across projects).
 
-- **Run order:** after [6d](plan_common_phase6d_delivery_move.md) and [plan_movefile_set_moves](plan_movefile_set_moves.md) (this plan's
+- **Run order:** after [6d](plan_common_phase6d_delivery_move.md) and [plan_movefile_set_moves](closed/plan_movefile_set_moves.md) (this plan's
   Step 3 uses `movableSubsetOnly`); the running server must be rebuilt and restarted after the MoveFile plan lands (verify with
   `McpToolSearch(mode: showSchemas, toolNames: "MoveFile")`: the parameter is listed). Before the 5.5 workspace plan.
 - **Compile gate:** `MoveFile` with `dryRun: true` first, then the same call for real, `namespaceHandling: "update"`, `addProjectReferences:

@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## MoveFile set moves: every blocker in one refusal, a namespace per file, movableSubsetOnly - resolved (2026-12-23)
+
+MoveFile set moves: every blocker in one refusal, a namespace per file, `movableSubsetOnly` (2026-12-22) - enabling plan for Phase 6c/6d; 5 steps, implementer-senior; first in the overnight chain; effort M - [plan](plans/closed/plan_movefile_set_moves.md)
+
+Evidence: c9b93d25b, 7b0d8bbca, 04cdc9390, 34221c2b5, 221a9cb7a; plan closed/plan_movefile_set_moves.md; live dry runs in the 6c and 6d probe records
+
 ## PWM P5 kernel-dependent role interfaces - resolved (2026-12-22)
 
 PWM P5: move the five kernel-dependent role interfaces off PersistentWorkspaceManager (2026-12-21) - `IWorkspaceReloadFailureProvider`, `IBackgroundReloadSource`, `IEdgeGateLeaseSource` to `LoadTracking`, `IEditAttributionLedgerProvider`, `IEditEffectIndexProvider` to `EditAttribution`; 13 steps, about 133 test sites rewritten by `RetargetForwarderCallers` (property mode) and about 45 by hand; effort L - [plan](plans/closed/plan_pwm_p5_kernel_dependent_role_interfaces.md)

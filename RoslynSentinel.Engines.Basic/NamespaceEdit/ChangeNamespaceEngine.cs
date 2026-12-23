@@ -387,6 +387,7 @@ public static class ChangeNamespaceEngine
 
     // Name shadowing, as facts only. For each segment of the new namespace: (a) a type of that name in the namespace the segment is declared in, and (b) a type outside
     // the new namespace's chain that a moved file uses by that simple name (the namespace segment is found before a using directive, so it would bind there).
+    // TODO: multi-target (MoveFile AllowSeveralTargets) excludes only each group's own files; a type declared in another group's file can add a spurious info-level shadowing fact (movefile_set_moves Step 4 report)
     private static async Task<List<string>> ShadowingFactsAsync(IReadOnlyList<(NamespaceMove Move, Document Document)> active, CancellationToken cancellationToken)
     {
         var shadows = new List<string>();

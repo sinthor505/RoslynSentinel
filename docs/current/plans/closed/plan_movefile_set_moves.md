@@ -1,10 +1,10 @@
 # Plan: MoveFile set moves - every blocker in one refusal, a namespace per file, a movable-subset mode
 
-**Status:** IN PROGRESS 2026-12-23. Steps 1-4 done (c9b93d25b, 7b0d8bbca, 04cdc9390, 34221c2b5); Step 5 (live acceptance) left. Was: APPROVED 2026-12-22. `MoveFile` cycle refusals list every blocker, `update` gives each file its folder namespace, and an opt-in `movableSubsetOnly` moves the largest movable subset to one destination project.
+**Status:** IMPLEMENTED 2026-12-23. c9b93d25b, 7b0d8bbca, 04cdc9390, 34221c2b5, 221a9cb7a (Step 5). `MoveFile` cycle refusals list every blocker, `update` gives each file its folder namespace, and an opt-in `movableSubsetOnly` moves the largest movable subset to one destination project.
 
-**Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 6 enabling work (owner
-2026-12-22, 6c.10 = B). Runs first in the 2026-12-22 overnight chain, before [5.5 workspace](plan_services_core_tools_core_workspace.md);
-[6d](plan_common_phase6d_delivery_move.md) and [6c](plan_common_phase6c_hub_families_move.md) are re-planned after it lands, from its live
+**Part of:** [plan_roadmap_layering_and_project_splits.md](../plan_roadmap_layering_and_project_splits.md), Phase 6 enabling work (owner
+2026-12-22, 6c.10 = B). Runs first in the 2026-12-22 overnight chain, before [5.5 workspace](../plan_services_core_tools_core_workspace.md);
+[6d](../plan_common_phase6d_delivery_move.md) and [6c](../plan_common_phase6c_hub_families_move.md) are re-planned after it lands, from its live
 dry runs (Step 5).
 
 ## Problem
@@ -254,6 +254,7 @@ no implementer tier row applies, so the plan has no `slice` rows.
 - Effort: M
 
 ### Step 5 - Schema budget, goldens, docs, live acceptance and the 6c/6d probe records
+- Done: 221a9cb7a
 - Files: `RoslynSentinel.Tests.Server/ClaudeLeanSchemaBudgetTests.cs`, `RoslynSentinel.Tests.Harness/ToolSurfaceGolden/*`,
   `docs/known-long-message-pins.txt`, `docs/current/references/reference_splitting_functionality_out_of_common.md` (move route: the subset
   mode), `docs/current/plans/plan_common_phase6c_hub_families_move.md` and `plan_common_phase6d_delivery_move.md` (probe records only),
