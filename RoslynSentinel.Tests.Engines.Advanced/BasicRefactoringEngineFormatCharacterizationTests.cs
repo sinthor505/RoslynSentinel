@@ -299,6 +299,92 @@ public class BasicRefactoringEngineFormatCharacterizationTests
     }
 
     [Test]
+    public async Task MoveTypeToFile_KeepsAdjacentPlainCommentBlock()
+    {
+        SetSource(Src(false,
+        [
+            "using System;",
+            "",
+            "namespace Demo",
+            "{",
+            "    public class Keep",
+            "    {",
+            "    }",
+            "",
+            "    // First line of the block comment.",
+            "    // Second line of the block comment.",
+            "    public class Moved",
+            "    {",
+            "        public int Value;",
+            "    }",
+            "}",
+            "",
+        ]));
+
+        var result = await _typeStructureEngine.MoveTypeToFileAsync("Test.cs", "Moved");
+
+        Assert.That(ValueOfKeyContaining(result, "Moved.cs"), Does.Contain("// First line of the block comment."), "new file keeps the first comment line");
+        Assert.That(ValueOfKeyContaining(result, "Moved.cs"), Does.Contain("// Second line of the block comment."), "new file keeps the second comment line");
+        Assert.That(ValueOfKeyContaining(result, "Test.cs"), Does.Not.Contain("// First line of the block comment."), "original file");
+    }
+
+    [Test]
+    public async Task MoveTypeToFile_DropsDetachedPlainComment()
+    {
+        SetSource(Src(false,
+        [
+            "using System;",
+            "",
+            "namespace Demo",
+            "{",
+            "    public class Keep",
+            "    {",
+            "    }",
+            "",
+            "    // Detached comment, separated by a blank line.",
+            "",
+            "    public class Moved",
+            "    {",
+            "        public int Value;",
+            "    }",
+            "}",
+            "",
+        ]));
+
+        var result = await _typeStructureEngine.MoveTypeToFileAsync("Test.cs", "Moved");
+
+        Assert.That(ValueOfKeyContaining(result, "Moved.cs"), Does.Not.Contain("// Detached comment, separated by a blank line."), "new file drops the detached comment");
+    }
+
+    [Test]
+    public async Task MoveTypeToFile_DropsRegionDirective()
+    {
+        SetSource(Src(false,
+        [
+            "using System;",
+            "",
+            "namespace Demo",
+            "{",
+            "    public class Keep",
+            "    {",
+            "    }",
+            "",
+            "    #region X",
+            "    public class Moved",
+            "    {",
+            "        public int Value;",
+            "    }",
+            "    #endregion",
+            "}",
+            "",
+        ]));
+
+        var result = await _typeStructureEngine.MoveTypeToFileAsync("Test.cs", "Moved");
+
+        Assert.That(ValueOfKeyContaining(result, "Moved.cs"), Does.Not.Contain("#region X"), "new file drops the region directive");
+    }
+
+    [Test]
     public async Task MoveTypeToFile_UnusedUsings_AreNotCopied()
     {
         SetSource(Src(false,
