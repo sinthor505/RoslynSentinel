@@ -231,6 +231,7 @@ public class WholeFileWriteService
         // Owner exception to the mandatory-parameter rule (plan D3, R3): both default to false so the tool never widens project references or visibility unasked.
         bool addProjectReferences = false,
         bool addInternalsVisibleTo = false,
+        bool movableSubsetOnly = false,
         CancellationToken cancellationToken = default)
     {
         try
@@ -280,6 +281,11 @@ public class WholeFileWriteService
                     throw new InvalidArgumentException($"MoveFile: dryRun does not apply to namespaceHandling '{namespaceHandling}', which always writes. Options: dryRun with namespaceHandling keep, or run copyAndObsolete without dryRun. Nothing was moved.");
                 }
             }
+
+            // movableSubsetOnly: the step rewrites `resolved` to the files that move; the whole normal route below then runs on them (nothing is written by the step).
+            var leftBehind = movableSubsetOnly
+                ? (await MoveFileSubsetStep.PlanAsync(resolved, solution, addProjectReferences, namespaceHandling, _workspaceManager.GetSolutionRoot(), cancellationToken))?.LeftBehind
+                : null;
 
             var plan = await MoveSetPlanner.ExpandAndCheckAsync(new MoveSetRequest(resolved), cancellationToken);
             if (plan.Moves.Count == 0)
@@ -428,7 +434,8 @@ public class WholeFileWriteService
             var extraItems = LiftMoveFacts(planFacts.Concat(gateFacts).ToList()).Concat(folderFindings).Concat(updateFindings).ToList();
             var summary = AppliedChangeSummary.From(apply, affectedFiles, description, returnDiffDeclared: false);
             var reported = summary with { OtherData = OtherDataItem.Merge(summary.OtherData, extraItems) };
-            return await NamespaceChangeView.CreateAsync(reported, renamed, staleNames, solutionRoot, cancellationToken);
+            var view = await NamespaceChangeView.CreateAsync(reported, renamed, staleNames, solutionRoot, cancellationToken);
+            return leftBehind is { Count: > 0 } ? view with { LeftBehind = leftBehind } : view;
         }
         catch (MoveSetRefusedException refused) when (refused.Offenders.Any(o => o.Reason == MoveOffenderReason.Missing))
         {

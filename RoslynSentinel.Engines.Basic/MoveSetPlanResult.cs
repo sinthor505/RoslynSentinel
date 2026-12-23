@@ -141,3 +141,52 @@ public sealed class MoveSetRefusedException : EditRefusedException
     /// <summary>The refused members as objects; null when there are none.</summary>
     public override IReadOnlyList<object>? StructuredDetail => Offenders.Count == 0 ? null : Offenders.Cast<object>().ToList();
 }
+
+/// <summary>Why a file stays behind in a movable-subset move.</summary>
+public enum MoveBlockerKind
+{
+    /// <summary>A file that stays still references a type declared in the file, from a project that cannot see the destination project.</summary>
+    ReferencedFrom,
+
+    /// <summary>A file that stays references an internal type declared in the file; the type would become cross-assembly.</summary>
+    InternalAccess,
+
+    /// <summary>The file needs a type of a staying file whose project depends on the destination project, so the needed reference would close a cycle.</summary>
+    Needs,
+}
+
+/// <summary>One reason a file cannot move: the other file, the type and the line of the reference (paths as the producer sets them).</summary>
+public sealed record MoveBlocker(MoveBlockerKind Kind, string MovedFile, string OtherFile, string TypeName, int Line);
+
+/// <summary>A requested file that stays behind: its total blocker count and the first blockers (ordered by other file, then line).</summary>
+public sealed record MoveLeftBehind(string File, int BlockerCount, IReadOnlyList<MoveBlocker> Blockers);
+
+/// <summary>
+/// Input of the movable-subset planner. Files are absolute paths; project names are as the analyzer reports them (pre-move).
+/// <paramref name="SeesDestination"/> holds the destination project and every project that can see it; <paramref name="CyclicWithDestination"/> the projects that depend on it.
+/// </summary>
+public sealed record MoveSetSubsetInput(
+    IReadOnlyList<string> RequestedFiles,
+    string SourceProject,
+    string DestinationProject,
+    IReadOnlySet<string> SeesDestination,
+    IReadOnlySet<string> CyclicWithDestination,
+    IReadOnlyList<MoveSetReference> References);
+
+/// <summary>The movable-subset decision: the files that move (request order) and the files that stay with their blockers (ordered by file).</summary>
+public sealed record MoveSetSubsetPlan(IReadOnlyList<string> MovedFiles, IReadOnlyList<MoveLeftBehind> LeftBehind);
+
+/// <summary>A move set was refused because of the references between its files and the projects (a project cycle, or nothing movable); carries the blockers.</summary>
+public sealed class MoveSetCycleRefusedException : EditRefusedException
+{
+    public MoveSetCycleRefusedException(string message, IReadOnlyList<MoveBlocker> blockers) : base(FailureCode.InvalidArgument, message)
+    {
+        Blockers = blockers;
+    }
+
+    /// <summary>The blocking references, one row per reference.</summary>
+    public IReadOnlyList<MoveBlocker> Blockers { get; }
+
+    /// <summary>The blockers as objects; null when there are none.</summary>
+    public override IReadOnlyList<object>? StructuredDetail => Blockers.Count == 0 ? null : Blockers.Cast<object>().ToList();
+}

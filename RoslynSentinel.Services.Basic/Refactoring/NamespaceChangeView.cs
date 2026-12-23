@@ -25,6 +25,11 @@ public sealed record NamespaceChangeView : AppliedChangeSummary
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ResidualMentionsNote { get; init; }
 
+    /// <summary>MoveFile with movableSubsetOnly: the requested files that stayed, each with its blockers. Null, and so omitted, when none stayed.</summary>
+    [JsonPropertyName("leftBehind")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<MoveLeftBehind>? LeftBehind { get; init; }
+
     /// <summary>
     /// <paramref name="summary"/> plus the mentions of <paramref name="staleNames"/> found in <paramref name="changed"/> (the sources as they are after the
     /// change, also for a dry run) and in the non-source files under <paramref name="solutionRoot"/>. The full rows are stored for GetLargeResult.

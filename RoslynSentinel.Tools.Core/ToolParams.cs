@@ -141,6 +141,9 @@ public static class ToolParams
     public const string AddInternalsVisibleTo =
         "true = when the moved files need InternalsVisibleTo across the new project boundary, add it to the project file in the same undoable change. false (default): the needed grants are only reported.";
 
+    public const string MovableSubsetOnly =
+        "true = move only the files nothing outside the moved set still needs; the rest stay, listed in leftBehind. Default false.";
+
     // Added by ModifyAttribute batch support
     public const string AttributeEdits =
     "Batch form of the singular filePath/targetName/existingAttribute/action/newAttribute params - use it instead of them, not with them. " + BatchSemantics;

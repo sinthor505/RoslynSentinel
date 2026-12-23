@@ -63,7 +63,8 @@ public class WholeFileWriteTools
         // Owner exception to the mandatory-parameter rule (plan D3, R3): both default to false so the tool never widens project references or visibility unasked.
         [Description(ToolParams.AddProjectReferences)] bool addProjectReferences = false,
         [Description(ToolParams.AddInternalsVisibleTo)] bool addInternalsVisibleTo = false,
-        CancellationToken cancellationToken = default) => _wholeFileWriteService.MoveFileTool(reason, moves, namespaceHandling, dryRun, addProjectReferences, addInternalsVisibleTo, cancellationToken);
+        [Description(ToolParams.MovableSubsetOnly)] bool movableSubsetOnly = false,
+        CancellationToken cancellationToken = default) => _wholeFileWriteService.MoveFileTool(reason, moves, namespaceHandling, dryRun, addProjectReferences, addInternalsVisibleTo, movableSubsetOnly, cancellationToken);
 
     /// <summary>
     /// Test seam for the MoveFile edge gate (plan Step 26, D13(e)): runs between the gate's compile and its apply on each attempt, so a test can move the workspace

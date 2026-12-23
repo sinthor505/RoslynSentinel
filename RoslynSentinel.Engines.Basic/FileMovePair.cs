@@ -23,4 +23,6 @@ public static class MoveFileParameterNames
     public const string DestinationPath = "destinationPath";
     public const string AddProjectReferences = "addProjectReferences";
     public const string AddInternalsVisibleTo = "addInternalsVisibleTo";
+    public const string MovableSubsetOnly = "movableSubsetOnly";
+    public const string NamespaceHandling = "namespaceHandling";
 }

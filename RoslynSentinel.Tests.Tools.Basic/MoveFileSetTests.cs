@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
@@ -48,10 +49,10 @@ public sealed class MoveFileSetTests
     private static WholeFileWriteTools BuildTools(IWorkspaceManager manager) => BuildTools(manager, Support.Basic.TestTools.WorkspaceTools(manager));
 
     // Calls MoveFile with one list of pairs (a set of one is a single move).
-    private static Task<SentinelCallToolResult<NamespaceChangeView>> MoveSetAsync(WholeFileWriteTools tools, IEnumerable<(string Source, string Destination)> pairs, MoveFileNamespaceHandling handling, bool dryRun = false)
+    private static Task<SentinelCallToolResult<NamespaceChangeView>> MoveSetAsync(WholeFileWriteTools tools, IEnumerable<(string Source, string Destination)> pairs, MoveFileNamespaceHandling handling, bool dryRun = false, bool addProjectReferences = false, bool movableSubsetOnly = false)
     {
         var moves = pairs.Select(pair => new FileMovePair { SourcePath = pair.Source, DestinationPath = pair.Destination }).ToList();
-        return TestCall.Run(() => tools.MoveFileTool(reason: "test message", moves, handling, dryRun));
+        return TestCall.Run(() => tools.MoveFileTool(reason: "test message", moves, handling, dryRun, addProjectReferences, movableSubsetOnly: movableSubsetOnly));
     }
 
     private static string PathIn(TestSolutionFixture fixture, params string[] segments) =>
@@ -495,6 +496,92 @@ public sealed class MoveFileSetTests
         Assert.That(result.SuccessData!.ResidualMentions, Is.Null);
     }
 
+    // Three Core files to move to Tests: two free, one used by a Core file that stays (SubsetStayer). Tests references Core, not the other way round, so Core cannot see Tests.
+    private static readonly (string Name, string Text)[] SubsetSources =
+    [
+        ("SubsetFreeA.cs", "namespace ContosoOrders.Core;\r\n\r\npublic class SubsetFreeA\r\n{\r\n}\r\n"),
+        ("SubsetFreeB.cs", "namespace ContosoOrders.Core;\r\n\r\npublic class SubsetFreeB\r\n{\r\n}\r\n"),
+        ("SubsetPinned.cs", "namespace ContosoOrders.Core;\r\n\r\npublic class SubsetPinned\r\n{\r\n}\r\n"),
+        ("SubsetStayer.cs", "namespace ContosoOrders.Core;\r\n\r\npublic class SubsetStayer\r\n{\r\n    public SubsetPinned? Pinned { get; set; }\r\n}\r\n"),
+    ];
+
+    private static (string RelativePath, string Content)[] SubsetSeeds() => SubsetSources.Select(file => ("ContosoOrders.Core/" + file.Name, file.Text)).ToArray();
+
+    private static List<(string Source, string Destination)> SubsetPairs(Func<string, string> pathOf, params string[] names)
+        => names.Select(name => (pathOf("ContosoOrders.Core/" + name), pathOf("ContosoOrders.Tests/Moved/" + name))).ToList();
+
+    [Test]
+    public async Task MovableSubsetOnly_MovesSubsetAndListsLeftBehindAsync()
+    {
+        using var fixture = new TestSolutionFixture();
+        using var manager = await LoadAsync(fixture, SubsetSeeds());
+        var pairs = SubsetPairs(relative => PathIn(fixture, relative.Split('/')), "SubsetFreeA.cs", "SubsetFreeB.cs", "SubsetPinned.cs");
+
+        var result = await MoveSetAsync(BuildTools(manager), pairs, MoveFileNamespaceHandling.keep, addProjectReferences: true, movableSubsetOnly: true);
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(File.Exists(pairs[0].Destination) && File.Exists(pairs[1].Destination), Is.True, "The two free files moved.");
+        Assert.That(File.Exists(pairs[0].Source) || File.Exists(pairs[1].Source), Is.False, "The free sources are gone.");
+        Assert.That(File.Exists(pairs[2].Source), Is.True, "The pinned file stayed.");
+        Assert.That(File.Exists(pairs[2].Destination), Is.False, "The pinned file was not written to its destination.");
+        var left = result.SuccessData!.LeftBehind!.Single();
+        Assert.That(left.File, Does.EndWith("SubsetPinned.cs"));
+        Assert.That(left.BlockerCount, Is.EqualTo(1));
+        var blocker = left.Blockers.Single();
+        Assert.That(blocker.Kind, Is.EqualTo(MoveBlockerKind.ReferencedFrom));
+        Assert.That(blocker.OtherFile, Does.EndWith("SubsetStayer.cs"));
+        Assert.That(blocker.TypeName, Does.EndWith("SubsetPinned"));
+    }
+
+    [Test]
+    public async Task MovableSubsetOnly_DryRun_WritesNothingAsync()
+    {
+        using var seeded = SeededContosoOrders.Create(SubsetSeeds());
+        var pairs = SubsetPairs(seeded.PathOf, "SubsetFreeA.cs", "SubsetFreeB.cs", "SubsetPinned.cs");
+
+        var result = await MoveSetAsync(BuildTools(seeded.Manager), pairs, MoveFileNamespaceHandling.keep, dryRun: true, addProjectReferences: true, movableSubsetOnly: true);
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(result.SuccessData!.DryRun, Is.True);
+        Assert.That(result.SuccessData.LeftBehind!.Select(l => l.File), Has.Some.EndsWith("SubsetPinned.cs"));
+        Assert.That(pairs.Select(pair => pair.Source), Has.All.Matches<string>(File.Exists), "Every source is still there.");
+        Assert.That(pairs.Select(pair => pair.Destination), Has.None.Matches<string>(File.Exists), "No destination was written.");
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "A dry run applies nothing.");
+    }
+
+    [Test]
+    public async Task MovableSubsetOnly_NothingMovable_RefusesWithRowsAsync()
+    {
+        using var seeded = SeededContosoOrders.Create(SubsetSeeds());
+        var pairs = SubsetPairs(seeded.PathOf, "SubsetPinned.cs");
+
+        var result = await MoveSetAsync(BuildTools(seeded.Manager), pairs, MoveFileNamespaceHandling.keep, addProjectReferences: true, movableSubsetOnly: true);
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        var blocker = result.ErrorData.StructuredDetail!.OfType<MoveBlocker>().Single();
+        Assert.That(blocker.Kind, Is.EqualTo(MoveBlockerKind.ReferencedFrom));
+        Assert.That(blocker.MovedFile, Does.EndWith("SubsetPinned.cs"));
+        Assert.That(blocker.OtherFile, Does.EndWith("SubsetStayer.cs"));
+        Assert.That(result.ErrorData.Facts.OfType<RetryInputsHint>(), Is.Empty, "The blocker is a concrete reason; no retry changes it.");
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
+    }
+
+    [Test]
+    public async Task MovableSubsetOnly_WithoutAddProjectReferences_RefusesWithRetryAsync()
+    {
+        using var seeded = SeededContosoOrders.Create(SubsetSeeds());
+        var pairs = SubsetPairs(seeded.PathOf, "SubsetFreeA.cs");
+
+        var result = await MoveSetAsync(BuildTools(seeded.Manager), pairs, MoveFileNamespaceHandling.keep, movableSubsetOnly: true);
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        var retry = result.ErrorData.Facts.OfType<RetryInputsHint>().Single();
+        Assert.That(retry.Set[MoveFileParameterNames.AddProjectReferences], Is.EqualTo("true"));
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
+    }
+
     // Reflection pin: the constants that name the parameters in findings must match the tool's real parameter and the wire (camelCase) names.
     [Test]
     public void MoveFileParameterNames_MatchTheToolsActualParameterNames()
@@ -504,6 +591,7 @@ public sealed class MoveFileSetTests
         var movesParameter = method!.GetParameters().SingleOrDefault(parameter => parameter.Name == "moves");
         Assert.That(movesParameter, Is.Not.Null, "The tool takes a parameter named moves.");
         Assert.That(movesParameter!.ParameterType, Is.EqualTo(typeof(List<FileMovePair>)));
+        Assert.That(method.GetParameters().Select(parameter => parameter.Name), Does.Contain(MoveFileParameterNames.MovableSubsetOnly), "The constant names the tool's movableSubsetOnly parameter.");
 
         var sourceProperty = typeof(FileMovePair).GetProperty(nameof(FileMovePair.SourcePath));
         var destinationProperty = typeof(FileMovePair).GetProperty(nameof(FileMovePair.DestinationPath));
