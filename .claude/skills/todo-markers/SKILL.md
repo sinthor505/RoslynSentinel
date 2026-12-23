@@ -67,6 +67,9 @@ the starting number, one row per marker (id, file, group, status), batches and c
 - STALE, QUICK and NOTE items go to the Haiku `implementer`, one project per batch (3 files max per
   its tier limits; split otherwise). MEDIUM items go to `implementer-senior`. A Haiku `ESCALATE:` or
   failed build resumes on `implementer-senior` via `SendMessage`.
+- The same one-line edit in more than 3 files (a cluster of NOTE conversions or identical stale
+  removals) goes to one `implementer-sweep` instead (Haiku, one `ReplaceSnippet` batch, tier limits in
+  `.claude/implementer-tiers.json`). Brief it per `dispatch-implementer`, "Pick a lane".
 - Group items by project, about 10 per batch, fewer when MEDIUM items dominate. STALE-looking and quick items first. Files do not overlap between batches that run at once.
 - Load `dispatch-implementer` and follow its "Concurrent C# dispatches" and "Tests and test runs"
   sections (at most two agents, foreground).
