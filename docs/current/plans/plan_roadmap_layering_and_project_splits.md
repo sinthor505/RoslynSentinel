@@ -1,17 +1,17 @@
 # Plan: Roadmap for the layering fix and the project splits (Common, engines, tool layer)
 
-**Status:** Master plan, opened 2026-11-27, updated 2026-12-22. It orders sub-plans and holds no implementation steps of its own. Details and
+**Status:** Master plan, opened 2026-11-27, updated 2026-12-23. It orders sub-plans and holds no implementation steps of its own. Details and
 commits are in each phase under "Steps". Read "Target state" before designing any phase. Phase 5 re-checked as a whole 2026-12-22: every
-"Done when" item is met. Open: 5.2b (partial), 5.4 plan 5, 5.5 workspace slice (plan APPROVED 2026-12-22), Phase 6 plans 6c to 6f
-(MoveFile set-moves enabling plan APPROVED 2026-12-22; 6c and 6d drafts on hold until it lands). The MCP SDK left `Common` and `Services.*`
+"Done when" item is met. Open: 5.2b (partial), 5.4 plan 5, Phase 6 slices 6c to 6f
+(the MoveFile set-moves enabling plan landed 2026-12-23, so the 6d and 6c drafts can be re-planned, 6d first). Phase 5.5 is done 2026-12-23. The MCP SDK left `Common` and `Services.*`
 2026-12-23 ([plan_sdk_free_below_tools](closed/plan_sdk_free_below_tools.md), Steps 6-7: closure moved to `Server.Advanced/ToolSurface`, package dropped from `Common.csproj`, ratchets R1-R3 added); only `AgentLoop` and two sub-agent files keep it, allowlisted until 6f.
 
 - Done: Phases 0.1, 1, 2, 3, 4.0, 4.1, 4.1b, 4.1r (2026-12-04, last code 3760249e), 4.1c (2026-12-05, last code 751170d5), 5.1 and 5.2 (closed 2026-12-03); Phase 4.0b for the easy and medium families (155 files remain in the root namespace for a
   hub plan after PWM P1, and for Phase 6). Phase 0.2 dropped. Phase 4.1e (result envelope) steps 0-4 (2026-12-07).
 - Order (owner, 2026-12-07, amended 2026-12-08): Phase 4.1e step 6, then Phase 4.2, 4.2b, the 4.3 move, then
   Phase 4.1e step 7. Phase 5 does not gate the 4.3 move.
-- Todo review (2026-12-14): the ordered sequence above and all of Phase 4.1e are done. The Phase 5 tail is done (owner review 2026-12-21). Open (2026-12-20):
-  5.2b (folded into 5.4 plan 4), 5.4 plans 4 and 5, 5.5 and 6 (Progress table).
+- Todo review (2026-12-14): the ordered sequence above and all of Phase 4.1e are done. The Phase 5 tail is done (owner review 2026-12-21). Open (2026-12-23):
+  5.2b (the rest after 5.4 plan 4), 5.4 plan 5 and 6 (Progress table).
   Plans for the Phase 5 tail, plan 4 (cut to Slices 0 and 1), 5.5, 6a and 6b were approved 2026-12-20. 0.3 is done; 7 is replaced by 5.3. The `RoslynFormattingHelper` slice has since moved past `Engines.Basic`: it is in
   `Engines.Core` (`Support/`, bfcdd649f, 2026-12-17).
 - Engine-layer Core lift (Q18, 2026-12-17): navigation, not-found and support code moved from `Engines.Basic` to
@@ -22,7 +22,8 @@ commits are in each phase under "Steps". Read "Target state" before designing an
   tool-layer files) for Phase 4.1e step 7 and Phase 6.
 - Phase 5.4 design APPROVED 2026-12-17 ([plan_tool_boundary_design](plan_tool_boundary_design.md)): tools return the plain result, one
   server route builds every response, server-control tools move to `Server.Advanced`; five plans, plans 1 and 2 done (2026-12-18),
-  plan 3 done (2026-12-19, [plan](closed/plan_server_control_tools_move.md)); plans 4 and 5 open.
+  plan 3 done (2026-12-19, [plan](closed/plan_server_control_tools_move.md)); plan 4 done as cut (Steps 1-6, 2026-12-21);
+  plan 5 open, at the end of the roadmap.
 
 ## Progress
 
@@ -42,7 +43,7 @@ commits are in each phase under "Steps". Read "Target state" before designing an
 | `Services.Advanced` extraction (outside the phase order): [part 1](closed/plan_extract_advanced_services.md), [rewrite tool](closed/plan_envelope_unwrap_tool.md), [part 2](closed/plan_move_advanced_services_into_services_advanced.md) | done 2026-12-13: part 1 (5788357a), tool (6f11374b), part 2 (32858838) | L |
 | Phase 5.3: exception taxonomy ([plan](closed/plan_exception_taxonomy.md)) | done 2026-12-16 (commits 1e0ae8267..5ea22c018; Closes plan_exception_taxonomy); the 187 passed-on `ResultErrorException` sites in 30 files converted inside Phase 5 (6 sites left on 2026-12-20, none in `Engines.*` or `Services.*`) | L |
 | Phase 5.4: tool boundary design ([design](plan_tool_boundary_design.md)) | design APPROVED 2026-12-17: [plan 1 response route](closed/plan_tool_response_route.md) done 2026-12-17 (a12831608..be20ff99e); [plan 2 tool migration](closed/plan_tool_migration.md) done 2026-12-18 (edb13daf3..a2153f5cd; 117 of 128 tool methods return the plain result); [plan 3 server-control tools into `Server.Advanced`](closed/plan_server_control_tools_move.md) done 2026-12-19 (124b363e3..023a6ffe5); plans 4 (tests to services, merges 5.2b) and 5 (layout flip) are outlines in the design. [Plan 4](closed/plan_tool_tests_to_services.md) is cut to Slices 0 and 1 (Steps 1-6), done 2026-12-21; its retarget half ([codemod](closed/plan_tool_tests_codemod_retarget.md)) is done 2026-12-21; plan 5 ([draft](plan_single_data_wire_layout.md)) runs at the end of the roadmap, after Phase 6 (owner, 2026-12-20) | L (five plans) |
-| Phase 5.5: `Services.Core` and `Tools.Core` slices of the foundation (Q18) | open; projects `Services.Core` (1 file) and `Tools.Core` (8 files) exist (2026-12-20); engine layer done 2026-12-17 ([plan](closed/plan_engines_core_navigation_support_lift.md)); navigation slice [plan](closed/plan_services_core_tools_core_navigation.md) done 2026-12-21: Part A 788d8dd28..a8b053011, Part B ec9fd79ee..7b67d7fc7 (navigation services and result types in `Services.Core`, navigation tool classes in `Tools.Core`); workspace-management slice [plan](closed/plan_services_core_tools_core_workspace.md) done 2026-12-23 (0b37e6b2f..fccdfcee9; live tool-list check on a test instance: the six tools registered under `WorkspaceManagementTools`, `DeleteUnusedSymbol` under `CoreRefactoringTools`): `WorkspaceManagementService`, `SolutionRestoreAdvisor`, `WorkspaceHealthMiscService` and their DTOs in `Services.Core`, `WorkspaceManagementTools` in `Tools.Core`, `ProjectStructureReader` in `Engines.Core`, `ProjectManagementService` and the delete-unused-symbol service in `Services.Basic` | M |
+| Phase 5.5: `Services.Core` and `Tools.Core` slices of the foundation (Q18) | done 2026-12-23; engine layer done 2026-12-17 ([plan](closed/plan_engines_core_navigation_support_lift.md)); navigation slice [plan](closed/plan_services_core_tools_core_navigation.md) done 2026-12-21: Part A 788d8dd28..a8b053011, Part B ec9fd79ee..7b67d7fc7 (navigation services and result types in `Services.Core`, navigation tool classes in `Tools.Core`); workspace-management slice [plan](closed/plan_services_core_tools_core_workspace.md) done 2026-12-23 (0b37e6b2f..fccdfcee9; live tool-list check on a test instance: the six tools registered under `WorkspaceManagementTools`, `DeleteUnusedSymbol` under `CoreRefactoringTools`): `WorkspaceManagementService`, `SolutionRestoreAdvisor`, `WorkspaceHealthMiscService` and their DTOs in `Services.Core`, `WorkspaceManagementTools` in `Tools.Core`, `ProjectStructureReader` in `Engines.Core`, `ProjectManagementService` and the delete-unused-symbol service in `Services.Basic` | M |
 | Phase 6: rest of Common | open; MCP SDK removal below `Tools.*` plus ratchets R1-R3: [plan](closed/plan_sdk_free_below_tools.md) code done 2026-12-23 (separate from 6d; the 13-file tool-surface closure moved to `Server.Advanced/ToolSurface`, services lost the SDK progress types, `Common.csproj` has no SDK package; ratchets `SdkReferenceRatchetTests`, `ProjectDirectionRatchetTests`, `AgentLoopReferenceRatchetTests`; `AgentLoop` and two sub-agent files stay allowlisted until 6f); [6a](closed/plan_common_phase6a_independent_moves.md) done 2026-12-21 (0f85758a7..f18b7b910), [6b](closed/plan_common_phase6b_operation_context_split.md) done 2026-12-21 (c75ec765b..2e0694ca8); enabling [MoveFile set-moves plan](closed/plan_movefile_set_moves.md) done 2026-12-23 (c9b93d25b..221a9cb7a: blockers in one refusal, a namespace per file, `movableSubsetOnly`); [6c](plan_common_phase6c_hub_families_move.md) and [6d](plan_common_phase6d_delivery_move.md) drafted 2026-12-22, on hold, now to be re-planned from its live dry-run probe records (appended 2026-12-23); 6e and 6f are sketches; the workspace manager was pulled ahead and no longer belongs to this phase: [plan](closed/plan_move_persistent_workspace_manager_into_own_project.md) moved it into `Engines.Workspace` 2026-12-13 (968fb0b0, closed) | L (several plans) |
 | Phase 7: `ToolException` family rename | replaced by Phase 5.3 | - |
 | Phase 0.2: agent-loop support files leave Common | dropped | - |
@@ -647,8 +648,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 
 ### Phase 5.5 - `Services.Core` and `Tools.Core` slices of the foundation (owner, 2026-12-17, Q18a)
 - Doc: [plan_services_core_tools_core_navigation.md](closed/plan_services_core_tools_core_navigation.md) (simple navigation,
-  done 2026-12-21); the workspace-management slice has no design (that plan only measures it). The projects `Services.Core` (about 1 file)
-  and `Tools.Core` (about 8 files) already exist.
+  done 2026-12-21); workspace management:
+  [plan_services_core_tools_core_workspace.md](closed/plan_services_core_tools_core_workspace.md) (done 2026-12-23).
 - Depends on: the engine-layer Core lift (done 2026-12-17); the plan's Part B also on plan 4 Steps 1-6. Order (owner, 2026-12-20):
   Phase 5 tail and Part A, then plan 4 Steps 1-6, then Part B.
 - Effect: text-neutral, except two listed wire changes in the workspace slice (5.5.2: `GetWorkspaceHealth` drops `verify`; 5.5.9:
