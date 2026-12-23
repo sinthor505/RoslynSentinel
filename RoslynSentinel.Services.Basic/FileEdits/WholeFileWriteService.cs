@@ -317,10 +317,11 @@ public class WholeFileWriteService
 
             // D3: the project edges the set needs. With a toggle off each needed edge is a fact; with a toggle on and an edge found, the edge gate below runs.
             var gateFacts = new List<MoveFact>();
-            var edges = await AnalyzeEdgesAsync(plan, solution, addProjectReferences, addInternalsVisibleTo, gateFacts, cancellationToken);
-            if (addProjectReferences && gateFacts.Where(f => f.Kind == MoveFactKind.EdgeWouldCloseCycle).Select(f => f.Detail).ToList() is { Count: > 0 } cycles)
+            var cycles = new List<(NeededProjectEdge Edge, IReadOnlyList<MoveSetReference> Rows)>();
+            var edges = await AnalyzeEdgesAsync(plan, solution, addProjectReferences, addInternalsVisibleTo, gateFacts, cycles, cancellationToken);
+            if (addProjectReferences && cycles.Count > 0)
             {
-                throw new InvalidArgumentException($"MoveFile: moving {movesText} cannot get the references it needs: {string.Join(" ", cycles)} Nothing was moved. Options: move the files that use each other into one project, or move a different set.");
+                throw MoveFileCycleRefusal.Refusal(movesText, cycles, plan.Moves, solutionRoot);
             }
 
             var gateEdges = edges.Where(e => e.Kind == ProjectEdgeKind.ProjectReference ? addProjectReferences : addInternalsVisibleTo).ToList();
@@ -681,7 +682,8 @@ public class WholeFileWriteService
     // D3: the project edges the move set needs, found on the committed solution. Facts are added to `facts`: package references and cycles always, and one
     // MissingProjectReference / MissingInternalsVisibleTo per needed edge whose toggle is off. Returns every needed edge (both kinds; the toggles are applied by the caller).
     private async Task<IReadOnlyList<NeededProjectEdge>> AnalyzeEdgesAsync(
-        MoveSetPlanResult plan, Solution committed, bool addProjectReferences, bool addInternalsVisibleTo, List<MoveFact> facts, CancellationToken cancellationToken)
+        MoveSetPlanResult plan, Solution committed, bool addProjectReferences, bool addInternalsVisibleTo, List<MoveFact> facts,
+        List<(NeededProjectEdge Edge, IReadOnlyList<MoveSetReference> Rows)> cycles, CancellationToken cancellationToken)
     {
         if (!plan.Moves.Any(m => IsCSharpPath(m.Source.Absolute) && m.SourceProjectName is not null && m.DestinationProjectName is not null
                 && !string.Equals(m.SourceProjectName, m.DestinationProjectName, StringComparison.Ordinal)))
@@ -695,6 +697,7 @@ public class WholeFileWriteService
             var edges = analysis.Accepted;
             foreach (var cyclic in analysis.Cyclic)
             {
+                cycles.Add((cyclic, MoveFileCycleRefusal.RowsFor(cyclic, analysis.References, plan.Moves)));
                 facts.Add(new MoveFact(
                     MoveFactKind.EdgeWouldCloseCycle,
                     $"{cyclic.FromProject} -> {cyclic.ToProject}",

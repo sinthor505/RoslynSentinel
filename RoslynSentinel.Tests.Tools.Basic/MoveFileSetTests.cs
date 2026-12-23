@@ -582,6 +582,30 @@ public sealed class MoveFileSetTests
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 
+    // Core holds one file that two other Core files use; moving it to Tests (which references Core) would need Core -> Tests, a cycle.
+    [Test]
+    public async Task CycleRefusal_ListsEveryBlockerAndSubsetRetryAsync()
+    {
+        using var seeded = SeededContosoOrders.Create(
+            ("ContosoOrders.Core/CyclePinned.cs", "namespace ContosoOrders.Core;\r\n\r\npublic class CyclePinned\r\n{\r\n}\r\n"),
+            ("ContosoOrders.Core/CycleUserA.cs", "namespace ContosoOrders.Core;\r\n\r\npublic class CycleUserA\r\n{\r\n    public CyclePinned? Pinned { get; set; }\r\n}\r\n"),
+            ("ContosoOrders.Core/CycleUserB.cs", "namespace ContosoOrders.Core;\r\n\r\npublic class CycleUserB\r\n{\r\n    public CyclePinned? Pinned { get; set; }\r\n}\r\n"));
+        var pairs = new List<(string Source, string Destination)> { (seeded.PathOf("ContosoOrders.Core/CyclePinned.cs"), seeded.PathOf("ContosoOrders.Tests/Moved/CyclePinned.cs")) };
+
+        var result = await MoveSetAsync(BuildTools(seeded.Manager), pairs, MoveFileNamespaceHandling.keep, addProjectReferences: true);
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        var blockers = result.ErrorData.StructuredDetail!.OfType<MoveBlocker>().ToList();
+        Assert.That(blockers, Has.Count.EqualTo(2));
+        Assert.That(blockers.Select(b => b.Kind), Has.All.EqualTo(MoveBlockerKind.ReferencedFrom));
+        Assert.That(blockers.Select(b => b.MovedFile), Has.All.EndsWith("CyclePinned.cs"));
+        Assert.That(blockers.Select(b => b.OtherFile), Has.Some.EndsWith("CycleUserA.cs").And.Some.EndsWith("CycleUserB.cs"));
+        var retry = result.ErrorData.Facts.OfType<RetryInputsHint>().Single();
+        Assert.That(retry.Set[MoveFileParameterNames.MovableSubsetOnly], Is.EqualTo("true"));
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
+    }
+
     // Reflection pin: the constants that name the parameters in findings must match the tool's real parameter and the wire (camelCase) names.
     [Test]
     public void MoveFileParameterNames_MatchTheToolsActualParameterNames()
