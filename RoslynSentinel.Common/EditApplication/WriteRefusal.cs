@@ -66,7 +66,7 @@ public static class WriteRefusal
         IReadOnlyList<object>? structuredDetail = count > MaxListedFiles
             ? files.Select(f => (object)Entry(f)).ToList()
             : null;
-        var message = $"{toolName}: {count} target file(s) changed after you last read them; nothing was written: {list}. Next: re-read the changed file(s), then repeat the edit against the fresh content. If refused again, wait a moment (the server may still be syncing an external change).";
+        var message = $"{toolName}: {count} target file(s) changed after you last read them; nothing was written: {list}. {WriteRefusalText.StaleReadNext}";
         return new ResultError(FailureCode.StaleRead, message, StructuredDetail: structuredDetail);
     }
 
@@ -99,7 +99,7 @@ public static class WriteRefusal
         IReadOnlyList<object>? structuredDetail = count > MaxListedFiles
             ? files.Select(f => (object)f.Key).ToList()
             : null;
-        var message = $"{toolName}: {list} is changing on disk; retry in a moment. Nothing was written.";
+        var message = $"{toolName}: {list} is {WriteRefusalText.FoldPendingReason}. Nothing was written.";
         return new ResultError(FailureCode.FoldPending, message, StructuredDetail: structuredDetail);
     }
 

@@ -103,7 +103,7 @@ public class FoldPendingGuardTests
         var failed = new Dictionary<FilePathWrapper, string>();
         foreach (var file in files)
         {
-            failed.Add(new FilePathWrapper(file), "changing on disk; retry in a moment");
+            failed.Add(new FilePathWrapper(file), WriteRefusalText.FoldPendingReason);
         }
 
         return new ApplyChangesResult(
@@ -124,7 +124,7 @@ public class FoldPendingGuardTests
         Assert.That(mapped, Is.True);
         Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.FoldPending));
         Assert.That(error.Message, Does.Contain(file));
-        Assert.That(error.Message, Does.Contain("is changing on disk; retry in a moment"));
+        Assert.That(error.Message, Does.Contain(WriteRefusalText.FoldPendingReason));
     }
 
     [Test]

@@ -962,7 +962,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 {
                     return Refuse(
                         FailureCode.StaleRead,
-                        $"{FailureCode.StaleRead}: {staleFiles.Count} target file(s) changed after you last read them; nothing was written. Next: re-read the changed file(s), then repeat the edit against the fresh content. If refused again, wait a moment (the server may still be syncing an external change).",
+                        $"{FailureCode.StaleRead}: {staleFiles.Count} target file(s) changed after you last read them; nothing was written. {WriteRefusalText.StaleReadNext}",
                         staleFiles,
                         workspaceInSync: true,
                         workspaceVersion: _kernel.Version,
@@ -1601,7 +1601,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         var refused = new Dictionary<FilePathWrapper, string>();
         foreach (var target in refuse)
         {
-            refused[target] = "changing on disk; retry in a moment";
+            refused[target] = WriteRefusalText.FoldPendingReason;
             var solution = CurrentSolution;
             var documentId = solution?.GetDocumentIdsWithFilePath(target).FirstOrDefault();
             if (solution is null || documentId is null || !preImages.TryGetValue(target, out var diskText) || diskText is null)
