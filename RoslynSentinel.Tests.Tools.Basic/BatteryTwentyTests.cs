@@ -401,7 +401,7 @@ public class BatteryTwentyTests
         var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Order", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         var payload = (TextSearchResult)result.SuccessData!;
-        var wire = System.Text.Json.JsonSerializer.SerializeToNode(payload, RoslynSentinel.Common.SentinelToolFactory.WireSerializerOptions)!;
+        var wire = System.Text.Json.JsonSerializer.SerializeToNode(payload, RoslynSentinel.Common.Envelope.WireJson.Options)!;
         var row = wire["matches"]![0]!.AsObject();
 
         Assert.That(row.ContainsKey("line"), Is.True);

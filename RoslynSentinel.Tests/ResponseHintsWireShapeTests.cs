@@ -133,7 +133,7 @@ public class ResponseHintsWireShapeTests
 
     private static JsonElement Wire(SentinelCallToolResult<object> result)
     {
-        var passthrough = ToolResultMarshaller.Passthrough(result, SentinelToolFactory.WireSerializerOptions);
+        var passthrough = ToolResultMarshaller.Passthrough(result, RoslynSentinel.Common.Envelope.WireJson.Options);
         using var document = JsonDocument.Parse((string)passthrough!);
         return document.RootElement.Clone();
     }

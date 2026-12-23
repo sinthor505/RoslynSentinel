@@ -101,7 +101,7 @@ public sealed class DocumentationWireShapeTests
             method,
             result,
             typeof(SentinelCallToolResult<object>),
-            SentinelToolFactory.WireSerializerOptions,
+            RoslynSentinel.Common.Envelope.WireJson.Options,
             CancellationToken.None);
 
         Assert.That(marshalled, Is.InstanceOf<string>());

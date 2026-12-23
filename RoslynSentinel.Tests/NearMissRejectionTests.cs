@@ -95,7 +95,7 @@ public class NearMissRejectionTests
 
         // The wire form: SentinelToolFactory.NullOmittingSdkOptions is camelCase and WhenWritingNull, so a present
         // nearMisses array is written in full.
-        var json = JsonSerializer.Serialize(result.ErrorData, SentinelToolFactory.NullOmittingSdkOptions);
+        var json = JsonSerializer.Serialize(result.ErrorData, RoslynSentinel.Common.Envelope.WireJson.Options);
         Assert.That(json, Does.Contain("\"nearMisses\":[{"));
     }
 
@@ -148,7 +148,7 @@ public class NearMissRejectionTests
         Assert.That(detail.NearMisses, Is.Null, "no member diagnostic, so the detector reports no near miss");
 
         // The wire form omits a null nearMisses (NullOmittingSdkOptions is WhenWritingNull); the diagnostics still ride along.
-        var json = JsonSerializer.Serialize(result.ErrorData, SentinelToolFactory.NullOmittingSdkOptions);
+        var json = JsonSerializer.Serialize(result.ErrorData, RoslynSentinel.Common.Envelope.WireJson.Options);
         Assert.That(json, Does.Contain("\"diagnostics\":[{"), "precondition: the detail is on the wire");
         Assert.That(json, Does.Not.Contain("nearMisses"));
     }

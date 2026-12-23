@@ -2,7 +2,7 @@ using System.Text.Json;
 using RoslynSentinel.Common;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Tests;
+namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
 [NonParallelizable] // writes ToolCallHint.Current

@@ -11,7 +11,7 @@ using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Utilities;
 
-namespace RoslynSentinel.Tests.Common;
+namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
 public class AppliedChangeSummaryWireShapeTests

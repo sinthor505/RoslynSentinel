@@ -483,7 +483,7 @@ public class SubAgentLaunchTests
         Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.Exception));
 
         var wire = System.Text.Json.Nodes.JsonNode.Parse(
-            System.Text.Json.JsonSerializer.Serialize(error, SentinelToolFactory.WireSerializerOptions))!.AsObject();
+            System.Text.Json.JsonSerializer.Serialize(error, RoslynSentinel.Common.Envelope.WireJson.Options))!.AsObject();
         var structured = wire["structuredDetail"]!.AsArray();
         Assert.That(structured, Has.Count.EqualTo(1));
         Assert.That(structured[0]!.GetValue<string>(), Is.EqualTo("build log tail"));

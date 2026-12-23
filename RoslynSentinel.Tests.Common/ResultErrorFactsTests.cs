@@ -22,7 +22,7 @@ public class ResultErrorFactsTests
         };
         Assert.That(error.Facts, Is.Not.Empty, "the fixture must carry a fact, or the test proves nothing");
 
-        var json = JsonSerializer.Serialize(error, SentinelToolFactory.WireSerializerOptions);
+        var json = JsonSerializer.Serialize(error, RoslynSentinel.Common.Envelope.WireJson.Options);
         using var doc = JsonDocument.Parse(json);
         var names = doc.RootElement.EnumerateObject().Select(property => property.Name).ToList();
 

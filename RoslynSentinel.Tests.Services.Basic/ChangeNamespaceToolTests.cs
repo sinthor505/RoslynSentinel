@@ -112,7 +112,7 @@ public sealed class ChangeNamespaceToolTests
         var view = result.SuccessData!;
         Assert.That(view.ResidualMentions?.Total, Is.EqualTo(2));
         Assert.That(view.ResidualMentions!.ByBucket, Is.EquivalentTo(new Dictionary<string, int> { ["comment"] = 1, ["string"] = 1 }));
-        var wire = JsonSerializer.SerializeToNode(result, SentinelToolFactory.NullOmittingSdkOptions)!["successData"]!;
+        var wire = JsonSerializer.SerializeToNode(result, RoslynSentinel.Common.Envelope.WireJson.Options)!["successData"]!;
         Assert.That(wire["residualMentions"]?["total"]?.GetValue<int>(), Is.EqualTo(2), "The declared result type carries the view's properties to the wire.");
         Assert.That(wire["residualMentionsNote"], Is.Not.Null);
     }

@@ -250,7 +250,7 @@ public class NearMissDisplayTests
         Assert.That(result.IsError, Is.True, "the unresolved enum member must be rejected by the compile gate");
         var first = result.ErrorData?.StructuredDetail?.FirstOrDefault();
         Assert.That(first, Is.Not.Null, "errorData.structuredDetail[0] must be present");
-        return System.Text.Json.JsonSerializer.Serialize(first, SentinelToolFactory.NullOmittingSdkOptions);
+        return System.Text.Json.JsonSerializer.Serialize(first, RoslynSentinel.Common.Envelope.WireJson.Options);
     }
 
     [Test]
