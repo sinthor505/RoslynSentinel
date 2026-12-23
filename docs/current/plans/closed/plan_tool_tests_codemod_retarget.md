@@ -5,7 +5,7 @@
 **Part of:** [plan_tool_boundary_design.md](../plan_tool_boundary_design.md), Step 4 (plan 4, tests to services), under
 [the roadmap](../plan_roadmap_layering_and_project_splits.md), Phase 5.2b. Continues
 [plan_tool_tests_to_services.md](plan_tool_tests_to_services.md) (its Steps 1 to 3, and 5 to 6 for Steps 9 and 10, are
-prerequisites). Source doc: [proposal_retarget_forwarder_callers_extension.md](../../proposals/proposal_retarget_forwarder_callers_extension.md)
+prerequisites). Source doc: [proposal_retarget_forwarder_callers_extension.md](../../proposals/closed/proposal_retarget_forwarder_callers_extension.md)
 (the engine extension it proposed is not built; see Decision).
 
 ## Problem

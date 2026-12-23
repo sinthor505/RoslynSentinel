@@ -9,7 +9,7 @@ T1-T6 were red on the unfixed tree and are green). Plan:
 ## What was being attempted
 Planning to extend `RetargetForwarderCallers` (Engines.Basic) so tool tests can be moved onto services
 (formerly plan 4, Steps 7-13; parked in
-[proposal_retarget_forwarder_callers_extension.md](../../proposals/proposal_retarget_forwarder_callers_extension.md)).
+[proposal_retarget_forwarder_callers_extension.md](../../proposals/closed/proposal_retarget_forwarder_callers_extension.md)).
 The defect is in the tool as it ships today, independent of that extension.
 
 Trigger (all of):

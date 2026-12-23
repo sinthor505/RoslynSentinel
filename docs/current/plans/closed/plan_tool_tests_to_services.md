@@ -7,7 +7,7 @@
 `*Service` test projects). This plan delivers only part of both; the rest is planned in
 [plan_tool_tests_codemod_retarget.md](plan_tool_tests_codemod_retarget.md) (APPROVED 2026-12-20; it runs after this
 plan's Steps 1 to 3, and its Steps 9 and 10 after Steps 5 and 6), which replaced the parked
-[proposal_retarget_forwarder_callers_extension.md](../../proposals/proposal_retarget_forwarder_callers_extension.md).
+[proposal_retarget_forwarder_callers_extension.md](../../proposals/closed/proposal_retarget_forwarder_callers_extension.md).
 
 ## Problem
 Tests reach services through tool classes and read `.SuccessData`/`.ErrorData` through `TestCall`, so `Tests.Services.*`
@@ -35,7 +35,7 @@ those projects (one copied three times), most services have no test factory, and
 All dated 2026-12-20.
 - **Cut (owner): plan 4 is cut to Slices 0 and 1 (Steps 1-6).** Slice 2 (extend `RetargetForwarderCallers`) and Slice 3
   (retarget per tool class), the former Steps 7-14, are parked in
-  [proposal_retarget_forwarder_callers_extension.md](../../proposals/proposal_retarget_forwarder_callers_extension.md);
+  [proposal_retarget_forwarder_callers_extension.md](../../proposals/closed/proposal_retarget_forwarder_callers_extension.md);
   the owner designs that in a separate session. Context: the readiness review found that the tool as shipped can
   rewrite a call to another holder's field
   ([blocker](../../blockers/closed/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md)). No step
@@ -413,7 +413,7 @@ fixture keep running. Step 1 has no unit test (see its Done when). Nothing needs
 
 ## Out of scope
 - Extending `RetargetForwarderCallers` and retargeting tool callers onto services: parked in
-  [proposal_retarget_forwarder_callers_extension.md](../../proposals/proposal_retarget_forwarder_callers_extension.md).
+  [proposal_retarget_forwarder_callers_extension.md](../../proposals/closed/proposal_retarget_forwarder_callers_extension.md).
 - Fixing the shipped `RetargetForwarderCallers` defect
   ([blocker](../../blockers/closed/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md)).
 - Rewriting assertions to read DTOs, retiring `TestCall`, `Assert.ThrowsAsync` conversion.

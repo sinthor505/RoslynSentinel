@@ -125,7 +125,7 @@ Design choices (all follow the existing patterns, no new mechanisms):
 - Out of scope: `proposal_per_session_mcp_server.md` (historical record, leave as written).
 
 ### Step 10 - Close the open question in the earlier ergonomics plan
-- Files: `docs/current/plans/plan_agent_tooling_hooks_and_small_ergonomics.md`
+- Files: `docs/current/plans/closed/plan_agent_tooling_hooks_and_small_ergonomics.md`
 - Change: at its open question about re-enabling or deleting the HTTP copy refresh (lines about 41-43, 153-156, 241-243) add a one-line resolution: "Resolved 2026-10-09: build.ps1 path deleted; control-script restart builds the copy; see plan_read_block_http_launcher_retention_fileinfo.md steps 5-8." Do not rewrite the rest.
 - Call sites: none.
 - Done when: `Grep` for `plan_read_block_http_launcher_retention_fileinfo` in that plan returns at least 1 match.

@@ -31,6 +31,6 @@ returns null for zero matches (the not-found versus empty conflation of resolver
 
 ## Related
 
-[plan_resolver_write_residue](../plans/closed/plan_resolver_write_residue.md) (H1 and H2),
-[finding_write_capable_symbol_picks_remaining](../findings/finding_write_capable_symbol_picks_remaining.md),
-[proposal_throw_typed_exceptions_not_failure_results](../proposals/proposal_throw_typed_exceptions_not_failure_results.md).
+[plan_resolver_write_residue](../../plans/closed/plan_resolver_write_residue.md) (H1 and H2),
+[finding_write_capable_symbol_picks_remaining](../../findings/finding_write_capable_symbol_picks_remaining.md),
+[proposal_throw_typed_exceptions_not_failure_results](../../proposals/proposal_throw_typed_exceptions_not_failure_results.md).

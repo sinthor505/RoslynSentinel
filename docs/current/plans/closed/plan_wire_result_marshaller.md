@@ -363,7 +363,7 @@ reader; a stateless HTTP test instance (`LaunchTestInstance`, mode all) paged a 
 `ParseDiagnostics` drops the repeat of each diagnostic in the quiet-verbosity summary b1c71733 (fullBuild counted errors
 twice); quickBuild file and project scope carry `Project` ddc4cdeb (`breakdown.byProject` read "(unknown)"). Still not
 done (proposals): the marshaller composing the echo and stamps so `EchoReserveChars` can go
-([proposal_marshaller_owns_echo_and_stamps.md](../../proposals/proposal_marshaller_owns_echo_and_stamps.md)); retiring `Fit`
+([proposal_marshaller_owns_echo_and_stamps.md](../../proposals/closed/proposal_marshaller_owns_echo_and_stamps.md)); retiring `Fit`
 and `omitted` ([proposal_sequence_pager.md](../../proposals/proposal_sequence_pager.md)).
 
 2026-11-07 (live check, server build 61990d8b, scratch project `Tests.SubAgent`, scratch file deleted): PASS for all three

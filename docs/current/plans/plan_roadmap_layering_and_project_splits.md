@@ -429,7 +429,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Doc: [proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md)
   (APPROVED 2026-12-06; D1-D62, order in its section 5). Why this order:
   [finding_result_pipeline_accreted_wire_concerns.md](../findings/finding_result_pipeline_accreted_wire_concerns.md).
-  Parked until step 8: [proposal_typed_response_pipeline_wire_writer.md](../proposals/proposal_typed_response_pipeline_wire_writer.md).
+  Parked until step 8: [proposal_typed_response_pipeline_wire_writer.md](../proposals/closed/proposal_typed_response_pipeline_wire_writer.md).
   They take over the envelope parts of `proposal_result_status_and_code_on_the_wire.md` and `proposal_envelope_field_promotion.md`
   (both closed), `proposal_csharp15_union_types_for_tool_payloads.md` (multi-shape payloads only), the result side of
   `proposal_throw_typed_exceptions_not_failure_results.md` and `proposal_marshaller_owns_echo_and_stamps.md` (closed).

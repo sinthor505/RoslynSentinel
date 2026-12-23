@@ -4,7 +4,7 @@
 
 ## Problem
 
-Source of the items: `docs/current/proposals/proposal_journal_digest_followup_decisions.md` (decisions 12 and 13, "Still open" list) and Risks items 4, 5, 7 of `docs/current/plans/plan_agent_tooling_hooks_and_small_ergonomics.md`. Each item was re-traced to source for this plan; journal lines were not trusted.
+Source of the items: `docs/current/proposals/proposal_journal_digest_followup_decisions.md` (decisions 12 and 13, "Still open" list) and Risks items 4, 5, 7 of `docs/current/plans/closed/plan_agent_tooling_hooks_and_small_ergonomics.md`. Each item was re-traced to source for this plan; journal lines were not trusted.
 
 **(a) MethodSignature / ParameterEdit `remove` refuses when a call site sits in the edited file** (journal `47b2c93d:L39`).
 `MemberRefactoringEngine.RemoveMethodParameterAsync` (`RoslynSentinel.Engines.Basic/MemberRefactoringEngine.cs:1453`) builds the shortened declaration first and stores that text in `pendingChanges[filePath]` (line ~1519). For each reference it then re-parses `pendingChanges` text and finds the call site with `inv.Span == invocation.Span` (line 1596), where `invocation` comes from the ORIGINAL tree. Any edit earlier in the file (the shortened declaration, or an earlier call site) shifts later spans, so the lookup misses and the tool refuses with "call site at ... could not be re-located after an earlier edit to the same file" (line 1603). `ParameterEditToolTests.cs:90` records this as "the original tool's behavior".

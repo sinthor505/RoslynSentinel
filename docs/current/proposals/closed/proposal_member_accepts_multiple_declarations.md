@@ -1,6 +1,8 @@
 # Let `Member` accept several member declarations in one call
 
-**Status:** ACCEPTED 2026-11-14. Option 1 (addMember accepts N declarations) IMPLEMENTED 2026-11-14 by [plan_member_accepts_multiple_declarations](../plans/closed/plan_member_accepts_multiple_declarations.md); measurement inconclusive (see "Measurement of option 1"). Option 2 (replace accepts N) is open, in `TODO.md`.
+**Status:** IMPLEMENTED 2026-11-15 (closed in the 2026-12-23 doc cleanup). Option 1 (`addMember` takes N declarations) shipped 2026-11-14 by [plan_member_accepts_multiple_declarations](../../plans/closed/plan_member_accepts_multiple_declarations.md); option 2 (replace one target plus add the rest) resolved 2026-11-15 per [archive/closed_2026-11.md](../../archive/closed_2026-11.md) (`MemberReplaceMultiDeclarationTests`).
+
+Earlier status: ACCEPTED 2026-11-14. Option 1 (addMember accepts N declarations) IMPLEMENTED 2026-11-14 by [plan_member_accepts_multiple_declarations](../../plans/closed/plan_member_accepts_multiple_declarations.md); measurement inconclusive (see "Measurement of option 1"). Option 2 (replace accepts N) is open, in `TODO.md`.
 
 ## Motivation
 

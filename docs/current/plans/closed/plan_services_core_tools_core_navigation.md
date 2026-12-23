@@ -77,7 +77,7 @@ Dated Decision log (newest last).
   `RoslynSentinel.Tools.Core.CallArgs` (call args, the existing convention); lifted engine files go to `RoslynSentinel.Engines.Core.Navigation`.
 - 2026-12-20, tests stay where they are (decided): the `using` rewrites of `MoveFile` keep them compiling; a `Tests.Services.Core` project
   is the business of plan 4 and Phase 5.2b. Why: moving tests here would collide with plan 4; its later slices are parked in
-  [proposal_retarget_forwarder_callers_extension.md](../../proposals/proposal_retarget_forwarder_callers_extension.md).
+  [proposal_retarget_forwarder_callers_extension.md](../../proposals/closed/proposal_retarget_forwarder_callers_extension.md).
 - 2026-12-20, test runs (decided): every `Tests.Tools.Basic` run in this plan is the whole project, `suite: fast`, never a name filter, so
   baselines and close counts compare like with like and no navigation fixture is missed.
 - 2026-12-20, workspace-management slice deferred (decided, low priority): outline and measurement only (Step B7).
@@ -650,7 +650,7 @@ what the rehearsal did not cover, and low-likelihood edges.
    Step B8. The source may also have moved on by Part B: every `MoveFile` step dry-runs first and Step B0 re-checks the anchors.
 2. **Owner wording "slices 0-1".** Settled 2026-12-20: plan 4 Slice 0 (Steps 1-4) and Slice 1 (Steps 5-6), so Steps 1-6; not open.
 3. **`SearchTools` split (Step B4).** Confirmed by the owner. Class-name lists are hand-kept
-   ([finding](../../findings/finding_hand_kept_tool_classification_lists.md)); the registry and toolset-parity tests fail loudly when one is
+   ([finding](../../findings/closed/finding_hand_kept_tool_classification_lists.md)); the registry and toolset-parity tests fail loudly when one is
    missed, but an argv list in a golden test does not (Step B4 item 11).
 4. **Name ambiguity after the move.** `Engines.Core.Navigation` and `Services.Core.Navigation` share a last segment. No ambiguity appeared in
    the rehearsal; Step B2 names the fallback.

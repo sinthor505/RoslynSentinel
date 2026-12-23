@@ -99,7 +99,7 @@ check and add the Server-owned server-control tools (Q3, Q10) and the four-then-
 - 2026-12-20, tests to services (owner; changes Q7): retarget the calls and move the files, keeping `TestCall` and the
   assertions. The assertion rewrite to DTO reads and `Assert.ThrowsAsync` stays a possible follow-up, because it needs
   a complex one-off tool and risks weaker assertions. Amended 2026-12-20: retargeting the calls is parked in
-  [proposal_retarget_forwarder_callers_extension](../proposals/proposal_retarget_forwarder_callers_extension.md)
+  [proposal_retarget_forwarder_callers_extension](../proposals/closed/proposal_retarget_forwarder_callers_extension.md)
   ([plan 4](closed/plan_tool_tests_to_services.md) is cut to Slices 0 and 1).
 - 2026-12-20, layout flip (owner): plan 5 runs at the end of the roadmap, not before the remaining phases.
 - 2026-12-17, meta-tools (owner suggestion, adopted by the designer as an enabling step of plan 2): tools that rewrite this repository's own

@@ -24,7 +24,7 @@ Phase 4.1e step 8.
 Plan 1 ([plan_result_envelope_step8.md](plan_result_envelope_step8.md), S8-D7, S8-D8, S8-D10, S8-D16, S8-D19)
 left the last part of the response module to this plan: shape transforms that change the wire keys per server process,
 and a client wire reader. Background:
-[proposal_typed_response_pipeline_wire_writer.md](../../proposals/proposal_typed_response_pipeline_wire_writer.md).
+[proposal_typed_response_pipeline_wire_writer.md](../../proposals/closed/proposal_typed_response_pipeline_wire_writer.md).
 
 Goal:
 - One late shape step over the finished body (Q3).

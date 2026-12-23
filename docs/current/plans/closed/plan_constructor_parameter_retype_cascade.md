@@ -2,7 +2,7 @@
 
 ## Context
 
-Blocker: `docs/current/blockers/blocking_error_movemember_no_retype_tool_for_di_chain_call_sites.md`.
+Blocker: `docs/current/blockers/closed/blocking_error_movemember_no_retype_tool_for_di_chain_call_sites.md`.
 Three options were weighed on 2026-09-29/30:
 
 1. Hand-edit the ~17 call sites - rejected (bypasses atomic tooling).

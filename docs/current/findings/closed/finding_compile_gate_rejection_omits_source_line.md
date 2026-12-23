@@ -1,6 +1,8 @@
 # Finding: Compile-gate rejections do not quote the offending source line
 
-**Status:** OPEN 2026-10-12. Phase 1 fix proposed (carry and print the candidate source line); not yet approved or scheduled.
+**Status:** FIXED (closed in the 2026-12-23 doc cleanup; fix commit not traced). The compile-gate rejection carries the source line: `DiagnosticInfo.SourceLine` (`Common/BuildModel/DiagnosticReport.cs`) is filled by `ValidationEngine` (`Common/EditApplication/ValidationEngine.cs`, `ToInfo(includeSourceLine: true)`).
+
+Earlier status: OPEN 2026-10-12. Phase 1 fix proposed (carry and print the candidate source line); not yet approved or scheduled.
 
 ## Context
 SubAgent run `20261013-044103-799-354f4699` (qwen 9B on LM Studio). Brief: add a distinct error in

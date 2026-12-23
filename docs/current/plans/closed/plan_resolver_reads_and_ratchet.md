@@ -176,8 +176,8 @@ Owner answers of 2026-12-10 (chat, after re-grounding):
   to `containerName` (owner, 2026-12-10). Owner: tools using
   different terms for the same thing is a problem being eliminated.
 - **Q39: the parameter-rename tool gap is fixed in a separate session, never by hand.** No tool renames a parameter (probe calls
-  and outputs: [blocking_error_no_tool_renames_a_parameter](../../blockers/blocking_error_no_tool_renames_a_parameter.md)).
-  [plan_parameter_rename](../plan_parameter_rename.md) is APPROVED at `5fd36dd6` and being implemented (its Steps 1-3 landed:
+  and outputs: [blocking_error_no_tool_renames_a_parameter](../../blockers/closed/blocking_error_no_tool_renames_a_parameter.md)).
+  [plan_parameter_rename](plan_parameter_rename.md) is APPROVED at `5fd36dd6` and being implemented (its Steps 1-3 landed:
   `54f02c55`, `37161c9d`, `c9fe4ff7`). Its Step 5 delivers `RenameSymbol(filePath, contextSnippet, symbolName, newName)` with
   `renameCounterparts` (default true) updating named arguments in every project (its Step 7 adds tests); string literals and
   goldens come back in `residualMentions` (`String` / `NonSource`) for hand fixes. Step 11 runs after that plan's tool lands.
@@ -342,7 +342,7 @@ step leaves a red golden.
 
 Overlap:
 - [plan_readfile_native_paging](./plan_readfile_native_paging.md) closed at `a468b167`; its files are free.
-- [plan_parameter_rename](../plan_parameter_rename.md) is IMPLEMENTED. Shared files: `SnippetSymbolLocator.cs` (its Step 1 added `FindNamedSymbolInSnippetAsync`,
+- [plan_parameter_rename](plan_parameter_rename.md) is IMPLEMENTED. Shared files: `SnippetSymbolLocator.cs` (its Step 1 added `FindNamedSymbolInSnippetAsync`,
   `GetDeclarationSnippetAsync` at about `:140`, `:178`; this plan's Steps 9 and 19), `AgentIdentityCapture.cs` (its Step 6; this
   plan's Steps 2 and 11), `DiscoveryEngine.PreviewRenameImpactAsync` (its Step 9 owns it, Q43) and the claude-lean budget constants
   (its Step 6 raises caps to measured + 200; this plan's rule stays measured + 20 on whatever caps are current). That plan's

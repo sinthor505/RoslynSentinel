@@ -1,11 +1,13 @@
 # Idea: Peer coordination through a shared holds file
 
-**Status:** NOT DESIGNED 2026-11-09. Raised with the stale-read guard follow-ups; `HOLD`/`RELEASE` between peer sessions exist only in chat text.
+**Status:** DROPPED 2026-12-18 (moved in the 2026-12-23 doc cleanup). Owner: the StaleRead refusal, ExternalFileDrift and the coordinate-run WAIT/RUN verbs cover the hazard (CLOSED.md entry "Peer coordination: shared holds file - resolved (2026-12-18)").
+
+Earlier status: NOT DESIGNED 2026-11-09. Raised with the stale-read guard follow-ups; `HOLD`/`RELEASE` between peer sessions exist only in chat text.
 
 ## What happened
 
 - The peer protocol (CLAUDE.md "Peer sessions", `peer-coordination` skill) sends `HOLD <files>` / `RELEASE <files>` as `SendMessage` text.
-- Recorded as an open TODO.md item next to [plan_stale_read_guard_followups.md](../plans/closed/plan_stale_read_guard_followups.md).
+- Recorded as an open TODO.md item next to [plan_stale_read_guard_followups.md](../../plans/closed/plan_stale_read_guard_followups.md).
 
 ## The actual gap
 
@@ -23,6 +25,6 @@ Either variant needs the `peer-coordination` skill and CLAUDE.md "Peer sessions"
 
 ## Related
 
-- [plan_stale_read_guard_followups.md](../plans/closed/plan_stale_read_guard_followups.md)
+- [plan_stale_read_guard_followups.md](../../plans/closed/plan_stale_read_guard_followups.md)
 - `.claude/skills/peer-coordination/`, CLAUDE.md "Peer sessions".
 - TODO.md P3 "Peer coordination: shared holds file".

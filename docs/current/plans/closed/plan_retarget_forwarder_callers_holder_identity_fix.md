@@ -3,7 +3,7 @@
 **Status:** IMPLEMENTED 2026-12-20. d4ea7a69e (Steps 1-3), 59ff526ce (Step 4). A site whose receiver is not the planned old holder gets no edit and a `HolderNotSupported` refusal.
 
 This plan is a prerequisite of the parked
-[extension](../../proposals/proposal_retarget_forwarder_callers_extension.md), which tool boundary plan 4 and roadmap
+[extension](../../proposals/closed/proposal_retarget_forwarder_callers_extension.md), which tool boundary plan 4 and roadmap
 Phase 5.2b need (see [plan_tool_boundary_design.md](../plan_tool_boundary_design.md)); it is not a step of either, so
 it has no `Part of` line and no parent Progress row.
 
@@ -91,7 +91,7 @@ Confirmed by the owner 2026-12-20 (Q1).
 | path | `RoslynSentinel.Tests.Engines.Basic/ForwarderIntroduceTests.cs` | exists |
 | path | `RoslynSentinel.Tests.Engines.Basic/ForwarderDeriveInitializerTests.cs` | exists |
 | path | `docs/current/blockers/closed/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md` | exists |
-| path | `docs/current/proposals/proposal_retarget_forwarder_callers_extension.md` | exists |
+| path | `docs/current/proposals/closed/proposal_retarget_forwarder_callers_extension.md` | exists |
 | type | `RoslynSentinel.Engines.Basic.IntroductionPlan` | exists; public |
 | type | `RoslynSentinel.Engines.Basic.TestRefactor.FixtureFieldIntroducer` | exists; public |
 | type | `RoslynSentinel.Engines.Basic.RetargetRefusalReason` | exists; public |
@@ -241,7 +241,7 @@ if the engine plans `_old2` instead, swap the declaration and call order and rep
 - Done: d4ea7a69e
 
 ### Step 4 - Documents
-- Files: the blocker (`docs/current/blockers/closed/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md`), `docs/current/proposals/proposal_retarget_forwarder_callers_extension.md`, `docs/current/TODO.md`, `docs/current/INBOX.md`
+- Files: the blocker (`docs/current/blockers/closed/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md`), `docs/current/proposals/closed/proposal_retarget_forwarder_callers_extension.md`, `docs/current/TODO.md`, `docs/current/INBOX.md`
 - Depends on: Step 3 (the commit hash).
 - Effect: text-neutral.
 - Change:

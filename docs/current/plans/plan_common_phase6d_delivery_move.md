@@ -1,6 +1,6 @@
 # Plan: Phase 6d - move result delivery and tool-surface types out of Common
 
-**Status:** DRAFT 2026-12-22, ON HOLD (owner 2026-12-22): re-planned after plan_movefile_set_moves lands, from its Step 5 live dry runs (probe records appended at the end); readiness round 1 findings at the end.
+**Status:** DRAFT 2026-12-22, ON HOLD (owner 2026-12-22): re-planned after plan_movefile_set_moves lands, from its Step 5 live dry runs (probe records appended at the end); readiness round 1 findings at the end. 2026-12-23: plan_movefile_set_moves landed (a5395bb4a), so the hold condition is met; the re-plan has not started, and the probe records predate the SDK-free plan's moves (e0b7bc9f3), so a fresh dry run is needed first.
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 6, slice 6d.
 

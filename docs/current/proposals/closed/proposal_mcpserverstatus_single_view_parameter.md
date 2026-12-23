@@ -1,9 +1,11 @@
 # McpServerStatus: replace the additive toolListing and settings parameters with one view enum
 
-**Status:** PROPOSED 2026-11-25. Owner approved writing it up; design to be settled with `plan-design` in a fresh chat.
+**Status:** IMPLEMENTED 2026-12-20 (closed in the 2026-12-23 doc cleanup). `McpServerStatus(view: status | summary | settings | allSettings)` shipped; evidence in the CLOSED.md entry "McpServerStatus single view parameter - resolved (2026-12-20)".
+
+Earlier status: PROPOSED 2026-11-25. Owner approved writing it up; design to be settled with `plan-design` in a fresh chat.
 
 **Changed 2026-12-19 (owner):** the tool listing moves to a new `McpToolSearch` tool
-([plan_playbook_runner](../plans/closed/plan_playbook_runner.md)), which removes `toolListing` and `toolNameFilter`.
+([plan_playbook_runner](../../plans/closed/plan_playbook_runner.md)), which removes `toolListing` and `toolNameFilter`.
 What is left here: `view` = `status | summary | settings | allSettings`, replacing `settings`. The
 `inactiveTools` and `allTools` values, `toolNameFilter` and the listing questions below no longer apply. Run
 after that plan.

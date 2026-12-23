@@ -478,7 +478,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
     renamed to situations, `GitHintText` renders through roles with the callable check, the decorator stays (D-Q60); the Git goldens pin the
     output on the full surface. Roadmap item added. Rejected: B (leave, item-2 exception), C (inside the 4.1 pilot).
   - **D-Q102: the role table beside the existing tool lists is an owner-approved, bounded item-2 exception.** Each area plan that adds a role
-    checks the lists of [finding_hand_kept_tool_classification_lists.md](../findings/finding_hand_kept_tool_classification_lists.md); the
+    checks the lists of [finding_hand_kept_tool_classification_lists.md](../findings/closed/finding_hand_kept_tool_classification_lists.md); the
     tool-list review session (TODO.md, 2026-11-28, which also takes Q89) removes the duplicates. Rejected: B (the 4.1 plan replaces one list).
 
 - **2026-11-28, Group 8 = A (owner): Q106, Q107, Q108** (owner question: can carrying and building the hint keep more out of `Common`?).

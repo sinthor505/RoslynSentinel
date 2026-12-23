@@ -13,7 +13,7 @@ serialized response to learn what the typed envelope already says. Plan 1
 ([plan_result_envelope_step8.md](plan_result_envelope_step8.md), landed) put the typed envelope on
 `ToolCallContext.Response`. This plan turns the filters into one ordered stage list behind one host filter, gives the
 parsing stages typed reads, and moves stamping into one emit stage (plan 1 S8-D9;
-[proposal_typed_response_pipeline_wire_writer.md](../../proposals/proposal_typed_response_pipeline_wire_writer.md) step 2).
+[proposal_typed_response_pipeline_wire_writer.md](../../proposals/closed/proposal_typed_response_pipeline_wire_writer.md) step 2).
 
 ## Decision
 
@@ -318,7 +318,7 @@ Run mode: Batched - eight steps, all but the last two share `ServiceRegistration
 ### Step 8 - Docs and close
 
 - Files: `docs/current/references/reference_tool_response_pipeline.md`, `reference_architecture_map.md`,
-  `docs/current/proposals/proposal_typed_response_pipeline_wire_writer.md`,
+  `docs/current/proposals/closed/proposal_typed_response_pipeline_wire_writer.md`,
   `docs/current/proposals/proposal_result_envelope_ownership_and_flat_wire.md`,
   `docs/current/references/reference_file_watcher_and_drift_detection.md` (line 79, old `AddDriftFilter` location), the
   `TODO.md` lines that say the writer

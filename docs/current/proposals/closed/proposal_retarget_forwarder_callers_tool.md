@@ -273,7 +273,7 @@ real forwarder (read from source only).
 - [proposal_redirect_calls_tool](../proposal_redirect_calls_tool.md) - different rewrite, compared above.
 - [proposal_changesymboltype_tool](../proposal_changesymboltype_tool.md) - declaration retype, unimplemented.
 - [finding_constructorparameter_methodsignature_no_retype_operation](../../findings/finding_constructorparameter_methodsignature_no_retype_operation.md).
-- [blocking_error_movemember_no_retype_tool_for_di_chain_call_sites](../../blockers/blocking_error_movemember_no_retype_tool_for_di_chain_call_sites.md) - the constructor-threading precedent; `callSiteFixups` shipped, retype did not.
+- [blocking_error_movemember_no_retype_tool_for_di_chain_call_sites](../../blockers/closed/blocking_error_movemember_no_retype_tool_for_di_chain_call_sites.md) - the constructor-threading precedent; `callSiteFixups` shipped, retype did not.
 - [proposal_movemember_keep_delegator_and_same_class_calls](proposal_movemember_keep_delegator_and_same_class_calls.md) - keep modes leave callers untouched.
 - Closed defects behind the lookup filters: [candidate lookup misses sibling field](../../blockers/closed/blocking_error_movemember_candidate_lookup_misses_sibling_field.md), [false CS0120 across nested classes](../../blockers/closed/blocking_error_movemember_batch_false_cs0120_cross_nested_class.md).
 - Memory `project_caller_fixup_tool_audit_idea` (an audit, not started, 2026-09-14 note): asks which breaking tools could share a

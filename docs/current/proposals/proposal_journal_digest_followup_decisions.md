@@ -95,7 +95,7 @@ implementers do not re-ask. Plans for the build work live in `docs/current/plans
 
 ## Related
 
-- `docs/current/plans/closed/plan_session_halt_recovery_and_git_gaps.md`, `docs/current/plans/plan_agent_tooling_hooks_and_small_ergonomics.md`
+- `docs/current/plans/closed/plan_session_halt_recovery_and_git_gaps.md`, `docs/current/plans/closed/plan_agent_tooling_hooks_and_small_ergonomics.md`
 - `docs/current/plans/closed/plan_scoped_operation_ledger.md`
 
 ## Moved from TODO.md (2026-10-17)

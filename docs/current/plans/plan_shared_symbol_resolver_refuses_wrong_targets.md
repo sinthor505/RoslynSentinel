@@ -61,7 +61,7 @@ All entries are owner decisions dated 2026-12-08.
 - **D22 (Q11): Steps 5c-5g of the unknown-parameter plan move into this plan.**
 - **D23 (Q12): this plan runs after the result envelope plan finishes.**
 - **D24 (Q13): build both selectors.** `containerName`/`contextSnippet` where a tool lacks them, and the
-  `selectedHash` design of [plan_ambiguity_selected_hash](./plan_ambiguity_selected_hash.md), which this plan
+  `selectedHash` design of [plan_ambiguity_selected_hash](closed/plan_ambiguity_selected_hash.md), which this plan
   absorbs. The hash starts hidden (owner: "likely start with the selectedHash as JsonIgnore"); evals decide
   which method works best. Reason: untested, and another tool's `confirmationCode` field had models guessing.
 - **D25 (Q14): this plan takes the lookup half of the central-helpers plan;** engines throw facts and the

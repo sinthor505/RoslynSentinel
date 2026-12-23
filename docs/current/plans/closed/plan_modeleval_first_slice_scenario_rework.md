@@ -1,6 +1,6 @@
 # Plan: rework the 18 first-slice eval scenarios into realistic briefs with behavioural acceptance tests (proposal Phasing step 3)
 
-**Status:** IMPLEMENTED 2026-11-23. All 66 steps plus the Decision 13 (o)/(q) and (r) slices: Batch M 7d94a62c..76df6d43; A 2b578dea..5765c966; B 7cbfc4d9..3db4c7c0; C b5d6d45d..0d6ee1e0; D 5dd5a5a8..5ebf3f29 and ab3a1976..86f825b2; E 5d5b632e..86428879; F dab13efa..767bad00; cold-read fixes 86a93af2, catalog 7f54c4a7. Full suite 0 failures at 7f54c4a7 (1,303 s; ModelEval 161 passed, 0 failed). Approved 2c34a882; review amendments and the owner's answers are Decision 13 (overrides step text). Phasing step 3 of [proposal_modeleval_standing_workflow_contract.md](../../proposals/proposal_modeleval_standing_workflow_contract.md), written from [finding_modeleval_first_slice_scenarios_grade_beyond_their_prompts.md](../../findings/finding_modeleval_first_slice_scenarios_grade_beyond_their_prompts.md). Depends on [plan_modeleval_workflow_contract_phase1.md](./plan_modeleval_workflow_contract_phase1.md) (called "P1" below).
+**Status:** IMPLEMENTED 2026-11-23. All 66 steps plus the Decision 13 (o)/(q) and (r) slices: Batch M 7d94a62c..76df6d43; A 2b578dea..5765c966; B 7cbfc4d9..3db4c7c0; C b5d6d45d..0d6ee1e0; D 5dd5a5a8..5ebf3f29 and ab3a1976..86f825b2; E 5d5b632e..86428879; F dab13efa..767bad00; cold-read fixes 86a93af2, catalog 7f54c4a7. Full suite 0 failures at 7f54c4a7 (1,303 s; ModelEval 161 passed, 0 failed). Approved 2c34a882; review amendments and the owner's answers are Decision 13 (overrides step text). Phasing step 3 of [proposal_modeleval_standing_workflow_contract.md](../../proposals/proposal_modeleval_standing_workflow_contract.md), written from [finding_modeleval_first_slice_scenarios_grade_beyond_their_prompts.md](../../findings/closed/finding_modeleval_first_slice_scenarios_grade_beyond_their_prompts.md). Depends on [plan_modeleval_workflow_contract_phase1.md](./plan_modeleval_workflow_contract_phase1.md) (called "P1" below).
 
 ## Problem
 
@@ -439,7 +439,7 @@ Placement and mechanics are in "Axis layout and catalog". Every slice here is be
 
 ### Step 59 - Batch M gate and doc path sweep
 - Done: 76df6d43
-- Files: docs/current/findings/finding_modeleval_first_slice_scenarios_grade_beyond_their_prompts.md (one path)
+- Files: docs/current/findings/closed/finding_modeleval_first_slice_scenarios_grade_beyond_their_prompts.md (one path)
 - Depends on: 54-58
 - Effect: text-neutral.
 - Change: dispatcher: `Build` (default fullBuildThrowaway, solution): 0 errors, warnings equal to docs/known-build-warnings.Solution.txt; `RunTest` `ImplementationScenarioGoldenTests` filter `Registry_IdsUniqueAndMatchClassNames|Budget_` (15 scenarios found, budgets unchanged); `Search(mode: text, query: "ImplementationScenarios\\.Scenarios|ImplementationScenarios/Scenarios")` over the repo (excluding `*/Worktree/`): only this plan's historical mentions and the closed plan; with `Edit` change the finding's one `ImplementationScenarios/Scenarios` path to the new axis folder path (Markdown, ASCII); `Git(operation: status)`: the 15 scenario paths show as renames, nothing else changed. Outcome classes: build-clean / error, 15 found / missing, budgets equal / changed.
@@ -982,7 +982,7 @@ Placement and mechanics are in "Axis layout and catalog". Every slice here is be
 
 ### Step 52 - Document the axes, outcome classes and the cut-over
 - Done: 56c804ad
-- Files: docs/current/references/reference_model_eval_procedure.md, docs/current/findings/finding_modeleval_first_slice_scenarios_grade_beyond_their_prompts.md
+- Files: docs/current/references/reference_model_eval_procedure.md, docs/current/findings/closed/finding_modeleval_first_slice_scenarios_grade_beyond_their_prompts.md
 - Depends on: 51, 66
 - Effect: text-neutral (docs).
 - Change: with `Edit` (Markdown, ASCII only): in the procedure doc add a pointer to `docs/generated/modeleval_scenarios.md` (the scenario catalog by axis: id, fixture, variants, tests named in Done-when, source file; regenerated with `scripts/Generate-ArchitectureMap.ps1`), the folder-per-axis layout under `ImplementationScenarios/`, the statement that a stop-family scenario (a `ScenarioDefinition` run through `ScenarioAgentTests`) is selected by id from the catalog because that test has no per-case category, and the ErrorRecovery tool-error variants as the measuring stick for the not-found error text; add the `Axis:<Name>` category filter (`Name~`/category selection in `roslynsentinel-modeleval.ps1` if the script supports `--filter TestCategory=`, otherwise the plain `dotnet test --filter "TestCategory=Axis:ToolUse"` form: check the script with `Grep` first), the five outcome classes with the false-BLOCKED definition, the `outcomeClass=`/`variant=` fields of `step-<k>.outcome.txt`, and one sentence: pass rates before the 2026-11-23 first-slice rework are not comparable with later ones (cut-over noted, no re-baselining). In the finding set the Status line to FIXED with the commit hashes of Steps 12-48 once they exist.

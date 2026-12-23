@@ -1,6 +1,8 @@
 # Idea: find Haiku 5.5's real limits and ratchet the implementer tiers
 
-**Status:** NOT DESIGNED 2026-12-01. Owner: the tier caps reflect Haiku 4.5; Haiku 5.5 does much better and its limits are unexplored.
+**Status:** CLOSED 2026-12-23. The owner raised the depth tier one step on 2026-12-19 from the implementer ledger instead of running these evals (CLOSED.md entry "Raise the implementer tier one step - resolved (2026-12-23)").
+
+Earlier status: NOT DESIGNED 2026-12-01. Owner: the tier caps reflect Haiku 4.5; Haiku 5.5 does much better and its limits are unexplored.
 
 ## What happened
 

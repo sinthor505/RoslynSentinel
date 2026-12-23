@@ -1,6 +1,8 @@
 # Finding: implement-plan sessions ask questions that planning could have settled
 
-**Status:** APPLIED 2026-11-29, uncommitted. All 9 recommendations applied to `implement-plan`, `plan-design`, `plan-writer`, `templates/plan.md` and `reference_autonomous_run_conventions.md`; the owner also made Batched the default run mode (Direct only for a small plan needing no supervision). Effect not yet measured: re-run this analysis after about 10 further `implement-plan` sessions.
+**Status:** IMPLEMENTED 2026-11-29 (closed in the 2026-12-23 doc cleanup). All 9 recommendations were committed in d2c917459 (2026-11-29); the suggested re-check after about ten sessions was not recorded.
+
+Earlier status: APPLIED 2026-11-29, uncommitted. All 9 recommendations applied to `implement-plan`, `plan-design`, `plan-writer`, `templates/plan.md` and `reference_autonomous_run_conventions.md`; the owner also made Batched the default run mode (Direct only for a small plan needing no supervision). Effect not yet measured: re-run this analysis after about 10 further `implement-plan` sessions.
 
 ## Context
 

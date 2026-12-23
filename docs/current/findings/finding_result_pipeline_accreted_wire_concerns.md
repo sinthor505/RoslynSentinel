@@ -8,7 +8,7 @@ step 8. Steps 0-5 implemented 2026-12-07 ([step 5 plan](../plans/closed/plan_res
 
 Step-back review of roadmap Phase 4.1e after both proposals were approved (commit 24a11a2c):
 [proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md)
-(D1-D59) and [proposal_typed_response_pipeline_wire_writer.md](../proposals/proposal_typed_response_pipeline_wire_writer.md)
+(D1-D59) and [proposal_typed_response_pipeline_wire_writer.md](../proposals/closed/proposal_typed_response_pipeline_wire_writer.md)
 (D47). The owner asked whether the design had become overcomplicated, whether the move from two slots to one drives the
 size, and what the current engine-to-wire pipeline actually does. Sources: the proposals' grounding (2026-12-05), the
 filter investigation recorded under Q63, readiness rounds 4-7, and the step-1 plan draft
@@ -120,7 +120,7 @@ Amended by D60-D62 of the result envelope proposal; the list below is the origin
 2. **Output-only post-processing moves into the marshaller**, which holds the typed envelope before it serializes
    (`ToolResultMarshaller.cs:102`): halt and stale stamps, `workspaceVersion`, launch warning, protocol `isError`, echo,
    relativizing. Filters remain only for concerns that wrap the call: identity, breakers, latch, exception mapper,
-   transcript. (The idea of [proposal_marshaller_owns_echo_and_stamps.md](../proposals/proposal_marshaller_owns_echo_and_stamps.md),
+   transcript. (The idea of [proposal_marshaller_owns_echo_and_stamps.md](../proposals/closed/proposal_marshaller_owns_echo_and_stamps.md),
    closed 2026-12-06 as superseded by D47.)
 3. **The wire shape is the marshaller's serialization step**, one place; remaining filters read the code from typed facts
    on `ToolCallContext`, not from JSON keys.

@@ -13,8 +13,8 @@ one semantic operation.
 - **18 Basic tools are still unsplit** (survey 2026-11-27): `WholeFileWriteTools` 5, `CoreRefactoringTools` 4, `AdminTools` 2, and one each in
   `DocumentationTools`, `GitTools`, `GitRemoteTools`, `NamedArgumentsTools`, `SemanticFindReplaceTools`, `ServerStatusTools`,
   `ToolsetControlTools`. Extracting them is a roadmap item of
-  [plan_roadmap_layering_and_project_splits.md](../plans/plan_roadmap_layering_and_project_splits.md) (question Q85 of
-  [proposal_engines_report_facts_tool_layer_writes_text.md](proposal_engines_report_facts_tool_layer_writes_text.md)).
+  [plan_roadmap_layering_and_project_splits.md](../../plans/plan_roadmap_layering_and_project_splits.md) (question Q85 of
+  [proposal_engines_report_facts_tool_layer_writes_text.md](../proposal_engines_report_facts_tool_layer_writes_text.md)).
 - **The same operation is needed again later:** three `*Service` classes exceed 1,500 lines (`WorkspaceFileEditService` 2,707,
   `WorkspaceReadNavigationService` 2,266, `RefactoringStructuralService` 1,519), and `PersistentWorkspaceManager` (3,958 lines) is to be taken apart.
 
@@ -105,10 +105,10 @@ A dedicated tool (working name open) that does the whole extraction in one call.
 
 ## Related
 
-- [proposal_engines_report_facts_tool_layer_writes_text.md](proposal_engines_report_facts_tool_layer_writes_text.md) (Q85 and its probe entry).
-- [proposal_movemember_keep_delegator_and_same_class_calls.md](closed/proposal_movemember_keep_delegator_and_same_class_calls.md) (forwarder
+- [proposal_engines_report_facts_tool_layer_writes_text.md](../proposal_engines_report_facts_tool_layer_writes_text.md) (Q85 and its probe entry).
+- [proposal_movemember_keep_delegator_and_same_class_calls.md](proposal_movemember_keep_delegator_and_same_class_calls.md) (forwarder
   shape, refusal table, `fieldMap`, `forwarderReceiver`, same-class call rewrite).
-- [proposal_parallel_change_deprecated_wrappers.md](proposal_parallel_change_deprecated_wrappers.md) (terminology, wrapper conventions).
-- [plan_split_workspace_refactoring_tools_for_di.md](../plans/closed/plan_split_workspace_refactoring_tools_for_di.md) (the manual split and
+- [proposal_parallel_change_deprecated_wrappers.md](../proposal_parallel_change_deprecated_wrappers.md) (terminology, wrapper conventions).
+- [plan_split_workspace_refactoring_tools_for_di.md](../../plans/closed/plan_split_workspace_refactoring_tools_for_di.md) (the manual split and
   its rules).
 - `docs/current/INBOX.md`, two lines of 2026-11-27 (`MoveMember` extraction gaps; `ExtractMethod` async defect).

@@ -12,7 +12,7 @@ first in a meaningful order". Resolver plans 1-5 found most wrong-target writes 
 direction (2026-12-11): move every usage to intent-named helpers, then ban the bare calls with an analyzer so a new accidental
 pick fails the build and a deliberate one is named.
 
-Source idea: [idea_explicit_intent_selection_helpers](../../ideas/idea_explicit_intent_selection_helpers.md).
+Source idea: [idea_explicit_intent_selection_helpers](../../ideas/closed/idea_explicit_intent_selection_helpers.md).
 
 Success: (1) the helper family exists and covers every banned form; (2) `SemanticFindReplace(replaceInvocation)` can retarget
 extension-syntax calls, so the roughly 800 production sites move by tool calls, not hand edits; (3) every baselined pick has a

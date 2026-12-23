@@ -4,7 +4,7 @@
 
 ## Problem
 
-Source: [idea_slip_first_scenarios.md](../../ideas/idea_slip_first_scenarios.md).
+Source: [idea_slip_first_scenarios.md](../../ideas/closed/idea_slip_first_scenarios.md).
 
 The slip-focused siblings from
 [plan_slip_focused_scenario_variants.md](./plan_slip_focused_scenario_variants.md) passed E1
@@ -712,7 +712,7 @@ Common to all four:
 ### Step 17 - Close-out
 - Files: `docs/current/references/reference_model_eval_procedure.md`,
   `docs/current/references/reference_log_sources_and_cross_referencing.md` (its `Get-SlipCounts` and
-  `EvalRunReader` lines: the sidecar and new columns), `docs/current/ideas/idea_slip_first_scenarios.md`,
+  `EvalRunReader` lines: the sidecar and new columns), `docs/current/ideas/closed/idea_slip_first_scenarios.md`,
   `docs/current/TODO.md`, this plan
 - Depends on: 16
 - Effect: none (docs)

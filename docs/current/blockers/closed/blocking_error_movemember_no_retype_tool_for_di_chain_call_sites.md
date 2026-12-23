@@ -1,5 +1,7 @@
 # MoveMember fold blocked: no MCP tool can retype an existing constructor parameter in place, so DI-chain-only call sites cannot be resolved
 
+**Status:** CLOSED 2026-12-23. The work it blocked (the group-6 engine fold) was finished another way: `DependencyEngine`, `ProjectConsistencyEngine` and `SolutionManagementEngine` no longer exist. In-place retype stays unbuilt and is tracked by the TODO.md line "Change an existing parameter's type" (PARKED).
+
 Status: PARTIALLY RESOLVED 2026-10-19. The fix this doc asked for, `ConstructorParameter(add, callSiteFixups)`,
 shipped in 1f95a8cb (`Tools.Basic/ParameterEditTools.cs`, `Tools.Basic/RefactoringSignatureImpl.cs:338-396`,
 `Engines.Basic/ConstructorCallSiteFinder.cs`), so the group-6 folds can be retried. Retyping an existing

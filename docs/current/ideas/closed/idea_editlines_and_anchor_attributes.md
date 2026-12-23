@@ -1,5 +1,7 @@
 # Idea: EditLines tool + Anchor attributes
 
+**Status:** DROPPED 2026-11-10 (moved in the 2026-12-23 doc cleanup). Owner: superseded by the ReplaceRange TOOL-GAP entry ([archive/closed_2026-11.md](../../archive/closed_2026-11.md), "EditLines tool and anchor attributes - resolved (2026-11-10)").
+
 Status: **parked** — not scheduled. Filed 2026-08-31.
 
 ## Context

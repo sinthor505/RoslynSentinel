@@ -7,7 +7,7 @@
 Two things decide where work lands, and they move independently: the session folder (built-in tools,
 shell) and the server's loaded solution (MCP reads, writes, builds, tests, git). After a tab reopen the
 session stayed in a worktree while the new server had loaded main, with nothing to say so. Source and
-first probe results: [proposal_worktree_location_check.md](../../proposals/proposal_worktree_location_check.md).
+first probe results: [proposal_worktree_location_check.md](../../proposals/closed/proposal_worktree_location_check.md).
 
 ## Decision
 

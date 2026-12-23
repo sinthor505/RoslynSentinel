@@ -1,5 +1,7 @@
 # Batch ModifyModifier / ModifyAttribute / ModifyBaseType: multiple edits per call
 
+**Status:** IMPLEMENTED (closed in the 2026-12-23 doc cleanup; build commit not traced). `ModifyModifier`, `ModifyAttribute` and `ModifyBaseType` take batch items: `modifierBatchEdits`, `attributeBatchEdits` and `baseTypeBatchEdits` on `Declaration` (`Tools.Basic/DeclarationTools.cs`), items in `Services.Basic/BatchItems/`.
+
 Sequel to `docs/current/proposals/closed/proposal_batch_replacesnippet.md` ("Related work" section). That proposal
 surveyed every single-target mutating tool from tool *shape* alone and ranked four candidates:
 `ModifyModifier`, `ChangeAccessibility`, `ConstructorParameter`, `ModifyAttribute`. This proposal is

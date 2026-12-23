@@ -1,10 +1,10 @@
 # `RenameSymbol` cannot target a parameter, and no other tool renames one
 
-**Status:** FIXED 2026-12-10. `RenameSymbol` now takes `filePath` + `contextSnippet` + `symbolName` (642a44bc, 9d90732d; engine 54f02c55..f9755746, 72c7ab6d). Root cause: it took only a doc-comment id, and Roslyn defines none for parameters or locals. Plan: [plan_parameter_rename.md](../plans/plan_parameter_rename.md).
+**Status:** FIXED 2026-12-10. `RenameSymbol` now takes `filePath` + `contextSnippet` + `symbolName` (642a44bc, 9d90732d; engine 54f02c55..f9755746, 72c7ab6d). Root cause: it took only a doc-comment id, and Roslyn defines none for parameters or locals. Plan: [plan_parameter_rename.md](../../plans/closed/plan_parameter_rename.md).
 
 ## What was being attempted
 
-Resolver plan 4 ([plan_resolver_reads_and_ratchet](../plans/closed/plan_resolver_reads_and_ratchet.md), decisions Q35 and Q38)
+Resolver plan 4 ([plan_resolver_reads_and_ratchet](../../plans/closed/plan_resolver_reads_and_ratchet.md), decisions Q35 and Q38)
 renames the tool parameter `containingType` to `containerName`, so that every tool uses one term for "the type that holds the
 member". The rename needs a semantic route that also updates named-argument call sites.
 

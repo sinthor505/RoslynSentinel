@@ -1,6 +1,8 @@
 # Plan: harden the dog-food hooks, fix stale script signals, and close small tool-ergonomics gaps
 
-**Status:** PARTIALLY IMPLEMENTED 2026-10-09. Steps 1-7 shipped; Steps 8 and 9 are DEFERRED pending human decisions (see Implementation notes at the end); Step 10 verification was run by the orchestrator (results in the notes). Priority P3. Ten steps (eight independent work steps, two conditional on a human decision, then verification); anything feature-sized is listed under Risks as needs-design.
+**Status:** IMPLEMENTED 2026-12-23 (closed in the 2026-12-23 doc cleanup). Steps 1-7 shipped 2026-10-09; the deferred Steps 8 and 9 were built later by [plan_read_block_http_launcher_retention_fileinfo](plan_read_block_http_launcher_retention_fileinfo.md) (`NormalizeEnumCase` in `Server.Advanced/ToolArgumentValidator.cs`, `Read` in the dogfood hook matcher); the remaining Risks items are covered by that plan, [plan_refactoring_gaps_callsites_static_testoutput](plan_refactoring_gaps_callsites_static_testoutput.md), ReadFile `lineEndings` and the dispatch-implementer skill.
+
+Earlier status: PARTIALLY IMPLEMENTED 2026-10-09. Steps 1-7 shipped; Steps 8 and 9 are DEFERRED pending human decisions (see Implementation notes at the end); Step 10 verification was run by the orchestrator (results in the notes). Priority P3. Ten steps (eight independent work steps, two conditional on a human decision, then verification); anything feature-sized is listed under Risks as needs-design.
 
 ## Problem
 

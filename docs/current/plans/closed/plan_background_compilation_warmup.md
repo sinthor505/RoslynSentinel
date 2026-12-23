@@ -5,7 +5,7 @@
 ## Problem
 The first tool call that needs compilations after a load or restart pays for building all of them.
 `TypeConsumers(RoslynSentinel.Common)` took 44.5 s cold and 20.0 s warm on the live 27-project solution
-(about 24 s of compilation build). Source: [idea_background_compilation_warmup.md](../../ideas/idea_background_compilation_warmup.md).
+(about 24 s of compilation build). Source: [idea_background_compilation_warmup.md](../../ideas/closed/idea_background_compilation_warmup.md).
 Likely also affects `Search` (references, callers), `GetDiagnostics` and `Build` (unmeasured).
 
 ## Decision

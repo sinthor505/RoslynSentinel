@@ -9,7 +9,7 @@ Splitting a tool class into an MCP surface (`*Tools`) and an implementation (`*I
 unsplit, three `*Impl` classes over 1,500 lines, `PersistentWorkspaceManager` at 3,958 lines) and no tool does it as one semantic
 operation. Three dry runs on `NamedArgumentsTools.cs` were refused by `MoveMember` (keep mode applies to every listed member; private
 companions not moved) and `ExtractMethod` (extracted method not made async). Source:
-[proposal_extract_class_with_forwarding_members_tool.md](../../proposals/proposal_extract_class_with_forwarding_members_tool.md).
+[proposal_extract_class_with_forwarding_members_tool.md](../../proposals/closed/proposal_extract_class_with_forwarding_members_tool.md).
 
 Goal: one call renames the source class to a unique temporary name, copies it to a new target file, turns the listed methods into
 attributed forwarders in the source, prunes what became unreferenced, renames the source back, and compile-gates the whole change (all or

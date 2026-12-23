@@ -1,6 +1,8 @@
 # Finding: NoChange and empty-UpdatedText producers and consumers classified against the five "no change" situations
 
-**Status:** OPEN 2026-10-01. Report-only classification for plan_error_codes_follow_cause.md (Step 2b); no code changed and no fix decided.
+**Status:** CLOSED 2026-12-13 (moved in the 2026-12-23 doc cleanup). Report-only input to [plan_error_codes_follow_cause](../../plans/closed/plan_error_codes_follow_cause.md), which closed 2026-12-13.
+
+Earlier status: OPEN 2026-10-01. Report-only classification for plan_error_codes_follow_cause.md (Step 2b); no code changed and no fix decided.
 
 ## Context
 `docs/current/plans/closed/plan_error_codes_follow_cause.md`, "Risks and open decisions" item 1, lists five

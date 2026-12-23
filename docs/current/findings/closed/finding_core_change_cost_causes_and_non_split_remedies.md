@@ -1,12 +1,14 @@
 # Finding: core changes are costly because of the verification loop and per-site idioms, not layer coupling
 
-**Status:** OPEN 2026-11-21. Fix not decided; four plans are drafted (see Recommendation) and await owner review. RESHAPE 2026-11-29: per [the layering proposal](../proposals/proposal_engines_report_facts_tool_layer_writes_text.md) (APPROVED, Reshape list), the remedies that give each idiom a single owner get a layer: next-step wording in `Impl` renderers, tool names in the role table.
+**Status:** CLOSED 2026-12-23. The four remedy plans are resolved (evidence in the CLOSED.md entry "Core change-cost causes - resolved (2026-12-23)"); residual cost unmeasured.
+
+Earlier status: OPEN 2026-11-21. Fix not decided; four plans are drafted (see Recommendation) and await owner review. RESHAPE 2026-11-29: per [the layering proposal](../../proposals/proposal_engines_report_facts_tool_layer_writes_text.md) (APPROVED, Reshape list), the remedies that give each idiom a single owner get a layer: next-step wording in `Impl` renderers, tool names in the role table.
 
 ## Context
 
 The owner asked whether anything other than freezing unused Advanced tools into a "tier 2" outside the
-main solution ([proposal_usage_based_core_split.md](../proposals/proposal_usage_based_core_split.md),
-[finding_tool_surface_usage_review.md](./finding_tool_surface_usage_review.md)) would reduce the effort of
+main solution ([proposal_usage_based_core_split.md](../../proposals/proposal_usage_based_core_split.md),
+[finding_tool_surface_usage_review.md](../finding_tool_surface_usage_review.md)) would reduce the effort of
 carrying a core change into `RoslynSentinel.Engines.Advanced` and `RoslynSentinel.Tools.Advanced`: more
 interfaces, better DTOs, less coupling between layers.
 
@@ -39,7 +41,7 @@ How to read the numbers:
   runs (`scripts/Invoke-WorktreeTests.ps1`). `RunTest` was 62.7 h before that date and 8.4 h since. The
   cost is now the wait for the per-batch full run: 29.4 h of worktree run time, 15.4 h of it in 40 full runs.
 - The 40 full runs have a median of 1,317 s (about 22 minutes) and a p90 of 1,695 s.
-  [reference_changing_claude_lean_tools.md](../references/reference_changing_claude_lean_tools.md) line 70
+  [reference_changing_claude_lean_tools.md](../../references/reference_changing_claude_lean_tools.md) line 70
   still says "about 5.5 minutes".
 - Baseline run at a3d98b2e (10,740 tests, 1,295 s): `Tests.Tools.Basic` 921 s, `Tests.Server` 158 s, the
   four Advanced test projects together 83 s (6.8%).
@@ -56,7 +58,7 @@ How to read the numbers:
 - Verification was about 45% of wall-clock in the `DocumentChangeSet` retype session and about 31% in the
   test factory rollout session (estimates from tracker and journal times).
 - There is no affected-test selection: `RunTest` takes a filter or a project.
-  [proposal_runtest_tests_for_members.md](../proposals/proposal_runtest_tests_for_members.md) has no code.
+  [proposal_runtest_tests_for_members.md](../../proposals/proposal_runtest_tests_for_members.md) has no code.
 
 ### 2. The costliest migrations were policy changes made at every site
 
@@ -118,7 +120,7 @@ call could express the edit.
 - No placement guardrail exists. A class-level census finds 30 files (506 KB) in `Tests.Advanced` and
   `Tests.Tools.Advanced` whose subject is a Basic engine or tool, for example `ChangeSignature*Tests`,
   `MoveMemberSuccessTests`, `MemberRemoveTests`. Relocating them whole is blocked: no file-move tool
-  exists ([proposal_move_file_tool.md](../proposals/closed/proposal_move_file_tool.md) is not built).
+  exists ([proposal_move_file_tool.md](../../proposals/closed/proposal_move_file_tool.md) is not built).
 - Duplicated helpers in the Advanced tests: 12 copies of `Src(bool crlf, params string[] lines)`, 10 of
   `WithStrayCrlf`, 143 private `SetFiles` / `SetSource` helpers. `RoslynSentinel.Tests/Support/Sources.cs`
   has no shared `Src`.
@@ -162,7 +164,7 @@ a whole file between projects.
   run has no fast suite.
 - **Why interfaces and DTO work would not help.** A single-implementation interface does not shrink a
   constructor, exception or message sweep. Shared result-type changes were the cheap rows in section 2.
-  [proposal_dto_ownership_role_lineage.md](../proposals/proposal_dto_ownership_role_lineage.md) already
+  [proposal_dto_ownership_role_lineage.md](../../proposals/proposal_dto_ownership_role_lineage.md) already
   rejects marker interfaces and a generic `IRequest<TResult>`.
 
 ## Why it matters
@@ -178,16 +180,16 @@ a whole file between projects.
 
 Nothing is decided. Ranked by measured leverage:
 
-1. **Shorten the verification loop** - [plan_shorten_verification_loop.md](../plans/closed/plan_shorten_verification_loop.md).
+1. **Shorten the verification loop** - [plan_shorten_verification_loop.md](../../plans/closed/plan_shorten_verification_loop.md).
    A fast suite for the per-batch worktree runs, cuts to the serial tail, the solution-load timeout;
    affected-test selection stays a separate plan.
-2. **One tool pipeline** - [plan_shared_tool_execution_pipeline.md](../plans/closed/plan_shared_tool_execution_pipeline.md).
+2. **One tool pipeline** - [plan_shared_tool_execution_pipeline.md](../../plans/closed/plan_shared_tool_execution_pipeline.md).
    One apply entry point with an options record and `recordEffects`, factories for
    `SentinelCallToolResult`, error mapping owned by the server catch-all.
-3. **Central engine helpers** - [plan_central_engine_throw_and_lookup_helpers.md](../plans/closed/plan_central_engine_throw_and_lookup_helpers.md).
+3. **Central engine helpers** - [plan_central_engine_throw_and_lookup_helpers.md](../../plans/closed/plan_central_engine_throw_and_lookup_helpers.md).
    One helper family for typed throws that reuses `MemberRefactoringNotFound`, with a ratchet; name
    matches only where the census shows a real bypass.
-4. **Tests** - [plan_test_placement_guardrail_and_shared_test_helpers.md](../plans/closed/plan_test_placement_guardrail_and_shared_test_helpers.md).
+4. **Tests** - [plan_test_placement_guardrail_and_shared_test_helpers.md](../../plans/closed/plan_test_placement_guardrail_and_shared_test_helpers.md).
    Placement guardrail and relocation, one `Src` / `WithStrayCrlf` kit with byte-exact and
    whitespace-insensitive asserts, error-code-first message assertions.
 5. **Refactoring-tool gaps** - no plan yet. A typed pattern find-replace and a file-move tool are the

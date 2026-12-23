@@ -170,7 +170,7 @@ ModernizeFile(filepath, rules: ModernizeRule[], autoStage, dryRun, returnDiff)
 
 All requested rules run in order against one in-memory document. The combined result is
 validated and applied as one write, so a partial sweep never lands. This follows the batching
-precedent in [proposal_batch_modifier_tools.md](proposal_batch_modifier_tools.md).
+precedent in [proposal_batch_modifier_tools.md](closed/proposal_batch_modifier_tools.md).
 
 | Transform | Engine | Rule |
 | --- | --- | --- |

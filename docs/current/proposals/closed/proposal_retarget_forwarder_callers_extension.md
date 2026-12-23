@@ -1,10 +1,8 @@
 # Extend `RetargetForwarderCallers` so tool tests can be retargeted onto services in bulk
 
-**Status:** APPROVED 2026-12-20. Plan: plans/closed/plan_tool_tests_codemod_retarget.md. The engine extension itself is
-superseded: the plan-design session found it failed its own static gate (31.4% unretargetable against the 15% rule) and
-the owner chose a scripted codemod with a compiler-driven repair loop instead (Q7 in the plan). Cut from
-[plan_tool_tests_to_services.md](../plans/closed/plan_tool_tests_to_services.md) (owner decision, Q2 in
-[plan_retarget_forwarder_callers_holder_identity_fix.md](../plans/closed/plan_retarget_forwarder_callers_holder_identity_fix.md)).
+**Status:** SUPERSEDED 2026-12-20 (closed in the 2026-12-23 doc cleanup). The engine extension was not built: the plan-design session found it failed its own static gate (31.4% unretargetable against the 15% rule) and the owner chose a scripted codemod with a compiler-driven repair loop instead ([plan_tool_tests_codemod_retarget](../../plans/closed/plan_tool_tests_codemod_retarget.md), Q7). Cut from [plan_tool_tests_to_services.md](../../plans/closed/plan_tool_tests_to_services.md) (owner decision, Q2 in [plan_retarget_forwarder_callers_holder_identity_fix.md](../../plans/closed/plan_retarget_forwarder_callers_holder_identity_fix.md)).
+
+Earlier status: APPROVED 2026-12-20. Plan: plans/closed/plan_tool_tests_codemod_retarget.md. The engine extension itself is superseded: the plan-design session found it failed its own static gate (31.4% unretargetable against the 15% rule) and the owner chose a scripted codemod with a compiler-driven repair loop instead (Q7 in the plan). Cut from [plan_tool_tests_to_services.md](../../plans/closed/plan_tool_tests_to_services.md) (owner decision, Q2 in [plan_retarget_forwarder_callers_holder_identity_fix.md](../../plans/closed/plan_retarget_forwarder_callers_holder_identity_fix.md)).
 
 This is the former Slice 2 and Slice 3 (Steps 7 to 14) of that plan, carried over so the design work is not lost. The
 former step numbers are kept in the headings because the blocker doc refers to them. It was not reviewed to approval:
@@ -63,7 +61,7 @@ Extend the tool, then run it per tool class. Decisions already taken by the owne
 - **Not gating:** this work does not gate the roadmap move of delivery and tool-surface types (Q8).
 
 ### Prerequisite: the shipped defect (fixed in d4ea7a69e)
-[blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md](../blockers/closed/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md):
+[blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md](../../blockers/closed/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md):
 a call on one holder was rewritten to the field introduced for another, silently. Fixed in d4ea7a69e: a plan matches
 a site only when its receiver binds to the plan's old field (`IntroductionPlan.OldField`, an `IFieldSymbol` that this
 design widens to locals).
@@ -228,12 +226,12 @@ class in a worktree before approving a design.
   flavor, `{arg1}` not always a workspace manager, the custom-argument rule per factory, dropped tool parameters,
   `RefusedMembers` as strings, `DeriveRetryFactsAsync` ignoring scopes, no two-hop rule, cleanup adding `[Obsolete]`,
   no template apply tried). They are listed with detail in the
-  [blocker](../blockers/closed/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md); read it
+  [blocker](../../blockers/closed/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md); read it
   first.
 - The review also asked how E is computed; the definition is under "Generator additions" and is untested.
 
 ## Related
-- [plan_tool_tests_to_services.md](../plans/closed/plan_tool_tests_to_services.md) (Slices 0 and 1)
-- [plan_tool_boundary_design.md](../plans/plan_tool_boundary_design.md), Step 4 and Q7
-- [plan_retarget_forwarder_callers_tool.md](../plans/closed/plan_retarget_forwarder_callers_tool.md) (the tool as built)
-- [TODO.md](../TODO.md): the PARKED `TOOL-GAP` item on retargeting instance-method calls
+- [plan_tool_tests_to_services.md](../../plans/closed/plan_tool_tests_to_services.md) (Slices 0 and 1)
+- [plan_tool_boundary_design.md](../../plans/plan_tool_boundary_design.md), Step 4 and Q7
+- [plan_retarget_forwarder_callers_tool.md](../../plans/closed/plan_retarget_forwarder_callers_tool.md) (the tool as built)
+- [TODO.md](../../TODO.md): the PARKED `TOOL-GAP` item on retargeting instance-method calls

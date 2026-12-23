@@ -367,7 +367,7 @@ Subagent trace; citations are paths under the repo root. Not all lines were re-q
 ## Related
 
 - `docs/current/plans/plan_replacesnippet_cross_file_edit_guidance.md` (interim fixes, prerequisite)
-- `docs/current/blockers/blocking_error_replacesnippet_schema_invites_anchor_only_edits.md`
+- `docs/current/blockers/closed/blocking_error_replacesnippet_schema_invites_anchor_only_edits.md`
 - `docs/current/proposals/proposal_tool_error_code_taxonomy.md` and `docs/current/ideas/closed/idea_server_telemetry.md`
   (shared prerequisite: stable error codes; telemetry counts them)
 - Memory: compiler-error lookup hints, caller-fixup tool audit idea, central MCP request filter pipeline.

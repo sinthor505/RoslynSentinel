@@ -1,6 +1,8 @@
 # CreateProject: stop tripping the external-drift halt with its own writes
 
-**Status:** PROPOSED 2026-10-28. TOOL-GAP from the Tests.Support.* rollout; awaiting review. Mechanism for the fix is open.
+**Status:** IMPLEMENTED (closed in the 2026-12-23 doc cleanup; build commit not traced). Option A is built: `ProjectSetupEngine` registers its own writes (`Engines.Basic/ProjectStructure/ProjectSetupEngine.cs`, `RegisterOwnWrites`), tested by `Tests.Services.Basic/CreateProjectOwnWritesTests.cs`.
+
+Earlier status: PROPOSED 2026-10-28. TOOL-GAP from the Tests.Support.* rollout; awaiting review. Mechanism for the fix is open.
 
 **Note 2026-11-09 (premise largely moot; kept for the record, not deleted).** The harm this proposal describes, "the next edit halted
 the session", no longer exists: plan_stale_read_guard_followups step 8c removed the drift block from `ApplyProposedChangesAsync`
@@ -20,7 +22,7 @@ proposal around the remaining visibility-list noise, or drop it.
 
 `CreateProject` produced three files the server then treated as external edits, and the next edit halted the session.
 Evidence (plan Progress, Step 1 and follow-up 5 in
-[plan_tests_support_projects_factory_rollout.md](../plans/closed/plan_tests_support_projects_factory_rollout.md)):
+[plan_tests_support_projects_factory_rollout.md](../../plans/closed/plan_tests_support_projects_factory_rollout.md)):
 "`CreateProject` drifted 3 files (csproj, slnx, Class1.cs) and halted the session until `ExternalFileDrift(Acknowledge)`
 (successful bypass, reported)". The halt arrived when the plan then replaced the new csproj by hand and removed the template
 `Class1.cs` with `DeleteFile`: both targets were in the drift set.
@@ -67,7 +69,7 @@ candidates:
   re-derives baselines (`PersistentWorkspaceManager.cs:745-756`), and a reload is needed anyway to make the new project visible
   to the Roslyn workspace. Cost: the full clear also discards unrelated real drift, and a reload of a large solution is slow
   (the code comment at the `_internalChanges` check says tens of seconds). Also couples to
-  [proposal_load_solution_hint_for_unrestored_project.md](closed/proposal_load_solution_hint_for_unrestored_project.md): the reloaded
+  [proposal_load_solution_hint_for_unrestored_project.md](proposal_load_solution_hint_for_unrestored_project.md): the reloaded
   project may need restore first.
 - **C. Route the writes through the chokepoint.** Generate the csproj and template file content in-process and write them with
   `ApplyProposedChangesAsync`, then run only `dotnet sln add` out of band. Largest change; also fixes the EOL-policy gap that the
@@ -119,7 +121,7 @@ only if A proves racy in the test.
 
 ## Related
 
-- [plan_tests_support_projects_factory_rollout.md](../plans/closed/plan_tests_support_projects_factory_rollout.md) (follow-up 5, Step 1)
-- [plan_session_halt_recovery_and_git_gaps.md](../plans/closed/plan_session_halt_recovery_and_git_gaps.md) (SessionHalted latch and recovery)
+- [plan_tests_support_projects_factory_rollout.md](../../plans/closed/plan_tests_support_projects_factory_rollout.md) (follow-up 5, Step 1)
+- [plan_session_halt_recovery_and_git_gaps.md](../../plans/closed/plan_session_halt_recovery_and_git_gaps.md) (SessionHalted latch and recovery)
 - `docs/current/TODO.md` P2 entry on the `SessionHalted` external-drift latch false positive
-- [proposal_load_solution_hint_for_unrestored_project.md](closed/proposal_load_solution_hint_for_unrestored_project.md)
+- [proposal_load_solution_hint_for_unrestored_project.md](proposal_load_solution_hint_for_unrestored_project.md)

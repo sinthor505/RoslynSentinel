@@ -1,6 +1,6 @@
 # Record a run's worktree in its plan and tracker, and check the checkout at the steps that write
 
-**Status:** IMPLEMENTED 2026-12-12. Plan: [plan_worktree_location_check.md](../plans/closed/plan_worktree_location_check.md).
+**Status:** IMPLEMENTED 2026-12-12. Plan: [plan_worktree_location_check.md](../../plans/closed/plan_worktree_location_check.md).
 
 ## Motivation
 
@@ -134,7 +134,7 @@ Deferred until the written check proves to be skipped in practice:
   `SessionStart` and warn on writes or commits from the wrong folder. A hook cannot ask the server
   what it has loaded, and no hook fires when the server restarts.
 - **The server saving its loaded solution per tab**, as toolsets are
-  ([plan_tab_scoped_toolset_persistence.md](../plans/closed/plan_tab_scoped_toolset_persistence.md)).
+  ([plan_tab_scoped_toolset_persistence.md](../../plans/closed/plan_tab_scoped_toolset_persistence.md)).
   It would have to be found by session id too: a reopened tab gets a new tab key.
 
 Also deferred: **a server merge operation**, if worktrees stick.
@@ -168,5 +168,5 @@ Not pursued:
 
 ## Related
 
-- [proposal_peer_session_conflict_resolution.md](./proposal_peer_session_conflict_resolution.md) --
+- [proposal_peer_session_conflict_resolution.md](../proposal_peer_session_conflict_resolution.md) --
   considered a worktree per session and did not pursue it.

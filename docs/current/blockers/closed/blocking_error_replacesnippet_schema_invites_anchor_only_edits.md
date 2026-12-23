@@ -1,6 +1,8 @@
 # `ReplaceSnippet` schema invites anchor-only edits, NotFound error buries the culprit, description never points to `Member`
 
-**Status:** OPEN 2026-10-12. Code locations traced to source (below); turn-level evidence is taken from the run-folder analysis supplied with the brief and was not re-walked turn by turn for this doc.
+**Status:** FIXED (closed in the 2026-12-23 doc cleanup; fix commits not traced). Resolution: every defect listed below is fixed in current code. Batch items require `oldContent` (`Services.Basic/BatchItems/SnippetEdit.cs`); the schema patcher hides `lineBefore`/`lineAfter` (`Server.Advanced/ToolSurface/McpToolSchemaPatcher.cs`); `filePath` is described as optional beside `batchEdits` (`Tools.Basic/WorkspaceTools.cs`); the not-found error shows the first difference (`Engines.Core/SnippetMatching/SnippetErrorFormatter.cs`); the tool description names `Member`.
+
+Earlier status: OPEN 2026-10-12. Code locations traced to source (below); turn-level evidence is taken from the run-folder analysis supplied with the brief and was not re-walked turn by turn for this doc.
 
 ## What was being attempted
 

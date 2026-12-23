@@ -8,6 +8,18 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Doc cleanup: 35 finished docs moved to closed/ - resolved (2026-12-23)
+
+A read-only review of every top-level plan, proposal, idea, finding and blocker (2026-12-23) found docs that were finished, superseded or dropped but still sat at the top level. None had an open TODO.md line of its own; inbound links were repointed.
+
+- Plans: plan_ambiguity_selected_hash (SUPERSEDED), plan_parameter_rename (IMPLEMENTED, afc093fd6), plan_agent_tooling_hooks_and_small_ergonomics (Steps 8-9 built by plan_read_block_http_launcher_retention_fileinfo).
+- Proposals: extract_class_with_forwarding_members_tool, get_file_outline_nesting_filters_signatures, marshaller_owns_echo_and_stamps, roslyn_features_host_adapter, typed_response_pipeline_wire_writer, worktree_location_check (all already IMPLEMENTED or CLOSED); member_accepts_multiple_declarations, mcpserverstatus_single_view_parameter, type_consumers_placement_tool, batch_modifier_tools, create_project_register_own_writes, internal_whitespace_tolerance_contract_for_snippet_helpers (built; Status lines corrected); retarget_forwarder_callers_extension (SUPERSEDED by the scripted codemod).
+- Findings: getdiagnostics_ignores_diagnostic_suppressors, inbox_triage_2026-12-18, modeleval_first_slice_scenarios_grade_beyond_their_prompts, type_consumers_live_acceptance_retargeting_and_audit_agreement (already FIXED); core_change_cost_causes_and_non_split_remedies, hand_kept_tool_classification_lists (closed in this file earlier); compile_gate_rejection_omits_source_line (fixed in code), nochange_producer_classification (its plan closed 2026-12-13), implement_plan_midrun_questions_planning_gaps (committed in d2c917459).
+- Ideas: background_compilation_warmup, explicit_intent_selection_helpers, slip_first_scenarios (IMPLEMENTED); peer_shared_holds_file, split_git_read_write_tools, editlines_and_anchor_attributes (dropped by the owner); haiku55_implementer_tier_limit_evals (tier raised without the evals).
+- Blockers: blocking_error_no_tool_renames_a_parameter (FIXED 2026-12-10), blocking_error_replacesnippet_schema_invites_anchor_only_edits (every listed defect fixed in current code), blocking_error_movemember_no_retype_tool_for_di_chain_call_sites (blocked work finished another way; retype stays PARKED in TODO.md).
+
+Evidence: each moved doc's Status line names its evidence; review report kept outside the repo. Left open on purpose: docs with owner calls or leftover steps (for example plan_shared_symbol_resolver_refuses_wrong_targets, plan_unknown_parameter_rejection_reduction, blocking_error_movemember_fieldmap_cross_project_same_type pending its live dry run) and proposal_instance_move_preview_position_map_classification (three `.cs` comments cite its path).
+
 ## Batch namespace tool (mappings form, matchFolder multi-target, shadowing per group) - resolved (2026-12-23)
 
 TOOL-GAP: no batch namespace tool (2026-12-01) - ChangeNamespace takes one file or folder and one namespace per call (`ChangeNamespaceEngine.cs` `PlanMovesAsync`, refusal at about :140, refuses more than one target); add `mappings: [{path, namespace}]` as a fourth form with one build check and one undo handle, and lift the `matchFolder` multi-target refusal in the same change (the core set overload already handles several targets, `ShadowingFactsAsync` needs a per-target loop; finishes the deferred D7, owner 2026-12-19); includes the leftover of tidying moved-file namespaces to match folders; check first against MoveFile's per-file update namespaces (221a9cb7a); effort M
@@ -58,7 +70,7 @@ Evidence: New -ProcessTimeLimitMinutes (default 30) via Wait-ProcessLimited on t
 
 ## Raise the implementer tier one step - resolved (2026-12-23)
 
-Raise the implementer tier one step (2026-12-01) - owner 2026-12-19: no pattern of significant errors in the December runs of `.claude/journal/implementer-ledger.md`, so raise the `.claude/implementer-tiers.json` depth cap one tier now (tier 1 -> 2; confirm the index base in plan_implementer_lanes_tiers_and_tool_gap_reporting.md first; sweep is already at its top entry) instead of running the replay ladder, and add to the `dispatch-implementer` skill that the dispatcher watches for struggles and failures and reports them; the worktree replay stays dropped unless monitoring shows a pattern; effort S - [idea](ideas/idea_haiku55_implementer_tier_limit_evals.md)
+Raise the implementer tier one step (2026-12-01) - owner 2026-12-19: no pattern of significant errors in the December runs of `.claude/journal/implementer-ledger.md`, so raise the `.claude/implementer-tiers.json` depth cap one tier now (tier 1 -> 2; confirm the index base in plan_implementer_lanes_tiers_and_tool_gap_reporting.md first; sweep is already at its top entry) instead of running the replay ladder, and add to the `dispatch-implementer` skill that the dispatcher watches for struggles and failures and reports them; the worktree replay stays dropped unless monitoring shows a pattern; effort S - [idea](ideas/closed/idea_haiku55_implementer_tier_limit_evals.md)
 
 Evidence: implementer-tiers.json depth.tier 2 (D2); dispatch-implementer SKILL names D2/T2 and dispatcher reporting of struggles
 
@@ -94,7 +106,7 @@ Evidence: By design: RoslynSentinel.Server.Advanced/Response/SingleDataWireShape
 
 ## Core change-cost causes - resolved (2026-12-23)
 
-Core change-cost causes (2026-11-21) - the verification loop and per-site idioms make core changes costly, and the fix is not decided; effort DS - [finding](findings/finding_core_change_cost_causes_and_non_split_remedies.md)
+Core change-cost causes (2026-11-21) - the verification loop and per-site idioms make core changes costly, and the fix is not decided; effort DS - [finding](findings/closed/finding_core_change_cost_causes_and_non_split_remedies.md)
 
 Evidence: The four remedy plans are resolved: plan_shorten_verification_loop closed 2026-12-07, plan_test_placement_guardrail_and_shared_test_helpers IMPLEMENTED 2026-11-24, plan_shared_tool_execution_pipeline superseded 2026-12-14, plan_central_engine_throw_and_lookup_helpers superseded 2026-12-20 (built as plan_lookup_helpers_and_advanced_typed_facts). Residual cost unmeasured; closed by todo-review 2026-12-23.
 
@@ -147,7 +159,7 @@ Evidence: 9e79f22e6, 3734e91b2, f2de86996, bfe54033e, 3bf291d25, 441751417, f2cc
 
 ## Phase 6b: neutral OperationContext below the tool layer and the CallGuards split - resolved (2026-12-21)
 
-Phase 6b: neutral `OperationContext` below the tool layer and the `CallGuards` split (2026-12-20) - runs after Phase 6a is committed - [plan](plans/plan_common_phase6b_operation_context_split.md)
+Phase 6b: neutral `OperationContext` below the tool layer and the `CallGuards` split (2026-12-20) - runs after Phase 6a is committed - [plan](plans/closed/plan_common_phase6b_operation_context_split.md)
 
 Evidence: IMPLEMENTED 2026-12-21, c75ec765b..2e0694ca8; docs/current/plans/closed/plan_common_phase6b_operation_context_split.md
 
@@ -159,19 +171,19 @@ Evidence: IMPLEMENTED 2026-12-21, 0f85758a7..f18b7b910; docs/current/plans/close
 
 ## Phase 5.5 navigation slice into Services.Core and Tools.Core - resolved (2026-12-21)
 
-Phase 5.5 navigation slice into `Services.Core` and `Tools.Core` (2026-12-20) - Part A is runnable now, Part B after tool boundary plan 4 Steps 1-6 - [plan](plans/plan_services_core_tools_core_navigation.md)
+Phase 5.5 navigation slice into `Services.Core` and `Tools.Core` (2026-12-20) - Part A is runnable now, Part B after tool boundary plan 4 Steps 1-6 - [plan](plans/closed/plan_services_core_tools_core_navigation.md)
 
 Evidence: Part A 788d8dd28..a8b053011, Part B ec9fd79ee..7b67d7fc7
 
 ## Retarget the tool-test classes onto services by scripted codemod - resolved (2026-12-21)
 
-Retarget the 25 tool-test classes onto services by scripted codemod (2026-12-20) - replaces the `RetargetForwarderCallers` extension (it failed its own static gate); runs after tool boundary plan 4 Steps 1-3 (Steps 9-10 also need Steps 5-6); needs the owner-approved hook bypass for scripted `.cs` edits - [plan](plans/plan_tool_tests_codemod_retarget.md) - [proposal](proposals/proposal_retarget_forwarder_callers_extension.md)
+Retarget the 25 tool-test classes onto services by scripted codemod (2026-12-20) - replaces the `RetargetForwarderCallers` extension (it failed its own static gate); runs after tool boundary plan 4 Steps 1-3 (Steps 9-10 also need Steps 5-6); needs the owner-approved hook bypass for scripted `.cs` edits - [plan](plans/closed/plan_tool_tests_codemod_retarget.md) - [proposal](proposals/closed/proposal_retarget_forwarder_callers_extension.md)
 
 Evidence: 0c3fc030b..a0c603db3; 152 test files moved to Tests.Services.*; 2780 passing tests before and after the moves
 
 ## Tool boundary plan 4, Steps 1-6 - resolved (2026-12-21)
 
-Tool boundary plan 4, Steps 1-6: shared test helpers, service factories, tool-free test files into `Tests.Services.*` and a ratchet (2026-12-20) - runs after the Phase 5 tail and Phase 5.5 Part A, and gates Phase 5.5 Part B and Phase 6d - [plan](plans/plan_tool_tests_to_services.md)
+Tool boundary plan 4, Steps 1-6: shared test helpers, service factories, tool-free test files into `Tests.Services.*` and a ratchet (2026-12-20) - runs after the Phase 5 tail and Phase 5.5 Part A, and gates Phase 5.5 Part B and Phase 6d - [plan](plans/closed/plan_tool_tests_to_services.md)
 
 Evidence: c11c5c2d1..9a3739cd1; ServiceTestsNameNoToolClassRatchetTests
 
@@ -183,19 +195,19 @@ Evidence: docs/current/plans/closed/plan_phase5_tail_hint_gap_reasons.md (3a7b3e
 
 ## PWM composition facade P3, WorkspaceKernel and lock API - resolved (2026-12-20)
 
-PWM composition facade P3, WorkspaceKernel and lock API (2026-12-20) - plan approved, not started; Step 3 must not run while `plan_common_phase6a_independent_moves` or `plan_common_phase6b_operation_context_split` edits `PersistentWorkspaceManager`; effort M - [plan](plans/plan_pwm_p3_workspace_kernel_and_lock_api.md)
+PWM composition facade P3, WorkspaceKernel and lock API (2026-12-20) - plan approved, not started; Step 3 must not run while `plan_common_phase6a_independent_moves` or `plan_common_phase6b_operation_context_split` edits `PersistentWorkspaceManager`; effort M - [plan](plans/closed/plan_pwm_p3_workspace_kernel_and_lock_api.md)
 
 Evidence: 8ed40c4b0, 7456f689b, ac3ced9df, 2e324da64; WorkspaceKernelTests 11/11; Tests.Engines.Core 392, Tests.Common 850, Tests 1328 pass (fast)
 
 ## RetargetForwarderCallers rewrote a call to another holder's field - resolved (2026-12-20)
 
-`RetargetForwarderCallers` rewrites a call on one holder to the field planned for another (2026-12-20) - silent wrong write; a plan matches a site only when its receiver is the planned old field, refused sites get `HolderNotSupported` with the planned field in `RelatedNames`; the extension is wanted afterwards (own plan-design session); effort S - [plan](plans/plan_retarget_forwarder_callers_holder_identity_fix.md), [blocker](blockers/closed/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md)
+`RetargetForwarderCallers` rewrites a call on one holder to the field planned for another (2026-12-20) - silent wrong write; a plan matches a site only when its receiver is the planned old field, refused sites get `HolderNotSupported` with the planned field in `RelatedNames`; the extension is wanted afterwards (own plan-design session); effort S - [plan](plans/closed/plan_retarget_forwarder_callers_holder_identity_fix.md), [blocker](blockers/closed/blocking_error_retargetforwardercallers_rewrites_call_to_another_holders_field.md)
 
 Evidence: d4ea7a69e, 59ff526ce; tests T1-T6 in ForwarderIntroduceTests and ForwarderDeriveInitializerTests; plans/closed/plan_retarget_forwarder_callers_holder_identity_fix.md
 
 ## McpServerStatus single view parameter - resolved (2026-12-20)
 
-McpServerStatus single `view` parameter (2026-11-25) - one `view` enum `status | summary | settings | allSettings`, default `status`; the tool listing views are dropped because plan_playbook_runner moves the listing to `McpToolSearch` (owner 2026-12-19), so run it after that plan; `settings` stays hidden but bound; re-check the schema budget; effort M - [proposal](proposals/proposal_mcpserverstatus_single_view_parameter.md)
+McpServerStatus single `view` parameter (2026-11-25) - one `view` enum `status | summary | settings | allSettings`, default `status`; the tool listing views are dropped because plan_playbook_runner moves the listing to `McpToolSearch` (owner 2026-12-19), so run it after that plan; `settings` stays hidden but bound; re-check the schema budget; effort M - [proposal](proposals/closed/proposal_mcpserverstatus_single_view_parameter.md)
 
 Evidence: McpServerStatus takes view = status | summary | settings | allSettings (default status); old settings parameter stays bound but hidden (ParameterRules DeprecatedHidden); goldens regenerated; no budget raise (claude-lean 54351 of 54499); tests ServerStatusSettingsTests, ToolArgumentCaseNormalizationTests (unknown view is InvalidArgument), ParameterSurfaceTests; leftover (non-status views still carry the non-nullable status fields) is a code TODO with an INBOX line
 
@@ -285,7 +297,7 @@ Evidence: docs/current/plans/closed/plan_move_signature_rename_typed_facts.md im
 
 ## Phase 5 area plan 5: type files and project structure report typed facts - resolved (2026-12-20)
 
-Roadmap Phase 5 area plan 5: type files and project structure report typed facts (2026-12-19) - APPROVED plan, six steps, no open question; effort M - [plan](plans/plan_type_files_and_project_structure_typed_facts.md)
+Roadmap Phase 5 area plan 5: type files and project structure report typed facts (2026-12-19) - APPROVED plan, six steps, no open question; effort M - [plan](plans/closed/plan_type_files_and_project_structure_typed_facts.md)
 
 Evidence: 130c59ca2..819c58e9b, landed a4d74d7de
 
@@ -297,7 +309,7 @@ Evidence: ad65e01c0; reproduced then fixed, 1301 Snippet/NewContentIndenter/Ratc
 
 ## Phase 5 area plan 3: member, declaration and semantic edits typed facts - resolved (2026-12-19)
 
-Phase 5 area plan 3: member, declaration and semantic edits report typed facts and typed exceptions (2026-12-19) - approved, 16 steps, batched; run with `/implement-plan` after area plan 2 lands; effort L - [plan](plans/plan_member_and_semantic_edits_typed_facts.md)
+Phase 5 area plan 3: member, declaration and semantic edits report typed facts and typed exceptions (2026-12-19) - approved, 16 steps, batched; run with `/implement-plan` after area plan 2 lands; effort L - [plan](plans/closed/plan_member_and_semantic_edits_typed_facts.md)
 
 Evidence: plan_member_and_semantic_edits_typed_facts, 23400e775..a9e51572d
 
@@ -321,31 +333,31 @@ Evidence: 2ffdf8dd4, 4be90e7eb, 48022a779, 64a42d2be, 5a37eb131; 4593 baseline t
 
 ## Workspace and leftover typed facts - resolved (2026-12-19)
 
-Workspace and leftover typed facts (roadmap Phase 5 area plan 1, approved 2026-12-19); `/implement-plan`; never at the same time as the server-control tools move; effort L - [plan](plans/plan_workspace_leftovers_typed_facts.md)
+Workspace and leftover typed facts (roadmap Phase 5 area plan 1, approved 2026-12-19); `/implement-plan`; never at the same time as the server-control tools move; effort L - [plan](plans/closed/plan_workspace_leftovers_typed_facts.md)
 
 Evidence: 7a55249c6..87f2c1672; plans/closed/plan_workspace_leftovers_typed_facts.md; Build 0 errors, touched test runs 0 failures
 
 ## Engines.Analysis and Engines.Modernization projects, first slice - resolved (2026-12-19)
 
-Engines.Basic regrouping step 4, first slice (2026-12-19): create `Engines.Analysis` and `Engines.Modernization` and move the first code; effort L - [plan](plans/plan_engines_analysis_modernization_projects.md)
+Engines.Basic regrouping step 4, first slice (2026-12-19): create `Engines.Analysis` and `Engines.Modernization` and move the first code; effort L - [plan](plans/closed/plan_engines_analysis_modernization_projects.md)
 
 Evidence: 415ddb612, 900ffe816, aa2e2126b, 669019fc5, a11f62f04, 111113083, 7f20e24bb; plans/closed/plan_engines_analysis_modernization_projects.md
 
 ## Playbook runner and McpToolSearch - resolved (2026-12-19)
 
-Playbook runner and McpToolSearch (2026-12-01) - PowerShell playbooks over a private HTTP server, a `run-playbook` skill, and `McpToolSearch` taking over the `McpServerStatus` tool listing; Steps 4-6 wait for plan_server_control_tools_move to land; the in-process runner is parked in the proposal; effort M - [plan](plans/plan_playbook_runner.md)
+Playbook runner and McpToolSearch (2026-12-01) - PowerShell playbooks over a private HTTP server, a `run-playbook` skill, and `McpToolSearch` taking over the `McpServerStatus` tool listing; Steps 4-6 wait for plan_server_control_tools_move to land; the in-process runner is parked in the proposal; effort M - [plan](plans/closed/plan_playbook_runner.md)
 
 Evidence: c256b67b2, ba845604a, 851d87a9c, 8053d3297, a5434c9e0, 186773a2d; also closes the 2026-12-19 INBOX line on the stale Get-ToolMigrationInventory.ps1 list (fixed in Step 5/6); plans/closed/plan_playbook_runner.md
 
 ## Server-control tools into Server.Advanced - resolved (2026-12-19)
 
-Server-control tools into `Server.Advanced` (tool boundary plan 3, approved 2026-12-19); `/implement-plan`; effort L - [plan](plans/plan_server_control_tools_move.md)
+Server-control tools into `Server.Advanced` (tool boundary plan 3, approved 2026-12-19); `/implement-plan`; effort L - [plan](plans/closed/plan_server_control_tools_move.md)
 
 Evidence: 124b363e3, 35679b78a, 38e6499b9, 023a6ffe5, 4769cf554, 946a82eba; plans/closed/plan_server_control_tools_move.md. Open: live restart check
 
 ## Roadmap Phase 5, area plan 0: navigation typed facts - resolved (2026-12-19)
 
-Roadmap Phase 5, area plan 0: navigation engines and services report typed facts, `Rendering` writes their next steps (2026-12-18) - run started 2026-12-18 (away, batched); effort L - [plan](plans/plan_navigation_typed_facts.md)
+Roadmap Phase 5, area plan 0: navigation engines and services report typed facts, `Rendering` writes their next steps (2026-12-18) - run started 2026-12-18 (away, batched); effort L - [plan](plans/closed/plan_navigation_typed_facts.md)
 
 Evidence: c6bf76e5c..516977d54; docs/current/plans/closed/plan_navigation_typed_facts.md
 
@@ -363,13 +375,13 @@ Evidence: folded into the tool boundary design plan 4 (tests to services, merges
 
 ## Peer coordination: shared holds file - resolved (2026-12-18)
 
-Peer coordination: shared holds file (2026-11-09) - NOT DESIGNED; holds exist only in chat text; idea: git-ignored per-session hold files; effort S - [idea](ideas/idea_peer_shared_holds_file.md)
+Peer coordination: shared holds file (2026-11-09) - NOT DESIGNED; holds exist only in chat text; idea: git-ignored per-session hold files; effort S - [idea](ideas/closed/idea_peer_shared_holds_file.md)
 
 Evidence: dropped by owner 2026-12-18: the StaleRead refusal, ExternalFileDrift and the coordinate-run WAIT/RUN verbs cover the hazard; a holds file helps only with 3 or more uncoordinated sessions
 
 ## Split Git into read and write tools - resolved (2026-12-18)
 
-Split Git into read and write tools (2026-11-10) - ~2.3k vs 4.3k chars per tool; claude-lean total grows 300-600 chars unless the write tool is gated off eval surfaces - [idea](ideas/idea_split_git_read_write_tools.md)
+Split Git into read and write tools (2026-11-10) - ~2.3k vs 4.3k chars per tool; claude-lean total grows 300-600 chars unless the write tool is gated off eval surfaces - [idea](ideas/closed/idea_split_git_read_write_tools.md)
 
 Evidence: dropped by owner 2026-12-18: GitRemote already holds the remote operations (on demand in claude-lean) and Git is 4444 chars, under the 5000 budget
 
@@ -387,7 +399,7 @@ Evidence: dropped by owner 2026-12-18: the batch result already carries both ind
 
 ## PWM composition facade P2 follow-up (ledger and resolver accessors) - resolved (2026-12-18)
 
-PWM composition facade P2 follow-up: `IScopedOperationLedger` and `ISymbolResolver` off PWM and `IWorkspaceManager` behind `OperationLedger` and `Symbols` accessors (2026-12-18) - ten steps, designed with the owner, API exception accepted; effort L - [plan](plans/plan_pwm_p2_followup_ledger_and_symbol_resolver.md), [proposal](proposals/proposal_pwm_composition_facade.md)
+PWM composition facade P2 follow-up: `IScopedOperationLedger` and `ISymbolResolver` off PWM and `IWorkspaceManager` behind `OperationLedger` and `Symbols` accessors (2026-12-18) - ten steps, designed with the owner, API exception accepted; effort L - [plan](plans/closed/plan_pwm_p2_followup_ledger_and_symbol_resolver.md), [proposal](proposals/proposal_pwm_composition_facade.md)
 
 Evidence: 02b3a732d..6b16b86ad plus the closing commit; plan plans/closed/plan_pwm_p2_followup_ledger_and_symbol_resolver.md
 
@@ -397,7 +409,7 @@ INBOX line 2026-12-18 04:54 (PWM P2 follow-up not yet planned) - done by [plan](
 
 ## Tool migration (Phase 5.4 plan 2) - resolved (2026-12-18)
 
-Tool migration, roadmap Phase 5.4 plan 2 (2026-12-17) - meta-tool extraction, forwarder transform, stragglers into services, conversion sweeps of ~126 tools; after plan 1; effort L - [plan](plans/plan_tool_migration.md), [design](plans/plan_tool_boundary_design.md)
+Tool migration, roadmap Phase 5.4 plan 2 (2026-12-17) - meta-tool extraction, forwarder transform, stragglers into services, conversion sweeps of ~126 tools; after plan 1; effort L - [plan](plans/closed/plan_tool_migration.md), [design](plans/plan_tool_boundary_design.md)
 
 Evidence: edb13daf3..a2153f5cd; 117 of 128 tool methods return the plain result, 8 Asyncify pre-checks deleted
 
@@ -409,25 +421,25 @@ Evidence: plan plans/closed/plan_pwm_p2_role_interface_removal.md; commits 2acbc
 
 ## ChangeSignature cluster moved to ChangeSignatureEngine and ChangeSignatureAsync phases extracted - resolved (2026-12-18)
 
-Move the ChangeSignature cluster to `ChangeSignatureEngine` and extract the phases of `ChangeSignatureAsync` (2026-12-17) - 15 steps: baseline, new class and receivers, one `MoveMember` of 23 members, characterization tests, named records, then phase extraction (CC 129, 638 lines); the 1600-line result and a `ChangeSignatureCallSitePlanner` split are a follow-up; effort L - [plan](plans/plan_change_signature_phase_extraction.md), [finding](findings/finding_class_split_candidates_from_code_metrics.md)
+Move the ChangeSignature cluster to `ChangeSignatureEngine` and extract the phases of `ChangeSignatureAsync` (2026-12-17) - 15 steps: baseline, new class and receivers, one `MoveMember` of 23 members, characterization tests, named records, then phase extraction (CC 129, 638 lines); the 1600-line result and a `ChangeSignatureCallSitePlanner` split are a follow-up; effort L - [plan](plans/closed/plan_change_signature_phase_extraction.md), [finding](findings/finding_class_split_candidates_from_code_metrics.md)
 
 Evidence: plan_change_signature_phase_extraction IMPLEMENTED; steps 1-14 b904ce47b..2fb788f39 (Step 13 42d55398d, Step 14 2fb788f39); ChangeSignatureAsync 638 -> 82 lines; ChangeSignatureEngine.cs 1779 lines (follow-up ChangeSignatureCallSitePlanner split, see finding item 6)
 
 ## MoveMember unresolved instance call sites (unresolvedSites modes) - resolved (2026-12-18)
 
-`MoveMember` unresolved instance call sites (TOOL-GAP of 2026-12-17: 63 sites in 19 classes `NoCandidateIntroducible`, 118 KB error): new `unresolvedSites` mode (`refuse` | `forwardUnresolved` | `introduceThenForward`) that moves with a kept forwarder then retargets callers, derives receiver initializers per holder, and groups unresolved sites per file; effort M - [plan](plans/closed/plan_movemember_unresolved_call_sites.md); evidence in [plan](plans/plan_change_signature_phase_extraction.md) Q10
+`MoveMember` unresolved instance call sites (TOOL-GAP of 2026-12-17: 63 sites in 19 classes `NoCandidateIntroducible`, 118 KB error): new `unresolvedSites` mode (`refuse` | `forwardUnresolved` | `introduceThenForward`) that moves with a kept forwarder then retargets callers, derives receiver initializers per holder, and groups unresolved sites per file; effort M - [plan](plans/closed/plan_movemember_unresolved_call_sites.md); evidence in [plan](plans/closed/plan_change_signature_phase_extraction.md) Q10
 
 Evidence: e25c059c, ff1cc0ea, 7fb4a4aa, 89c7e83a, a993930d, 6211602e, 5e30ebb6 and the closing commit (plan_movemember_unresolved_call_sites; closed plan under plans/closed/); Forwarder, MoveMember, group-builder and ratchet tests green
 
 ## PWM P0 close-out: regression tests for the debounce-queue race and throwing lease dispose - resolved (2026-12-17)
 
-PWM P0 close-out (2026-12-17) - the five P0 defects were fixed 2026-12-07 (68648939e); add two test seams plus regression tests for the debounce-queue race and a throwing write-lease dispose, and mark P0 done in the proposal; effort S - [plan](plans/plan_pwm_p0_regression_tests.md), [proposal](proposals/proposal_pwm_composition_facade.md)
+PWM P0 close-out (2026-12-17) - the five P0 defects were fixed 2026-12-07 (68648939e); add two test seams plus regression tests for the debounce-queue race and a throwing write-lease dispose, and mark P0 done in the proposal; effort S - [plan](plans/closed/plan_pwm_p0_regression_tests.md), [proposal](proposals/proposal_pwm_composition_facade.md)
 
 Evidence: a6d57e81f, 1213315c3, c7a831b9b; plans/closed/plan_pwm_p0_regression_tests.md; closing commit has Closes trailer
 
 ## Tool response route (Phase 5.4 plan 1) - resolved (2026-12-17)
 
-Tool response route, roadmap Phase 5.4 plan 1 (2026-12-17) - a factory wrapper builds every response (results and thrown errors through one route), tools may return the plain result, two pilot tools converted; effort M - [plan](plans/plan_tool_response_route.md), [design](plans/plan_tool_boundary_design.md)
+Tool response route, roadmap Phase 5.4 plan 1 (2026-12-17) - a factory wrapper builds every response (results and thrown errors through one route), tools may return the plain result, two pilot tools converted; effort M - [plan](plans/closed/plan_tool_response_route.md), [design](plans/plan_tool_boundary_design.md)
 
 Evidence: a12831608..be20ff99e (Closes plan_tool_response_route); verification run be20ff99 all passed, 266 s
 
@@ -445,7 +457,7 @@ Evidence: 3aa20d186, 35a4125e9, e9418272e; per-project totals sum to the baselin
 
 ## Engines.Basic namespace grouping - resolved (2026-12-17)
 
-Engines.Basic namespace grouping (2026-12-16) - group 22 capability folders of `Engines.Basic` into matching namespaces (final `Engines.Core.*`, `Engines.Analysis`, `Engines.Modernization` namespaces for known destinations), no project moves; effort L - [plan](plans/plan_engines_basic_namespace_grouping.md), [proposal](proposals/proposal_engines_basic_regrouping.md)
+Engines.Basic namespace grouping (2026-12-16) - group 22 capability folders of `Engines.Basic` into matching namespaces (final `Engines.Core.*`, `Engines.Analysis`, `Engines.Modernization` namespaces for known destinations), no project moves; effort L - [plan](plans/closed/plan_engines_basic_namespace_grouping.md), [proposal](proposals/proposal_engines_basic_regrouping.md)
 
 Evidence: 45765843, 23470a63, 15b64d9b, f0444c3c, 33be54c7, aac55341, 013fbf43; 22 folders, fast-suite counts equal the baseline
 
@@ -457,7 +469,7 @@ Evidence: superseded by the Phase 5.0 plan dead_end_checks, IMPLEMENTED 2026-12-
 
 ## Phase 5.0 dead-end checks - resolved (2026-12-16)
 
-Phase 5.0 dead-end checks (2026-12-16) - full-surface and primary-toolset hint tests, in-code pending markers, gap list in McpServerStatus and a generic not-found fallback hint; runs after Phase 5.3; effort M - [plan](plans/plan_dead_end_checks.md)
+Phase 5.0 dead-end checks (2026-12-16) - full-surface and primary-toolset hint tests, in-code pending markers, gap list in McpServerStatus and a generic not-found fallback hint; runs after Phase 5.3; effort M - [plan](plans/closed/plan_dead_end_checks.md)
 
 Evidence: plan dead_end_checks IMPLEMENTED 2026-12-16 (5f462dc39..4a0e6e13e and the closing commit); closed/plan_dead_end_checks.md
 
@@ -756,25 +768,25 @@ Evidence: dropped by owner 2026-12-14: the service conversion it was built for i
 
 ## Result envelope step 8, plan 3: wire shapes - resolved (2026-12-14)
 
-Result envelope step 8, plan 3: wire shapes (2026-12-14) - an opt-in single-`data` shape (`--wire-shape`) and its client reader; default bytes unchanged; 12 steps; effort L - [plan](plans/plan_result_envelope_step8_wire_shapes.md)
+Result envelope step 8, plan 3: wire shapes (2026-12-14) - an opt-in single-`data` shape (`--wire-shape`) and its client reader; default bytes unchanged; 12 steps; effort L - [plan](plans/closed/plan_result_envelope_step8_wire_shapes.md)
 
 Evidence: implemented 2026-12-14, plans/closed/plan_result_envelope_step8_wire_shapes.md (7abfacf8..e1fb0ad8)
 
 ## Delete the legacy toolset code, stage G P2 - resolved (2026-12-14)
 
-Delete the legacy toolset code, stage G P2 (2026-12-13) - `ToolSetName`, `ToolsetCatalog`, the class tables, `ToolAllowList`; tests move to names first; effort L - [plan](plans/plan_toolset_legacy_deletion.md)
+Delete the legacy toolset code, stage G P2 (2026-12-13) - `ToolSetName`, `ToolsetCatalog`, the class tables, `ToolAllowList`; tests move to names first; effort L - [plan](plans/closed/plan_toolset_legacy_deletion.md)
 
 Evidence: 8aba540f, 288ca064, 07b1a04f, a86396c1, 5aa3c15f, 24b58cb3, 9007815d, d8420758, dceacfd3, 07ec9f88; plans/closed/plan_toolset_legacy_deletion.md Step 8 (0 failed tests, golden files unchanged)
 
 ## Result envelope step 8, plan 2: filters as typed stages - resolved (2026-12-13)
 
-Result envelope step 8, plan 2: response filters become typed stages (2026-12-13) - host filter and one stage list, writer outermost, `Enter` fills the context, `Transport`; after plan 1; own plan-design (D59); effort DS - [plan](plans/closed/plan_result_envelope_step8.md) S8-D9, [proposal](proposals/proposal_typed_response_pipeline_wire_writer.md)
+Result envelope step 8, plan 2: response filters become typed stages (2026-12-13) - host filter and one stage list, writer outermost, `Enter` fills the context, `Transport`; after plan 1; own plan-design (D59); effort DS - [plan](plans/closed/plan_result_envelope_step8.md) S8-D9, [proposal](proposals/closed/proposal_typed_response_pipeline_wire_writer.md)
 
 Evidence: d290f428, a2b6c511, f09f465d, 00cb80f9, fa35b508, f1d14d7f, 3ac84e31, 43dfd07d, 18335ac2, beaeaba7; Tests.Server fast 1392 passed, 0 failed, 33 skipped; serialization stays inside the tool call (owner Q1), so no outermost writer
 
 ## Result envelope step 8, plan 1 of 3 - resolved (2026-12-13)
 
-Result envelope step 8, plan 1 of 3 (2026-12-13) - wire-neutral envelope cleanups and `WireKeys`, the `ToolCallContext.Response` slot, then D35 (error facts into `hints`); 15 steps; effort M - [plan](plans/plan_result_envelope_step8.md)
+Result envelope step 8, plan 1 of 3 (2026-12-13) - wire-neutral envelope cleanups and `WireKeys`, the `ToolCallContext.Response` slot, then D35 (error facts into `hints`); 15 steps; effort M - [plan](plans/closed/plan_result_envelope_step8.md)
 
 Evidence: Implemented a353425c..bacbc804 (plans/closed/plan_result_envelope_step8.md); step tests and fast suites 0 failures
 
@@ -822,7 +834,7 @@ Evidence: punchlist #13; the own-removal note is returned on its own by both the
 
 ## Close plan_error_codes_follow_cause - resolved (2026-12-13)
 
-Close plan_error_codes_follow_cause (2026-12-12) - check its unverified leftovers, fix or record each, close the plan and keep a PARKED line for the `CodeTransformTools` conversion; effort S - [plan](plans/plan_error_codes_follow_cause.md)
+Close plan_error_codes_follow_cause (2026-12-12) - check its unverified leftovers, fix or record each, close the plan and keep a PARKED line for the `CodeTransformTools` conversion; effort S - [plan](plans/closed/plan_error_codes_follow_cause.md)
 
 Evidence: 8cdcc343 (RetryFailedChanges NotFound; BatteryTwentyTests RetryFailedChanges_NoFailedChanges_IsNotFound); plan moved to plans/closed/ with a "Closing check" section
 
@@ -900,19 +912,19 @@ Evidence: 968fb0b0; plan_move_persistent_workspace_manager_into_own_project
 
 ## UnwrapResultEnvelope tool - resolved (2026-12-13)
 
-`UnwrapResultEnvelope`: tool that rewrites envelope-returning service methods (2026-12-13) - run `/implement-plan`; after the `Common` namespace sweep; effort M - [plan](plans/plan_envelope_unwrap_tool.md)
+`UnwrapResultEnvelope`: tool that rewrites envelope-returning service methods (2026-12-13) - run `/implement-plan`; after the `Common` namespace sweep; effort M - [plan](plans/closed/plan_envelope_unwrap_tool.md)
 
 Evidence: 6f11374b; plans/closed/plan_envelope_unwrap_tool.md
 
 ## Services.Advanced extraction, part 1 - resolved (2026-12-13)
 
-Extract the `Tools.Advanced` logic into seven `*Service` classes, `Services.Advanced` part 1 (2026-12-13, owner approved) - run `/implement-plan`; waits for a clean tree; effort M - [plan](plans/plan_extract_advanced_services.md)
+Extract the `Tools.Advanced` logic into seven `*Service` classes, `Services.Advanced` part 1 (2026-12-13, owner approved) - run `/implement-plan`; waits for a clean tree; effort M - [plan](plans/closed/plan_extract_advanced_services.md)
 
 Evidence: 66cda7ea..5788357a; five test projects 0 failures; plans/closed/plan_extract_advanced_services.md
 
 ## Common hub-family namespace sweep (roadmap Phase 4.0b) - resolved (2026-12-13)
 
-Common hub-family namespace sweep, second plan of roadmap Phase 4.0b (2026-12-01) - WorkspaceManagement, EditApplication, OperationLedger, NotFound, ErrorVocabulary, Lookup, CallContext into family namespaces; run after the roadmap Phase 4.3 Build/RunTest move is closed (owner, 2026-12-12); effort L - [plan](plans/plan_common_hub_family_namespace_sweep.md)
+Common hub-family namespace sweep, second plan of roadmap Phase 4.0b (2026-12-01) - WorkspaceManagement, EditApplication, OperationLedger, NotFound, ErrorVocabulary, Lookup, CallContext into family namespaces; run after the roadmap Phase 4.3 Build/RunTest move is closed (owner, 2026-12-12); effort L - [plan](plans/closed/plan_common_hub_family_namespace_sweep.md)
 
 Evidence: 75dbe876..9ede3f6c; fast runs on 037315c1, 0 failures; plans/closed/plan_common_hub_family_namespace_sweep.md
 
@@ -994,7 +1006,7 @@ Evidence: rule 1 (name-keyed picks, in-code `Baseline`) was retired in plan_expl
 
 ## Intent selection part A: helper family, SemanticFindReplace extension-syntax fix (TOOL-GAP closed), pick classification - resolved (2026-12-12)
 
-Intent selection, part A: helper family, `SemanticFindReplace` extension-syntax fix, pick classification (2026-12-12) - `IntentSelection` helpers in `Common.Utilities` (AnyOne, FirstInOrder, LastInOrder, ExactlyOne), closes the TOOL-GAP that `replaceInvocation` skips every extension-syntax call (124 of 124 in `Engines.Basic`), and a reviewed intent class for the baselined picks; effort L - [plan](plans/plan_explicit_intent_selection_helpers.md)
+Intent selection, part A: helper family, `SemanticFindReplace` extension-syntax fix, pick classification (2026-12-12) - `IntentSelection` helpers in `Common.Utilities` (AnyOne, FirstInOrder, LastInOrder, ExactlyOne), closes the TOOL-GAP that `replaceInvocation` skips every extension-syntax call (124 of 124 in `Engines.Basic`), and a reviewed intent class for the baselined picks; effort L - [plan](plans/closed/plan_explicit_intent_selection_helpers.md)
 
 Evidence: 8abf193d (IntentSelection + IntentSelectionHelperTests); 8dad331e (replaceInvocation retargets extension-syntax calls; closes the TOOL-GAP that skipped 124 of 124 sites in Engines.Basic; InvocationReplacerExtensionTests); e367160e and 5ffa40b6 (docs/pick-intent-classification.txt, owner-approved); full run on e367160e 0 failures; plan_explicit_intent_selection_helpers
 
@@ -1006,7 +1018,7 @@ Evidence: Steps 1-25 committed 04555a45..23abe969, closing commit carries Closes
 
 ## Roslyn Features host adapter - resolved (2026-12-11)
 
-Roslyn Features host adapter (2026-12-11) - one shared adapter in a new `Engines.RoslynFeatures` trial project that composes Roslyn Features headless (refactoring providers, code fixes, IDE analyzers, ExtractInterface by reflected options) and returns typed results for the write chokepoint, plus an Experimental `use_index_from_end_roslyn` smoke path; prerequisite for every audit candidate below; 11 steps; effort L - [plan](plans/plan_roslyn_features_host_adapter.md)
+Roslyn Features host adapter (2026-12-11) - one shared adapter in a new `Engines.RoslynFeatures` trial project that composes Roslyn Features headless (refactoring providers, code fixes, IDE analyzers, ExtractInterface by reflected options) and returns typed results for the write chokepoint, plus an Experimental `use_index_from_end_roslyn` smoke path; prerequisite for every audit candidate below; 11 steps; effort L - [plan](plans/closed/plan_roslyn_features_host_adapter.md)
 
 Evidence: 6b447dd2, 0f1612fe, ca8d45dc, 53352378, 12bbbf1d, cfe9c5c5, f3f40098, 2dd64d72, 9fd2e5b6, 7882123d, b528c348; full run 14517 passed, 0 failed; rehome follow-up in TODO.md
 
@@ -1046,13 +1058,13 @@ Evidence: bf3651bd, 29bf730e, 996bf712, d7be5b54 (plan_parameter_rename_phase2);
 
 ## Parameter and local rename via RenameSymbol - resolved (2026-12-10)
 
-Parameter and local rename via `RenameSymbol` (2026-12-10) - snippet route (`filePath` + `contextSnippet` + `symbolName`), `renameCounterparts` cascade, scoped residual scan, ChangeSignature refusal with a ready call; unblocks resolver plan 4's `containingType` rename after Step 7; ChangeSignature rename and type change are phase 2; effort L - [plan](plans/plan_parameter_rename.md)
+Parameter and local rename via `RenameSymbol` (2026-12-10) - snippet route (`filePath` + `contextSnippet` + `symbolName`), `renameCounterparts` cascade, scoped residual scan, ChangeSignature refusal with a ready call; unblocks resolver plan 4's `containingType` rename after Step 7; ChangeSignature rename and type change are phase 2; effort L - [plan](plans/closed/plan_parameter_rename.md)
 
 Evidence: 54f02c55, 37161c9d, c9fe4ff7, f9755746, 642a44bc, e7cc7de8, c77d03f1, 65c501f5
 
 ## Resolver plan 3 of 4, narrowing parameters - resolved (2026-12-10)
 
-Resolver plan 3 of 4, narrowing parameters (2026-12-09) - signature inside `methodName` for `GetMethodSource` and `ChangeSignature`, `containerName` on `ChangeSignature`, `containingType` on `FindReferences`, D35 `Member(remove)` precheck, selector-gap reference doc and `CLAUDE.md` line; the hash selector is dropped (parked idea); 11 steps; effort M - [plan](plans/plan_resolver_selector_parameters.md)
+Resolver plan 3 of 4, narrowing parameters (2026-12-09) - signature inside `methodName` for `GetMethodSource` and `ChangeSignature`, `containerName` on `ChangeSignature`, `containingType` on `FindReferences`, D35 `Member(remove)` precheck, selector-gap reference doc and `CLAUDE.md` line; the hash selector is dropped (parked idea); 11 steps; effort M - [plan](plans/closed/plan_resolver_selector_parameters.md)
 
 Evidence: plan_resolver_selector_parameters 11 steps; full suite 0 failed on f6670a40
 
@@ -1064,7 +1076,7 @@ Evidence: plan_build_runtest_facts_extraction: 4466a99f..2729ccdf; full run at 2
 
 ## Resolver foundation, plan 1 of 3 - resolved (2026-12-09)
 
-Resolver foundation, plan 1 of 3 (2026-12-08) - lookups act on the named target or fail: shared resolver in `Engines.Core`, exact `containerName`, no silent picks, `SafeDelete`, `InlineMethod` and `InlineClass` fixes; starts after the result envelope plan is IMPLEMENTED; effort L - [plan](plans/plan_resolver_foundation.md) - [finding](findings/finding_lookups_pick_wrong_target_on_first_match_or_fallback.md)
+Resolver foundation, plan 1 of 3 (2026-12-08) - lookups act on the named target or fail: shared resolver in `Engines.Core`, exact `containerName`, no silent picks, `SafeDelete`, `InlineMethod` and `InlineClass` fixes; starts after the result envelope plan is IMPLEMENTED; effort L - [plan](plans/closed/plan_resolver_foundation.md) - [finding](findings/finding_lookups_pick_wrong_target_on_first_match_or_fallback.md)
 
 Evidence: plan_resolver_foundation IMPLEMENTED 2026-12-09; code HEAD e6e0b312, full suite 0 failed (1141 s); commits listed in plans/closed/plan_resolver_foundation.md
 
@@ -1410,7 +1422,7 @@ Evidence: closed by owner 2026-12-07: Step 13 gate decided, no affected-test sel
 
 ## Hand-kept tool lists review - resolved (2026-12-07)
 
-Review the hand-kept tool lists (2026-11-28) - about ten tables classify tools (toolsets, claude-lean, error policy, oversize advice, failure routing); decide: replace `WriteToolAdviceHelper`'s table and `IsExposed` with `ActiveToolSurface` reflection, the dead `GuidanceHint` reader is deleted (3760249e, plan_render_hints_at_top_layer D37), keep or fold `FailureRouter`, drift tests for the claude-lean lists, and how `[ToolRole]`/the D-Q52 role table relate (`ToolsetCatalog` and the claude-lean lists are now data in `claude-lean.json`, plan json_toolset_definitions P1; P2 deletes the C# types); takes Q89 of the layering proposal; own session; effort M - [finding](findings/finding_hand_kept_tool_classification_lists.md), [proposal](proposals/proposal_engines_report_facts_tool_layer_writes_text.md)
+Review the hand-kept tool lists (2026-11-28) - about ten tables classify tools (toolsets, claude-lean, error policy, oversize advice, failure routing); decide: replace `WriteToolAdviceHelper`'s table and `IsExposed` with `ActiveToolSurface` reflection, the dead `GuidanceHint` reader is deleted (3760249e, plan_render_hints_at_top_layer D37), keep or fold `FailureRouter`, drift tests for the claude-lean lists, and how `[ToolRole]`/the D-Q52 role table relate (`ToolsetCatalog` and the claude-lean lists are now data in `claude-lean.json`, plan json_toolset_definitions P1; P2 deletes the C# types); takes Q89 of the layering proposal; own session; effort M - [finding](findings/closed/finding_hand_kept_tool_classification_lists.md), [proposal](proposals/proposal_engines_report_facts_tool_layer_writes_text.md)
 
 Evidence: closed by owner 2026-12-07: FailureRouter stays until Asyncify goes tier 2; [ToolRole] stays with layering Q89; the advice table moves to the "One callability rule" entry; set membership goes to toolset P2
 

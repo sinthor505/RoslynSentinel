@@ -744,7 +744,7 @@ Check: members 5 + 6 + 4 + 4 + 3 + 7 + 4 + 2 = 35 (4 CL, 13 H1, 3 H2, 15 LP); 35
 Parent D3 and D32; Advanced and Experimental write picks (plan 4 Q9) except the Q2 `ExtractConstant` fix; the 36 approved exceptions; the
 `preferredTarget` to `kind` rename and the typed removed-attribute field (TODO.md); `targetFilePath` and attribute-text renderer keys; a
 declaring-project parameter for `NamedArguments`; repo-wide `First*` replacement
-([idea](../../ideas/idea_explicit_intent_selection_helpers.md)); the C# 13 partial-property eligibility gap in `ResolveBoolMemberAsync`.
+([idea](../../ideas/closed/idea_explicit_intent_selection_helpers.md)); the C# 13 partial-property eligibility gap in `ResolveBoolMemberAsync`.
 
 ## Risks and open decisions
 
@@ -767,7 +767,7 @@ implementer defaults. The notes below are the grounding record. The migration co
   21 picks, or 19 lines and 25 picks for all. **Q23: B.** Swap all 16 mechanical members to list patterns (`is [var x]`); the 3 non-lookups
   (`CloseDocCore`, `PairRenames`, `ReadMovePairsFromBlob`) are approved exceptions. **Q22: B.** Build H1 and H2 only (Q3, Q21);
   no repo-wide replacement; the sweep idea is
-  [idea_explicit_intent_selection_helpers](../../ideas/idea_explicit_intent_selection_helpers.md). Blanket `SingleOrDefault` rejected.
+  [idea_explicit_intent_selection_helpers](../../ideas/closed/idea_explicit_intent_selection_helpers.md). Blanket `SingleOrDefault` rejected.
   Suspected, not reproduced (Q17 default applies, so each starts with a failing test): `MemberMoveEngine.MoveInstanceMembersAsync:1457-1459`
   picks the receiver field by simple type name, so a same-named type in another namespace could be taken; `TryAddPlanAsync:424` has
   only an indirect guard through its caller (`:116`); `SemanticReplaceEngine.ResolveBoolMemberAsync` inspects one part of a

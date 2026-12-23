@@ -300,7 +300,7 @@ ranges, not measured).
 - `docs/current/plans/closed/plan_split_persistent_workspace_manager.md` (easy wins; F1-F7, Q13 probe, Q21 decision)
 - `docs/current/plans/plan_background_compilation_warmup.md` (hooks in the ctor, swap and reload paths)
 - `docs/current/plans/plan_roadmap_layering_and_project_splits.md` Phase 6 (kernel project below `Common`, D-Q106: closed, the kernel lives in `Engines.Core.Workspace`)
-- `docs/current/proposals/proposal_extract_class_with_forwarding_members_tool.md`
+- `docs/current/proposals/closed/proposal_extract_class_with_forwarding_members_tool.md`
 - `docs/current/ideas/closed/idea_external_drift_hard_blocker.md:179-189` (origin of the staged hash-gate rollout)
 - `docs/current/references/reference_file_watcher_and_drift_detection.md`, `reference_architecture_map.md`
 - Commit `68648939e` (the P0 fixes) and `docs/current/plans/closed/plan_pwm_p0_regression_tests.md` (their regression tests)

@@ -1,6 +1,8 @@
 # A TypeConsumers tool: per-type consumer summary for architecture cleanup
 
-**Status:** APPROVED 2026-11-30. Plan: plans/plan_type_consumers_tool.md. Motivated by a manual audit of Common DTOs (results below; table in scratch file `common_dto_placement_audit.md`).
+**Status:** IMPLEMENTED 2026-11-30 (closed in the 2026-12-23 doc cleanup). Plan: [plan_type_consumers_tool](../../plans/closed/plan_type_consumers_tool.md) (Steps 1-20 done). Motivated by a manual audit of Common DTOs (results below; table in scratch file `common_dto_placement_audit.md`).
+
+Earlier status: APPROVED 2026-11-30. Plan: plans/plan_type_consumers_tool.md. Motivated by a manual audit of Common DTOs (results below; table in scratch file `common_dto_placement_audit.md`).
 
 ## Motivation
 Architecture cleanup repeatedly asks "which types declared in project X can move to a lower-visibility

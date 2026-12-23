@@ -1,11 +1,13 @@
 # Finding: about ten hand-kept lists classify tools by kind, set or class; two are dead or near-dead, one duplicates reflection
 
-**Status:** OPEN 2026-11-28. No fix decided; to be reviewed in its own session (TODO.md), with Q89 of the layering proposal.
+**Status:** CLOSED 2026-12-07 (moved in the 2026-12-23 doc cleanup). Reviewed by the owner on 2026-12-07 (CLOSED.md entry "Hand-kept tool lists review - resolved (2026-12-07)"): FailureRouter stays until Asyncify goes tier 2, [ToolRole] stays with layering Q89, the advice table and set membership moved to their own items.
+
+Earlier status: OPEN 2026-11-28. No fix decided; to be reviewed in its own session (TODO.md), with Q89 of the layering proposal.
 
 ## Context
 
 Found during the design review (phase 5) of
-[proposal_engines_report_facts_tool_layer_writes_text.md](../proposals/proposal_engines_report_facts_tool_layer_writes_text.md). Its D-Q52
+[proposal_engines_report_facts_tool_layer_writes_text.md](../../proposals/proposal_engines_report_facts_tool_layer_writes_text.md). Its D-Q52
 adds a role -> ordered tools table and names four existing classifications it overlaps with (Q102). An `explore-tier2` survey of 2026-11-28
 (searches and source reads at e1f9ae18, no tests run) read those four and looked for others. Counts are from that survey; items marked
 "hypothesis" were not traced.
@@ -74,7 +76,7 @@ readers: `WorkspaceFileEditService.cs:1852` (`ReplaceSnippet`) and `:2407` (`Rep
 
 ### The proposed role table and `[ToolRole]`
 
-Not built: no `ToolRole` in any C# file, tests included. [proposal_tool_role_attribute.md](../proposals/closed/proposal_tool_role_attribute.md)
+Not built: no `ToolRole` in any C# file, tests included. [proposal_tool_role_attribute.md](../../proposals/closed/proposal_tool_role_attribute.md)
 (SUPERSEDED 2026-12-20; proposed 2026-11-05) gives an illustrative vocabulary only (`EnumerateFiles`, `WholeFileWrite`, `StructuredEdit`), puts the attribute in
 `Common` (D-Q52 moves it to `Services.Core`), would replace `ToolToDeclaringClass`, leans yes on `ToolsBySet`, and proposes a presence-only ratchet
 (every registered tool carries the attribute). `FailureRouter` has no counterpart in its vocabulary (keyed on a failure reason, not a

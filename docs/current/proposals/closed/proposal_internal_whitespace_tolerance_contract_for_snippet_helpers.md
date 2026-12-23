@@ -1,6 +1,8 @@
 # Internal WhitespaceTolerance contract and SnippetResolver for snippet-in-text matching
 
-**Status:** PROPOSED 2026-10-13. Direction agreed with the user 2026-10-13 (internal-only enum, one dispatcher in `Common`, three-outcome result, staged migration); sections A-G below record that design as settled, except where marked open. All ten open questions were decided 2026-10-13 (see "Decisions"), and a candidates-in-errors requirement was added (section E, "Candidates in every failure"). Slicing and file counts are still estimates for the plan.
+**Status:** IMPLEMENTED (closed in the 2026-12-23 doc cleanup; build commits not traced). The design is built in `Engines.Core/SnippetMatching/` (`WhitespaceTolerance`, `SnippetMatchers`, `SnippetMatchOutcome`, `SnippetLookup`); the legacy helpers are gone.
+
+Earlier status: PROPOSED 2026-10-13. Direction agreed with the user 2026-10-13 (internal-only enum, one dispatcher in `Common`, three-outcome result, staged migration); sections A-G below record that design as settled, except where marked open. All ten open questions were decided 2026-10-13 (see "Decisions"), and a candidates-in-errors requirement was added (section E, "Candidates in every failure"). Slicing and file counts are still estimates for the plan.
 
 This revision replaces the first draft (committed at 412ae839). The motivation, evidence, prior art and `MatchStrictness` comparison are carried over; the design is rewritten.
 

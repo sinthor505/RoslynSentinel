@@ -5,7 +5,7 @@
 ## Problem
 
 The build/test loop is the largest measured cost of a cross-cutting change, larger than the edits
-(context: [finding_core_change_cost_causes_and_non_split_remedies.md](../../findings/finding_core_change_cost_causes_and_non_split_remedies.md)).
+(context: [finding_core_change_cost_causes_and_non_split_remedies.md](../../findings/closed/finding_core_change_cost_causes_and_non_split_remedies.md)).
 
 **Where the time went (measured 2026-11-21).**
 
@@ -587,7 +587,7 @@ Risks and unverified points:
 
 ## Related
 
-- [finding_core_change_cost_causes_and_non_split_remedies.md](../../findings/finding_core_change_cost_causes_and_non_split_remedies.md)
+- [finding_core_change_cost_causes_and_non_split_remedies.md](../../findings/closed/finding_core_change_cost_causes_and_non_split_remedies.md)
 - [proposal_runtest_tests_for_members.md](../../proposals/proposal_runtest_tests_for_members.md)
 - [plan_in_memory_test_tier_for_battery.md](../plan_in_memory_test_tier_for_battery.md)
 - [issue_process_spawn_test_flake.md](../../issues/closed/issue_process_spawn_test_flake.md)

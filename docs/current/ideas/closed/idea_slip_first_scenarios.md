@@ -1,10 +1,10 @@
 # Idea: Purpose-built slip scenarios graded per site, not per tool call
 
-**Status:** IMPLEMENTED 2026-11-27 by [plans/closed/plan_slip_first_scenarios.md](../plans/closed/plan_slip_first_scenarios.md) (E1 kept all four families; E2 and the `batchEdits` A/B arm are separate later work).
+**Status:** IMPLEMENTED 2026-11-27 by [plans/closed/plan_slip_first_scenarios.md](../../plans/closed/plan_slip_first_scenarios.md) (E1 kept all four families; E2 and the `batchEdits` A/B arm are separate later work).
 
 ## What happened
 
-- Plan [plan_slip_focused_scenario_variants.md](../plans/closed/plan_slip_focused_scenario_variants.md)
+- Plan [plan_slip_focused_scenario_variants.md](../../plans/closed/plan_slip_focused_scenario_variants.md)
   derived three logic-light siblings from existing ImplementationScenarios (WidenAcrossFilesSlip,
   WidenDictionaryLeafFirstSlip, SweepNamedSitesSlip) and added `scripts/Get-SlipCounts.ps1`, which
   counts slips per write call from refusals (near-window NotFound, swallowed key, escape-copy,
@@ -55,7 +55,7 @@ wrong but compiling text (a silent slip) is invisible unless a test happens to c
 
 ## Related
 
-- [plan_slip_focused_scenario_variants.md](../plans/closed/plan_slip_focused_scenario_variants.md) - E1 table in its Decision log.
-- [idea_slip_focused_scenario_variants.md](./closed/idea_slip_focused_scenario_variants.md) - the predecessor idea.
+- [plan_slip_focused_scenario_variants.md](../../plans/closed/plan_slip_focused_scenario_variants.md) - E1 table in its Decision log.
+- [idea_slip_focused_scenario_variants.md](idea_slip_focused_scenario_variants.md) - the predecessor idea.
 - `docs/current/references/reference_model_eval_procedure.md`, section "Slip instruments".
 - Memories: token-path slips in evals (`project_token_path_slips_eval_rules.md`), eval focus on the slip axis (`feedback_eval_focus_slip_axis_not_logic.md`).

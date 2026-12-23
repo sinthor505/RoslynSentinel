@@ -4,7 +4,7 @@
 
 ## Problem
 
-Source: [proposal_roslyn_features_host_adapter.md](../../proposals/proposal_roslyn_features_host_adapter.md).
+Source: [proposal_roslyn_features_host_adapter.md](../../proposals/closed/proposal_roslyn_features_host_adapter.md).
 
 71 of 75 candidate rows in the Roslyn Features audit are `call-*` verdicts that need one shared piece that
 starts Roslyn's refactoring providers, code fix providers and IDE analyzers in our process and hands the
@@ -418,7 +418,7 @@ run can stop after Step 9 with stages 1 and 2 complete.
 
 ### Step 11 - Close-out
 - Files: `docs/current/TODO.md`, `docs/current/references/reference_architecture_map.md` (add the project to its Layers table and a
-  one-line note that it is a D13 trial home), `docs/current/proposals/proposal_roslyn_features_host_adapter.md` (Status).
+  one-line note that it is a D13 trial home), `docs/current/proposals/closed/proposal_roslyn_features_host_adapter.md` (Status).
 - Depends on: Steps 1-10.
 - Effect: text-neutral.
 - Change: `Search(mode: text, query: "NotImplementedException", fileGlob: "RoslynSentinel.Engines.RoslynFeatures/**")` must find
