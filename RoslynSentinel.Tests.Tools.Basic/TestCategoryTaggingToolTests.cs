@@ -64,7 +64,7 @@ namespace Fixtures
             .ToArray());
 
     private FakeWorkspaceManager _workspaceManager;
-    // TODO: stays on TestCategoryTaggingTools: tests reflect over TagTestCategoriesTool (typeof/nameof/GetMethod), so plan_tool_tests_codemod_retarget did not retarget this file.
+    // NOTE: stays on TestCategoryTaggingTools: tests reflect over TagTestCategoriesTool (typeof/nameof/GetMethod), so plan_tool_tests_codemod_retarget did not retarget this file.
     private TestCategoryTaggingTools _tool;
 
     [SetUp]

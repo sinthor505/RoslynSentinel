@@ -12,7 +12,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 [Category("AdminTools")] // sentinel:auto-category
 public class AdminToolsTests
 {
-    // TODO: tests the tool surface by reflection, so plan_tool_tests_codemod_retarget leaves these tests on AdminTools.
+    // NOTE: tests the tool surface by reflection, so plan_tool_tests_codemod_retarget leaves these tests on AdminTools.
     private IWorkspaceManager _workspaceManager = null!;
     private AdminTools _tools = null!;
 

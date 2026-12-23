@@ -38,7 +38,7 @@ public sealed class MoveFileSetTests
         return manager;
     }
 
-    // TODO: stays on WholeFileWriteTools: a test reflects over MoveFileTool (typeof/nameof/GetMethod), so plan_tool_tests_codemod_retarget did not retarget this file.
+    // NOTE: stays on WholeFileWriteTools: a test reflects over MoveFileTool (typeof/nameof/GetMethod), so plan_tool_tests_codemod_retarget did not retarget this file.
     private static WholeFileWriteTools BuildTools(IWorkspaceManager manager, WorkspaceTools workspaceTools)
     {
         var diffEngine = Support.Basic.TestEngines.DiffEngine();

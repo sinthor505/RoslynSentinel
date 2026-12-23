@@ -11,7 +11,7 @@ using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
-// TODO: stays on DocumentationTools: it reflects on the tool class (typeof/nameof/GetMethod), so plan_tool_tests_codemod_retarget did not retarget it.
+// NOTE: stays on DocumentationTools: it reflects on the tool class (typeof/nameof/GetMethod), so plan_tool_tests_codemod_retarget did not retarget it.
 // D-Q125: the trailer results carry engine-only members (Facts, Outcome) that must never reach the wire.
 // Each test marshals a built SentinelCallToolResult<object> through ToolResultMarshaller with the wire options and checks the
 // property names of the whole JSON tree. A control property is asserted present first, so the absence check is not vacuous.

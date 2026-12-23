@@ -12,7 +12,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 
 public class ToolServiceFactoryCoverageTests
 {
-    // TODO: DeclarationTools coverage here stays on the tool class (reflects over tool types) for plan_tool_tests_codemod_retarget.
+    // NOTE: DeclarationTools coverage here stays on the tool class (reflects over tool types) for plan_tool_tests_codemod_retarget.
     [Test]
     public void EveryBasicToolServiceIsConstructible()
     {

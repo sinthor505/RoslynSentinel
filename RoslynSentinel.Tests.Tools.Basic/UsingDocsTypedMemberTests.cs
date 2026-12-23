@@ -15,7 +15,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 [Parallelizable(ParallelScope.All)]
 public sealed class UsingDocsTypedMemberTests
 {
-    // TODO: reflects on the tool surface, so plan_tool_tests_codemod_retarget leaves this class on RefactoringExtractionDocsTools.
+    // NOTE: reflects on the tool surface, so plan_tool_tests_codemod_retarget leaves this class on RefactoringExtractionDocsTools.
     private static readonly string SimpleSource = Sources.Order;
 
     // The original fixture was CRLF (a verbatim literal inside a CRLF file); the EOL guard compares against the document's endings.
