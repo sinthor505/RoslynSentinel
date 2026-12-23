@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## PWM P7 write chokepoint as a pipeline - resolved (2026-12-23)
+
+PWM P7 write chokepoint (2026-12-22) - code landed 2026-12-23 (Steps 1-7, commits 1f96a2629..520971cd91: `WriteChokepoint` guard list by lock phase, edit-attribution rules on `EditAttributionState`, ten guard-order pins, own refusal code for the opener conflict; PWM is 746 lines); Step 8 (docs, stub search, plan close) remains, then this entry moves to CLOSED.md; effort L - [plan](plans/closed/plan_pwm_p7_write_chokepoint_pipeline.md)
+
+Evidence: 1f96a2629, 006216df7, 698056e91, c7eb0f893, 87eafab3b, cd51ba16b, 520971cd9, c856669db; plan closed/plan_pwm_p7_write_chokepoint_pipeline.md; PWM 746 lines
+
 ## Move the line-ending policy out of Common - resolved (2026-12-23)
 
 Move the line-ending policy out of `Common` (2026-12-20) - left out of Phase 6a; belongs with the hub plan (Phase 6c) - [6a plan](plans/closed/plan_common_phase6a_independent_moves.md)

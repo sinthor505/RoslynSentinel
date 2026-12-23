@@ -1,8 +1,8 @@
 # Plan: move the write chokepoint out of PersistentWorkspaceManager into a WriteChokepoint role with ordered guard stages
 
-**Status:** APPROVED 2026-12-22. Eight steps move the write chokepoint into a WriteChokepoint role whose named guard methods, by lock phase, refuse by throwing an internal WriteRefusedException caught once in the core method; ten guard-order pins first; the opener conflict gets its own refusal code.
+**Status:** IMPLEMENTED 2026-12-23. 1f96a2629, 006216df7, 698056e91, c7eb0f893, 87eafab3b, cd51ba16b, 520971cd9, c856669db. Eight steps move the write chokepoint into a WriteChokepoint role whose named guard methods, by lock phase, refuse by throwing an internal WriteRefusedException caught once in the core method; ten guard-order pins first; the opener conflict gets its own refusal code.
 
-**Part of:** [proposal_pwm_composition_facade.md](../proposals/proposal_pwm_composition_facade.md), phase P7 (write chokepoint as a pipeline).
+**Part of:** [proposal_pwm_composition_facade.md](../../proposals/proposal_pwm_composition_facade.md), phase P7 (write chokepoint as a pipeline).
 
 ## Problem
 
@@ -32,7 +32,7 @@ plan follow-up F3 in `plans/closed/plan_split_persistent_workspace_manager.md`).
 - **Why:** the 590-line method is the last god-method in PWM, and the guard order is behaviour kept only by code
   position.
 - **Parent target state:** PWM is a facade holding the kernel and role objects, implementing 4 interfaces as
-  forwarders ([proposal](../proposals/proposal_pwm_composition_facade.md), "End state").
+  forwarders ([proposal](../../proposals/proposal_pwm_composition_facade.md), "End state").
 
 ## Decision
 
@@ -328,6 +328,7 @@ unchanged production code before anything else lands.
 ## Steps
 
 ### Step 1 - Pin the guard order (tests only)
+- Done: 1f96a2629
 - Files: `RoslynSentinel.Tests.Common/WriteChokepointGuardOrderTests.cs` (new),
   `RoslynSentinel.Tests.Ratchets/RealWorkspaceManagerRatchetTests.cs` (add the new file to the `AllowedGroups` group
   "Behaviour inside the real write chokepoint: locks, lease, rollback, attribution, effects, ledger, halt, stale refusal").
@@ -364,6 +365,7 @@ unchanged production code before anything else lands.
 - Lane: test-writer. Effort: M.
 
 ### Step 2 - One definition for the shared refusal text
+- Done: 006216df7
 - Files: `RoslynSentinel.Common/EditApplication/WriteRefusalText.cs` (new),
   `RoslynSentinel.Common/EditApplication/WriteRefusal.cs`,
   `RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs`,
@@ -387,6 +389,7 @@ unchanged production code before anything else lands.
 - Lane: implementer-senior (5 files). Effort: S.
 
 ### Step 3 - Own refusal code for the opener conflict
+- Done: 698056e91
 - Files: `RoslynSentinel.Common/ResultContract.cs`, `RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs`,
   `RoslynSentinel.Tests.Battery.Basic/ScopedLedgerOperatingModeTests.cs`,
   `RoslynSentinel.Tests.Common/WriteChokepointGuardOrderTests.cs`.
@@ -411,6 +414,7 @@ unchanged production code before anything else lands.
 - Lane: implementer-senior (4 files in 4 projects). Effort: S.
 
 ### Step 4 - Contract skeleton
+- Done: c7eb0f893
 - Files: `RoslynSentinel.Engines.Core.Workspace/WriteChokepoint.cs` (new; `WriteChokepoint`, `WriteRequest`,
   `WriteAttempt`, `DiskWriteResult`), `RoslynSentinel.Engines.Core.Workspace/EditAttributionFacts.cs` (new;
   `ForeignWrite`), `RoslynSentinel.Engines.Core.Workspace/EditAttributionState.cs` (three stub methods),
@@ -467,6 +471,7 @@ unchanged production code before anything else lands.
 - Lane: implementer-senior. Effort: S.
 
 ### Step 5 - Move the chokepoint into WriteChokepoint (verbatim)
+- Done: 87eafab3b
 - Files: `RoslynSentinel.Engines.Core.Workspace/WriteChokepoint.cs`,
   `RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs`,
   `RoslynSentinel.Tests.Ratchets/WhitespaceRatchetTests.cs`, `RoslynSentinel.Tests/WorkspaceStaleRefusalTests.cs`.
@@ -514,6 +519,7 @@ unchanged production code before anything else lands.
 - Lane: implementer-senior. Effort: M.
 
 ### Step 6 - Core method as the guard list, named guard methods
+- Done: cd51ba16b
 - Files: `RoslynSentinel.Engines.Core.Workspace/WriteChokepoint.cs`, `RoslynSentinel.Tests.Ratchets/WhitespaceRatchetTests.cs`,
   `docs/current/INBOX.md` (one line).
 - Depends on: Step 5.
@@ -587,6 +593,7 @@ unchanged production code before anything else lands.
 - Lane: implementer-senior. Effort: M.
 
 ### Step 7 - Edit-attribution rules on EditAttributionState
+- Done: 520971cd9
 - Files: `RoslynSentinel.Engines.Core.Workspace/EditAttributionState.cs`,
   `RoslynSentinel.Engines.Core.Workspace/WriteChokepoint.cs`, `RoslynSentinel.Tests.Common/EditAttributionStateTests.cs`.
 - Depends on: Step 6.
@@ -612,6 +619,7 @@ unchanged production code before anything else lands.
 - Lane: implementer-senior. Effort: S.
 
 ### Step 8 - Docs, stub search and close
+- Done: c856669db
 - Files: `docs/current/proposals/proposal_pwm_composition_facade.md` (P7 paragraph: the code's phases, `WriteLockBusy`,
   no cache invalidation, `EditAttributionState` owns the attribution rules; Progress row with the measured PWM line
   count and the interim note of Decision Q16; Status), `docs/current/references/reference_architecture_map.md` (the

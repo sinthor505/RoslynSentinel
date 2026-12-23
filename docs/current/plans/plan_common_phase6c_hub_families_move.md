@@ -115,7 +115,7 @@ Run mode: Batched (default; several slices across projects).
   every test project whose files the move rewrote (listed in the `MoveFile` result), one `RunTest` at a time.
 
 Overlap: session "Proposal_pwm_composition_facade P7 design" is writing
-[plan_pwm_p7_write_chokepoint_pipeline.md](plan_pwm_p7_write_chokepoint_pipeline.md) (untracked on 2026-12-22), which adds
+[plan_pwm_p7_write_chokepoint_pipeline.md](closed/plan_pwm_p7_write_chokepoint_pipeline.md) (untracked on 2026-12-22), which adds
 `RoslynSentinel.Common/EditApplication/WriteRefusalText.cs` and edits `WriteRefusal.cs`. P7 run timing is unknown (peer reply 2026-12-22,
 plan still DRAFT). Either order works: `WriteRefusalText.cs` sits beside `WriteRefusal.cs` (it cannot go to an engine project while
 `WriteRefusal` is in `Common`), so if P7 lands first 6c moves both together; if 6c lands first, P7 Step 2 follows `WriteRefusal`'s new home
