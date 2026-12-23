@@ -1,4 +1,5 @@
 using RoslynSentinel.Server.Advanced.ServerControl;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Tests.Server;

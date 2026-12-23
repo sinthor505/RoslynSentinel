@@ -5,7 +5,7 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Common;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Services.Core.Hints;
+namespace RoslynSentinel.Server.Advanced.ToolSurface;
 
 public static class ToolSignatureCatalogReflection
 {

@@ -118,7 +118,7 @@ public class SchemaLeanProfileTests
 
         // Clone so the elements outlive the client/host disposal.
         var schemas = tools.Select(t => (t.Name, t.ProtocolTool.InputSchema.Clone())).ToList();
-        var snapshot = host.Services.GetRequiredService<RoslynSentinel.Common.ToolSurfaceController>().Current;
+        var snapshot = host.Services.GetRequiredService<RoslynSentinel.Server.Advanced.ToolSurface.ToolSurfaceController>().Current;
         await host.StopAsync();
         await hostRun;
         return (schemas, snapshot);

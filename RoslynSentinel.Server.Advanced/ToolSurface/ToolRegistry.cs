@@ -6,7 +6,7 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Common;
 
 // ToolRegistry.cs - every registered tool, each built once on first use, ordered ordinal by tool name.
-namespace RoslynSentinel.Common.ToolSurface;
+namespace RoslynSentinel.Server.Advanced.ToolSurface;
 
 /// <summary>
 /// Every registered tool, ordered ordinal by tool name. The names come from reflection; a tool

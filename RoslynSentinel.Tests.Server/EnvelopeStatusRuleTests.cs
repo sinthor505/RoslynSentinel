@@ -9,6 +9,7 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;

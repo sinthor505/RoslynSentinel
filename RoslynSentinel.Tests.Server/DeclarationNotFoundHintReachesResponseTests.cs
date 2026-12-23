@@ -12,6 +12,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Experimental;

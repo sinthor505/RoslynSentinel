@@ -9,6 +9,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.ServerControl;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 

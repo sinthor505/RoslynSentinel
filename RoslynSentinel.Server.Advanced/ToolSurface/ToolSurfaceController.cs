@@ -3,9 +3,10 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.ToolSurface;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Server.Advanced.ToolSurface;
 
 /// <summary>
 /// Builds and holds the current <see cref="ToolSurfaceSnapshot"/> of the tools exposed to clients.

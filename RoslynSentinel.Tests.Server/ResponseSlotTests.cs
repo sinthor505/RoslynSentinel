@@ -4,6 +4,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Server;

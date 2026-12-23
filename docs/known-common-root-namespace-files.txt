@@ -20,7 +20,6 @@ RoslynSentinel.Common/InlineBudgetSignal.cs
 RoslynSentinel.Common/ItemFailure.cs
 RoslynSentinel.Common/LargeResultHelper.cs
 RoslynSentinel.Common/LargeResultHints.cs
-RoslynSentinel.Common/McpToolSchemaPatcher.cs
 RoslynSentinel.Common/NextStepText.cs
 RoslynSentinel.Common/OffloadPointerResult.cs
 RoslynSentinel.Common/OmittedPart.cs
@@ -34,7 +33,6 @@ RoslynSentinel.Common/ResultPager.cs
 RoslynSentinel.Common/ResultRecordsAttribute.cs
 RoslynSentinel.Common/SchemaOptions.cs
 RoslynSentinel.Common/ResultContract.cs
-RoslynSentinel.Common/SentinelToolFactory.cs
 RoslynSentinel.Common/SequenceMessages.cs
 RoslynSentinel.Common/SequencePager.cs
 RoslynSentinel.Common/SummarizeListResult.cs
@@ -46,15 +44,9 @@ RoslynSentinel.Common/ToolGraph.cs
 RoslynSentinel.Common/ToolGuidanceCollector.cs
 RoslynSentinel.Common/ToolOptionAttribute.cs
 RoslynSentinel.Common/ToolResultMarshaller.cs
-RoslynSentinel.Common/ToolSurface/DefaultToolSchemaPatches.cs
-RoslynSentinel.Common/ToolSurface/IToolSchemaPatch.cs
 RoslynSentinel.Common/ToolSurface/ParameterRules.cs
 RoslynSentinel.Common/ToolSurface/ParameterSurface.cs
-RoslynSentinel.Common/ToolSurface/TextRewriteToolSchemaPatch.cs
-RoslynSentinel.Common/ToolSurface/ToolSurfaceController.cs
 RoslynSentinel.Common/ToolSurface/ToolSurfaceSnapshot.cs
-RoslynSentinel.Common/ToolSurface/ToolSurfaceStartupPopulation.cs
 RoslynSentinel.Common/ToolSurface/ToolSurfaceStartupRequest.cs
-RoslynSentinel.Common/ToolsetService.cs
 RoslynSentinel.Common/WirePathOptions.cs
 RoslynSentinel.Common/WirePathRewriter.cs

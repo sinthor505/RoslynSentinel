@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel.Server.Advanced.ServerControl;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Server;
@@ -30,7 +31,7 @@ public class ToolSurfaceStartupPopulationTests
 
     private static ToolSurfaceStartupPopulation NewPopulation(IServiceProvider services, IEnumerable<ToolSurfaceStartupRequest> requests)
     {
-        var registry = new RoslynSentinel.Common.ToolSurface.ToolRegistry(services, requests);
+        var registry = new RoslynSentinel.Server.Advanced.ToolSurface.ToolRegistry(services, requests);
         var names = registry.Tools.Select(t => t.ProtocolTool.Name);
         return new ToolSurfaceStartupPopulation(registry, new RoslynSentinel.Common.ToolSurface.ToolSurfaceFilter(names, Array.Empty<string>()));
     }
@@ -87,7 +88,7 @@ public class ToolSurfaceStartupPopulationTests
         Assert.That(expectedFiltered.Count, Is.LessThan(expected.Count));
 
         var filtered = new ToolSurfaceStartupPopulation(
-            new RoslynSentinel.Common.ToolSurface.ToolRegistry(services, requests),
+            new RoslynSentinel.Server.Advanced.ToolSurface.ToolRegistry(services, requests),
             new RoslynSentinel.Common.ToolSurface.ToolSurfaceFilter(allowed, Array.Empty<string>()));
 
         Assert.That(filtered.Tools.Select(t => t.ProtocolTool.Name).ToList(), Is.EqualTo(expectedFiltered));
@@ -100,7 +101,7 @@ public class ToolSurfaceStartupPopulationTests
         var patch = new CountingPatch();
         var services = new ServiceCollection().AddSingleton<IToolSchemaPatch>(patch).BuildServiceProvider();
         var names = ExpectedMethods(StartupRequests()).Select(e => e.Name).ToList();
-        var registry = new RoslynSentinel.Common.ToolSurface.ToolRegistry(services, StartupRequests());
+        var registry = new RoslynSentinel.Server.Advanced.ToolSurface.ToolRegistry(services, StartupRequests());
         var population = new ToolSurfaceStartupPopulation(
             registry, new RoslynSentinel.Common.ToolSurface.ToolSurfaceFilter([names[0]], Array.Empty<string>()));
 

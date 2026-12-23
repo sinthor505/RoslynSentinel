@@ -1,7 +1,7 @@
 using System.Text.Json;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.OperationLedger;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Services.Basic.FileEdits;
 
 namespace RoslynSentinel.Tests.Server;

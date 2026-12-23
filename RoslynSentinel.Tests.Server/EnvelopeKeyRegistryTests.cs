@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Server;

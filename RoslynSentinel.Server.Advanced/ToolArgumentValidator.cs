@@ -1031,7 +1031,7 @@ public static class ToolArgumentValidator
     /// <summary>Resolves the surface a call reads: the captured snapshot when given, else this server's current one. A Version 0 snapshot (the static Empty, nothing built yet) resolves to null.</summary>
     private static RoslynSentinel.Common.ToolSurfaceSnapshot? ResolveSurface(ModelContextProtocol.Server.McpServer? server, RoslynSentinel.Common.ToolSurfaceSnapshot? captured)
     {
-        var resolved = captured ?? (server?.Services?.GetService(typeof(RoslynSentinel.Common.ToolSurfaceController)) as RoslynSentinel.Common.ToolSurfaceController)?.Current;
+        var resolved = captured ?? (server?.Services?.GetService(typeof(RoslynSentinel.Server.Advanced.ToolSurface.ToolSurfaceController)) as RoslynSentinel.Server.Advanced.ToolSurface.ToolSurfaceController)?.Current;
         return resolved is { Version: > 0 } ? resolved : null;
     }
 

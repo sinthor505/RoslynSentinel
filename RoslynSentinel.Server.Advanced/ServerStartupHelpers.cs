@@ -14,6 +14,7 @@ using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Engines.Core.Workspace;
 
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using Serilog;
 using Serilog.Extensions.Logging;
 

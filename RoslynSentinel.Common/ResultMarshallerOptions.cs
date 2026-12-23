@@ -8,10 +8,10 @@ public enum ResultMarshallerMode
     /// <summary>Tools are built by the SDK's own <c>McpServerTool.Create(MethodInfo, ...)</c>; no hook. Opt-in escape hatch.</summary>
     Off,
 
-    /// <summary>Tools are built through <see cref="SentinelToolFactory"/>; results are not changed.</summary>
+    /// <summary>Tools are built through <c>SentinelToolFactory</c>; results are not changed.</summary>
     Passthrough,
 
-    /// <summary>Tools are built through <see cref="SentinelToolFactory"/> and the marshaller owns the wire result. Default.</summary>
+    /// <summary>Tools are built through <c>SentinelToolFactory</c> and the marshaller owns the wire result. Default.</summary>
     On,
 }
 

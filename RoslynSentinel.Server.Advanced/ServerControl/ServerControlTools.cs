@@ -18,6 +18,7 @@ using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Server.Advanced.Lifecycle;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;

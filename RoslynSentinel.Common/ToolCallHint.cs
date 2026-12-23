@@ -25,7 +25,7 @@ public static class ToolCallHint
     /// <summary>
     /// The catalog used by the overloads that take no catalog argument. An assigned value is an explicit override;
     /// assigning null clears it. Without an override the fallback applies: a catalog built from the loaded
-    /// [McpServerTool] methods by <see cref="ToolSignatureCatalogReflection.FromLoadedAssemblies"/>, cached once it
+    /// [McpServerTool] methods by <see cref="FallbackCatalogFactory"/>, cached once it
     /// holds at least one tool. Live catalog wiring comes in a later slice; until then, and in unit tests, the fallback
     /// applies. Thread-safe; reads on the hot path do not allocate once the fallback is cached.
     /// </summary>
@@ -53,9 +53,8 @@ public static class ToolCallHint
                 return _fallback;
             }
 
-            // TODO: Step 6 of plan_sdk_free_below_tools deletes the SDK-backed fallback and makes the default an empty catalog.
             var factory = FallbackCatalogFactory;
-            var built = factory is not null ? factory() : ToolSignatureCatalogReflection.FromLoadedAssemblies();
+            var built = factory is not null ? factory() : ToolSignatureCatalog.Empty;
             if (built.ToolNames.Any())
             {
                 Volatile.Write(ref _fallback, built);
@@ -65,10 +64,18 @@ public static class ToolCallHint
         }
     }
 
+    /// <summary>Test-only: drops the cached fallback so the next fallback read calls <see cref="FallbackCatalogFactory"/> again.</summary>
+    internal static void ResetFallbackForTests()
+    {
+        lock (FallbackLock)
+        {
+            Volatile.Write(ref _fallback, null);
+        }
+    }
+
     /// <summary>
     /// Hook installed at server startup (<c>ToolSurfaceHooks.Install</c> in Server.Advanced): builds the fallback catalog
-    /// from the loaded tool methods, so this type needs no SDK reflection of its own. Unset: the SDK-backed
-    /// <see cref="ToolSignatureCatalogReflection.FromLoadedAssemblies"/> is used until Step 6 of plan_sdk_free_below_tools.
+    /// from the loaded tool methods, so this type needs no SDK reflection of its own. Unset: an empty catalog.
     /// </summary>
     public static Func<ToolSignatureCatalog>? FallbackCatalogFactory
     {

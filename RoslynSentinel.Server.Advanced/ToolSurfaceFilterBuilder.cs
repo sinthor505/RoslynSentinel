@@ -4,9 +4,9 @@ using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Common.Utilities;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 
 namespace RoslynSentinel.Server.Advanced;
 

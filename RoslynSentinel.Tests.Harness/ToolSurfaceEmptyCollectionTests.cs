@@ -18,6 +18,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Harness;

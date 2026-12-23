@@ -6,6 +6,7 @@ using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Extensions.Tasks;
 
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Harness;
 using RoslynSentinel.Tools.Advanced;

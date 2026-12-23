@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common;
-using RoslynSentinel.Common.Server;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 
 namespace RoslynSentinel.Server.Advanced;
 

@@ -8,6 +8,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.ToolSurface;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Core;
 

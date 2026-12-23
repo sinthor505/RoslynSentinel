@@ -9,11 +9,12 @@ using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Server.Advanced.ToolSurface;
 
 /// <summary>
 /// Builds the startup and runtime tools (<see cref="CreateSentinelTool"/>) with the schema patches below applied.

@@ -1,4 +1,5 @@
 using System.Reflection;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core.CallArgs;

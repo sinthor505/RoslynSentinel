@@ -5,6 +5,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.Envelope;
 
 using Microsoft.Extensions.AI;
@@ -14,10 +15,7 @@ using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
-using RoslynSentinel.Common.Envelope;
-using RoslynSentinel.Common.Server;
-
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Server.Advanced.ToolSurface;
 
 /// <summary>
 /// Builds an <see cref="McpServerTool"/> the way the SDK's <c>McpServerTool.Create(MethodInfo, ...)</c> does,

@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 
-using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 
 namespace RoslynSentinel.Tests.Server;
 

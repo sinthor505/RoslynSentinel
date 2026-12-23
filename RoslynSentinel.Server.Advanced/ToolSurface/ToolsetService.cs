@@ -1,6 +1,7 @@
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.ToolSurface;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Server.Advanced.ToolSurface;
 
 /// <summary>
 /// Name-based tool switching behind <c>McpToolsetControl</c>: resolves tool, class or toolset names, raises the

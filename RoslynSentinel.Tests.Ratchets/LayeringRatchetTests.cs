@@ -227,12 +227,10 @@ public class LayeringRatchetTests
             Assert.That(typeof(ToolCallHint).Namespace, Is.EqualTo(HintsNamespace), "ToolCallHint");
             Assert.That(typeof(ToolSignatureCatalog).Namespace, Is.EqualTo(HintsNamespace), "ToolSignatureCatalog");
             Assert.That(typeof(ToolParameterSpec).Namespace, Is.EqualTo(HintsNamespace), "ToolParameterSpec");
-            Assert.That(typeof(ToolSignatureCatalogReflection).Namespace, Is.EqualTo(HintsNamespace), "ToolSignatureCatalogReflection");
             Assert.That(typeof(ToolErrorMapper).Namespace, Is.EqualTo(LayerNamespace), "ToolErrorMapper");
             Assert.That(typeof(ToolCallHint).Namespace, Does.StartWith(ServicesLayerNamespacePrefix), "ToolCallHint prefix");
             Assert.That(typeof(ToolSignatureCatalog).Namespace, Does.StartWith(ServicesLayerNamespacePrefix), "ToolSignatureCatalog prefix");
             Assert.That(typeof(ToolParameterSpec).Namespace, Does.StartWith(ServicesLayerNamespacePrefix), "ToolParameterSpec prefix");
-            Assert.That(typeof(ToolSignatureCatalogReflection).Namespace, Does.StartWith(ServicesLayerNamespacePrefix), "ToolSignatureCatalogReflection prefix");
             Assert.That(typeof(ToolErrorMapper).Namespace, Does.StartWith(ServicesLayerNamespacePrefix), "ToolErrorMapper prefix");
         }
     }

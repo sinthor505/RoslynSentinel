@@ -123,22 +123,9 @@ public record ActiveToolSurface
             if (assemblies.Length != _declaringClassesAssemblyCount)
             {
                 var source = DeclaredToolSource;
-                if (source is not null)
-                {
-                    var map = source(assemblies);
-                    _declaringClassByTool = map;
-                }
-                else
-                {
-                    // TODO: Step 6 of plan_sdk_free_below_tools deletes this SDK-backed fallback and makes the default an empty map.
-                    var byTool = new Dictionary<string, string>(StringComparer.Ordinal);
-                    foreach (var (toolName, className) in McpToolSchemaPatcher.DiscoverAllDeclaredTools(assemblies))
-                    {
-                        byTool.TryAdd(toolName, className);
-                    }
-
-                    _declaringClassByTool = byTool;
-                }
+                _declaringClassByTool = source is not null
+                    ? source(assemblies)
+                    : new Dictionary<string, string>();
 
                 _declaringClassesAssemblyCount = assemblies.Length;
             }
@@ -147,10 +134,20 @@ public record ActiveToolSurface
         }
     }
 
+    /// <summary>Test-only: clears the assembly-count cache so the next <see cref="DeclaringClassByTool"/> call re-reads <see cref="DeclaredToolSource"/>.</summary>
+    internal static void ResetDeclaringClassCacheForTests()
+    {
+        lock (DeclaringClassesLock)
+        {
+            _declaringClassesAssemblyCount = -1;
+            _declaringClassByTool = new Dictionary<string, string>();
+        }
+    }
+
     /// <summary>
     /// Hook installed at server startup (<c>ToolSurfaceHooks.Install</c> in Server.Advanced): maps tool name to declaring
     /// class name for the given assemblies, so this type needs no SDK reflection of its own. Process-wide static, like
-    /// <c>ToolCallHint.Current</c>. Unset: the SDK-backed discovery below is used until Step 6 of plan_sdk_free_below_tools.
+    /// <c>ToolCallHint.Current</c>. Unset: the map is empty.
     /// </summary>
     public static Func<System.Reflection.Assembly[], IReadOnlyDictionary<string, string>>? DeclaredToolSource
     {

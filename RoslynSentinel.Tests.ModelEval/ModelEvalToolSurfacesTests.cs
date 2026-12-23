@@ -2,6 +2,7 @@ using ModelContextProtocol.Client;
 
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tests.Harness;
 using RoslynSentinel.Tools.Advanced;
 

@@ -1,8 +1,8 @@
 using System.Text.Json;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 
 namespace RoslynSentinel.Tests.Server;
 

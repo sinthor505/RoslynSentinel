@@ -4,9 +4,9 @@ using System.Text.Json;
 namespace RoslynSentinel.Common;
 
 /// <summary>
-/// Owns the wire form of a tool's typed result. <see cref="SentinelToolFactory"/> calls it from the
+/// Owns the wire form of a tool's typed result. <c>SentinelToolFactory</c> calls it from the
 /// <c>MarshalResult</c> hook of every tool it builds, once per call, with the awaited value the tool method returned
-/// (see the MarshalResult semantics in <see cref="SentinelToolFactory"/>). Whatever it returns is then handled by the
+/// (see the MarshalResult semantics in <c>SentinelToolFactory</c>). Whatever it returns is then handled by the
 /// SDK's result switch: a <see cref="string"/> becomes the text content verbatim, a <c>ContentBlock</c>,
 /// <c>AIContent</c> or <c>CallToolResult</c> is used as is, anything else is serialized to JSON text.
 /// </summary>

@@ -11,6 +11,7 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced.ServerControl;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 
 namespace RoslynSentinel.Server.Advanced;
 

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 
 using ModelContextProtocol.Server;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -50,7 +51,7 @@ public class ToolMethodEnumerationTests
         var services = new ServiceCollection().BuildServiceProvider();
         var requests = new[] { new ToolSurfaceStartupRequest(toolTypes) };
 
-        return new RoslynSentinel.Common.ToolSurface.ToolRegistry(services, requests).Tools.Select(t => t.ProtocolTool.Name).ToList();
+        return new RoslynSentinel.Server.Advanced.ToolSurface.ToolRegistry(services, requests).Tools.Select(t => t.ProtocolTool.Name).ToList();
     }
 
     [Test]

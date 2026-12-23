@@ -7,7 +7,6 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-using ModelContextProtocol.Protocol;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.NotFound;
@@ -609,17 +608,14 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
         }
 
         var predicate = SdkContentPredicate;
-        // TODO: Step 6 of plan_sdk_free_below_tools deletes the SDK-backed fallback; the default then passes only null and string.
-        var isSdkContent = predicate is not null
-            ? predicate(result)
-            : result is ContentBlock or AIContent or CallToolResult or IEnumerable<AIContent> or IEnumerable<ContentBlock>;
+        var isSdkContent = predicate is not null && predicate(result);
         return isSdkContent ? result : EnvelopeWire.Serialize(result, serializerOptions);
     }
 
     /// <summary>
     /// Hook installed at server startup (<c>ToolSurfaceHooks.Install</c> in Server.Advanced): true when a result is a shape
     /// the SDK turns into content itself (ContentBlock, AIContent, CallToolResult, enumerables of those). Process-wide
-    /// static. Unset: the SDK-backed check in <see cref="Passthrough"/> is used until Step 6 of plan_sdk_free_below_tools.
+    /// static. Unset: only null and string pass through <see cref="Passthrough"/>.
     /// </summary>
     public static Func<object?, bool>? SdkContentPredicate
     {

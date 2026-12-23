@@ -12,6 +12,7 @@ using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Workspace;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 
 namespace RoslynSentinel.Server.Advanced;
 

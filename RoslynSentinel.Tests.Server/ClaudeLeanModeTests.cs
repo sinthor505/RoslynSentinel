@@ -18,6 +18,7 @@ using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
 

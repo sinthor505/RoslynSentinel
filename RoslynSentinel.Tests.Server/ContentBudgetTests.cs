@@ -1,6 +1,7 @@
 using System.Text.Json;
 
 using RoslynSentinel.Common.Paging;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 
 namespace RoslynSentinel.Tests.Server;
 

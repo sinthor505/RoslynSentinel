@@ -1,7 +1,7 @@
 using System.Reflection;
 using ModelContextProtocol.Server;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Server.Advanced.ToolSurface;
 
 /// <summary>
 /// A host-registered patch that rewrites phrases in every tool's description and schema descriptions. It is not one of

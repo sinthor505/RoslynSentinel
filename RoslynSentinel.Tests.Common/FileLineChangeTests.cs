@@ -159,7 +159,7 @@ public class FileLineChangeTests
     public void Serialize_OmitsCreatedAndChangedRangesWhenFalseOrNull_AndWritesThemWhenSet()
     {
         var plain = JsonSerializer.Serialize(new FileLineChange("A.cs", 1, 0), RoslynSentinel.Common.Envelope.WireJson.Options);
-        var set = JsonSerializer.Serialize(new FileLineChange("A.cs", 1, 0, true, new[] { "3" }), SentinelToolFactory.WireSerializerOptions);
+        var set = JsonSerializer.Serialize(new FileLineChange("A.cs", 1, 0, true, new[] { "3" }), RoslynSentinel.Common.Envelope.WireJson.Options);
 
         using var plainDoc = JsonDocument.Parse(plain);
         using var setDoc = JsonDocument.Parse(set);

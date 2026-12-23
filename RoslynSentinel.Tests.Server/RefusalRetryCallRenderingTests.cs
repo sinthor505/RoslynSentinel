@@ -19,6 +19,7 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Services.Advanced.Asyncify;
 using RoslynSentinel.Tests.Engines.Advanced;
 using RoslynSentinel.Tests.Fakes;

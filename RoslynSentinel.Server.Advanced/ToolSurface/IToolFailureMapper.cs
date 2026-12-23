@@ -1,4 +1,6 @@
-namespace RoslynSentinel.Common.Server;
+using RoslynSentinel.Common;
+
+namespace RoslynSentinel.Server.Advanced.ToolSurface;
 
 /// <summary>
 /// Maps an exception thrown by a tool method to the <see cref="ResultError"/> the server sends. Implemented in the

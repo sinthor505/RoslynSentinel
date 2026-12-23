@@ -6,10 +6,11 @@ using Microsoft.Extensions.DependencyInjection;
 
 using ModelContextProtocol.Protocol;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Envelope;
 
-namespace RoslynSentinel.Common.Server;
+namespace RoslynSentinel.Server.Advanced.ToolSurface;
 
 /// <summary>
 /// Innermost catch of a tool call: an exception from the tool method goes through the same marshaller as a returned

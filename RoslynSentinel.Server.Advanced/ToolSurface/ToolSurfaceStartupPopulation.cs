@@ -2,7 +2,7 @@ using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 using RoslynSentinel.Common.ToolSurface;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Server.Advanced.ToolSurface;
 
 /// <summary>
 /// Adds the startup tools to every <see cref="McpServerOptions"/> the options system builds (stateless HTTP builds one

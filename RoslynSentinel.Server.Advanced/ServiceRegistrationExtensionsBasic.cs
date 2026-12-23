@@ -14,7 +14,6 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.Paths;
-using RoslynSentinel.Common.Server;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Common.ToolSurface;
@@ -22,6 +21,7 @@ using RoslynSentinel.Rendering;
 using RoslynSentinel.Server.Advanced.Lifecycle;
 using RoslynSentinel.Server.Advanced.Response;
 using RoslynSentinel.Server.Advanced.Telemetry;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 
 namespace RoslynSentinel.Server.Advanced;
 

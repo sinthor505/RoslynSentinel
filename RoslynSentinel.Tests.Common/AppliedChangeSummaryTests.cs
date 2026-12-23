@@ -5,15 +5,34 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Tests.Common;
 
 [TestFixture]
+[NonParallelizable] // writes the process-wide static ToolCallHint.Current
 public class AppliedChangeSummaryTests
 {
+    private const string ReadFileSchema = """{"type":"object","properties":{"reason":{"type":"string"},"filePath":{"type":"string"},"startLine":{"type":"integer"},"endLine":{"type":"integer"}},"required":["reason","filePath"]}""";
+
     [SetUp]
     [TearDown]
     public void ResetContext() => OperationContext.Set(null);
+
+    // Tests.Common never installs the server's tool-surface hooks, so the hint fallback catalog is empty and a rendered
+    // call degrades to the bare tool name. Install a small fixture catalog so the Note's ReadFile(...) call renders.
+    [SetUp]
+    public void InstallFixtureHintCatalog()
+    {
+        using var readFile = JsonDocument.Parse(ReadFileSchema);
+        ToolCallHint.Current = ToolSignatureCatalog.FromSchemas(new[]
+        {
+            KeyValuePair.Create("ReadFile", readFile.RootElement.Clone()),
+        });
+    }
+
+    [TearDown]
+    public void RestoreHintCatalog() => ToolCallHint.Current = null!;
 
     // A real apply's ValidateAndApplyHelper detaches its written files on the call's context; the Note reads that to point at largeResult.
     private static void DetachChangedFilesOnTheCall()

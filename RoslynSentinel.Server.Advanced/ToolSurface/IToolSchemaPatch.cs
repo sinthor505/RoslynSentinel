@@ -1,7 +1,7 @@
 using System.Reflection;
 using ModelContextProtocol.Server;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Server.Advanced.ToolSurface;
 
 /// <summary>
 /// A single schema adjustment applied to a tool's MCP schema during discovery.
