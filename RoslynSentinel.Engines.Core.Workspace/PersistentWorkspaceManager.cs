@@ -189,6 +189,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     private readonly WorkspaceOpenAndSwap _openAndSwap;
     private readonly SolutionLoader _loader;
     private readonly ReloadCoordinator _coordinator;
+    private readonly WriteChokepoint _chokepoint;
 
     public PersistentWorkspaceManager(ILogger<IWorkspaceManager> logger, IRepoProbe? repoProbe = null, SentinelConfiguration? analyzerRuleConfig = null, IWorkspaceWarmup? warmup = null)
     {
@@ -213,6 +214,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         _openAndSwap = new WorkspaceOpenAndSwap(_kernel, _loadTracker, _fileBaseline, _warmup, _structuralBaseline, logger);
         _loader = new SolutionLoader(_kernel, _loadTracker, _structuralBaseline, _openAndSwap, () => _fileWatcher!, () => BaseRepoDirectory, _driftList, _editAttribution, _startupMaintenance, _repoProbe, _warmup, logger);
         _coordinator = new ReloadCoordinator(_kernel, _loadTracker, _structuralBaseline, _openAndSwap, _pendingFolds, _folder, () => _fileWatcher!, () => _disposed, () => AfterPendingSnapshotForTest, _warmup, logger);
+        _chokepoint = new WriteChokepoint(_kernel, _fileBaseline, _observedLedger, _loadTracker, _editAttribution, _eolPrePass, _ledger, _unrecoverableBreaker, _folder, _coordinator, () => AfterWriteLockAcquiredForTest, () => AfterWriteLeaseDisposeForTest, () => PostWriteFoldOverride, logger);
         _fileWatcher = new DebouncedFileWatcher(WatcherPathFilters.CreateDefaultOptions(), AcceptWatcherEvent, _coordinator.OnDebounceElapsedAsync, logger);
 
         lock (MsBuildRegistrationLock)

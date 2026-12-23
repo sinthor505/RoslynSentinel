@@ -1,4 +1,6 @@
+using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.OperationLedger;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Engines.Core.Workspace;
 
@@ -19,5 +21,20 @@ internal sealed class EditAttributionState : IEditAttributionState
     internal void SetLedger(EditAttributionLedger ledger)
     {
         EditAttributions = ledger;
+    }
+
+    internal IReadOnlyList<ForeignWrite> FindForeignWritesSince(IEnumerable<string> targets, string agentId, long startSeq)
+    {
+        throw new NotImplementedException(); // TODO: implement (Step 7)
+    }
+
+    internal void RecordAttributions(DiskWriteResult write, IReadOnlyCollection<FilePathWrapper> deletePaths, IReadOnlyDictionary<string, string?> preImages, OperationContext? context, Func<string, string?> hashAfter)
+    {
+        throw new NotImplementedException(); // TODO: implement (Step 7)
+    }
+
+    internal void CommitEffects(DiskWriteResult write, OperationContext? context)
+    {
+        throw new NotImplementedException(); // TODO: implement (Step 7)
     }
 }
