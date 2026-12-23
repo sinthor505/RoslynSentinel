@@ -127,9 +127,17 @@ public static class FailureCode
     /// The write-path refused a change because a scoped operation ledger is open (for example after MoveMember left
     /// unresolved call sites) and the target file is not one of the ledger's unresolved files. Nothing was written. The
     /// message carries ready-to-run ExternalFileDrift calls (LedgerList, then LedgerFix or LedgerRelease). Distinct from
-    /// <see cref="SessionHalted"/> (the whole session is halted) and <see cref="Exception"/> (unexpected failure).
+    /// <see cref="SessionHalted"/> (the whole session is halted), <see cref="ScopedLedgerOwnedByOtherAgent"/> (the ledger
+    /// was opened by a different agent) and <see cref="Exception"/> (unexpected failure).
     /// </summary>
     public const string ScopedLedgerBlocked = "ScopedLedgerBlocked";
+
+    /// <summary>
+    /// The write path refused a change because the scoped operation ledger was opened by a different agent. Nothing was
+    /// written. The message names the opener. Distinct from <see cref="ScopedLedgerBlocked"/> (this agent's open ledger
+    /// does not track the target).
+    /// </summary>
+    public const string ScopedLedgerOwnedByOtherAgent = "ScopedLedgerOwnedByOtherAgent";
 
     /// <summary>
     /// The write chokepoint refused a batch because a different agent wrote one of the target files after this call

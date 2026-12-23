@@ -126,12 +126,12 @@ public class ScopedLedgerOperatingModeTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(unrelatedResult.IsError, Is.True);
-            Assert.That(unrelatedResult.RefusalCode, Is.EqualTo(FailureCode.ScopedLedgerBlocked));
+            Assert.That(unrelatedResult.RefusalCode, Is.EqualTo(FailureCode.ScopedLedgerOwnedByOtherAgent));
             Assert.That(unrelatedResult.Summary, Does.Contain("'A'"));
             Assert.That(unrelatedResult.Summary, Does.Contain("MoveMember"));
             Assert.That(unrelatedResult.Summary, Does.Contain("MULTI-AGENT:"));
             Assert.That(trackedResult.IsError, Is.True);
-            Assert.That(trackedResult.RefusalCode, Is.EqualTo(FailureCode.ScopedLedgerBlocked));
+            Assert.That(trackedResult.RefusalCode, Is.EqualTo(FailureCode.ScopedLedgerOwnedByOtherAgent));
             Assert.That(trackedResult.Summary, Does.Contain("MULTI-AGENT:"));
         }
         Assert.That(await File.ReadAllTextAsync(unrelated), Is.EqualTo(unrelatedOriginal),

@@ -775,7 +775,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         if (!exactRestore && _ledger.OpenerConflict() is { } openerConflict)
         {
             return Refuse(
-                FailureCode.ScopedLedgerBlocked,
+                FailureCode.ScopedLedgerOwnedByOtherAgent,
                 $"Refused - {openerConflict}",
                 changes.Keys.Concat(deletePaths).Distinct().ToDictionary(t => t, _ => openerConflict));
         }

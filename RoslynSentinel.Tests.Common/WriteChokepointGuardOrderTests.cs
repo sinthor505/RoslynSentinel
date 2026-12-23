@@ -182,6 +182,31 @@ public class WriteChokepointGuardOrderTests
     }
 
     [Test]
+    [NonParallelizable] // AgentOperatingModeOptions is process-wide static; the opener check only runs in single-agent mode.
+    public async Task OpenerConflictAndLedgerBlocked_RefusesScopedLedgerOwnedByOtherAgent()
+    {
+        RoslynSentinel.Common.Configuration.AgentOperatingModeOptions.Configure(new[] { "--operating-mode=single-agent" });
+        try
+        {
+            Build(withLockRoot: false);
+            // agent-a opens the ledger tracking A; agent-b then writes B, which is untracked (would be ledger-blocked) too.
+            AsAgent("agent-a");
+            OpenLedgerTracking(_aPath);
+            AsAgent("agent-b");
+
+            var result = await Manager.ApplyProposedChangesAsync(new() { [_bPath] = BCallsN }, retryCount: 0, validateChanges: false);
+
+            Assert.That(result.IsError, Is.True, result.Summary);
+            Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.ScopedLedgerOwnedByOtherAgent));
+            Assert.That(await File.ReadAllTextAsync(_bPath), Is.EqualTo(BOriginal));
+        }
+        finally
+        {
+            RoslynSentinel.Common.Configuration.AgentOperatingModeOptions.Configure(Array.Empty<string>());
+        }
+    }
+
+    [Test]
     public async Task WriteDeleteOverlapAndCompileError_RefusesInvalidArgument()
     {
         Build(withLockRoot: false);
