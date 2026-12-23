@@ -1,6 +1,6 @@
 # Plan: move the write chokepoint out of PersistentWorkspaceManager into a WriteChokepoint role with ordered guard stages
 
-**Status:** APPROVED 2026-12-22. Eight steps move the write chokepoint into a WriteChokepoint role with named guard methods by lock phase, pinned by ten guard-order tests, with the opener conflict given its own refusal code.
+**Status:** DRAFT 2026-12-22. plan-design phase 7: 0 of 23 questions open; Q22 (guards throw) recorded, Step 6 and Step 8 text not yet rewritten for it, then a delta readiness review. Was APPROVED 2026-12-22 before Q22.
 
 **Part of:** [proposal_pwm_composition_facade.md](../proposals/proposal_pwm_composition_facade.md), phase P7 (write chokepoint as a pipeline).
 
@@ -156,6 +156,22 @@ plan follow-up F3 in `plans/closed/plan_split_persistent_workspace_manager.md`).
   `RecordAttributions` and `CommitEffects` take it (plus delete paths and pre-images); the purpose-built
   `WriteAttributionRequest` is dropped. Why: every type is then a genuine input or output, and the name says what the
   data is.
+- 2026-12-22, Q22 (owner chose throw; reopens the guard shape of Q1): guards inside `WriteChokepoint` refuse by throwing
+  an internal `WriteRefusedException(ApplyChangesResult result)`, caught once at the top of `ApplyCoreAsync` and returned,
+  so the public contract is unchanged; halt keeps throwing `SessionHaltedException` (escapes). The two log-and-pass
+  `catch (Exception)` blocks in the concurrent-edit check and revalidation get `when (ex is not WriteRefusedException)`;
+  both fail open on any bug today, so Step 6 adds a `// TODO:` there and an INBOX line (not changed in P7). Step 6's
+  mechanical check compares the `throw` sites instead of `Refuse(...)` calls. Why: null-as-pass lets a guard pass by
+  accident, and a throw cannot; the earlier reasons for returning were change cost, not robustness. If Q23 later makes
+  the public call throw, the boundary catch is deleted and nothing else changes. Pending: rewrite Step 6 (guard shape,
+  filters, check) and the "Guards return `ApplyChangesResult?`" sentence, then a delta readiness review.
+- 2026-12-22, Q23 (owner: own plan, not P7): `ApplyChangesResult` derives its outcome (`IsCompileRejection`, `Code` from
+  `IsError`/`RefusalCode`/`ValidationResult`; an OS failure gets `WriteFailed` only by elimination) and many callers branch
+  on `RefusalCode` directly. Follow-up plan: a stored, always-set outcome and code built by factories (leaning) or a
+  public throw for refusals. Owner idea to evaluate there: callers declare batch intent (all-or-nothing vs partial
+  success), as an overload parameter or `ApplyProposedChangesBatchAsync`, so the result-or-throw behaviour follows the
+  declared intent; the existing `rollbackOnPartialFailure` parameter is the only batch signal today. Step 8 adds the
+  TODO.md entry.
 - 2026-12-22, Readiness (plan-design): independent review clean at b25973b49 (round 1: 22 findings settled; round 2:
   9 findings settled, Q19 owner-approved; round 3 delta for Q20/Q21: 4 MECH findings fixed, no JUDGE open).
   Verify-PlanAnchors: 52 MATCH, 8 SKIP (probe and slice-tier rows).
