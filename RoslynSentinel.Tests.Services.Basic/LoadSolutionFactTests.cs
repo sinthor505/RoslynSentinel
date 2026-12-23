@@ -97,7 +97,7 @@ public class LoadSolutionFactTests
         Assert.That(opened, Is.True, rejectionReason);
 
         var refused = await Assert.ThrowsAsync<EditRefusedException>(
-            () => CreateService(workspace.Manager).DeleteUnusedSymbol(new ToolCallReason("delete while the ledger is open"), workspace.PathOf("Target.cs"), symbolName: "Unused"));
+            () => Support.Basic.TestTools.CoreRefactoringService(workspace.Manager).DeleteUnusedSymbol(new ToolCallReason("delete while the ledger is open"), workspace.PathOf("Target.cs"), symbolName: "Unused"));
 
         Assert.That(refused!.ErrorCode, Is.EqualTo(FailureCode.ScopedLedgerBlocked));
         Assert.That(refused.Facts.OfType<LedgerHint>().Select(f => f.Key), Is.EqualTo(new[] { LedgerHintKey.List }));

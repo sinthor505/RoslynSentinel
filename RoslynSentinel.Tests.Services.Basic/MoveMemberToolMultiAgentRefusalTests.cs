@@ -6,6 +6,7 @@ using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.DeclarationEdit;
 using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Common;
@@ -85,7 +86,8 @@ public class MoveMemberToolMultiAgentRefusalTests
             _workspaceManager,
             validation,
             NullLogger<CoreRefactoringService>.Instance,
-            new ValidateAndApplyService(null));
+            new ValidateAndApplyService(null),
+            Support.Basic.TestTools.Create<StructuralRefinementEngine>(_workspaceManager));
     }
 
     private async Task<string> ReadCommittedRefactorText()

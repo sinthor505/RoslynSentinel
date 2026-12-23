@@ -405,8 +405,8 @@ public class StaleReadEngineToolsTests
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), withUnused);
             File.WriteAllText(file, externalWithUnused);
             using var provider = TestTools.ToolContainer(manager);
-            var impl = new WorkspaceProjectManagementService(
-                manager, provider.GetRequiredService<StructuralRefinementEngine>(), NullLogger<WorkspaceProjectManagementService>.Instance, provider.GetRequiredService<ProjectSetupEngine>(), backgroundReloadSource: manager.LoadTracking, editAttributionLedgerProvider: manager.EditAttribution);
+            var impl = ActivatorUtilities.CreateInstance<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(
+                provider, manager, NullLogger<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>.Instance, manager.EditAttribution);
 
             var result = await TestCall.Run(() => impl.DeleteUnusedSymbol(reason: "test message", filePath: file, symbolName: "Unused"));
 

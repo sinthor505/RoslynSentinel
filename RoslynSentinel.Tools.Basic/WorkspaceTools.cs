@@ -283,31 +283,6 @@ public class WorkspaceTools
         [Description("true = run the test projects one at a time. Default false: all at once.")] bool sequential = false,
         CancellationToken cancellationToken = default)
         => _buildTest.RunTest(reason, scope, scopeName, filter, suite, resultsType, maxDetails, timeoutSeconds, summary, useScratchDir, includeOutput, environment, repoPath, sequential, cancellationToken);
-    // CONDITIONAL-PARAM-REVIEW-REQUIRED: none of projectName/docCommentId/symbolName/line/column is
-    // individually required -> the tool needs exactly one full resolution strategy: (projectName +
-    // docCommentId), or symbolName (optionally with contextSnippet/lineBefore/lineAfter), or
-    // (line + column). Supplying an incomplete subset of any one strategy (e.g. line without column)
-    // is accepted by the schema but rejected at runtime with InvalidArgument.
-    [McpServerTool(Name = "DeleteUnusedSymbol")]
-    [Produces(DataTag.ResultOnly)]
-    [Description("Deletes a symbol only if it has zero usages anywhere in the codebase.")]
-    public Task<object> DeleteUnusedSymbolTool(
-        [Description(ToolParams.Reason)] ToolCallReason reason,
-        [Description("File that declares the symbol; still required with docCommentId.")][Consumes(DataTag.SourceFilepath, required: true)] string filePath,
-        [Description("From the same Search result as docCommentId.")] string projectName = "",
-        [Description("From Search(mode: symbol), pass exactly as returned, do not construct.")] string docCommentId = "",
-        [Description("Fallback; add contextSnippet to disambiguate.")]
-        [Consumes(DataTag.SymbolName, required: false)] string? symbolName = null,
-        [Description(ToolParams.ContextSnippet)][ExternalInputRequired(DataTag.ContextSnippet, required: false)] string? contextSnippet = null,
-        [Description(ToolParams.LineBefore)][ExternalInputRequired(DataTag.LineBefore, required: false)] string? lineBefore = null,
-        [Description(ToolParams.LineAfter)][ExternalInputRequired(DataTag.LineAfter, required: false)] string? lineAfter = null,
-        [Description("Fallback: 1-based declaration line; needs column.")]
-        [Consumes(DataTag.StartLine, required: false)] int line = 0,
-        [Description("Fallback: 1-based declaration column; needs line.")]
-        [Consumes(DataTag.Offset, required: false)] int column = 0,
-        CancellationToken cancellationToken = default)
-        => _projectManagement.DeleteUnusedSymbol(reason, filePath, projectName, docCommentId, symbolName, contextSnippet, lineBefore, lineAfter, line, column, cancellationToken);
-
     [McpServerTool(Name = "CreateProject")]
     [Produces(DataTag.ResultOnly)]
     [Description("Creates a new project and adds it to the loaded solution.")]

@@ -1138,7 +1138,7 @@ public class BatteryTwentyTests
     public async Task SafeDelete_NonSymbolPosition_ReturnsNotFound()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: "Test.cs", projectName: "", docCommentId: "", line: 1, column: 1));
+        var result = await TestCall.Run(() => _workspaceTools.CoreRefactoring.DeleteUnusedSymbol(reason: "test message", filePath: "Test.cs", projectName: "", docCommentId: "", line: 1, column: 1));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
@@ -1169,7 +1169,7 @@ public class Order
         using var workspace = InMemoryWorkspace.Create(("TestProj/Test.cs", DeadMethodSource));
         var tools = BuildInMemoryTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs"), symbolName: "BuildInternalDebugLabel"));
+        var result = await TestCall.Run(() => tools.CoreRefactoring.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs"), symbolName: "BuildInternalDebugLabel"));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(workspace.ReadText("TestProj/Test.cs"), Does.Not.Contain("BuildInternalDebugLabel"));
@@ -1181,7 +1181,7 @@ public class Order
         using var workspace = InMemoryWorkspace.Create(("TestProj/Test.cs", DeadMethodSource));
         var tools = BuildInMemoryTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs"), symbolName: "BuildInternalDebugLabel",
+        var result = await TestCall.Run(() => tools.CoreRefactoring.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs"), symbolName: "BuildInternalDebugLabel",
             contextSnippet: "private string BuildInternalDebugLabel()"));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
@@ -1194,7 +1194,7 @@ public class Order
         using var workspace = InMemoryWorkspace.Create(("TestProj/Test.cs", DeadMethodSource));
         var tools = BuildInMemoryTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs"), symbolName: "NoSuchMethod"));
+        var result = await TestCall.Run(() => tools.CoreRefactoring.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs"), symbolName: "NoSuchMethod"));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.Message, Does.Contain("NoSuchMethod"));
@@ -1211,7 +1211,7 @@ public class Order
         var tools = BuildInMemoryTools(workspace.Manager);
 
         var docCommentId = "M:TestProj.Order.BuildInternalDebugLabel";
-        var result = await TestCall.Run(() => tools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs"), projectName: "InMemoryProject", docCommentId: docCommentId));
+        var result = await TestCall.Run(() => tools.CoreRefactoring.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs"), projectName: "InMemoryProject", docCommentId: docCommentId));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(workspace.ReadText("TestProj/Test.cs"), Does.Not.Contain("BuildInternalDebugLabel"));
@@ -1223,7 +1223,7 @@ public class Order
         using var workspace = InMemoryWorkspace.Create(("TestProj/Test.cs", DeadMethodSource));
         var tools = BuildInMemoryTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs"), docCommentId: "M:TestProj.Order.BuildInternalDebugLabel"));
+        var result = await TestCall.Run(() => tools.CoreRefactoring.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs"), docCommentId: "M:TestProj.Order.BuildInternalDebugLabel"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -1237,7 +1237,7 @@ public class Order
         using var workspace = InMemoryWorkspace.Create(("TestProj/Test.cs", DeadMethodSource));
         var tools = BuildInMemoryTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs"), projectName: "InMemoryProject"));
+        var result = await TestCall.Run(() => tools.CoreRefactoring.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs"), projectName: "InMemoryProject"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -1250,7 +1250,7 @@ public class Order
         using var workspace = InMemoryWorkspace.Create(("TestProj/Test.cs", DeadMethodSource));
         var tools = BuildInMemoryTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs"), line: 5));
+        var result = await TestCall.Run(() => tools.CoreRefactoring.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs"), line: 5));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -1263,7 +1263,7 @@ public class Order
         using var workspace = InMemoryWorkspace.Create(("TestProj/Test.cs", DeadMethodSource));
         var tools = BuildInMemoryTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs"), column: 5));
+        var result = await TestCall.Run(() => tools.CoreRefactoring.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs"), column: 5));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -1276,7 +1276,7 @@ public class Order
         using var workspace = InMemoryWorkspace.Create(("TestProj/Test.cs", DeadMethodSource));
         var tools = BuildInMemoryTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs")));
+        var result = await TestCall.Run(() => tools.CoreRefactoring.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("TestProj/Test.cs")));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));

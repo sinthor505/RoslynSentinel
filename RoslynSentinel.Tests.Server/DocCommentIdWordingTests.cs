@@ -28,7 +28,7 @@ public class DocCommentIdWordingTests
     [Test]
     public void DeleteUnusedSymbolFacade_DocCommentIdSaysDoNotConstruct_AndFilePathIsRequired()
     {
-        var schema = BuildSchema(typeof(WorkspaceTools), nameof(WorkspaceTools.DeleteUnusedSymbolTool));
+        var schema = BuildSchema(typeof(CoreRefactoringTools), nameof(CoreRefactoringTools.DeleteUnusedSymbolTool));
 
         Assert.That(ParameterDescription(schema, "docCommentId"), Does.Contain("do not construct"));
         var filePathDescription = ParameterDescription(schema, "filePath");

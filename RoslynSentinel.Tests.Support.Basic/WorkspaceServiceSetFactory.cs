@@ -70,6 +70,7 @@ public static class WorkspaceServiceSetFactory
             new RoslynSentinel.Services.Basic.ProjectAdmin.WorkspaceHealthMiscService(workspaceManager, config, logger),
             new RoslynSentinel.Services.Basic.ProjectAdmin.WorkspaceProjectManagementService(workspaceManager, structuralRefinementEngine, logger,
                 new RoslynSentinel.Engines.Basic.ProjectStructure.ProjectSetupEngine(workspaceManager),
-                backgroundReloadSource: provider.GetService<IBackgroundReloadSource>(), editAttributionLedgerProvider: attribution));
+                backgroundReloadSource: provider.GetService<IBackgroundReloadSource>(), editAttributionLedgerProvider: attribution),
+            ActivatorUtilities.CreateInstance<CoreRefactoringService>(provider, workspaceManager, structuralRefinementEngine, logger));
     }
 }

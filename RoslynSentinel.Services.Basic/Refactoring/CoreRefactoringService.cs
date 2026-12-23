@@ -14,6 +14,7 @@ using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.DeclarationEdit;
 using RoslynSentinel.Engines.Basic.Extraction;
 using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Engines.Basic.NamespaceEdit;
@@ -26,6 +27,7 @@ using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Common.Utilities;
+using RoslynSentinel.Common.Lookup;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 
@@ -45,10 +47,14 @@ public class CoreRefactoringService
     private readonly ValidationEngine _validationEngine;
     private readonly ILogger _logger;
     private readonly ValidateAndApplyService _validateAndApply;
+    private readonly StructuralRefinementEngine _structuralRefinementEngine;
+    private readonly IEditAttributionLedgerProvider? _editAttributionLedgerProvider;
 
-    public CoreRefactoringService(BasicRefactoringEngine refactoringEngine, MemberMoveEngine memberMoveEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger logger, ValidateAndApplyService validateAndApply, MemberExtractionEngine? extractionEngine = null, ForwarderRetargetEngine? forwarderRetargetEngine = null, ChangeSignatureEngine? changeSignatureEngine = null)
+    public CoreRefactoringService(BasicRefactoringEngine refactoringEngine, MemberMoveEngine memberMoveEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger logger, ValidateAndApplyService validateAndApply, StructuralRefinementEngine structuralRefinementEngine, MemberExtractionEngine? extractionEngine = null, ForwarderRetargetEngine? forwarderRetargetEngine = null, ChangeSignatureEngine? changeSignatureEngine = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
     {
         _validateAndApply = validateAndApply;
+        _structuralRefinementEngine = structuralRefinementEngine;
+        _editAttributionLedgerProvider = editAttributionLedgerProvider;
         // Optional and trailing so existing construction sites stay unchanged; a host that does not pass the engine gets one built from the workspace manager.
         _extractionEngine = extractionEngine ?? new MemberExtractionEngine(workspaceManager);
         // Optional and trailing like the engines above, so existing construction sites stay unchanged.
@@ -991,5 +997,93 @@ public class CoreRefactoringService
 
         IReadOnlyList<string> remove = !dryRun && callSiteFixups is not null ? ["callSiteFixups"] : [];
         return [new RetryInputsHint(new Dictionary<string, string> { ["deriveInitializers"] = "true" }, remove)];
+    }
+
+    /// <summary>
+    /// Names each parameter combination DeleteUnusedSymbol cannot use when no resolution strategy was complete, so
+    /// the agent can fix the call in one retry. Returns null when none applies (the caller keeps the generic message).
+    /// </summary>
+    private async Task<string?> DescribeMissingParameterAsync(FilePathWrapper filePathResolved, string projectName, string docCommentId, int line, int column, CancellationToken cancellationToken)
+    {
+        var problems = new List<string>();
+        if (!string.IsNullOrEmpty(docCommentId) && string.IsNullOrEmpty(projectName))
+        {
+            var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+            var declaringProjects = solution is null
+                ? new List<string>()
+                : solution.GetDocumentIdsWithFilePath(filePathResolved)
+                    .Select(id => solution.GetProject(id.ProjectId)?.Name)
+                    .OfType<string>().Distinct().ToList();
+            var sentence = "projectName is required with docCommentId.";
+            if (declaringProjects.Count == 1)
+                sentence += $" The file declares in project '{declaringProjects[0]}'; retry with projectName: \"{declaringProjects[0]}\" and the same docCommentId.";
+            else if (declaringProjects.Count > 1)
+                sentence += $" The file declares in projects {string.Join(", ", declaringProjects.Select(p => $"'{p}'"))}; retry with projectName set to one of them and the same docCommentId.";
+            problems.Add(sentence);
+        }
+
+        if (!string.IsNullOrEmpty(projectName) && string.IsNullOrEmpty(docCommentId))
+            problems.Add("docCommentId is required with projectName (a project name alone does not identify a symbol). A symbol search returns the docCommentId; symbolName, or line and column, also identify the symbol.");
+
+        if (line > 0 && column <= 0)
+            problems.Add($"column is required with line (got line {line}, column {column}). Pass the 1-based column of the declaration, or use symbolName instead.");
+
+        if (column > 0 && line <= 0)
+            problems.Add($"line is required with column (got column {column}, line {line}). Pass the 1-based line of the declaration, or use symbolName instead.");
+
+        return problems.Count == 0 ? null : string.Join(" ", problems);
+    }
+
+    public async Task<object> DeleteUnusedSymbol(ToolCallReason reason, string filePath,
+        string projectName = "", string docCommentId = "", string? symbolName = null,
+        string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null,
+        int line = 0, int column = 0, CancellationToken cancellationToken = default)
+    {
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper filePathResolved = writeTarget.Path;
+        async Task<object> ApplyAndRespondAsync(DocumentEditResult result, string? resolutionNote = null)
+        {
+            var changes = new DocumentChangeSet
+            {
+                [filePathResolved] = result.UpdatedText
+            };
+            var apply = await _workspaceManager.ApplyProposedChangesAsync(changes, retryCount: 3, validateChanges: true, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+            if (apply.IsError)
+            {
+                if (WriteRefusal.TryMap("DeleteUnusedSymbol", apply, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
+                    throw WriteRefusal.ToException(refusal);
+                throw new EditRefusedException(FailureCode.ValidationFailed, $"DeleteUnusedSymbol introduces new compiler errors - change not applied. Fix diagnostics and retry: {apply.ValidationResult!.Diagnostics.ToJson()}");
+            }
+
+            var changeId = Guid.NewGuid().ToString("n")[..8];
+            await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "safe_delete_unused_symbol", apply, changeId, cancellationToken);
+            // ApplyChangesResult has no ApplyOutcome, so From cannot take the change id: set it with 'with'.
+            var deleteSummary = AppliedChangeSummary.From(new List<FileLineChange> { FileLineChange.Compute(filePathResolved, apply.PreImages != null && apply.PreImages.TryGetValue(filePathResolved, out var before) ? before : null, result.UpdatedText) }, apply.OtherData, [filePathResolved], $"Deleted unused symbol in {Path.GetFileName(filePathResolved)}.", dryRun: false) with { ChangeId = changeId };
+            deleteSummary = writeTarget.WithFinding(deleteSummary);
+            var deleteNotes = new[] { resolutionNote }.Concat(result.Warnings ?? []).Where(note => !string.IsNullOrEmpty(note));
+            return deleteSummary with { OtherData = OtherDataItem.Merge(deleteSummary.OtherData, deleteNotes.Select(note => new OtherDataItem(OtherDataItem.Sources.DeleteUnusedSymbol, note!, FindingSeverity.Caution)).ToList()) };
+        }
+
+        if (!string.IsNullOrEmpty(docCommentId) && !string.IsNullOrEmpty(projectName))
+        {
+            // A miss throws NotFoundException with facts; the boundary reports the retry as a hint.
+            SymbolResolution resolution = await _workspaceManager.Symbols.ResolveFromWireAsync(projectName, docCommentId, cancellationToken);
+            var result = await _structuralRefinementEngine.SafeDeleteSymbolAsync(filePathResolved, resolution.Symbol!, cancellationToken);
+            return await ApplyAndRespondAsync(result, resolution.Note);
+        }
+
+        if (!string.IsNullOrEmpty(symbolName))
+        {
+            var result = await _structuralRefinementEngine.SafeDeleteSymbolAsync(filePathResolved, symbolName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+            return await ApplyAndRespondAsync(result);
+        }
+
+        if (line > 0 && column > 0)
+        {
+            var result = await _structuralRefinementEngine.SafeDeleteSymbolAsync(filePathResolved, line, column, cancellationToken);
+            return await ApplyAndRespondAsync(result);
+        }
+
+        throw new InvalidArgumentException(await DescribeMissingParameterAsync(filePathResolved, projectName, docCommentId, line, column, cancellationToken) ?? "DeleteUnusedSymbol requires one of: (projectName, docCommentId) for handle-based resolution, (symbolName, optionally with contextSnippet/lineBefore/lineAfter) for name-based resolution, or (line, column) for legacy line/column-based resolution.");
     }
 }

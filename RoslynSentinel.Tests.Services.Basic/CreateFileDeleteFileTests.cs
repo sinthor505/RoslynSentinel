@@ -1127,7 +1127,7 @@ public class CreateFileDeleteFileTests
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: sourceFile, symbolName: "DeadHelper"));
+        var result = await TestCall.Run(() => workspaceTools.CoreRefactoring.DeleteUnusedSymbol(reason: "test message", filePath: sourceFile, symbolName: "DeadHelper"));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         var summary = result.SuccessData as AppliedChangeSummary;

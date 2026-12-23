@@ -5,8 +5,10 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.DeclarationEdit;
 using RoslynSentinel.Engines.Basic.Extraction;
 using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
@@ -29,10 +31,10 @@ public class CoreRefactoringTools
     private readonly CoreRefactoringService _coreRefactoringService;
     private readonly ILogger<CoreRefactoringTools> _logger;
 
-    public CoreRefactoringTools(BasicRefactoringEngine refactoringEngine, MemberMoveEngine memberMoveEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger<CoreRefactoringTools> logger, ValidateAndApplyService validateAndApply, MemberExtractionEngine? extractionEngine = null, ForwarderRetargetEngine? forwarderRetargetEngine = null, ChangeSignatureEngine? changeSignatureEngine = null)
+    public CoreRefactoringTools(BasicRefactoringEngine refactoringEngine, MemberMoveEngine memberMoveEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger<CoreRefactoringTools> logger, ValidateAndApplyService validateAndApply, StructuralRefinementEngine structuralRefinementEngine, MemberExtractionEngine? extractionEngine = null, ForwarderRetargetEngine? forwarderRetargetEngine = null, ChangeSignatureEngine? changeSignatureEngine = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
     {
         _logger = logger;
-        _coreRefactoringService = new CoreRefactoringService(refactoringEngine, memberMoveEngine, symbolNavigationEngine, workspaceManager, validationEngine, logger, validateAndApply, extractionEngine, forwarderRetargetEngine, changeSignatureEngine);
+        _coreRefactoringService = new CoreRefactoringService(refactoringEngine, memberMoveEngine, symbolNavigationEngine, workspaceManager, validationEngine, logger, validateAndApply, structuralRefinementEngine, extractionEngine, forwarderRetargetEngine, changeSignatureEngine, editAttributionLedgerProvider);
     }
 
     [McpServerTool(Name = "ChangeSignature")]
@@ -77,4 +79,29 @@ public class CoreRefactoringTools
     [Produces(DataTag.ResultOnly)]
     [Description($"Retargets the callers of a class's forwarder methods onto the engine each forwarder delegates to. Only the receiver expression of each call is edited; the method name and arguments are unchanged. Partial application: resolvable sites are applied and every other site is listed in Unresolved with a typed reason (dryRun previews the change). introduceInitializers maps a simple engine type name to an initializer template for a new sibling field in field-held holders; placeholder {FixtureFieldIntroducer.ArgPlaceholderPrefix}1{FixtureFieldIntroducer.ArgPlaceholderSuffix} is the Nth top-level argument of the old field's initializer and {FixtureFieldIntroducer.OldArgsPlaceholder} is all of them. Supplying the map turns introduction on; a holder needing a type with no entry is listed MissingInitializerTemplate. A global * callSiteFixups entry suppresses all introduction. callSiteFixups fills only sites the lookup left unresolved. The old holder field is removed when it has no remaining uses. removeForwarders (default false) deletes each forwarder with zero remaining references after the retarget; a forwarder that stays and lacks Obsolete gains Obsolete with a Use X.Y message. Doc-comment cref references are not retargeted and keep the forwarder. Property forwarders (get and set forward to the same-named member of a holder) are selected only when named in memberNames, never when it is omitted: propertyAccessors maps the property name to a public accessor path on the old class, and each instance site gets 'Accessor.' inserted before the member name (m.P becomes m.Accessor.P; reads, writes, compound assignments and ?. keep their shape); a static-holder property is re-pointed to the target type and needs no entry. callSiteFixups and removeForwarders do not apply to properties, which are kept and never marked Obsolete. Reflective or string-name callers and projects outside the loaded solution are not seen by the tool or its compile check.")]
     public Task<RetargetForwarderCallersResult> RetargetForwarderCallersTool([Description(ToolParams.Reason)] ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.ClassName, required: true)] string className, [Description("Forwarder method names to retarget. A property forwarder is selected only when its name is listed here.")] string[]? memberNames = null, [Description("Map of call-site key to replacement receiver text. Keys: FilePath:Line, FilePath:* or *. Fills only sites the lookup left unresolved. Not used for property sites.")] Dictionary<string, string>? callSiteFixups = null, [Description("Map of simple engine type name to initializer template for a new sibling field.")] Dictionary<string, string>? introduceInitializers = null, [Description("Delete each forwarder left with zero references after the retarget. A property forwarder is refused for this call, not removed.")] bool removeForwarders = false, [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, [Description("Introduce fields with initializers derived from each holder's old initializer; introduceInitializers entries win.")] bool deriveInitializers = false, [Description("Property forwarders named in memberNames: map of property name to a public accessor path on the old class that returns the holder, e.g. {\"ReloadFailure\":\"LoadTracking\"} makes old.ReloadFailure into old.LoadTracking.ReloadFailure. A static-holder property needs no entry.")] Dictionary<string, string>? propertyAccessors = null, CancellationToken cancellationToken = default) => _coreRefactoringService.RetargetForwarderCallersTool(reason, filePath, className, memberNames, callSiteFixups, introduceInitializers, removeForwarders, dryRun, returnDiff, deriveInitializers, propertyAccessors: propertyAccessors, cancellationToken: cancellationToken);
+
+    // CONDITIONAL-PARAM-REVIEW-REQUIRED: none of projectName/docCommentId/symbolName/line/column is
+    // individually required -> the tool needs exactly one full resolution strategy: (projectName +
+    // docCommentId), or symbolName (optionally with contextSnippet/lineBefore/lineAfter), or
+    // (line + column). Supplying an incomplete subset of any one strategy (e.g. line without column)
+    // is accepted by the schema but rejected at runtime with InvalidArgument.
+    [McpServerTool(Name = "DeleteUnusedSymbol")]
+    [Produces(DataTag.ResultOnly)]
+    [Description("Deletes a symbol only if it has zero usages anywhere in the codebase.")]
+    public Task<object> DeleteUnusedSymbolTool(
+        [Description(ToolParams.Reason)] ToolCallReason reason,
+        [Description("File that declares the symbol; still required with docCommentId.")][Consumes(DataTag.SourceFilepath, required: true)] string filePath,
+        [Description("From the same Search result as docCommentId.")] string projectName = "",
+        [Description("From Search(mode: symbol), pass exactly as returned, do not construct.")] string docCommentId = "",
+        [Description("Fallback; add contextSnippet to disambiguate.")]
+        [Consumes(DataTag.SymbolName, required: false)] string? symbolName = null,
+        [Description(ToolParams.ContextSnippet)][ExternalInputRequired(DataTag.ContextSnippet, required: false)] string? contextSnippet = null,
+        [Description(ToolParams.LineBefore)][ExternalInputRequired(DataTag.LineBefore, required: false)] string? lineBefore = null,
+        [Description(ToolParams.LineAfter)][ExternalInputRequired(DataTag.LineAfter, required: false)] string? lineAfter = null,
+        [Description("Fallback: 1-based declaration line; needs column.")]
+        [Consumes(DataTag.StartLine, required: false)] int line = 0,
+        [Description("Fallback: 1-based declaration column; needs line.")]
+        [Consumes(DataTag.Offset, required: false)] int column = 0,
+        CancellationToken cancellationToken = default)
+        => _coreRefactoringService.DeleteUnusedSymbol(reason, filePath, projectName, docCommentId, symbolName, contextSnippet, lineBefore, lineAfter, line, column, cancellationToken);
 }

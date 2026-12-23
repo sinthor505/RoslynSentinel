@@ -136,7 +136,7 @@ public class DocCommentIdNotFoundCandidateTests
         using var workspace = InMemoryWorkspace.Create((OrderPricingFixture.FileName, OrderPricingFixture.Source));
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf(OrderPricingFixture.FileName),
+        var result = await TestCall.Run(() => tools.CoreRefactoring.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf(OrderPricingFixture.FileName),
             projectName: "InMemoryProject", docCommentId: "M:Fixture.OrderPricingCalculator.CalcDisc"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
@@ -151,7 +151,7 @@ public class DocCommentIdNotFoundCandidateTests
         using var workspace = InMemoryWorkspace.Create(("Overloaded.cs", OverloadSource));
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("Overloaded.cs"),
+        var result = await TestCall.Run(() => tools.CoreRefactoring.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("Overloaded.cs"),
             projectName: "InMemoryProject", docCommentId: "M:Fixture.Overloaded.Get"));
 
         Assert.That(result.IsError, Is.True);
@@ -173,7 +173,7 @@ public class DocCommentIdNotFoundCandidateTests
         using var workspace = InMemoryWorkspace.Create((OrderPricingFixture.FileName, OrderPricingFixture.Source));
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf(OrderPricingFixture.FileName),
+        var result = await TestCall.Run(() => tools.CoreRefactoring.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf(OrderPricingFixture.FileName),
             projectName: "InMemoryProject", docCommentId: misspelt));
 
         Assert.That(result.IsError, Is.True);
@@ -195,7 +195,7 @@ public class DocCommentIdNotFoundCandidateTests
         using var workspace = InMemoryWorkspace.Create((OrderPricingFixture.FileName, OrderPricingFixture.Source));
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceProjectManagement.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf(OrderPricingFixture.FileName),
+        var result = await TestCall.Run(() => tools.CoreRefactoring.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf(OrderPricingFixture.FileName),
             projectName: "InMemoryProject", docCommentId: "M:Fixture.OrderPricingCalculator.ApplyLoyaltyBonus(System.Decimal)"));
 
         Assert.That(result.IsError, Is.True);
