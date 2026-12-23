@@ -263,3 +263,16 @@ env var); (5) 6c.12 "every other file to `Engines.Core`" contradicts the vertica
 6c.12; the "frees about 19 stayers" claim is unsourced (`DocumentLookupResult.DescribeWithFacts` keeps the NotFound closure pinned); (6) Step 4
 is about 48 files (not D2): one INBOX line pointing at the baseline; Step 1 is 6 files; no `slice`/`refs`/`number` rows (48, 19, 60, 75);
 Step 3 `addInternalsVisibleTo` mismatch with 6c.7; stale "Step 1 inventory"/playbook wording; Risks 5-8 settled but listed open.
+
+## Probe record 2026-12-23 (plan_movefile_set_moves Step 5, live `MoveFile(movableSubsetOnly)` dry runs)
+
+Server at HEAD 39765683b (Steps 1-4 of the MoveFile plan built), all calls `dryRun: true, movableSubsetOnly: true, addProjectReferences: true, namespaceHandling: "update"`, nothing written. One call per destination project of 6c.12; file lists built from the seven `Common` folders (121 files) minus `WorkspaceHealthReport.cs` and `IEolResolver.cs` = 119 files (the 6c.12 overrides to their projects, the rest to `Engines.Core/<Family>/`). Wall time includes tool round trip.
+
+| Call | Destination project | Requested | Moved | Left behind | Left-behind blocker kinds | Wall time |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | `Engines.Core` (109 files) | 109 | 16 | 93 | `ReferencedFrom` 352 and `InternalAccess` 3 of the 355 rows listed (785 counted; rows are capped at 5 per file) | about 85 s |
+| 2 | `Services.Basic` (8 files) | 8 | 6 | 2 (`AppliedEditSpan.cs`, `FileLineChange.cs`) | `ReferencedFrom` (Common `EditApplication` files `AppliedChangeSummary`, `ApplyOutcome`, `ValidateAndApplyHelper` stay in call 1's set) | about 27 s |
+| 3 | `Services.Core` (1 file, `OperationDetailResult.cs`) | 1 | 1 | 0 | none | about 25 s |
+| 4 | `Server.Advanced` (1 file, `CompilationWarmupOptions.cs`) | 1 | 0 (refused, empty subset) | 1 | `ReferencedFrom`: `Tests.Common/CompilationWarmupOptionsTests.cs` lines 54-64 (a test project that cannot see `Server.Advanced`) | about 4 s |
+
+Call 1 moved: `AppliedChangeSummary`, `ApplyCancellationTokenToFileResult`, `BatchEditException`, `BatchEditFailure`, `ContextHelper`, `DocumentEditResult`, `EditOutcomeExtensions`, `ProjectEditResult`, `RejectedContentShape`, `NameSearchHint`, `ObservedContentExtensions`, `OperationBlobHelper`, `CandidateScoreAnalyzer`, `NonProjectFile`, `EolFileWriter`, `WorkspaceMutatorEolExtensions` (231 files rewritten, 1638 references). The left-behind rows carry the pins for the Step 3 stayer review; the three `InternalAccess` rows are internal types a moved file would make cross-assembly. The set is far from a one-call fixed point: a second pass is expected to move more once the first lands (6c.11), and the families interlock through `EditApplication`/`NotFound`/`OperationLedger` hubs. Findings for the replan: (1) `Tests.Common` tests of a type that moves to a higher project pin it (call 4), so those test files move first or with the set; (2) the `Engines.Core` call and the `Services.Basic` call pin each other's files (call 2 rows), so order them dependents first.
