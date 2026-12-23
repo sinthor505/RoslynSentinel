@@ -1,6 +1,6 @@
 # Plan: Phase 6d - move result delivery and tool-surface types out of Common
 
-**Status:** APPROVED 2026-12-23. Ten steps move result delivery and the tool surface out of `Common` with the wire unchanged.
+**Status:** IN PROGRESS 2026-12-23. Steps 1-3 done (8784fa872, d58cf2e03, d00b290d6).
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 6, slice 6d.
 
@@ -183,6 +183,7 @@ Run mode: Batched (ten steps across most projects). Lane: `implementer-senior` f
 - Done when: `Build` 0 errors.
 - Defaults: comment text otherwise unchanged.
 - Effort: S
+- Done: 8784fa872
 
 ### Step 2 - Drop the per-call wire shape (6d.7)
 - Files: `RoslynSentinel.Common/Envelope/WirePaths.cs`, `RoslynSentinel.Common/CallContext/ToolCallContext.cs`; `RoslynSentinel.Server.Advanced/`
@@ -199,6 +200,7 @@ Run mode: Batched (ten steps across most projects). Lane: `implementer-senior` f
 - Done when: `Build` 0 errors; dispatcher: `WireGoldenTests`, `WirePathsTests`, `AgentIdentityFilterTests`, `OperationContextShapeTests`, `GetLargeResultShapeTests`.
 - Defaults: goldens do not change; a changed golden is a RESCOPE.
 - Effort: S
+- Done: d58cf2e03
 
 ### Step 3 - Split the stayers out (6d.8, 6d.11)
 - Files: `RoslynSentinel.Common/ToolSurface/ToolsetModels.cs`, `RoslynSentinel.Common/SequencePager.cs`, `RoslynSentinel.Common/PagingHints.cs`, five new files,
@@ -210,6 +212,7 @@ Run mode: Batched (ten steps across most projects). Lane: `implementer-senior` f
 - Done when: `Build` 0 errors; dispatcher: `SequencePagerTests`, `SequencePagerNestedRowTests`.
 - Defaults: the stored wrapper's JSON shape is unchanged (property names, not type names).
 - Effort: S
+- Done: d00b290d6 (16 files; the move tools also rewrote callers and tests)
 
 ### Step 4 - `Rendering` reads no call context (6d.1)
 - Files: `RoslynSentinel.Rendering/CandidateRowRendering.cs`, `RoslynSentinel.Rendering/RenderingResultMarshaller.cs`,
