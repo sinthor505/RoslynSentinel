@@ -1,14 +1,14 @@
 # Plan: Phase 6d - move result delivery and tool-surface types out of Common
 
-**Status:** DRAFT 2026-12-22, ON HOLD (owner 2026-12-22): re-planned after plan_movefile_set_moves lands, from its Step 5 live dry runs (probe records appended at the end); readiness round 1 findings at the end.
+**Status:** APPROVED 2026-12-23. Ten steps move result delivery and the tool surface out of `Common` with the wire unchanged.
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 6, slice 6d.
 
 ## Problem
 
 `Common` still holds the tool layer's result delivery (envelope family, `WireKeys`, `ToolResultMarshaller`, `WirePaths`, `EnvelopeWire`), the
-tool-surface types (17 files under `Common/ToolSurface`) and `Common/CallContext/ToolCallContext.cs`, so `Common` references the MCP SDK and
-holds tool concepts. The `ToolCallContext` ratchet baseline `docs/known-tool-call-context-references.txt` lists the four files that remain.
+tool-surface types (17 files under `Common/ToolSurface`) and `Common/CallContext/ToolCallContext.cs`, so `Common`
+holds tool concepts. (`Common` lost its MCP SDK package 2026-12-23; `ToolResultMarshaller` and `ActiveToolSurface` reach the SDK through static hooks.) The `ToolCallContext` ratchet baseline `docs/known-tool-call-context-references.txt` lists the four files that remain.
 Prerequisites done: Phase 6b ([plan](closed/plan_common_phase6b_operation_context_split.md)) and tool boundary plan 4 Steps 1-6
 ([plan](closed/plan_tool_tests_to_services.md)).
 
@@ -48,313 +48,309 @@ Prerequisites done: Phase 6b ([plan](closed/plan_common_phase6b_operation_contex
   refused, two project cycles: `RoslynSentinel.Common` references `ToolCallContext` (the remaining pin is the cref in
   `Common/DetachedPayloads.cs`; the other Common mentions are comments) and `RoslynSentinel.Rendering` references it (the `Arguments` reads).
   So the set moves after (1) the cref becomes plain text and (2) the `Arguments` seam lands (6d.1).
+- **2026-12-23 (owner):** 6d.1, 6d.3 and 6d.5 confirmed as still holding; the hold is lifted.
+- **2026-12-23, 6d.7 (decided; replaces "`WirePaths` moves" in Original intent, under 6d.5):** `WirePaths` stays in `Common` (used by
+  `WireShapeConverter` and `LargeResultHints`, which `Services.Basic/Refactoring/ResidualMentionSummarizer` calls). Its one pin, the
+  `ToolCallContext.Current?.WireShape` read, is deleted, not replaced by a seam: the per-call shape differs from the startup setting only when
+  a `WireShapeSettings` singleton is registered, and the only registration found is the test rig `WireGoldenRig`. So
+  `ToolCallContext.WireShape`, `WireShapeSettings` and the `wireShape` parameter of `AgentIdentityCapture.Enter` go, `WirePaths.Current`
+  returns `WireShapeOptions.Selected`, and the golden fixture (already `[NonParallelizable]`) selects the shape with
+  `WireShapeOptions.Configure` and restores it. Rejected: a static hook in `Common` (reads state from above), callers passing a mapped path
+  (puts wire-shape knowledge in a service).
+- **2026-12-23, 6d.8 (decided):** `SequenceDescriptor`, `SequenceKind` and `PagingOrder` are split into files that stay in `Common`.
+  `LargeResultHelper.StoreEnvelopeAsync` takes a `SequenceDescriptor` and `ResidualMentionSummarizer.StoreAsync` calls it, so the store half
+  cannot move to `Server.Advanced`.
+- **2026-12-23, 6d.9 (probe, server build 2cfb709f, all `dryRun: true`, `update`, both add flags true, nothing written):**
+  (a) 18 files (delivery set to `Server.Advanced/Delivery` and `/Paging`, envelope set to `Tools.Core/Envelope`) in one plain `MoveFile`:
+  refused with 20 pins, and none between the two sets. Pins: `ToolCallContext` in `WirePaths`, `CandidateRowRendering`,
+  `RenderingResultMarshaller`; `IToolResultMarshaller` in `RenderingResultMarshaller`; `SequencePager.cs` types in `LargeResultHelper`; crefs
+  to `SentinelCallToolResult` in `Common/ResultContract.cs` and `Services.Core/ToolErrorMapper.cs`; crefs to `ResultPager` in
+  `LargeResultHelper`, `OmittedPart`, `ResultRecordsAttribute`, `Services.Basic/Navigation/EnvelopePageResult.cs`.
+  (b) 14 tool-surface files (11 to `Server.Advanced/ToolSurface`, `HintGaps` to `Rendering`, `IToolCallArgs` and `CallArg` to
+  `Tools.Core/CallArgs`): refused with 8 pins: `ToolSurfaceNames`/`ToolSurfaceSource` in `ErrorPolicyIntentTable`,
+  `Engines.BuildTest/TestInstanceModels.cs` and `SubAgentChildServerLauncher`; `ActiveToolSurface` in `RenderingResultMarshaller`.
+  (c) `RenderingResultMarshaller.cs` alone to `Server.Advanced/Delivery`: no cycle; refused because the file relies on the project-wide
+  `<Using Include="RoslynSentinel.Common" />` in `RoslynSentinel.Rendering.csproj`. An explicit using goes in first.
+  (d) `ResultContract.cs` to `Common/ResultContract/`: `dry_run_ok`, validated, 516 files, 2530 references.
+  A cycle refusal comes before the compile check, so (a) and (b) do not show which test projects lose visibility (question 8).
+- **2026-12-23, 6d.10 (probe, question 8; throwaway worktree at 1e2f848f8, items 1-6 applied for real):** full build 0 errors in 49 projects;
+  `WireGoldenTests`, `CandidateRowRenderingTests`, `WirePathsTests` 15 of 15 passed; `Tests.Ratchets` 142 passed, 5 failed (all baseline or
+  allowlist entries, named in the steps). Other test projects were not run. Routes that worked: `ReplaceSnippet` batch, `MoveType` with
+  `destination: ownFile`, `Member` remove, `DeleteFile`, `UsingDirective` add, plain `MoveFile` (18 files, 209 rewritten; 14 files, 97 rewritten;
+  30 JSON files with `keep`). `ChangeSignature` failed twice: on `AgentIdentityCapture.Enter` (16 call sites unbound) and on an empty
+  parameter list; both used `ReplaceSnippet`. No new `ProjectReference` was needed.
+- **2026-12-23, 6d.11 (decided):** the three split sequence files go on to `Common/Paging` (namespace updated), not the root namespace.
+- **2026-12-23, 6d.12 (decided):** a test class moves to `Tests.Server` whole only when the class is about a moved type. From `OperationContextTests`
+  and `SearchRelationshipResultsWireTests` only the one test that names a moved type moves, so the rest stay at the layer that owns them.
+- **2026-12-23, 6d.13 (decided):** the hooks `ToolResultMarshaller.SdkContentPredicate` and `ActiveToolSurface.DeclaredToolSource` are deleted once
+  both types sit beside the SDK code. `ToolCallHint.FallbackCatalogFactory` stays until 6e. Not probed; an ordinary edit.
+- **2026-12-23, 6d.14 (decided under 6d.5; interim departure from the roadmap):** the roadmap says `WireKeys` moves up with result delivery. It
+  stays in `Common` for now with the other files listed under "Stay in `Common`" in "Current design", because lower layers use them; 6e re-checks.
+- **2026-12-23, 6d.15 (decided):** the aim "fewer MCP SDK references in `Common`" was met before this plan by
+  [plan_sdk_free_below_tools](closed/plan_sdk_free_below_tools.md); 6d only removes two of the three hooks it left.
+- **2026-12-23, 6d.16 (probe detail and one exception):** the 6d.10 worktree also held the real move of `RenderingResultMarshaller.cs` and the
+  move of the test files to `Tests.Server` (`OperationContextTests` whole there, not split); only the two `CreateFile` splits, the `Common/Paging`
+  move and the hook deletion are unprobed, all ordinary edits or a small `MoveFile`. `RejectedSnippetEditTests` moves whole although it is not
+  about a moved type: its shared helper `CreateService` takes an `ActiveToolSurface`, so a split would divide the fixture.
+- **2026-12-23, Readiness (plan-design):** independent review clean at 1e2f848f8 (three reviewers, two rounds; the last five small findings, file
+  lists and wording, were settled after round 2 without a third).
+
+## Current design
+
+The order of the steps: unpin by text, drop the per-call wire shape, split the stayers out, free `Rendering` of the call context, relocate tests,
+move delivery and envelope in one call, move the tool surface, delete the two hooks, sweep `ResultContract.cs`, then docs. All text-neutral.
+
+Stay in `Common` (lower-layer users, re-checked in 6e): `WirePaths`, `WireShapeKeys`, `WireShapeOptions`, `WireShapeConverter`, `WireKeys`,
+`LargeResultHelper`, `LargeResultHints`, `OmittedPart`, `ServerBuildInfo`, `ToolSurfaceNames`, `ToolSurfaceSource`, `SequenceDescriptor`,
+`SequenceKind`, `PagingOrder`, `ToolGuidanceCollector`, `ToolErrorDetail`.
+
+Simplest alternative: leave the types in `Common` with TODOs. Rejected: it is the parent's target state to move them. The design adds no seam,
+flag or new abstraction; it deletes one override and two static hooks.
 
 ## Anchors
 
 | Kind | Target | Expect |
 | --- | --- | --- |
 | path | `RoslynSentinel.Common/CallContext/ToolCallContext.cs` | exists |
-| path | `RoslynSentinel.Common/Envelope/EnvelopeWire.cs` | exists |
-| path | `RoslynSentinel.Common/Envelope/WirePaths.cs` | exists |
 | path | `RoslynSentinel.Common/ToolResultMarshaller.cs` | exists |
-| path | `RoslynSentinel.Common/IToolResultMarshaller.cs` | exists |
-| path | `RoslynSentinel.Common/CallContext/ToolCallEchoOptions.cs` | exists |
-| path | `RoslynSentinel.Common/CallContext/ToolCallTranscript.cs` | exists |
-| path | `RoslynSentinel.Common/SentinelToolFactory.cs` | exists |
-| path | `RoslynSentinel.Common/SentinelToolBoundary.cs` | exists |
-| path | `RoslynSentinel.Common/IToolFailureMapper.cs` | exists |
-| path | `RoslynSentinel.Common/ResultPager.cs` | exists |
 | path | `RoslynSentinel.Common/SequencePager.cs` | exists |
 | path | `RoslynSentinel.Common/PagingHints.cs` | exists |
-| path | `RoslynSentinel.Common/Envelope/WireShapeKeys.cs` | exists |
-| path | `RoslynSentinel.Common/Envelope/WireShapeOptions.cs` | exists |
-| path | `RoslynSentinel.Common/Envelope/LargeResultInfo.cs` | exists |
-| path | `RoslynSentinel.Common/Envelope/IErrorItemsEnvelope.cs` | exists |
-| path | `RoslynSentinel.Common/Envelope/SentinelCallToolResult.cs` | exists |
-| path | `RoslynSentinel.Common/ToolSurface/CallArgs/IToolCallArgs.cs` | exists |
-| path | `RoslynSentinel.Common/ToolSurface/CallArgs/CallArg.cs` | exists |
+| path | `RoslynSentinel.Common/DetachedPayloads.cs` | exists |
+| path | `RoslynSentinel.Common/ActiveToolSurface.cs` | exists |
 | path | `RoslynSentinel.Common/ToolSurface/ToolsetModels.cs` | exists |
-| path | `RoslynSentinel.Common/ToolSurface/HintGaps.cs` | exists |
-| path | `RoslynSentinel.Common/McpToolSchemaPatcher.cs` | exists |
 | path | `RoslynSentinel.Common/ResultContract.cs` | exists |
-| path | `RoslynSentinel.Common/Paging/ContentBudget.cs` | exists |
-| path | `RoslynSentinel.Server.Advanced/Delivery/ToolCallContext.cs` | absent (new home) |
-| path | `RoslynSentinel.Common/ResultContract/ResultContract.cs` | absent (new home) |
-| path | `docs/known-tool-call-context-references.txt` | exists |
+| path | `RoslynSentinel.Server.Advanced/WireShapeSettings.cs` | exists |
 | path | `RoslynSentinel.Rendering/RenderingResultMarshaller.cs` | exists |
-| path | `RoslynSentinel.Rendering/CandidateRowRendering.cs` | exists |
-| path | `RoslynSentinel.Server.Advanced/CallToolFailureHandler.cs` | exists |
-| path | `RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs` | exists |
-| path | `RoslynSentinel.Tests.Ratchets/ToolCallContextReferenceRatchetTests.cs` | exists |
-| path | `RoslynSentinel.Tests.Server/CandidateRowRenderingTests.cs` | exists |
-| path | `RoslynSentinel.Tests.Server/WireGoldens/WireGoldenTests.cs` | exists |
+| path | `RoslynSentinel.Server.Advanced/Delivery/ToolCallContext.cs` | absent |
+| path | `RoslynSentinel.Common/ResultContract/ResultContract.cs` | absent |
+| path | `docs/known-tool-call-context-references.txt` | exists |
+| path | `docs/known-common-root-namespace-files.txt` | exists |
+| path | `docs/known-symbol-picks.txt` | exists |
 | type | `RoslynSentinel.Common.CallContext.ToolCallContext` | exists; public |
-| type | `RoslynSentinel.Rendering.RenderContext` | exists; public |
-| type | `RoslynSentinel.Common.Server.ErrorRouteAIFunction` | exists; internal |
-| type | `RoslynSentinel.Common.Server.PlainReturn` | exists; internal |
 | type | `RoslynSentinel.Common.ToolSurface.ToolSurfaceNames` | exists; public |
 | type | `RoslynSentinel.Common.ToolSurface.ToolSurfaceSource` | exists; public |
-| snippet | `RoslynSentinel.Common/DetachedPayloads.cs`: `<see cref="ToolCallContext.Detach"/>` | 1 match |
-| snippet | `RoslynSentinel.Common/Paging/ContentBudget.cs`: `SentinelToolFactory.WireSerializerOptions` | 2 matches |
+| snippet | `RoslynSentinel.Common/Envelope/WirePaths.cs`: `public static WireShapeKind Current => ToolCallContext.Current?.WireShape ?? WireShapeOptions.Selected;` | 1 match |
 | snippet | `RoslynSentinel.Common/ToolSurface/ToolsetFileLoader.cs`: `public const string ResourcePrefix = "RoslynSentinel.Common.ToolSurface.Shipped.";` | 1 match |
-| snippet | `RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs`: `services.AddSingleton<IToolResultMarshaller>(sp => new RenderingResultMarshaller(` | 1 match |
 | snippet | `RoslynSentinel.Rendering/CandidateRowRendering.cs`: `public static IReadOnlyList<object>? Fill(IReadOnlyList<object>? detail, string? toolName)` | 1 match |
+| snippet | `RoslynSentinel.Common/DetachedPayloads.cs`: `<see cref="ToolCallContext.Detach"/>` | 1 match |
 | tool | `MoveFile.namespaceHandling` | parameter exists |
-| tool | `MoveFile.dryRun` | parameter exists |
-| tool | `ChangeSignature.reason` | parameter exists |
-| probe | `MoveFile` of the four baseline files to `Server.Advanced/Delivery` | probe record: Decision 2026-12-22, 6d.6 |
+| tool | `MoveFile.addInternalsVisibleTo` | parameter exists |
+| tool | `MoveType.destination` | parameter exists |
+| number | `(Get-ChildItem RoslynSentinel.Common/ToolSurface/Shipped -Filter *.json).Count` | 30 |
+| probe | `MoveFile` delivery and tool-surface sets | probe record: Decision 2026-12-23, 6d.10 |
+| probe | `MoveFile` of `ResultContract.cs` | probe record: Decision 2026-12-23, 6d.9 (d) |
+| probe | `MoveType` own file | probe record: Decision 2026-12-23, 6d.10 |
 
 ## Execution rules
 
-Run mode: Batched (default; nine steps across `Common`, `Rendering`, `Server.Advanced`, `Tools.Core` and test projects).
+Run mode: Batched (ten steps across most projects). Lane: `implementer-senior` for every step except 10.
 
-- **Run order:** this plan runs first of three (6d, then [6c](plan_common_phase6c_hub_families_move.md), then
-  [5.5 workspace](closed/plan_services_core_tools_core_workspace.md)); 6c re-measures after it (6c Decision 6c.6).
-- **Compile gate:** every `MoveFile` runs `dryRun: true` first, then the real call with `namespaceHandling: "update"` and
-  `addProjectReferences: true`; `addInternalsVisibleTo` stays false and a needed grant is added by `Edit` to the csproj (navigation plan R6:
-  the flag did not add the grants). On a project-cycle refusal, `Search(mode: text)` for the named type in the source project finds the pin;
-  fix or defer it (a stayer, Step 9), never brute-force.
-- **A stayer** is a file a lower layer still uses (Grounding list). It stays in `Common` and gets `// TODO: stays in Common because <user>;
-  re-check in 6e` above its first declaration (Step 9). Every TODO is also one INBOX line (CLAUDE.md, Deferred issues).
-- **Tests per step:** the dispatcher runs `RunTest` on the test projects the step names, plus `-WithRatchets` (`Tests.Ratchets`) after every
-  step; never a solution-wide unfiltered run. A test project that loses visibility of a moved type gets a `ProjectReference` (`Edit` of the
-  csproj) when it already references a project at that layer or above it; otherwise the test file moves with `MoveFile` to a project that
-  sees it (`Tests.Server` for `Server.Advanced` types).
-- **Overlap:** none on these files (PWM P7 touches `Common/EditApplication` and `Engines.Core.Workspace` only). Baseline: HEAD at the run's
-  start.
+- **Order:** 6d runs before [6c](plan_common_phase6c_hub_families_move.md), which re-measures after it. Baseline: HEAD at the run's start. If
+  `proposal_sequence_pager.md` has a running plan at that time, stop before Step 6 and coordinate.
+- **Before Step 1** the dispatcher saves the tool names from `McpToolSearch(mode: showList)` in the tracker; Step 10 compares against them.
+- **Deleted code** (`WireShapeSettings` in Step 2, the two hooks in Step 8) gets its `reference_removed_code.md` entry in the same commit.
+- **Every `MoveFile`** runs `dryRun: true` first, then the same call for real, with `namespaceHandling: "update"`, `addProjectReferences: true` and
+  `addInternalsVisibleTo: true`. A refusal lists its pins: fix those pins as Decision 6d.10 did; a pin of another kind is a RESCOPE.
+- **Tests:** the dispatcher runs the named tests plus `Tests.Ratchets` after every step, one run at a time. A ratchet entry whose file moved is
+  re-keyed in the same commit; a new violation is not baselined.
+- The probe's patch and scripts (`<scratch root>\plan_design_phase6d\`, `probe.patch`, `item1.json` to `item6.ps1`) are a reference if still
+  present; the steps do not depend on them.
 
-| Step | Files (approx.) | Edits / operations | Projects | Lane |
+| Step | Files | Operations | Projects | Lane |
 | --- | --- | --- | --- | --- |
-| 1 | 4 | 4 edits, 1 `MoveType` | 1 | implementer (D1) |
-| 2 | 4 plus tests | 1 `ChangeSignature`, 1 `MoveFile`, 1 edit | 3 | implementer-senior |
-| 3 | 7 moved, callers by tool | 1 `MoveFile` | many | implementer-senior |
-| 4 | 4 moved | 1 `MoveFile` | many | implementer-senior |
-| 5 | 5 moved | 1-2 `MoveFile` | many | implementer-senior |
-| 6 | 6 moved | 2 `MoveFile` | many | implementer-senior |
-| 7 | about 15 `.cs` plus 33 JSON | several `MoveFile`, csproj edits | 3 | implementer-senior |
-| 8 | 1 moved, about 500 callers | 1 `MoveFile` | all | implementer-senior |
-| 9 | stayers, baselines, docs | edits | - | implementer (D1) per batch, docs by the dispatcher |
+| 1 | 9 | 1 snippet batch | 4 | implementer-senior (over the depth tier's 3 files) |
+| 2 | 9 | snippets, 1 remove, 1 delete | 4 | implementer-senior |
+| 3 | 8 | 5 `MoveType`, 1 `MoveFile` | 1 | implementer-senior |
+| 4 | 5, 1 of them moved | edits, 1 `MoveFile` | 4 | implementer-senior |
+| 5 | 9 test files, 5 setups | edits | 8 | implementer-senior |
+| 6 | 18 moved, about 209 rewritten | 1 `MoveFile` | many | implementer-senior |
+| 7 | 14 and 30 JSON moved, about 97 rewritten | 2 `MoveFile` | many | implementer-senior |
+| 8 | 5 | edits | 2 | implementer-senior |
+| 9 | 1 moved, about 516 rewritten | 1 `MoveFile` | all | implementer-senior |
+| 10 | docs, TODO comments | edits | - | dispatcher for docs, implementer for comments |
 
 ## Steps
 
-### Step 1 - Enabling edits (text-neutral)
-- Files: `RoslynSentinel.Common/DetachedPayloads.cs`, `RoslynSentinel.Common/Paging/ContentBudget.cs`, `RoslynSentinel.Common/SentinelToolFactory.cs`,
-  `RoslynSentinel.Common/ToolSurface/ToolsetModels.cs`.
+### Step 1 - Doc-comment pins become text
+- Files: `RoslynSentinel.Common/` `DetachedPayloads.cs`, `ResultContract.cs`, `LargeResultHelper.cs`, `OmittedPart.cs`, `ResultRecordsAttribute.cs`,
+  `SequencePager.cs`; `RoslynSentinel.Services.Core/ToolErrorMapper.cs`; `RoslynSentinel.Services.Basic/Navigation/EnvelopePageResult.cs`;
+  `RoslynSentinel.Tests.Support.Basic/OperationContextScope.cs`.
 - Depends on: none.
 - Effect: text-neutral.
-- Change: (1) `ReplaceSnippet` in `DetachedPayloads.cs`: `<see cref="ToolCallContext.Detach"/>` becomes `<c>ToolCallContext.Detach</c>`
-  (the cref pins `ToolCallContext` in `Common`, probe 6d.6). (2) `ContentBudget` stops reading `SentinelToolFactory.WireSerializerOptions`: move
-  the `WireSerializerOptions` field and its private `CreateWireOptions` factory out of `SentinelToolFactory` into a new
-  `RoslynSentinel.Common/Paging/WireJson.cs` (`public static class WireJson { public static readonly JsonSerializerOptions WireSerializerOptions }`)
-  with `MoveMember` (callers follow), so `ContentBudget` and the factory both read `WireJson.WireSerializerOptions`. Placement: `Common/Paging`
-  because `ContentBudget` (disk-reading tools below the server) needs it; the options carry no SDK type (verify by the build). (3)
-  `McpToolsetControl(names: ["MoveType"], enabled: true)`, then `MoveType` of `ToolSurfaceNames` and of `ToolSurfaceSource` out of
-  `ToolsetModels.cs` to their own files in the same folder (they stay in `Common`: Engines.BuildTest, Services.Advanced and PlanStepRunner use
-  them).
-- Done when: `Build` 0 errors; `Search(mode: text, query: "SentinelToolFactory.WireSerializerOptions", fileGlob: "RoslynSentinel.Common/**/*.cs")` 0 hits.
-- Defaults: if `CreateWireOptions` reads other `SentinelToolFactory` privates, move those too or make the new class build its own options with
-  the same settings (no setting changes); a setting difference is a RESCOPE.
+- Change: every `<see cref="X..."/>` to `ToolCallContext`, `SentinelCallToolResult` or `ResultPager` in these files, and the one to
+  `SequencePager.BuildPage` in `LargeResultHelper.cs`, becomes `<c>X...</c>`; in
+  `SequencePager.cs` only the crefs to `SequencePager` inside the `SequenceKind` and `SequenceDescriptor` declarations. One `ReplaceSnippet` `batchEdits` call.
+- Done when: `Build` 0 errors.
+- Defaults: comment text otherwise unchanged.
 - Effort: S
 
-### Step 2 - Rendering reads no ambient call context (Option G, 6d.1)
-- Files: `RoslynSentinel.Rendering/CandidateRowRendering.cs`, `RoslynSentinel.Rendering/RenderingResultMarshaller.cs` (moves to
-  `RoslynSentinel.Server.Advanced/Response/RenderingResultMarshaller.cs`), `RoslynSentinel.Server.Advanced/CallToolFailureHandler.cs`,
-  `RoslynSentinel.Tests.Ratchets/ToolCallContextReferenceRatchetTests.cs`, `RoslynSentinel.Tests.Server/CandidateRowRenderingTests.cs`.
-- Depends on: none (pairs with Step 1: disjoint files).
-- Effect: text-neutral.
-- Change: (1) `ChangeSignature` on `CandidateRowRendering.Fill`: add `IReadOnlyDictionary<string, System.Text.Json.JsonElement>? arguments`
-  as the third parameter (call sites pass `ToolCallContext.Current?.Arguments` at first so the build stays green); the body uses the parameter and
-  the passed `toolName` instead of `ToolCallContext.Current` (keep the rule "the current call's operation name, else `toolName`" by having the
-  callers pass `ToolCallContext.Current?.OperationName ?? toolName`). (2) `MoveFile` of `RenderingResultMarshaller.cs` to
-  `RoslynSentinel.Server.Advanced/Response/` (`update`); its DI registration is already in
-  `ServiceRegistrationExtensionsBasic.AddRoslynSentinelToolsBasicCore`. After the move both `Fill` callers are in `Server.Advanced`.
-  (3) In `ToolCallContextReferenceRatchetTests`, add the `Rendering` project to the scanned projects; its baseline is 0 lines.
-  (4) `CandidateRowRenderingTests`: pass the arguments explicitly where a test set them on a `ToolCallContext`.
-- Done when: `Build` 0 errors; `Search(mode: text, query: "ToolCallContext", fileGlob: "RoslynSentinel.Rendering/**/*.cs")` 0 code hits;
-  dispatcher: `RunTest` `Tests.Server` filter `FullyQualifiedName~CandidateRowRendering|FullyQualifiedName~RenderingResultMarshaller|FullyQualifiedName~WireGolden|FullyQualifiedName~SelectionNote|FullyQualifiedName~RetryCallRendering|FullyQualifiedName~RenderSeam`, plus ratchets.
-- Defaults: a `Rendering` test that only exercised the marshaller moves with `MoveFile` only if its project cannot see `Server.Advanced`
-  (`Tests.Server` can).
+### Step 2 - Drop the per-call wire shape (6d.7)
+- Files: `RoslynSentinel.Common/Envelope/WirePaths.cs`, `RoslynSentinel.Common/CallContext/ToolCallContext.cs`; `RoslynSentinel.Server.Advanced/`
+  `AgentIdentityCapture.cs`, `Response/RecordStages.cs`, `WireShapeSettings.cs` (deleted); `RoslynSentinel.Tests.Server/` `AgentIdentityFilterTests.cs`,
+  `WireGoldens/WireGoldenRig.cs`, `WireGoldens/WireGoldenTests.cs`; `RoslynSentinel.Tests.Common/OperationContextShapeTests.cs`;
+  `docs/current/references/reference_removed_code.md`.
+- Depends on: none.
+- Effect: text-neutral (production never set the override).
+- Change: `WirePaths.Current` returns `WireShapeOptions.Selected`. Remove `ToolCallContext.WireShape` (`Member` remove), the `wireShape` parameter
+  of `AgentIdentityCapture.Enter` with its assignment, the last argument in `RecordStages`, and `WireShapeSettings.cs` (`DeleteFile`). Remove the
+  `wireShape` parameters from the rig and `RunRigsAsync`; `SingleData_Responses_MatchTheGoldens` calls
+  `WireShapeOptions.Configure(["--wire-shape=single-data"])` and restores with `Configure([])` in `finally`. Drop the `WireShape` assert in
+  `AgentIdentityFilterTests` and `"WireShape"` from the member list in `OperationContextShapeTests`. Use `ReplaceSnippet` for the signatures.
+- Done when: `Build` 0 errors; dispatcher: `WireGoldenTests`, `WirePathsTests`, `AgentIdentityFilterTests`, `OperationContextShapeTests`, `GetLargeResultShapeTests`.
+- Defaults: goldens do not change; a changed golden is a RESCOPE.
 - Effort: S
 
-### Step 3 - The `ToolCallContext` set moves to `Server.Advanced`
-- Files: `ToolCallContext.cs`, `EnvelopeWire.cs`, `WirePaths.cs`, `ToolResultMarshaller.cs`, `IToolResultMarshaller.cs`, `ToolCallEchoOptions.cs`,
-  `ToolCallTranscript.cs` (paths in Anchors) to `RoslynSentinel.Server.Advanced/Delivery/`; `docs/known-tool-call-context-references.txt`.
-- Depends on: Steps 1 and 2.
+### Step 3 - Split the stayers out (6d.8, 6d.11)
+- Files: `RoslynSentinel.Common/ToolSurface/ToolsetModels.cs`, `RoslynSentinel.Common/SequencePager.cs`, `RoslynSentinel.Common/PagingHints.cs`, five new files,
+  `docs/known-common-root-namespace-files.txt` (unchanged if the move works).
+- Depends on: Step 1.
 - Effect: text-neutral.
-- Change: one `MoveFile` of the seven files, `namespaceHandling: "update"` (namespace `RoslynSentinel.Server.Advanced.Delivery`). If the dry
-  run names a remaining `Common` or `Rendering` user, it is either a comment-only mention (fine) or a pin to clear first. The baseline file ends
-  with no entries.
-- Done when: `Build` 0 errors; dispatcher: `RunTest` `Tests.Server` (whole project), `Tests.Ratchets`, and every test project whose files the
-  move rewrote (from the `MoveFile` result).
-- Defaults: a test file in a project without a `Server.Advanced` reference moves to `Tests.Server` (Execution rules).
+- Change: `McpToolsetControl(names: ["MoveType"], enabled: true)`; `MoveType` with `destination: "ownFile"` for `ToolSurfaceNames`, `ToolSurfaceSource`,
+  `SequenceDescriptor`, `SequenceKind`, `PagingOrder`. Then one `MoveFile` of the last three to `RoslynSentinel.Common/Paging/`.
+- Done when: `Build` 0 errors; dispatcher: `SequencePagerTests`, `SequencePagerNestedRowTests`.
+- Defaults: the stored wrapper's JSON shape is unchanged (property names, not type names).
+- Effort: S
+
+### Step 4 - `Rendering` reads no call context (6d.1)
+- Files: `RoslynSentinel.Rendering/CandidateRowRendering.cs`, `RoslynSentinel.Rendering/RenderingResultMarshaller.cs`,
+  `RoslynSentinel.Server.Advanced/CallToolFailureHandler.cs`, `RoslynSentinel.Tests.Ratchets/ToolCallContextReferenceRatchetTests.cs`, and
+  `RoslynSentinel.Tests.Server/CandidateRowRenderingTests.cs`.
+- Depends on: none.
+- Effect: text-neutral.
+- Change: `Fill` gains a third parameter `IReadOnlyDictionary<string, JsonElement>? arguments` and uses its parameters only; both callers pass
+  `ToolCallContext.Current?.Arguments` and keep today's operation-name rule, including its non-empty check. Add
+  `using RoslynSentinel.Common;` to `RenderingResultMarshaller.cs` (`UsingDirective`), then `MoveFile` it to
+  `RoslynSentinel.Server.Advanced/Delivery/`. Add `Rendering` to the ratchet's scanned projects with no baseline line, and correct its comments that
+  say "not Rendering". New test `CandidateRowRenderingTests.Fill_NoCallContext_UsesThePassedArguments`: clear the context with
+  `OperationContext.Set(null)`, call `Fill` with the `Refusal()` rows (from `ToolErrorDetail.ToResultError(...).StructuredDetail`), `"Member"` and a
+  dictionary with `filePath` and `memberName`; assert two `AmbiguousCandidate` rows whose `Call` equals `CandidateCallRenderer.RenderRow` of
+  the same row, name and dictionary. The three existing tests keep their asserts.
+- Done when: `Build` 0 errors; dispatcher: `Tests.Server` classes matching `CandidateRowRendering`, `RenderSeam`, `WireGolden`, `SelectionNote`, `HintRendering`.
+- Defaults: if `Arguments` has another declared type, the parameter takes that type.
+- Effort: S
+
+### Step 5 - Tests that would lose sight of moved types (6d.12)
+- Files, whole class to `RoslynSentinel.Tests.Server/`: `Tests/ResponseHintsWireShapeTests.cs`, `Tests/ParameterSurfaceTests.cs`,
+  `Tests.Tools.Basic/DocumentationWireShapeTests.cs`, `Tests.Common/ChangedContentOffloadTests.cs`, `Tests.Common/OperationContextShapeTests.cs`,
+  `Tests.Services.Basic/RejectedSnippetEditTests.cs`, `Tests.Engines.Basic/ResultStatusTests.cs` (project prefix `RoslynSentinel.`). One test each:
+  `OperationContextTests.Current_DerivedToolCallContext_FlowsAsBaseAndTypedAccessor` to a new `ToolCallContextTests`, and
+  `SearchRelationshipResultsWireTests.ReferencesSearchResult_PagesBothLists` to a new `SearchResultPagingTests`. Also
+  `Tests/TestHostAmbientDefaults.cs`, `Tests.Server/ServerAssemblySetUp.cs`, `Tests.Harness/HarnessAssemblySetUp.cs`, `Tests.ModelEval/ModelEvalRootSetUp.cs`,
+  `Tests.ModelEval.Live/ModelEvalAssemblySetUp.cs`, `Tests.Ratchets/ProcessStateWriteRatchetTests.cs`,
+  `RoslynSentinel.Services.Basic/RoslynSentinel.Services.Basic.csproj`.
+- Depends on: Step 2.
+- Effect: text-neutral.
+- Change: `MoveFile` for the seven classes; the two single tests by `Member` remove and `CreateFile`, with the setup and teardown they need.
+  `Services.Basic` grants `InternalsVisibleTo` to `Tests.Server` (`DocumentationService.Fold`). `ToolCallTranscript.UseTestHostDefaults()` leaves
+  `TestHostAmbientDefaults.Apply` and is called first in the four setups. The ratchet's allowlist entry for `ToolCallTranscript.UseTestHostDefaults` in `TestHostAmbientDefaults.cs` (not the
+  `SolutionRestore.AmbientRestore` entry, which stays) is replaced by one
+  for `RoslynSentinel.Tests.Server/ServerAssemblySetUp.cs`, reason "assembly setup, before any test"; the other three setups get none, because the
+  ratchet only scans assemblies marked `Parallelizable` and refuses an entry that matches no write.
+- Done when: `Build` 0 errors; dispatcher: the moved classes in `Tests.Server`, `ToolCallTranscriptTests`, `ProcessStateWriteRatchetTests`.
+- Defaults: the number of tests over the affected projects is the same before and after.
 - Effort: M
 
-### Step 4 - Tool factory and boundary to `Server.Advanced`
-- Files: `RoslynSentinel.Common/SentinelToolFactory.cs`, `RoslynSentinel.Common/SentinelToolBoundary.cs` (`ErrorRouteAIFunction`,
-  `PlainReturn`), `RoslynSentinel.Common/IToolFailureMapper.cs` to `RoslynSentinel.Server.Advanced/Delivery/`.
-- Depends on: Step 3.
+### Step 6 - Delivery to `Server.Advanced`, envelope to `Tools.Core`
+- Files from `RoslynSentinel.Common/`: to `Server.Advanced/Delivery/`: `CallContext/ToolCallContext.cs`, `CallContext/ToolCallEchoOptions.cs`,
+  `CallContext/ToolCallTranscript.cs`, `Envelope/EnvelopeWire.cs`, `ToolResultMarshaller.cs`, `IToolResultMarshaller.cs`, `ResultMarshallerOptions.cs`,
+  `InlineBudgetSignal.cs`; to `Server.Advanced/Paging/`: `ResultPager.cs`, `SequencePager.cs`, `SequenceMessages.cs`, `OffloadPointerResult.cs`; to
+  `Tools.Core/Envelope/`: `Envelope/SentinelCallToolResult.cs`, `Envelope/LargeResultInfo.cs`, `Envelope/IErrorItemsEnvelope.cs`, `PagingHints.cs`,
+  `OversizeUnitSignal.cs`, `DetachedPayloads.cs`. Baselines: `docs/known-tool-call-context-references.txt`, `docs/known-common-root-namespace-files.txt`,
+  `docs/known-symbol-picks.txt`, `docs/known-envelope-references.txt`, `Tests.Ratchets/BareFileWriteRatchetTests.cs`. Also
+  `Tests.Server/OperationResultCodeSweepTests.cs` (type names as strings).
+- Depends on: Steps 1 to 5.
 - Effect: text-neutral.
-- Change: one `MoveFile` (`update`). `ErrorRouteAIFunction` and `PlainReturn` are `internal`: callers in other projects need a grant (dry run reports them).
-- Done when: `Build` 0 errors; dispatcher: `RunTest` `Tests.Server`, ratchets, and the rewritten test projects.
-- Defaults: none beyond Execution rules.
-- Effort: S
-
-### Step 5 - Pagers and wire-shape options to `Server.Advanced`
-- Files: `RoslynSentinel.Common/ResultPager.cs`, `RoslynSentinel.Common/SequencePager.cs`, `RoslynSentinel.Common/PagingHints.cs`,
-  `RoslynSentinel.Common/Envelope/WireShapeKeys.cs`, `RoslynSentinel.Common/Envelope/WireShapeOptions.cs`.
-- Depends on: Step 3.
-- Effect: text-neutral.
-- Change: first read the Status of `docs/current/proposals/proposal_sequence_pager.md` (IN PROGRESS on 2026-12-22); if a plan of it is running,
-  skip `SequencePager.cs` and leave a TODO. Then `MoveFile` (`update`) into `RoslynSentinel.Server.Advanced/Paging/` (pagers, `PagingHints`) and
-  `RoslynSentinel.Server.Advanced/Delivery/` (wire-shape files): two calls, one per namespace. A file a lower layer uses is a stayer.
-- Done when: `Build` 0 errors; dispatcher: `RunTest` `Tests.Server`, ratchets, rewritten test projects.
-- Defaults: `PagingHints` signals that a lower layer sets stay with a TODO.
-- Effort: S
-
-### Step 6 - Result envelope and call-args contract to `Tools.Core` (6d.3)
-- Files: `RoslynSentinel.Common/Envelope/SentinelCallToolResult.cs`, `LargeResultInfo.cs`, `IErrorItemsEnvelope.cs`,
-  `RoslynSentinel.Common/ToolSurface/CallArgs/IToolCallArgs.cs`, `CallArg.cs`; test csproj files that need `Tools.Core` (`Tests.Git` at least).
-- Depends on: Step 3.
-- Effect: text-neutral.
-- Change: two `MoveFile` calls (`update`): the envelope files to `RoslynSentinel.Tools.Core/Envelope/`; the two CallArgs files to
-  `RoslynSentinel.Tools.Core/CallArgs/` (their namespace is already `RoslynSentinel.Tools.Core.CallArgs`; use `keep` if `update` reports no
-  change). `IErrorItemsEnvelope` goes to `Tools.Core` (its lowest user is `Tools.Core/ToolCall.cs`).
-- Done when: `Build` 0 errors; dispatcher: `RunTest` `Tests.Git`, `Tests.Server`, `Tests.Tools.Basic`, ratchets, rewritten test projects.
-- Defaults: none beyond Execution rules.
+- Change: first, `ResultPager.cs` gets `using RoslynSentinel.Common.Utilities;` and `ToolResultMarshaller.cs` names
+  `RoslynSentinel.Common.Resolution.ISelectionResult` in full (both relied on `Common`'s own usings). Then one `MoveFile` of the 18 files. It adds
+  `InternalsVisibleTo` from `Tools.Core` to `Server.Advanced` and `Tests.Server`. The `ToolCallContext` baseline ends with no entries.
+  In `OperationResultCodeSweepTests.ResultErrorMemberAllowlist` the strings `RoslynSentinel.Common.OffloadPointerResult.ErrorData` and
+  ``RoslynSentinel.Common.Envelope.SentinelCallToolResult`1.ErrorData`` and their comments take the new namespaces. Remove the "moves to Tools.Core in
+  Phase 6d" TODO from `SentinelCallToolResult.cs`, `LargeResultInfo.cs` and `IErrorItemsEnvelope.cs`.
+- Done when: `Build` (full) 0 errors; dispatcher: `Tests.Server` whole project, then every other test project the move rewrote.
+- Defaults: re-key moved paths in the baselines (`ResultPager.cs::LargestOf`, `ToolCallTranscript.cs::Record`); add no new entry.
 - Effort: M
 
 ### Step 7 - Tool surface to `Server.Advanced`
-- Files: `RoslynSentinel.Common/ToolSurface/*.cs` except the stayers, `RoslynSentinel.Common/ToolSurface/Shipped/*.json`,
-  `RoslynSentinel.Common/McpToolSchemaPatcher.cs`, `RoslynSentinel.Common/RoslynSentinel.Common.csproj`,
-  `RoslynSentinel.Server.Advanced/RoslynSentinel.Server.Advanced.csproj`.
-- Depends on: Steps 3 and 6.
+- Files from `RoslynSentinel.Common/`: to `Server.Advanced/ToolSurface/`: `ToolSurface/` `ToolsetModels.cs`, `ToolsetResolver.cs`, `ToolsetFileLoader.cs`,
+  `ToolSurfaceFilter.cs`, `ToolSurfaceSnapshot.cs`, `ToolSurfaceStartupRequest.cs`, `ParameterSurface.cs`, `ParameterRules.cs`, and `SchemaOptions.cs`,
+  `ActiveToolSurface.cs`, `TabToolsetState.cs`; to `Rendering/`: `ToolSurface/HintGaps.cs`; to `Tools.Core/CallArgs/`:
+  `ToolSurface/CallArgs/IToolCallArgs.cs`, `CallArg.cs`; `ToolSurface/Shipped/*.json` to `Server.Advanced/ToolSurface/Shipped/`. Also both csproj files,
+  `.gitignore`, `Tests.Ratchets/BareFileWriteRatchetTests.cs`, `docs/known-common-root-namespace-files.txt`, `docs/known-engine-tool-names.txt` (remove
+  the `ActiveToolSurface.cs` line; the file leaves the scanned projects).
+- Depends on: Step 6.
 - Effect: text-neutral.
-- Change: (1) `HintGaps.cs` (`HintGapKind`, `HintGap`, `IHintGapRecorder`) to `RoslynSentinel.Rendering/` if only `Rendering` and above use
-  it, else stayer. (2) The rest of `ToolSurface` and `McpToolSchemaPatcher` to `RoslynSentinel.Server.Advanced/ToolSurface/` (`update`).
-  Stayers: `ToolSurfaceNames`, `ToolSurfaceSource`, `ToolGuidanceCollector` (6e), `ActiveToolSurface` while `Tools.Experimental` uses it, and any
-  file the dry run pins (for example `NameCandidates` users). (3) The embedded JSON: `MoveFile` (`keep`) of `Shipped/*.json` to
-  `RoslynSentinel.Server.Advanced/ToolSurface/Shipped/`, the `EmbeddedResource` item with its `LogicalName` moves from the Common csproj to the
-  Server.Advanced csproj with the prefix `RoslynSentinel.Server.Advanced.ToolSurface.Shipped.`, and `ToolsetFileLoader.ResourcePrefix`
-  changes to match, in the same commit.
-- Done when: `Build` 0 errors; dispatcher: `RunTest` `Tests.Server` (whole project; covers the toolset loader and `ArchitectureDocFreshnessTests`),
-  ratchets; one `McpToolSearch(mode: showList)` on a test instance after the run lists the same tools as before (the live check is done once at
-  the end of the run, after a restart).
-- Defaults: any `.cs` file whose dry run reports a lower-layer user stays (TODO). The resource prefix and the loader constant change together or not at all.
+- Change: add `using RoslynSentinel.Common.Utilities;` to `ToolsetFileLoader.cs`; `MoveFile` of the 14 files; `MoveFile` with `keep` of the 30 JSON
+  files. In the same commit: the `EmbeddedResource` item moves to the `Server.Advanced` csproj with `LogicalName` prefix
+  `RoslynSentinel.Server.Advanced.ToolSurface.Shipped.`, `ToolsetFileLoader.ResourcePrefix` gets the same value, and the `.gitignore` exception names the new
+  folder. Re-key `TabToolsetState.cs::Load` and `::Save`.
+- Done when: `Build` (full) 0 errors; `Git status` lists the 30 JSON files as moved, not ignored; dispatcher: `Tests.Server` whole project and
+  `ToolsetSurfaceParityTests` in `Tests.Harness`.
+- Defaults: the prefix, the csproj item and the loader constant change together or not at all.
 - Effort: M
 
-### Step 8 - `ResultContract.cs` namespace sweep
-- Files: `RoslynSentinel.Common/ResultContract.cs` to `RoslynSentinel.Common/ResultContract/ResultContract.cs`;
-  `docs/known-common-root-namespace-files.txt`.
-- Depends on: Step 3 (fewer callers after the moves).
+### Step 8 - Delete two static hooks (6d.13)
+- Files: `RoslynSentinel.Server.Advanced/` `ToolSurface/ToolSurfaceHooks.cs`, `ToolSurface/ActiveToolSurface.cs`, `Delivery/ToolResultMarshaller.cs`;
+  `RoslynSentinel.Tests.Server/` `ServerStartupHooksTests.cs`, `ToolSurfaceHookDefaultsTests.cs`; `docs/current/references/reference_removed_code.md`.
+- Depends on: Step 7.
 - Effect: text-neutral.
-- Change: one `MoveFile` with `namespaceHandling: "update"` (namespace `RoslynSentinel.Common.ResultContract`); callers (about 110 production
-  and 398 test files) follow. Remove its line from the root-namespace baseline. Remove the `FailureCode` TODO comment in the file (6a D1 done).
-- Done when: `Build` 0 errors; dispatcher: `RunTest` ratchets plus the fast suites of `Tests.Services.Basic`, `Tests.Server`, `Tests.Engines.Basic`.
-- Defaults: if a type named `ResultContract` would clash with the namespace's last segment (check with `Search(mode: symbol)`), name the folder
-  `Results` instead.
+- Change: `Passthrough` tests the SDK content types directly (the `IsSdkContent` pattern) and `DeclaringClassByTool` builds its map from
+  `McpToolSchemaPatcher.DiscoverAllDeclaredTools` directly (the `DeclaredTools` body). Remove both properties and their two lines in `Install`, which keeps
+  only `ToolCallHint.FallbackCatalogFactory`. `ToolSurfaceHookDefaultsTests` drops the saved, unset and restored values of the two hooks and the assert
+  that `DeclaringClassByTool()` is empty (the map is now always filled); its comments and those in `ToolSurfaceHooks` that say "three hooks" say one.
+  `ServerStartupHooksTests` drops its lines about the two hooks (`InstallIsIdempotent` asserts instead that a second `Install()` leaves
+  `ToolCallHint.FallbackCatalogFactory` set and equal) and gains an assert
+  that `Passthrough` returns a `CallToolResult` as the same instance.
+- Done when: `Build` 0 errors; `Search(mode: text, query: "SdkContentPredicate|DeclaredToolSource", includeTests: true)` 0 hits; dispatcher: `Tests.Server`
+  classes matching `ServerStartupHooks`, `ToolSurfaceHook`, `ActiveToolSurface`, `AmbiguousNameTarget`, `ToolResultMarshaller`.
+- Defaults: keep the assembly-count cache in `DeclaringClassByTool`.
+- Effort: S
+
+### Step 9 - `ResultContract.cs` namespace sweep (6d.4)
+- Files: `RoslynSentinel.Common/ResultContract.cs` to `RoslynSentinel.Common/ResultContract/ResultContract.cs`; `docs/known-common-root-namespace-files.txt`.
+- Depends on: Step 8.
+- Effect: text-neutral.
+- Change: one `MoveFile`; about 516 files get the new using. Remove the file's root-namespace baseline line and its TODO about the namespace.
+- Done when: `Build` (full) 0 errors; dispatcher: `Tests.Common`, `Tests.Server`, `Tests.Services.Basic`, one project per run.
+- Defaults: no hand edits of callers; a caller the tool leaves broken is a tool failure (blocker workflow).
 - Effort: M
 
-### Step 9 - Stayers, baselines, docs, Done-when check
-- Files: every stayer file (one `// TODO:` each), `docs/known-common-root-namespace-files.txt`, `docs/known-services-namespace-users.txt` and the
-  other path-keyed baselines the moves touched (A5 of Grounding), `docs/current/plans/plan_tool_boundary_design.md` (type-home table),
-  `docs/current/references/reference_architecture_map.md`, `docs/current/references/reference_tool_response_pipeline.md`,
-  `docs/current/INBOX.md` (append), generated docs.
-- Depends on: Steps 1-8.
+### Step 10 - TODOs, docs, "Done when" check
+- Files: the stayers in "Current design"; `RoslynSentinel.Common/Telemetry/` `ToolTelemetry.cs`, `ToolTelemetrySnapshot.cs`; `docs/current/INBOX.md`; `CLAUDE.md`; `.claude/agents/explore-tier2.md`; `scripts/Get-ToolResultFormatArmTable.ps1`,
+  `scripts/roslynsentinel-vscode-control.ps1`; `docs/current/references/` `reference_architecture_map.md`, `reference_changing_claude_lean_tools.md`,
+  `reference_common_family_map.md`, `reference_exception_wire_routes.md`, `reference_model_eval_procedure.md`, `reference_tool_response_pipeline.md`;
+  `docs/current/plans/` `plan_tool_boundary_design.md`, `plan_common_phase6c_hub_families_move.md`, `plan_roadmap_layering_and_project_splits.md`; the path comment in `ToolsetSurfaceParityTests.cs`.
+- Depends on: Step 9.
 - Effect: text-neutral.
-- Change: (1) `// TODO: stays in Common because <lower-layer user>; re-check in 6e` on each stayer and one INBOX line each. (2) Baselines: rows
-  of moved files re-keyed or removed (the ratchet output lists them). (3) Docs: the type-home table names the actual homes (6d.3); the
-  pipeline reference names `RecordChangedFiles` instead of `DetachChangedFiles`; the architecture map's file lists; `scripts/Generate-ArchitectureMap.ps1`.
-  (4) Check: `Search(mode: text, query: "ToolCallContext", fileGlob: "RoslynSentinel.{Common,Rendering}/**/*.cs")` only comment hits;
-  `docs/known-tool-call-context-references.txt` holds no entries.
-- Done when: `Build` 0 errors; dispatcher: `RunTest` `Tests.Ratchets`, `Tests.Server` (`ArchitectureDocFreshnessTests`).
-- Defaults: a stale INBOX line is not edited (append-only); the closing report lists the 6a INBOX lines (SentinelCallToolResult,
-  LargeResultInfo, ServerBuildInfo, IErrorItemsEnvelope homes) for triage.
+- Change: each stayer gets `// TODO: stays in Common because <user>; re-check in 6e` (one INBOX line for the whole list);
+  in `ServerBuildInfo.cs` it replaces the TODO that says it moves in Phase 6d. The INBOX lines of 2026-12-21 13:04 for `FailureCode`,
+  `SentinelCallToolResult`, `LargeResultInfo`, `ServerBuildInfo` and `IErrorItemsEnvelope` are removed as done or replaced. The two `ToolTelemetry` TODOs
+  and INBOX lines name 6e, not 6d. The roadmap's "Interim today" rows on 6d say what is done and what stays until 6e. Old paths become new ones in
+  the docs, scripts and agent file. The type-home table in `plan_tool_boundary_design.md` names the real homes; the 6c plan no longer says 6d moves
+  `ToolErrorDetail`. Run `scripts/Generate-ArchitectureMap.ps1`.
+- Done when: `Build` 0 errors; `docs/known-tool-call-context-references.txt` has no entries; dispatcher: `Tests.Ratchets`, `ArchitectureDocFreshnessTests`.
+  After a server restart, `McpToolSearch(mode: showList)` lists the tool names saved before Step 1.
+- Defaults: closed plans are not edited.
 - Effort: S
 
 ## Test table
 
 | Test | Layer | Behaviour | Fixture | Asserts | Pass |
 | --- | --- | --- | --- | --- | --- |
-| `ToolCallContextReferenceRatchetTests` (Rendering added, Step 2) | ratchet | `Rendering` and every layer below the server name no `ToolCallContext` | source scan | per-file counts vs baseline; baseline empty after Step 3 | green |
-| `CandidateRowRenderingTests` (changed, Step 2) | server | retry rows rendered from the passed arguments | in-process | rows' call arguments equal the passed dictionary | green |
-| `WireGoldenTests` (existing) | server | the same information reaches the wire after every move | `WireGoldenRig` | golden JSON | green, unchanged goldens |
-| `CommonFamilyNamespaceRatchetTests`, `LayeringRatchetTests`, `FlavorReferenceRatchetTests` (existing) | ratchet | folder=namespace, layering, no Basic/Advanced cross-reference | source scan | baselines | green after re-keying |
-| `ArchitectureDocFreshnessTests` (existing) | server | generated architecture docs match | regeneration | file equality | green after `Generate-ArchitectureMap.ps1` |
+| `WireGoldenTests` (both shapes) | server | the wire is unchanged after every move | `WireGoldenRig` (in-process) | golden JSON | green, goldens unchanged |
+| `CandidateRowRenderingTests` (one new: `Fill_NoCallContext_UsesThePassedArguments`) | server | rows render from passed arguments | in-process | each row's `Call` equals `RenderRow` with the passed dictionary | green |
+| `OperationResultCodeSweepTests` (allowlist re-keyed) | server | no new serialized error member | reflection | allowlist matches exactly | green |
+| `ToolCallContextReferenceRatchetTests` (`Rendering` added) | ratchet | no layer below the server names `ToolCallContext` | source scan | counts against an empty baseline | green |
+| `ToolCallContextTests`, `SearchResultPagingTests` (split out) | server | same as before the split | in-process | unchanged asserts | green |
+| `ServerStartupHooksTests` (changed) | server | SDK content passes through with no hook | in-process | same instance returned | green |
+| `ToolsetSurfaceParityTests` | harness | embedded toolsets load from the new prefix | existing | tool sets equal the goldens | green |
+| `ArchitectureDocFreshnessTests`, `Tests.Ratchets` | ratchet | layering, namespaces, generated docs | source scan | baselines | green |
 
-No measurement: moves only (same information on the wire, roadmap Decision 2026-12-14).
+No measurement: nothing is judged against a number.
 
 ## Out of scope
 
-See "Original intent", non-goals. Also: the `Lifecycle`/`Telemetry` leftovers (6d.2), dropping the MCP SDK `PackageReference` from `Common`
-(6e: `McpProgressAdapter` and `ToolSignatureCatalogReflection` still use it; the receiving projects need their own reference first, Grounding A3).
-
-## Grounding (2026-12-22, explore-tier2 sonnet)
-
-- Homes: `SentinelCallToolResult` (Tools.* use it: 7 tool-project files, 13 Tests.Git files), `IErrorItemsEnvelope` and `ToolSurface/CallArgs`,
-  `IToolCallArgs` cannot go to `Server.Advanced`; their reachable homes are `Tools.Core` (or `Rendering` for `IErrorItemsEnvelope`). This
-  contradicts the type-home table in [plan_tool_boundary_design.md](plan_tool_boundary_design.md) and the 6a INBOX lines (Server.Advanced).
-- Movable to `Server.Advanced`: `EnvelopeWire`, `WirePaths`, `ToolCallContext` (after the `Arguments` seam), `ToolResultMarshaller` (609),
-  `ToolCallEchoOptions`, `ToolCallTranscript`, `SentinelToolFactory` (380, after `ContentBudget` stops reading its `WireSerializerOptions`),
-  `SentinelToolBoundary`, `IToolFailureMapper`, `ResultPager` (568), `SequencePager` (574, `proposal_sequence_pager` IN PROGRESS),
-  `PagingHints`, `WireShapeKeys`, `WireShapeOptions`, `LargeResultInfo`, most of `ToolSurface` (17 `.cs` plus 33 embedded JSON addressed by the
-  `RoslynSentinel.Common.ToolSurface.Shipped.` resource prefix in `Common.csproj` and `ToolsetFileLoader`). `IToolResultMarshaller` and
-  `HintGaps` go to `Rendering`.
-- Stay in `Common` (lower-layer users): `ResultContract.cs` (`FailureCode`, `ResultError`, `ResultErrorException`: about 110 production, 398 test
-  files; namespace sweep to a sub-namespace only), `WireKeys` and `WireShapeConverter` (AgentLoop client reader), `OperationContext`,
-  `ToolCallReason`, `LargeResultHints`, `LargeResultHelper`, `OmittedPart`, `InlineBudgetOptions`, `ToolSurfaceNames`/`ToolSurfaceSource` (split
-  out of `ToolsetModels.cs`), `McpProgressAdapter` (Services use it), `ToolGraph` (`FailureRouter`), `ServerBuildInfo` and
-  `ToolGuidanceCollector` (blocked by Telemetry and `ToolCallHint`, 6e).
-- `Arguments` reads in `Rendering`: `RenderingResultMarshaller` (2 sites), `CandidateRowRendering.Fill` (also called from
-  `Server.Advanced/CallToolFailureHandler`). `IToolResultMarshaller.MarshalAsync` is repo-owned: the 6b claim that option (c) needs an SDK
-  signature change is stale.
-- Lifecycle/Telemetry leftovers: none is unblocked by 6d (their lower-layer users are in `Engines.BuildTest`, `Engines.Core.Workspace`,
-  `OperationContext`). Question 2 settled: they stay out.
-- Test projects without a `Server.Advanced` reference that use moving types: Tests.Common (about 7 files), Tests.Services.Basic (6+),
-  Tests.Tools.Basic, root Tests, Tests.Engines.Basic, Tests.Git.
-- Path-keyed pins: `known-common-root-namespace-files.txt`, `known-services-namespace-users.txt`, `ToolCallContextReferenceRatchetTests`,
-  `known-engine-tool-names.txt`, `known-symbol-picks.txt`, `PathComparisonRatchetTests`, `known-envelope-*`, `known-untyped-tool-returns`,
-  `known-transport-field-setters`, `known-long-message-pins`.
-- 13 `Common` files use the MCP SDK; 12 are in 6d scope; `ToolSignatureCatalogReflection` and `McpProgressAdapter` keep the SDK in `Common`
-  until 6e.
+The non-goals in "Original intent", the Lifecycle and Telemetry leftovers (6d.2) and `ToolCallHint.FallbackCatalogFactory` (6e).
 
 ## Risks and open decisions
 
-1. How `Rendering` gets the call `Arguments` once `ToolCallContext` is in `Server.Advanced` (owner).
-2. Lifecycle/Telemetry leftovers: settled by grounding - not unblocked by 6d, they stay out.
-3. Homes of `SentinelCallToolResult`, `IErrorItemsEnvelope`, `LargeResultInfo` and the CallArgs: `Tools.Core` instead of the `Server.Advanced`
-   named by plan_tool_boundary_design (owner: changes an approved table).
-4. `FailureCode`/`ResultError` namespace sweep (about 500 files through one `MoveFile` with namespace update): in this plan (6a D1).
-5. The stay-in-Common list above: interim with a `// TODO:` each, re-checked in 6e.
-6. Tool probe: `MoveFile` dry run of the four-file baseline set (`ToolCallContext`, `EnvelopeWire`, `WirePaths`, `ToolResultMarshaller`) to
-   `Server.Advanced`.
-
-## Readiness round 1 (2026-12-22, explore-tier2 sonnet): not ready
-
-Steps 3-7 would hit project-cycle refusals: the delivery files are tangled with each other and with stayers. `IToolResultMarshaller` is used
-by `SentinelToolFactory`/`SentinelToolBoundary`; `WirePaths` by stayers `WireShapeConverter`, `LargeResultHints`; crefs to
-`ToolResultMarshaller` in `InlineBudgetSignal`, `OversizeUnitSignal`, `ResultPager`, `SequencePager`; 139 test refs (incl. Tests.Engines.Advanced,
-Tests.Engines.RoslynFeatures, Tests.Resolution, Tests.Tools.Advanced, Tests.Asyncify); `McpToolSchemaPatcher` <-> `SentinelToolFactory` circular
-(Steps 4/7), `ActiveToolSurface` stayer uses the patcher; `PagingHints` used by `SentinelCallToolResult.Paging` (goes to Tools.Core);
-`OversizeUnitSignal`, `InlineBudgetSignal`, `SequenceMessages` unlisted; crefs to `ResultPager` in `LargeResultHelper`, `OmittedPart`,
-`ResultRecordsAttribute`; `WireShapeKeys` used by stayer `WireShapeConverter`; crefs to `SentinelCallToolResult` in `Common/ResultContract.cs`,
-`Services.Core/ToolErrorMapper.cs`; `.gitignore` line `!RoslynSentinel.Common/ToolSurface/Shipped/*.json` (blanket `*.json`) and path consumers
-(`Tests.Harness/ToolsetSurfaceParityTests.cs`, `scripts/roslynsentinel-vscode-control.ps1`, CLAUDE.md, `.claude/agents/explore-tier2.md`,
-`reference_changing_claude_lean_tools.md`); 30 shipped JSONs not 33; `Common/ToolsetService.cs` uses ToolSurface types; Rendering
-(`HintGapRecorder`, `FactRenderDispatcher`, `SharedFactSurfaceCheck`, `RenderingServiceCollectionExtensions`) uses HintGaps/ToolSurface. Step 1:
-`NullOmittingSdkOptions` is built from `McpJsonUtilities.DefaultOptions`; `MoveMember` puts a new class in the source folder (Common root), 49
-refs/39 files. Step 2: keep the `{ Length: > 0 }` check; ChangeSignature spec; baseline via `ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1`,
-header total and test comments. `IToolResultMarshaller` home is Server.Advanced (after G), `IToolFailureMapper` moves; `ResultContract.cs`
-declares only `FailureCode` and `ResultError`. Gate: no Readiness entry, Risks not marked resolved, no `slice`/`refs`/`number` rows.
-Proposed restructure: after the MoveFile plan lands, one `MoveFile(movableSubsetOnly: true)` call over every delivery candidate with
-per-file destinations (Tools.Core, Server.Advanced; Rendering for HintGaps), enabling steps first.
-
-## Probe record 2026-12-23 (plan_movefile_set_moves Step 5, live `MoveFile(movableSubsetOnly)` dry runs)
-
-Server at HEAD 39765683b, all calls `dryRun: true, movableSubsetOnly: true, addProjectReferences: true, namespaceHandling: "update"`, nothing written, run before this plan's Steps 1-2 (the enabling edits and the Option G seam), so the pins named in 6d.6 are still present. File lists are from the plan's Steps 3-6 (paths in Anchors and the step Files lines); the Step 7 tool-surface files and `RenderingResultMarshaller.cs` (a different source project) are not included. Wall time includes tool round trip.
-
-| Call | Destination | Requested | Moved | Left behind | Left-behind blocker kinds | Wall time |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | `Server.Advanced` (`Delivery/` for Steps 3, 4 and the wire-shape files, `Paging/` for the pagers and `PagingHints`) | 15 | 1 (`ToolCallEchoOptions.cs`) | 14 | all `ReferencedFrom` | about 28 s |
-| 2 | `Tools.Core` (6d.3: `SentinelCallToolResult`, `LargeResultInfo`, `IErrorItemsEnvelope` to `Envelope/`; `IToolCallArgs`, `CallArg` to `CallArgs/`) | 5 | 2 (`IToolCallArgs.cs`, `CallArg.cs`; namespace already right, no change) | 3 (`IErrorItemsEnvelope.cs`, `LargeResultInfo.cs`, `SentinelCallToolResult.cs`) | all `ReferencedFrom` | about 28 s |
-
-Call 1 left-behind files and their outside pins: `ToolCallContext` (`Common/DetachedPayloads.cs`, the 6d.6 cref pin, plus `Common/Envelope/*` and the marshaller, which are in the set), `ToolCallTranscript` (`Tests/TestHostAmbientDefaults.cs`), `WirePaths` (`Common/Envelope/WireShapeConverter.cs`, `Common/LargeResultHints.cs`), `ResultPager` (`Common/Envelope/LargeResultInfo.cs`, `Common/LargeResultHelper.cs`, `Common/OmittedPart.cs`), `SequencePager` (`Common/LargeResultHelper.cs`), `PagingHints` (`Common/Envelope/SentinelCallToolResult.cs`), `SentinelToolFactory` (`Common/McpToolSchemaPatcher.cs`), `ToolResultMarshaller` (`Common/InlineBudgetSignal.cs`, `Common/OversizeUnitSignal.cs`, `Tests.Tools.Basic/DocumentationWireShapeTests.cs`); the others are pinned only by files of the same set that are themselves pinned. Call 2: the three Tools.Core envelope files are pinned by `Common/ToolResultMarshaller.cs`, `Common/ResultContract.cs`, `Common/PagingHints.cs` and `Common/SentinelToolBoundary.cs`, so they move with or after call 1's set (the envelope files and the marshaller cycle through `Common`). Residual-risk note for the MoveFile plan: a 15-file, 3-project analysis pass took about 28 s and a 109-file pass about 85 s.
+None open. Residual: the probe ran only 15 `Tests.Server` tests and the ratchets, so Steps 5 to 7 are the first full runs of the moved test classes.
