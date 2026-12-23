@@ -438,19 +438,34 @@ public sealed class MoveFileSetTests
     }
 
     [Test]
-    public async Task NamespaceHandling_Update_FilesExpectingDifferentNamespaces_RefusesAsync()
+    public async Task NamespaceHandling_Update_FilesExpectingDifferentNamespaces_MovesEachToItsFolderNamespaceAsync()
     {
-        using var seeded = SeededContosoOrders.Create(("ContosoOrders.Core/SplitA.cs", "namespace ContosoOrders.Core;\r\n\r\npublic class SplitA\r\n{\r\n}\r\n"), ("ContosoOrders.Core/SplitB.cs", "namespace ContosoOrders.Core;\r\n\r\npublic class SplitB\r\n{\r\n}\r\n"));
+        using var seeded = SeededContosoOrders.Create(
+            ("ContosoOrders.Core/SplitA.cs", "namespace ContosoOrders.Core;\r\n\r\npublic class SplitA\r\n{\r\n    public SplitB? Other { get; set; }\r\n}\r\n"),
+            ("ContosoOrders.Core/SplitB.cs", "namespace ContosoOrders.Core;\r\n\r\npublic class SplitB\r\n{\r\n    public SplitA? Other { get; set; }\r\n}\r\n"),
+            ("ContosoOrders.Core/SplitCaller.cs", "namespace ContosoOrders.Core;\r\n\r\npublic class SplitCaller\r\n{\r\n    public SplitA? A { get; set; }\r\n\r\n    public SplitB? B { get; set; }\r\n}\r\n"));
         var first = seeded.PathOf("ContosoOrders.Core/SplitA.cs");
         var second = seeded.PathOf("ContosoOrders.Core/SplitB.cs");
+        var caller = seeded.PathOf("ContosoOrders.Core/SplitCaller.cs");
+        var firstDestination = seeded.PathOf("ContosoOrders.Core/MovedA/SplitA.cs");
+        var secondDestination = seeded.PathOf("ContosoOrders.Core/MovedB/SplitB.cs");
+        var errorsBefore = await CountErrorsAsync(seeded.Manager);
 
-        var result = await MoveSetAsync(
-            BuildTools(seeded.Manager),
-            [(first, seeded.PathOf("ContosoOrders.Core/MovedA/SplitA.cs")), (second, seeded.PathOf("ContosoOrders.Core/MovedB/SplitB.cs"))],
-            MoveFileNamespaceHandling.update);
+        var result = await MoveSetAsync(BuildTools(seeded.Manager), [(first, firstDestination), (second, secondDestination)], MoveFileNamespaceHandling.update);
 
-        AssertRefused(result, FailureCode.InvalidArgument, "2 different namespaces", "ContosoOrders.Core.MovedA", "ContosoOrders.Core.MovedB");
-        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was moved.");
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        var firstText = await seeded.Manager.ReadCommittedTextAsync(firstDestination);
+        var secondText = await seeded.Manager.ReadCommittedTextAsync(secondDestination);
+        var callerText = await seeded.Manager.ReadCommittedTextAsync(caller);
+        Assert.That(firstText, Is.Not.Null, "The first moved document is in the committed workspace.");
+        Assert.That(secondText, Is.Not.Null, "The second moved document is in the committed workspace.");
+        Assert.That(callerText, Is.Not.Null, "The caller is in the committed workspace.");
+        Assert.That(firstText, Does.Contain("namespace ContosoOrders.Core.MovedA;"));
+        Assert.That(firstText, Does.Contain("using ContosoOrders.Core.MovedB;"), "Each moved file gets a using for the other's namespace.");
+        Assert.That(secondText, Does.Contain("namespace ContosoOrders.Core.MovedB;"));
+        Assert.That(secondText, Does.Contain("using ContosoOrders.Core.MovedA;"));
+        Assert.That(callerText, Does.Contain("ContosoOrders.Core.MovedA").And.Contain("ContosoOrders.Core.MovedB"), "The caller outside the set gets both namespaces.");
+        Assert.That(await CountErrorsAsync(seeded.Manager), Is.LessThanOrEqualTo(errorsBefore), "The update adds no compiler error.");
     }
 
     [Test]

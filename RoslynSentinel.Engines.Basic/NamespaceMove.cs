@@ -6,8 +6,14 @@ namespace RoslynSentinel.Engines.Basic;
 /// <summary>One file's namespace rename, old to new.</summary>
 public sealed record NamespaceMove(FilePathWrapper FilePath, string OldNamespace, string NewNamespace);
 
-/// <summary>A batch of namespace moves to plan together.</summary>
-public sealed record ChangeNamespaceRequest(IReadOnlyList<NamespaceMove> Moves);
+/// <summary>A batch of namespace moves to plan together. <see cref="AllowSeveralTargets"/> lets the moves expect different new namespaces (MoveFile's update mode); false keeps the one-target refusal.</summary>
+public sealed record ChangeNamespaceRequest(IReadOnlyList<NamespaceMove> Moves)
+{
+    public bool AllowSeveralTargets
+    {
+        get; init;
+    }
+}
 
 /// <summary>Two text edits in one file whose spans overlap.</summary>
 public sealed record EditOverlap(string FilePath, int FirstStart, int FirstLength, int SecondStart, int SecondLength);

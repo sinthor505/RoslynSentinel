@@ -453,6 +453,34 @@ public class ChangeNamespaceEngineTests
     }
 
     [Test]
+    public async Task PlanAsync_SeveralTargets_ReportsShadowingForEachTarget()
+    {
+        // Two files go to two namespaces; each namespace also has a same-named type in Demo, so each target shadows one.
+        var bar = ("Models/Bar.cs", Lf("namespace Demo.Models;", "", "public class Bar { }"));
+        var other = ("Shadow/Other.cs", Lf("namespace Demo;", "", "public class Other { }"));
+        var another = ("Shadow/Another.cs", Lf("namespace Demo;", "", "public class Another { }"));
+        var solution = CreateSolution((FooRelative, FooSource), bar, other, another);
+        var request = new ChangeNamespaceRequest([Move(FooRelative, "Demo.Models", "Demo.Other"), Move("Models/Bar.cs", "Demo.Models", "Demo.Another")]) { AllowSeveralTargets = true };
+
+        var result = await ChangeNamespaceEngine.PlanAsync(request, solution, CancellationToken.None);
+
+        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
+        Assert.That(result.Facts, Has.Some.StartWith("Name shadowing: 'Demo.Other'"));
+        Assert.That(result.Facts, Has.Some.StartWith("Name shadowing: 'Demo.Another'"));
+    }
+
+    [Test]
+    public async Task PlanAsync_SeveralTargets_WithoutAllowSeveralTargets_RefusesAsync()
+    {
+        var bar = ("Models/Bar.cs", Lf("namespace Demo.Models;", "", "public class Bar { }"));
+        var solution = CreateSolution((FooRelative, FooSource), bar);
+
+        var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.One"), Move("Models/Bar.cs", "Demo.Models", "Demo.Two"));
+
+        AssertRefused(result, FailureCode.InvalidArgument);
+    }
+
+    [Test]
     public async Task Change_MultiNamespaceFile_Refuses()
     {
         var two = ("Models/Two.cs", Lf("namespace Demo.A", "{", "    public class X { }", "}", "namespace Demo.B", "{", "    public class Y { }", "}"));

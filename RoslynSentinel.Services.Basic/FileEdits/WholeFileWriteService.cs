@@ -591,8 +591,6 @@ public class WholeFileWriteService
     {
         var outsideFiles = new List<FilePathWrapper>();
         var findings = new List<OtherDataItem>();
-        static ResultError Refused(string message) => new(FailureCode.InvalidArgument, message);
-
         // The planner's kept-namespace facts say the opposite of what this mode does.
         var factsWithoutKept = plan.Facts.Where(f => f.Kind != MoveFactKind.KeptNamespace).ToList();
         var baseline = gateEdges.Count > 0 ? MoveSetEdgeAnalyzer.AugmentBaseline(committed, gateEdges, addProjectReferences, addInternalsVisibleTo) : committed;
@@ -628,14 +626,9 @@ public class WholeFileWriteService
             return (plan with { Facts = factsWithoutKept }, outsideFiles, findings, "no moved .cs file declares a type, so no namespace was updated (namespaceHandling update).", null);
         }
 
-        var targets = moves.GroupBy(m => m.NewNamespace, StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.Ordinal).ToList();
-        if (targets is not [var onlyTarget])
-        {
-            var described = targets.Take(5).Select(g => $"'{g.Key}' ({g.Count()} file(s), for example '{g.FirstInOrderBy(m => m.FilePath).FilePath.Absolute}')");
-            return (null, outsideFiles, findings, null, Refused($"MoveFile: namespaceHandling update gives every moved .cs file the namespace its destination folder gives, and the planner changes one namespace per call; the files expect {targets.Count} different namespaces: {string.Join(", ", described)}{(targets.Count > 5 ? $" and {targets.Count - 5} more" : string.Empty)}. Options: one MoveFile call per destination namespace, or namespaceHandling keep. Nothing was moved."));
-        }
-
-        var rewrite = await ChangeNamespaceEngine.PlanAsync(new ChangeNamespaceRequest(moves), candidate, cancellationToken);
+        var targetNames = moves.Select(m => m.NewNamespace).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+        var targetText = targetNames is [var single] ? $"'{single}'" : $"one of {targetNames.Count} namespaces ({string.Join(", ", targetNames.Take(5).Select(n => $"'{n}'"))}{(targetNames.Count > 5 ? ", ..." : string.Empty)})";
+        var rewrite = await ChangeNamespaceEngine.PlanAsync(new ChangeNamespaceRequest(moves) { AllowSeveralTargets = true }, candidate, cancellationToken);
         if (rewrite.Refusal is { } refusal)
         {
             return (null, outsideFiles, findings, null, refusal with { Message = $"MoveFile: namespaceHandling update could not plan the namespace change: {refusal.Message} Nothing was moved." });
@@ -661,7 +654,7 @@ public class WholeFileWriteService
         var changedFiles = moves.Count(m => !string.Equals(m.OldNamespace, m.NewNamespace, StringComparison.Ordinal));
         var summary = changedFiles == 0
             ? "every moved .cs file already declares the namespace its destination folder gives, so no namespace changed (namespaceHandling update)."
-            : $"{changedFiles} moved .cs file(s) now declare '{onlyTarget.Key}', the namespace their destination folder gives (namespaceHandling update): {rewrite.Files.Count} file(s) rewritten, {rewrite.Files.Sum(f => f.ReferencesRewritten)} reference(s) updated{(outsideFiles.Count > 0 ? $", {outsideFiles.Count} of them outside the move set" : string.Empty)}.";
+            : $"{changedFiles} moved .cs file(s) now declare {targetText}, the namespace their destination folder gives (namespaceHandling update): {rewrite.Files.Count} file(s) rewritten, {rewrite.Files.Sum(f => f.ReferencesRewritten)} reference(s) updated{(outsideFiles.Count > 0 ? $", {outsideFiles.Count} of them outside the move set" : string.Empty)}.";
         if (rewrite.DanglingUsings is { Count: > 0 } dangling)
         {
             summary += $" {dangling.Count} using directive(s) of the old namespace bound to nothing after the move ({dangling.Count(d => d.Resolution == DanglingUsingResolution.Removed)} removed, the rest are global usings left as written).";

@@ -35,7 +35,7 @@ public static class ChangeNamespaceEngine
     /// </summary>
     // NOTE: compile rounds (CopyAndObsoleteMigration.MaxCompileRounds = 3): RunCoreAsync is tied to the copyAndObsolete source/destination pair and cannot be reused, so this plans a single pass; the tool's compile gate refuses a candidate that does not compile instead of retrying callers with forced Qualify mode.
     public static Task<CallerRewriteResult> PlanAsync(ChangeNamespaceRequest request, Solution committed, CancellationToken cancellationToken)
-        => PlanMovesAsync(request.Moves, committed, [], cancellationToken);
+        => PlanMovesAsync(request.Moves, committed, [], request.AllowSeveralTargets, cancellationToken);
 
     // How many names a refusal or fact lists before it says "and N more".
     private const int MaxNamed = 10;
@@ -123,11 +123,11 @@ public static class ChangeNamespaceEngine
                 $"None of the {documents.Count} file(s) under '{path.Absolute}' declares a top-level type, so there is no namespace to change. Options: name a folder that holds types.");
         }
 
-        return await PlanMovesAsync(moves, committed, facts, cancellationToken);
+        return await PlanMovesAsync(moves, committed, facts, false, cancellationToken);
     }
 
     // The checks of the change itself, then the shared core, then the shadowing facts; leadFacts (from the expansion) come first in the result.
-    private static async Task<CallerRewriteResult> PlanMovesAsync(IReadOnlyList<NamespaceMove> moves, Solution committed, List<string> leadFacts, CancellationToken cancellationToken)
+    private static async Task<CallerRewriteResult> PlanMovesAsync(IReadOnlyList<NamespaceMove> moves, Solution committed, List<string> leadFacts, bool allowSeveralTargets, CancellationToken cancellationToken)
     {
         var invalid = moves.Select(move => move.NewNamespace).Where(ns => ns.Length > 0 && !IsValidNamespaceName(ns)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
         if (invalid.Count > 0)
@@ -137,7 +137,7 @@ public static class ChangeNamespaceEngine
         }
 
         var targets = moves.GroupBy(move => move.NewNamespace, StringComparer.Ordinal).OrderBy(group => group.Key, StringComparer.Ordinal).ToList();
-        if (targets.Count > 1)
+        if (targets.Count > 1 && !allowSeveralTargets)
         {
             var described = targets.Select(group => $"'{group.Key}' ({group.Count()} file(s), for example '{group.OrderBy(move => move.FilePath).FirstInOrder().FilePath.Absolute}')");
             return CallerRewriteResult.Refused(FailureCode.InvalidArgument,
@@ -390,13 +390,25 @@ public static class ChangeNamespaceEngine
     private static async Task<List<string>> ShadowingFactsAsync(IReadOnlyList<(NamespaceMove Move, Document Document)> active, CancellationToken cancellationToken)
     {
         var shadows = new List<string>();
-        if (active is not [var firstActive, ..])
+        foreach (var group in active.GroupBy(entry => entry.Move.NewNamespace, StringComparer.Ordinal).OrderBy(group => group.Key, StringComparer.Ordinal))
         {
-            return shadows;
+            await AddShadowingFactsForTargetAsync(group.Key, group.ToList(), shadows, cancellationToken);
         }
 
-        // One target per call (checked by the caller), so the first move names it.
-        var target = firstActive.Move.NewNamespace;
+        var distinct = shadows.Distinct(StringComparer.Ordinal).ToList();
+        if (distinct.Count > MaxNamed)
+        {
+            var omitted = distinct.Count - MaxNamed;
+            distinct = distinct.Take(MaxNamed).ToList();
+            distinct.Add($"{omitted} more name-shadowing observation(s) were left out of this list.");
+        }
+
+        return distinct;
+    }
+
+    // The shadowing observations for the moves that share one new namespace.
+    private static async Task AddShadowingFactsForTargetAsync(string target, IReadOnlyList<(NamespaceMove Move, Document Document)> active, List<string> shadows, CancellationToken cancellationToken)
+    {
         var segments = target.Split('.');
         var segmentNames = new HashSet<string>(segments, StringComparer.Ordinal);
         var chain = new HashSet<string>(StringComparer.Ordinal) { string.Empty };
@@ -473,15 +485,6 @@ public static class ChangeNamespaceEngine
             }
         }
 
-        var distinct = shadows.Distinct(StringComparer.Ordinal).ToList();
-        if (distinct.Count > MaxNamed)
-        {
-            var omitted = distinct.Count - MaxNamed;
-            distinct = distinct.Take(MaxNamed).ToList();
-            distinct.Add($"{omitted} more name-shadowing observation(s) were left out of this list.");
-        }
-
-        return distinct;
     }
 
     private static bool IsQualifiedRight(SimpleNameSyntax name) => name.Parent switch
