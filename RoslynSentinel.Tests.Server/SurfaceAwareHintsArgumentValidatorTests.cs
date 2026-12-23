@@ -111,7 +111,7 @@ public class SurfaceAwareHintsArgumentValidatorTests
 
     // HEAD text of the ParameterHints entries, copied from the source literals unchanged.
     private static string GoldenSolutionPathHint() =>
-        $"the absolute path to a .slnx/.sln/.csproj file, e.g. \"C:\\\\repos\\\\MyApp\\\\MyApp.slnx\". Call {ToolCallHint.Call("ListWorkspaceSolutions")} to discover the solutions available on this host.";
+        $"the absolute path to a .slnx/.sln/.csproj file, e.g. \"C:\\\\repos\\\\MyApp\\\\MyApp.slnx\". Call {ToolCallHint.Call("ListWorkspaceSolutions", ("workspacePath", "<folder>"))} to discover the solutions available on this host.";
 
     private static string GoldenFilePathHint() =>
         $"a repo-relative or absolute path to a file in the loaded solution, e.g. \"src/Orders/OrderService.cs\". Call {ToolCallHint.Call("ListAll", ("kind", "all"))} or {ToolCallHint.Call("ListSolutionItems", ("kind", "all"))} to list the files in the solution.";

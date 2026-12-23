@@ -8,6 +8,10 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## TODO marker review: stale and fixed markers, INBOX lines closed (2026-12-23)
+
+- 2026-12-19 16:00 Missing-parameter hint renders ListWorkspaceSolutions() without its required workspacePath: FIXED, the hint call now passes workspacePath (skill todo-markers, Server.Advanced batch A).
+
 ## MoveFile set moves: every blocker in one refusal, a namespace per file, movableSubsetOnly - resolved (2026-12-23)
 
 MoveFile set moves: every blocker in one refusal, a namespace per file, `movableSubsetOnly` (2026-12-22) - enabling plan for Phase 6c/6d; 5 steps, implementer-senior; first in the overnight chain; effort M - [plan](plans/closed/plan_movefile_set_moves.md)

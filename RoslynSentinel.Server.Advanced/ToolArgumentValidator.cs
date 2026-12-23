@@ -473,9 +473,8 @@ public static class ToolArgumentValidator
         string CallSentence(System.Collections.Generic.IReadOnlyList<string> calls, string purpose) =>
             calls.Count == 0 ? string.Empty : $" Call {string.Join(" or ", calls)} {purpose}.";
 
-        // TODO: this ListWorkspaceSolutions() call lacks its required workspacePath, so it is not a valid call.
         var solutionPathSentence = Callable("ListWorkspaceSolutions")
-            ? $" Call {ToolCallHint.Call("ListWorkspaceSolutions")} to discover the solutions available on this host."
+            ? $" Call {ToolCallHint.Call("ListWorkspaceSolutions", ("workspacePath", "<folder>"))} to discover the solutions available on this host."
             : string.Empty;
 
         var fileListCalls = new System.Collections.Generic.List<string>();
