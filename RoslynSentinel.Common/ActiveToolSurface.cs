@@ -111,8 +111,9 @@ public record ActiveToolSurface
     private static IReadOnlyDictionary<string, string> _declaringClassByTool = new Dictionary<string, string>();
 
     /// <summary>Tool name -> declaring class name, reflected once per set of loaded RoslynSentinel assemblies
-    /// (the same discovery McpServerStatus runs); rebuilt only if an assembly loads later.</summary>
-    internal static IReadOnlyDictionary<string, string> DeclaringClassByTool()
+    /// (the same discovery McpServerStatus runs); rebuilt only if an assembly loads later. The discovery comes from
+    /// <see cref="DeclaredToolSource"/>.</summary>
+    public static IReadOnlyDictionary<string, string> DeclaringClassByTool()
     {
         var assemblies = AppDomain.CurrentDomain.GetAssemblies()
             .Where(a => a.GetName().Name?.StartsWith("RoslynSentinel", StringComparison.Ordinal) == true)
@@ -121,18 +122,39 @@ public record ActiveToolSurface
         {
             if (assemblies.Length != _declaringClassesAssemblyCount)
             {
-                var byTool = new Dictionary<string, string>(StringComparer.Ordinal);
-                foreach (var (toolName, className) in McpToolSchemaPatcher.DiscoverAllDeclaredTools(assemblies))
+                var source = DeclaredToolSource;
+                if (source is not null)
                 {
-                    byTool.TryAdd(toolName, className);
+                    var map = source(assemblies);
+                    _declaringClassByTool = map;
+                }
+                else
+                {
+                    // TODO: Step 6 of plan_sdk_free_below_tools deletes this SDK-backed fallback and makes the default an empty map.
+                    var byTool = new Dictionary<string, string>(StringComparer.Ordinal);
+                    foreach (var (toolName, className) in McpToolSchemaPatcher.DiscoverAllDeclaredTools(assemblies))
+                    {
+                        byTool.TryAdd(toolName, className);
+                    }
+
+                    _declaringClassByTool = byTool;
                 }
 
-                _declaringClassByTool = byTool;
                 _declaringClassesAssemblyCount = assemblies.Length;
             }
 
             return _declaringClassByTool;
         }
+    }
+
+    /// <summary>
+    /// Hook installed at server startup (<c>ToolSurfaceHooks.Install</c> in Server.Advanced): maps tool name to declaring
+    /// class name for the given assemblies, so this type needs no SDK reflection of its own. Process-wide static, like
+    /// <c>ToolCallHint.Current</c>. Unset: the SDK-backed discovery below is used until Step 6 of plan_sdk_free_below_tools.
+    /// </summary>
+    public static Func<System.Reflection.Assembly[], IReadOnlyDictionary<string, string>>? DeclaredToolSource
+    {
+        get; set;
     }
 
     public ActiveToolSurface(

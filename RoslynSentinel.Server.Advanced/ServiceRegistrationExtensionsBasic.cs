@@ -400,6 +400,8 @@ public static class RoslynSentinelServiceExtensionsBasic
             return activeToolSurface.WithLiveFilter(surfaceFilter).WithLiveSnapshot(() => controller.Value?.CurrentIfBuilt);
         });
         // The controller owns the live surface; ToolsetService takes it, so both see one state.
+        // Install the SDK-backed hooks the Common tool-surface types reach reflection through (hosted and console composition).
+        ToolSurfaceHooks.Install();
         services.AddSingleton(sp => new ToolSurfaceController(
             sp.GetRequiredService<IOptions<McpServerOptions>>(),
             sp.GetServices<IToolSchemaPatch>(),

@@ -53,7 +53,9 @@ public static class ToolCallHint
                 return _fallback;
             }
 
-            var built = ToolSignatureCatalogReflection.FromLoadedAssemblies();
+            // TODO: Step 6 of plan_sdk_free_below_tools deletes the SDK-backed fallback and makes the default an empty catalog.
+            var factory = FallbackCatalogFactory;
+            var built = factory is not null ? factory() : ToolSignatureCatalogReflection.FromLoadedAssemblies();
             if (built.ToolNames.Any())
             {
                 Volatile.Write(ref _fallback, built);
@@ -61,6 +63,16 @@ public static class ToolCallHint
 
             return built;
         }
+    }
+
+    /// <summary>
+    /// Hook installed at server startup (<c>ToolSurfaceHooks.Install</c> in Server.Advanced): builds the fallback catalog
+    /// from the loaded tool methods, so this type needs no SDK reflection of its own. Unset: the SDK-backed
+    /// <see cref="ToolSignatureCatalogReflection.FromLoadedAssemblies"/> is used until Step 6 of plan_sdk_free_below_tools.
+    /// </summary>
+    public static Func<ToolSignatureCatalog>? FallbackCatalogFactory
+    {
+        get; set;
     }
 
     /// <summary>

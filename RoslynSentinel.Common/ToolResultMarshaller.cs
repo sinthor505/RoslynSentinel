@@ -597,13 +597,32 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
     }
 
     /// <summary>
-    /// null, string, ContentBlock, AIContent, CallToolResult and enumerables of ContentBlock or AIContent are the
-    /// shapes the SDK turns into content itself and are returned unchanged; anything else is serialized with
-    /// <paramref name="serializerOptions"/> via <c>GetTypeInfo(typeof(object))</c>, the SDK's own default branch.
+    /// null, string and the shapes <see cref="SdkContentPredicate"/> accepts (the ones the SDK turns into content itself)
+    /// are returned unchanged; anything else is serialized with <paramref name="serializerOptions"/> via
+    /// <c>GetTypeInfo(typeof(object))</c>, the SDK's own default branch.
     /// </summary>
-    internal static object? Passthrough(object? result, JsonSerializerOptions serializerOptions) => result switch
+    internal static object? Passthrough(object? result, JsonSerializerOptions serializerOptions)
     {
-        null or string or ContentBlock or AIContent or CallToolResult or IEnumerable<AIContent> or IEnumerable<ContentBlock> => result,
-        _ => EnvelopeWire.Serialize(result, serializerOptions),
-    };
+        if (result is null or string)
+        {
+            return result;
+        }
+
+        var predicate = SdkContentPredicate;
+        // TODO: Step 6 of plan_sdk_free_below_tools deletes the SDK-backed fallback; the default then passes only null and string.
+        var isSdkContent = predicate is not null
+            ? predicate(result)
+            : result is ContentBlock or AIContent or CallToolResult or IEnumerable<AIContent> or IEnumerable<ContentBlock>;
+        return isSdkContent ? result : EnvelopeWire.Serialize(result, serializerOptions);
+    }
+
+    /// <summary>
+    /// Hook installed at server startup (<c>ToolSurfaceHooks.Install</c> in Server.Advanced): true when a result is a shape
+    /// the SDK turns into content itself (ContentBlock, AIContent, CallToolResult, enumerables of those). Process-wide
+    /// static. Unset: the SDK-backed check in <see cref="Passthrough"/> is used until Step 6 of plan_sdk_free_below_tools.
+    /// </summary>
+    public static Func<object?, bool>? SdkContentPredicate
+    {
+        get; set;
+    }
 }
