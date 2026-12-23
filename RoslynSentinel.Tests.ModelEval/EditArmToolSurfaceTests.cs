@@ -211,7 +211,7 @@ public class EditArmToolSurfaceTests
             }
 
             var replaceRange = tools.Single(t => t.Name == "ReplaceRange").ProtocolTool.Description;
-            Assert.That(replaceRange, Does.Contain("not the whole block. Compile-checked before writing."));
+            Assert.That(replaceRange, Does.Contain("not the whole block. Compile-checked before writing, except .cs files in no project."));
             var readFileText = ModelVisibleText([tools.Single(t => t.Name == "ReadFile")]);
             Assert.That(readFileText, Does.Contain("never paste it into ReplaceRange"));
         }
@@ -233,7 +233,7 @@ public class EditArmToolSurfaceTests
         {
             Assert.That(
                 tools.Single(t => t.Name == "ReplaceRange").ProtocolTool.Description,
-                Does.Contain("You send only the first and last line(s), not the whole block; use ReplaceSnippet for small exact text. Compile-checked before writing."));
+                Does.Contain("You send only the first and last line(s), not the whole block; use ReplaceSnippet for small exact text. Compile-checked before writing, except .cs files in no project."));
             Assert.That(ModelVisibleText([tools.Single(t => t.Name == "ReadFile")]), Does.Contain("never paste it into ReplaceSnippet."));
         }
     }

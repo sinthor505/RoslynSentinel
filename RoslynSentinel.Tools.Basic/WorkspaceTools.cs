@@ -129,7 +129,7 @@ public class WorkspaceTools
     // ReplaceSnippet takes small exact text; ReplaceRange takes only the first and last line of a block, so no transcription of the block is needed.
     [McpServerTool(Name = "ReplaceRange")]
     [Produces(DataTag.ChangeId)]
-    [Description("Replaces or deletes the block of whole lines from firstLineText through lastLineText. You send only the first and last line(s), not the whole block; use ReplaceSnippet for small exact text. Compile-checked before writing.")]
+    [Description("Replaces or deletes the block of whole lines from firstLineText through lastLineText. You send only the first and last line(s), not the whole block; use ReplaceSnippet for small exact text. Compile-checked before writing, except .cs files in no project.")]
     public Task<ReplaceSnippetResult> ReplaceRangeTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)][Description("File to edit.")] string filePath,

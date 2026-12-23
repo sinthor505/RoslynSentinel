@@ -180,7 +180,7 @@ public class UndoChangeTests
         // operation-blob write just above is a second, separate out-of-band write (outside
         // ApplyProposedChangesAsync) that the FileSystemWatcher also records as external drift, so it
         // needs its own acknowledgment here -> otherwise the revert write below is refused by the drift
-        // guard in ApplyProposedChangesAsync (RoslynSentinel.Common/WorkspaceManagement/PersistentWorkspaceManager.cs)
+        // guard in ApplyProposedChangesAsync (PersistentWorkspaceManager.cs)
         // before it ever reaches undo logic.
         workspaceManager.ClearExternalFileChanges();
 

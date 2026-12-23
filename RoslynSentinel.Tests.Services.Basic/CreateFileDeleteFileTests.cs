@@ -1056,7 +1056,7 @@ public class CreateFileDeleteFileTests
         var result = await TestCall.Run(() => wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: targetFile, content: "public class Replaced { }\n", validateOnApply: false));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        // TODO: SIGNAL-GAP: PersistentWorkspaceManager.cs:2891 the unobserved-target finding shares Source WriteChokepoint with the EOL finding; a distinct Source would replace the text split.
+        // TODO: SIGNAL-GAP: WriteChokepoint.BuildUnobservedTargetFinding (RoslynSentinel.Engines.Core.Workspace/WriteChokepoint.cs) the unobserved-target finding shares Source WriteChokepoint with the EOL finding; a distinct Source would replace the text split.
         var eolFindings = PayloadOtherData(result.SuccessData).Where(f => !f.Message.Contains("read them first")).ToList();
         Assert.That(eolFindings, Has.Count.EqualTo(1));
         Assert.That(eolFindings[0].Source, Is.EqualTo("WriteChokepoint"));
@@ -1080,7 +1080,7 @@ public class CreateFileDeleteFileTests
         var result = await TestCall.Run(() => wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: targetFile, content: "public class Replaced { }\n", validateOnApply: false));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        // TODO: SIGNAL-GAP: PersistentWorkspaceManager.cs:2891 the unobserved-target finding shares Source WriteChokepoint with the EOL finding; a distinct Source would replace the text split.
+        // TODO: SIGNAL-GAP: WriteChokepoint.BuildUnobservedTargetFinding (RoslynSentinel.Engines.Core.Workspace/WriteChokepoint.cs) the unobserved-target finding shares Source WriteChokepoint with the EOL finding; a distinct Source would replace the text split.
         var eolFindings = PayloadOtherData(result.SuccessData).Where(f => !f.Message.Contains("read them first")).ToList();
         Assert.That(eolFindings, Is.Empty);
     }
@@ -1253,7 +1253,7 @@ public class CreateFileDeleteFileTests
         var result = await TestCall.Run(() => wholeFileWriteTools.ApplyUnifiedDiffTool(reason: "test message", action: ProposedChangeAction.apply, filePath: sourceFile, unifiedDiff: diff));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        // TODO: SIGNAL-GAP: PersistentWorkspaceManager.cs:2891 the unobserved-target finding shares Source WriteChokepoint with the EOL finding; a distinct Source would replace the text split.
+        // TODO: SIGNAL-GAP: WriteChokepoint.BuildUnobservedTargetFinding (RoslynSentinel.Engines.Core.Workspace/WriteChokepoint.cs) the unobserved-target finding shares Source WriteChokepoint with the EOL finding; a distinct Source would replace the text split.
         var eolFindings = PayloadOtherData(result.SuccessData).Where(f => !f.Message.Contains("read them first")).ToList();
         Assert.That(eolFindings.Count(f => f.Source == "WriteChokepoint"), Is.EqualTo(1), "the mixed pre-image finding must reach the ApplyUnifiedDiff payload exactly once");
         Assert.That(DiffPayloadProperty(result.SuccessData, "diffHunkFindings"), Is.Not.Null, "the hunk-analyzer warning must reach the ApplyUnifiedDiff payload");
