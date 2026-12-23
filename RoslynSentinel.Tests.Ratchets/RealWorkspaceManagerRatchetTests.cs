@@ -220,6 +220,7 @@ public class RealWorkspaceManagerRatchetTests
 "RoslynSentinel.Tests.Common/EditAttributionRecordingTests.cs",
 "RoslynSentinel.Tests.Common/EditAttributionRevalidationTests.cs",
 "RoslynSentinel.Tests.Common/EditEffectChokepointTests.cs",
+"RoslynSentinel.Tests.Common/WriteChokepointGuardOrderTests.cs",
             "RoslynSentinel.Tests.Battery.Basic/ScopedLedgerOperatingModeTests.cs",
             "RoslynSentinel.Tests.Battery.Basic/ScopedOperationLedgerBlockingTests.cs",
             "RoslynSentinel.Tests.Battery.Basic/ScopedOperationLedgerRefusalTests.cs",
