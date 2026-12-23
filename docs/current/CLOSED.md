@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## `Invoke-WorktreeTests.ps1` stalls on a leftover Roslyn build host - resolved (2026-12-23)
+
+`Invoke-WorktreeTests.ps1` stalls on a leftover Roslyn build host (2026-12-19) - a filtered run of 7c693125 sat about 25 minutes after `Tests.Services.Basic` had written its trx: its `Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.dll` process was still alive (no CPU) and that project's log was empty; the pipe-hold hypothesis does not fit (the script redirects to files, `scripts/Invoke-WorktreeTests.ps1:432-436`); decided 2026-12-23: give the `Wait-Process` a per-project time limit that kills the process tree (code TODO at `Invoke-WorktreeTests.ps1:294`); effort S
+
+Evidence: New -ProcessTimeLimitMinutes (default 30) via Wait-ProcessLimited on the ratchet, parallel and sequential branches kills the process tree; a project killed after its trx counts by the trx with a summary note, without a trx it fails; scratch repro killed a hung child at 3s and left a quick one alone; code TODO removed
+
 ## Raise the implementer tier one step - resolved (2026-12-23)
 
 Raise the implementer tier one step (2026-12-01) - owner 2026-12-19: no pattern of significant errors in the December runs of `.claude/journal/implementer-ledger.md`, so raise the `.claude/implementer-tiers.json` depth cap one tier now (tier 1 -> 2; confirm the index base in plan_implementer_lanes_tiers_and_tool_gap_reporting.md first; sweep is already at its top entry) instead of running the replay ladder, and add to the `dispatch-implementer` skill that the dispatcher watches for struggles and failures and reports them; the worktree replay stays dropped unless monitoring shows a pattern; effort S - [idea](ideas/idea_haiku55_implementer_tier_limit_evals.md)

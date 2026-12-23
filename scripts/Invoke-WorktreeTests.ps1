@@ -84,6 +84,12 @@
 .PARAMETER HangTimeoutMinutes
     Optional per-project `--blame-hang-timeout`; a hung test is killed and reported.
 
+.PARAMETER ProcessTimeLimitMinutes
+    Wall-clock limit (default 30) for the test processes of one stage (ratchet stage, parallel set, or one
+    sequential project). A process still alive then is killed with its tree (a leftover Roslyn BuildHost can
+    hold a finished run open). A killed project whose trx exists counts by its trx and carries a note in
+    summary.json; one without a trx is a failure.
+
 .PARAMETER SkipBuild
     Reuse the worktree's existing build (only valid when -Ref did not move it).
 
@@ -136,6 +142,9 @@ param(
     [switch]$Sequential,
 
     [int]$HangTimeoutMinutes = 0,
+
+    [ValidateRange(0.01, 1440)]
+    [double]$ProcessTimeLimitMinutes = 30,
 
     [switch]$SkipBuild,
 
@@ -291,7 +300,6 @@ if ($WithRatchets) {
     }
 }
 
-# TODO: a Tests.Services.Basic run can leave an orphaned BuildHost holding its log, so the next -RepoPath run fails here
 $resultsDir = if ($isolated) { Join-Path $WorktreeRoot "_results\$runName" } else { Join-Path $RepoPath 'TestResults\worktree-run' }
 if (Test-Path $resultsDir) { Remove-Item $resultsDir -Recurse -Force }
 New-Item -ItemType Directory -Path $resultsDir | Out-Null
@@ -358,6 +366,22 @@ function Get-FailureLogLine([string]$path) {
     return $pick.Trim()
 }
 
+# Waits for the job processes ({ leaf; proc }) up to -ProcessTimeLimitMinutes (one shared deadline: the
+# jobs are started together, or one at a time). A process still alive at the deadline is killed with its
+# whole tree (a leftover Roslyn BuildHost can keep a finished test run alive); returns the killed jobs.
+function Wait-ProcessLimited([object[]]$procJobs) {
+    $deadline = (Get-Date).AddMinutes($ProcessTimeLimitMinutes)
+    $killed = @()
+    foreach ($j in $procJobs) {
+        $remainingMs = [int][Math]::Max(0, ($deadline - (Get-Date)).TotalMilliseconds)
+        if ($j.proc.WaitForExit($remainingMs)) { continue }
+        try { $j.proc.Kill($true) } catch { }
+        $null = $j.proc.WaitForExit(30000)
+        $killed += $j
+    }
+    return $killed
+}
+
 # --- Ratchet-first stage (unfiltered -Suite full only) ---------------------------------------
 # Every [Category("Ratchet")] test in every selected project runs concurrently before the project
 # loop, so a red ratchet stops the run in seconds. Unlike the project loop below, a missing TRX
@@ -375,7 +399,7 @@ if ($Suite -eq 'full' -and -not $Filter -and -not $NoFailFast) {
             -RedirectStandardOutput $log -RedirectStandardError "$log.err" -NoNewWindow -PassThru
         [pscustomobject]@{ leaf = $leaf; proc = $proc }
     }
-    $ratchetJobs.proc | Wait-Process
+    foreach ($j in (Wait-ProcessLimited $ratchetJobs)) { Write-Host "Ratchet stage: killed $($j.leaf) after the $ProcessTimeLimitMinutes-minute time limit" }
     $ratchetRows = @()
     foreach ($j in $ratchetJobs) {
         $row = [ordered]@{ project = $j.leaf; total = 0; passed = 0; failed = 0; failures = @() }
@@ -424,6 +448,8 @@ if ($Suite -eq 'full' -and -not $Filter -and -not $NoFailFast) {
 
 # project leaf name -> dotnet exit code (set for both the parallel and sequential paths)
 $exitCodes = @{}
+# project leaf names whose test process was killed at the time limit
+$killedLeaves = @{}
 
 if ($runParallel) {
     $jobs = foreach ($p in $selected) {
@@ -433,15 +459,18 @@ if ($runParallel) {
             -RedirectStandardError "$log.err" -NoNewWindow -PassThru
         [pscustomobject]@{ leaf = $leaf; proc = $proc }
     }
-    $jobs.proc | Wait-Process
+    foreach ($j in (Wait-ProcessLimited $jobs)) { $killedLeaves[$j.leaf] = $true }
     foreach ($j in $jobs) { $exitCodes[$j.leaf] = $j.proc.ExitCode }
 } else {
     foreach ($p in $selected) {
         $leaf = Split-Path $p -LeafBase
         $log = Join-Path $resultsDir "$leaf.log"
         Write-Host "Testing $leaf..."
-        & dotnet @(Get-TestArgs $p) *> $log
-        $exitCodes[$leaf] = $LASTEXITCODE
+        $proc = Start-Process -FilePath 'dotnet' -ArgumentList (Get-TestArgs $p) -RedirectStandardOutput $log `
+            -RedirectStandardError "$log.err" -NoNewWindow -PassThru
+        $job = [pscustomobject]@{ leaf = $leaf; proc = $proc }
+        foreach ($j in (Wait-ProcessLimited @($job))) { $killedLeaves[$j.leaf] = $true }
+        $exitCodes[$leaf] = $proc.ExitCode
     }
 }
 
@@ -463,10 +492,18 @@ foreach ($p in $selected) {
     $leaf = Split-Path $p -LeafBase
     $trx = Join-Path $resultsDir "$leaf.trx"
     $row = [ordered]@{ project = $leaf; total = 0; passed = 0; failed = 0; skipped = 0; failures = @(); skippedTests = @(); note = $null; exitCode = $exitCodes[$leaf] }
+    $wasKilled = $killedLeaves.ContainsKey($leaf)
     if (-not (Test-Path $trx)) {
-        $row.note = "no TRX (crash, hang or no tests matched) - see $leaf.log"
+        $row.note = if ($wasKilled) { "killed after the $ProcessTimeLimitMinutes-minute time limit and no TRX was written - see $leaf.log" }
+                    else { "no TRX (crash, hang or no tests matched) - see $leaf.log" }
         $anyFailed = $true
     } else {
+        # A project killed at the time limit after its trx was written is a finished run that hung afterwards
+        # (typically an orphaned Roslyn BuildHost): it counts by its trx counts, and the kill exit code is ignored.
+        if ($wasKilled) {
+            $row.note = "killed after the $ProcessTimeLimitMinutes-minute time limit following its TRX (leftover child process); counted by the TRX"
+            $row.exitCode = 0
+        }
         [xml]$x = Get-Content $trx -Raw
         $ns = @{ t = 'http://microsoft.com/schemas/VisualStudio/TeamTest/2010' }
         $c = (Select-Xml -Xml $x -XPath '//t:ResultSummary/t:Counters' -Namespace $ns).Node
