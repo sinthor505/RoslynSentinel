@@ -25,6 +25,7 @@ using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Services.Core.Data;
 using RoslynSentinel.Services.Core.Navigation;
+using RoslynSentinel.Services.Core.WorkspaceManagement;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.CallGuards;
 
@@ -53,7 +54,7 @@ public class WorkspaceTools
     private readonly ILogger<WorkspaceTools> _logger;
     private readonly WorkspaceReadNavigationService _readNav;
 
-    private readonly WorkspaceProjectManagementService _projectManagement;
+    private readonly WorkspaceManagementService _workspaceManagement;
 
     private readonly ProjectManagementService _projectManagementService;
 
@@ -82,7 +83,7 @@ public class WorkspaceTools
 
         // The Service classes carry the tool bodies; the tool methods below call them directly. Built here
         // (not taken as ctor params) so the many `new WorkspaceTools(...)` call sites need no update.
-        _projectManagement = new WorkspaceProjectManagementService(workspaceManager, logger,             // Built internally (not a WorkspaceTools ctor param) so the many `new WorkspaceTools(...)` test call sites need no update.
+        _workspaceManagement = new WorkspaceManagementService(workspaceManager, logger,             // Built internally (not a WorkspaceTools ctor param) so the many `new WorkspaceTools(...)` test call sites need no update.
             backgroundReloadSource: backgroundReloadSource);
         _projectManagementService = new ProjectManagementService(workspaceManager, logger, new ProjectSetupEngine(workspaceManager));
         _buildTest = new WorkspaceBuildTestService(workspaceManager, diagnosticEngine, buildEngine, testRunEngine, logger, editAttributionLedgerProvider: editAttributionLedgerProvider);
@@ -126,7 +127,7 @@ public class WorkspaceTools
         [Description("kind=files/dependencies: limit to this project (omit for all projects).")]
         [Consumes(DataTag.ProjectName)] string? projectName = null,
         CancellationToken cancellationToken = default)
-        => _projectManagement.ListSolutionItems(reason, kind, projectName, cancellationToken);
+        => _workspaceManagement.ListSolutionItems(reason, kind, projectName, cancellationToken);
 
     /// <summary>
     /// Hard cap on how many files ListWorkspaceSolutionsTool will walk before giving up -> protects
@@ -143,7 +144,7 @@ public class WorkspaceTools
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("A real project/repo directory, not a drive root.")] string workspacePath,
         CancellationToken cancellationToken = default)
-        => _projectManagement.ListWorkspaceSolutions(reason, workspacePath, cancellationToken);
+        => _workspaceManagement.ListWorkspaceSolutions(reason, workspacePath, cancellationToken);
     // current directory, --base-repo-dir (if set), or the server's install directory.
     [McpServerTool(Name = "LoadSolution")]
     [Produces(DataTag.ResultOnly)]
@@ -155,7 +156,7 @@ public class WorkspaceTools
         [Description("true = discard in-memory state and reload from disk even if this solution is already loaded. Default false: no-op when already loaded.")] bool forceReload = false,
         [Description("Seconds to wait (1-3600, default 30) for a load in progress or one this call starts; a load this call starts is cancelled on expiry and the error names timeoutSeconds.")] int timeoutSeconds = 30,
         CancellationToken cancellationToken = default)
-        => _projectManagement.LoadSolution(reason, solutionPath, baseRepoDir, forceReload, timeoutSeconds, cancellationToken);
+        => _workspaceManagement.LoadSolution(reason, solutionPath, baseRepoDir, forceReload, timeoutSeconds, cancellationToken);
 
     // ListExternalDiskChanges/AcknowledgeExternalFileChanges moved to AdminTools.cs,
     // gated behind the "Admin" mode -> see docs/current/ideas/closed/idea_external_drift_hard_blocker.md.
@@ -383,7 +384,7 @@ public class WorkspaceTools
     public Task<List<ProjectFrameworkSummary>> ListProjectFrameworkTargetsTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         CancellationToken cancellationToken = default)
-        => _projectManagement.ListProjectFrameworkTargets(reason, cancellationToken);
+        => _workspaceManagement.ListProjectFrameworkTargets(reason, cancellationToken);
 
     private readonly SymbolNavigationService _symbolNavigation;
 

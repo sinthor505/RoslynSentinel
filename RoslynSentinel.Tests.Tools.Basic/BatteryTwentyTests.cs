@@ -203,7 +203,7 @@ public class BatteryTwentyTests
     public async Task List_Projects_WithLoadedSolution_ReturnsList()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.projects));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.projects));
         Assert.That(result.IsError, Is.False); Assert.That(result.SuccessData, Is.Not.Null); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Does.Contain("\"Name\":\"TestProj\""));
     }
 
@@ -211,7 +211,7 @@ public class BatteryTwentyTests
     public async Task List_Projects_NoSolution_ReturnsStructuredError()
     {
         // Tools no longer throw: they return SentinelCallToolResult with IsSuccess=false and a ResultError.
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.projects));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.projects));
 
         Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOTE: engine: message embeds the server start time, so only the code is pinned
         Assert.That(result.ErrorData, Is.Not.Null);
@@ -221,7 +221,7 @@ public class BatteryTwentyTests
     public async Task List_Files_KnownProject_ReturnsFileList()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.files, projectName: "TestProj"));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.files, projectName: "TestProj"));
         Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Is.EqualTo("[\"Test.cs\"]"));
     }
 
@@ -229,7 +229,7 @@ public class BatteryTwentyTests
     public async Task List_Files_UnknownProject_ReturnsStructuredError()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.files, projectName: "NoSuchProject"));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.files, projectName: "NoSuchProject"));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData, Is.Not.Null);
@@ -240,14 +240,14 @@ public class BatteryTwentyTests
     public async Task List_Dependencies_KnownProject_ReturnsReport()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.dependencies, projectName: "TestProj"));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.dependencies, projectName: "TestProj"));
         Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Is.EqualTo("{\"ProjectReferences\":[],\"PackageReferences\":[]}"));
     }
 
     [Test]
     public async Task List_SolutionItems_NoSolutionLoaded_ReturnsStructuredError()
     {
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.solutionItems));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.solutionItems));
 
         Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOTE: engine: message embeds the server start time, so only the code is pinned
         Assert.That(result.ErrorData, Is.Not.Null);
@@ -272,7 +272,7 @@ public class BatteryTwentyTests
         {
             _workspaceManager.SolutionPath = slnPath;
 
-            var result = await TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.solutionItems));
+            var result = await TestCall.Run(() => _workspaceTools.WorkspaceManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.solutionItems));
 
             Assert.That(!result.IsError, Is.True);
             var items = result.SuccessData as List<SolutionItemFile>;
@@ -899,7 +899,7 @@ public class BatteryTwentyTests
     [Test]
     public async Task LoadSolution_NonExistentPath_ReturnsErrorString()
     {
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.LoadSolution(reason: "test message", solutionPath: "fake_path.sln"));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceManagement.LoadSolution(reason: "test message", solutionPath: "fake_path.sln"));
         Assert.That(!result.IsError, Is.False, "nonexistent solution path should not succeed");
         Assert.That(result.ErrorData?.Message, Is.Not.Null.And.Not.Empty, "should carry an error message");
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -919,7 +919,7 @@ public class BatteryTwentyTests
         {
             var wrappedPath = $"  \"{tempDir}\"  ";
 
-            var result = TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.ListWorkspaceSolutions(reason: "test message", workspacePath: wrappedPath));
+            var result = TestCall.Run(() => _workspaceTools.WorkspaceManagement.ListWorkspaceSolutions(reason: "test message", workspacePath: wrappedPath));
 
             Assert.That(!result.IsError, Is.True,
                 "A workspacePath wrapped in quotes/whitespace must still resolve to the real directory.");
@@ -933,7 +933,7 @@ public class BatteryTwentyTests
     [Test]
     public void ListWorkspaceSolutions_UnknownPath_ReturnsNotFound()
     {
-        var result = TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.ListWorkspaceSolutions(reason: "test message", workspacePath: Path.Combine(Path.GetTempPath(), "RoslynSentinelTests_DoesNotExist_" + Guid.NewGuid())));
+        var result = TestCall.Run(() => _workspaceTools.WorkspaceManagement.ListWorkspaceSolutions(reason: "test message", workspacePath: Path.Combine(Path.GetTempPath(), "RoslynSentinelTests_DoesNotExist_" + Guid.NewGuid())));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -948,7 +948,7 @@ public class BatteryTwentyTests
         // observed hanging 30+ minutes while climbing to 4.6GB RAM in a real model-eval run.
         var driveRoot = Path.GetPathRoot(Path.GetTempPath())!;
 
-        var result = TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.ListWorkspaceSolutions(reason: "test message", workspacePath: driveRoot));
+        var result = TestCall.Run(() => _workspaceTools.WorkspaceManagement.ListWorkspaceSolutions(reason: "test message", workspacePath: driveRoot));
 
         Assert.That(!result.IsError, Is.False, "scanning an entire drive root must be rejected, not attempted");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo("InvalidArgument"));
@@ -959,7 +959,7 @@ public class BatteryTwentyTests
     {
         // "/" is the exact value observed triggering the hang above -> NormalizeWirePath leaves it
         // untouched, and Directory.Exists("/") is true on Windows (resolves to the current drive).
-        var result = TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.ListWorkspaceSolutions(reason: "test message", workspacePath: "/"));
+        var result = TestCall.Run(() => _workspaceTools.WorkspaceManagement.ListWorkspaceSolutions(reason: "test message", workspacePath: "/"));
 
         Assert.That(!result.IsError, Is.False, "'/' resolves to a drive root and must be rejected");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo("InvalidArgument"));

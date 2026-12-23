@@ -37,4 +37,4 @@ TestInstanceLauncher.cs | 2
 TestingEngine.cs | 1
 ToolErrorDetail.cs | 1
 VariableLifetimeReport.cs | 1
-WorkspaceProjectManagementService.cs | 1
+WorkspaceManagementService.cs | 1

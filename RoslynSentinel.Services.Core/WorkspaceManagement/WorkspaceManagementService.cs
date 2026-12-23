@@ -19,17 +19,15 @@ using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Basic.DeclarationEdit;
-using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Engines.Core.ProjectStructure;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Data;
+using RoslynSentinel.Services.Core.Docs;
 using RoslynSentinel.Services.Core.Hints;
-using RoslynSentinel.Services.Basic.Docs;
 
-namespace RoslynSentinel.Services.Basic.ProjectAdmin;
+namespace RoslynSentinel.Services.Core.WorkspaceManagement;
 
 // SolutionItemFile, ProjectInfoEntry, ProjectFilesAndDependencies, SolutionItemsAllResult remain
 // declared in WorkspaceTools.cs (their original declaration site) to avoid a CS0101
@@ -41,8 +39,7 @@ public record SolutionFileInfo(string Path, string Format);
 /// Plain DI-constructed implementation backing the project-management tools on WorkspaceTools. Methods return the
 /// payload and throw on a refusal; WorkspaceTools builds the result envelope.
 /// </summary>
-// TODO: workspace-management slice into Services.Core/Tools.Core (needs a split of WorkspaceProjectManagementService; plan_services_core_tools_core_navigation Step B7)
-public class WorkspaceProjectManagementService
+public class WorkspaceManagementService
 {
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ProjectStructureReader _projectStructureReader;
@@ -55,7 +52,7 @@ public class WorkspaceProjectManagementService
     private const int ListWorkspaceSolutionsMaxFilesWalked = 5000;
 
     /// <param name="restoreSolution">Seam for the restore that LoadSolution (forceReload, or unrestored projects) and CreateProject run; null = resolved at call time to <see cref="SolutionRestore.AmbientRestore"/> when a test assembly set one, else the real <see cref="SolutionRestore.RestoreAsync"/>. A test that needs the real restore passes <see cref="SolutionRestore.RestoreAsync"/> here.</param>
-    public WorkspaceProjectManagementService(IWorkspaceManager workspaceManager, ILogger logger, Func<string, TimeSpan, CancellationToken, Task<SolutionRestoreResult>>? restoreSolution = null, IBackgroundReloadSource? backgroundReloadSource = null,
+    public WorkspaceManagementService(IWorkspaceManager workspaceManager, ILogger logger, Func<string, TimeSpan, CancellationToken, Task<SolutionRestoreResult>>? restoreSolution = null, IBackgroundReloadSource? backgroundReloadSource = null,
         ProjectStructureReader? projectStructureReader = null)
     {
         _workspaceManager = workspaceManager;

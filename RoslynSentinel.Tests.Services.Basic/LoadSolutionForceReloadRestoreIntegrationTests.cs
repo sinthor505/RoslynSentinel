@@ -13,8 +13,8 @@ using RoslynSentinel.Engines.Basic.DeclarationEdit;
 using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Engines.Core.Workspace;
-using RoslynSentinel.Services.Basic.ProjectAdmin;
 using Microsoft.Extensions.DependencyInjection;
+using RoslynSentinel.Services.Core.WorkspaceManagement;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -100,10 +100,10 @@ public class LoadSolutionForceReloadRestoreIntegrationTests
         Assert.That(result.ExitCode, Is.Zero, $"dotnet {arguments} failed: {result.StdOut} {result.StdErr}");
     }
 
-    private static WorkspaceProjectManagementService CreateService(PersistentWorkspaceManager workspaceManager)
+    private static WorkspaceManagementService CreateService(PersistentWorkspaceManager workspaceManager)
     {
         var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        return new WorkspaceProjectManagementService(
-            workspaceManager, NullLogger<WorkspaceProjectManagementService>.Instance, SolutionRestore.RestoreAsync, backgroundReloadSource: workspaceManager.LoadTracking); // opts in to the real restore: the test-host ambient default is a no-op
+        return new WorkspaceManagementService(
+            workspaceManager, NullLogger<WorkspaceManagementService>.Instance, SolutionRestore.RestoreAsync, backgroundReloadSource: workspaceManager.LoadTracking); // opts in to the real restore: the test-host ambient default is a no-op
     }
 }

@@ -13,7 +13,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.DeclarationEdit;
 using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Basic.ProjectAdmin;
+using RoslynSentinel.Services.Core.WorkspaceManagement;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 
@@ -103,10 +103,10 @@ public class LoadSolutionFactTests
         Assert.That(refused.Facts.OfType<LedgerHint>().Select(f => f.Key), Is.EqualTo(new[] { LedgerHintKey.List }));
     }
 
-    private static WorkspaceProjectManagementService CreateService(FakeWorkspaceManager workspaceManager)
+    private static WorkspaceManagementService CreateService(FakeWorkspaceManager workspaceManager)
     {
         var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        return new WorkspaceProjectManagementService(
-            workspaceManager, NullLogger<WorkspaceProjectManagementService>.Instance, SolutionRestore.NoOpRestoreForTests);
+        return new WorkspaceManagementService(
+            workspaceManager, NullLogger<WorkspaceManagementService>.Instance, SolutionRestore.NoOpRestoreForTests);
     }
 }

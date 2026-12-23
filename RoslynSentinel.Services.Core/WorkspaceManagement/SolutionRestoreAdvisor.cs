@@ -15,7 +15,7 @@ using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Common.WorkspaceManagement;
 
-namespace RoslynSentinel.Services.Basic.ProjectAdmin;
+namespace RoslynSentinel.Services.Core.WorkspaceManagement;
 
 // NEW-DTO (decision 5.5.10): no existing type carries these shapes; they replace tuples crossing the class and project boundary.
 public sealed record ProjectRestoreState(string Name, string Path, string State);

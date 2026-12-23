@@ -10,8 +10,8 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Git;
-using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Services.Core.WorkspaceManagement;
 
 namespace RoslynSentinel.Services.Basic.BuildTest;
 

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Engines.Basic.Docs;
 using RoslynSentinel.Services.Basic.Docs;
+using RoslynSentinel.Services.Core.Docs;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;

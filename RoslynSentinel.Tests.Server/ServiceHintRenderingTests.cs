@@ -25,7 +25,7 @@ using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Services.Advanced.Asyncify;
 using RoslynSentinel.Services.Basic.BuildTest;
 using RoslynSentinel.Services.Basic.FileEdits;
-using RoslynSentinel.Services.Basic.ProjectAdmin;
+using RoslynSentinel.Services.Core.WorkspaceManagement;
 using RoslynSentinel.Tests.Engines.Advanced;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Advanced;
@@ -320,8 +320,8 @@ public class ServiceHintRenderingTests
         using var fixture = new TestSolutionFixture();
         using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         using var container = TestTools.ToolContainer(manager);
-        var service = new WorkspaceProjectManagementService(
-            manager, NullLogger<WorkspaceProjectManagementService>.Instance, (_, _, _) => Task.FromResult(new SolutionRestoreResult(false, true, true, null, "", TimeSpan.FromSeconds(1))));
+        var service = new WorkspaceManagementService(
+            manager, NullLogger<WorkspaceManagementService>.Instance, (_, _, _) => Task.FromResult(new SolutionRestoreResult(false, true, true, null, "", TimeSpan.FromSeconds(1))));
 
         using var wire = await RunAsync("LoadSolution", () => service.LoadSolution("test message", fixture.SolutionPath, forceReload: true, timeoutSeconds: 120));
 

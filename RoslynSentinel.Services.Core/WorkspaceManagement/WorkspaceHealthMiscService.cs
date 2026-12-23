@@ -11,8 +11,9 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Core;
+using RoslynSentinel.Services.Core.WorkspaceManagement;
 
-namespace RoslynSentinel.Services.Basic.ProjectAdmin;
+namespace RoslynSentinel.Services.Core.WorkspaceManagement;
 
 /// <summary>
 /// Plain DI-constructed implementation backing the health/misc tools on WorkspaceTools. Method bodies moved

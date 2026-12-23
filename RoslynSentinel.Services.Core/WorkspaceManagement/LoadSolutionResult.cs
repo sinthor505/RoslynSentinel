@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
 
-namespace RoslynSentinel.Services.Basic.ProjectAdmin;
+namespace RoslynSentinel.Services.Core.WorkspaceManagement;
 
 /// <summary>LoadSolution success data.</summary>
 // TODO: SIGNAL-GAP no typed field for already-loaded/loaded/reloaded or the restore outcome, so tests pin Message text.

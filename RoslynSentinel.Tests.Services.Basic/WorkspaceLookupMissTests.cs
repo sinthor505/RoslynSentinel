@@ -28,7 +28,7 @@ public sealed class WorkspaceLookupMissTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Source));
         var before = workspace.ReadText(FileName);
-        var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceProjectManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.files, projectName: projectName));
+        var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.files, projectName: projectName));
         Assert.That(r.IsError, Is.True, r.ErrorData?.Message);
         Assert.That(r.ErrorData!.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), r.ErrorData.Message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused read must not write the file.");
@@ -68,7 +68,7 @@ public sealed class WorkspaceLookupMissTests
         using var workspace = InMemoryWorkspace.Create((FileName, Source));
         var missing = Path.Combine(Path.GetTempPath(), "WorkspaceLookupMiss_" + Guid.NewGuid().ToString("n"));
 
-        var r = TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceProjectManagement.ListWorkspaceSolutions(reason: "test message", workspacePath: missing));
+        var r = TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceManagement.ListWorkspaceSolutions(reason: "test message", workspacePath: missing));
 
         Assert.That(r.IsError, Is.True);
         Assert.That(r.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -87,7 +87,7 @@ public sealed class WorkspaceLookupMissTests
         File.WriteAllText(file, "x");
         try
         {
-            var r = TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceProjectManagement.ListWorkspaceSolutions(reason: "test message", workspacePath: file));
+            var r = TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceManagement.ListWorkspaceSolutions(reason: "test message", workspacePath: file));
 
             Assert.That(r.IsError, Is.True);
             Assert.That(r.ErrorData!.Message, Does.Contain("is not an existing directory"));

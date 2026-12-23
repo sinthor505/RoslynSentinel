@@ -3,7 +3,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Services.Basic.ProjectAdmin;
+using RoslynSentinel.Services.Core.WorkspaceManagement;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Services.Basic;

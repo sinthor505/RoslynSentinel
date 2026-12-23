@@ -8,6 +8,7 @@ using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Services.Core.Navigation;
+using RoslynSentinel.Services.Core.WorkspaceManagement;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 
@@ -49,7 +50,7 @@ public static class ToolServiceCollectionExtensionsBasic
         services.TryAddSingleton<SymbolRelationshipService>();
         services.TryAddSingleton<WorkspaceFileEditService>();
         services.TryAddSingleton<WorkspaceBuildTestService>();
-        services.TryAddSingleton<WorkspaceProjectManagementService>();
+        services.TryAddSingleton<WorkspaceManagementService>();
         services.TryAddSingleton<ProjectManagementService>();
         services.TryAddSingleton<WorkspaceHealthMiscService>();
         services.TryAddSingleton<TestCategoryTaggingService>();

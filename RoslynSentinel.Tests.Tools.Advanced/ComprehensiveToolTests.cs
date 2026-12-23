@@ -142,7 +142,7 @@ public class ComprehensiveToolTests
     [Test]
     public async Task LoadSolution_NonExistentFile_ReturnsErrorResult()
     {
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.LoadSolution(reason: "test message", solutionPath: "fake.sln"));
+        var result = await TestCall.Run(() => _workspaceTools.WorkspaceManagement.LoadSolution(reason: "test message", solutionPath: "fake.sln"));
         Assert.That(result.IsError, Is.True, "fake.sln does not exist");
         Assert.That(result.ErrorData?.Message, Is.Not.Null.And.Not.Empty);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));

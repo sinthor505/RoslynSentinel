@@ -19,9 +19,9 @@ using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Basic.Navigation;
-using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Services.Core.Navigation;
+using RoslynSentinel.Services.Core.WorkspaceManagement;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Support.Basic;

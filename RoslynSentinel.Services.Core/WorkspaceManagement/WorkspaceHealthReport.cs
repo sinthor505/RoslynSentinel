@@ -1,6 +1,7 @@
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
 
-namespace RoslynSentinel.Common.WorkspaceManagement;
+namespace RoslynSentinel.Services.Core.WorkspaceManagement;
 
 /// <summary>
 /// Workspace health report from <see cref="MsToolAugmentEngine.GetWorkspaceHealthAsync"/>.

@@ -20,7 +20,7 @@ using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.DeclarationEdit;
 using RoslynSentinel.Engines.Basic.ProjectStructure;
-using RoslynSentinel.Services.Basic.ProjectAdmin;
+using RoslynSentinel.Services.Core.WorkspaceManagement;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Core;
@@ -85,10 +85,10 @@ public class LoadSolutionWaitTests
         Assert.That(result.ErrorData.Message, Does.Contain("timeoutSeconds").And.Contain("1 and 3600"));
     }
 
-    private static WorkspaceProjectManagementService CreateService(IWorkspaceManager workspaceManager)
+    private static WorkspaceManagementService CreateService(IWorkspaceManager workspaceManager)
     {
         var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        return new WorkspaceProjectManagementService(
-            workspaceManager, NullLogger<WorkspaceProjectManagementService>.Instance, backgroundReloadSource: workspaceManager.LoadTracking);
+        return new WorkspaceManagementService(
+            workspaceManager, NullLogger<WorkspaceManagementService>.Instance, backgroundReloadSource: workspaceManager.LoadTracking);
     }
 }

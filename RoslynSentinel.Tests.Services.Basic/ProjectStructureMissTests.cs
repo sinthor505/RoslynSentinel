@@ -63,7 +63,7 @@ public sealed class ProjectStructureMissTests
     {
         var message = await RunMissAsync(async w =>
         {
-            var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(w.Manager).WorkspaceProjectManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.dependencies, projectName: "InMemoryProjct"));
+            var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(w.Manager).WorkspaceManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.dependencies, projectName: "InMemoryProjct"));
             return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
         });
         AssertCandidate(message, "projectName");
@@ -75,7 +75,7 @@ public sealed class ProjectStructureMissTests
     {
         var message = await RunMissAsync(async w =>
         {
-            var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(w.Manager).WorkspaceProjectManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.dependencies, projectName: "Zzz.Missing"));
+            var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(w.Manager).WorkspaceManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.dependencies, projectName: "Zzz.Missing"));
             return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
         });
         AssertNoCandidate(message, "Zzz.Missing");

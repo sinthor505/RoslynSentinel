@@ -14,7 +14,7 @@ using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Services.Basic.BuildTest;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.GitOps;
-using RoslynSentinel.Services.Basic.ProjectAdmin;
+using RoslynSentinel.Services.Core.WorkspaceManagement;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 
@@ -39,7 +39,7 @@ public class RoleInjectionTests
     private static readonly Type[] ConsumerTypes =
     {
         typeof(WorkspaceFileEditService),
-        typeof(WorkspaceProjectManagementService),
+        typeof(WorkspaceManagementService),
         typeof(WorkspaceBuildTestService),
         typeof(WholeFileWriteService),
         typeof(GitService),

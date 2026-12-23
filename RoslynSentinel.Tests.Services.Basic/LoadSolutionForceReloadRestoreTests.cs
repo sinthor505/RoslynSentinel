@@ -13,8 +13,8 @@ using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Engines.Core.ProjectStructure;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Engines.Core.Workspace;
-using RoslynSentinel.Services.Basic.ProjectAdmin;
 using Microsoft.Extensions.DependencyInjection;
+using RoslynSentinel.Services.Core.WorkspaceManagement;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -265,10 +265,10 @@ public class LoadSolutionForceReloadRestoreTests
         Assert.That(result.Duration, Is.EqualTo(TimeSpan.Zero), "the test default spawns no process, so it takes no time");
     }
 
-    private static WorkspaceProjectManagementService CreateService(PersistentWorkspaceManager workspaceManager, Func<string, TimeSpan, CancellationToken, Task<SolutionRestoreResult>> restore)
+    private static WorkspaceManagementService CreateService(PersistentWorkspaceManager workspaceManager, Func<string, TimeSpan, CancellationToken, Task<SolutionRestoreResult>> restore)
     {
         var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        return new WorkspaceProjectManagementService(
-            workspaceManager, NullLogger<WorkspaceProjectManagementService>.Instance, restore, backgroundReloadSource: workspaceManager.LoadTracking);
+        return new WorkspaceManagementService(
+            workspaceManager, NullLogger<WorkspaceManagementService>.Instance, restore, backgroundReloadSource: workspaceManager.LoadTracking);
     }
 }

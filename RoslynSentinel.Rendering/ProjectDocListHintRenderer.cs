@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using RoslynSentinel.Common;
-using RoslynSentinel.Services.Basic.Docs;
+using RoslynSentinel.Services.Core.Docs;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Rendering;
