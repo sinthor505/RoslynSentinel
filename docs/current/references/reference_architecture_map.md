@@ -264,7 +264,7 @@ Guards: `BareFileWriteRatchetTests`, `NewlineLiteralRatchetTests`, `EolAuditRatc
 
 Most tools reach it through the injected `Common/EditApplication/ValidateAndApplyService.ValidateAndApplyAsync` (compile validation via
 `ValidationEngine`, collateral-change check, dry-run) rather than calling it raw. Direct callers as of 2026-10-04:
-`WholeFileWriteService`, `WorkspaceFileEditService`, `WorkspaceProjectManagementService`, `MsToolAugmentEngine`,
+`WholeFileWriteService`, `WorkspaceFileEditService`, `ProjectManagementService`, `MsToolAugmentEngine`,
 `AsyncBatchEngine`, `AsyncifyTools`, `CommentingTools`. Find the current set with
 `FindReferences(symbolName: ApplyProposedChangesAsync, kind: callers)`.
 Nothing compiler-enforced stops a new `File.WriteAllText`, but `Tests.Ratchets/BareFileWriteRatchetTests.cs` fails one in production code
