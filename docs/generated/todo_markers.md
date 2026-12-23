@@ -2,7 +2,7 @@
 
 # Code TODO markers
 
-216 markers in 152 files. Links are relative to this file.
+212 markers in 150 files. Links are relative to this file.
 
 ## .claude/hooks/enforce-dogfood.ps1 (1)
 
@@ -142,7 +142,7 @@
 
 ## RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs (1)
 
-- [1853](../../RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs#L1853) `// TODO: Q8: carried tuple return; consider a result record`
+- [1915](../../RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs#L1915) `// TODO: Q8: carried tuple return; consider a result record`
 
 ## RoslynSentinel.Engines.Basic/NamespaceEdit/ChangeNamespaceEngine.cs (1)
 
@@ -367,10 +367,10 @@
 
 ## RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs (4)
 
-- [813](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L813) `// TODO: dryRun of a forwarding mode shows phase 1 only; which call sites stay on forwarders is unknown until the move applies.`
-- [814](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L814) `// TODO: moved-effect recording is skipped in keep mode (phase 1 keeps a forwarder under the old name), so a later lookup does not see the member as moved.`
-- [815](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L815) `// TODO: LineChanges, EditSpans and Diff of a forwarding mode cover phase 1 only; the phase 2 edits are listed through AffectedFiles.`
-- [887](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L887) `// TODO: remove the now-unused receiver field instead of only naming it (parked in TODO.md): keep the IFieldSymbol on ForwarderMethod (ForwarderShapeReader.TryReadForwarder), then in ForwarderCleanup.CleanUpForwardersAsync reuse MemberEditEngine.RemoveMemberSetAsync, which refuses while references remain.`
+- [819](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L819) `// TODO: dryRun of a forwarding mode shows phase 1 only; which call sites stay on forwarders is unknown until the move applies.`
+- [820](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L820) `// TODO: moved-effect recording is skipped in keep mode (phase 1 keeps a forwarder under the old name), so a later lookup does not see the member as moved.`
+- [821](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L821) `// TODO: LineChanges, EditSpans and Diff of a forwarding mode cover phase 1 only; the phase 2 edits are listed through AffectedFiles.`
+- [893](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L893) `// TODO: remove the now-unused receiver field instead of only naming it (parked in TODO.md): keep the IFieldSymbol on ForwarderMethod (ForwarderShapeReader.TryReadForwarder), then in ForwarderCleanup.CleanUpForwardersAsync reuse MemberEditEngine.RemoveMemberSetAsync, which refuses while references remain.`
 
 ## RoslynSentinel.Services.Basic/Refactoring/RefactoringStructuralService.cs (1)
 
@@ -392,19 +392,9 @@
 
 - [43](../../RoslynSentinel.Tests.Asyncify/MigrationScanResultTests.cs#L43) `// TODO: stays on AsyncifyTools: custom construction, a direct service call would skip ThrowIfOpen() (plan_tool_tests_codemod_retarget)`
 
-## RoslynSentinel.Tests.Asyncify/MsToolAugmentExtractMethodMissTests.cs (3)
+## RoslynSentinel.Tests.Asyncify/MsToolAugmentExtractMethodMissTests.cs (1)
 
-- [26](../../RoslynSentinel.Tests.Asyncify/MsToolAugmentExtractMethodMissTests.cs#L26) `// TODO: stays on AsyncifyTools: custom construction, a direct service call would skip ThrowIfOpen() (plan_tool_tests_codemod_retarget)`
-- [131](../../RoslynSentinel.Tests.Asyncify/MsToolAugmentExtractMethodMissTests.cs#L131) `// TODO SIGNAL-GAP: the batch failure keeps only Reason (FailureDetail, RoslynSentinel.Common/Migration/BatchTypes.cs:222), so the RetryTargetHint facts of the near name do not reach it; assert them (ErrorAssert-style fact list and the rendered contextSnippet call) once the batch failure carries Facts.`
-- [145](../../RoslynSentinel.Tests.Asyncify/MsToolAugmentExtractMethodMissTests.cs#L145) `// TODO: SIGNAL-GAP: the batch failure keeps only Reason (FailureDetail, RoslynSentinel.Common/Migration/BatchTypes.cs:222), so the`
-
-## RoslynSentinel.Tests.Asyncify/SentinelAsyncifyToolsTests.cs (1)
-
-- [43](../../RoslynSentinel.Tests.Asyncify/SentinelAsyncifyToolsTests.cs#L43) `// TODO: stays on AsyncifyTools: custom construction, a direct service call would skip ThrowIfOpen() (plan_tool_tests_codemod_retarget)`
-
-## RoslynSentinel.Tests.Asyncify/StaleReadAsyncifyTests.cs (1)
-
-- [26](../../RoslynSentinel.Tests.Asyncify/StaleReadAsyncifyTests.cs#L26) `// TODO: stays on AsyncifyTools: custom construction, a direct service call would skip ThrowIfOpen() (plan_tool_tests_codemod_retarget)`
+- [28](../../RoslynSentinel.Tests.Asyncify/MsToolAugmentExtractMethodMissTests.cs#L28) `// TODO: stays on AsyncifyTools: custom construction, a direct service call would skip ThrowIfOpen() (plan_tool_tests_codemod_retarget)`
 
 ## RoslynSentinel.Tests.Engines.Advanced/BugFixTests.cs (1)
 
