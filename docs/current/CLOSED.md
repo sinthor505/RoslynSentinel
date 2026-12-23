@@ -8,6 +8,36 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Move the line-ending policy out of Common - resolved (2026-12-23)
+
+Move the line-ending policy out of `Common` (2026-12-20) - left out of Phase 6a; belongs with the hub plan (Phase 6c) - [6a plan](plans/closed/plan_common_phase6a_independent_moves.md)
+
+Evidence: Folded into Phase 6c (LineEndings is one of its families, 9 files) by owner confirmation 2026-12-23; the Phase 6c line now names it.
+
+## Test and build-baseline hygiene - resolved (2026-12-23)
+
+Test and build-baseline hygiene (2026-12-12) - what is left: sub-line 5 only, `Tests.Services.Basic` depends on `Tools.Basic` through `TestEngines.CreateProvider` (needs a DI and support-project split, design); sub-lines 1, 3, 4, 8 done (4598a98bd, f0e8d3482), 7 done (538f94505), 2 and 6 stale; effort S - [finding W18](findings/finding_inbox_triage_2026-12-12.md)
+
+Evidence: Dropped by owner 2026-12-23: sub-line 5 (Tests.Services.Basic depends on Tools.Basic through TestEngines.CreateProvider, Tests.Support.Basic/TestEngines.cs:55-56) accepted as is, cost exceeds benefit; sub-lines 1, 3, 4, 7, 8 done (4598a98bd, f0e8d3482, 538f94505), 2 and 6 stale.
+
+## Paging and single-data shape edges - resolved (2026-12-23)
+
+Paging and single-data shape edges (2026-12-14) - left after 7338894b5: an offload pointer keeps `errorData` nested under single-data (code TODO in SingleDataWireShape.HoistErrorData); effort S - [finding W6](findings/finding_inbox_triage_2026-12-14.md)
+
+Evidence: By design: RoslynSentinel.Server.Advanced/Response/SingleDataWireShape.cs:120 NOTE keeps errorData nested for an offload pointer because it already has a top-level message; low likelihood, no caller hit it (finding W6). Closed by todo-review 2026-12-23.
+
+## Core change-cost causes - resolved (2026-12-23)
+
+Core change-cost causes (2026-11-21) - the verification loop and per-site idioms make core changes costly, and the fix is not decided; effort DS - [finding](findings/finding_core_change_cost_causes_and_non_split_remedies.md)
+
+Evidence: The four remedy plans are resolved: plan_shorten_verification_loop closed 2026-12-07, plan_test_placement_guardrail_and_shared_test_helpers IMPLEMENTED 2026-11-24, plan_shared_tool_execution_pipeline superseded 2026-12-14, plan_central_engine_throw_and_lookup_helpers superseded 2026-12-20 (built as plan_lookup_helpers_and_advanced_typed_facts). Residual cost unmeasured; closed by todo-review 2026-12-23.
+
+## Filler items listed in the doc cleanup plan - resolved (2026-12-23)
+
+Filler items listed in the doc cleanup plan (2026-12-20) - eight small items from TODO.md, one `implementer-senior` dispatch each, after the approved plans; effort M - [plan](plans/closed/plan_roadmap_phase_0_3_doc_cleanup.md)
+
+Evidence: All eight items are closed in CLOSED.md dated 2026-12-20 (FileNotFound candidates, FailFast as hang, additionalTools check, BulkComment host check, tab state, missing write guards, six member kinds, McpServerStatus view); plan plans/closed/plan_roadmap_phase_0_3_doc_cleanup.md is IMPLEMENTED 2026-12-20. Closed by todo-review 2026-12-23.
+
 ## Phase 5.5 workspace slice: workspace-management services and tools into Services.Core/Tools.Core - resolved (2026-12-23)
 
 Phase 5.5 workspace slice: workspace-management services and tools into `Services.Core`/`Tools.Core` (2026-12-22) - four-way split of `WorkspaceProjectManagementService`, `GetWorkspaceHealth` drops `verify`; 8 steps, implementer-senior; after the MoveFile plan; effort M - [plan](plans/closed/plan_services_core_tools_core_workspace.md)

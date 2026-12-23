@@ -121,3 +121,7 @@ Re-run both probes before relying on these numbers after a change to refusal sha
   the truncation marker and their echo sizes are lower bounds.
 - Cause classes are inferred from message text; recovery is heuristic (a related call shares the file basename
   or symbol name).
+
+## Decisions
+
+- 2026-12-23 (todo review): Q: how to fix Search listing a partial type as separate candidates. Chose: fold the locations of one symbol into one candidate in SymbolNavigationEngine.cs:297-345; same-name different symbols still list, because a partial type is one symbol. Check: a symbol lookup of a type partial over 3 files returns one candidate.
