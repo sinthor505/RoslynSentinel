@@ -1,8 +1,8 @@
 # Plan: Cut the MCP SDK dependency below Tools.* and add the layering ratchets
 
-**Status:** APPROVED 2026-12-23. The MCP SDK leaves `Common` and `Services.*` (7 steps, ratchets R1-R3); `AgentLoop` and two sub-agent files stay on an allowlist until 6f.
+**Status:** IMPLEMENTED 2026-12-23. 96301027a (1), cd78511fd (2), e25eb6be9 (3), e845a581b (4), 6bde697b6 + a414b0b6d (5; WireJson enum fix 3f0840edb), e0b7bc9f3 (6), 498920c9c + b4abe294c (7). The MCP SDK leaves `Common` and `Services.*` (7 steps, ratchets R1-R3); `AgentLoop` and two sub-agent files stay on an allowlist until 6f.
 
-**Part of:** [roadmap](plan_roadmap_layering_and_project_splits.md), Phase 6 (the SDK part of "Done when"; separate from the 6d delivery move).
+**Part of:** [roadmap](../plan_roadmap_layering_and_project_splits.md), Phase 6 (the SDK part of "Done when"; separate from the 6d delivery move).
 
 ## Problem
 The roadmap's Target state says nothing at or below `Services.*` knows MCP, and `Common` never references the MCP SDK. Today
@@ -10,7 +10,7 @@ The roadmap's Target state says nothing at or below `Services.*` knows MCP, and 
 transitively through `Common`. Live SDK types are used in 13 `Common` files (tool surface, result delivery, progress adapter),
 4 `Services.*` files (`RequestContext<CallToolRequestParams>`, `ProgressNotificationValue`), 2 sub-agent files
 (`McpClient`) and 3 `AgentLoop` files. No ratchet guards any of it. Evidence: grounding 2026-12-23 (two explorer reports in the
-design session); [finding](../findings/finding_architecture_initiatives_progress_and_gaps.md), gap 1; INBOX ARCH-GAP lines.
+design session); [finding](../../findings/finding_architecture_initiatives_progress_and_gaps.md), gap 1; INBOX ARCH-GAP lines.
 
 ## Original intent
 Owner, 2026-12-23: "Separate it from 6d, just cut the SDK dependency."
@@ -19,7 +19,7 @@ Owner, 2026-12-23: "Separate it from 6d, just cut the SDK dependency."
 - **Hard requirements:** a plan separate from the 6d draft (which is revised regardless); `Build` 0 errors; test baseline 0 failures.
 - **Aims:** the ratchets cover the roadmap layering rules that have no test today (R1-R3 below).
 - **Non-goals:** the 6c hub move, the full 6d delivery move, the SubAgent feature move (6f), the wire layout, wire or tool-schema changes.
-- **Parent target state:** [roadmap Target state](plan_roadmap_layering_and_project_splits.md): engines and services are a library; `Common` never references the MCP SDK.
+- **Parent target state:** [roadmap Target state](../plan_roadmap_layering_and_project_splits.md): engines and services are a library; `Common` never references the MCP SDK.
 - **Interim in this plan:** `ToolResultMarshaller` stays in `Common` behind a hook until 6d moves it; `AgentLoop` and two
   sub-agent files keep an explicit SDK reference until 6f.
 
@@ -127,6 +127,7 @@ One `Build`/`RunTest` at a time. Never a solution-wide unfiltered test run. Per-
 ## Steps
 
 ### Step 1 - Explicit package references (text-neutral)
+- Done: 96301027a
 - Files: `RoslynSentinel.Tools.Core/*.csproj`, `RoslynSentinel.Tools.Basic/*.csproj`, `RoslynSentinel.Tools.Experimental/*.csproj`, `RoslynSentinel.AgentLoop/*.csproj`, `RoslynSentinel.Services.Advanced/*.csproj`, `RoslynSentinel.Utilities.PlanStepRunner/*.csproj`, `RoslynSentinel.Common/Common.csproj`
 - Depends on: none
 - Effect: text-neutral.
@@ -136,6 +137,7 @@ One `Build`/`RunTest` at a time. Never a solution-wide unfiltered test run. Per-
 - Effort: S
 
 ### Step 2 - SDK-free `WireJson` (text-neutral)
+- Done: cd78511fd
 - Files: `RoslynSentinel.Common/Envelope/WireJson.cs` (new, namespace `RoslynSentinel.Common.Envelope`, the family of `EnvelopeWire` and `WireKeys`; the implementer first checks `WireShapeOptions` in that namespace and extends it instead if it already holds serializer settings), `RoslynSentinel.Common/SentinelToolFactory.cs`, `RoslynSentinel.Common/Paging/ContentBudget.cs`
 - Depends on: none (pairs with Step 1)
 - Effect: text-neutral (byte-identical wire; guarded by T5).
@@ -145,6 +147,7 @@ One `Build`/`RunTest` at a time. Never a solution-wide unfiltered test run. Per-
 - Effort: S
 
 ### Step 3 - Hooks for the three SDK reflection calls (text-neutral)
+- Done: e25eb6be9
 - Files: `RoslynSentinel.Common/ActiveToolSurface.cs`, `RoslynSentinel.Common/ToolCallHint.cs`, `RoslynSentinel.Common/ToolResultMarshaller.cs`, one startup file in `RoslynSentinel.Server.Advanced` (the existing tool-surface registration, found with `Search` on `ToolSurfaceController` use)
 - Depends on: none
 - Effect: text-neutral.
@@ -154,6 +157,7 @@ One `Build`/`RunTest` at a time. Never a solution-wide unfiltered test run. Per-
 - Effort: M
 
 ### Step 4 - Services stop taking SDK progress types (text-neutral)
+- Done: e845a581b
 - Files: `RoslynSentinel.Services.Advanced/Asyncify/AsyncifyService.cs`, `RoslynSentinel.Services.Basic/Refactoring/RefactoringStructuralService.cs`, `RoslynSentinel.Services.Basic/Refactoring/RefactoringSignatureService.cs`, `RoslynSentinel.Services.Advanced/Refactoring/CommentingService.cs`, their tool classes (`AsyncifyTools`, `RefactoringStructuralTools`, `RefactoringSignatureTools`, `CommentingTools`), `RoslynSentinel.Common/McpProgressAdapter.cs` to `RoslynSentinel.Tools.Core`
 - Depends on: Step 1
 - Effect: text-neutral (the tool schemas are unchanged: the `RequestContext` parameter is injected by the SDK, not part of the schema; verify with the tool-surface goldens).
@@ -163,6 +167,7 @@ One `Build`/`RunTest` at a time. Never a solution-wide unfiltered test run. Per-
 - Effort: M (sweep lane, 13 methods in 4 files)
 
 ### Step 5 - Retarget and move the tests (text-neutral)
+- Done: 6bde697b6, a414b0b6d (extra: 3f0840edb)
 - Files: `RoslynSentinel.Tests.Common/AppliedChangeSummaryWireShapeTests.cs` (to `Tests.Server`), `RoslynSentinel.Tests.Common/FileLineChangeTests.cs`, `RoslynSentinel.Tests.Common/ResultErrorFactsTests.cs`, `RoslynSentinel.Tests.Tools.Basic/ToolSignatureCatalogReflectionTests.cs` (to `Tests.Server`), `RoslynSentinel.Tests/ToolCallHintTests.cs` (to `Tests.Server`), `RoslynSentinel.Tests/NearMissRejectionTests.cs`, `RoslynSentinel.Tests/NearMissDisplayTests.cs`, `RoslynSentinel.Tests/ResponseHintsWireShapeTests.cs`, `RoslynSentinel.Tests.Services.Basic/ChangeNamespaceToolTests.cs`, `RoslynSentinel.Tests.Tools.Basic/BatteryTwentyTests.cs`, `RoslynSentinel.Tests.Tools.Basic/DocumentationWireShapeTests.cs`, `RoslynSentinel.Tests.Ratchets/LayeringRatchetTests.cs`
 - Depends on: Steps 2 and 3 (the `WireJson` retargets need Step 2; the moved tests install the Step 3 hooks). The `LayeringRatchetTests` namespace update is made in Step 6 together with the move, because the old namespace still holds until then; Step 5 leaves that assertion unchanged.
 - Effect: text-neutral (tests only).
@@ -172,6 +177,7 @@ One `Build`/`RunTest` at a time. Never a solution-wide unfiltered test run. Per-
 - Effort: M
 
 ### Step 6 - Move the closure to Server.Advanced (text-neutral)
+- Done: e0b7bc9f3
 - Files: the 12 files of the closure plus `ParameterSurface.cs` (one `MoveType` of `StrippedToolParameters` first), destination `RoslynSentinel.Server.Advanced/ToolSurface/` (all `ToolSurface/` sources), `RoslynSentinel.Server.Advanced` csproj if needed
 - Depends on: Steps 2, 3, 4 and 5 (tests retargeted and moved first, so the move call breaks no test)
 - Effect: text-neutral.
@@ -181,6 +187,7 @@ One `Build`/`RunTest` at a time. Never a solution-wide unfiltered test run. Per-
 - Effort: M (`implementer-senior`; one tool call plus fix-ups)
 
 ### Step 7 - Drop the package from Common; ratchets R1-R3; close-out
+- Done: 498920c9c, b4abe294c
 - Files: `RoslynSentinel.Common/Common.csproj`, `RoslynSentinel.Tests.Ratchets/SdkReferenceRatchetTests.cs` (new), `RoslynSentinel.Tests.Ratchets/ProjectDirectionRatchetTests.cs` (new), `RoslynSentinel.Tests.Ratchets/AgentLoopReferenceRatchetTests.cs` (new), `docs/known-sdk-references-below-tools.txt`, `docs/known-project-direction-violations.txt`, `docs/known-agentloop-references.txt` (new, generated), `docs/current/plans/plan_roadmap_layering_and_project_splits.md`, `docs/current/references/reference_architecture_map.md`, `docs/current/TODO.md`
 - Depends on: Steps 1 to 6
 - Effect: text-neutral.

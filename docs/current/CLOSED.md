@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Cut the MCP SDK dependency below Tools.* and add layering ratchets R1-R3 - resolved (2026-12-23)
+
+Cut the MCP SDK dependency below `Tools.*` and add layering ratchets R1-R3 (2026-12-23) - code done 2026-12-23 (Steps 1-7), awaiting close-out; separate from 6d; effort L - [plan](plans/closed/plan_sdk_free_below_tools.md)
+
+Evidence: 96301027a, cd78511fd, e25eb6be9, e845a581b, 3f0840edb, 6bde697b6, a414b0b6d, e0b7bc9f3, 498920c9c, b4abe294c; plan closed/plan_sdk_free_below_tools.md
+
 ## PWM P7 write chokepoint as a pipeline - resolved (2026-12-23)
 
 PWM P7 write chokepoint (2026-12-22) - code landed 2026-12-23 (Steps 1-7, commits 1f96a2629..520971cd91: `WriteChokepoint` guard list by lock phase, edit-attribution rules on `EditAttributionState`, ten guard-order pins, own refusal code for the opener conflict; PWM is 746 lines); Step 8 (docs, stub search, plan close) remains, then this entry moves to CLOSED.md; effort L - [plan](plans/closed/plan_pwm_p7_write_chokepoint_pipeline.md)
