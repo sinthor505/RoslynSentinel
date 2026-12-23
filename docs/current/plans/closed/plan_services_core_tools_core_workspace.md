@@ -1,13 +1,13 @@
 # Plan: Phase 5.5 workspace slice - workspace-management services and tools into Services.Core and Tools.Core
 
-**Status:** IN PROGRESS 2026-12-23. Steps 1-5 done (0b37e6b2f..c2887fd13); Steps 6-8 left. Was: APPROVED 2026-12-22. Workspace management becomes a vertical `*.Core` slice: four-way split of `WorkspaceProjectManagementService`, `GetWorkspaceHealth` without `verify`, six tools into `Tools.Core`.
+**Status:** IMPLEMENTED 2026-12-23. 0b37e6b2f, c2887fd13 (1), 7f5fcac7a (2), 5ddde45a8 (3), 3b3dfc817..606f06cc2 (4), 0c14c8c35 (5), 5e0fa8f3f (6), a3fa1c9da (7), fccdfcee9 (8). Workspace management becomes a vertical `*.Core` slice: four-way split of `WorkspaceProjectManagementService`, `GetWorkspaceHealth` without `verify`, six tools into `Tools.Core`.
 
-**Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 5.5, workspace-management slice.
+**Part of:** [plan_roadmap_layering_and_project_splits.md](../plan_roadmap_layering_and_project_splits.md), Phase 5.5, workspace-management slice.
 
 ## Problem
 
 Phase 5.5 makes workspace management and simple navigation vertical `*.Core` slices (Q18). Navigation is done
-([plan](closed/plan_services_core_tools_core_navigation.md)); its Step B7 measured workspace management but did not design it:
+([plan](./plan_services_core_tools_core_navigation.md)); its Step B7 measured workspace management but did not design it:
 `WorkspaceProjectManagementService` (984 lines) mixes four unrelated groups, three of which can live in `Services.Core`, and
 `WorkspaceHealthMiscService` depends on `Services.Basic.BuildTest` through `GetWorkspaceHealth(verify)`.
 
@@ -124,7 +124,7 @@ Phase 5.5 makes workspace management and simple navigation vertical `*.Core` sli
 
 Run mode: Batched (default). Every code step is `implementer-senior` (class splits with dry runs; no tier row applies).
 
-- **Run order:** after the [MoveFile set-moves plan](closed/plan_movefile_set_moves.md) (shares no files; order only to keep the overnight chain
+- **Run order:** after the [MoveFile set-moves plan](./plan_movefile_set_moves.md) (shares no files; order only to keep the overnight chain
   simple). 6d and 6c are re-planned after the MoveFile plan lands (owner 2026-12-22); this plan does not wait for them.
 - **Compile gate:** every `MoveFile`/`MoveMember`/`RenameSymbol` runs `dryRun: true` first. Navigation R6 lessons: `addInternalsVisibleTo`
   does not add grants (add a needed `InternalsVisibleTo` by `Edit` of the csproj); remove stale `using`s with `UsingDirective(remove)` before
@@ -296,6 +296,7 @@ Run mode: Batched (default). Every code step is `implementer-senior` (class spli
 - Effort: M
 
 ### Step 6 - Group A renamed and moved to `Services.Core` with its DTOs and the health service
+- Done: 5e0fa8f3f
 - Files: `WorkspaceProjectManagementService.cs` (renamed), `SolutionRestoreAdvisor.cs`, `WorkspaceHealthMiscService.cs`, `LoadSolutionResult.cs`,
   `SolutionItemsHint.cs` (all `Services.Basic/ProjectAdmin/`), `RoslynSentinel.Services.Basic/Docs/ProjectDocListHint.cs`,
   `RoslynSentinel.Common/WorkspaceManagement/WorkspaceHealthReport.cs`; `RoslynSentinel.Tests.Support.Basic/WorkspaceServiceSet.cs`.
@@ -315,6 +316,7 @@ Run mode: Batched (default). Every code step is `implementer-senior` (class spli
 - Effort: M
 
 ### Step 7 - Tool split: `WorkspaceManagementTools` into `Tools.Core`
+- Done: a3fa1c9da
 - Files: `RoslynSentinel.Tools.Basic/WorkspaceTools.cs`, new `RoslynSentinel.Tools.Basic/WorkspaceManagementTools.cs` (then moved to
   `RoslynSentinel.Tools.Core/`), `AnalyzerRulesCallArgs.cs`, `ListSolutionItemsCallArgs.cs`, `ListWorkspaceSolutionsCallArgs.cs`,
   `LoadSolutionCallArgs.cs` (`Tools.Basic`), `RoslynSentinel.Tools.Basic/ToolServiceCollectionExtensionsBasic.cs`,
@@ -349,6 +351,7 @@ Run mode: Batched (default). Every code step is `implementer-senior` (class spli
 - Effort: M
 
 ### Step 8 - Docs
+- Done: fccdfcee9
 - Files: `docs/current/plans/plan_roadmap_layering_and_project_splits.md` (Phase 5.5 "Done when", "Effect", Progress),
   `docs/current/references/reference_architecture_map.md`, generated docs, `docs/current/INBOX.md` (append).
 - Depends on: Step 7.

@@ -5,7 +5,7 @@
 ## Context
 
 Found while designing the Phase 5.5 workspace slice
-([plan_services_core_tools_core_workspace.md](../plans/plan_services_core_tools_core_workspace.md)): `DeleteUnusedSymbol` moves from
+([plan_services_core_tools_core_workspace.md](../plans/closed/plan_services_core_tools_core_workspace.md)): `DeleteUnusedSymbol` moves from
 `WorkspaceProjectManagementService` to `CoreRefactoringService` and keeps using this engine. The owner asked whether the engine method
 should move too: it does not need to (both services are in `Services.Basic`, which references `Engines.Basic`).
 

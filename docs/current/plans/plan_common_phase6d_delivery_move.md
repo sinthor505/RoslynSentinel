@@ -109,7 +109,7 @@ Prerequisites done: Phase 6b ([plan](closed/plan_common_phase6b_operation_contex
 Run mode: Batched (default; nine steps across `Common`, `Rendering`, `Server.Advanced`, `Tools.Core` and test projects).
 
 - **Run order:** this plan runs first of three (6d, then [6c](plan_common_phase6c_hub_families_move.md), then
-  [5.5 workspace](plan_services_core_tools_core_workspace.md)); 6c re-measures after it (6c Decision 6c.6).
+  [5.5 workspace](closed/plan_services_core_tools_core_workspace.md)); 6c re-measures after it (6c Decision 6c.6).
 - **Compile gate:** every `MoveFile` runs `dryRun: true` first, then the real call with `namespaceHandling: "update"` and
   `addProjectReferences: true`; `addInternalsVisibleTo` stays false and a needed grant is added by `Edit` to the csproj (navigation plan R6:
   the flag did not add the grants). On a project-cycle refusal, `Search(mode: text)` for the named type in the source project finds the pin;

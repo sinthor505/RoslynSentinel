@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Phase 5.5 workspace slice: workspace-management services and tools into Services.Core/Tools.Core - resolved (2026-12-23)
+
+Phase 5.5 workspace slice: workspace-management services and tools into `Services.Core`/`Tools.Core` (2026-12-22) - four-way split of `WorkspaceProjectManagementService`, `GetWorkspaceHealth` drops `verify`; 8 steps, implementer-senior; after the MoveFile plan; effort M - [plan](plans/closed/plan_services_core_tools_core_workspace.md)
+
+Evidence: 0b37e6b2f, c2887fd13, 7f5fcac7a, 5ddde45a8, 3b3dfc817, 74d0836f9, 606f06cc2, 0c14c8c35, 5e0fa8f3f, a3fa1c9da, fccdfcee9; MoveMember fieldMap fix 5f6a02510; plan closed/plan_services_core_tools_core_workspace.md
+
 ## TODO marker review: stale and fixed markers, INBOX lines closed (2026-12-23)
 
 - 2026-12-19 21:00 CS1501/CS7036 batch hint names another tool's batchEdits parameter: FIXED, Options reworded to tool-neutral text (T85; T84 escaped-quote wording also reworded).
