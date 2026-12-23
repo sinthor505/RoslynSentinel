@@ -44,11 +44,52 @@ public static class ChangeNamespaceEngine
     /// Plans a namespace change for a file or a folder. <paramref name="path"/> is one document of <paramref name="committed"/>, or a folder: every document under it
     /// (subfolders included, no globs, <c>bin</c> and <c>obj</c> folders left out; a file that declares no top-level type, or declares its types only in the global namespace, is left out with a fact; a single named file in the global namespace moves). Exactly one of
     /// <paramref name="newNamespace"/> (one target for every file) and <paramref name="matchFolder"/> (each file gets <see cref="FolderNamespace.Expected"/>) must be given
-    /// (<c>InvalidArgument</c> otherwise). Because one call has one target, a matchFolder set whose files expect different namespaces is refused with the targets listed.
+    /// (<c>InvalidArgument</c> otherwise). A matchFolder set whose files expect different namespaces is planned as several targets in one change.
     /// The moves are then planned as in <see cref="PlanAsync(ChangeNamespaceRequest, Solution, CancellationToken)"/>; a path that is neither a document nor a folder holding
     /// documents is refused with the document lookup's not-found error.
     /// </summary>
     public static async Task<CallerRewriteResult> PlanAsync(FilePathWrapper path, string? newNamespace, bool matchFolder, Solution committed, CancellationToken cancellationToken)
+    {
+        var facts = new List<string>();
+        var moves = new List<NamespaceMove>();
+        if (await ExpandMovesAsync(path, newNamespace, matchFolder, committed, moves, facts, cancellationToken) is { } refusal)
+        {
+            return refusal;
+        }
+
+        // Several targets are legitimate here: matchFolder gives each file its own folder namespace, and newNamespace gives one target.
+        return await PlanMovesAsync(moves, committed, facts, true, cancellationToken);
+    }
+
+    /// <summary>
+    /// Plans several (file or folder, new namespace) mappings as one change: each path is expanded as in the single-path overload with its own fixed namespace, and all moves
+    /// are planned together (several targets allowed), so the caller compiles and applies once. A file named by two mappings (a path given twice, or a file and a folder that
+    /// holds it) is refused with <c>InvalidArgument</c>; every refusal of the single-path overload applies per mapping.
+    /// </summary>
+    public static async Task<CallerRewriteResult> PlanAsync(IReadOnlyList<(FilePathWrapper Path, string NewNamespace)> mappings, Solution committed, CancellationToken cancellationToken)
+    {
+        var facts = new List<string>();
+        var moves = new List<NamespaceMove>();
+        foreach (var (path, newNamespace) in mappings)
+        {
+            if (await ExpandMovesAsync(path, newNamespace, false, committed, moves, facts, cancellationToken) is { } refusal)
+            {
+                return refusal;
+            }
+        }
+
+        var twice = moves.GroupBy(move => move.FilePath.Absolute, PathComparison.Comparer).FirstInOrderOrDefault(group => group.Count() > 1);
+        if (twice is not null)
+        {
+            return CallerRewriteResult.Refused(FailureCode.InvalidArgument,
+                $"'{twice.Key}' is named by {twice.Count()} mappings (a path given twice, or a file and a folder that holds it), and one file gets one namespace. Options: name each file once; to give the files of one folder different namespaces, name those files instead of the folder.");
+        }
+
+        return await PlanMovesAsync(moves, committed, facts, true, cancellationToken);
+    }
+
+    // Expands one path into its moves, appended to allMoves with the facts of the expansion; a refusal is returned, null means the path expanded.
+    private static async Task<CallerRewriteResult?> ExpandMovesAsync(FilePathWrapper path, string? newNamespace, bool matchFolder, Solution committed, List<NamespaceMove> allMoves, List<string> allFacts, CancellationToken cancellationToken)
     {
         var hasNamespace = !string.IsNullOrWhiteSpace(newNamespace);
         if (hasNamespace == matchFolder)
@@ -123,7 +164,9 @@ public static class ChangeNamespaceEngine
                 $"None of the {documents.Count} file(s) under '{path.Absolute}' declares a top-level type, so there is no namespace to change. Options: name a folder that holds types.");
         }
 
-        return await PlanMovesAsync(moves, committed, facts, false, cancellationToken);
+        allMoves.AddRange(moves);
+        allFacts.AddRange(facts);
+        return null;
     }
 
     // The checks of the change itself, then the shared core, then the shadowing facts; leadFacts (from the expansion) come first in the result.
@@ -387,13 +430,14 @@ public static class ChangeNamespaceEngine
 
     // Name shadowing, as facts only. For each segment of the new namespace: (a) a type of that name in the namespace the segment is declared in, and (b) a type outside
     // the new namespace's chain that a moved file uses by that simple name (the namespace segment is found before a using directive, so it would bind there).
-    // TODO: multi-target (MoveFile AllowSeveralTargets) excludes only each group's own files; a type declared in another group's file can add a spurious info-level shadowing fact (movefile_set_moves Step 4 report)
+    // A type declared in any moved file (of any target group) is never reported as shadowed: it moves with the change, so its place in the old namespaces is not a clash.
     private static async Task<List<string>> ShadowingFactsAsync(IReadOnlyList<(NamespaceMove Move, Document Document)> active, CancellationToken cancellationToken)
     {
+        var allMovedPaths = new HashSet<string>(active.Select(entry => entry.Move.FilePath.Absolute), PathComparison.Comparer);
         var shadows = new List<string>();
         foreach (var group in active.GroupBy(entry => entry.Move.NewNamespace, StringComparer.Ordinal).OrderBy(group => group.Key, StringComparer.Ordinal))
         {
-            await AddShadowingFactsForTargetAsync(group.Key, group.ToList(), shadows, cancellationToken);
+            await AddShadowingFactsForTargetAsync(group.Key, group.ToList(), allMovedPaths, shadows, cancellationToken);
         }
 
         var distinct = shadows.Distinct(StringComparer.Ordinal).ToList();
@@ -408,7 +452,7 @@ public static class ChangeNamespaceEngine
     }
 
     // The shadowing observations for the moves that share one new namespace.
-    private static async Task AddShadowingFactsForTargetAsync(string target, IReadOnlyList<(NamespaceMove Move, Document Document)> active, List<string> shadows, CancellationToken cancellationToken)
+    private static async Task AddShadowingFactsForTargetAsync(string target, IReadOnlyList<(NamespaceMove Move, Document Document)> active, HashSet<string> memberPaths, List<string> shadows, CancellationToken cancellationToken)
     {
         var segments = target.Split('.');
         var segmentNames = new HashSet<string>(segments, StringComparer.Ordinal);
@@ -428,7 +472,8 @@ public static class ChangeNamespaceEngine
             var parent = compilation.GlobalNamespace;
             for (var i = 0; i < segments.Length; i++)
             {
-                if (parent.GetTypeMembers(segments[i]).AnyOneOrDefault() is { } clash)
+                if (parent.GetTypeMembers(segments[i]).AnyOneOrDefault() is { } clash
+                    && !clash.DeclaringSyntaxReferences.Any(reference => memberPaths.Contains(reference.SyntaxTree.FilePath)))
                 {
                     var where = i == 0 ? "the global namespace" : $"'{string.Join('.', segments.Take(i))}'";
                     shadows.Add($"Name shadowing: '{clash.ToDisplayString()}' is a type in {where}, and the new namespace '{target}' also gives '{segments[i]}' there as a namespace; code in {where} that writes '{segments[i]}.' would bind to the namespace.");
@@ -452,7 +497,6 @@ public static class ChangeNamespaceEngine
             }
         }
 
-        var memberPaths = new HashSet<string>(active.Select(entry => entry.Move.FilePath.Absolute), PathComparison.Comparer);
         foreach (var (move, document) in active)
         {
             if (await document.GetSyntaxRootAsync(cancellationToken) is not { } root || await document.GetSemanticModelAsync(cancellationToken) is not { } model)

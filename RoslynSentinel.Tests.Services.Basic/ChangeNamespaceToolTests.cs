@@ -98,6 +98,88 @@ public sealed class ChangeNamespaceToolTests
         Assert.That(both.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
+    private static (string Relative, string Text) MapFile(string name)
+        => ($"ContosoOrders.Core/{name}.cs", $"namespace ContosoOrders.Core.Legacy;\r\n\r\npublic class {name}\r\n{{\r\n}}\r\n");
+
+    private static InMemoryWorkspace MappingWorkspace()
+        => InMemoryWorkspace.Create(MapFile("MapOne"), MapFile("MapTwo"), MapFile("MapThree"));
+
+    [Test]
+    public async Task Mappings_OverThreeFiles_ChangeThreeFilesInOneDryRun()
+    {
+        using var workspace = MappingWorkspace();
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<CoreRefactoringService>(workspace.Manager);
+        var mappings = new Dictionary<string, string>
+        {
+            [workspace.PathOf(MapFile("MapOne").Relative)] = "ContosoOrders.Core.A",
+            [workspace.PathOf(MapFile("MapTwo").Relative)] = "ContosoOrders.Core.B",
+            [workspace.PathOf(MapFile("MapThree").Relative)] = "ContosoOrders.Core.C",
+        };
+
+        var result = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: null, dryRun: true, mappings: mappings));
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(result.SuccessData?.Status, Is.EqualTo("dry_run_ok"));
+        Assert.That(result.SuccessData?.AffectedFiles, Has.Count.EqualTo(3), "One call, one plan: the three mapped files are all in the one change.");
+    }
+
+    [Test]
+    public async Task Mappings_WithFilePath_InvalidArgument_AndTheMappingsOnlyRetrySucceeds()
+    {
+        using var workspace = MappingWorkspace();
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<CoreRefactoringService>(workspace.Manager);
+        var one = workspace.PathOf(MapFile("MapOne").Relative);
+        var mappings = new Dictionary<string, string> { [one] = "ContosoOrders.Core.A" };
+
+        var mixed = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: one, newNamespace: NewNamespace, dryRun: true, mappings: mappings));
+        // The refusal says to pass only mappings; that is the retry run here.
+        var retry = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: null, dryRun: true, mappings: mappings));
+
+        Assert.That(mixed.IsError, Is.True);
+        Assert.That(mixed.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(retry.IsError, Is.False, retry.ErrorData?.Message);
+    }
+
+    [Test]
+    public async Task Mappings_EntryWithoutNamespaceOrPath_InvalidArgument_AndTheRetryWithoutItSucceeds()
+    {
+        using var workspace = MappingWorkspace();
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<CoreRefactoringService>(workspace.Manager);
+        var one = workspace.PathOf(MapFile("MapOne").Relative);
+        var two = workspace.PathOf(MapFile("MapTwo").Relative);
+        var noNamespace = new Dictionary<string, string> { [one] = "ContosoOrders.Core.A", [two] = " " };
+        var noPath = new Dictionary<string, string> { [one] = "ContosoOrders.Core.A", [" "] = "ContosoOrders.Core.B" };
+        var withoutBad = new Dictionary<string, string> { [one] = "ContosoOrders.Core.A" };
+
+        var first = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: null, mappings: noNamespace, dryRun: true));
+        var second = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: null, mappings: noPath, dryRun: true));
+        var retry = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: null, mappings: withoutBad, dryRun: true));
+        // The folder-path form the caller can use instead of a namespace for an entry's path.
+        var folderForm = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: two, matchFolder: true, dryRun: true));
+
+        Assert.That(first.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(second.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(retry.IsError, Is.False, retry.ErrorData?.Message);
+        Assert.That(folderForm.IsError, Is.False, folderForm.ErrorData?.Message);
+    }
+
+    [Test]
+    public async Task Mappings_TwoSpellingsOfOnePath_InvalidArgument_AndTheRetryKeepingTheFirstSucceeds()
+    {
+        using var workspace = MappingWorkspace();
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<CoreRefactoringService>(workspace.Manager);
+        var one = workspace.PathOf(MapFile("MapOne").Relative);
+        var again = Path.Combine(Path.GetDirectoryName(one)!, ".", Path.GetFileName(one));
+        var twice = new Dictionary<string, string> { [one] = "ContosoOrders.Core.A", [again] = "ContosoOrders.Core.B" };
+        var firstOnly = new Dictionary<string, string> { [one] = "ContosoOrders.Core.A" };
+
+        var result = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: null, mappings: twice, dryRun: true));
+        var retry = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: null, mappings: firstOnly, dryRun: true));
+
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(retry.IsError, Is.False, retry.ErrorData?.Message);
+    }
+
     [Test]
     public async Task DryRun_ReportsStaleStringAndCommentMentionsOnTheWire()
     {

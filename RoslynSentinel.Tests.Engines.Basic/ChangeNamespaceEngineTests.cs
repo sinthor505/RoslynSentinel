@@ -481,6 +481,69 @@ public class ChangeNamespaceEngineTests
     }
 
     [Test]
+    public async Task PlanAsync_SeveralTargets_ShadowingExcludesTypesDeclaredInOtherGroupsFilesAsync()
+    {
+        // Foo moves to Demo.Another while Shadow/Another.cs (a type Demo.Another) moves to Demo.Other. The type that would clash with the segment 'Another'
+        // leaves Demo with the change, so no group's target shadows it: the type of another group's file is excluded too.
+        var another = ("Shadow/Another.cs", Lf("namespace Demo;", "", "public class Another { }"));
+        var solution = CreateSolution((FooRelative, FooSource), another);
+        var request = new ChangeNamespaceRequest([Move(FooRelative, "Demo.Models", "Demo.Another"), Move("Shadow/Another.cs", "Demo", "Demo.Other")]) { AllowSeveralTargets = true };
+
+        var result = await ChangeNamespaceEngine.PlanAsync(request, solution, CancellationToken.None);
+
+        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
+        Assert.That(result.Facts, Has.None.StartWith("Name shadowing:"));
+    }
+
+    [Test]
+    public async Task Change_FolderMatchFolder_FilesExpectingDifferentNamespaces_PlannedAsSeveralTargetsAsync()
+    {
+        // Flipped contract: a matchFolder set whose files expect different namespaces used to be refused (InvalidArgument); it now plans each file to its own namespace.
+        var foo = ("Area/Foo.cs", Lf("namespace Demo.Old;", "", "public class Foo { }"));
+        var bar = ("Area/Sub/Bar.cs", Lf("namespace Demo.Old;", "", "public class Bar { }"));
+        var solution = CreateSolution(foo, bar);
+
+        var result = await ChangeNamespaceEngine.PlanAsync(new FilePathWrapper(Abs("Area")), newNamespace: null, matchFolder: true, solution, CancellationToken.None);
+
+        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
+        Assert.That(NewTextOf(result, "Area/Foo.cs"), Does.Contain("namespace Demo.Area;"));
+        Assert.That(NewTextOf(result, "Area/Sub/Bar.cs"), Does.Contain("namespace Demo.Area.Sub;"));
+        Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
+    }
+
+    [Test]
+    public async Task PlanAsync_Mappings_OverThreeFiles_GiveThreeNamespacesInOnePlanAsync()
+    {
+        var one = ("Models/One.cs", Lf("namespace Demo.Models;", "", "public class One { }"));
+        var two = ("Models/Two.cs", Lf("namespace Demo.Models;", "", "public class Two { public One O; }"));
+        var three = ("Models/Three.cs", Lf("namespace Demo.Models;", "", "public class Three { public Two T; }"));
+        var solution = CreateSolution(one, two, three);
+
+        var result = await ChangeNamespaceEngine.PlanAsync(
+            [(new FilePathWrapper(Abs("Models/One.cs")), "Demo.A"), (new FilePathWrapper(Abs("Models/Two.cs")), "Demo.B"), (new FilePathWrapper(Abs("Models/Three.cs")), "Demo.C")],
+            solution, CancellationToken.None);
+
+        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
+        Assert.That(NewTextOf(result, "Models/One.cs"), Does.Contain("namespace Demo.A;"));
+        Assert.That(NewTextOf(result, "Models/Two.cs"), Does.Contain("namespace Demo.B;"));
+        Assert.That(NewTextOf(result, "Models/Three.cs"), Does.Contain("namespace Demo.C;"));
+        Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
+    }
+
+    [Test]
+    public async Task PlanAsync_Mappings_FileAndFolderHoldingIt_RefusesAsync()
+    {
+        var one = ("Models/One.cs", Lf("namespace Demo.Models;", "", "public class One { }"));
+        var solution = CreateSolution(one);
+
+        var result = await ChangeNamespaceEngine.PlanAsync(
+            [(new FilePathWrapper(Abs("Models")), "Demo.A"), (new FilePathWrapper(Abs("Models/One.cs")), "Demo.B")],
+            solution, CancellationToken.None);
+
+        AssertRefused(result, FailureCode.InvalidArgument);
+    }
+
+    [Test]
     public async Task Change_MultiNamespaceFile_Refuses()
     {
         var two = ("Models/Two.cs", Lf("namespace Demo.A", "{", "    public class X { }", "}", "namespace Demo.B", "{", "    public class Y { }", "}"));

@@ -584,19 +584,28 @@ public class CoreRefactoringService
         throw new InvalidArgumentException($"Unknown scope '{scope}'. Valid: file, project, solution.");
     }
 
-    // CONDITIONAL-PARAM-REVIEW-REQUIRED: exactly one of newNamespace and matchFolder=true must be supplied (newNamespace names one namespace for every file; matchFolder derives it from the folder path). Enforced at runtime, not by the schema.
-    public async Task<NamespaceChangeView> ChangeNamespaceTool(ToolCallReason reason, string filePath, string? newNamespace = null, bool matchFolder = false, bool dryRun = false, CancellationToken cancellationToken = default)
+    // CONDITIONAL-PARAM-REVIEW-REQUIRED: either mappings, or filePath with exactly one of newNamespace and matchFolder=true (newNamespace names one namespace for every file; matchFolder derives it from the folder path). Enforced at runtime, not by the schema.
+    public async Task<NamespaceChangeView> ChangeNamespaceTool(ToolCallReason reason, string? filePath, string? newNamespace = null, bool matchFolder = false, bool dryRun = false, Dictionary<string, string>? mappings = null, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(filePath))
+        var useMappings = mappings is { Count: > 0 };
+        List<(FilePathWrapper Path, string NewNamespace)>? plannedMappings = null;
+        if (useMappings)
         {
-            throw new InvalidArgumentException($"{nameof(filePath)} is empty. Options: pass a .cs file path, or a folder path to change every .cs file under it. Nothing was changed.");
+            plannedMappings = ValidateNamespaceMappings(mappings!, filePath, newNamespace, matchFolder);
         }
-
-        var hasNamespace = !string.IsNullOrWhiteSpace(newNamespace);
-        if (hasNamespace == matchFolder)
+        else
         {
-            var given = hasNamespace ? $"both {nameof(newNamespace)} and {nameof(matchFolder)} were given" : $"neither {nameof(newNamespace)} nor {nameof(matchFolder)} was given";
-            throw new InvalidArgumentException($"{char.ToUpperInvariant(given[0])}{given[1..]}, and exactly one names the target namespace. Options: pass {nameof(newNamespace)} for one namespace for every file, or {nameof(matchFolder)} true for the namespace each file's folder path gives. Nothing was changed.");
+            if (string.IsNullOrWhiteSpace(filePath))
+            {
+                throw new InvalidArgumentException($"{nameof(filePath)} is empty. Options: pass a .cs file path, or a folder path to change every .cs file under it, or {nameof(mappings)} for several paths with one namespace each. Nothing was changed.");
+            }
+
+            var hasNamespace = !string.IsNullOrWhiteSpace(newNamespace);
+            if (hasNamespace == matchFolder)
+            {
+                var given = hasNamespace ? $"both {nameof(newNamespace)} and {nameof(matchFolder)} were given" : $"neither {nameof(newNamespace)} nor {nameof(matchFolder)} was given";
+                throw new InvalidArgumentException($"{char.ToUpperInvariant(given[0])}{given[1..]}, and exactly one names the target namespace. Options: pass {nameof(newNamespace)} for one namespace for every file, or {nameof(matchFolder)} true for the namespace each file's folder path gives. Nothing was changed.");
+            }
         }
 
         var committed = default(Microsoft.CodeAnalysis.Solution);
@@ -609,7 +618,9 @@ public class CoreRefactoringService
             throw new SolutionNotLoadedException("No solution is loaded, so the files could not be resolved and nothing was changed.");
         }
 
-        var plan = await ChangeNamespaceEngine.PlanAsync(_workspaceManager.ResolveFromWire(filePath), newNamespace, matchFolder, committed, cancellationToken);
+        var plan = plannedMappings is not null
+            ? await ChangeNamespaceEngine.PlanAsync(plannedMappings, committed, cancellationToken)
+            : await ChangeNamespaceEngine.PlanAsync(_workspaceManager.ResolveFromWire(filePath!), newNamespace, matchFolder, committed, cancellationToken);
         if (plan.Refusal is { } refusal)
         {
             throw WriteRefusal.ToException(refusal);
@@ -643,23 +654,64 @@ public class CoreRefactoringService
             var failure = error.ErrorCode == FailureCode.ValidationFailed
                 ? error with
                 {
-                    Message = $"Changing the namespace of '{filePath}' would break the build; nothing was written. {error.Message}"
+                    Message = $"Changing the namespace of {(plannedMappings is not null ? $"the {plannedMappings.Count} mapped path(s)" : $"'{filePath}'")} would break the build; nothing was written. {error.Message}"
                 }
                 : error;
             throw WriteRefusal.ToException(failure);
         }
 
-        var description = DescribeNamespaceChange(plan, newNamespace, matchFolder, apply.DryRun, solutionRoot);
+        var target = plannedMappings is not null ? $"the namespaces of the {plannedMappings.Count} mapped path(s)" : matchFolder ? "the namespace the folder path gives" : $"'{newNamespace!.Trim()}'";
+        var description = DescribeNamespaceChange(plan, target, apply.DryRun, solutionRoot);
         var namespaceSummary = AppliedChangeSummary.From(apply, affectedFiles, description, returnDiffDeclared: false);
         var reported = namespaceSummary with { OtherData = OtherDataItem.Merge(namespaceSummary.OtherData, facts) };
         return await NamespaceChangeView.CreateAsync(reported, ChangeNamespaceEngine.WithRewrites(committed, plan.Files), plan.StaleNames, solutionRoot, cancellationToken);
     }
 
+    // Validates the mappings form and resolves its paths. Every refusal names the cause and the parameter change that fixes it, in prose.
+    private List<(FilePathWrapper Path, string NewNamespace)> ValidateNamespaceMappings(Dictionary<string, string> mappings, string? filePath, string? newNamespace, bool matchFolder)
+    {
+        var bad = mappings.Where(pair => string.IsNullOrWhiteSpace(pair.Key) || string.IsNullOrWhiteSpace(pair.Value)).ToList();
+        if (bad.Count > 0)
+        {
+            var named = bad.Select(pair => string.IsNullOrWhiteSpace(pair.Key) ? $"an entry with no path (namespace '{pair.Value}')" : $"'{pair.Key}' has no namespace");
+            throw new InvalidArgumentException($"Every {nameof(mappings)} entry needs a path and a namespace, but {string.Join(", ", named)}. Give each such entry a path and a namespace, or drop it from {nameof(mappings)}. Nothing was changed.");
+        }
+
+        var alongside = new List<string>();
+        if (!string.IsNullOrWhiteSpace(filePath))
+        {
+            alongside.Add(nameof(filePath));
+        }
+
+        if (!string.IsNullOrWhiteSpace(newNamespace))
+        {
+            alongside.Add(nameof(newNamespace));
+        }
+
+        if (matchFolder)
+        {
+            alongside.Add(nameof(matchFolder));
+        }
+
+        if (alongside.Count > 0)
+        {
+            throw new InvalidArgumentException($"{nameof(mappings)} was given together with {string.Join(" and ", alongside)}, and {nameof(mappings)} carries its own paths and namespaces. Pass only {nameof(mappings)}: leave {string.Join(" and ", alongside)} out. Nothing was changed.");
+        }
+
+        var resolved = mappings.Select(pair => (Entry: pair, Path: _workspaceManager.ResolveFromWire(pair.Key.Trim()))).ToList();
+        var same = resolved.GroupBy(item => item.Path.Absolute, PathComparison.Comparer).FirstInOrderOrDefault(group => group.Count() > 1);
+        if (same is not null)
+        {
+            throw new InvalidArgumentException($"{string.Join(" and ", same.Select(item => $"'{item.Entry.Key}'"))} name the same path, and one path gets one namespace. Keep one of those {nameof(mappings)} entries and drop the others. Nothing was changed.");
+        }
+
+        return resolved.Select(item => (item.Path, item.Entry.Value.Trim())).ToList();
+    }
+
     // Facts only: how many files and references the change touched, and the old-namespace using directives the move left unresolved with how each was handled.
-    private static string DescribeNamespaceChange(CallerRewriteResult plan, string? newNamespace, bool matchFolder, bool dryRun, string? solutionRoot)
+    private static string DescribeNamespaceChange(CallerRewriteResult plan, string target, bool dryRun, string? solutionRoot)
     {
         const int maxListed = 20;
-        var target = matchFolder ? "the namespace the folder path gives" : $"'{newNamespace!.Trim()}'";
         var text = $"{(dryRun ? "Would change" : "Changed")} the namespace to {target}: {plan.Files.Count} file(s) rewritten, {plan.Files.Sum(file => file.ReferencesRewritten)} reference(s) updated.";
         if (plan.DanglingUsings is { Count: > 0 } dangling)
         {

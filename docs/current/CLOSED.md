@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Batch namespace tool (mappings form, matchFolder multi-target, shadowing per group) - resolved (2026-12-23)
+
+TOOL-GAP: no batch namespace tool (2026-12-01) - ChangeNamespace takes one file or folder and one namespace per call (`ChangeNamespaceEngine.cs` `PlanMovesAsync`, refusal at about :140, refuses more than one target); add `mappings: [{path, namespace}]` as a fourth form with one build check and one undo handle, and lift the `matchFolder` multi-target refusal in the same change (the core set overload already handles several targets, `ShadowingFactsAsync` needs a per-target loop; finishes the deferred D7, owner 2026-12-19); includes the leftover of tidying moved-file namespaces to match folders; check first against MoveFile's per-file update namespaces (221a9cb7a); effort M
+
+Evidence: punchlist item 7; ChangeNamespaceEngineTests, ChangeNamespaceToolTests Mappings_*
+
 ## Advanced wrappers record Added EditEffect - resolved (2026-12-23)
 
 Adding edits through the Advanced wrappers record no Added `EditEffect` (2026-12-14) - `ConvertAnonymousToNamed`, `IntroduceParameterObject`, `IntroduceSymbol`, `SyncInterface`, `GenerateMapping`; the marker is a NOTE (not a `TODO:`) at `AdvancedRefactoringService.cs:63` in `ValidateAndApplyAsync`; check the planned edit-effects retirement (`SolutionLoader.cs:188` TODO) before starting; effort S

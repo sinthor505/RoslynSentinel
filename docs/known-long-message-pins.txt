@@ -6,7 +6,7 @@
 # Refresh after lowering checks: set ROSLYNSENTINEL_UPDATE_LONG_MESSAGE_BASELINE=1 and run
 # MessageTextRatchetTests.LongMessagePins_NeverExceedTheBaseline.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
-# Total: 2834
+# Total: 2801
 AddMemberCallBindingTests.cs | 25
 AddMemberManyCallBindingTests.cs | 14
 AddMembersAsyncTests.cs | 10
@@ -20,8 +20,7 @@ AmbiguousNameTargetCoreToolTests.cs | 4
 AmbiguousNameTargetStep9AdvancedTests.cs | 12
 AmbiguousNameTargetStep9Tests.cs | 4
 AmbiguousNameTargetTests.cs | 16
-AmbiguousNameTargetToolTests.cs | 8
-ApiGenerationEngineTests.cs | 1
+AmbiguousNameTargetToolTests.cs | 7
 AppliedChangeSummaryFromTests.cs | 5
 AppliedChangeSummaryLargeResultNoteTests.cs | 5
 AppliedChangeSummaryTests.cs | 11
@@ -37,7 +36,7 @@ BackgroundServiceModernizationEngineTests.cs | 4
 BasicRefactoringNameMissTests.cs | 10
 BasicRefactoringNotFoundTests.cs | 4
 BatteryFifteenTests.cs | 2
-BatteryNineTests.cs | 2
+BatteryNineTests.cs | 1
 BatteryNineteenTests.cs | 4
 BatterySixteenTests.cs | 3
 BatteryThirtyFiveFileScopedNamespaceTests.cs | 1
@@ -45,15 +44,15 @@ BatteryThirtyFiveTests.cs | 1
 BatteryThirtyOneTests.cs | 7
 BatteryThirtySixTests.cs | 4
 BatteryThirtyTwoTests.cs | 10
-BatteryTwelveTests.cs | 2
+BatteryTwelveTests.cs | 1
 BatteryTwentyEightTests.cs | 2
 BatteryTwentyFiveTests.cs | 2
-BatteryTwentySixTests.cs | 7
+BatteryTwentySixTests.cs | 6
 BatteryTwentyTests.cs | 18
 BatteryTwentyThreeControlFlowTests.cs | 2
 BatteryTwentyThreeTests.cs | 16
 BatteryTwentyTwoTests.cs | 6
-BugFixTests.cs | 73
+BugFixTests.cs | 69
 BugHuntTests.cs | 1
 BuildDiagnosticsAttributionFindingsTests.cs | 2
 BuildEngineParseTests.cs | 3
@@ -73,9 +72,9 @@ ChangeSignatureReflectionConstructionTests.cs | 4
 ChangeSignatureRemovedParameterUseTests.cs | 8
 ChangeSignatureWrapperTests.cs | 4
 ChildProcessCaptureTests.cs | 5
-CodeGenerationTests.cs | 9
+CodeGenerationTests.cs | 8
 CodeHealingStyleNormalizeCharacterizationTests.cs | 1
-CodeTransformToolsOutcomeTests.cs | 21
+CodeTransformToolsOutcomeTests.cs | 18
 CoerceStringToStructuredTests.cs | 6
 CollateralChangeGuardTests.cs | 5
 CompactResultDefaultTests.cs | 6
@@ -102,7 +101,7 @@ DelimitedListParserTests.cs | 1
 DiagnosticMissTests.cs | 13
 DiffEngineTests.cs | 6
 DiscoveryEngineTests.cs | 1
-DiscoveryMissTests.cs | 19
+DiscoveryMissTests.cs | 18
 DocCloseTests.cs | 2
 DocPathGuardTests.cs | 11
 DocTrailerEngineTests.cs | 10
@@ -127,7 +126,6 @@ ErrorAssert.cs | 1
 ErrorAssertTests.cs | 6
 ErrorCodeFollowsCauseEngineTests.cs | 4
 ErrorPolicyDocumentTests.cs | 7
-ErrorPolicyGuardRouteTests.cs | 1
 ErrorPolicyInspectSymbolRouteTests.cs | 1
 ErrorPolicyLongEntryWarningTests.cs | 2
 ErrorPolicyWiringTests.cs | 1
@@ -216,7 +214,7 @@ MemberLocalFunctionRemoveTests.cs | 4
 MemberLocalFunctionReplaceTests.cs | 2
 MemberNotFoundDetailTests.cs | 5
 MemberRefactoringMissClassEnumTests.cs | 13
-MemberRefactoringMissMethodTypeTests.cs | 6
+MemberRefactoringMissMethodTypeTests.cs | 5
 MemberRefactoringMissMoveTests.cs | 7
 MemberRefactoringMissTargetTests.cs | 13
 MemberRefactoringTests.cs | 33
@@ -246,7 +244,6 @@ MoveMemberToolCollateralRefusalTests.cs | 4
 MoveMemberToolMultiAgentRefusalTests.cs | 1
 MovePositionMapTests.cs | 3
 MoveSetPlannerEligibilityTests.cs | 1
-MoveTypeAndExtractTests.cs | 1
 MoveTypeToFileTests.cs | 2
 MoveTypeToOuterScopeFormatCharacterizationTests.cs | 3
 MutatingToolRejectionMessageTests.cs | 3
@@ -256,7 +253,7 @@ NamedArgumentsMissTests.cs | 18
 NamedArgumentsToolTests.cs | 3
 NamespacePathMismatchTests.cs | 2
 NearMissDetectorTests.cs | 4
-NewFeaturesTests.cs | 3
+NewFeaturesTests.cs | 1
 NewImplementationsTests.cs | 6
 NoActiveToolsStartupTests.cs | 8
 NotFoundEvidenceTests.cs | 41
@@ -286,7 +283,7 @@ ReadFileTests.cs | 14
 RealProjectPatternTests.cs | 7
 ReasoningReplayPolicyTests.cs | 2
 RefactoringTests.cs | 8
-RefactoringToolHelpersTests.cs | 10
+RefactoringToolHelpersTests.cs | 6
 ReferenceRoleClassifierTests.cs | 11
 RegressionTests.cs | 4
 RejectedSnippetEditTests.cs | 14
@@ -315,7 +312,6 @@ RewrittenLineMemoryTests.cs | 1
 RunTestMissTests.cs | 8
 RunTestRejectedFilterEndToEndTests.cs | 4
 RunTestTests.cs | 2
-ScanDetectorRuleMapTests.cs | 3
 ScenarioCompilationTests.cs | 1
 ScenarioRescoringTests.cs | 1
 ScenarioSampleCsvTests.cs | 1
@@ -328,7 +324,7 @@ SearchModeTests.cs | 23
 SemanticFindReplaceConstructionTests.cs | 9
 SemanticFindReplaceNullForgivingTests.cs | 8
 SemanticFindReplaceToolTests.cs | 4
-SemanticRefactoringMissAdvancedTests.cs | 3
+SemanticRefactoringMissAdvancedTests.cs | 2
 SemanticReplaceEngineTests.cs | 25
 SemanticReplaceUnresolvedIdTests.cs | 15
 SentinelAccuracyTests.cs | 14
@@ -356,12 +352,11 @@ StaleReadGuardTests.cs | 10
 StaleReadWriteToolsTests.cs | 4
 StartupSettingRegistryTests.cs | 3
 StructuralRefinementEngineTests.cs | 1
-StructuralRefinementMissAdvancedTests.cs | 28
-StubImplementationTests.cs | 1
+StructuralRefinementMissAdvancedTests.cs | 26
 SubAgentLaunchTests.cs | 6
 SubAgentModelRunTests.cs | 12
 SurfaceAwareHintsArgumentValidatorTests.cs | 2
-SymbolNavigationMissTests.cs | 30
+SymbolNavigationMissTests.cs | 27
 SyncTypeAndFilenameTests.cs | 5
 TestCategoryApplyProjectsTests.cs | 5
 TestCategoryApplyTests.cs | 2
