@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
-using ModelContextProtocol;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.CallGuards;
@@ -17,8 +16,6 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Core;
-using ModelContextProtocol.Protocol;
-using ModelContextProtocol.Server;
 
 namespace RoslynSentinel.Services.Advanced.Asyncify;
 
@@ -78,12 +75,9 @@ public class AsyncifyService
         bool forceRescan = true,
         [ToolOption(ToolOptionTag.ResultLimit)] int limit = 50,
         [ToolOption(ToolOptionTag.Offset)] int offset = 0,
-        RequestContext<CallToolRequestParams>? requestParams = null,
+        IProgress<EngineProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
-        IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
-
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
 
         // Refuses before any work when no solution is loaded.
@@ -108,7 +102,7 @@ public class AsyncifyService
                 ForceRescan = true,
                 DryRun = false,
             };
-            flagPhaseResult = await FlagMigrationCandidatesCore(flagInput, progress.ToEngineProgress(), cancellationToken);
+            flagPhaseResult = await FlagMigrationCandidatesCore(flagInput, progress, cancellationToken);
         }
 
         // ── summarize=true path: always inline, never touches threshold ───
@@ -247,12 +241,10 @@ public class AsyncifyService
         int minScore = DefaultMinScore,
         bool dryRun = false,
         bool forceRescan = false,
-        RequestContext<CallToolRequestParams>? requestParams = null,
+        IProgress<EngineProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
         _workspaceManager.Breakers.Manual.ThrowIfOpen();
-        ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
-        IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
         // Refuses before any work when no solution is loaded.
         await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
@@ -277,7 +269,7 @@ public class AsyncifyService
                 DryRun = dryRun,
                 ForceRescan = forceRescan,
             },
-            progress.ToEngineProgress(),
+            progress,
             cancellationToken);
         return result;
     }
@@ -380,12 +372,10 @@ public class AsyncifyService
         bool dryRun = false,
         int maxItems = 100,
         bool propagateCancellationTokens = true,
-        RequestContext<CallToolRequestParams>? requestParams = null,
+        IProgress<EngineProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
         _workspaceManager.Breakers.Manual.ThrowIfOpen();
-        ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
-        IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
         // Refuses before any work when no solution is loaded.
         await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
@@ -400,7 +390,7 @@ public class AsyncifyService
         var (summary, suggestedUpliftTargets) = await BridgeAsyncMethodsCore(
             new BatchTargetInput { Targets = targets, DryRun = dryRun, MaxItems = maxItems },
             propagateCancellationTokens,
-            progress.ToEngineProgress(),
+            progress,
             cancellationToken);
         return new BridgeAsyncMethodsResult
         {
@@ -418,12 +408,10 @@ public class AsyncifyService
         bool dryRun = false,
         int maxCallersPerMethod = 10,
         bool propagateCancellationTokens = true,
-        RequestContext<CallToolRequestParams>? requestParams = null,
+        IProgress<EngineProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
         _workspaceManager.Breakers.Manual.ThrowIfOpen();
-        ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
-        IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
         // Refuses before any work when no solution is loaded.
         await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
@@ -443,7 +431,7 @@ public class AsyncifyService
                 MaxCallersPerMethod = maxCallersPerMethod,
                 PropagateCancellationTokens = propagateCancellationTokens,
             },
-            progress.ToEngineProgress(),
+            progress,
             cancellationToken);
         return new UpliftCallersResult
         {
@@ -461,12 +449,10 @@ public class AsyncifyService
         List<BatchTarget> targets,
         bool dryRun = false,
         int maxItems = 100,
-        RequestContext<CallToolRequestParams>? requestParams = null,
+        IProgress<EngineProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
         _workspaceManager.Breakers.Manual.ThrowIfOpen();
-        ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
-        IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
         // Refuses before any work when no solution is loaded.
         await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
@@ -476,7 +462,7 @@ public class AsyncifyService
 
         var result = await PropagateCancellationTokenCore(
             new BatchTargetInput { Targets = targets, DryRun = dryRun, MaxItems = maxItems },
-            progress.ToEngineProgress(),
+            progress,
             cancellationToken);
         return result;
     }
@@ -490,12 +476,10 @@ public class AsyncifyService
         List<BatchTarget> targets,
         bool dryRun = false,
         int maxItems = 100,
-        RequestContext<CallToolRequestParams>? requestParams = null,
+        IProgress<EngineProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
         _workspaceManager.Breakers.Manual.ThrowIfOpen();
-        ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
-        IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
         // Refuses before any work when no solution is loaded.
         await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
@@ -505,7 +489,7 @@ public class AsyncifyService
 
         var result = await AddCancellationTokenCore(
             new BatchTargetInput { Targets = targets, DryRun = dryRun, MaxItems = maxItems },
-            progress.ToEngineProgress(),
+            progress,
             cancellationToken);
         return result;
     }
@@ -517,12 +501,10 @@ public class AsyncifyService
         ToolCallReason reason,
         List<HandlerExtractTarget> targets,
         bool dryRun = false,
-        RequestContext<CallToolRequestParams>? requestParams = null,
+        IProgress<EngineProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
         _workspaceManager.Breakers.Manual.ThrowIfOpen();
-        ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
-        IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
         // Refuses before any work when no solution is loaded.
         await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
@@ -530,7 +512,7 @@ public class AsyncifyService
         if (targets == null || targets.Count == 0)
             return new BatchResultSummary { Directive = "targets was empty - no handlers extracted. A candidate scan with pattern HandlerExtractCandidate lists the handlers to pass as targets.", DirectiveKind = DirectiveKind.ReviewRequired, Facts = [new AsyncMigrationHint(AsyncMigrationHintKey.ScanHandlerCandidates)] };
 
-        var result = await HandlerExtractCore(targets, dryRun, progress.ToEngineProgress(), cancellationToken);
+        var result = await HandlerExtractCore(targets, dryRun, progress, cancellationToken);
         return result;
     }
 
@@ -543,18 +525,16 @@ public class AsyncifyService
         bool dryRun = false,
         int maxItems = 100,
         bool propagateCancellationTokens = true,
-        RequestContext<CallToolRequestParams>? requestParams = null,
+        IProgress<EngineProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
         _workspaceManager.Breakers.Manual.ThrowIfOpen();
-        ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
-        IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
         // Refuses before any work when no solution is loaded.
         await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
 
         var result = await HandlerToAsyncCore(
-            projectName, dryRun, maxItems, propagateCancellationTokens, progress.ToEngineProgress(), cancellationToken);
+            projectName, dryRun, maxItems, propagateCancellationTokens, progress, cancellationToken);
         return result;
     }
 
@@ -574,12 +554,10 @@ public class AsyncifyService
         int scoreThreshold = DefaultScoreThreshold,
         int maxRuntimeSeconds = 0,
         int maxIterations = 0,
-        RequestContext<CallToolRequestParams>? requestParams = null,
+        IProgress<EngineProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
         _workspaceManager.Breakers.Manual.ThrowIfOpen();
-        ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
-        IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
         // Refuses before any work when no solution is loaded.
         await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
@@ -599,7 +577,7 @@ public class AsyncifyService
                 MaxRuntimeSeconds = maxRuntimeSeconds,
                 MaxIterations = maxIterations,
             },
-            progress.ToEngineProgress(), cancellationToken);
+            progress, cancellationToken);
         return result;
     }
 

@@ -70,7 +70,7 @@ public class RefactoringStructuralTools
         CancellationToken cancellationToken = default) =>
         _service.Member(reason, filePath, operation, containerName, namespaceName, memberName, newMemberSource, insertAfterMemberName, insertBeforeMemberName,
             skipPrecheck, contextSnippet, lineBefore, lineAfter, autoStage: true, dryRun, returnDiff,
-            preferredTarget, memberNames, requestParams, cancellationToken);
+            preferredTarget, memberNames, requestParams.ToEngineProgress(cancellationToken), cancellationToken);
 
     [McpServerTool(Name = "ModifyEnum")]
     [Produces(DataTag.ChangeId)]

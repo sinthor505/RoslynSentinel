@@ -10,9 +10,6 @@ using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Common.CallGuards;
 
-using ModelContextProtocol.Protocol;
-using ModelContextProtocol.Server;
-
 namespace RoslynSentinel.Services.Advanced.Refactoring;
 
 public class CommentingService
@@ -44,7 +41,6 @@ public class CommentingService
         bool dryRun = false,
         int maxMembers = DefaultMaxMembers,
         int maxRuntimeSeconds = 0,
-        RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default)
     {
         await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);

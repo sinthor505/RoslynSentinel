@@ -1,8 +1,5 @@
 using Microsoft.Extensions.Logging;
 
-using ModelContextProtocol;
-using ModelContextProtocol.Protocol;
-using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
@@ -95,7 +92,7 @@ public class RefactoringSignatureService
         string newName,
         bool dryRun = false,
         bool returnDiff = false,
-        RequestContext<CallToolRequestParams>? requestParams = null,
+        IProgress<EngineProgress>? progress = null,
         CancellationToken cancellationToken = default,
         string? filePath = null,
         string? contextSnippet = null,
@@ -119,9 +116,6 @@ public class RefactoringSignatureService
             var needsProjectName = byDocCommentId && !bySnippet && string.IsNullOrEmpty(projectName);
             throw new InvalidArgumentException(selectorError) { Facts = needsProjectName ? SymbolSearchFacts(docCommentId!) : [] };
         }
-
-        ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
-        IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
         Microsoft.CodeAnalysis.ISymbol symbol;
         SymbolHandle handle;

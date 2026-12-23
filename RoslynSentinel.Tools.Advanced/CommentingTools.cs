@@ -54,5 +54,5 @@ public class CommentingTools
         [Description("Wall-clock cap in seconds. 0 = unbounded.")]
         int maxRuntimeSeconds = 0,
         RequestContext<CallToolRequestParams>? requestParams = null,
-        CancellationToken cancellationToken = default) => _commentingService.BulkCommentTool(reason, scope, projectName, filePath, dryRun, maxMembers, maxRuntimeSeconds, requestParams, cancellationToken);
+        CancellationToken cancellationToken = default) => _commentingService.BulkCommentTool(reason, scope, projectName, filePath, dryRun, maxMembers, maxRuntimeSeconds, cancellationToken);
 }

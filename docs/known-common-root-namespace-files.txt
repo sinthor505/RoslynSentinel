@@ -20,7 +20,6 @@ RoslynSentinel.Common/InlineBudgetSignal.cs
 RoslynSentinel.Common/ItemFailure.cs
 RoslynSentinel.Common/LargeResultHelper.cs
 RoslynSentinel.Common/LargeResultHints.cs
-RoslynSentinel.Common/McpProgressAdapter.cs
 RoslynSentinel.Common/McpToolSchemaPatcher.cs
 RoslynSentinel.Common/NextStepText.cs
 RoslynSentinel.Common/OffloadPointerResult.cs
