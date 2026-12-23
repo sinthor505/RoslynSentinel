@@ -265,6 +265,12 @@ public class TargetIneligibleException : SentinelException
     public TargetIneligibleException(string message, Exception? innerException = null) : base(message, innerException)
     {
     }
+
+    /// <summary>A refusal with no retry: <paramref name="reason"/> names the concrete cause and is carried in <see cref="SentinelException.Facts"/>.</summary>
+    public TargetIneligibleException(string message, BlockReason reason, Exception? innerException = null) : base(message, innerException)
+    {
+        Facts = [reason];
+    }
 }
 
 /// <summary>
