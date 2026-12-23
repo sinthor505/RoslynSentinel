@@ -71,12 +71,11 @@ public sealed class MemberRefactoringMissClassEnumTests
         Assert.That(message, Does.Not.Contain("not found."), "No bare 'not found.' sentence.");
     }
 
-    // Scoped routes (enum member, constructor parameter, attribute, modifier, base type) carry the near name only in this sentence.
-    // TODO: SIGNAL-GAP: MemberRefactoringNotFound.ScopedMessage sets no RetryTargetHint fact for its candidate; add one (FailedValue, CorrectedValue).
-    private static void AssertCandidate(string message, string candidate, string paramName)
+    // Scoped routes (enum member, constructor parameter, attribute) carry the near name in this sentence and as a RetryTargetHint fact; modifier and base-type routes return only the sentence.
+    private static void AssertCandidate(string message, IReadOnlyList<IEngineHint>? facts, string wanted, string candidate, string paramName)
     {
         Assert.That(message, Does.Contain($"Did you mean '{candidate}'? Retry with {paramName}: '{candidate}'."));
-        AssertFactsAndOptionsOnly(message);
+        AssertRetryTarget(message, facts, wanted, candidate);
     }
 
     // The near name of a file-wide lookup (class, enum) is a RetryTargetHint fact: FailedValue is the name asked for, CorrectedValue the candidate.
@@ -185,7 +184,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
-        AssertCandidate(message, "currency", "paramName");
+        AssertCandidate(message, result.ErrorData?.Facts, "curency", "currency", "paramName");
         Assert.That(message, Does.Contain("Declared in the constructors of 'OrderPricingCalculator': rate, currency."));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
@@ -348,7 +347,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
         var ex = await Assert.ThrowsAsync<NotFoundException>(() => CreateEnumMemberEditEngine(workspace).RemoveEnumMemberAsync(workspace.PathOf(FileName), "OrderStatus", "Shiped"));
-        AssertCandidate(ex!.Message, "Shipped", "memberName");
+        AssertCandidate(ex!.Message, ex.Facts, "Shiped", "Shipped", "memberName");
         Assert.That(ex.Message, Does.Contain("Declared in enum 'OrderStatus': Pending, Shipped, Delivered."));
         Assert.That(ex.MissingTargetKind, Is.EqualTo("enum member"));
         Assert.That(ex.MissingTargetName, Is.EqualTo("Shiped"));
@@ -374,7 +373,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
         var ex = await Assert.ThrowsAsync<NotFoundException>(() => CreateEnumMemberEditEngine(workspace).ReplaceEnumMemberAsync(workspace.PathOf(FileName), "OrderStatus", "Shiped", "Dispatched"));
-        AssertCandidate(ex!.Message, "Shipped", "memberName");
+        AssertCandidate(ex!.Message, ex.Facts, "Shiped", "Shipped", "memberName");
         Assert.That(ex.Message, Does.Contain("Declared in enum 'OrderStatus': Pending, Shipped, Delivered."));
         Assert.That(ex.MissingTargetKind, Is.EqualTo("enum member"));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before));

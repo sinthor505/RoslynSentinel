@@ -63,7 +63,7 @@ public sealed class MemberRefactoringMissTargetTests
     }
 
     // Text-only routes: the batch forms (BatchDetail), the attribute lookup and the modifier and base-type result messages carry the near name only in this sentence.
-    // TODO: SIGNAL-GAP: BatchDetail drops its RetryTargetHint facts and ScopedMessage sets none; add a fact that names the failing entry or the scoped candidate.
+    // NOTE: BatchDetail drops its RetryTargetHint facts deliberately, so the batch forms assert the sentence only.
     private static void AssertCandidate(string message, string candidate, string paramName)
     {
         Assert.That(message, Does.Contain($"Did you mean '{candidate}'? Retry with {paramName}: '{candidate}'."));

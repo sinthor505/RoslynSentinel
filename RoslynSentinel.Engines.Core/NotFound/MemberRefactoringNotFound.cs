@@ -290,7 +290,15 @@ public static class MemberRefactoringNotFound
         }
 
         var message = string.Join(" ", parts);
-        return candidates.Count == 0 && !string.IsNullOrEmpty(filePath)
+        if (candidates.Count > 0)
+        {
+            var retryFacts = candidates
+                .Select(candidate => (RoslynSentinel.Common.EngineHints.IEngineHint)new RetryTargetHint(new RoslynSentinel.Common.Resolution.CandidateSelection { Name = candidate.Item }, FailedValue: wanted, CorrectedValue: candidate.Item))
+                .ToList();
+            return new DeclarationNotFoundText(message, retryFacts);
+        }
+
+        return !string.IsNullOrEmpty(filePath)
             ? new DeclarationNotFoundText(message, [new DeclarationNotFoundHint(DeclarationNotFoundHintKey.NoSimilarName, filePath)])
             : new DeclarationNotFoundText(message, []);
     }

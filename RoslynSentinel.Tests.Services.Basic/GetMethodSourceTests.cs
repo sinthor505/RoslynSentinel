@@ -352,7 +352,6 @@ public class GetMethodSourceTests
         Assert.That(candidates, Has.Count.EqualTo(2));
         Assert.That(candidates.Select(c => c.ContainingType), Is.EquivalentTo(new[] { "A", "B" }));
         Assert.That(candidates[0].Line, Is.Not.EqualTo(candidates[1].Line));
-        Assert.That(candidates, Has.All.Matches<AmbiguousCandidate>(c => c.Selects != false));
         Assert.That(candidates, Has.All.Matches<AmbiguousCandidate>(c => c.Selections is { Count: > 0 }));
     }
 
@@ -427,7 +426,6 @@ public class GetMethodSourceTests
         var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates, Has.Count.EqualTo(2));
         Assert.That(candidates.Select(c => c.Line), Is.Unique);
-        Assert.That(candidates, Has.All.Matches<AmbiguousCandidate>(c => c.Selects != false));
         Assert.That(candidates, Has.All.Matches<AmbiguousCandidate>(c => c.Selections is { Count: > 0 }));
     }
 
@@ -848,7 +846,6 @@ public class GetMethodSourceTests
     [Test]
     public async Task GetMethodSource_OverloadAmbiguity_OffersASignatureRetryCallAsync()
     {
-        // TODO: the Selects assertions on candidate rows in this file are vacuous: a direct tool call returns raw rows (Selects null).
         var solution = TestSolutionBuilder.CreateSolutionWithProject(
             "TestProj",
             Path.Combine(Path.GetDirectoryName(_documentPath)!, "TestProj.csproj"),
@@ -864,7 +861,6 @@ public class GetMethodSourceTests
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates, Has.Count.EqualTo(2));
-        Assert.That(candidates, Has.All.Matches<AmbiguousCandidate>(c => c.Selects != false));
         Assert.That(candidates, Has.All.Matches<AmbiguousCandidate>(c => c.Selections is { Count: > 0 }));
     }
 }

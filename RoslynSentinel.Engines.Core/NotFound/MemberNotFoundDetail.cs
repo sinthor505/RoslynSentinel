@@ -116,7 +116,7 @@ public static class MemberNotFoundDetail
         if (otherFiles.Count > 0)
         {
             parts.Add(string.Join("; ", otherFiles.Select(o => $"'{memberName}' is declared in {o.Path} ({SingularKind[o.Kind]}{(o.Container is null ? string.Empty : " of " + o.Container)})")) + ".");
-            facts.Add(new ReadTargetHint(otherFiles[0].Path, memberName));
+            facts.Add(new ReadTargetHint(otherFiles[0].Path, memberName, otherFiles[0].Container));
         }
 
         if (closest.Count == 0 && otherFiles.Count == 0)

@@ -67,6 +67,13 @@ public sealed class SearchRetryProbe
 
         // The budget starts only after the warmup wait, so a cold workspace does not eat it.
         await WaitForWarmupAsync(ct);
+
+        // A zero budget returns here: CancelAfter(Zero) cancels on a timer callback, so the check below can race it.
+        if (_budget <= TimeSpan.Zero)
+        {
+            return [];
+        }
+
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
         linked.CancelAfter(_budget);
         if (linked.IsCancellationRequested)

@@ -119,9 +119,8 @@ public class MemberNotFoundDetailTests
         var reads = ex.Facts.OfType<ReadTargetHint>().Where(r => r.MemberName == "CalculateDiscountedTotal").ToList();
         Assert.That(reads, Has.Count.EqualTo(1));
         Assert.That(FileNameOf(reads[0]), Is.EqualTo("Other.cs"));
-        Assert.That(reads[0].ContainerName, Is.Null);
+        Assert.That(reads[0].ContainerName, Is.EqualTo("Helper"));
 
-        // TODO: SIGNAL-GAP: MemberNotFoundDetail.cs (DescribeAsync, other-file hint) - the declaring type "Helper" is text only; the ReadTargetHint carries no ContainerName.
         Assert.That(ex.Message, Does.Contain("(method of Helper)"));
     }
 
