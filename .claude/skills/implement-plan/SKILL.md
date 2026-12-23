@@ -98,8 +98,9 @@ in the reference before writing the tracker. This skill is the instruction to ca
 - Every progress update to the owner leads with done/total, remaining, time so far and a rough time
   left, e.g. "13 of 28 slices done, 15 remaining; ~2 h so far, ~3 h left (about 10 min/slice)". Log
   each batch's duration (`duration_ms` from its notification) in the tracker and estimate from it.
-- Server source changed and a step needs a live check: `Build(level: fullBuild)`, restart your own
-  idle instance, `LoadSolution`, then check.
+- Server source changed and a step needs a live check: default `Build` (0 errors), commit, restart your own
+  idle instance (a restart builds committed HEAD itself; no `fullBuild`), `LoadSolution`, check
+  `lastLaunch.servedSha`, then check (`reference_live_server_freshness.md`).
 - **Mid-run decisions:** follow "Mid-run decisions" in the reference (what to decide and report, what to ask,
   what never to do). Put it in every orchestrator brief.
 - A step blocked by a deferred decision or a blocker: continue with steps that do not depend on it;

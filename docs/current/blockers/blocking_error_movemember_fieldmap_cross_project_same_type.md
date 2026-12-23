@@ -54,6 +54,19 @@ different compilation snapshot after the MoveFile), so the `INamedTypeSymbol` in
 conversion; (b) stale compilation after the MoveFile in the same session. Not yet ruled out: a live repro after
 `LoadSolution(forceReload: true)` (would separate (a) from (b)); no debugger attach was done. No C# was edited.
 
+## Update 2026-12-23 (main session)
+Ruled out (b): after `LoadSolution(forceReload: true)` (restore + full reload, workspaceVersion 37) the same dry run
+(`fieldMap: {"_workspaceManager":"_workspaceManager"}`) is refused with the same text. So it is not a stale
+compilation after the MoveFile; the cross-project symbol comparison in `ValidateFieldMap` is the cause.
+
+## Fix 2026-12-23 (implementer-senior), pending live confirmation
+`MemberMoveEngine.AreFieldTypesCompatible` now serves both `ValidateFieldMap` and `RequireNoUnmovedDependencies`: equal under
+`SymbolEqualityComparer.Default`, or same definition display string + containing assembly name (recursive over type
+arguments and arrays), else the implicit-conversion check on both types re-resolved by metadata name in the source
+compilation. Refusal texts are unchanged. Tests: `MoveMemberCallBindingTests.CrossProjectMove_SharedInterfaceFieldInBothClasses_SucceedsAsync`
+(fieldMap and same-name) and `CrossProjectMove_IncompatibleFieldTypes_StillRefusedAsync`. The in-memory fixture may not
+reproduce the original symbol inequality, so close this only after the live dry run passes on the restarted server.
+
 ## Why this matters
 Blocks the plan's Step 1 `MoveMember` (the `ProjectStructureReader` route), and with it the chained Steps 1-8 of
 `plan_services_core_tools_core_workspace.md`. The refusal is a false positive: its "Map it to a target field of a

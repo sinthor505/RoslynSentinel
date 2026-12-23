@@ -731,4 +731,63 @@ public class MoveMemberCallBindingTests
         Assert.That(TextOf(result, "Caller.cs"), Does.Contain("Target.Twice(2)"), "The call site is retargeted to the new owner");
         await AssertAppliesCleanlyAsync(workspace, validation, files, result);
     }
+
+    private static (FakeWorkspaceManager Manager, string SourcePath, string TargetPath) CreateSharedInterfaceSolution(string targetFieldDeclaration)
+    {
+        // Common declares IShared; Basic (source class) and Core (target class) are separate projects that both reference it.
+        var root = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "RoslynSentinelSharedField"));
+        var sourcePath = Path.Combine(root, "Basic", "Service.cs");
+        var targetPath = Path.Combine(root, "Core", "Reader.cs");
+        var common = TestSolutionBuilder.CreateSolutionWithProject("Common", Path.Combine(root, "Common", "Common.csproj"), new[] { ("IShared.cs", Lines("namespace Shared;", "", "public interface IShared", "{", "    void Run();", "}"), Path.Combine(root, "Common", "IShared.cs")) });
+        var commonProject = common.Projects.Single();
+        var solution = common;
+        foreach (var (name, path, text) in new[]
+        {
+            ("Basic", sourcePath, Lines("using Shared;", "", "namespace Basic;", "", "public class Service", "{", "    private readonly IShared _dep = null!;", "", "    public void Work() => _dep.Run();", "}")),
+            ("Core", targetPath, Lines("using Shared;", "", "namespace Core;", "", "public class Reader", "{", "    " + targetFieldDeclaration, "}")),
+        })
+        {
+            var projectId = ProjectId.CreateNewId();
+            solution = solution.AddProject(ProjectInfo.Create(projectId, VersionStamp.Default, name, name, LanguageNames.CSharp)
+                .WithMetadataReferences(commonProject.MetadataReferences)
+                .WithCompilationOptions(new Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable))
+                .WithFilePath(Path.Combine(root, name, name + ".csproj"))
+                .WithDefaultNamespace(name)
+                .WithProjectReferences(new[] { new ProjectReference(commonProject.Id) }));
+            solution = solution.AddDocument(DocumentId.CreateNewId(projectId, Path.GetFileName(path)), Path.GetFileName(path), Microsoft.CodeAnalysis.Text.SourceText.From(text), filePath: path);
+        }
+
+        var manager = new FakeWorkspaceManager(WorkspaceAccess.ReadWrite);
+        manager.SetTestSolution(solution);
+        return (manager, sourcePath, targetPath);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task CrossProjectMove_SharedInterfaceFieldInBothClasses_SucceedsAsync(bool useFieldMap)
+    {
+        // The same IShared field is declared in two projects' classes; the two type symbols come from different compilations.
+        var (manager, sourcePath, targetPath) = CreateSharedInterfaceSolution(useFieldMap ? "private readonly IShared _shared = null!;" : "private readonly IShared _dep = null!;");
+        using var _ = manager;
+        var (engine, _) = CreateEngine(manager);
+        IReadOnlyDictionary<string, string>? fieldMap = useFieldMap ? new Dictionary<string, string> { ["_dep"] = "_shared" } : null;
+
+        var result = await engine.MoveMemberAsync(sourcePath, "Service", new[] { "Work" }, "Reader", targetPath, CancellationToken.None, fieldMap: fieldMap);
+
+        Assert.That(result.Changes.Keys.Select(FileName), Does.Contain("Reader.cs"), "The member lands in the target project's file");
+        Assert.That(TextOf(result, "Reader.cs"), Does.Contain(useFieldMap ? "_shared.Run()" : "_dep.Run()"));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task CrossProjectMove_IncompatibleFieldTypes_StillRefusedAsync(bool useFieldMap)
+    {
+        var (manager, sourcePath, targetPath) = CreateSharedInterfaceSolution(useFieldMap ? "private readonly System.Text.StringBuilder _shared = new();" : "private readonly System.Text.StringBuilder _dep = new();");
+        using var _ = manager;
+        var (engine, _) = CreateEngine(manager);
+        IReadOnlyDictionary<string, string>? fieldMap = useFieldMap ? new Dictionary<string, string> { ["_dep"] = "_shared" } : null;
+
+        // The exact exception type is the InvalidArgument error code.
+        await Assert.ThrowsAsync<InvalidArgumentException>(async () => await engine.MoveMemberAsync(sourcePath, "Service", new[] { "Work" }, "Reader", targetPath, CancellationToken.None, fieldMap: fieldMap));
+    }
 }

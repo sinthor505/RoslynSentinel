@@ -1021,9 +1021,7 @@ public class MemberMoveEngine
                         var targetField = RoslynSentinel.Engines.Core.Resolution.SingleElement.OrAmbiguous(targetClassSymbol.GetMembers(sourceField.Name).OfType<IFieldSymbol>(), "Field", sourceField.Name);
                         if (targetField != null)
                         {
-                            bool sameType = SymbolEqualityComparer.Default.Equals(sourceField.Type, targetField.Type);
-                            bool implicitlyConvertible = !sameType && semanticModel.Compilation.ClassifyConversion(sourceField.Type, targetField.Type).IsImplicit;
-                            if (sameType || implicitlyConvertible)
+                            if (AreFieldTypesCompatible(semanticModel.Compilation, sourceField.Type, targetField.Type))
                             {
                                 alreadySatisfiedFields.Add(sourceField.Name);
                             }
@@ -1192,6 +1190,72 @@ public class MemberMoveEngine
     }
 
     /// <summary>
+    /// True when a source field's type can stand in for a target field's type. The two symbols may come from different
+    /// projects' compilations (a cross-project move), where the same declared type is two symbols that
+    /// <see cref="SymbolEqualityComparer.Default"/> calls unequal, so identity is decided by metadata name plus containing
+    /// assembly (recursively for type arguments and array elements) before the implicit-conversion fallback, which runs in
+    /// the source compilation on both types re-resolved by metadata name where that is possible.
+    /// </summary>
+    private static bool AreFieldTypesCompatible(Compilation sourceCompilation, ITypeSymbol sourceType, ITypeSymbol targetType)
+    {
+        if (SymbolEqualityComparer.Default.Equals(sourceType, targetType) || IsSameTypeAcrossCompilations(sourceType, targetType))
+        {
+            return true;
+        }
+
+        var resolvedSource = ResolveInCompilation(sourceCompilation, sourceType);
+        var resolvedTarget = ResolveInCompilation(sourceCompilation, targetType);
+        return SymbolEqualityComparer.Default.Equals(resolvedSource, resolvedTarget) || sourceCompilation.ClassifyConversion(resolvedSource, resolvedTarget).IsImplicit;
+    }
+
+    private static bool IsSameTypeAcrossCompilations(ITypeSymbol left, ITypeSymbol right)
+    {
+        if (left is IArrayTypeSymbol leftArray && right is IArrayTypeSymbol rightArray)
+        {
+            return leftArray.Rank == rightArray.Rank && IsSameTypeAcrossCompilations(leftArray.ElementType, rightArray.ElementType);
+        }
+
+        if (left is not INamedTypeSymbol leftNamed || right is not INamedTypeSymbol rightNamed)
+        {
+            return SymbolEqualityComparer.Default.Equals(left, right);
+        }
+
+        var leftDefinition = leftNamed.OriginalDefinition;
+        var rightDefinition = rightNamed.OriginalDefinition;
+        if (leftDefinition.ContainingAssembly?.Name != rightDefinition.ContainingAssembly?.Name || leftDefinition.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) != rightDefinition.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat))
+        {
+            return false;
+        }
+
+        if (leftNamed.TypeArguments.Length != rightNamed.TypeArguments.Length)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < leftNamed.TypeArguments.Length; i++)
+        {
+            if (!IsSameTypeAcrossCompilations(leftNamed.TypeArguments[i], rightNamed.TypeArguments[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Re-resolves a non-generic named type in the given compilation by metadata name; any other type, or one the compilation cannot see, is returned unchanged.</summary>
+    private static ITypeSymbol ResolveInCompilation(Compilation compilation, ITypeSymbol type)
+    {
+        if (type is not INamedTypeSymbol { IsGenericType: false } named || named.ContainingType != null || named.ContainingNamespace == null)
+        {
+            return type;
+        }
+
+        var metadataName = named.ContainingNamespace.IsGlobalNamespace ? named.MetadataName : named.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat).Replace("global::", string.Empty) + "." + named.MetadataName;
+        return compilation.GetTypeByMetadataName(metadataName) ?? type;
+    }
+
+    /// <summary>
     /// Validates a caller-supplied fieldMap (source-class private field name -> target-class field name)
     /// before any edit is built. Only the instance-move route into an existing class accepts a map. Each key
     /// must be a field of the source class that the moved members reference (and is not itself moved), and
@@ -1249,9 +1313,7 @@ public class MemberMoveEngine
                 };
             }
 
-            bool sameType = SymbolEqualityComparer.Default.Equals(sourceField.Type, targetField.Type);
-            bool implicitlyConvertible = !sameType && semanticModel.Compilation.ClassifyConversion(sourceField.Type, targetField.Type).IsImplicit;
-            if (!sameType && !implicitlyConvertible)
+            if (!AreFieldTypesCompatible(semanticModel.Compilation, sourceField.Type, targetField.Type))
             {
                 throw new InvalidArgumentException($"fieldMap maps '{sourceName}' (type '{sourceField.Type}') to '{targetName}' of '{targetClassName}' (type '{targetField.Type}'), which is neither the same type nor implicitly convertible. Map it to a target field of a compatible type.")
                 {
