@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## MoveMember with a staying private helper - resolved (2026-12-23)
+
+TOOL-GAP: `MoveMember` cannot move methods into an existing class in another project when they call a private helper that stays behind (2026-12-11) - refused although the target had its own matching `SetSource`; hit splitting test files, worked around with `MoveFile` copyAndObsolete + `ReplaceRange`; `MemberMoveEngine.cs` `RequireNoUnmovedDependencies` (sibling binding, about :1008) binds a staying sibling to the target only for fields, not methods: bind a staying static helper to the target's matching member when signature and body are equivalent (a signature-only match could silently change behaviour); the same refusal reported a same-name field of the same type from a referenced project as 'incompatible' (`fieldMap` IWorkspaceManager, 2026-12-19 and 2026-12-20 probes); effort M
+
+Evidence: punchlist item 8; MoveMemberCallBindingTests (staying helper cases)
+
 ## Wrong or stale tool and test text - resolved (2026-12-23)
 
 Wrong or stale tool and test text (2026-12-15) - `ReplaceRange` description says "Compile-checked before writing", untrue for a new file in no project (`WorkspaceTools.cs:132`, `ValidationEngine.cs:196-199`; text pinned at `EditArmToolSurfaceTests.cs:214` and in `_catalog.json` goldens, goldens not yet checked); test comments citing the old `PersistentWorkspaceManager.cs:2891` (now `BuildUnobservedTargetFinding`, `Engines.Core.Workspace/PersistentWorkspaceManager.cs:1536`): `CreateFileDeleteFileTests.cs:1059/1083/1256`, and `UndoChangeTests.cs:183,240` cite the old Common path; `StaleReadWriteToolsTests:270` no longer cites it; effort S

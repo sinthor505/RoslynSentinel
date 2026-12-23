@@ -790,4 +790,48 @@ public class MoveMemberCallBindingTests
         // The exact exception type is the InvalidArgument error code.
         await Assert.ThrowsAsync<InvalidArgumentException>(async () => await engine.MoveMemberAsync(sourcePath, "Service", new[] { "Work" }, "Reader", targetPath, CancellationToken.None, fieldMap: fieldMap));
     }
+
+    private static (FakeWorkspaceManager Manager, string SourcePath, string TargetPath) CreateStayingHelperSolution(string targetHelperBody)
+    {
+        // Basic holds the source class (a static method calling a private static helper that stays); Core holds an existing target class with its own Twice.
+        var root = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "RoslynSentinelStayingHelper"));
+        var sourcePath = Path.Combine(root, "Basic", "Service.cs");
+        var targetPath = Path.Combine(root, "Core", "Reader.cs");
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("Basic", Path.Combine(root, "Basic", "Basic.csproj"), new[] { ("Service.cs", Lines("namespace Basic;", "", "public class Service", "{", "    public static int Work(int x) => Twice(x) + 1;", "", "    private static int Twice(int v)", "    {", "        return v * 2;", "    }", "}"), sourcePath) });
+        var basicProject = solution.Projects.Single();
+        var coreId = ProjectId.CreateNewId();
+        solution = solution.AddProject(ProjectInfo.Create(coreId, VersionStamp.Default, "Core", "Core", LanguageNames.CSharp)
+            .WithMetadataReferences(basicProject.MetadataReferences)
+            .WithCompilationOptions(new Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable))
+            .WithFilePath(Path.Combine(root, "Core", "Core.csproj"))
+            .WithDefaultNamespace("Core"));
+        solution = solution.AddDocument(DocumentId.CreateNewId(coreId, "Reader.cs"), "Reader.cs", Microsoft.CodeAnalysis.Text.SourceText.From(Lines("namespace Core;", "", "public class Reader", "{", "    private static int Twice(int v)", "    {", "        " + targetHelperBody, "    }", "}")), filePath: targetPath);
+        var manager = new FakeWorkspaceManager(WorkspaceAccess.ReadWrite);
+        manager.SetTestSolution(solution);
+        return (manager, sourcePath, targetPath);
+    }
+
+    [Test]
+    public async Task CrossProjectMove_StayingStaticHelperAlsoInTargetWithSameBody_AppliesAndBindsToTargetHelperAsync()
+    {
+        var (manager, sourcePath, targetPath) = CreateStayingHelperSolution("return v * 2;");
+        using var _ = manager;
+        var (engine, _) = CreateEngine(manager);
+
+        var result = await engine.MoveMemberAsync(sourcePath, "Service", new[] { "Work" }, "Reader", targetPath, CancellationToken.None);
+
+        Assert.That(TextOf(result, "Reader.cs"), Does.Contain("Work(int x)"), "The member lands in the target class");
+        Assert.That(TextOf(result, "Reader.cs"), Does.Contain("Twice(x)"), "The moved call binds to the target's own helper");
+    }
+
+    [Test]
+    public async Task CrossProjectMove_StayingStaticHelperInTargetWithDifferentBody_IsRefusedAsync()
+    {
+        var (manager, sourcePath, targetPath) = CreateStayingHelperSolution("return v * 3;");
+        using var _ = manager;
+        var (engine, _) = CreateEngine(manager);
+
+        // The exact exception type is the InvalidArgument error code.
+        await Assert.ThrowsAsync<InvalidArgumentException>(async () => await engine.MoveMemberAsync(sourcePath, "Service", new[] { "Work" }, "Reader", targetPath, CancellationToken.None));
+    }
 }

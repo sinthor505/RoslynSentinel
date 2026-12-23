@@ -989,6 +989,7 @@ public class MemberMoveEngine
         string? incompatibleFieldName = null;
         ITypeSymbol? incompatibleSourceType = null;
         ITypeSymbol? incompatibleTargetType = null;
+        string? conflictingHelper = null;
         foreach (var member in membersToMove)
         {
             var identifiers = member.DescendantNodes().OfType<SimpleNameSyntax>();
@@ -1036,6 +1037,22 @@ public class MemberMoveEngine
                         }
                     }
 
+                    if (resolved is IMethodSymbol sourceHelper && targetClassSymbol != null)
+                    {
+                        // A staying static helper the target already declares with the same signature and body is satisfied: the moved call binds to the target's copy.
+                        var equivalent = MatchTargetHelper(sourceHelper, targetClassSymbol);
+                        if (equivalent == true)
+                        {
+                            continue;
+                        }
+
+                        if (equivalent == false)
+                        {
+                            conflictingHelper ??= sourceHelper.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat);
+                            continue;
+                        }
+                    }
+
                     missingDependencies.Add(identifier.Identifier.Text);
                     missingSymbols.Add(resolved.OriginalDefinition);
                 }
@@ -1045,6 +1062,11 @@ public class MemberMoveEngine
         if (incompatibleFieldName != null)
         {
             throw new InvalidArgumentException($"Cannot move the requested member(s) out of '{className}': their bodies reference field " + $"'{incompatibleFieldName}' of '{className}' (type '{incompatibleSourceType}'), but '{targetClassName}' " + $"already declares its own field named '{incompatibleFieldName}' of an incompatible type " + $"('{incompatibleTargetType}'). Rename one of the two fields first so they no longer collide, then retry.");
+        }
+
+        if (conflictingHelper != null)
+        {
+            throw new InvalidArgumentException($"Cannot move the requested member(s) out of '{className}': their bodies call '{conflictingHelper}' of '{className}', but '{targetClassName}' " + $"already declares a method with the same signature and a different body, so the moved call would bind to different code. " + $"Make the two bodies identical, or rename one of the two methods, then retry.");
         }
 
         if (missingDependencies.Count > 0)
@@ -1206,6 +1228,63 @@ public class MemberMoveEngine
         var resolvedSource = ResolveInCompilation(sourceCompilation, sourceType);
         var resolvedTarget = ResolveInCompilation(sourceCompilation, targetType);
         return SymbolEqualityComparer.Default.Equals(resolvedSource, resolvedTarget) || sourceCompilation.ClassifyConversion(resolvedSource, resolvedTarget).IsImplicit;
+    }
+
+    /// <summary>
+    /// Decides whether a staying static helper that a moved body calls is already provided by the target class: true when the target
+    /// declares a method with the same name, parameter types and names, return type and a syntax-equal body (whitespace-normalized);
+    /// false when it declares one with that signature but a different body; null when there is no such method or the helper is
+    /// outside what is compared (instance or generic helpers), which leaves the helper an unmoved dependency.
+    /// Types compare by <see cref="IsSameTypeAcrossCompilations"/>, because source and target may come from different projects' compilations.
+    /// </summary>
+    private static bool? MatchTargetHelper(IMethodSymbol sourceHelper, INamedTypeSymbol targetClassSymbol)
+    {
+        // TODO: instance and generic helpers are not matched against the target (the helper's receiver state and type parameters would need mapping); they stay unmoved dependencies.
+        if (!sourceHelper.IsStatic || sourceHelper.IsGenericMethod || sourceHelper.MethodKind != MethodKind.Ordinary)
+        {
+            return null;
+        }
+
+        var sourceBody = NormalizedBodyOf(sourceHelper);
+        bool? result = null;
+        foreach (var candidate in targetClassSymbol.GetMembers(sourceHelper.Name).OfType<IMethodSymbol>())
+        {
+            if (!candidate.IsStatic || candidate.IsGenericMethod || candidate.Parameters.Length != sourceHelper.Parameters.Length || !IsSameTypeAcrossCompilations(sourceHelper.ReturnType, candidate.ReturnType))
+            {
+                continue;
+            }
+
+            var sameParameters = true;
+            for (var i = 0; i < candidate.Parameters.Length && sameParameters; i++)
+            {
+                sameParameters = candidate.Parameters[i].Name == sourceHelper.Parameters[i].Name && candidate.Parameters[i].RefKind == sourceHelper.Parameters[i].RefKind && IsSameTypeAcrossCompilations(sourceHelper.Parameters[i].Type, candidate.Parameters[i].Type);
+            }
+
+            if (!sameParameters)
+            {
+                continue;
+            }
+
+            if (sourceBody != null && sourceBody == NormalizedBodyOf(candidate))
+            {
+                return true;
+            }
+
+            result = false;
+        }
+
+        return result;
+    }
+
+    private static string? NormalizedBodyOf(IMethodSymbol method)
+    {
+        if (method.DeclaringSyntaxReferences is not [var only] || only.GetSyntax() is not MethodDeclarationSyntax declaration)
+        {
+            return null;
+        }
+
+        SyntaxNode? body = declaration.Body ?? (SyntaxNode?)declaration.ExpressionBody;
+        return body?.NormalizeWhitespace().ToFullString();
     }
 
     private static bool IsSameTypeAcrossCompilations(ITypeSymbol left, ITypeSymbol right)
