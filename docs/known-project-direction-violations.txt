@@ -1,0 +1,5 @@
+# ProjectReferences that point to a higher layer of the table in ProjectDirectionRatchetTests (Common <- Git <- Engines.* <- Services.* <- Tools.* <- Rendering <- Server.*).
+# Checked by ProjectDirectionRatchetTests.ReferencesPointDownTheLayerTable: the set must equal this list; a stale line fails too.
+# Growth fails: reference downward. Each violation also has a TODO comment beside its ProjectReference in the csproj.
+# Refresh after a deliberate change: set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run the test; it keeps existing reasons.
+# Line format: <project> -> <reference> | <reason>
