@@ -85,7 +85,7 @@ tools: `Server.Advanced/ServerControl/`, namespace `DeclaredToolCatalog.ServerCo
 `DeclaredToolCatalog` (`Server.Advanced`) finds every such class in the `RoslynSentinel.Tools.*` assemblies and the
 server assembly by reflection (`BasicTypes` = `Tools.Basic`, `Tools.Core` and the server-control namespace),
 `AddRoslynSentinelToolsBasic`/`Advanced` register each as a singleton (so `ValidateOnBuild` checks its
-dependencies) with one `ToolSurfaceStartupRequest` per flavor, and `ToolRegistry` (`Common/ToolSurface/`) builds every
+dependencies) with one `ToolSurfaceStartupRequest` per flavor, and `ToolRegistry` (`Server.Advanced/ToolSurface/`) builds every
 tool once through `CreateSentinelTool` (the schema-patch pipeline, see "Tool surface" below), ordered by tool name
 (ordinal; this is the `tools/list` order).
 
@@ -114,7 +114,21 @@ claude-lean, add its name to `claude-lean.json` (always on) or leave it for `Mcp
 
 Ground truth for "does this tool exist / is it gated": `McpToolSearch(mode: showList)`.
 
-### Tool surface (`Common/ToolSurface/`)
+### Tool surface (`Server.Advanced/ToolSurface/`; the files without the MCP SDK stay in `Common/ToolSurface/`)
+
+Since 2026-12-23 (plan_sdk_free_below_tools) nothing at or below `Services.*` references the MCP SDK and `Common.csproj` has
+no SDK package (ratchets `SdkReferenceRatchetTests`, `ProjectDirectionRatchetTests`, `AgentLoopReferenceRatchetTests`; allowlist
+`docs/known-sdk-references-below-tools.txt`: `AgentLoop` and two sub-agent files until Phase 6f). The SDK-bearing closure
+(`SentinelToolFactory`, `SentinelToolBoundary`, `McpToolSchemaPatcher`, `ToolSignatureCatalogReflection`, `ToolsetService`,
+`IToolFailureMapper`, `ToolRegistry`, `ToolSurfaceController`, `ToolSurfaceStartupPopulation`, `IToolSchemaPatch`,
+`DefaultToolSchemaPatches`, `TextRewriteToolSchemaPatch`, `StrippedToolParameters`) lives in `Server.Advanced/ToolSurface/`.
+`ActiveToolSurface`, `ToolCallHint` and `ToolResultMarshaller` stay in `Common` and reach SDK-backed helpers through static
+hooks (`DeclaredToolSource`, `FallbackCatalogFactory`, `SdkContentPredicate`) installed by `ToolSurfaceHooks.Install()` at
+tool registration; unset, they default to empty (tests outside `Tests.Server` that need them install the hooks or a fixture
+catalog). `McpProgressAdapter` lives in `Tools.Core`; services take `IProgress<EngineProgress>`. `WireJson`
+(`Common/Envelope`) is the SDK-free wire serializer definition. The staying `Common/ToolSurface/` files (`ToolSurfaceFilter`,
+`ToolsetResolver`, `ToolsetModels`, `ParameterRules`, `ParameterSurface`, `HintGaps`, snapshot and startup request types,
+the `Shipped/*.json` toolsets) keep their namespace.
 
 - `ToolSurfaceController` (DI singleton) builds an immutable, versioned `ToolSurfaceSnapshot` from the live
   `McpServerOptions.ToolCollection`: per tool its class, origin (`Startup` or `RuntimeToolset` plus the set),
@@ -365,7 +379,7 @@ call `RecordObserved` explicitly, because the reader is solution-granular and ca
 | Understand a tool's result/error shape | `Common/Envelope/SentinelCallToolResult.cs`, `Common/ResultContract.cs` (`FailureCode`, `ResultError`); the exception family: `Common/ErrorVocabulary/SentinelException.cs`; size and `largeResult`: [reference_tool_response_pipeline.md](reference_tool_response_pipeline.md) |
 | See what the server exposes right now | `McpToolSearch(mode: showList)` (live snapshot, includes runtime toolsets; `showSchemas` for input schemas) or the `tool_list_<mode>.json` in the server bin folder (startup only) |
 | Change which parameters a schema hides | A rule in a `ParameterSurface` (`--hide-params`/`--schema-profile` at startup, or a host/harness registration of its own surface) |
-| Change how a schema is patched | An `IToolSchemaPatch` (`Common/ToolSurface/`): register it in DI, or replace the defaults with `RemoveAll<IToolSchemaPatch>()` plus your list |
+| Change how a schema is patched | An `IToolSchemaPatch` (`Server.Advanced/ToolSurface/`): register it in DI, or replace the defaults with `RemoveAll<IToolSchemaPatch>()` plus your list |
 
 ## Gotchas
 
