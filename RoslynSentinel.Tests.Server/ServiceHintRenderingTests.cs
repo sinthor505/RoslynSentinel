@@ -321,8 +321,7 @@ public class ServiceHintRenderingTests
         using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         using var container = TestTools.ToolContainer(manager);
         var service = new WorkspaceProjectManagementService(
-            manager, container.GetRequiredService<StructuralRefinementEngine>(), NullLogger<WorkspaceProjectManagementService>.Instance,
-            container.GetRequiredService<ProjectSetupEngine>(),
+            manager, NullLogger<WorkspaceProjectManagementService>.Instance, container.GetRequiredService<ProjectSetupEngine>(),
             (_, _, _) => Task.FromResult(new SolutionRestoreResult(false, true, true, null, "", TimeSpan.FromSeconds(1))));
 
         using var wire = await RunAsync("LoadSolution", () => service.LoadSolution("test message", fixture.SolutionPath, forceReload: true, timeoutSeconds: 120));

@@ -4,7 +4,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
-public sealed record WorkspaceServiceSet(RoslynSentinel.Services.Basic.BuildTest.WorkspaceBuildTestService WorkspaceBuildTest, RoslynSentinel.Services.Basic.FileEdits.WorkspaceFileEditService WorkspaceFileEdit, RoslynSentinel.Services.Basic.Navigation.SearchService Search, RoslynSentinel.Services.Core.Navigation.WorkspaceReadNavigationService WorkspaceReadNavigation, RoslynSentinel.Services.Basic.ProjectAdmin.WorkspaceHealthMiscService WorkspaceHealthMisc, RoslynSentinel.Services.Basic.ProjectAdmin.WorkspaceProjectManagementService WorkspaceProjectManagement, RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService CoreRefactoring = null!)
+public sealed record WorkspaceServiceSet(RoslynSentinel.Services.Basic.BuildTest.WorkspaceBuildTestService WorkspaceBuildTest, RoslynSentinel.Services.Basic.FileEdits.WorkspaceFileEditService WorkspaceFileEdit, RoslynSentinel.Services.Basic.Navigation.SearchService Search, RoslynSentinel.Services.Core.Navigation.WorkspaceReadNavigationService WorkspaceReadNavigation, RoslynSentinel.Services.Basic.ProjectAdmin.WorkspaceHealthMiscService WorkspaceHealthMisc, RoslynSentinel.Services.Basic.ProjectAdmin.WorkspaceProjectManagementService WorkspaceProjectManagement, RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService CoreRefactoring = null!, RoslynSentinel.Services.Basic.ProjectAdmin.ProjectManagementService ProjectManagement = null!)
 {
     public static WorkspaceServiceSet Create(IWorkspaceManager workspaceManager) => new(
         RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.BuildTest.WorkspaceBuildTestService>(workspaceManager),
@@ -13,5 +13,6 @@ public sealed record WorkspaceServiceSet(RoslynSentinel.Services.Basic.BuildTest
         RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Core.Navigation.WorkspaceReadNavigationService>(workspaceManager),
         RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.ProjectAdmin.WorkspaceHealthMiscService>(workspaceManager),
         RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.ProjectAdmin.WorkspaceProjectManagementService>(workspaceManager),
-        RoslynSentinel.Tests.Support.Basic.TestTools.CoreRefactoringService(workspaceManager));
+        RoslynSentinel.Tests.Support.Basic.TestTools.CoreRefactoringService(workspaceManager),
+        RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.ProjectAdmin.ProjectManagementService>(workspaceManager));
 }

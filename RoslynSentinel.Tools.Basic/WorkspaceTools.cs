@@ -55,6 +55,8 @@ public class WorkspaceTools
 
     private readonly WorkspaceProjectManagementService _projectManagement;
 
+    private readonly ProjectManagementService _projectManagementService;
+
     private readonly WorkspaceBuildTestService _buildTest;
 
     private readonly WorkspaceFileEditService _fileEdit;
@@ -80,10 +82,10 @@ public class WorkspaceTools
 
         // The Service classes carry the tool bodies; the tool methods below call them directly. Built here
         // (not taken as ctor params) so the many `new WorkspaceTools(...)` call sites need no update.
-        _projectManagement = new WorkspaceProjectManagementService(workspaceManager, structuralRefinementEngine, logger,
-            // Built internally (not a WorkspaceTools ctor param) so the many `new WorkspaceTools(...)` test call sites need no update.
+        _projectManagement = new WorkspaceProjectManagementService(workspaceManager, logger,             // Built internally (not a WorkspaceTools ctor param) so the many `new WorkspaceTools(...)` test call sites need no update.
             new ProjectSetupEngine(workspaceManager),
-            backgroundReloadSource: backgroundReloadSource, editAttributionLedgerProvider: editAttributionLedgerProvider);
+            backgroundReloadSource: backgroundReloadSource);
+        _projectManagementService = new ProjectManagementService(workspaceManager, logger, new ProjectSetupEngine(workspaceManager));
         _buildTest = new WorkspaceBuildTestService(workspaceManager, diagnosticEngine, buildEngine, testRunEngine, logger, editAttributionLedgerProvider: editAttributionLedgerProvider);
         _fileEdit = new WorkspaceFileEditService(workspaceManager, readNav, logger, validationEngine, symbolNavigationEngine, editEffectIndexProvider: editEffectIndexProvider, editAttributionLedgerProvider: editAttributionLedgerProvider);
         _healthMisc = new WorkspaceHealthMiscService(workspaceManager, config, logger);
@@ -291,7 +293,7 @@ public class WorkspaceTools
         [ExternalInputRequired(DataTag.ProjectName, required: true)] string projectName,
         [ExternalInputRequired(DataTag.ProjectType)] string projectType = "console",
         CancellationToken cancellationToken = default)
-        => _projectManagement.CreateProject(reason, projectName, projectType, cancellationToken);
+        => _projectManagementService.CreateProject(reason, projectName, projectType, cancellationToken);
 
     [McpServerTool(Name = "SplitProjectByFolder")]
     [Produces(DataTag.ResultOnly)]
@@ -302,7 +304,7 @@ public class WorkspaceTools
         [ExternalInputRequired(DataTag.ClassName, required: true)] string folderName,
         [ExternalInputRequired(DataTag.ProjectName, required: true)] string targetProjectName,
         CancellationToken cancellationToken = default)
-        => _projectManagement.SplitProjectByFolder(reason, sourceProjectName, folderName, targetProjectName, cancellationToken);
+        => _projectManagementService.SplitProjectByFolder(reason, sourceProjectName, folderName, targetProjectName, cancellationToken);
 
     // ── Phase 1 -> Low-level fallback tools ──────────────────────────────────
     // Non-tool delegator: the GetMethodSource [McpServerTool] lives on WorkspaceReadNavigationTools.

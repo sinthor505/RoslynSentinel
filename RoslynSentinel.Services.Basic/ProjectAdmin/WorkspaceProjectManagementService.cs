@@ -45,33 +45,28 @@ public record SolutionFileInfo(string Path, string Format);
 public class WorkspaceProjectManagementService
 {
     private readonly IWorkspaceManager _workspaceManager;
-    private readonly StructuralRefinementEngine _structuralRefinementEngine;
+    // TODO: drop _projectSetupEngine once GetProjectDependenciesAsync/GetProjectFrameworkSummaryAsync move to ProjectStructureReader (plan_services_core_tools_core_workspace Step 1 read-method MoveMember, left undone; Step 5 done-when needs it)
     private readonly ProjectSetupEngine _projectSetupEngine;
     private readonly ProjectStructureReader _projectStructureReader;
     private readonly ILogger _logger;
-    private readonly Func<string, TimeSpan, CancellationToken, Task<SolutionRestoreResult>>? _restoreSolution;
 
     private readonly SolutionRestoreAdvisor _restoreAdvisor;
 
     private readonly IBackgroundReloadSource? _backgroundReloadSource;
-    private readonly IEditAttributionLedgerProvider? _editAttributionLedgerProvider;
 
     private const int ListWorkspaceSolutionsMaxFilesWalked = 5000;
 
     /// <param name="restoreSolution">Seam for the restore that LoadSolution (forceReload, or unrestored projects) and CreateProject run; null = resolved at call time to <see cref="SolutionRestore.AmbientRestore"/> when a test assembly set one, else the real <see cref="SolutionRestore.RestoreAsync"/>. A test that needs the real restore passes <see cref="SolutionRestore.RestoreAsync"/> here.</param>
-    public WorkspaceProjectManagementService(IWorkspaceManager workspaceManager, StructuralRefinementEngine structuralRefinementEngine, ILogger logger, ProjectSetupEngine projectSetupEngine,
-        Func<string, TimeSpan, CancellationToken, Task<SolutionRestoreResult>>? restoreSolution = null,
-        IBackgroundReloadSource? backgroundReloadSource = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null, ProjectStructureReader? projectStructureReader = null)
+    public WorkspaceProjectManagementService(IWorkspaceManager workspaceManager, ILogger logger, ProjectSetupEngine projectSetupEngine, Func<string, TimeSpan, CancellationToken, Task<SolutionRestoreResult>>? restoreSolution = null,
+        IBackgroundReloadSource? backgroundReloadSource = null,
+        ProjectStructureReader? projectStructureReader = null)
     {
         _workspaceManager = workspaceManager;
-        _structuralRefinementEngine = structuralRefinementEngine;
         _projectSetupEngine = projectSetupEngine;
         _projectStructureReader = projectStructureReader ?? new ProjectStructureReader(workspaceManager);
         _logger = logger;
-        _restoreSolution = restoreSolution;
         _restoreAdvisor = new SolutionRestoreAdvisor(logger, restoreSolution);
         _backgroundReloadSource = backgroundReloadSource;
-        _editAttributionLedgerProvider = editAttributionLedgerProvider;
     }
 
     public async Task<object> ListSolutionItems(ToolCallReason reason, SolutionItemsKind kind,
@@ -375,35 +370,6 @@ public class WorkspaceProjectManagementService
                 Facts = [new WorkspaceReloadHint(SolutionRestoreAdvisor.ResolveSolutionPathForRestore(solutionPath, baseRepoDir) ?? solutionPath)]
             };
         }
-    }
-
-    public async Task<object> CreateProject(ToolCallReason reason, string projectName, string projectType = "console",
-        CancellationToken cancellationToken = default)
-    {
-        var result = await _projectSetupEngine.CreateProjectAsync(projectName, projectType, cancellationToken);
-
-        // The engine does not reload the workspace, so the earliest hook is right after it returns: the csproj exists on disk
-        // and the new project is restored before anything loads it. A restore problem never fails the creation.
-        var solutionDir = _workspaceManager.SolutionPath is { } slnPath ? Path.GetDirectoryName(slnPath) : null;
-        var csprojPath = solutionDir is null ? null : Path.Combine(solutionDir, projectName, projectName + ".csproj");
-        if (csprojPath is not null && File.Exists(csprojPath))
-        {
-            var (restoreNote, restoreTimedOut) = await this._restoreAdvisor.RunRestoreAsync(csprojPath, $"project '{projectName}'", null, cancellationToken);
-            result = result with { Message = result.Message + restoreNote };
-            if (restoreTimedOut)
-            {
-                result = result with { Facts = [.. result.Facts, new WorkspaceReloadHint(_workspaceManager.SolutionPath!)] };
-            }
-        }
-
-        return result;
-    }
-
-    public async Task<object> SplitProjectByFolder(ToolCallReason reason, string sourceProjectName, string folderName,
-        string targetProjectName, CancellationToken cancellationToken = default)
-    {
-        var result = await _projectSetupEngine.SplitProjectByFolderAsync(sourceProjectName, folderName, targetProjectName, cancellationToken);
-        return result;
     }
 
     public async Task<List<ProjectFrameworkSummary>> ListProjectFrameworkTargets(ToolCallReason reason, CancellationToken cancellationToken = default)

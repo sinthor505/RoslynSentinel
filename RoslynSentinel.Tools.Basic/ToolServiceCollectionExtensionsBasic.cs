@@ -50,6 +50,7 @@ public static class ToolServiceCollectionExtensionsBasic
         services.TryAddSingleton<WorkspaceFileEditService>();
         services.TryAddSingleton<WorkspaceBuildTestService>();
         services.TryAddSingleton<WorkspaceProjectManagementService>();
+        services.TryAddSingleton<ProjectManagementService>();
         services.TryAddSingleton<WorkspaceHealthMiscService>();
         services.TryAddSingleton<TestCategoryTaggingService>();
         services.TryAddSingleton<TypePlacementService>();

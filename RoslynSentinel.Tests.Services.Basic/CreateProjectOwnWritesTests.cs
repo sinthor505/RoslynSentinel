@@ -175,8 +175,8 @@ public class CreateProjectOwnWritesTests
         using var workspaceManager = FakeFor(fixture);
         var restoredPaths = new List<string>();
         using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var impl = new WorkspaceProjectManagementService(
-            workspaceManager, provider.GetRequiredService<StructuralRefinementEngine>(), NullLogger<WorkspaceProjectManagementService>.Instance, provider.GetRequiredService<ProjectSetupEngine>(),
+        var impl = new ProjectManagementService(
+            workspaceManager, NullLogger<ProjectManagementService>.Instance, provider.GetRequiredService<ProjectSetupEngine>(),
             (path, _, _) =>
             {
                 restoredPaths.Add(path);
@@ -199,8 +199,8 @@ public class CreateProjectOwnWritesTests
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = FakeFor(fixture);
         using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var impl = new WorkspaceProjectManagementService(
-            workspaceManager, provider.GetRequiredService<StructuralRefinementEngine>(), NullLogger<WorkspaceProjectManagementService>.Instance, provider.GetRequiredService<ProjectSetupEngine>(),
+        var impl = new ProjectManagementService(
+            workspaceManager, NullLogger<ProjectManagementService>.Instance, provider.GetRequiredService<ProjectSetupEngine>(),
             (_, _, _) => Task.FromResult(new SolutionRestoreResult(false, true, false, 1, "", TimeSpan.FromSeconds(1))));
 
         var result = await TestCall.Run(() => impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib"));
@@ -219,8 +219,8 @@ public class CreateProjectOwnWritesTests
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = FakeFor(fixture);
         using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var impl = new WorkspaceProjectManagementService(
-            workspaceManager, provider.GetRequiredService<StructuralRefinementEngine>(), NullLogger<WorkspaceProjectManagementService>.Instance, provider.GetRequiredService<ProjectSetupEngine>(),
+        var impl = new ProjectManagementService(
+            workspaceManager, NullLogger<ProjectManagementService>.Instance, provider.GetRequiredService<ProjectSetupEngine>(),
             (_, _, _) => throw new InvalidOperationException("fake restore failed unexpectedly"));
 
         var result = await TestCall.Run(() => impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib"));

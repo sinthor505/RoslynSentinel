@@ -89,7 +89,7 @@ public sealed class ProjectStructureMissTests
     {
         var message = await RunMissAsync(async w =>
         {
-            var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(w.Manager).WorkspaceProjectManagement.SplitProjectByFolder(reason: "test message", sourceProjectName: "InMemoryProjct", folderName: "Models", targetProjectName: "InMemoryProject.Models"));
+            var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(w.Manager).ProjectManagement.SplitProjectByFolder(reason: "test message", sourceProjectName: "InMemoryProjct", folderName: "Models", targetProjectName: "InMemoryProject.Models"));
             return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
         });
         AssertCandidate(message, "sourceProjectName");
@@ -102,7 +102,7 @@ public sealed class ProjectStructureMissTests
     {
         var message = await RunMissAsync(async w =>
         {
-            var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(w.Manager).WorkspaceProjectManagement.SplitProjectByFolder(reason: "test message", sourceProjectName: "Zzz.Missing", folderName: "Models", targetProjectName: "Zzz.Models"));
+            var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(w.Manager).ProjectManagement.SplitProjectByFolder(reason: "test message", sourceProjectName: "Zzz.Missing", folderName: "Models", targetProjectName: "Zzz.Models"));
             return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
         });
         AssertNoCandidate(message, "Zzz.Missing");

@@ -1289,7 +1289,7 @@ public class Order
     public async Task CreateProject_NewProjectName_ReturnsStructuredError()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.CreateProject(reason: "test message", projectName: "NewTestProject"));
+        var result = await TestCall.Run(() => _workspaceTools.ProjectManagement.CreateProject(reason: "test message", projectName: "NewTestProject"));
 
         Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.PreconditionNotMet)); Assert.That(result.ErrorData!.Message, Does.StartWith("Solution path not found: no solution file path is known"));
         Assert.That(result.ErrorData, Is.Not.Null);
@@ -1458,7 +1458,7 @@ public class Order
     public async Task SplitProjectByFolder_NonExistentFolder_ReturnsStructuredError()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceProjectManagement.SplitProjectByFolder(reason: "test message", sourceProjectName: "TestProj", folderName: "NonExistentFolder", targetProjectName: "NewProject"));
+        var result = await TestCall.Run(() => _workspaceTools.ProjectManagement.SplitProjectByFolder(reason: "test message", sourceProjectName: "TestProj", folderName: "NonExistentFolder", targetProjectName: "NewProject"));
 
         // The tool is a declared stub: it refuses before creating the target project instead of reporting a simulated move.
         Assert.That(result.IsError, Is.True);
