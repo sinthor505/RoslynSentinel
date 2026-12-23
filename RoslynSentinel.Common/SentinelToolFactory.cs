@@ -5,6 +5,8 @@ using System.Security.Claims;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
+using RoslynSentinel.Common.Envelope;
+
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -84,7 +86,8 @@ public static class SentinelToolFactory
     {
         JsonSerializerOptions options = new(McpJsonUtilities.DefaultOptions)
         {
-            DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+            DefaultIgnoreCondition = WireJson.Options.DefaultIgnoreCondition,
+            PropertyNamingPolicy = WireJson.Options.PropertyNamingPolicy,
         };
         options.MakeReadOnly();
         return options;
@@ -94,7 +97,7 @@ public static class SentinelToolFactory
     {
         JsonSerializerOptions options = new(NullOmittingSdkOptions)
         {
-            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+            Encoder = WireJson.Options.Encoder,
         };
         options.MakeReadOnly();
         return options;

@@ -61,6 +61,27 @@ public class ContentBudgetTests
         Assert.That(ContentBudget.WireLength(content, SentinelToolFactory.WireSerializerOptions), Is.EqualTo(expected));
     }
 
+    [Test]
+    public void WireLengthDefaultMatchesSdkOptions()
+    {
+        string[] samples =
+        {
+            "plain ascii",
+            "caf\u00e9 <b> & \u4e2d\u6587 \u0027",
+            "say \"hi\"\r\n",
+            "\u20ac\U0001F600 tab\there",
+            string.Empty,
+        };
+
+        foreach (string sample in samples)
+        {
+            int expected = JsonSerializer.Serialize(sample, SentinelToolFactory.WireSerializerOptions).Length - 2;
+
+            Assert.That(ContentBudget.WireLength(sample), Is.EqualTo(ContentBudget.WireLength(sample, SentinelToolFactory.WireSerializerOptions)));
+            Assert.That(ContentBudget.WireLength(sample), Is.EqualTo(expected));
+        }
+    }
+
     // ---- FitLineCount ----
 
     [Test]

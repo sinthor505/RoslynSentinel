@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
+using RoslynSentinel.Common.Envelope;
+
 namespace RoslynSentinel.Common.Paging;
 
 /// <summary>
@@ -15,11 +17,11 @@ public static class ContentBudget
     /// quotes. Escapes count at their escaped length (a double quote, or a CR or LF, costs two characters).
     /// </summary>
     /// <param name="content">The text to measure.</param>
-    /// <param name="wireOptions">Serializer options the wire uses; null means <see cref="SentinelToolFactory.WireSerializerOptions"/>.</param>
+    /// <param name="wireOptions">Serializer options the wire uses; null means <see cref="WireJson.Options"/>.</param>
     /// <returns>The escaped length in characters, excluding the quotes.</returns>
     public static int WireLength(string content, JsonSerializerOptions? wireOptions = null)
     {
-        return JsonValue.Create(content)!.ToJsonString(wireOptions ?? SentinelToolFactory.WireSerializerOptions).Length - 2;
+        return JsonValue.Create(content)!.ToJsonString(wireOptions ?? WireJson.Options).Length - 2;
     }
 
     /// <summary><see cref="FitLineCount(IReadOnlyList{string}, int, out bool)"/> without the long-line flag.</summary>
