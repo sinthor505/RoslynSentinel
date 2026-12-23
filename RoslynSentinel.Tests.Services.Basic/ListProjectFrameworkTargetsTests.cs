@@ -7,7 +7,7 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.ProjectStructure;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;

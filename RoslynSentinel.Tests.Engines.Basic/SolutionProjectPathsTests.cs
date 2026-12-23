@@ -1,4 +1,4 @@
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.ProjectStructure;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

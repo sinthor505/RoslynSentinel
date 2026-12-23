@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.ProjectStructure;
 
 /// <summary>
 /// Reads the project file paths a solution names straight from the file on disk, so a caller can inspect them (for example

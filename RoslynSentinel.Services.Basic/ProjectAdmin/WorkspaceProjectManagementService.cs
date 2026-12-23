@@ -19,9 +19,9 @@ using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.DeclarationEdit;
 using RoslynSentinel.Engines.Basic.ProjectStructure;
+using RoslynSentinel.Engines.Core.ProjectStructure;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Core;
@@ -47,6 +47,7 @@ public class WorkspaceProjectManagementService
     private readonly IWorkspaceManager _workspaceManager;
     private readonly StructuralRefinementEngine _structuralRefinementEngine;
     private readonly ProjectSetupEngine _projectSetupEngine;
+    private readonly ProjectStructureReader _projectStructureReader;
     private readonly ILogger _logger;
     private readonly Func<string, TimeSpan, CancellationToken, Task<SolutionRestoreResult>>? _restoreSolution;
     private readonly IBackgroundReloadSource? _backgroundReloadSource;
@@ -60,11 +61,12 @@ public class WorkspaceProjectManagementService
     /// <param name="restoreSolution">Seam for the restore that LoadSolution (forceReload, or unrestored projects) and CreateProject run; null = resolved at call time to <see cref="SolutionRestore.AmbientRestore"/> when a test assembly set one, else the real <see cref="SolutionRestore.RestoreAsync"/>. A test that needs the real restore passes <see cref="SolutionRestore.RestoreAsync"/> here.</param>
     public WorkspaceProjectManagementService(IWorkspaceManager workspaceManager, StructuralRefinementEngine structuralRefinementEngine, ILogger logger, ProjectSetupEngine projectSetupEngine,
         Func<string, TimeSpan, CancellationToken, Task<SolutionRestoreResult>>? restoreSolution = null,
-        IBackgroundReloadSource? backgroundReloadSource = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
+        IBackgroundReloadSource? backgroundReloadSource = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null, ProjectStructureReader? projectStructureReader = null)
     {
         _workspaceManager = workspaceManager;
         _structuralRefinementEngine = structuralRefinementEngine;
         _projectSetupEngine = projectSetupEngine;
+        _projectStructureReader = projectStructureReader ?? new ProjectStructureReader(workspaceManager);
         _logger = logger;
         _restoreSolution = restoreSolution;
         _backgroundReloadSource = backgroundReloadSource;
