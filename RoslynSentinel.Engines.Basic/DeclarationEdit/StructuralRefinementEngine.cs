@@ -21,6 +21,9 @@ using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Engines.Basic.DeclarationEdit;
 
+// TODO: two unrelated features in one engine: safe delete (SafeDeleteSymbolAsync, about 530 lines) and SyncTypeAndFilenameAsync; split
+// SyncTypeAndFilenameAsync out and rename the rest to a safe-delete name
+// (docs/current/findings/finding_structural_refinement_engine_mixes_safe_delete_and_sync_type_filename.md).
 public class StructuralRefinementEngine
 {
     private readonly IWorkspaceManager _workspaceManager;

@@ -2,7 +2,8 @@
 
 **Status:** Master plan, opened 2026-11-27, updated 2026-12-22. It orders sub-plans and holds no implementation steps of its own. Details and
 commits are in each phase under "Steps". Read "Target state" before designing any phase. Phase 5 re-checked as a whole 2026-12-22: every
-"Done when" item is met. Open: 5.2b (partial), 5.4 plan 5, 5.5 workspace slice, Phase 6 plans 6c to 6f.
+"Done when" item is met. Open: 5.2b (partial), 5.4 plan 5, 5.5 workspace slice (plan APPROVED 2026-12-22), Phase 6 plans 6c to 6f
+(MoveFile set-moves enabling plan APPROVED 2026-12-22; 6c and 6d drafts on hold until it lands).
 
 - Done: Phases 0.1, 1, 2, 3, 4.0, 4.1, 4.1b, 4.1r (2026-12-04, last code 3760249e), 4.1c (2026-12-05, last code 751170d5), 5.1 and 5.2 (closed 2026-12-03); Phase 4.0b for the easy and medium families (155 files remain in the root namespace for a
   hub plan after PWM P1, and for Phase 6). Phase 0.2 dropped. Phase 4.1e (result envelope) steps 0-4 (2026-12-07).
@@ -40,8 +41,8 @@ commits are in each phase under "Steps". Read "Target state" before designing an
 | `Services.Advanced` extraction (outside the phase order): [part 1](closed/plan_extract_advanced_services.md), [rewrite tool](closed/plan_envelope_unwrap_tool.md), [part 2](closed/plan_move_advanced_services_into_services_advanced.md) | done 2026-12-13: part 1 (5788357a), tool (6f11374b), part 2 (32858838) | L |
 | Phase 5.3: exception taxonomy ([plan](closed/plan_exception_taxonomy.md)) | done 2026-12-16 (commits 1e0ae8267..5ea22c018; Closes plan_exception_taxonomy); the 187 passed-on `ResultErrorException` sites in 30 files converted inside Phase 5 (6 sites left on 2026-12-20, none in `Engines.*` or `Services.*`) | L |
 | Phase 5.4: tool boundary design ([design](plan_tool_boundary_design.md)) | design APPROVED 2026-12-17: [plan 1 response route](closed/plan_tool_response_route.md) done 2026-12-17 (a12831608..be20ff99e); [plan 2 tool migration](closed/plan_tool_migration.md) done 2026-12-18 (edb13daf3..a2153f5cd; 117 of 128 tool methods return the plain result); [plan 3 server-control tools into `Server.Advanced`](closed/plan_server_control_tools_move.md) done 2026-12-19 (124b363e3..023a6ffe5); plans 4 (tests to services, merges 5.2b) and 5 (layout flip) are outlines in the design. [Plan 4](closed/plan_tool_tests_to_services.md) is cut to Slices 0 and 1 (Steps 1-6), done 2026-12-21; its retarget half ([codemod](closed/plan_tool_tests_codemod_retarget.md)) is done 2026-12-21; plan 5 ([draft](plan_single_data_wire_layout.md)) runs at the end of the roadmap, after Phase 6 (owner, 2026-12-20) | L (five plans) |
-| Phase 5.5: `Services.Core` and `Tools.Core` slices of the foundation (Q18) | open; projects `Services.Core` (1 file) and `Tools.Core` (8 files) exist (2026-12-20); engine layer done 2026-12-17 ([plan](closed/plan_engines_core_navigation_support_lift.md)); navigation slice [plan](closed/plan_services_core_tools_core_navigation.md) done 2026-12-21: Part A 788d8dd28..a8b053011, Part B ec9fd79ee..7b67d7fc7 (navigation services and result types in `Services.Core`, navigation tool classes in `Tools.Core`); workspace-management slice open, not designed | not estimated |
-| Phase 6: rest of Common | open; [6a](closed/plan_common_phase6a_independent_moves.md) done 2026-12-21 (0f85758a7..f18b7b910), [6b](closed/plan_common_phase6b_operation_context_split.md) done 2026-12-21 (c75ec765b..2e0694ca8), 6c to 6f are sketches; the workspace manager was pulled ahead and no longer belongs to this phase: [plan](closed/plan_move_persistent_workspace_manager_into_own_project.md) moved it into `Engines.Workspace` 2026-12-13 (968fb0b0, closed) | L (several plans) |
+| Phase 5.5: `Services.Core` and `Tools.Core` slices of the foundation (Q18) | open; projects `Services.Core` (1 file) and `Tools.Core` (8 files) exist (2026-12-20); engine layer done 2026-12-17 ([plan](closed/plan_engines_core_navigation_support_lift.md)); navigation slice [plan](closed/plan_services_core_tools_core_navigation.md) done 2026-12-21: Part A 788d8dd28..a8b053011, Part B ec9fd79ee..7b67d7fc7 (navigation services and result types in `Services.Core`, navigation tool classes in `Tools.Core`); workspace-management slice [plan](plan_services_core_tools_core_workspace.md) APPROVED 2026-12-22 (8 steps; runs after the MoveFile set-moves plan) | M |
+| Phase 6: rest of Common | open; [6a](closed/plan_common_phase6a_independent_moves.md) done 2026-12-21 (0f85758a7..f18b7b910), [6b](closed/plan_common_phase6b_operation_context_split.md) done 2026-12-21 (c75ec765b..2e0694ca8); enabling [MoveFile set-moves plan](plan_movefile_set_moves.md) APPROVED 2026-12-22 (blockers in one refusal, a namespace per file, `movableSubsetOnly`); [6c](plan_common_phase6c_hub_families_move.md) and [6d](plan_common_phase6d_delivery_move.md) drafted 2026-12-22 and on hold until it lands (owner: re-planned from its live dry runs); 6e and 6f are sketches; the workspace manager was pulled ahead and no longer belongs to this phase: [plan](closed/plan_move_persistent_workspace_manager_into_own_project.md) moved it into `Engines.Workspace` 2026-12-13 (968fb0b0, closed) | L (several plans) |
 | Phase 7: `ToolException` family rename | replaced by Phase 5.3 | - |
 | Phase 0.2: agent-loop support files leave Common | dropped | - |
 
@@ -652,10 +653,14 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effect: text-neutral.
 - Change: the services and tools for workspace management and simple navigation move into `Services.Core` and `Tools.Core`,
   so each of the two capabilities is a vertical `*.Core` slice (Q18).
-- Done when: set by the navigation plan for its slice; to be set for workspace management.
+- Done when: set by the navigation plan for its slice; for workspace management by
+  [plan_services_core_tools_core_workspace](plan_services_core_tools_core_workspace.md) (APPROVED 2026-12-22): `WorkspaceManagementService`,
+  `SolutionRestoreAdvisor`, `WorkspaceHealthMiscService` and their DTOs in `Services.Core`, `WorkspaceManagementTools` in `Tools.Core`.
 - Note (2026-12-21): workspace management measured, not designed (navigation plan Step B7): it needs a split of
   `WorkspaceProjectManagementService`, and `WorkspaceHealthMiscService` depends on `Services.Basic.BuildTest`.
-- Effort: not estimated
+- Note (2026-12-22, owner): the workspace slice is not text-neutral: `GetWorkspaceHealth` drops `verify` (a `Get*` tool runs no build) and
+  `DeleteUnusedSymbol` moves to `CoreRefactoringTools` (toolset `workspace` loses it, `refactor` gains it).
+- Effort: M (workspace slice)
 
 ### Phase 6 - Rest of Common
 - Doc: several plans. Slices (owner, 2026-12-20; 6c to 6f are sketches, each has a TODO.md line):
