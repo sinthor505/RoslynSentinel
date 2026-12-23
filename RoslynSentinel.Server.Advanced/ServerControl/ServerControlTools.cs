@@ -81,27 +81,6 @@ public class ServerControlTools
         ConfirmServerStop
     }
 
-    private static string TestInstanceError(ResultError error) =>
-    System.Text.Json.JsonSerializer.Serialize(new
-    {
-        isError = true,
-        errorData = error
-    }, TestInstanceJson);
-
-    /// <summary>
-    /// String form of <see cref="ControlTestInstancesResultAsync"/>: the success payload at the root, or
-    /// <c>{ isError, errorData }</c> carrying a <see cref="ResultError"/>. Drops facts. Public so tests can drive it.
-    /// </summary>
-    // TODO: retire the string-returning wrapper once the tests assert the envelope (Phase 4.2)
-    public async Task<string> ControlTestInstancesAsync(
-        McpServerControlOperation operation, TestInstanceBuildMode? build, string? toolset, string? tools, int? pid, CancellationToken cancellationToken, string? additionalTools = null)
-    {
-        var result = await ControlTestInstancesResultAsync(operation, build, toolset, tools, pid, cancellationToken, additionalTools);
-        return result.IsError
-            ? TestInstanceError(result.ErrorData!)
-            : System.Text.Json.JsonSerializer.Serialize(result.SuccessData, TestInstanceJson);
-    }
-
     /// <summary>
     /// LaunchTestInstance / StopTestInstance / ListTestInstances as an envelope. A <see cref="SentinelException"/> keeps
     /// the <see cref="ResultError"/> (Facts intact); the launch success carries the typed <see cref="LaunchedTestInstance"/>
@@ -198,7 +177,7 @@ public class ServerControlTools
     private static readonly System.Text.Json.JsonSerializerOptions ResultErrorJson = new(System.Text.Json.JsonSerializerDefaults.Web);
 
     /// <summary>
-    /// Maps the text <see cref="ControlTestInstancesAsync"/> returns onto a tool outcome: non-JSON text (the
+    /// Maps the text the test-instance operations produce onto a tool outcome: non-JSON text (the
     /// unknown-operation message) is InvalidArgument; <c>{ isError: true, errorData }</c> throws the error;
     /// any other JSON payload is success data, with the payload shape unchanged.
     /// </summary>

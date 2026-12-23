@@ -233,9 +233,13 @@ function Start-PlaybookServer([string]$ServerDir, [string]$SolutionPath, [string
     $http = [System.Net.Http.HttpClient]::new()
     $http.Timeout = [TimeSpan]::FromMinutes(30)
     $server = [pscustomobject]@{ Process = $process; Url = $url; Http = $http; SessionId = $null; RequestId = 1 }
-    # TODO: a throw from the two handshake messages below leaves the server process running (the caller never gets $server).
-    Send-McpMessage $server @{ jsonrpc = '2.0'; id = 1; method = 'initialize'; params = @{ protocolVersion = '2025-03-26'; capabilities = @{}; clientInfo = @{ name = 'playbook-runner'; version = '1' } } } | Out-Null
-    Send-McpMessage $server @{ jsonrpc = '2.0'; method = 'notifications/initialized' } | Out-Null
+    try {
+        Send-McpMessage $server @{ jsonrpc = '2.0'; id = 1; method = 'initialize'; params = @{ protocolVersion = '2025-03-26'; capabilities = @{}; clientInfo = @{ name = 'playbook-runner'; version = '1' } } } | Out-Null
+        Send-McpMessage $server @{ jsonrpc = '2.0'; method = 'notifications/initialized' } | Out-Null
+    } catch {
+        Stop-PlaybookServer $server
+        throw
+    }
     $server
 }
 

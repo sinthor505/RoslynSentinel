@@ -192,9 +192,25 @@ function Get-ProjectFile([string]$ProjectName) {
 function Test-InternalsVisible([string]$ProjectName, [string]$Visitor) {
     $file = Get-ProjectFile $ProjectName
     if (-not $file) { return $null }
-    # TODO: also look in Directory.Build.props and [assembly: InternalsVisibleTo] attributes; only the project file is read.
-    $text = Get-Content -LiteralPath $file.FullName -Raw
-    [regex]::IsMatch($text, '<InternalsVisibleTo\s+Include="' + [regex]::Escape($Visitor) + '"')
+    $escaped = [regex]::Escape($Visitor)
+    # The MSBuild item form: the project file, then each Directory.Build.props from the project folder up to the repo root.
+    $itemPattern = '<InternalsVisibleTo\s+Include="' + $escaped + '"'
+    $dir = $file.Directory
+    $candidates = @($file.FullName)
+    while ($dir -and $dir.FullName.StartsWith($repoRoot, [StringComparison]::OrdinalIgnoreCase)) {
+        $props = Join-Path $dir.FullName 'Directory.Build.props'
+        if (Test-Path -LiteralPath $props) { $candidates += $props }
+        $dir = $dir.Parent
+    }
+    foreach ($c in $candidates) {
+        if ([regex]::IsMatch([IO.File]::ReadAllText($c), $itemPattern)) { return $true }
+    }
+    # The attribute form: [assembly: InternalsVisibleTo("<Visitor>")], also with ", PublicKey=..." after the name.
+    $attrPattern = 'InternalsVisibleTo\(\s*"' + $escaped + '["\s,]'
+    foreach ($cs in Get-ChildItem -LiteralPath $file.DirectoryName -Recurse -Filter *.cs -File | Where-Object FullName -notmatch '\\(bin|obj)\\') {
+        if ([regex]::IsMatch([IO.File]::ReadAllText($cs.FullName), $attrPattern)) { return $true }
+    }
+    $false
 }
 
 function Test-SymbolRow($Row, [string]$SymbolKind) {
@@ -270,11 +286,39 @@ function Get-ToolsetsOfClass([string]$ClassName, [string]$ToolName) {
     @($script:ToolsetFiles | Where-Object { $_.Tools -contains $ClassName -or $_.Tools -contains $ToolName } | ForEach-Object Name)
 }
 
+# Resolves a constant used as a tool Name (an identifier or Type.Member) to its string literal by following
+# `const string X = <literal or another constant>;` declarations (text search, at most 4 hops), or returns $null.
+# A declaration in the file of the attribute wins; otherwise the name must be declared exactly once outside tests.
+function Resolve-ToolNameConstant([string]$Expression, [string]$FilePath) {
+    $expr = $Expression
+    for ($hop = 0; $hop -lt 4; $hop++) {
+        $ident = ($expr -split '\.')[-1]
+        $call = Invoke-Tool 'Search' @{ reason = 'resolve a tool name constant'; mode = 'text'; query = ('const string ' + [regex]::Escape($ident) + '\s*=\s*[^;]+;') }
+        $decls = @()
+        foreach ($m in @($call.Data.successData.matches)) {
+            if ($m.filePath -match 'Tests?[\\/.]') { continue }
+            $dm = [regex]::Match([string]$m.preview, 'const string ' + [regex]::Escape($ident) + '\s*=\s*([^;]+);')
+            if ($dm.Success) { $decls += [pscustomobject]@{ File = $m.filePath; Rhs = $dm.Groups[1].Value.Trim() } }
+        }
+        $same = @($decls | Where-Object File -eq $FilePath)
+        $pick = if ($same.Count -eq 1) { $same } elseif ($decls.Count -eq 1) { $decls } else { @() }
+        if ($pick.Count -ne 1) { return $null }
+        $rhs = $pick[0].Rhs
+        if ($rhs -match '^"([^"]*)"$') { return $Matches[1] }
+        if ($rhs -notmatch '^[A-Za-z_][\w.]*$') { return $null }
+        $expr = $rhs
+        $FilePath = $pick[0].File
+    }
+    $null
+}
+
 function Test-ToolRow($Row, $ServedTools) {
     $t = Remove-Quote $Row.Target
     $toolName, $param = $t -split '\.', 2
     $tool = @($ServedTools | Where-Object { $_.name -ceq $toolName })[0]
-    # TODO: McpToolsetControl is never served by the private playbook server, so a row for it is a false MISS.
+    if (-not $tool -and $toolName -in $script:RefusedPlaybookTools) {
+        return New-Clause 'SKIP' "tool '$toolName' is never served by the private playbook server (roslynsentinel-playbook.ps1 refuses it), so it cannot be checked here"
+    }
     if (-not $tool) { return New-Clause 'MISS' "tool '$toolName' is not in the served tool list (names are case-sensitive)" }
     $clauses = @(New-Clause 'MATCH' 'tool served')
     if ($param) {
@@ -287,12 +331,25 @@ function Test-ToolRow($Row, $ServedTools) {
     if ([string]$Row.Expect -match 'on toolsets?\s+(.+)$') {
         $wanted = @($Matches[1] -split '[,\s]+(?:and\s+)?' | ForEach-Object { Remove-Quote $_ } | Where-Object { $_ -and $_ -ne 'and' })
         # The toolset files list tool classes, not tools. The class is found from the [McpServerTool(Name = "<Tool>")]
-        # attribute; by convention a class lives in the file of the same name. A tool named by a constant is not found.
-        # TODO: a tool whose Name is a constant (Name = ToolName) has no literal to search for; the toolset clause is SKIPped.
+        # attribute; by convention a class lives in the file of the same name. When no attribute carries the literal, the
+        # attributes whose Name is a constant are resolved to their string literal (Resolve-ToolNameConstant).
         $call = Invoke-Tool 'Search' @{ reason = 'find the tool class for a plan anchor'; mode = 'text'; query = ('McpServerTool\(Name = "' + [regex]::Escape($toolName) + '"') }
         $cls = @($call.Data.successData.matches | Where-Object { $_.filePath -notmatch 'Tests?[\\/.]' } |
                 ForEach-Object { [IO.Path]::GetFileNameWithoutExtension($_.filePath) } | Select-Object -Unique)
-        if ($cls.Count -ne 1) { $clauses += New-Clause 'SKIP' "toolset clause: found $($cls.Count) tool class file(s) for [McpServerTool(Name = `"$toolName`")], need exactly 1" }
+        $constNote = ''
+        if (-not $cls) {
+            $cc = Invoke-Tool 'Search' @{ reason = 'find tool classes whose Name is a constant'; mode = 'text'; query = 'McpServerTool\(Name = ([A-Za-z_][\w.]*)[,)]' }
+            $seen = [System.Collections.Generic.List[string]]::new()
+            $cls = @(@($cc.Data.successData.matches | Where-Object { $_.filePath -notmatch 'Tests?[\\/.]' }) | ForEach-Object {
+                    if ($_.preview -match 'Name = ([A-Za-z_][\w.]*)[,)]') {
+                        $expr = $Matches[1]
+                        $seen.Add($expr)
+                        if ((Resolve-ToolNameConstant $expr $_.filePath) -ceq $toolName) { [IO.Path]::GetFileNameWithoutExtension($_.filePath) }
+                    }
+                } | Select-Object -Unique)
+            if (-not $cls -and $seen.Count) { $constNote = " (no [McpServerTool(Name = <constant>)] resolved to it; constants tried: $((($seen | Select-Object -Unique) -join ', ')))" }
+        }
+        if ($cls.Count -ne 1) { $clauses += New-Clause 'SKIP' "toolset clause: found $($cls.Count) tool class file(s) for [McpServerTool(Name = `"$toolName`")], need exactly 1$constNote" }
         else {
             $on = @(Get-ToolsetsOfClass $cls[0] $toolName)
             foreach ($w in $wanted) {

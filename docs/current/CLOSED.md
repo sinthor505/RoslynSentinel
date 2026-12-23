@@ -10,8 +10,14 @@ Entries moved here from TODO.md on 2026-10-17 carry their original text plus an 
 
 ## TODO marker review: stale and fixed markers, INBOX lines closed (2026-12-23)
 
+- 2026-12-21 19:00 ToolSurfaceParityTests planstep-default-include comment cites RunnerOptions.Default: FIXED, stale comment block removed (skill todo-markers, T133).
 - 2026-12-19 16:00 Missing-parameter hint renders ListWorkspaceSolutions() without its required workspacePath: FIXED, the hint call now passes workspacePath (skill todo-markers, Server.Advanced batch A).
 - 2026-12-20 09:00 ExtractMembersToPartialAsync keeps an unreachable classNode null wrapper and empty return: FIXED, dead check removed (RequireClass throws; skill todo-markers).
+- 2026-12-20 09:58 QualityService constructor still took unused antiPatternEngine, codeStyleAnalysisEngine, stackOverflowEngine: FIXED, parameters removed (ChangeSignature; QualityTools' own constructor kept).
+- 2026-12-19 14:40 MigrationCandidate flagging decided the attribute class exists by file name only: FIXED, a MigrationCandidateAttribute declared in another document now counts (all three flag variants; tests in Tests.Asyncify).
+- 2026-12-19 16:50 Verify-PlanAnchors read InternalsVisibleTo only from the .csproj and skipped the toolset clause for constant tool Names: FIXED, it also reads Directory.Build.props and [assembly: InternalsVisibleTo] attributes, and resolves a constant Name to its literal (scripts/Verify-PlanAnchors.ps1; slice, number and probe rows were handled or remain separate).
+- 2026-12-19 17:25 INBOX triage line for Verify-PlanAnchors (doc comment IDs, slice/number rows, then .csproj-only InternalsVisibleTo): FIXED, nothing of it is left open except probe rows (own TODO in the script).
+- 2026-12-19 17:32 Verify-PlanAnchors reported a false MISS for a McpToolsetControl tool row (the private playbook server never serves it): FIXED, the row is SKIPped with the playbook refusal as the reason.
 
 ## MoveFile set moves: every blocker in one refusal, a namespace per file, movableSubsetOnly - resolved (2026-12-23)
 

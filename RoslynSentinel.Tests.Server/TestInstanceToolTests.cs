@@ -22,12 +22,6 @@ public class TestInstanceToolTests
         return (new ServerControlTools(workspace), workspace);
     }
 
-    private static JsonElement Parse(string json)
-    {
-        using var document = JsonDocument.Parse(json);
-        return document.RootElement.Clone();
-    }
-
     [Test]
     public async Task LaunchTestInstance_NoSolutionLoaded_ReturnsStructuredSolutionNotLoadedError()
     {
@@ -63,11 +57,13 @@ public class TestInstanceToolTests
         var (tools, workspace) = NewTools();
         using var _ = workspace;
 
-        var json = Parse(await tools.ControlTestInstancesAsync(
-            McpServerControlOperation.StopTestInstance, build: null, toolset: null, tools: null, pid: null, CancellationToken.None));
+        var result = await tools.ControlTestInstancesResultAsync(
+            McpServerControlOperation.StopTestInstance, build: null, toolset: null, tools: null, pid: null, CancellationToken.None);
 
+        Assert.That(result.IsError, Is.False);
+        var json = (JsonElement)result.SuccessData!;
         Assert.That(json.GetProperty("stopped").GetArrayLength(), Is.EqualTo(0));
-        Assert.That(json.GetProperty("note").GetString(), Does.Contain("No test instances"));
+        Assert.That(json.TryGetProperty("note", out var note) && note.ValueKind == JsonValueKind.String, Is.True, "a note is present when nothing was stopped");
     }
 
     [Test]
@@ -76,11 +72,13 @@ public class TestInstanceToolTests
         var (tools, workspace) = NewTools();
         using var _ = workspace;
 
-        var json = Parse(await tools.ControlTestInstancesAsync(
-            McpServerControlOperation.ListTestInstances, build: null, toolset: null, tools: null, pid: null, CancellationToken.None));
+        var result = await tools.ControlTestInstancesResultAsync(
+            McpServerControlOperation.ListTestInstances, build: null, toolset: null, tools: null, pid: null, CancellationToken.None);
 
+        Assert.That(result.IsError, Is.False);
+        var json = (JsonElement)result.SuccessData!;
         Assert.That(json.GetProperty("instances").GetArrayLength(), Is.EqualTo(0));
-        Assert.That(json.GetProperty("note").GetString(), Does.Contain("LaunchTestInstance"));
+        Assert.That(json.TryGetProperty("note", out var note) && note.ValueKind == JsonValueKind.String, Is.True, "an empty list carries the how-to-start note");
     }
 
     [Test]

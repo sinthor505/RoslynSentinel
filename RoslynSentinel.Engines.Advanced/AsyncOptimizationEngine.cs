@@ -1989,13 +1989,8 @@ internal sealed class MigrationCandidateAttribute : Attribute
         var result = new DocumentChangeSet { { filePath, newSource } };
 
         // ── Inject MigrationCandidateAttribute.cs if not yet in the solution ─
-        // TODO: "already defined" is decided by file name only; a MigrationCandidateAttribute declared in another file gets a duplicate and the validated write fails.
-        var alreadyDefined = solution.Projects
-            .SelectMany(p => p.Documents)
-            .Any(d => d.FilePath != null &&
-                      System.IO.Path.GetFileName(d.FilePath)
-                            .Equals($"{MigrationCandidateFullName}.cs",
-                                    StringComparison.OrdinalIgnoreCase));
+        var alreadyDefined = await DeclaresMigrationCandidateAttributeAsync(
+            solution.Projects.SelectMany(p => p.Documents), cancellationToken).ConfigureAwait(false);
 
         bool attributeClassInjected = false;
         if (!alreadyDefined)
@@ -2185,10 +2180,8 @@ internal sealed class MigrationCandidateAttribute : Attribute
             var fileChanges = new DocumentChangeSet { { filePath, finalSource } };
 
             // Inject MigrationCandidateAttribute.cs if not yet in solution (check once per file).
-            var alreadyDefined = solution.Projects.SelectMany(p => p.Documents)
-                .Any(d => d.FilePath != null &&
-                          System.IO.Path.GetFileName(d.FilePath)
-                                .Equals($"{MigrationCandidateFullName}.cs", StringComparison.OrdinalIgnoreCase));
+            var alreadyDefined = await DeclaresMigrationCandidateAttributeAsync(
+                solution.Projects.SelectMany(p => p.Documents), cancellationToken).ConfigureAwait(false);
             if (!alreadyDefined && !attrClassInjected)
             {
                 var ns = DetectNamespace(root);
@@ -2781,13 +2774,10 @@ internal sealed class MigrationCandidateAttribute : Attribute
         {
             // Build a set of project roots that already have the attribute class defined.
             var projectRootsWithAttr = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            // Sequential: the sets and fileChanges are not thread-safe, and nothing in these two loops awaits.
+            // Sequential: the sets and fileChanges are not thread-safe, and keep these two loops sequential (the first awaits one project at a time).
             foreach (var proj in solution.Projects)
             {
-                bool hasAttr = proj.Documents.Any(d =>
-                    d.FilePath != null &&
-                    System.IO.Path.GetFileName(d.FilePath).Equals(
-                        $"{MigrationCandidateFullName}.cs", StringComparison.OrdinalIgnoreCase));
+                bool hasAttr = await DeclaresMigrationCandidateAttributeAsync(proj.Documents, cancellationToken).ConfigureAwait(false);
                 if (hasAttr)
                 {
                     var dir = System.IO.Path.GetDirectoryName(proj.FilePath);
@@ -3925,6 +3915,31 @@ internal sealed class MigrationCandidateAttribute : Attribute
                 .OfType<AwaitExpressionSyntax>()
                 .Any();
         }
+    }
+
+    /// <summary>
+    /// True if the documents already provide the attribute class: a file named <c>MigrationCandidateAttribute.cs</c>
+    /// (the file this engine injects) or any class declaration named <c>MigrationCandidateAttribute</c>, in whatever file.
+    /// </summary>
+    private static async Task<bool> DeclaresMigrationCandidateAttributeAsync(IEnumerable<Document> documents, CancellationToken cancellationToken)
+    {
+        foreach (var document in documents)
+        {
+            if (document.FilePath != null
+                && System.IO.Path.GetFileName(document.FilePath).Equals($"{MigrationCandidateFullName}.cs", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            var documentRoot = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
+            if (documentRoot != null
+                && documentRoot.DescendantNodes().OfType<ClassDeclarationSyntax>().Any(c => c.Identifier.ValueText == MigrationCandidateFullName))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
 

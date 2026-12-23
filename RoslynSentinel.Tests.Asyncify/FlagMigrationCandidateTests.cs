@@ -653,6 +653,65 @@ internal sealed class MigrationCandidateAttribute : System.Attribute
         Assert.That(ex.Facts.OfType<RoslynSentinel.Common.EngineHints.SourceOutlineHint>().Select(h => h.Purpose),
             Has.Member(RoslynSentinel.Common.EngineHints.SourceOutlinePurpose.LocateMember));
     }
+
+    [Test, CancelAfter(5000)]
+    public async Task FlagMigrationCandidate_AttributeClassDeclaredInOtherFile_DoesNotInjectAgain()
+    {
+        // The class is declared in a file NOT named MigrationCandidateAttribute.cs: it must still count as defined.
+        SetSources(
+            ("TripService.cs", @"
+namespace Avaal.Service
+{
+    public class TripService
+    {
+        public int GetCount() => 0;
+    }
+}"),
+            ("Attributes.cs", @"
+using System;
+namespace Avaal.Service
+{
+    [AttributeUsage(AttributeTargets.Method, AllowMultiple = true, Inherited = false)]
+    internal sealed class MigrationCandidateAttribute : Attribute
+    {
+        public MigrationCandidateAttribute(string pattern) => Pattern = pattern;
+        public string Pattern { get; }
+    }
+}"));
+
+        var result = await _engine.FlagMigrationCandidateAsync(
+            PathOf("TripService.cs"), "GetCount", "AsyncBridge");
+
+        Assert.That(result.AttributeClassInjected, Is.False);
+        Assert.That(result.Changes.Count, Is.EqualTo(1), "only the target file changes; no duplicate attribute file");
+    }
+
+    [Test, CancelAfter(5000)]
+    public async Task FlagMigrationCandidate_AttributeClassDeclaredInSameFile_DoesNotInjectAgain()
+    {
+        SetSource(@"
+using System;
+namespace Avaal.Service
+{
+    [AttributeUsage(AttributeTargets.Method, AllowMultiple = true, Inherited = false)]
+    internal sealed class MigrationCandidateAttribute : Attribute
+    {
+        public MigrationCandidateAttribute(string pattern) => Pattern = pattern;
+        public string Pattern { get; }
+    }
+
+    public class TripService
+    {
+        public int GetCount() => 0;
+    }
+}", "TripService.cs");
+
+        var result = await _engine.FlagMigrationCandidateAsync(
+            PathOf("TripService.cs"), "GetCount", "AsyncBridge");
+
+        Assert.That(result.AttributeClassInjected, Is.False);
+        Assert.That(result.Changes.Count, Is.EqualTo(1));
+    }
 }
 
 /// <summary>

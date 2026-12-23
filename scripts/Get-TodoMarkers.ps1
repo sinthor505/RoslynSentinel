@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   Scans git-tracked *.cs, *.ps1, *.psm1, *.csproj, *.props and *.targets files for comment markers
-  ("// TODO", "# TODO", "<!-- TODO") and writes a Markdown list grouped by file. In C# and PowerShell files
+  (a TODO word after a double slash, a hash sign or an HTML comment opener) and writes a Markdown list grouped by file. In C# and PowerShell files
   a match inside a string literal is skipped. Only tracked files are
   scanned, so PlanStepRunner */Worktree/ clones, bin/obj and ModelTestingResults are excluded.
   The inline markers stay the source of truth (CLAUDE.md, Deferred issues); this list is a regenerated

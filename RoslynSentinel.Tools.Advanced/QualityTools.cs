@@ -36,7 +36,7 @@ public class QualityTools
         _stackOverflowEngine = stackOverflowEngine;
         _solutionProvider = workspaceManager;
         _logger = logger;
-        _qualityService = new QualityService(testingEngine, controlFlowEngine, antiPatternEngine, codeStyleAnalysisEngine, stackOverflowEngine, toolAugmentEngine, workspaceManager, logger);
+        _qualityService = new QualityService(testingEngine, controlFlowEngine, toolAugmentEngine, workspaceManager, logger);
     }
 
     // ── describe_advanced_tool_options ─────────────────────────────────────────────────
