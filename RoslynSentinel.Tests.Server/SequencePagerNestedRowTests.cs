@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using ModelContextProtocol;
+using RoslynSentinel.Common.Paging;
 
 namespace RoslynSentinel.Tests.Server;
 

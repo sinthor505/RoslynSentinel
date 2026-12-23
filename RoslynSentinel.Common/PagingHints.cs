@@ -3,18 +3,6 @@ using RoslynSentinel.Common.Envelope;
 namespace RoslynSentinel.Common;
 
 /// <summary>
-/// How the lists of a <see cref="SequenceDescriptor"/> are walked into one ordered sequence of units.
-/// </summary>
-public enum PagingOrder
-{
-    /// <summary>Round-robin over the lists in declared order; an exhausted list is skipped. The default.</summary>
-    Interleaved,
-
-    /// <summary>The first list in full, then the second, and so on.</summary>
-    Linear,
-}
-
-/// <summary>
 /// Server-side mark on a result's paging state. Set on <see cref="SentinelCallToolResult{TSuccess}.Paging"/>;
 /// never serialized.
 /// </summary>
