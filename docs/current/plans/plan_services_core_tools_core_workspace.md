@@ -1,6 +1,6 @@
 # Plan: Phase 5.5 workspace slice - workspace-management services and tools into Services.Core and Tools.Core
 
-**Status:** APPROVED 2026-12-22. Workspace management becomes a vertical `*.Core` slice: four-way split of `WorkspaceProjectManagementService`, `GetWorkspaceHealth` without `verify`, six tools into `Tools.Core`.
+**Status:** IN PROGRESS 2026-12-23. Steps 1-5 done (0b37e6b2f..c2887fd13); Steps 6-8 left. Was: APPROVED 2026-12-22. Workspace management becomes a vertical `*.Core` slice: four-way split of `WorkspaceProjectManagementService`, `GetWorkspaceHealth` without `verify`, six tools into `Tools.Core`.
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 5.5, workspace-management slice.
 
@@ -148,6 +148,7 @@ Run mode: Batched (default). Every code step is `implementer-senior` (class spli
 ## Steps
 
 ### Step 1 - Lift the project-structure reads to `Engines.Core` (5.5.1)
+- Done: 0b37e6b2f, c2887fd13
 - Files: `RoslynSentinel.Engines.Basic/ProjectStructure/ProjectSetupEngine.cs`, `RoslynSentinel.Engines.Basic/ProjectFrameworkSummary.cs`,
   `RoslynSentinel.Engines.Basic/SolutionProjectPaths.cs`, new `RoslynSentinel.Engines.Core/ProjectStructure/ProjectStructureReader.cs`;
   `WorkspaceProjectManagementService` and its construction sites (`WorkspaceTools` constructor, `WorkspaceServiceSetFactory`, the
@@ -173,6 +174,7 @@ Run mode: Batched (default). Every code step is `implementer-senior` (class spli
 - Effort: M
 
 ### Step 2 - `GetWorkspaceHealth` drops `verify` (5.5.2, behaviour-changing)
+- Done: 7f5fcac7a
 - Files: `RoslynSentinel.Services.Basic/ProjectAdmin/WorkspaceHealthMiscService.cs`, `RoslynSentinel.Tools.Basic/WorkspaceTools.cs`,
   `RoslynSentinel.Common/WorkspaceManagement/WorkspaceHealthReport.cs`, `RoslynSentinel.Tests.Support.Basic/WorkspaceServiceSetFactory.cs`,
   `RoslynSentinel.Tests.Services.Basic/SurfaceAwareHintsBuildTestingTests.cs`, `RoslynSentinel.Tests.Tools.Basic/BatteryTwentyTests.cs`, new
@@ -196,6 +198,7 @@ Run mode: Batched (default). Every code step is `implementer-senior` (class spli
 - Effort: S
 
 ### Step 3 - Group B: restore analysis into `SolutionRestoreAdvisor` (5.5.8, 5.5.10)
+- Done: 5ddde45a8
 - Files: `RoslynSentinel.Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs`, new
   `RoslynSentinel.Services.Basic/ProjectAdmin/SolutionRestoreAdvisor.cs`, `RoslynSentinel.Services.Basic/BuildTest/WorkspaceBuildTestService.cs`;
   test call sites (`WorkspaceUnrestoredProjectHintTests`, `LoadSolutionForceReloadRestoreTests`: 26 references to internal members, rewritten
@@ -229,6 +232,7 @@ Run mode: Batched (default). Every code step is `implementer-senior` (class spli
 - Effort: M
 
 ### Step 4 - Group D: `DeleteUnusedSymbol` into `CoreRefactoringService`, tool into `CoreRefactoringTools` (5.5.8, 5.5.9)
+- Done: 3b3dfc817, 74d0836f9, 606f06cc2
 - Files: `RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs`, `RoslynSentinel.Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs`,
   `RoslynSentinel.Tools.Basic/CoreRefactoringTools.cs`, `RoslynSentinel.Tools.Basic/WorkspaceTools.cs`, `RoslynSentinel.Tests.Support.Basic/WorkspaceServiceSet.cs`
   and `WorkspaceServiceSetFactory.cs`; `new CoreRefactoringService(` sites in `MoveMemberToolCollateralRefusalTests` and
@@ -266,6 +270,7 @@ Run mode: Batched (default). Every code step is `implementer-senior` (class spli
 - Effort: M
 
 ### Step 5 - Group C: `ProjectManagementService` (5.5.8)
+- Done: 0c14c8c35, c2887fd13
 - Files: new `RoslynSentinel.Services.Basic/ProjectAdmin/ProjectManagementService.cs`, `RoslynSentinel.Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs`,
   `RoslynSentinel.Tools.Basic/WorkspaceTools.cs`, `RoslynSentinel.Tools.Basic/ToolServiceCollectionExtensionsBasic.cs`,
   `RoslynSentinel.Tests.Support.Basic/WorkspaceServiceSet.cs` (record) and `WorkspaceServiceSetFactory.cs`, test call sites of the two methods.
