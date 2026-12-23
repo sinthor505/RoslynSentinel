@@ -6,8 +6,10 @@ namespace RoslynSentinel.Engines.Core.Workspace;
 
 // DTO-EXEMPT: behavioural state holder (owns the attribution ledger and effect index), not a data carrier.
 /// <summary>
-/// Holds the edit attribution ledger and the edit effect index of one workspace manager. It holds no guard logic:
-/// the guard methods stay in <c>PersistentWorkspaceManager</c> until P7.
+/// Holds the edit attribution ledger and the edit effect index of one workspace manager and owns the attribution rules:
+/// which targets a foreign agent wrote after a call started, how a write is recorded in the ledger, and when pending
+/// edit effects are committed or dropped. It holds no lock and catches nothing; the write chokepoint decides refusals
+/// and what a failure costs.
 /// </summary>
 internal sealed class EditAttributionState : IEditAttributionState
 {
@@ -25,16 +27,61 @@ internal sealed class EditAttributionState : IEditAttributionState
 
     internal IReadOnlyList<ForeignWrite> FindForeignWritesSince(IEnumerable<string> targets, string agentId, long startSeq)
     {
-        throw new NotImplementedException(); // TODO: implement (Step 7)
+        var hits = new List<ForeignWrite>();
+        foreach (var target in targets)
+        {
+            var latest = EditAttributions.GetLatest(target);
+            if (latest is null
+                || latest.Seq <= startSeq
+                || latest.AgentId is null
+                || string.Equals(latest.AgentId, agentId, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            hits.Add(new ForeignWrite(target, latest));
+        }
+
+        return hits;
     }
 
     internal void RecordAttributions(DiskWriteResult write, IReadOnlyCollection<FilePathWrapper> deletePaths, IReadOnlyDictionary<string, string?> preImages, OperationContext? context, Func<string, string?> hashAfter)
     {
-        throw new NotImplementedException(); // TODO: implement (Step 7)
+        foreach (var filePath in write.Succeeded)
+        {
+            if (write.NoOp.Contains(filePath, PathComparison.Comparer))
+            {
+                continue;
+            }
+
+            if (deletePaths.Any(deleted => PathComparison.Comparer.Equals(deleted, filePath)))
+            {
+                EditAttributions.Append(filePath, context, EditAttributionOp.Delete, hashAfter: null);
+                continue;
+            }
+
+            // A failed pre-image read is also null, so that rare case is labelled Create.
+            var op = preImages.TryGetValue(filePath, out var preImage) && preImage is null
+                ? EditAttributionOp.Create
+                : EditAttributionOp.Write;
+            EditAttributions.Append(filePath, context, op, hashAfter(filePath));
+        }
     }
 
     internal void CommitEffects(DiskWriteResult write, OperationContext? context)
     {
-        throw new NotImplementedException(); // TODO: implement (Step 7)
+        if (context is null)
+        {
+            return;
+        }
+
+        var wrote = write.Failed.Count == 0 && write.Succeeded.Any(filePath => !write.NoOp.Contains(filePath, PathComparison.Comparer));
+        if (!wrote)
+        {
+            context.TakePendingEffects();
+            return;
+        }
+
+        context.CommitPendingEffects(EditEffects);
     }
 }

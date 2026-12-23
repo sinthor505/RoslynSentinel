@@ -195,7 +195,6 @@ internal sealed class WriteChokepoint(
     /// <see cref="EditAttributionLedger"/>). Returns normally when the write may proceed. A check failure is logged and the
     /// write proceeds, so this check never blocks a write on its own.
     /// </summary>
-    // TODO: P7 - state is on EditAttributionState; guard logic needs Refuse and RereadFacts
     private void RefuseIfConcurrentEdit(WorkspaceWriteScope scope, WriteAttempt attempt)
     {
         var targets = attempt.Request.Changes.Keys.Concat(attempt.Request.DeletePaths).Select(p => (string)p);
@@ -216,20 +215,11 @@ internal sealed class WriteChokepoint(
 
             var conflicts = new Dictionary<FilePathWrapper, string>();
             string? firstPath = null;
-            foreach (var target in targets)
+            foreach (var foreign in _editAttribution.FindForeignWritesSince(targets, ctx.AgentId, ctx.StartSeq))
             {
-                var latest = _editAttribution.EditAttributions.GetLatest(target);
-                if (latest is null
-                    || latest.Seq <= ctx.StartSeq
-                    || latest.AgentId is null
-                    || string.Equals(latest.AgentId, ctx.AgentId, StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                var writer = "Written by " + DescribeWriter(latest);
-                conflicts[(FilePathWrapper)target] = writer;
-                firstPath ??= target;
+                var writer = "Written by " + DescribeWriter(foreign.Writer);
+                conflicts[(FilePathWrapper)foreign.Path] = writer;
+                firstPath ??= foreign.Path;
             }
 
             if (conflicts.Count == 0 || firstPath is null)
@@ -265,7 +255,6 @@ internal sealed class WriteChokepoint(
     /// only when such a write exists. Throws <see cref="WriteRefusedException"/> to refuse; returns normally when the write may proceed. A check failure is logged and the write proceeds,
     /// so this check never blocks a write on its own.
     /// </summary>
-    // TODO: P7 - state is on EditAttributionState; guard logic needs Refuse and RereadFacts
     private async Task RefuseIfForeignWriteBreaksBuildAsync(WorkspaceWriteScope scope, WriteAttempt attempt, CancellationToken cancellationToken)
     {
         var changes = attempt.Request.Changes;
@@ -312,84 +301,6 @@ internal sealed class WriteChokepoint(
             if (_logger.IsEnabled(LogLevel.Warning))
             {
                 _logger.LogWarning(ex, "Re-validation after another agent's write failed; the write proceeds.");
-            }
-        }
-    }
-
-    // Commits the call's pending edit effects to the effect index when this write stands: something was really written (not only no-op
-    // files), nothing failed, and the rollback decision did not undo it (a rollback clears `succeeded`). Otherwise the pending effects are
-    // dropped. This takes no lock and does no I/O. The change id is not known here (the
-    // callers mint it after this method returns), so the effects enter the index without one and the blob writer stamps them
-    // (ToolCallContext.StampCommittedEffects). Never fails the write.
-    // TODO: P7 - state is on EditAttributionState; guard logic needs Refuse and RereadFacts
-    private void CommitEditEffects(WorkspaceWriteScope scope, List<string> succeeded, List<string> noOp, bool noFailures)
-    {
-        try
-        {
-            var context = OperationContext.Current;
-            if (context is null)
-            {
-                return;
-            }
-
-            var wrote = noFailures && succeeded.Any(filePath => !noOp.Contains(filePath, PathComparison.Comparer));
-            if (!wrote)
-            {
-                context.TakePendingEffects();
-                return;
-            }
-
-            context.CommitPendingEffects(_editAttribution.EditEffects);
-        }
-        catch (Exception ex)
-        {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Edit effect commit failed; the write itself succeeded.");
-            }
-        }
-    }
-
-    // Records this batch in the edit attribution ledger. Never fails the write: the files are
-    // already on disk, so a recording problem only costs attribution. No-op files are in `succeeded` but were not written;
-    // recording them would make a later writer look like it conflicts with a write that never happened.
-    // TODO: P7 - state is on EditAttributionState; guard logic needs Refuse and RereadFacts
-    private void RecordEditAttributions(
-        WorkspaceWriteScope scope,
-        List<string> succeeded,
-        List<string> noOp,
-        IReadOnlyCollection<FilePathWrapper> deletePaths,
-        Dictionary<string, string?> preImages)
-    {
-        try
-        {
-            var context = OperationContext.Current;
-            foreach (var filePath in succeeded)
-            {
-                if (noOp.Contains(filePath, PathComparison.Comparer))
-                {
-                    continue;
-                }
-
-                if (deletePaths.Any(deleted => PathComparison.Comparer.Equals(deleted, filePath)))
-                {
-                    _editAttribution.EditAttributions.Append(filePath, context, EditAttributionOp.Delete, hashAfter: null);
-                    continue;
-                }
-
-                // A failed pre-image read is also null, so that rare case is labelled Create.
-                var op = preImages.TryGetValue(filePath, out var preImage) && preImage is null
-                    ? EditAttributionOp.Create
-                    : EditAttributionOp.Write;
-                _fileBaseline.TryGetHash(filePath, out var hashAfter);
-                _editAttribution.EditAttributions.Append(filePath, context, op, hashAfter);
-            }
-        }
-        catch (Exception ex)
-        {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Edit attribution recording failed; the write itself succeeded.");
             }
         }
     }
@@ -502,7 +413,7 @@ internal sealed class WriteChokepoint(
         }
         finally
         {
-            // The core commits the call's pending edit effects (CommitEditEffects) only when a write stands. Anything still pending here
+            // The core commits the call's pending edit effects (RecordWrite) only when a write stands. Anything still pending here
             // belongs to a refused, failed, rolled-back, partially failed or no-op apply (or one that threw), so it is dropped, never
             // left for a later apply in the same call to commit.
             OperationContext.Current?.TakePendingEffects();
@@ -1135,8 +1046,34 @@ internal sealed class WriteChokepoint(
 
     private void RecordWrite(WorkspaceWriteScope scope, WriteAttempt attempt, Dictionary<string, string?> preImages, DiskWriteResult write)
     {
-        RecordEditAttributions(scope, write.Succeeded, write.NoOp, attempt.Request.DeletePaths, preImages);
-        CommitEditEffects(scope, write.Succeeded, write.NoOp, write.Failed.Count == 0);
+        try
+        {
+            _editAttribution.RecordAttributions(
+                write,
+                attempt.Request.DeletePaths,
+                preImages,
+                OperationContext.Current,
+                path => _fileBaseline.TryGetHash(path, out var hash) ? hash : null);
+        }
+        catch (Exception ex)
+        {
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, "Edit attribution recording failed; the write itself succeeded.");
+            }
+        }
+
+        try
+        {
+            _editAttribution.CommitEffects(write, OperationContext.Current);
+        }
+        catch (Exception ex)
+        {
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, "Edit effect commit failed; the write itself succeeded.");
+            }
+        }
     }
 
     // --- Proactive Workspace Sync ---
