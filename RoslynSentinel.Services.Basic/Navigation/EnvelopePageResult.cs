@@ -4,7 +4,6 @@ using RoslynSentinel.Common;
 
 namespace RoslynSentinel.Services.Basic.Navigation;
 
-// TODO: no user found; remove or use
 /// <summary>
 /// One page of one node of a stored <see cref="ResultWrapperType.Envelope"/> result: <c>GetLargeResult</c> by <c>path</c>.
 /// Exactly one of <see cref="Items"/> (a JSON array node, <see cref="Unit"/> <c>items</c>) and <see cref="Text"/> (a string

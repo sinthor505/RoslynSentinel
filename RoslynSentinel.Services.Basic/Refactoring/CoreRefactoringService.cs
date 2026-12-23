@@ -813,7 +813,6 @@ public class CoreRefactoringService
         // TODO: dryRun of a forwarding mode shows phase 1 only; which call sites stay on forwarders is unknown until the move applies.
         // TODO: moved-effect recording is skipped in keep mode (phase 1 keeps a forwarder under the old name), so a later lookup does not see the member as moved.
         // TODO: LineChanges, EditSpans and Diff of a forwarding mode cover phase 1 only; the phase 2 edits are listed through AffectedFiles.
-        // TODO: signature-form memberNames (for example "Save(int)") are passed to the retarget phase as given; the engine may not match them to the forwarder.
         AppliedChangeSummary moveSummary;
         try
         {

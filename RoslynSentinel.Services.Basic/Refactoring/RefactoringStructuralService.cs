@@ -864,7 +864,7 @@ public class RefactoringStructuralService
         if (!skipPrecheck && !isTypeTarget && !isLocalFunctionTarget && removalNode is not (null or ConstructorDeclarationSyntax))
         {
             // The precheck searches the symbols of the declaration resolved above, never the name again.
-            // TODO: for an interface member the caller list may include implementing members' callers; it refuses on the implementations anyway.
+            // NOTE: for an interface member the caller list may include implementing members' callers; it refuses on the implementations anyway.
             var callers = await _symbolNavigationEngine.FindCallersOfDeclarationAsync(filePathResolved, removalNode.Span, cancellationToken);
             var implementations = await _symbolNavigationEngine.FindImplementationsOfDeclarationAsync(filePathResolved, removalNode.Span, cancellationToken);
             if (callers.Count > 0 || implementations.Count > 0)

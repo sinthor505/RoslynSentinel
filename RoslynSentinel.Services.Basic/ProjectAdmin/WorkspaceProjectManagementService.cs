@@ -884,7 +884,6 @@ public class WorkspaceProjectManagementService
     public async Task<object> SplitProjectByFolder(ToolCallReason reason, string sourceProjectName, string folderName,
         string targetProjectName, CancellationToken cancellationToken = default)
     {
-        // TODO: the target project this creates (engine CreateProjectAsync) is not restored the way CreateProject restores its project (punchlist #19 follow-up)
         var result = await _projectSetupEngine.SplitProjectByFolderAsync(sourceProjectName, folderName, targetProjectName, cancellationToken);
         return result;
     }
