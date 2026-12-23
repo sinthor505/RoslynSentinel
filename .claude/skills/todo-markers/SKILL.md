@@ -22,12 +22,14 @@ all-Sonnet batches if Haiku verdicts are wrong or escalations are frequent; note
 ## 1. List
 
 ```
-$m = & .\scripts\Get-TodoMarkers.ps1 -PassThru
-$i = 0; $m | ForEach-Object { $i++; "T$i $($_.File):$($_.Line) $($_.Text)" }
+& .\scripts\Get-TodoMarkers.ps1 -Format Grouped -PathFilter <filter>
 ```
 
-Apply the path filter to this output. The count of listed markers is the starting number. Ids are
-permanent for the run; lines shift, so match markers by text later. The script shows only a comment's
+The output is grouped by project and cluster (markers sharing a linked doc, or a tag plus a file, are
+one cluster: judge it once), each marker with its `T<n>` id, mechanical signals and a hint
+(DEFERRED, CHECK-STALE, PLANNED, TRACKED, DECISION; see the script header). Hints and signals are
+guesses for triage, never verdicts. Omit `-PathFilter` for every marker. The count of listed markers
+is the starting number. Ids are permanent for the run; lines shift, so match markers by text later. The script shows only a comment's
 first line and skips matches inside string literals. A false positive that still gets through is a
 script bug: report it, do not annotate the source.
 
