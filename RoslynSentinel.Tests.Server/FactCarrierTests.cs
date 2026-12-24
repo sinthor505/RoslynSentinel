@@ -23,9 +23,7 @@ public class FactCarrierTests
     public async Task OtherDataFact_RendersAsHint()
     {
         var payload = new ApplyChangesResult(
-            IsError: false,
             SucceededFiles: new(),
-            FailedFiles: new(),
             Summary: "Applied",
             OtherData: [new OtherDataItem("Member", "m") { Fact = new ReadTargetHint("Sample.cs") }]);
         var result = new SentinelCallToolResult<ApplyChangesResult> { SuccessData = payload };

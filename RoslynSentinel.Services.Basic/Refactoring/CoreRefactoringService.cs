@@ -51,14 +51,11 @@ public class CoreRefactoringService
     private readonly ILogger _logger;
     private readonly ValidateAndApplyService _validateAndApply;
     private readonly StructuralRefinementEngine _structuralRefinementEngine;
-    // TODO: unused since the write members throw; remove the field and its constructor parameter
-    private readonly IEditAttributionLedgerProvider? _editAttributionLedgerProvider;
 
-    public CoreRefactoringService(BasicRefactoringEngine refactoringEngine, MemberMoveEngine memberMoveEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger logger, ValidateAndApplyService validateAndApply, StructuralRefinementEngine structuralRefinementEngine, MemberExtractionEngine? extractionEngine = null, ForwarderRetargetEngine? forwarderRetargetEngine = null, ChangeSignatureEngine? changeSignatureEngine = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
+    public CoreRefactoringService(BasicRefactoringEngine refactoringEngine, MemberMoveEngine memberMoveEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger logger, ValidateAndApplyService validateAndApply, StructuralRefinementEngine structuralRefinementEngine, MemberExtractionEngine? extractionEngine = null, ForwarderRetargetEngine? forwarderRetargetEngine = null, ChangeSignatureEngine? changeSignatureEngine = null)
     {
         _validateAndApply = validateAndApply;
         _structuralRefinementEngine = structuralRefinementEngine;
-        _editAttributionLedgerProvider = editAttributionLedgerProvider;
         // Optional and trailing so existing construction sites stay unchanged; a host that does not pass the engine gets one built from the workspace manager.
         _extractionEngine = extractionEngine ?? new MemberExtractionEngine(workspaceManager);
         // Optional and trailing like the engines above, so existing construction sites stay unchanged.

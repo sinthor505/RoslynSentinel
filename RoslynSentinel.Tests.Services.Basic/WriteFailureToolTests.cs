@@ -18,7 +18,7 @@ using RoslynSentinel.Tools.Core.Envelope;
 namespace RoslynSentinel.Tests.Services.Basic;
 
 // Step 10 of plan_result_envelope_goldens_and_failures_as_success.md. A failed write is an error with its own code and
-// typed files (WriteRefusal.TryMap, WriteFailureFile). Runs on a real PersistentWorkspaceManager over a temp directory,
+// typed files (WriteRefusal.Map, WriteFailureFile). Runs on a real PersistentWorkspaceManager over a temp directory,
 // because the fake cannot fail a disk write. A read-only file is the failure; every test clears the flag before the
 // directory is deleted.
 [TestFixture]

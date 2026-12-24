@@ -56,6 +56,13 @@ public class OperationResultCodeSweepTests
         "RoslynSentinel.Engines.Basic.TestCategoryProjectApplyResult.Error",
     };
 
+    // IOperationResult types none of whose producers returns a failure, so they have no Code to declare. They still count
+    // toward RemainingOperationResultTypes until they move to IOperationSuccess.
+    private static readonly Type[] SuccessOnlyTypes =
+    {
+        typeof(RoslynSentinel.Common.EditApplication.ApplyChangesResult),
+    };
+
     [Test]
     public void IOperationResultImplementers_MatchTheMigrationCount()
     {
@@ -85,6 +92,7 @@ public class OperationResultCodeSweepTests
         var codeGetter = typeof(IOperationResult).GetProperty(nameof(IOperationResult.Code))!.GetGetMethod()!;
         var offenders = types
             .Where(IsOperationResultImplementer)
+            .Where(type => !SuccessOnlyTypes.Contains(type))
             .Where(type => ResolvesToInterfaceDefaultCode(type, codeGetter))
             .Select(type => type.FullName!)
             .ToList();

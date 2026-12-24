@@ -20,7 +20,7 @@ public class PayloadWorkspaceVersionTests
             new AppliedChangeSummary(ChangeId: null, AffectedFiles: [], Description: "d", DryRun: false, WorkspaceVersion: 7),
             "description");
         AssertNoWorkspaceVersion(
-            new ApplyChangesResult(IsError: false, SucceededFiles: [], FailedFiles: [], Summary: "s", WorkspaceVersion: 7),
+            new ApplyChangesResult(SucceededFiles: [], Summary: "s", WorkspaceVersion: 7),
             "summary");
         AssertNoWorkspaceVersion(
             new QualifyCrefsSummary(null, [], [], "d", DryRun: false, Validated: true, WorkspaceVersion: 7, 0, 0, 0, 0, 0, 0, []),

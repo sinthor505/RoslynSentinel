@@ -49,16 +49,14 @@ public class WriteRefusalHintWireTests
     [TestCase(FailureCode.ConcurrentEditRefused)]
     public void ThrownRefusal_GetsAReadFileHint(string code)
     {
-        var refused = new ApplyChangesResult(
-            IsError: true,
-            SucceededFiles: new(),
-            FailedFiles: new() { [new FilePathWrapper(FileName)] = "changed" },
-            Summary: "refused",
+        var refused = new WriteFailure(
+            "refused",
+            new() { [new FilePathWrapper(FileName)] = "changed" },
             RefusalCode: code)
         {
             Facts = [new ReadTargetHint(FileName)]
         };
-        Assert.That(WriteRefusal.TryMap("WriteFile", refused, out var error), Is.True);
+        var error = WriteRefusal.Map("WriteFile", refused, null);
 
         CallToolResult result = CallToolFailureHandler.ToFailureResult(new ResultErrorException(error), "WriteFile", _provider);
 
@@ -74,9 +72,7 @@ public class WriteRefusalHintWireTests
     public async Task ReloadFactOnAFinding_GetsAForcedLoadSolutionHint()
     {
         var payload = new ApplyChangesResult(
-            IsError: false,
             SucceededFiles: new(),
-            FailedFiles: new(),
             Summary: "Applied",
             OtherData: [new OtherDataItem("WriteChokepoint", "m") { Fact = new WorkspaceReloadHint("Sample.slnx") }]);
         var result = new SentinelCallToolResult<ApplyChangesResult> { SuccessData = payload };

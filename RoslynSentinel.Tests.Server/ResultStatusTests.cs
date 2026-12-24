@@ -252,68 +252,15 @@ public class ResultStatusTests
     }
 
     [Test]
-    public void ApplyChangesResult_StatusAgreesWithIsError_AndRefusalCodeWins()
+    public void ApplyChangesResult_IsAlwaysSuccess_AndSerializesNoStatusOrFailureFields()
     {
-        IOperationResult ok = new ApplyChangesResult(false, [], [], "wrote 1 file");
-        IOperationResult failed = new ApplyChangesResult(true, [], [], "write failed");
-        IOperationResult refused = new ApplyChangesResult(true, [], [], "eol refused", RefusalCode: FailureCode.EolChangeRefused);
+        var result = new ApplyChangesResult([], "wrote 1 file");
 
-        Assert.That(ok.IsError, Is.False);
-        Assert.That(ok.Status, Is.EqualTo(ResultStatus.Success));
-        Assert.That(failed.Status, Is.EqualTo(ResultStatus.Failed));
-        Assert.That(refused.IsError, Is.True);
-        Assert.That(refused.Status.IsErrorStatus(), Is.True);
+        Assert.That(((IOperationResult)result).Status, Is.EqualTo(ResultStatus.Success));
 
-        string json = JsonSerializer.Serialize((ApplyChangesResult)failed);
-        Assert.That(json, Does.Not.Contain("\"Status\"").And.Not.Contain("\"Code\"").And.Not.Contain("\"Message\"").And.Not.Contain("\"IsError\""));
-    }
-
-    [Test]
-    public void ApplyChangesResult_ValidationRejected_CodeIsValidationFailed_AndStatusMatchesCodeMap()
-    {
-        var validation = new DiagnosticReport(true, [new DiagnosticInfo("CS0103", "Error", "m", "C.cs", 1, 1, 1, 2)]);
-        var result = new ApplyChangesResult(true, [], [], "compile gate rejected", ValidationResult: validation);
-
-        Assert.That(result.Code, Is.EqualTo(FailureCode.ValidationFailed));
-        Assert.That(result.Status, Is.EqualTo(ResultStatusExtensions.FromErrorCode(FailureCode.ValidationFailed)));
-        Assert.That(result.Status.IsErrorStatus(), Is.True);
-    }
-
-    [Test]
-    public void ApplyChangesResult_ErrorWithoutRefusalOrValidation_CodeIsWriteFailed()
-    {
-        var result = new ApplyChangesResult(true, [], [], "write failed");
-
-        Assert.That(result.Code, Is.EqualTo(FailureCode.WriteFailed));
-        Assert.That(result.Status.IsErrorStatus(), Is.True);
-    }
-
-    [Test]
-    public void ApplyChangesResult_FailedWriteWithPassingReport_IsNotACompileRejection()
-    {
-        var passing = new DiagnosticReport(false, []);
-        var result = new ApplyChangesResult(true, [], [], "write failed", ValidationResult: passing);
-
-        Assert.That(result.IsCompileRejection, Is.False);
-        Assert.That(result.Code, Is.EqualTo(FailureCode.WriteFailed));
-    }
-
-    [Test]
-    public void ApplyChangesResult_RefusedWorkspaceStale_CodeIsWorkspaceStale_AndStatusIsError()
-    {
-        var result = new ApplyChangesResult(true, [], [], "refused: workspace stale", RefusalCode: FailureCode.WorkspaceStale);
-
-        Assert.That(result.Code, Is.EqualTo(FailureCode.WorkspaceStale));
-        Assert.That(result.Status.IsErrorStatus(), Is.True);
-    }
-
-    [Test]
-    public void ApplyChangesResult_NotError_CodeIsNull()
-    {
-        var result = new ApplyChangesResult(false, [], [], "wrote 1 file");
-
-        Assert.That(result.Code, Is.Null);
-        Assert.That(result.Status, Is.EqualTo(ResultStatus.Success));
+        string json = JsonSerializer.Serialize(result);
+        Assert.That(json, Does.Not.Contain("\"Status\"").And.Not.Contain("\"IsError\"").And.Not.Contain("\"FailedFiles\"")
+            .And.Not.Contain("\"RolledBackFiles\"").And.Not.Contain("\"RefusalCode\""));
     }
 
     [Test]

@@ -40,14 +40,11 @@ public class WholeFileWriteService
     private readonly DiffEngine _diffEngine;
     private readonly ILogger _logger;
     private readonly IEdgeGateLeaseSource? _edgeGateLeaseSource;
-    // TODO: unused since the write tools throw through ApplyProposedChangesAsync; drop this field and constructor parameter with its caller in WholeFileWriteTools.
-    private readonly IEditAttributionLedgerProvider? _editAttributionLedgerProvider;
     private readonly ValidateAndApplyService _validateAndApply;
 
-    public WholeFileWriteService(IWorkspaceManager workspaceManager, ValidationEngine validationEngine, DiffEngine diffEngine, ILogger logger, SymbolNavigationEngine symbolNavigationEngine, ValidateAndApplyService validateAndApply, IEdgeGateLeaseSource? edgeGateLeaseSource = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
+    public WholeFileWriteService(IWorkspaceManager workspaceManager, ValidationEngine validationEngine, DiffEngine diffEngine, ILogger logger, SymbolNavigationEngine symbolNavigationEngine, ValidateAndApplyService validateAndApply, IEdgeGateLeaseSource? edgeGateLeaseSource = null)
     {
         _edgeGateLeaseSource = edgeGateLeaseSource;
-        _editAttributionLedgerProvider = editAttributionLedgerProvider;
         _workspaceManager = workspaceManager;
         _validationEngine = validationEngine;
         _diffEngine = diffEngine;

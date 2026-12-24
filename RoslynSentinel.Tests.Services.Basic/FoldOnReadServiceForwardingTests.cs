@@ -93,7 +93,7 @@ public class FoldOnReadServiceForwardingTests
         var changes = new Dictionary<FilePathWrapper, string> { [new FilePathWrapper(file)] = Variant(9) };
         var write = await manager.ApplyProposedChangesAsync(changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
 
-        Assert.That(write.IsError, Is.False, write.Code);
+        Assert.That(write.SucceededFiles, Does.Contain(file));
     }
 
     [Test]

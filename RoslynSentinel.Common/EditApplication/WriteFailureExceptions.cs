@@ -8,8 +8,7 @@ using RoslynSentinel.Common.ResultContract;
 namespace RoslynSentinel.Common.EditApplication;
 
 /// <summary>
-/// Everything a failed write holds. The members mirror <see cref="ApplyChangesResult"/>; file lists and images are
-/// in process only.
+/// Everything a failed write holds. File lists and images are in process only.
 /// </summary>
 /// <param name="Summary">The write's own summary of the failure, without an operation label.</param>
 /// <param name="FailedFiles">Each file that was not written, with its reason.</param>
@@ -37,29 +36,6 @@ public record WriteFailure(
     /// <summary>Typed facts a layer above turns into hints. Not serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
-
-    /// <summary>The failure a failed apply result describes; every member of the result that a failure can hold is carried.</summary>
-    public static WriteFailure From(ApplyChangesResult result) =>
-        new(
-            result.Summary,
-            result.FailedFiles,
-            RefusalCode: result.RefusalCode,
-            SucceededFiles: result.SucceededFiles,
-            NoOpFiles: result.NoOpFiles,
-            RolledBackFiles: result.RolledBackFiles,
-            RollbackFailedFiles: result.RollbackFailedFiles,
-            Diagnostics: result.IsCompileRejection ? result.ValidationResult : null,
-            PreImages: result.PreImages,
-            PostImages: result.PostImages,
-            CreatedFiles: result.CreatedFiles,
-            OtherData: result.OtherData,
-            WorkspaceInSync: result.WorkspaceInSync,
-            NeedsFullReload: result.NeedsFullReload,
-            WorkspaceVersion: result.WorkspaceVersion,
-            RefusalReport: result.IsCompileRejection ? null : result.ValidationResult)
-        {
-            Facts = result.Facts
-        };
 }
 
 /// <summary>What the exceptions of a failed write share: the code and the <see cref="WriteFailure"/>.</summary>
@@ -220,15 +196,6 @@ public static class WriteFailureExceptions
         IsPartial(failure)
             ? new PartialWriteException(error, failure)
             : new WriteRejectedException(error, failure);
-
-    /// <summary>Throws the exception of <see cref="Create"/> for a failed <paramref name="result"/>; does nothing on success.</summary>
-    public static void ThrowIfFailed(ApplyChangesResult result, string? operationLabel, EditAttributionLedger? ledger)
-    {
-        if (result.IsError)
-        {
-            throw Create(WriteFailure.From(result), operationLabel, ledger);
-        }
-    }
 
     /// <summary>The text of a partial write: the files written (no-ops apart) and the files that could not be restored.</summary>
     public static string DescribePartialWrite(string subject, WriteFailure failure)

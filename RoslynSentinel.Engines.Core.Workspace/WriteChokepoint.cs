@@ -1188,11 +1188,9 @@ internal sealed class WriteChokepoint(
                 RefusalReport: attempt.ValidationReport));
         }
 
-        return new ApplyChangesResult(false, write.Succeeded, write.Failed, summary,
+        return new ApplyChangesResult(write.Succeeded, summary,
             attempt.WorkspaceInSync, _kernel.Version, preImages, attempt.ValidationReport,
-            write.RolledBack.Count > 0 ? write.RolledBack : null,
             write.NoOp.Count > 0 ? write.NoOp : null,
-            RollbackFailedFiles: write.RollbackFailed.Count > 0 ? write.RollbackFailed : null,
             OtherData: resultFindings is { Count: > 0 } ? resultFindings : null,
             NeedsFullReload: attempt.NeedsFullReload,
             PostImages: write.PostImages,

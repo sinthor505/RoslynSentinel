@@ -432,7 +432,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
 
         CurrentSolution = solution;
         Interlocked.Increment(ref _workspaceVersion);
-        return new ApplyChangesResult(IsError: false, SucceededFiles: succeeded, FailedFiles: [], Summary: ApplyChangesResult.BuildSummary(succeeded.Count, deletePaths?.Count ?? 0, 0, 0, [], []), WorkspaceInSync: true, PreImages: preImages) with { OtherData = ApplyOtherData };
+        return new ApplyChangesResult(SucceededFiles: succeeded, Summary: ApplyChangesResult.BuildSummary(succeeded.Count, deletePaths?.Count ?? 0, 0, 0, [], []), WorkspaceInSync: true, PreImages: preImages) with { OtherData = ApplyOtherData };
     }
     private SentinelException Failed(WriteFailure failure, string? operationLabel)
         => WriteFailureExceptions.Create(failure, operationLabel, _editAttribution.EditAttributions);

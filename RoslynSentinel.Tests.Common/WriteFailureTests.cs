@@ -75,24 +75,11 @@ public class WriteFailureTests
     }
 
     [Test]
-    public void ThrowIfFailed_SuccessfulResult_DoesNotThrow()
-    {
-        var result = new ApplyChangesResult(IsError: false, SucceededFiles: ["A.cs"], FailedFiles: new Dictionary<FilePathWrapper, string>(), Summary: "ok");
-
-        Assert.DoesNotThrow(() => WriteFailureExceptions.ThrowIfFailed(result, "Op", null));
-    }
-
-    [Test]
     public void Create_SucceededFilesAllNoOp_IsNotPartialAndThrowsWriteRejected()
     {
-        var result = new ApplyChangesResult(
-            IsError: true,
-            SucceededFiles: ["A.cs"],
-            FailedFiles: new Dictionary<FilePathWrapper, string> { ["B.cs"] = "io" },
-            Summary: "failed",
-            NoOpFiles: ["A.cs"]);
+        var failure = new WriteFailure("failed", new Dictionary<FilePathWrapper, string> { ["B.cs"] = "io" }, SucceededFiles: ["A.cs"], NoOpFiles: ["A.cs"]);
 
-        var exception = WriteFailureExceptions.Create(WriteFailure.From(result), "Op", null);
+        var exception = WriteFailureExceptions.Create(failure, "Op", null);
 
         Assert.That(exception, Is.InstanceOf<WriteRejectedException>());
     }

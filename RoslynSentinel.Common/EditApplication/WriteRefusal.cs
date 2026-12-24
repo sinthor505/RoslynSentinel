@@ -8,31 +8,15 @@ using RoslynSentinel.Common.ResultContract;
 namespace RoslynSentinel.Common.EditApplication;
 
 /// <summary>
-/// Maps a failed write (a write-chokepoint refusal, <see cref="ApplyChangesResult.RefusalCode"/>, or a failed disk write) to the structured
+/// Maps a failed write (a write-chokepoint refusal, <see cref="WriteFailure.RefusalCode"/>, or a failed disk write) to the structured
 /// <see cref="ResultError"/> a tool returns, so every write tool words the same refusal the same way. A refusal keeps its own code; a failed write with no refusal code is FailureCode.WriteFailed.
 /// </summary>
 public static class WriteRefusal
 {
     /// <summary>
-    /// Maps a refused write to its <see cref="ResultError"/>. Returns false, with <paramref name="error"/> null, only for a result that is not an error or is a compile-gate rejection (<see cref="ApplyChangesResult.IsCompileRejection"/>). Every other failed write maps: a refusal keeps its own code, and a write with no refusal code maps to FailureCode.WriteFailed.
-    /// The error carries the result's <see cref="ApplyChangesResult.Facts"/>, from which a layer above renders the next step.
-    /// When <paramref name="ledger"/> is given (see <see cref="LedgerOf(IEditAttributionLedgerProvider)"/>), a StaleRead message names the last writer of each failed file; without it the message is unchanged.
-    /// </summary>
-    public static bool TryMap(string toolName, ApplyChangesResult result, out ResultError error, EditAttributionLedger? ledger = null)
-    {
-        error = null!;
-        if (!result.IsError || result.IsCompileRejection)
-        {
-            return false;
-        }
-
-        error = Map(toolName, WriteFailure.From(result), ledger);
-        return true;
-    }
-
-    /// <summary>
-    /// The error of a failed write that is not a compile rejection, with the failure's facts. Shared by <see cref="TryMap"/>,
+    /// The error of a failed write that is not a compile rejection, with the failure's facts. Shared by
     /// <see cref="WriteFailureExceptions.Create"/> and the validate-and-apply service so all word a failure the same way.
+    /// When <paramref name="ledger"/> is given (see <see cref="LedgerOf(IEditAttributionLedgerProvider)"/>), a StaleRead message names the last writer of each failed file; without it the message is unchanged.
     /// </summary>
     public static ResultError Map(string toolName, WriteFailure failure, EditAttributionLedger? ledger)
     {
@@ -51,7 +35,7 @@ public static class WriteRefusal
     /// <summary>
     /// The exception form of a finished error, for a method that throws: same code, message, Detail, StructuredDetail, OtherData and facts.
     /// </summary>
-    /// <param name="error">The error to rethrow, for example one <see cref="TryMap"/> returned.</param>
+    /// <param name="error">The error to rethrow, for example one <see cref="Map"/> returned.</param>
     public static EditRefusedException ToException(ResultError error) =>
         new(error.ErrorCode, error.Message) { Detail = error.Detail, StructuredDetail = error.StructuredDetail, OtherData = error.OtherData, Facts = error.Facts };
 
@@ -82,7 +66,7 @@ public static class WriteRefusal
 
     /// <summary>
     /// The edit attribution ledger a provider exposes, or null when the provider is null; pass it to
-    /// <see cref="TryMap"/> so a StaleRead refusal names the last writer.
+    /// <see cref="Map"/> so a StaleRead refusal names the last writer.
     /// </summary>
     public static EditAttributionLedger? LedgerOf(IEditAttributionLedgerProvider? provider) => provider?.EditAttributions;
 

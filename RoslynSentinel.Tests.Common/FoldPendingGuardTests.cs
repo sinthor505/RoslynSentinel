@@ -100,7 +100,7 @@ public class FoldPendingGuardTests
 
     private static string FileNamed(int index) => $@"{Dir}F{index:D2}.cs";
 
-    private static ApplyChangesResult FoldPendingRefusal(params string[] files)
+    private static WriteFailure FoldPendingRefusal(params string[] files)
     {
         var failed = new Dictionary<FilePathWrapper, string>();
         foreach (var file in files)
@@ -108,12 +108,7 @@ public class FoldPendingGuardTests
             failed.Add(new FilePathWrapper(file), WriteRefusalText.FoldPendingReason);
         }
 
-        return new ApplyChangesResult(
-            IsError: true,
-            SucceededFiles: new List<string>(),
-            FailedFiles: failed,
-            Summary: "FoldPending",
-            RefusalCode: FailureCode.FoldPending);
+        return new WriteFailure("FoldPending", failed, RefusalCode: FailureCode.FoldPending);
     }
 
     [Test]
@@ -121,9 +116,8 @@ public class FoldPendingGuardTests
     {
         var file = FileNamed(1);
 
-        var mapped = WriteRefusal.TryMap(ToolName, FoldPendingRefusal(file), out var error);
+        var error = WriteRefusal.Map(ToolName, FoldPendingRefusal(file), null);
 
-        Assert.That(mapped, Is.True);
         Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.FoldPending));
         Assert.That(error.Message, Does.Contain(file));
         Assert.That(error.Message, Does.Contain(WriteRefusalText.FoldPendingReason));
@@ -134,9 +128,8 @@ public class FoldPendingGuardTests
     {
         var files = Enumerable.Range(1, 12).Select(FileNamed).ToArray();
 
-        var mapped = WriteRefusal.TryMap(ToolName, FoldPendingRefusal(files), out var error);
+        var error = WriteRefusal.Map(ToolName, FoldPendingRefusal(files), null);
 
-        Assert.That(mapped, Is.True);
         Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.FoldPending));
         for (var i = 0; i < 10; i++)
         {

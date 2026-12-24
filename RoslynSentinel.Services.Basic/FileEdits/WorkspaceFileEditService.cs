@@ -1660,9 +1660,7 @@ public class WorkspaceFileEditService
                 var duplicateOf = _appliedEdits.FindDuplicate((string)(document?.FilePath ?? filePathResolved), oldContent, newContent, oldText.ToString());
                 return new ReplaceSnippetResult(
                     new ApplyChangesResult(
-                        IsError: false,
                         SucceededFiles: new List<string>(),
-                        FailedFiles: new Dictionary<FilePathWrapper, string>(),
                         Summary: $"No change: this exact edit was already applied by an earlier ReplaceSnippet call (changeId {duplicateOf}), and the file already contains your newContent. Do not send it again; continue with the next step.",
                         NoOpFiles: [(string)(document?.FilePath ?? filePathResolved)]),
                     null, null, null);
@@ -2289,9 +2287,7 @@ public class WorkspaceFileEditService
         {
             return new ReplaceSnippetResult(
                 new ApplyChangesResult(
-                    IsError: false,
                     SucceededFiles: new List<string>(),
-                    FailedFiles: new Dictionary<FilePathWrapper, string>(),
                     Summary: $"No change: every edit in this batch was already applied by an earlier ReplaceSnippet call (changeId {string.Join(", ", alreadyApplied.Distinct())}), and the files already contain your newContent. Do not send it again; continue with the next step.",
                     NoOpFiles: [.. alreadyAppliedFiles]),
                 null, null, null);

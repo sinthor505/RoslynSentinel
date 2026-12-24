@@ -169,18 +169,12 @@ public class CrossProcessWriteLockTests
     }
 
     [Test]
-    public void WriteRefusal_TryMap_WriteLockBusy_MapsToWriteLockBusyCode()
+    public void WriteRefusal_Map_WriteLockBusy_MapsToWriteLockBusyCode()
     {
-        var result = new ApplyChangesResult(
-            IsError: true,
-            SucceededFiles: new List<string>(),
-            FailedFiles: new Dictionary<FilePathWrapper, string>(),
-            Summary: "WriteLockBusy",
-            RefusalCode: FailureCode.WriteLockBusy);
+        var failure = new WriteFailure("WriteLockBusy", new Dictionary<FilePathWrapper, string>(), RefusalCode: FailureCode.WriteLockBusy);
 
-        var mapped = WriteRefusal.TryMap("WriteFile", result, out var error);
+        var error = WriteRefusal.Map("WriteFile", failure, null);
 
-        Assert.That(mapped, Is.True);
         Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.WriteLockBusy));
     }
 }

@@ -77,9 +77,7 @@ public class GitStatusRenameHintMultiPairTests
         }
 
         var result = new ApplyChangesResult(
-            IsError: false,
             SucceededFiles: succeeded,
-            FailedFiles: new(),
             Summary: "moved",
             PreImages: preImages,
             PostImages: postImages,

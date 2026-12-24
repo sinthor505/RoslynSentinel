@@ -169,7 +169,7 @@ public class OperationBlobWriterTests
     {
         var result = await OperationBlobWriter.WriteApplyBlobAsync(
             "Member", "bbb22222",
-            new ApplyChangesResult(IsError: false, SucceededFiles: [], FailedFiles: new(), Summary: "no-op"),
+            new ApplyChangesResult(SucceededFiles: [], Summary: "no-op"),
             _solutionRoot);
 
         using (Assert.EnterMultipleScope())
@@ -193,7 +193,7 @@ public class OperationBlobWriterTests
 
     private static ApplyChangesResult ResultWithImages(
     IReadOnlyDictionary<string, string?>? preImages, IReadOnlyDictionary<string, string?>? postImages) =>
-    new(IsError: false, SucceededFiles: ["C:/fake/A.cs", "C:/fake/B.cs"], FailedFiles: new(), Summary: "ok",
+    new(SucceededFiles: ["C:/fake/A.cs", "C:/fake/B.cs"], Summary: "ok",
         PreImages: preImages, PostImages: postImages);
 
     [Test]
@@ -278,9 +278,7 @@ public class OperationBlobWriterTests
         // dst must reference src rather than carry a second copy of the text in the blob.
         const string moved = "// MOVED_BODY_MARKER";
         var result = new ApplyChangesResult(
-            IsError: false,
             SucceededFiles: ["C:/fake/src.cs", "C:/fake/dst.cs"],
-            FailedFiles: new(),
             Summary: "ok",
             PreImages: new Dictionary<string, string?> { ["C:/fake/src.cs"] = moved },
             PostImages: new Dictionary<string, string?> { ["C:/fake/dst.cs"] = moved },
@@ -310,9 +308,7 @@ public class OperationBlobWriterTests
     public void BuildApplyItems_CreatedItemWithDifferentText_KeepsAfterSource()
     {
         var result = new ApplyChangesResult(
-            IsError: false,
             SucceededFiles: ["C:/fake/src.cs", "C:/fake/dst.cs"],
-            FailedFiles: new(),
             Summary: "ok",
             PreImages: new Dictionary<string, string?> { ["C:/fake/src.cs"] = "// SRC_TEXT" },
             PostImages: new Dictionary<string, string?> { ["C:/fake/dst.cs"] = "// DIFFERENT_TEXT" },
@@ -336,9 +332,7 @@ public class OperationBlobWriterTests
         // happens to equal another file's before-text.
         const string shared = "// SHARED_TEXT";
         var result = new ApplyChangesResult(
-            IsError: false,
             SucceededFiles: ["C:/fake/a.cs", "C:/fake/b.cs"],
-            FailedFiles: new(),
             Summary: "ok",
             PreImages: new Dictionary<string, string?> { ["C:/fake/a.cs"] = shared, ["C:/fake/b.cs"] = "// B before" },
             PostImages: new Dictionary<string, string?> { ["C:/fake/b.cs"] = shared });
