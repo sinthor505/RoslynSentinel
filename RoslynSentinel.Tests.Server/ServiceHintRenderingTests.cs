@@ -177,7 +177,8 @@ public class ServiceHintRenderingTests
         var fact = WorkspaceBuildTestService.FirstFailureRerunHint(run);
         Assert.That(fact, Is.Not.Null);
 
-        using var wire = await RunAsync("RunTest", () => Task.FromResult<object>(run with { Facts = [fact!] }));
+        var envelope = new SentinelCallToolResult<object> { IsError = true, SuccessData = run with { Facts = [fact!] } };
+        using var wire = await RunAsync("RunTest", () => Task.FromResult<object>(envelope));
 
         var arguments = SingleCall(wire, "RunTest");
         Assert.That(arguments.GetProperty("filter").GetString(), Is.EqualTo(fact!.Filter).And.Contains("Ns.Fixture"));

@@ -120,7 +120,7 @@ public class WorkspaceBuildTestService
     {
         var clean = run.Outcome is TestRunOutcome.Passed or TestRunOutcome.NoTestsMatched
             && run.Detail is null
-            && (run.ProjectSummaries?.All(p => !p.IsError) ?? true);
+            && (run.ProjectSummaries?.All(p => TestRunFailedException.CodeFor(p.Outcome) is null) ?? true);
         return clean ? run with { StdoutTail = null, StderrTail = null } : run;
     }
 

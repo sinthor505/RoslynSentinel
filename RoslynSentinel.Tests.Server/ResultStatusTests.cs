@@ -549,20 +549,9 @@ public class ResultStatusTests
         null, null, TimeSpan.Zero, Detail: detail);
 
     [Test]
-    public void BuildResult_OutcomeDrivesStatus_AndSerializationHasNoStatusFields()
+    public void BuildResult_Serialization_HasOutcomeAndNoStatusFields()
     {
-        BuildResult ok = MakeBuildResult(BuildOutcome.Succeeded);
         BuildResult failed = MakeBuildResult(BuildOutcome.Failed, "compile broke");
-
-        Assert.That(ok.IsError, Is.False);
-        Assert.That(ok.Status, Is.EqualTo(ResultStatusExtensions.FromFlag(false, null)));
-        Assert.That(ok.Code, Is.Null);
-        Assert.That(ok.Message, Is.Null);
-
-        Assert.That(failed.IsError, Is.True);
-        Assert.That(failed.Status, Is.EqualTo(ResultStatusExtensions.FromFlag(true, FailureCode.BuildFailed)));
-        Assert.That(failed.Code, Is.EqualTo(FailureCode.BuildFailed));
-        Assert.That(failed.Message, Is.EqualTo("compile broke"));
 
         using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize(failed));
         string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
@@ -686,51 +675,13 @@ public class ResultStatusTests
     }
 
     [Test]
-    public void ProjectTestSummary_Passed_IsSuccess()
-    {
-        var summary = new ProjectTestSummary("P", TestRunOutcome.Passed, 3, 3, 0, 0, null);
-
-        Assert.That(summary.IsError, Is.False);
-        Assert.That(summary.Status, Is.EqualTo(ResultStatus.Success));
-        Assert.That(summary.Code, Is.Null);
-        Assert.That(summary.Message, Is.Null);
-    }
-
-    [Test]
-    public void ProjectTestSummary_RunFailed_IsFailedWithDetail()
-    {
-        var summary = new ProjectTestSummary("P", TestRunOutcome.TestsFailed, 3, 2, 1, 0, "boom");
-
-        Assert.That(summary.IsError, Is.True);
-        Assert.That(summary.Status, Is.EqualTo(ResultStatus.Failed));
-        Assert.That(summary.Code, Is.EqualTo(FailureCode.TestRunFailed));
-        Assert.That(summary.Message, Is.EqualTo("boom"));
-    }
-
-    // One row per TestRunOutcome value (Passed, TestsFailed, NoTestsMatched, TimedOut, RunError, BuildFailed).
-    [TestCase(TestRunOutcome.BuildFailed, true, FailureCode.BuildFailed, ResultStatus.Failed)]
-    [TestCase(TestRunOutcome.Passed, false, null, ResultStatus.Success)]
-    [TestCase(TestRunOutcome.TestsFailed, true, FailureCode.TestRunFailed, ResultStatus.Failed)]
-    [TestCase(TestRunOutcome.NoTestsMatched, false, null, ResultStatus.Success)]
-    [TestCase(TestRunOutcome.TimedOut, true, FailureCode.TestRunIncomplete, ResultStatus.Failed)]
-    [TestCase(TestRunOutcome.RunError, true, FailureCode.TestRunIncomplete, ResultStatus.Failed)]
-    public void ProjectTestSummary_EveryOutcome_MapsToIsErrorCodeAndStatus(TestRunOutcome outcome, bool isError, string? code, ResultStatus status)
-    {
-        var summary = new ProjectTestSummary("P", outcome, 3, 3, 0, 0, null);
-
-        Assert.That(summary.IsError, Is.EqualTo(isError));
-        Assert.That(summary.Code, Is.EqualTo(code));
-        Assert.That(summary.Status, Is.EqualTo(status));
-    }
-
-    [Test]
-    public void TestRunOutcome_AllValues_AreCoveredByTheStatusRows()
+    public void TestRunOutcome_AllValues_AreCoveredByTheCompletionRows()
     {
         Assert.That(Enum.GetValues<TestRunOutcome>(), Is.EquivalentTo(new[]
         {
-            TestRunOutcome.Passed, TestRunOutcome.TestsFailed, TestRunOutcome.NoTestsMatched, TestRunOutcome.TimedOut, TestRunOutcome.RunError,
-            TestRunOutcome.BuildFailed,
-        }), "a new TestRunOutcome value needs a row in the TestRunResult/ProjectTestSummary status tests");
+        TestRunOutcome.Passed, TestRunOutcome.TestsFailed, TestRunOutcome.NoTestsMatched, TestRunOutcome.TimedOut, TestRunOutcome.RunError,
+        TestRunOutcome.BuildFailed,
+    }), "a new TestRunOutcome value needs a row in TestRunResult_EveryOutcome_MapsToCompletion");
     }
 
     private static TestRunResult MakeRun(TestRunOutcome outcome, int failed) => new(
@@ -738,74 +689,17 @@ public class ResultStatusTests
         new List<GroupedCountSummary>(), new List<TestCaseResult>(), null, null, TimeSpan.Zero);
 
     // One row per TestRunOutcome value; RanToCompletion is false only for TimedOut, RunError and BuildFailed.
-    [TestCase(TestRunOutcome.BuildFailed, true, FailureCode.BuildFailed, ResultStatus.Failed, false)]
-    [TestCase(TestRunOutcome.Passed, false, null, ResultStatus.Success, true)]
-    [TestCase(TestRunOutcome.TestsFailed, true, FailureCode.TestRunFailed, ResultStatus.Failed, true)]
-    [TestCase(TestRunOutcome.NoTestsMatched, false, null, ResultStatus.Success, true)]
-    [TestCase(TestRunOutcome.TimedOut, true, FailureCode.TestRunIncomplete, ResultStatus.Failed, false)]
-    [TestCase(TestRunOutcome.RunError, true, FailureCode.TestRunIncomplete, ResultStatus.Failed, false)]
-    public void TestRunResult_EveryOutcome_MapsToIsErrorCodeStatusAndCompletion(TestRunOutcome outcome, bool isError, string? code, ResultStatus status, bool ranToCompletion)
+    [TestCase(TestRunOutcome.BuildFailed, false)]
+    [TestCase(TestRunOutcome.Passed, true)]
+    [TestCase(TestRunOutcome.TestsFailed, true)]
+    [TestCase(TestRunOutcome.NoTestsMatched, true)]
+    [TestCase(TestRunOutcome.TimedOut, false)]
+    [TestCase(TestRunOutcome.RunError, false)]
+    public void TestRunResult_EveryOutcome_MapsToCompletion(TestRunOutcome outcome, bool ranToCompletion)
     {
         TestRunResult run = MakeRun(outcome, 0);
 
-        Assert.That(run.IsError, Is.EqualTo(isError));
-        Assert.That(run.Code, Is.EqualTo(code));
-        Assert.That(run.Status, Is.EqualTo(status));
         Assert.That(run.RanToCompletion, Is.EqualTo(ranToCompletion));
-    }
-
-    [Test]
-    public void TestRunResult_Success_IsSuccess()
-    {
-        TestRunResult run = MakeRun(TestRunOutcome.Passed, 0);
-
-        Assert.That(run.IsError, Is.False);
-        Assert.That(run.Status, Is.EqualTo(ResultStatus.Success));
-        Assert.That(run.Code, Is.Null);
-        Assert.That(run.Message, Is.Null);
-    }
-
-    [Test]
-    public void TestRunResult_TestFailures_IsFailedWithCountMessage()
-    {
-        TestRunResult run = MakeRun(TestRunOutcome.TestsFailed, 2);
-
-        Assert.That(run.IsError, Is.True);
-        Assert.That(run.Status, Is.EqualTo(ResultStatus.Failed));
-        Assert.That(run.Code, Is.EqualTo(FailureCode.TestRunFailed));
-        Assert.That(run.Message, Is.EqualTo("2 of 5 tests failed"));
-    }
-
-    [Test]
-    public void TestRunResult_IncompleteRun_IsFailedWithIncompleteMessage()
-    {
-        TestRunResult run = MakeRun(TestRunOutcome.RunError, 0);
-
-        Assert.That(run.IsError, Is.True);
-        Assert.That(run.Status, Is.EqualTo(ResultStatus.Failed));
-        Assert.That(run.Code, Is.EqualTo(FailureCode.TestRunIncomplete));
-        Assert.That(run.Message, Is.EqualTo("Test run did not complete"));
-    }
-
-    [Test]
-    public void TestRunResult_IncompleteRunWithFailedTests_IsStillIncomplete()
-    {
-        TestRunResult run = MakeRun(TestRunOutcome.TimedOut, 2);
-
-        Assert.That(run.Code, Is.EqualTo(FailureCode.TestRunIncomplete));
-        Assert.That(run.Status, Is.EqualTo(ResultStatus.Failed));
-    }
-
-    [Test]
-    public void TestRunTypes_ComputedStatusMembers_AreJsonIgnored()
-    {
-        foreach (Type type in new[] { typeof(ProjectTestSummary), typeof(TestRunResult) })
-        {
-            foreach (string name in new[] { "IsError", "Status", "Code", "Message" })
-            {
-                Assert.That(type.GetProperty(name)!.GetCustomAttributes(typeof(System.Text.Json.Serialization.JsonIgnoreAttribute), false), Is.Not.Empty, $"{type.Name}.{name}");
-            }
-        }
     }
 
     private static TestCategoryProjectApplyResult MakeProjectApply(ResultError? error) => new(

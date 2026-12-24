@@ -206,7 +206,7 @@ public class ToolResultMarshallerDetachedTests
             StderrTail: null,
             Duration: TimeSpan.FromSeconds(1));
         var projected = RoslynSentinel.Engines.BuildTest.TestRunResultProjector.Project(unprojected, TestResultsFilter.failed, includeOutput: false);
-        var result = new SentinelCallToolResult<object> { IsError = false, SuccessData = projected };
+        var result = new SentinelCallToolResult<object> { IsError = true, SuccessData = projected };
         result.Detach(Name, unprojected.Results.ToList());
 
         string text = await MarshalAsync(Marshaller(_root), result);

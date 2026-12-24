@@ -40,30 +40,7 @@ public record ProjectTestSummary(
     int FailedCount,
     int SkippedCount,
     string? Detail
-) : IOperationResult
-{
-    /// <summary>True when the project's run failed a test, timed out or errored; NoTestsMatched is not an error.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsError => Outcome is not (TestRunOutcome.Passed or TestRunOutcome.NoTestsMatched);
-
-    /// <summary>Failed when IsError; otherwise Success.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
-
-    /// <summary>FailureCode.TestRunFailed for TestsFailed; FailureCode.TestRunIncomplete for TimedOut and RunError; FailureCode.BuildFailed for BuildFailed; null otherwise.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => Outcome switch
-    {
-        TestRunOutcome.TestsFailed => FailureCode.TestRunFailed,
-        TestRunOutcome.TimedOut or TestRunOutcome.RunError => FailureCode.TestRunIncomplete,
-        TestRunOutcome.BuildFailed => FailureCode.BuildFailed,
-        _ => null,
-    };
-
-    /// <summary>The detail, or a fallback text, when IsError; null otherwise.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Message => IsError ? (Detail ?? "Test run failed") : null;
-}
+);
 
 public record TestRunResult(
     TestRunOutcome Outcome,
@@ -85,7 +62,7 @@ public record TestRunResult(
     // Full sha of the worktree's HEAD; set by the RunTest tool only when repoPath was supplied.
     string? WorktreeCommit = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null
-) : IOperationResult, IOtherDataResult, RoslynSentinel.Common.EngineHints.IHasFacts
+) : IOperationSuccess, IOtherDataResult, RoslynSentinel.Common.EngineHints.IHasFacts
 {
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
 
@@ -122,31 +99,9 @@ public record TestRunResult(
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<DiagnosticInfo>? BuildErrors { get; init; }
 
-    /// <summary>True unless the outcome is Passed or NoTestsMatched (a zero-match run stays a non-error, decision 2026-11-11).</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsError => Outcome is not (TestRunOutcome.Passed or TestRunOutcome.NoTestsMatched);
-
     /// <summary>False when the run timed out, errored or failed to build (no usable result); true for Passed, TestsFailed and NoTestsMatched.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool RanToCompletion => Outcome is not (TestRunOutcome.TimedOut or TestRunOutcome.RunError or TestRunOutcome.BuildFailed);
-
-    /// <summary>Failed when IsError; otherwise Success.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
-
-    /// <summary>FailureCode.TestRunIncomplete for TimedOut and RunError; FailureCode.TestRunFailed for TestsFailed; FailureCode.BuildFailed for BuildFailed; null otherwise.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => Outcome switch
-    {
-        TestRunOutcome.TimedOut or TestRunOutcome.RunError => FailureCode.TestRunIncomplete,
-        TestRunOutcome.TestsFailed => FailureCode.TestRunFailed,
-        TestRunOutcome.BuildFailed => FailureCode.BuildFailed,
-        _ => null,
-    };
-
-    /// <summary>Detail, or a count or incomplete-run text, when IsError; null otherwise.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Message => !IsError ? null : (Detail ?? (Outcome == TestRunOutcome.TestsFailed ? $"{FailedCount} of {TotalCount} tests failed" : "Test run did not complete"));
 }
 
 public class TestRunEngine

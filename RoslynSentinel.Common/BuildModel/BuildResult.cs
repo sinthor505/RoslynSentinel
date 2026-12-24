@@ -26,7 +26,7 @@ public record BuildResult(
     int DownstreamErrorCount = 0,
     // Full sha of the worktree's HEAD; set by the Build tool only when repoPath was supplied.
     string? WorktreeCommit = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOperationResult, IOtherDataResult, IHasFacts
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOperationSuccess, IOtherDataResult, IHasFacts
 {
     /// <summary>Number of projects compiled; the wire form of <see cref="ProjectsCompiled"/>, which stays in process.</summary>
     public int ProjectCount => ProjectsCompiled.Count;
@@ -36,24 +36,6 @@ public record BuildResult(
     /// <summary>Facts about this build for the Rendering layer to render; never serialized.</summary>
     [JsonIgnore]
     public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
-
-    /// <summary>True unless the build succeeded.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsError => Outcome != BuildOutcome.Succeeded;
-
-    /// <summary>Status derived from <see cref="IsError"/> and <see cref="Code"/>.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
-
-    /// <summary>BuildFailed when the build failed; null otherwise.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => Outcome == BuildOutcome.Failed ? FailureCode.BuildFailed : null;
-
-    /// <summary>The failure detail when the build failed; null otherwise.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Message => Outcome == BuildOutcome.Succeeded
-        ? null
-        : Detail ?? $"Build failed with {ErrorCount} error(s)";
 }
 
 /// <summary>Error counts grouped by project and by file, plus the projects that are root causes.</summary>
