@@ -1,8 +1,8 @@
 # Plan: move drift tracking, status reporting and solution-candidate finding off PersistentWorkspaceManager
 
-**Status:** IN PROGRESS 2026-12-24. Steps 1-7 done (d05bc0c63, e698112d3, e682e9f84, c62c42417, c34719103, 552e5e259, fa81e2289).
+**Status:** IMPLEMENTED 2026-12-24. Steps 1-8 done (d05bc0c63, e698112d3, e682e9f84, c62c42417, c34719103, 552e5e259, fa81e2289, b63786f16); PWM is 525 lines.
 
-**Part of:** [proposal_pwm_composition_facade](../proposals/proposal_pwm_composition_facade.md), the first plan after P7.
+**Part of:** [proposal_pwm_composition_facade](../../proposals/proposal_pwm_composition_facade.md), the first plan after P7.
 
 ## Problem
 
@@ -36,7 +36,7 @@ Two kinds of interface sit on PWM and were not told apart in earlier documents a
 - **Why:** these are the last separate responsibilities in PWM, and counting views as responsibilities keeps
   misleading designs.
 - **Parent target state:** PWM is a facade holding the kernel and role objects and implementing the 4 views as
-  forwarders ([proposal](../proposals/proposal_pwm_composition_facade.md), "End state").
+  forwarders ([proposal](../../proposals/proposal_pwm_composition_facade.md), "End state").
 
 ## Decision
 
@@ -313,7 +313,7 @@ Run mode: Batched - eight dependent steps; a dispatcher builds and tests between
 - Defaults: a site the tool cannot rewrite is edited with `ReplaceSnippet`. Expected: the two sites in
   `UndoChangeConcurrentEditTests` whose receiver is a cast, `((PersistentWorkspaceManager)_workspaceManager)`.
 - Effort: M
-- Done: fa81e2289. Done-when deviation: the final dry run still lists already-rewritten sites as unresolved (tool defect, fixed in 96aa381a7: the same dry run on fa81e2289 now lists 0 unresolved; [blocker](../blockers/closed/blocking_error_retargetforwardercallers_reports_retargeted_calls_as_unresolved.md)); a text search of the test projects found no direct call left
+- Done: fa81e2289. Done-when deviation: the final dry run still lists already-rewritten sites as unresolved (tool defect, fixed in 96aa381a7: the same dry run on fa81e2289 now lists 0 unresolved; [blocker](../../blockers/closed/blocking_error_retargetforwardercallers_reports_retargeted_calls_as_unresolved.md)); a text search of the test projects found no direct call left
 
 ### Step 8 - Remove the old surface
 - Files: `IWorkspaceHealthReporter.cs` (delete), `IWorkspaceManager.cs`, `PersistentWorkspaceManager.cs`,
@@ -344,6 +344,7 @@ Run mode: Batched - eight dependent steps; a dispatcher builds and tests between
 - Defaults: line count is reported, not a gate. A hint test that changes text because of the fake's empty source is a
   RESCOPE.
 - Effort: M
+- Done: b63786f16. PersistentWorkspaceManager is 525 lines.
 
 ## Out of scope
 

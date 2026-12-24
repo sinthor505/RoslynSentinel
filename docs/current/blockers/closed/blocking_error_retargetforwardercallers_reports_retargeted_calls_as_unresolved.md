@@ -21,7 +21,7 @@
 
 ## What was being attempted
 
-Step 7 of [plan_pwm_extract_drift_status_candidates.md](../../plans/plan_pwm_extract_drift_status_candidates.md):
+Step 7 of [plan_pwm_extract_drift_status_candidates.md](../../plans/closed/plan_pwm_extract_drift_status_candidates.md):
 move test call sites from `PersistentWorkspaceManager` (PWM) forwarders to `manager.Drift` / `manager.Status`.
 
 After applying, a verification dry run:

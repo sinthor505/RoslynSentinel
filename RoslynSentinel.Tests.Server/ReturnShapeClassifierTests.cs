@@ -147,7 +147,7 @@ public sealed class ReturnShapeClassifierTests
 
         public IReadOnlyList<SyntheticClass> ReadOnlyClassList() => [];
 
-        public Dictionary<ISymbol, string> SymbolDictionary() => new();
+        public Dictionary<ISymbol, string> SymbolDictionary() => new(SymbolEqualityComparer.Default);
 
         public System.Collections.IEnumerable NonGenericEnumerable() => Array.Empty<int>();
 
