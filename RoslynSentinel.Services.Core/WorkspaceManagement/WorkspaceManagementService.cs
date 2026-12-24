@@ -20,6 +20,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.ProjectStructure;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;

@@ -4,10 +4,10 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common;
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Advanced.Migration;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Services.Advanced.Asyncify;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Tools.Advanced;

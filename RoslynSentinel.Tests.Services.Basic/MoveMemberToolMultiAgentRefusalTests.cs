@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.Configuration;
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
@@ -11,6 +10,7 @@ using RoslynSentinel.Engines.Basic.DeclarationEdit;
 using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Common;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Basic;

@@ -11,6 +11,7 @@ using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Core.OperationLedger;
 using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Fakes;

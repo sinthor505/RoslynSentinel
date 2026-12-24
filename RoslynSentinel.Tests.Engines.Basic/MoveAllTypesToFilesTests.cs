@@ -1,10 +1,10 @@
 #pragma warning disable CS8618
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.TypeFiles;
+using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Common.LineEndings;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

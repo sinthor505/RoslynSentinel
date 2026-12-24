@@ -7,9 +7,10 @@ using NUnit.Framework;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.LineEndings;
+using RoslynSentinel.Engines.Core.OperationLedger;
 using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Tests.Fakes;
 

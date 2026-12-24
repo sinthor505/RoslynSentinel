@@ -1,6 +1,6 @@
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.ResultContract;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core;

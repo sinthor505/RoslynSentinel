@@ -117,7 +117,7 @@ public class ChangeSignatureCallBindingTests
 
         var refusal = await RefusalAsync(workspace, "Saver.cs", "Save", "Save(int a, int b)", ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
 
-        Assert.That(refusal.Facts, Is.EqualTo(new[] { new RoslynSentinel.Common.NotFound.ReadTargetHint(workspace.PathOf("Caller.cs"), StartLine: 5, EndLine: 11) }), "The refused site is the untouched call at Caller.cs:8");
+        Assert.That(refusal.Facts, Is.EqualTo(new[] { new RoslynSentinel.Engines.Core.NotFound.ReadTargetHint(workspace.PathOf("Caller.cs"), StartLine: 5, EndLine: 11) }), "The refused site is the untouched call at Caller.cs:8");
         Assert.That(refusal.Message, Does.StartWith("Cannot change the signature of 'Save': 1 call site(s) would silently change which method they bind to"));
         Assert.That(refusal.Message, Does.Contain("Caller.cs:8"), "The untouched call is reported at its original line");
         Assert.That(refusal.Message, Does.Contain("`s.Save(5)`"), "The refusal quotes the call");
@@ -684,6 +684,6 @@ public class ChangeSignatureCallBindingTests
 
         Assert.That(refusal.Message, Does.Contain("Proj/Caller.cs:8"));
         Assert.That(refusal.Message, Does.Not.Contain(root));
-        Assert.That(refusal.Facts, Is.EqualTo(new[] { new RoslynSentinel.Common.NotFound.ReadTargetHint("Proj/Caller.cs", StartLine: 5, EndLine: 11) }));
+        Assert.That(refusal.Facts, Is.EqualTo(new[] { new RoslynSentinel.Engines.Core.NotFound.ReadTargetHint("Proj/Caller.cs", StartLine: 5, EndLine: 11) }));
     }
 }

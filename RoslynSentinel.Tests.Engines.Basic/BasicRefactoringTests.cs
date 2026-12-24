@@ -2,7 +2,6 @@ using System.Text.RegularExpressions;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.ResultContract;
@@ -11,6 +10,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 #pragma warning disable CS8618
 
 using RoslynSentinel.Engines.Basic.TypeFiles;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;

@@ -3,9 +3,9 @@ using System.Text.Json;
 
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Data;
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;

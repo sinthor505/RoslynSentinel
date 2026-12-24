@@ -4,10 +4,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Engines.Basic.SemanticReplace;

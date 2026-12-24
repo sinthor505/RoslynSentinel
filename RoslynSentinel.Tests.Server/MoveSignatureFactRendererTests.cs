@@ -1,7 +1,7 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
-using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.Basic.MemberMove;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Services.Basic.Refactoring;
 

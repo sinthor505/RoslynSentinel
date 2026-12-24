@@ -6,6 +6,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.DeclarationEdit;
 using RoslynSentinel.Engines.Basic.ProjectStructure;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Tests.Fakes;

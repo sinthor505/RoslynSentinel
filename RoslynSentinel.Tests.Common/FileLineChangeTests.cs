@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 
 using RoslynSentinel.Common;
-using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Engines.Core.EditApplication;
 
 namespace RoslynSentinel.Tests.Common;
 

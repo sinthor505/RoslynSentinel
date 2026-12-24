@@ -5,6 +5,7 @@ using NUnit.Framework;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.ResultContract;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Fakes;
@@ -12,7 +13,6 @@ using RoslynSentinel.Tests.Support;
 using static RoslynSentinel.Tests.Support.Sources;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
-using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Tools.Core.Envelope;
 

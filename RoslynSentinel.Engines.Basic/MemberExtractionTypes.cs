@@ -1,8 +1,8 @@
 using System.Text.Json.Serialization;
 using RoslynSentinel.Common;
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Core.EditApplication;
 
 namespace RoslynSentinel.Engines.Basic;
 

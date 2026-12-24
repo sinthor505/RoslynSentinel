@@ -5,10 +5,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using System.Text.Json;
 
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;

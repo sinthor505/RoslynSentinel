@@ -1,8 +1,8 @@
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.ResultContract;
-using RoslynSentinel.Common.Snippets;
+using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Engines.Core.Snippets;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Common;

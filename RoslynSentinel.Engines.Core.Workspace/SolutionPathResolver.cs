@@ -1,6 +1,7 @@
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Core.NotFound;
 
 namespace RoslynSentinel.Engines.Core.Workspace;
 

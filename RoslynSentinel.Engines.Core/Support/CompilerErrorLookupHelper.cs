@@ -1,10 +1,10 @@
 using System.Text.RegularExpressions;
 using RoslynSentinel.Common.BuildModel;
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Engines.Core.Support;
@@ -85,7 +85,7 @@ public static class CompilerErrorLookupHelper
     /// </summary>
     private static string HideNameInHint(DiagnosticInfo diagnostic, string hint)
     {
-        if (RoslynSentinel.Common.Snippets.NearMissOptions.NameDisplay != RoslynSentinel.Common.Snippets.NearMissNameDisplay.Hide)
+        if (RoslynSentinel.Engines.Core.Snippets.NearMissOptions.NameDisplay != RoslynSentinel.Engines.Core.Snippets.NearMissNameDisplay.Hide)
         {
             return hint;
         }
@@ -106,7 +106,7 @@ public static class CompilerErrorLookupHelper
         CancellationToken cancellationToken)
     {
         var wrongName = WrongNameOf(diagnostic);
-        if (RoslynSentinel.Common.Snippets.NearMissOptions.NameDisplay != RoslynSentinel.Common.Snippets.NearMissNameDisplay.Hide
+        if (RoslynSentinel.Engines.Core.Snippets.NearMissOptions.NameDisplay != RoslynSentinel.Engines.Core.Snippets.NearMissNameDisplay.Hide
             || string.IsNullOrEmpty(wrongName))
         {
             return (diagnostic.Message, diagnostic.SourceLine, diagnostic.SpanText);
@@ -739,7 +739,7 @@ public static class CompilerErrorLookupHelper
                 }
 
                 // The fact carries the name into a rendered call, so the Hide display applies here as well as to the text.
-                var factName = RoslynSentinel.Common.Snippets.NearMissOptions.NameDisplay == RoslynSentinel.Common.Snippets.NearMissNameDisplay.Hide ? HiddenName : name;
+                var factName = RoslynSentinel.Engines.Core.Snippets.NearMissOptions.NameDisplay == RoslynSentinel.Engines.Core.Snippets.NearMissNameDisplay.Hide ? HiddenName : name;
                 facts.Add(new MissingMethodHint(factName, callerType));
                 return $"  No symbol named '{name}' was found anywhere in the solution, and it is called here, so the method itself is missing. Declare '{name}' in the same edit as the code that calls it, or add it to the calling type first and then apply this edit again." + closestNameSentence;
             }
@@ -802,7 +802,7 @@ public static class CompilerErrorLookupHelper
 
         var typeName = match.Groups[1].Value;
         var memberName = match.Groups[2].Value;
-        var hide = RoslynSentinel.Common.Snippets.NearMissOptions.NameDisplay == RoslynSentinel.Common.Snippets.NearMissNameDisplay.Hide;
+        var hide = RoslynSentinel.Engines.Core.Snippets.NearMissOptions.NameDisplay == RoslynSentinel.Engines.Core.Snippets.NearMissNameDisplay.Hide;
         var isExtensionCandidate = diagnostic.Id == "CS1061";
 
         // LocateSymbolAsync's containingType filter matches MinimallyQualifiedFormat (simple name,

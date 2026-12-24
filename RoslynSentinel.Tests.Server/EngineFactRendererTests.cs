@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using RoslynSentinel.Common;
-using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Tools.Basic;

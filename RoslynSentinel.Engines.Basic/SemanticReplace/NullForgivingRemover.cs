@@ -5,12 +5,12 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.SemanticReplace;
+using RoslynSentinel.Engines.Core.EditApplication;
 
 namespace RoslynSentinel.Engines.Basic.SemanticReplace;
 

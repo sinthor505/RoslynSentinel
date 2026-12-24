@@ -1,11 +1,11 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Tests.Support;
 
 #pragma warning disable CS8618
@@ -303,7 +303,7 @@ public class C
         
         var result = await _modernEngine.ConvertToPatternAsync("Test.cs");
         
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.NoCandidatesFound));
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Engines.Core.EditApplication.EditOutcome.NoCandidatesFound));
         Assert.That(result.UpdatedText, Is.EqualTo(source), "No conversion, so the text is returned unchanged");
     }
 
@@ -355,7 +355,7 @@ public class C
         
         var result = await _modernEngine.ConvertToPatternAsync("Test.cs");
         
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.NoCandidatesFound));
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Engines.Core.EditApplication.EditOutcome.NoCandidatesFound));
         Assert.That(result.UpdatedText, Is.EqualTo(source), "x != null is not rewritten to a pattern, so the text is returned unchanged");
     }
 

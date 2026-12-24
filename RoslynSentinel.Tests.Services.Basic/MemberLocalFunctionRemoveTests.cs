@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;

@@ -1,9 +1,9 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
@@ -203,7 +203,7 @@ public class MemberSingleDeclarationTests
             Assert.That(gamma, Is.GreaterThan(-1), "Gamma was not added.");
             Assert.That(name, Is.GreaterThan(gamma), "Name must follow Gamma.");
             Assert.That(result.IsError, Is.False);
-            var description = (result.SuccessData as RoslynSentinel.Common.EditApplication.AppliedChangeSummary)?.Description ?? string.Empty;
+            var description = (result.SuccessData as RoslynSentinel.Engines.Core.EditApplication.AppliedChangeSummary)?.Description ?? string.Empty;
             Assert.That(description, Does.Contain("Added 2 members"));
         }
         if (insertAfterMemberName is null && insertBeforeMemberName is null)

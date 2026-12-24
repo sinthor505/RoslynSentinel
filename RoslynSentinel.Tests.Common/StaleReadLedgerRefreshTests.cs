@@ -7,10 +7,10 @@ using NUnit.Framework;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Tools.Core;
 

@@ -91,7 +91,7 @@ public class CallBindingCheckTests
         Assert.That(discrepancy.ExpectedIds, Is.EqualTo(new[] { "M:N.Target.Save(System.Int64)" }));
 
         var refusal = CallBindingCheck.RefusalException(result, "add an overload to 'Target'");
-        Assert.That(refusal.Facts, Is.EqualTo(new[] { new RoslynSentinel.Common.NotFound.ReadTargetHint(PathMain, StartLine: Math.Max(1, discrepancy.Line - 3), EndLine: discrepancy.Line + 3) }));
+        Assert.That(refusal.Facts, Is.EqualTo(new[] { new RoslynSentinel.Engines.Core.NotFound.ReadTargetHint(PathMain, StartLine: Math.Max(1, discrepancy.Line - 3), EndLine: discrepancy.Line + 3) }));
     }
 
     [Test]

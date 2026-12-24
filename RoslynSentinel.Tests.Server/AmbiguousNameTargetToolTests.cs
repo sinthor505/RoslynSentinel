@@ -1,7 +1,7 @@
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Fakes;

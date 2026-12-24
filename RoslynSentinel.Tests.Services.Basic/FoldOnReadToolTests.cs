@@ -8,8 +8,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Engines.Core.Workspace;
 
 #pragma warning disable CS8618

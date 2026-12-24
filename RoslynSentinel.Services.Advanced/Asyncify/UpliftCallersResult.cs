@@ -1,8 +1,8 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.EngineHints;
-using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.ResultContract;
+using RoslynSentinel.Engines.Core.OperationLedger;
 
 namespace RoslynSentinel.Services.Advanced.Asyncify;
 

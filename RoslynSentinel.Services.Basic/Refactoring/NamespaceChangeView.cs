@@ -2,9 +2,9 @@ using System.Text.Json.Serialization;
 
 using Microsoft.CodeAnalysis;
 
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.Rename;
+using RoslynSentinel.Engines.Core.EditApplication;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 

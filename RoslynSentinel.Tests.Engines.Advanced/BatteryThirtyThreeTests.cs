@@ -16,15 +16,15 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.Configuration;
-using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Analysis;
 
 #pragma warning disable CS8618
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Engines.Core.Snippets;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Tests.Fakes;
 

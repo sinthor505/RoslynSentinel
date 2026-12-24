@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.OperationLedger;
+using RoslynSentinel.Engines.Core.OperationLedger;
 
 namespace RoslynSentinel.Tests.Common;
 

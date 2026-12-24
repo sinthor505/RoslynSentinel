@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
@@ -9,6 +8,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Services.Advanced.Asyncify;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core;

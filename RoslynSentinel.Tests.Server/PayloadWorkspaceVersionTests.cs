@@ -1,6 +1,7 @@
 using System.Text.Json;
 
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Server.Advanced.ToolSurface;

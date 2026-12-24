@@ -3,11 +3,11 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Rename;
 using Microsoft.CodeAnalysis.Text;
 
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Engines.Basic.Extraction;
 using RoslynSentinel.Engines.Basic.Rename;
 using RoslynSentinel.Engines.Core;
+using RoslynSentinel.Engines.Core.EditApplication;
 
 namespace RoslynSentinel.Engines.Basic;
 

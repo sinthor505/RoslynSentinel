@@ -1,8 +1,8 @@
 using System.Text.Json.Serialization;
 
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.EditApplication;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 

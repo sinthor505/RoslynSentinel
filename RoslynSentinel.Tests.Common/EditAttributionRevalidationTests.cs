@@ -4,13 +4,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using NUnit.Framework;
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
@@ -100,7 +100,7 @@ public class EditAttributionRevalidationTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
         Assert.That(result.Summary, Does.Contain("agent-a").And.Contain("MULTI-AGENT:"));
-        Assert.That(result.Facts, Is.EqualTo(new RoslynSentinel.Common.EngineHints.IEngineHint[] { new RoslynSentinel.Common.NotFound.ReadTargetHint(_bPath) }));
+        Assert.That(result.Facts, Is.EqualTo(new RoslynSentinel.Common.EngineHints.IEngineHint[] { new RoslynSentinel.Engines.Core.NotFound.ReadTargetHint(_bPath) }));
         Assert.That(File.ReadAllText(_bPath), Is.EqualTo(BOriginal));
     }
 

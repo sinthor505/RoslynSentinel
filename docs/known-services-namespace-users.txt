@@ -6,12 +6,12 @@
 # Shrink rule: when a listed file stops using a Services namespace, remove its line; a stale line fails
 #   LayeringRatchetTests.Baseline_OnlyShrinks_EveryEntryStillUsesAServicesNamespace.
 # Edit by hand. There is no update env var and no WriteBaseline.
-RoslynSentinel.Common/EditApplication/AppliedChangeSummary.cs
 RoslynSentinel.Common/Lookup/DocumentLookup.cs
 RoslynSentinel.Common/LargeResultHints.cs
 RoslynSentinel.Common/ToolGuidanceCollector.cs
 RoslynSentinel.Engines.Advanced/CodeGenerationEngine.cs
 RoslynSentinel.Engines.Advanced/LogicOptimizationEngine.cs
+RoslynSentinel.Engines.Core/EditApplication/AppliedChangeSummary.cs
 RoslynSentinel.Engines.Core/Navigation/ImpactAnalyzer.cs
 RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs
 RoslynSentinel.Engines.Basic/NamedArguments/NamedArgumentsEngine.cs

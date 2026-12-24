@@ -18,11 +18,13 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Locking;
-using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Engines.Core.NotFound;
+using RoslynSentinel.Engines.Core.OperationLedger;
 
 namespace RoslynSentinel.Engines.Core.Workspace;
 

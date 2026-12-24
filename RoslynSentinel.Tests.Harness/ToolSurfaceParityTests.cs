@@ -3,7 +3,7 @@
 // Update the goldens with ROSLYNSENTINEL_UPDATE_TOOL_SURFACE_GOLDEN=1 (see ToolSurfaceGolden); that run writes them and fails.
 using ModelContextProtocol.Protocol;
 
-using RoslynSentinel.Common.Snippets;
+using RoslynSentinel.Engines.Core.Snippets;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 

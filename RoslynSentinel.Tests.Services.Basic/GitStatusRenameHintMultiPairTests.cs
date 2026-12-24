@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.OperationLedger;
+using RoslynSentinel.Engines.Core.OperationLedger;
 using RoslynSentinel.Services.Basic.GitOps;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;

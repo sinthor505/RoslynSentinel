@@ -16,7 +16,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 
-using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tools.Advanced;

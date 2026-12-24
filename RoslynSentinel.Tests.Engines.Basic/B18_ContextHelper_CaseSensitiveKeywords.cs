@@ -20,8 +20,8 @@
 //   B16 -> SecurityAndSafetyEngine.DetectMissingNullChecksAsync: expression-bodied methods skipped
 #pragma warning disable CS8618
 using Microsoft.Extensions.Logging.Abstractions;
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.EditApplication;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

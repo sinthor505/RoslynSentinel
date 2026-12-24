@@ -1,9 +1,9 @@
 using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common;
-using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Engines.Core.NotFound;
 
 namespace RoslynSentinel.Services.Core.Navigation;
 

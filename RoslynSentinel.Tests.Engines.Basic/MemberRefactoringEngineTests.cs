@@ -1,12 +1,12 @@
 #pragma warning disable CS8618
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Tests.Fakes;
@@ -63,7 +63,7 @@ public class MathHelper
     {
         SetSource("public class Service { public void Go(int a, int[] b) {} }", "Service.cs");
         var result = await _signatureEditEngine.AddRemoveParamsAsync("Service.cs", "Go");
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.Modified));
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Engines.Core.EditApplication.EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("params int[] b"));
     }
 
@@ -109,7 +109,7 @@ public class MathHelper
     {
         SetSource(source);
         var result = await _signatureEditEngine.AddRemoveParamsAsync("Test.cs", "Go", add);
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.AlreadyInTargetState));
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Engines.Core.EditApplication.EditOutcome.AlreadyInTargetState));
         Assert.That(result.Changes, Is.Empty);
     }
 

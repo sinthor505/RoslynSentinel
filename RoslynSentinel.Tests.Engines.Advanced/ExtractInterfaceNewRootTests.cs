@@ -1,11 +1,11 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Common.LineEndings;
 
 #pragma warning disable CS8618
 
 using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;

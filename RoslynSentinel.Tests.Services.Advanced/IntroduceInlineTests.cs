@@ -204,7 +204,7 @@ public class Calc
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
         var result = await TestCall.Run(() => tools.IntroduceParameterObjectTool(reason: "test message", filePath: workspace.PathOf("A.cs"), methodName: "Process"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
-        var summary = (RoslynSentinel.Common.EditApplication.AppliedChangeSummary)result.SuccessData!;
+        var summary = (RoslynSentinel.Engines.Core.EditApplication.AppliedChangeSummary)result.SuccessData!;
         Assert.That(summary.Description, Does.Not.Contain("WARNING"));
         Assert.That(summary.Description, Does.Contain("Updated 2 implementation(s) in 2 file(s)."));
         Assert.That(summary.Description, Does.Contain("Call sites need manual follow-up."));
@@ -233,7 +233,7 @@ public interface IProcessor
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
         var result = await TestCall.Run(() => tools.IntroduceParameterObjectTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Process"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
-        var summary = (RoslynSentinel.Common.EditApplication.AppliedChangeSummary)result.SuccessData!;
+        var summary = (RoslynSentinel.Engines.Core.EditApplication.AppliedChangeSummary)result.SuccessData!;
         Assert.That(summary.Description, Does.Contain("WARNING: The interface method was updated, but no implementations of it were found in the solution."));
     }
 

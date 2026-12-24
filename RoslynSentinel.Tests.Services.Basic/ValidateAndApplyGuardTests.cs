@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,7 +38,7 @@ public sealed class ValidateAndApplyGuardTests
 
         Assert.That(outcome.Error, Is.Not.Null);
         Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(outcome.Error.Facts.OfType<RoslynSentinel.Common.NotFound.ExistingFileNameHint>().Count(), Is.EqualTo(1));
+        Assert.That(outcome.Error.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ExistingFileNameHint>().Count(), Is.EqualTo(1));
     }
 
     [Test]

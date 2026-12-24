@@ -39,10 +39,10 @@ public class BareFileWriteRatchetTests
         // Analyzer rule store: disabled rule names under .roslynsentinel/analyzer-rules.json (server state, not a workspace source file; IO errors are logged, never thrown).
         ["RoslynSentinel.Common/AnalyzerRules/AnalyzerRuleStore.cs::Save"] = 1,
         // Undo and operation blobs (server state, not workspace files).
-        ["RoslynSentinel.Common/OperationLedger/OperationBlobWriter.cs::WriteAsync"] = 1,
-        ["RoslynSentinel.Common/OperationLedger/OperationBlobWriter.cs::WriteValidationFailureAsync"] = 1,
+        ["RoslynSentinel.Engines.Core/OperationLedger/OperationBlobWriter.cs::WriteAsync"] = 1,
+        ["RoslynSentinel.Engines.Core/OperationLedger/OperationBlobWriter.cs::WriteValidationFailureAsync"] = 1,
         // Empty .undone marker beside an operation blob (server state under .roslynsentinel/operations, not a workspace file; best-effort, never throws).
-        ["RoslynSentinel.Common/OperationLedger/OperationBlobWriter.cs::MarkUndone"] = 1,
+        ["RoslynSentinel.Engines.Core/OperationLedger/OperationBlobWriter.cs::MarkUndone"] = 1,
         // Per-tab toolsets.json under <instances root>\tabstate (server state outside any workspace): Save writes a temp file then
         // replaces atomically; Load copies a closed tab's state file on a resume (session-id seed).
         ["RoslynSentinel.Server.Advanced/ToolSurface/TabToolsetState.cs::Load"] = 1,

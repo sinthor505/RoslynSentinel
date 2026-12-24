@@ -2,12 +2,12 @@ using System.Text;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Common.LineEndings;
 
 #pragma warning disable CS8618
 using RoslynSentinel.Common.ResultContract;
+using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;

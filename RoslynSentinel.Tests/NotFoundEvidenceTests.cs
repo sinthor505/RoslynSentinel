@@ -1,6 +1,7 @@
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.OperationLedger;
+using RoslynSentinel.Engines.Core.OperationLedger;
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
 namespace RoslynSentinel.Tests;

@@ -2,7 +2,6 @@
 // Each group covers the specific methods that had zero test references.
 // All tests use in-memory AdhocWorkspace via TestSolutionBuilder (no MSBuild/project loading).
 using Microsoft.Extensions.Logging.Abstractions;
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
@@ -10,6 +9,7 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Basic;
 
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Advanced;
 using Microsoft.Extensions.DependencyInjection;

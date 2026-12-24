@@ -21,7 +21,6 @@ using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lifecycle;
-using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Locking;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
@@ -31,6 +30,8 @@ using RoslynSentinel.Common.RepoQuery;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core;
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Engines.Core.LineEndings;
+using RoslynSentinel.Engines.Core.OperationLedger;
 
 namespace RoslynSentinel.Engines.Core.Workspace;
 

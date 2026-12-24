@@ -4,8 +4,8 @@
 // stands and nothing is written.
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.ResultContract;
-using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Core.EditValidation;
+using RoslynSentinel.Engines.Core.Snippets;
 using RoslynSentinel.Services.Basic.Snippets;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;

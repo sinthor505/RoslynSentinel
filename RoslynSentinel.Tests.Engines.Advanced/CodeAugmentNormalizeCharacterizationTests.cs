@@ -2,8 +2,8 @@ using System.Text;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618

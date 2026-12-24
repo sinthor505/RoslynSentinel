@@ -1,9 +1,9 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic.SemanticReplace;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Tests;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;

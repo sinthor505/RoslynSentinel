@@ -4,17 +4,17 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Common.ResultContract;
+using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Tools.Core;
-using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 #pragma warning disable CS8618
@@ -712,7 +712,7 @@ public class ReadFileTests
         Assert.That(candidate.ContainingType, Is.EqualTo("First"));
         Assert.That(candidate.Line, Is.EqualTo(3));
         Assert.That(candidate.Selections!.Select(s => s.ContainerName), Does.Contain("First"));
-        var target = result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.ReadTargetHint>().Single();
+        var target = result.ErrorData!.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Single();
         Assert.That(target.StartLine, Is.EqualTo(3));
         Assert.That(target.EndLine, Is.EqualTo(3));
     }
@@ -784,7 +784,7 @@ public class ReadFileTests
         var facts = result.ErrorData!.Facts;
         Assert.That(facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>().Select(h => (h.Key, h.FilePath)),
             Does.Contain((RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, _documentPath)));
-        Assert.That(facts.OfType<RoslynSentinel.Common.NotFound.ReadTargetHint>().Where(h => h.MemberName is null).Select(h => h.FilePath),
+        Assert.That(facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Where(h => h.MemberName is null).Select(h => h.FilePath),
             Does.Contain(_documentPath));
     }
 

@@ -4,12 +4,13 @@ using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.EditValidation;
+using RoslynSentinel.Engines.Core.Snippets;
 using RoslynSentinel.Engines.Core.Support;
 
 

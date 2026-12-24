@@ -1,5 +1,5 @@
 using Microsoft.CodeAnalysis.Text;
-using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Engines.Core.EditApplication;
 
 namespace RoslynSentinel.Engines.Core.SnippetMatching;
 

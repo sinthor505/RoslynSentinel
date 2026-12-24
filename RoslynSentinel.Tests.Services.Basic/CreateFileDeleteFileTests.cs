@@ -11,11 +11,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 //using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Refactoring;
@@ -1313,7 +1314,7 @@ public class CreateFileDeleteFileTests
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var changeId = ((RoslynSentinel.Common.EditApplication.ApplyChangesResult)result.SuccessData!).ChangeId;
         Assert.That(changeId, Is.Not.Null.And.Not.Empty);
-        Assert.That(RoslynSentinel.Common.OperationLedger.OperationBlobWriter.FindBlobPath(changeId!, fixture.SolutionDirectory), Is.Not.Null);
+        Assert.That(RoslynSentinel.Engines.Core.OperationLedger.OperationBlobWriter.FindBlobPath(changeId!, fixture.SolutionDirectory), Is.Not.Null);
     }
 
     [Test]
@@ -1332,7 +1333,7 @@ public class CreateFileDeleteFileTests
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var changeId = ((RoslynSentinel.Common.EditApplication.ApplyChangesResult)result.SuccessData!).ChangeId;
         Assert.That(changeId, Is.Not.Null.And.Not.Empty);
-        Assert.That(RoslynSentinel.Common.OperationLedger.OperationBlobWriter.FindBlobPath(changeId!, fixture.SolutionDirectory), Is.Not.Null);
+        Assert.That(RoslynSentinel.Engines.Core.OperationLedger.OperationBlobWriter.FindBlobPath(changeId!, fixture.SolutionDirectory), Is.Not.Null);
     }
 
     [Test]
@@ -1350,7 +1351,7 @@ public class CreateFileDeleteFileTests
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var changeId = ((RoslynSentinel.Common.EditApplication.ApplyChangesResult)result.SuccessData!).ChangeId;
         Assert.That(changeId, Is.Not.Null.And.Not.Empty);
-        Assert.That(RoslynSentinel.Common.OperationLedger.OperationBlobWriter.FindBlobPath(changeId!, fixture.SolutionDirectory), Is.Not.Null);
+        Assert.That(RoslynSentinel.Engines.Core.OperationLedger.OperationBlobWriter.FindBlobPath(changeId!, fixture.SolutionDirectory), Is.Not.Null);
     }
 
     [Test]

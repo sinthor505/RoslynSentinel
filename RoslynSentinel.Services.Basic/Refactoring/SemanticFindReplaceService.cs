@@ -7,6 +7,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.SemanticReplace;
+using RoslynSentinel.Engines.Core.EditApplication;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 

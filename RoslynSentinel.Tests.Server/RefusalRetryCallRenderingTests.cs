@@ -16,6 +16,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Server.Advanced;

@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Text.Json;
 
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Utilities;
+using RoslynSentinel.Engines.Core.EditApplication;
 
 namespace RoslynSentinel.Tests.Common;
 

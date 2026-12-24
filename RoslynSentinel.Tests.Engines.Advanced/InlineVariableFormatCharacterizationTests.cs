@@ -1,5 +1,5 @@
-using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Tests.Fakes;
 
 using static RoslynSentinel.Tests.Support.FormatKit;

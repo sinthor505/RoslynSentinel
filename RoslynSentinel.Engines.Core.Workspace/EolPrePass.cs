@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common;
-using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Core.LineEndings;
 
 namespace RoslynSentinel.Engines.Core.Workspace;
 

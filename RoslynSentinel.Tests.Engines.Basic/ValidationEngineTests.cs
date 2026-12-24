@@ -3,12 +3,12 @@
 // All tests run in-memory via AdhocWorkspace (no MSBuild/project-file loading).
 
 using Microsoft.Extensions.Logging.Abstractions;
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
-using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 
+using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Engines.Core.Snippets;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 

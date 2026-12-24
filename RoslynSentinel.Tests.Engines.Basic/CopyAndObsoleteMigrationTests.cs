@@ -1,11 +1,11 @@
 using Microsoft.CodeAnalysis;
 
 using RoslynSentinel.Common.BuildModel;
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.CopyAndObsolete;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

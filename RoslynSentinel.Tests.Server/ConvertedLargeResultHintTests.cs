@@ -1,7 +1,7 @@
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Data;
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Server.Advanced.ServerControl;
 
 namespace RoslynSentinel.Tests.Server;

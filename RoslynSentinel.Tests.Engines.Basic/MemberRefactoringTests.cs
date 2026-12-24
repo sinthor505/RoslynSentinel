@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
@@ -8,6 +7,7 @@ using RoslynSentinel.Engines.Basic.DeclarationEdit;
 using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
 using RoslynSentinel.Engines.Basic.TypeFiles;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.NotFound;
 
@@ -3536,7 +3536,7 @@ public class Service
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var read = ((NotFoundException)ex).Facts.OfType<RoslynSentinel.Common.NotFound.ReadTargetHint>().Single();
+        var read = ((NotFoundException)ex).Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Single();
         Assert.That(read.StartLine, Is.EqualTo(6));
     }
 

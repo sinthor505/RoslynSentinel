@@ -3,6 +3,7 @@ using System.Text.Json;
 
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.OperationLedger;
+using RoslynSentinel.Engines.Core.OperationLedger;
 
 namespace RoslynSentinel.Engines.Core.Workspace;
 

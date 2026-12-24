@@ -12,7 +12,7 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Paths;
-using RoslynSentinel.Common.Snippets;
+using RoslynSentinel.Engines.Core.Snippets;
 
 namespace RoslynSentinel.Server.Advanced.ToolSurface;
 

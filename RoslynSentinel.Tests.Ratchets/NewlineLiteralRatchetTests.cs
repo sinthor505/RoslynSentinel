@@ -19,7 +19,7 @@ public class NewlineLiteralRatchetTests
     private static readonly HashSet<string> ExemptFiles = new(StringComparer.Ordinal)
     {
         "RoslynSentinel.Engines.Core/Support/RoslynFormattingHelper.cs",
-        "RoslynSentinel.Common/LineEndings/EolUtilities.cs",
+        "RoslynSentinel.Engines.Core/LineEndings/EolUtilities.cs",
         "RoslynSentinel.Common/ContentHash/ContentHasher.cs",
     };
 
@@ -29,7 +29,7 @@ public class NewlineLiteralRatchetTests
     // Keyed "<relative file>::<enclosing member>" to the exact count; counts may only shrink.
     private static readonly Dictionary<string, int> Baseline = new(StringComparer.Ordinal)
     {
-        ["RoslynSentinel.Common/EditApplication/ContextHelper.cs::WithAddedByComment"] = 1,
+        ["RoslynSentinel.Engines.Core/EditApplication/ContextHelper.cs::WithAddedByComment"] = 1,
         ["RoslynSentinel.Engines.Advanced/StructuralRefactoringEngine.cs::ApplyExtractConstant"] = 1,
         ["RoslynSentinel.Engines.Advanced/StructuralRefactoringEngine.cs::ReplaceConstructorWithFactoryAsync"] = 2,
         ["RoslynSentinel.Engines.Advanced/StructuralRefactoringEngine.cs::WithBlankLineSeparator"] = 1,

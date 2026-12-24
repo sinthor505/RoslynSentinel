@@ -5,8 +5,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ResultContract;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Server.Advanced.ToolSurface;

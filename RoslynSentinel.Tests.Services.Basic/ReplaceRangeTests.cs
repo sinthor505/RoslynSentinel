@@ -2,11 +2,11 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Snippets;
@@ -490,7 +490,7 @@ editEffectIndexProvider: manager.EditAttribution,
             Assert.That(result.IsError, Is.True, "a stale target must be refused");
             Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.StaleRead), result.ErrorData.Message);
             Assert.That(result.ErrorData.Message, Does.Contain(Path.GetFileName(file)));
-            Assert.That(result.ErrorData.Facts, Does.Contain(new RoslynSentinel.Common.NotFound.ReadTargetHint(file)));
+            Assert.That(result.ErrorData.Facts, Does.Contain(new RoslynSentinel.Engines.Core.NotFound.ReadTargetHint(file)));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(external), "the externally written disk text must be left untouched");
         }
         finally

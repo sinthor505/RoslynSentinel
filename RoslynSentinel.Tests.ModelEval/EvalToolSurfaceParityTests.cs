@@ -7,8 +7,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 using ModelContextProtocol.Protocol;
 
-using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.ToolSurface;
+using RoslynSentinel.Engines.Core.Snippets;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tests.Harness;

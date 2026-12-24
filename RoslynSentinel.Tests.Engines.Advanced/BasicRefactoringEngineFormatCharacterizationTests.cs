@@ -1,7 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 
 using static RoslynSentinel.Tests.Support.FormatKit;
@@ -10,6 +8,8 @@ using static RoslynSentinel.Tests.Support.FormatKit;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
 using RoslynSentinel.Engines.Basic.TypeFiles;
+using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;

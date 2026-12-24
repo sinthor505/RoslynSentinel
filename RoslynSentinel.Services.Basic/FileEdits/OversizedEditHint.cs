@@ -1,5 +1,5 @@
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Engines.Core.EditApplication;
 
 namespace RoslynSentinel.Services.Basic.FileEdits;
 

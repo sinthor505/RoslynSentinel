@@ -5,13 +5,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.DeclarationEdit;
 using RoslynSentinel.Engines.Basic.ProjectStructure;
+using RoslynSentinel.Engines.Core.NotFound;
+using RoslynSentinel.Engines.Core.OperationLedger;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Core.WorkspaceManagement;
 using RoslynSentinel.Tests.Fakes;

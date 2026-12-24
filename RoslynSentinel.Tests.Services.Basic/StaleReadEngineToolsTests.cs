@@ -3,13 +3,13 @@ using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.DeclarationEdit;
 using RoslynSentinel.Engines.Basic.ProjectStructure;
+using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Tests.Support.Basic;
@@ -107,7 +107,7 @@ public class StaleReadEngineToolsTests
         Assert.That(result.ErrorData.ErrorCode, Is.Not.EqualTo(FailureCode.Exception), "StaleRead must not be flattened to Exception");
         Assert.That(result.ErrorData.Message, Does.Contain(fileName));
         Assert.That(result.ErrorData.Message, Does.Contain("wait a moment"));
-        Assert.That(result.ErrorData.Facts.OfType<RoslynSentinel.Common.NotFound.ReadTargetHint>().Select(f => Path.GetFileName(f.FilePath)),
+        Assert.That(result.ErrorData.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Select(f => Path.GetFileName(f.FilePath)),
             Does.Contain(fileName));
     }
 

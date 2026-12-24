@@ -2,11 +2,11 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.Configuration;
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
@@ -66,7 +66,7 @@ public class BatteryTwentyFourTests
         const string src = "namespace TestProj; public static class Helper { public static string Trim(this string s) => s.Trim(); }";
         SetSource(src, "Helper.cs");
         var result = await _logicOptimizationEngine.ExtensionToStaticAsync("Helper.cs", "Trim");
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.Modified));
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Engines.Core.EditApplication.EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("Trim(string s)"));
     }
 
@@ -77,7 +77,7 @@ public class BatteryTwentyFourTests
     {
         SetMultiFile(("Refactor.cs", RefactorSource));
         var result = await _advancedStructuralEngine.ConvertAbstractClassToInterfaceAsync("Refactor.cs", "Animal");
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.Modified));
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Engines.Core.EditApplication.EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("interface IAnimal"));
     }
 
@@ -88,7 +88,7 @@ public class BatteryTwentyFourTests
     {
         SetSource(SimpleSource, "Order.cs");
         var result = await _codeStyleEngine.ConvertPropertyToMethodsAsync("Order.cs", "OrderId");
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.Modified));
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Engines.Core.EditApplication.EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("GetOrderId"));
     }
 
@@ -99,7 +99,7 @@ public class BatteryTwentyFourTests
     {
         SetSource(@"namespace TestProj; public class C { public string Get(int i) { return ""x"" + i; } }", "Order.cs");
         var result = await _advancedStructuralEngine.ConvertMethodToIndexerAsync("Order.cs", "Get");
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.Modified));
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Engines.Core.EditApplication.EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("this["));
     }
 
@@ -123,7 +123,7 @@ public class BatteryTwentyFourTests
         const string src = @"namespace TestProj; public class C { public void Log(int a) { if (a > 0) { System.Console.WriteLine(a); } } }";
         SetSource(src, "Order.cs");
         var result = await _logicOptimizationEngine.ReduceBlockDepthAsync("Order.cs", "Log");
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.Modified));
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Engines.Core.EditApplication.EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("return;"));
         Assert.That(result.UpdatedText, Does.Contain("System.Console.WriteLine(a);"));
     }
@@ -135,7 +135,7 @@ public class BatteryTwentyFourTests
     {
         SetSource(@"namespace TestProj; public class C { public void M() { System.Threading.Tasks.Task.Delay(1).Wait(); } }", "Order.cs");
         var result = await _advancedRefactoringEngine.OptimizeTaskWaitAsync("Order.cs");
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.Modified));
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Engines.Core.EditApplication.EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("await"));
     }
 
@@ -146,7 +146,7 @@ public class BatteryTwentyFourTests
     {
         SetSource(@"namespace TestProj; public class C { public string Get(int a, string b) { return b + a; } }", "C.cs");
         var result = await _refactoringEngine.UpdateXmlDocsFromSignatureAsync("C.cs", "Get");
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.Modified));
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Engines.Core.EditApplication.EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("<param"));
     }
 
@@ -157,7 +157,7 @@ public class BatteryTwentyFourTests
     {
         SetSource(@"namespace TestProj; public class C { public string Sound() => ""woof""; }", "Refactor.cs");
         var result = await _advancedStructuralEngine.ConvertExpressionBodyAsync("Refactor.cs", "Sound", "ToBlockBody");
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.Modified));
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Engines.Core.EditApplication.EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("{"));
     }
 
@@ -181,7 +181,7 @@ public class BatteryTwentyFourTests
         const string src = @"namespace TestProj; public class C { public string Get(string s) { if (s == null) s = ""default""; return s; } }";
         SetSource(src, "C.cs");
         var result = await _logicOptimizationEngine.ConvertToNullCoalescingAsync("C.cs");
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.Modified));
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Engines.Core.EditApplication.EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("??="));
     }
 
@@ -204,7 +204,7 @@ public class BatteryTwentyFourTests
         const string source = @"namespace TestProj; public class C { public string Get(int x) { if (x == 1) return ""a""; else if (x == 2) return ""b""; return ""c""; } }";
         SetSource(source, "Order.cs");
         var result = await _logicOptimizationEngine.ConvertToSwitchAsync("Order.cs");
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.NoCandidatesFound));
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Engines.Core.EditApplication.EditOutcome.NoCandidatesFound));
         Assert.That(result.UpdatedText, Is.EqualTo(source));
         
     }
@@ -228,7 +228,7 @@ public class BatteryTwentyFourTests
         const string source = @"namespace TestProj; public class C { public bool Check(object o) { var s = o as string; return s != null && s.Length > 0; } }";
         SetSource(source, "Order.cs");
         var result = await _modernizationEngine.ConvertToPatternAsync("Order.cs");
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.NoCandidatesFound));
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Engines.Core.EditApplication.EditOutcome.NoCandidatesFound));
         Assert.That(result.UpdatedText, Is.EqualTo(source));
     }
 

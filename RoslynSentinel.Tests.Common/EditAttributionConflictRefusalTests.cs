@@ -6,9 +6,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Tools.Core;
 
@@ -75,7 +75,7 @@ public class EditAttributionConflictRefusalTests
             Assert.That(result.IsError, Is.True, result.Summary);
             Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
             Assert.That(result.Summary, Does.Contain("MULTI-AGENT:"));
-            Assert.That(result.Facts, Is.EqualTo(new RoslynSentinel.Common.EngineHints.IEngineHint[] { new RoslynSentinel.Common.NotFound.ReadTargetHint(file) }));
+            Assert.That(result.Facts, Is.EqualTo(new RoslynSentinel.Common.EngineHints.IEngineHint[] { new RoslynSentinel.Engines.Core.NotFound.ReadTargetHint(file) }));
             Assert.That(result.Summary, Does.Contain("agent 'B'"));
             Assert.That(result.Summary, Does.Contain("via Member"));
             Assert.That(result.FailedFiles.ContainsKey(file), Is.True);

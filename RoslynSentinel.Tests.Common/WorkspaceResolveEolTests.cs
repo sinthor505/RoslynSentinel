@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Common;

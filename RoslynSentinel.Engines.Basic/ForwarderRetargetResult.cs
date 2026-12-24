@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Core.EditApplication;
 
 namespace RoslynSentinel.Engines.Basic;
 

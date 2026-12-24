@@ -2,8 +2,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using ModelContextProtocol.Protocol;
-using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.Utilities;
+using RoslynSentinel.Engines.Core.Snippets;
 
 namespace RoslynSentinel.Server.Advanced;
 

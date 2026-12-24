@@ -3,9 +3,9 @@
 // diagnostics are derived from the proposed text instead of a compile of it.
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Paths;
-using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Engines.Core.NotFound;
+using RoslynSentinel.Engines.Core.Snippets;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests;

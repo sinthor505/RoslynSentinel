@@ -3,12 +3,14 @@ using System.Text.Json;
 
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.SemanticReplace;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Engines.Core.NotFound;
+using RoslynSentinel.Engines.Core.OperationLedger;
 using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Core.Navigation;
@@ -16,7 +18,6 @@ using RoslynSentinel.Tests;
 using RoslynSentinel.Services.Basic.Refactoring;
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Core;
-using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Tools.Core.Envelope;
 
 #pragma warning disable CS8618

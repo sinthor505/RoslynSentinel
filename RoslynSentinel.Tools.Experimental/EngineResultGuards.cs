@@ -1,4 +1,4 @@
-using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Tools.Core.Envelope;
 

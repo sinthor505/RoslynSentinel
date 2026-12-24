@@ -9,7 +9,6 @@ using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
-using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Services.Basic.Refactoring;
 
 namespace RoslynSentinel.Tests.Services.Basic;

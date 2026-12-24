@@ -74,7 +74,7 @@ public class BatteryThirtyFiveFileScopedNamespaceTests
 
         Assert.That(result.Message, Does.StartWith("// Already"),
             "Should return message when namespace is already file-scoped");
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.AlreadyInTargetState));
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Engines.Core.EditApplication.EditOutcome.AlreadyInTargetState));
         Assert.That(result.UpdatedText, Is.EqualTo(src), "No change, so the text is returned unchanged");
     }
 

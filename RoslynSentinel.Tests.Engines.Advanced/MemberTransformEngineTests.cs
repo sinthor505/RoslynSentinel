@@ -64,7 +64,7 @@ public class Calculator
         {
             await _memberTransformEngine.ConvertMethodToPropertyAsync("Test.cs", "Add");
         });
-        var read = ex!.Facts.OfType<RoslynSentinel.Common.NotFound.ReadTargetHint>().Single();
+        var read = ex!.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Single();
         Assert.That((read.StartLine, read.EndLine), Is.EqualTo((4, 4)));
     }
 
@@ -76,7 +76,7 @@ public class Calculator
     {
         SetSource(SimpleSource, "Order.cs");
         var result = await _memberTransformEngine.SortMembersAsync("Order.cs", "Order");
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.Modified));
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Engines.Core.EditApplication.EditOutcome.Modified));
         // Sort key: member kind category, then static first, then name.
         var positions = new[] { "public Order(", "public string CustomerName", "public int OrderId", "GetLabel()", "GetStatus()" }
             .Select(member => result.UpdatedText!.IndexOf(member, StringComparison.Ordinal))

@@ -3,8 +3,8 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
-using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Engines.Basic.TestCategorization;
+using RoslynSentinel.Engines.Core.LineEndings;
 
 namespace RoslynSentinel.Engines.Basic;
 

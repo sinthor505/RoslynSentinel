@@ -2,6 +2,7 @@ using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.ResultContract;
+using RoslynSentinel.Engines.Core.NotFound;
 
 namespace RoslynSentinel.Tests.Common;
 

@@ -59,7 +59,7 @@ public class PersistentWorkspaceManagerApiSnapshotTests
         new("Property", "Candidates", "RoslynSentinel.Common.WorkspaceManagement.ISolutionCandidateSource", ""),
         new("Property", "CurrentSolution", "Microsoft.CodeAnalysis.Solution", ""),
         new("Property", "DefaultLoadTimeout", "System.TimeSpan", ""),
-        new("Property", "EolModeOverride", "System.Nullable<RoslynSentinel.Common.LineEndings.EolMode>", ""),
+        new("Property", "EolModeOverride", "System.Nullable<RoslynSentinel.Engines.Core.LineEndings.EolMode>", ""),
         new("Property", "LoadState", "RoslynSentinel.Common.WorkspaceManagement.SolutionLoadState", ""),
         new("Property", "ObservedContent", "RoslynSentinel.Common.OperationLedger.IObservedContentLedger", ""),
         new("Property", "ProjectCount", "System.Int32", ""),

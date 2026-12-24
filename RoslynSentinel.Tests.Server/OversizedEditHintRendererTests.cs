@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using RoslynSentinel.Common;
-using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tools.Basic;

@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 
 using RoslynSentinel.Common.EngineHints;
-using RoslynSentinel.Common.LineEndings;
+using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Git;
 
 namespace RoslynSentinel.Engines.Basic.Docs;

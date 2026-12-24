@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Rendering;

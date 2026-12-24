@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 
 using ModelContextProtocol.Protocol;
 
-using RoslynSentinel.Common.Snippets;
+using RoslynSentinel.Engines.Core.Snippets;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 
 namespace RoslynSentinel.Server.Advanced;

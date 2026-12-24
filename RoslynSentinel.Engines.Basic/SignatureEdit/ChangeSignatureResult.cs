@@ -1,4 +1,4 @@
-using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Navigation;
 
 namespace RoslynSentinel.Engines.Basic.SignatureEdit;

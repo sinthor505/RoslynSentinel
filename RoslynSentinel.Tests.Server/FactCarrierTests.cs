@@ -2,7 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 
 using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.ToolSurface;

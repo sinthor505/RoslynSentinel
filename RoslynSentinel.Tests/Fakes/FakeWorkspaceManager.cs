@@ -7,7 +7,6 @@ using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.OperationLedger;
@@ -15,6 +14,9 @@ using RoslynSentinel.Common.Paths;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Engines.Core.LineEndings;
+using RoslynSentinel.Engines.Core.OperationLedger;
 using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Tools.Core;
 
@@ -382,7 +384,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
                     WorkspaceInSync: true,
                     RefusalCode: FailureCode.StaleRead)
                 {
-                    Facts = [.. staleFiles.Keys.Take(3).Select(file => new RoslynSentinel.Common.NotFound.ReadTargetHint((string)file))]
+                    Facts = [.. staleFiles.Keys.Take(3).Select(file => new RoslynSentinel.Engines.Core.NotFound.ReadTargetHint((string)file))]
                 };
             }
         }

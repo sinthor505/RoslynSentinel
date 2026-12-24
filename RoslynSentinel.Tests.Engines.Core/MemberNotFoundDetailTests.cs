@@ -8,6 +8,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 #pragma warning disable CS8618
 
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 
