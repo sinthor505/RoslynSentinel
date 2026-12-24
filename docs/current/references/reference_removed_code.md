@@ -32,6 +32,14 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### RoslynFormattingHelper.CheckPostWriteInvariants
+- Removed: 2026-12-24
+- Was: `RoslynSentinel.Engines.Core/Support/RoslynFormattingHelper.cs`
+- Did: after a node replace or removal, when a logger was passed, warned if the result mixed CRLF and bare LF, or lost the old node's leading trivia under PreserveOld.
+- Why removed: no caller passed a logger, so it never ran; the write chokepoint already converts to one line ending, and the trivia half checked what the helper itself copied (plan_todo_marker_owner_decisions.md, Q3).
+- Bring back if: a post-write check is wanted as a typed fact rather than a log line.
+- Last commit containing it: 93b850abb
+
 ### IWorkspaceHealthReporter, GetDiagnostics and the PWM drift/status/candidate forwarders
 - Removed: 2026-12-24
 - Was: `RoslynSentinel.Common/WorkspaceManagement/IWorkspaceHealthReporter.cs`; forwarders in `RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs`; `FakeWorkspaceManager.GetDiagnostics`

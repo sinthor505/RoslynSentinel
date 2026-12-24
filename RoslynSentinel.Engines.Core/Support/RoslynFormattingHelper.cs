@@ -2,7 +2,6 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Formatting;
-using Microsoft.Extensions.Logging;
 using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Engines.Core.Support;
 
@@ -53,7 +52,7 @@ public static class RoslynFormattingHelper
     /// <paramref name = "eol"/> is the line ending the replacement and every other changed line takes; it is
     /// normally resolved with IWorkspaceMutator.ResolveEol / WorkspaceMutatorEolExtensions.ResolveEolAsync.
     /// </summary>
-    public static async Task<string> ReplaceNodeAndFormatReplacementAsync(Document document, SyntaxNode root, SyntaxNode oldNode, SyntaxNode newNode, string eol, CancellationToken cancellationToken = default, TriviaEditIntent triviaIntent = TriviaEditIntent.PreserveOld, ILogger? logger = null)
+    public static async Task<string> ReplaceNodeAndFormatReplacementAsync(Document document, SyntaxNode root, SyntaxNode oldNode, SyntaxNode newNode, string eol, CancellationToken cancellationToken = default, TriviaEditIntent triviaIntent = TriviaEditIntent.PreserveOld)
     {
         var leadingTrivia = triviaIntent == TriviaEditIntent.ReplaceLeading ? newNode.GetLeadingTrivia() : oldNode.GetLeadingTrivia();
         var trailingTrivia = oldNode.GetTrailingTrivia();
@@ -65,40 +64,7 @@ public static class RoslynFormattingHelper
         var formattedDoc = await FormatAnnotatedSpansAsync(document, newRoot, eol, cancellationToken);
         var normalizedText = (await formattedDoc.GetTextAsync(cancellationToken)).ToString();
 
-        // TODO(Phase 3): wire these into the real Finding channel once it exists instead of ILogger.
-        if (logger != null)
-        {
-            var problems = CheckPostWriteInvariants(normalizedText, triviaIntent, oldNode);
-            foreach (var problem in problems)
-            {
-                logger.LogWarning("ReplaceNodeAndFormatReplacementAsync post-write invariant violation: {Problem}", problem);
-            }
-        }
-
         return normalizedText;
-    }
-
-    public static List<string> CheckPostWriteInvariants(string afterText, TriviaEditIntent triviaIntent, SyntaxNode? oldNode)
-    {
-        var problems = new List<string>();
-
-        var hasCr = afterText.Contains('\r');
-        var hasLfOnly = afterText.Replace("\r\n", "").Contains('\n');
-        if (hasCr && hasLfOnly)
-        {
-            problems.Add("Result text mixes CRLF and bare LF line endings after EOL normalization.");
-        }
-
-        if (triviaIntent == TriviaEditIntent.PreserveOld && oldNode != null)
-        {
-            var oldLeadingTrivia = oldNode.GetLeadingTrivia().ToFullString();
-            if (!string.IsNullOrWhiteSpace(oldLeadingTrivia) && !afterText.Contains(oldLeadingTrivia.Trim()))
-            {
-                problems.Add("triviaIntent was PreserveOld and the original node had non-whitespace leading trivia, but that trivia is not present in the result.");
-            }
-        }
-
-        return problems;
     }
 
     /// <summary>
@@ -170,7 +136,7 @@ public static class RoslynFormattingHelper
     /// do not survive it: except for a using directive, a directive that sat in the removed node's leading trivia is dropped, which can orphan
     /// its matching <c>#endregion</c>/<c>#endif</c>. Not yet safe for callers that need directives kept (C4 slice C4a finding).
     /// </param>
-    public static async Task<string> RemoveNodePreservingTriviaAsync(Document document, SyntaxNode root, SyntaxNode nodeToRemove, string eol, SyntaxRemoveOptions removeOptions = SyntaxRemoveOptions.KeepExteriorTrivia, CancellationToken cancellationToken = default, ILogger? logger = null)
+    public static async Task<string> RemoveNodePreservingTriviaAsync(Document document, SyntaxNode root, SyntaxNode nodeToRemove, string eol, SyntaxRemoveOptions removeOptions = SyntaxRemoveOptions.KeepExteriorTrivia, CancellationToken cancellationToken = default)
     {
         var tokenBefore = nodeToRemove.GetFirstToken().GetPreviousToken();
         var tokenAfter = nodeToRemove.GetLastToken().GetNextToken();
@@ -219,16 +185,6 @@ public static class RoslynFormattingHelper
 
         var resultText = (await document.WithSyntaxRoot(newRoot).GetTextAsync(cancellationToken)).ToString();
         var normalizedText = EolUtilities.NormalizeEol(resultText, eol);
-
-        // TODO(Phase 3): wire these into the real Finding channel once it exists instead of ILogger.
-        if (logger != null)
-        {
-            var problems = CheckPostWriteInvariants(normalizedText, TriviaEditIntent.PreserveOld, null);
-            foreach (var problem in problems)
-            {
-                logger.LogWarning("RemoveNodePreservingTriviaAsync post-write invariant violation: {Problem}", problem);
-            }
-        }
 
         return normalizedText;
     }
