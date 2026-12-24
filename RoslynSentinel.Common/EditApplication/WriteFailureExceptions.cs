@@ -38,8 +38,8 @@ public record WriteFailure(
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
 
-    // The failure a failed apply result describes; every member of the result that a failure can hold is carried.
-    internal static WriteFailure From(ApplyChangesResult result) =>
+    /// <summary>The failure a failed apply result describes; every member of the result that a failure can hold is carried.</summary>
+    public static WriteFailure From(ApplyChangesResult result) =>
         new(
             result.Summary,
             result.FailedFiles,
@@ -212,10 +212,14 @@ public static class WriteFailureExceptions
             : WriteRefusal.Map(label, failure, ledger);
         var error = mapped with { OtherData = failure.OtherData };
 
-        return IsPartial(failure)
+        return From(error, failure);
+    }
+
+    /// <summary>The exception for a failed write whose <paramref name="error"/> and <paramref name="failure"/> are already built.</summary>
+    public static SentinelException From(ResultError error, WriteFailure failure) =>
+        IsPartial(failure)
             ? new PartialWriteException(error, failure)
             : new WriteRejectedException(error, failure);
-    }
 
     /// <summary>Throws the exception of <see cref="Create"/> for a failed <paramref name="result"/>; does nothing on success.</summary>
     public static void ThrowIfFailed(ApplyChangesResult result, string? operationLabel, EditAttributionLedger? ledger)
