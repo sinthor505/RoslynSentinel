@@ -86,7 +86,7 @@ public record BatchResultSummary : IOperationResult
     }
     /// <summary>
     /// Derives <see cref="DirectiveKind"/> from this batch's own outcome counts, mirroring
-    /// <see cref="OperationSummary.DeriveOutcome"/>'s reasoning: any real failure, or a run that
+    /// <c>OperationSummary.DeriveOutcome</c>'s reasoning: any real failure, or a run that
     /// did nothing at all (no successes and no skips), needs review before the caller proceeds.
     /// </summary>
     public static DirectiveKind DeriveDirectiveKind(int succeeded, int failed, int skipped) =>

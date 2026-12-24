@@ -82,7 +82,7 @@ public class OperationContext
     /// <summary>The name or snippet the call looks for in TargetFilePath, for the not-found notes; null for tools with no mapped term.</summary>
     public string? MissingTerm { get; init; }
 
-    /// <summary>The type the call asks about, when its arguments determine one, so the edit effect note (<see cref="EditEffectEvidence"/>) skips effects on other types' members; null otherwise.</summary>
+    /// <summary>The type the call asks about, when its arguments determine one, so the edit effect note (<c>EditEffectEvidence</c>) skips effects on other types' members; null otherwise.</summary>
     public string? QueriedType { get; init; }
 
     /// <summary>Solution root at call start, for the not-found notes; null when no solution is loaded.</summary>
@@ -96,7 +96,7 @@ public class OperationContext
     public bool? WorkspaceCurrent { get; init; }
 
     /// <summary>
-    /// The server's edit effect index, for the effect note on a not-found error (<see cref="EditEffectEvidence"/>). Set by the agent identity
+    /// The server's edit effect index, for the effect note on a not-found error (<c>EditEffectEvidence</c>). Set by the agent identity
     /// filter only for calls with a mapped term; null otherwise, and for engines, tests and other hosts. Carried here because the two readers
     /// (the result marshaller and the failure handler) are static and have no service access.
     /// </summary>
