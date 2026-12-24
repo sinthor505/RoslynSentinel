@@ -758,6 +758,8 @@ public class RefactoringStructuralService
         if (string.IsNullOrEmpty(memberName) || string.IsNullOrEmpty(newMemberSource))
             throw new InvalidArgumentException("memberName and newMemberSource are required for operation 'replace'.");
 
+        // Split Type.Member first, so the container check and the enum routing see the bare name.
+        (memberName, containerName) = await _memberEditEngine.SplitQualifiedMemberNameAsync(filePathResolved, memberName, containerName, cancellationToken);
         await _memberEditEngine.RequireContainerMatchAsync(filePathResolved, memberName, containerName, cancellationToken);
         var replaceEnumName = await _symbolNavigationEngine.TryGetEnumMemberContainerNameAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
         if (replaceEnumName != null)
@@ -829,6 +831,8 @@ public class RefactoringStructuralService
     {
         if (string.IsNullOrEmpty(memberName))
             throw new InvalidArgumentException("Operation 'remove' needs memberName (one member) or memberNames (several members of this file).");
+
+        (memberName, containerName) = await _memberEditEngine.SplitQualifiedMemberNameAsync(filePathResolved, memberName, containerName, cancellationToken);
 
         // Resolves the target first so a wrong container or an ambiguity is reported before the caller precheck below.
         var removalNode = await _memberEditEngine.RequireRemovalTargetAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, preferredTarget, cancellationToken);
@@ -951,7 +955,11 @@ public class RefactoringStructuralService
         if (!dryRun)
         {
             foreach (var name in names)
-                effects.Add(await RecordRemovedEffectAsync(filePathResolved, name, containerName, null, null, null, cancellationToken));
+            {
+                // The engine got the raw names (one containerName cannot carry several prefixes); the effect needs each one split.
+                var target = await _memberEditEngine.SplitQualifiedMemberNameAsync(filePathResolved, name, containerName, cancellationToken);
+                effects.Add(await RecordRemovedEffectAsync(filePathResolved, target.MemberName, target.ContainerName, null, null, null, cancellationToken));
+            }
         }
 
         var listed = string.Join(", ", names.Select(n => $"'{n}'"));

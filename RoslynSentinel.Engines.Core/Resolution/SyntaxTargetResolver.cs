@@ -47,6 +47,39 @@ public static class SyntaxTargetResolver
     }
 
     /// <summary>
+    /// Splits the <c>Type.Member</c> spelling that outlines print into a bare name and its container. It splits only when
+    /// <paramref name="memberName"/> has exactly one '.' not at either end, the dotted text resolves to nothing, the part after
+    /// the dot resolves to something, and <paramref name="containerName"/> is blank or equals the part before the dot (so a
+    /// conflicting prefix never selects a member of another type). Otherwise both inputs come back unchanged.
+    /// </summary>
+    public static MemberNameTarget SplitQualifiedMemberName(SyntaxNode root, SourceText sourceText, string memberName, string? containerName, CancellationToken cancellationToken = default)
+    {
+        var unchanged = new MemberNameTarget(memberName, containerName);
+        var dotIndex = memberName.IndexOf('.');
+        if (dotIndex <= 0 || dotIndex != memberName.LastIndexOf('.') || dotIndex == memberName.Length - 1)
+        {
+            return unchanged;
+        }
+
+        var prefix = memberName[..dotIndex];
+        var suffix = memberName[(dotIndex + 1)..];
+        var hasContainer = !string.IsNullOrWhiteSpace(containerName);
+        // TODO: the NotFound that follows a conflicting prefix does not name the conflict with containerName or offer a retry.
+        if (hasContainer && !string.Equals(NormalizeTypeName(containerName!), NormalizeTypeName(prefix), StringComparison.Ordinal))
+        {
+            return unchanged;
+        }
+
+        if (ResolveCandidates(root, sourceText, memberName, cancellationToken, includeLocalFunctions: true).Count > 0
+            || ResolveCandidates(root, sourceText, suffix, cancellationToken, includeLocalFunctions: true).Count == 0)
+        {
+            return unchanged;
+        }
+
+        return new MemberNameTarget(suffix, hasContainer ? containerName : prefix);
+    }
+
+    /// <summary>
     /// Disambiguation helper: a type's own name and its constructor's name are identical, so when
     /// both appear in the candidate set, prefer the constructor over the enclosing type declaration
     /// -- mirrors the inline check previously duplicated in ResolveMemberByNameOrSnippet and

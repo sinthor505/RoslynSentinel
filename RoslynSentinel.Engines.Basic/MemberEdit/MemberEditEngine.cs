@@ -287,8 +287,36 @@ public class MemberEditEngine
         return shadowedLocalFunctionHint == null ? null : [shadowedLocalFunctionHint];
     }
 
+    /// <summary>
+    /// <see cref="SyntaxTargetResolver.SplitQualifiedMemberName"/> against the committed file. A name without a '.', or a file
+    /// that cannot be read, comes back unchanged so the caller's own lookup reports the miss.
+    /// </summary>
+    public async Task<MemberNameTarget> SplitQualifiedMemberNameAsync(FilePathWrapper filePath, string memberName, string? containerName, CancellationToken cancellationToken = default)
+    {
+        var unchanged = new MemberNameTarget(memberName, containerName);
+        if (!memberName.Contains('.'))
+        {
+            return unchanged;
+        }
+
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var document = DocumentLookup.FindDocumentOrNull(solution, filePath);
+        if (document == null)
+        {
+            return unchanged;
+        }
+
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
+        var sourceText = await document.GetTextAsync(cancellationToken);
+        return root == null || sourceText == null
+            ? unchanged
+            : SyntaxTargetResolver.SplitQualifiedMemberName(root, sourceText, memberName, containerName, cancellationToken);
+    }
+
     public async Task<DocumentEditResult> ReplaceMemberAsync(FilePathWrapper filePath, string memberName, string newSource, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, CancellationToken cancellationToken = default)
     {
+        (memberName, containerName) = await SplitQualifiedMemberNameAsync(filePath, memberName, containerName, cancellationToken);
+
         // A newMemberSource that declares a class or record targets the type of that name, even beside a same-named constructor.
         var replacesType = SyntaxFactory.ParseMemberDeclaration(newSource) is ClassDeclarationSyntax or RecordDeclarationSyntax;
         var (_, document, root, member, shadowedLocalFunctionHint) = await ResolveReplaceTargetAsync(filePath, memberName, contextSnippet, lineBefore, lineAfter, containerName, replacesType, cancellationToken);
@@ -599,6 +627,8 @@ public class MemberEditEngine
     /// </summary>
     public async Task<DocumentEditResult> ReplaceMemberWithAdditionsAsync(FilePathWrapper filePath, string memberName, string newSource, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, CancellationToken cancellationToken = default)
     {
+        (memberName, containerName) = await SplitQualifiedMemberNameAsync(filePath, memberName, containerName, cancellationToken);
+
         var multipleMembersIssue = MemberSnippetParser.DetectMultipleMemberDeclarations(newSource, "replace", memberName);
         if (multipleMembersIssue == null)
         {
@@ -869,6 +899,7 @@ public class MemberEditEngine
         // No implementation-over-interface preference: an interface member and its implementation of the same name are two
         // candidates and the caller names one with containerName or contextSnippet. Same for a type and its own constructor
         // (preferredTarget picks one).
+        (memberName, containerName) = await SplitQualifiedMemberNameAsync(filePath, memberName, containerName, cancellationToken);
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
@@ -1046,15 +1077,20 @@ public class MemberEditEngine
 
         var documentPath = document.FilePath ?? string.Empty;
         var targets = new Dictionary<MemberDeclarationSyntax, string>();
-        var requested = new HashSet<string>(memberNames, StringComparer.Ordinal);
+        // The names that resolved to each declaration: one type's names must not cover another type's field variables.
+        var requested = new HashSet<(MemberDeclarationSyntax Declaration, string Name)>();
         var blockers = new List<MemberRemovalBlocker>();
         var facts = new List<string>();
         var usageSearches = new List<IEngineHint>();
-        var inContainer = string.IsNullOrWhiteSpace(containerName) ? string.Empty : $" in container '{containerName}'";
-        foreach (var name in memberNames.Distinct(StringComparer.Ordinal))
+        var wanted = memberNames
+            .Distinct(StringComparer.Ordinal)
+            .Select(raw => SyntaxTargetResolver.SplitQualifiedMemberName(root, sourceText, raw, containerName, cancellationToken))
+            .Distinct();
+        foreach (var (name, nameContainer) in wanted)
         {
+            var inContainer = string.IsNullOrWhiteSpace(nameContainer) ? string.Empty : $" in container '{nameContainer}'";
             var allNameCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, name, cancellationToken, includeLocalFunctions: true);
-            var (candidates, _) = BuildRemovalCandidates(allNameCandidates, containerName, sourceText, preferredTarget: null);
+            var (candidates, _) = BuildRemovalCandidates(allNameCandidates, nameContainer, sourceText, preferredTarget: null);
             if (candidates.Count > 1)
             {
                 var lines = candidates.Select(c => LineOf(c.Node)).OrderBy(l => l).ToList();
@@ -1065,8 +1101,9 @@ public class MemberEditEngine
             else if (candidates.Count == 1 && candidates.ExactlyOne().Node is MemberDeclarationSyntax declaration and not (BaseTypeDeclarationSyntax or EnumMemberDeclarationSyntax))
             {
                 targets.TryAdd(declaration, name);
+                requested.Add((declaration, name));
             }
-            else if (SyntaxTargetResolver.FilterByContainerKeepingNamedType(allNameCandidates, containerName, preferType: false).Count > 0)
+            else if (SyntaxTargetResolver.FilterByContainerKeepingNamedType(allNameCandidates, nameContainer, preferType: false).Count > 0)
             {
                 // NOTE: types, enum members and local functions are not removable as part of a set.
                 blockers.Add(new MemberRemovalBlocker(name, MemberRemovalCause.UnsupportedShape, documentPath));
@@ -1084,7 +1121,7 @@ public class MemberEditEngine
         foreach (var (declaration, name) in targets)
         {
             // A multi-variable field goes only when the set names every one of its variables.
-            if (declaration is BaseFieldDeclarationSyntax field && field.Declaration.Variables.Any(v => !requested.Contains(v.Identifier.Text)))
+            if (declaration is BaseFieldDeclarationSyntax field && field.Declaration.Variables.Any(v => !requested.Contains((declaration, v.Identifier.Text))))
             {
                 MultiVariableFieldGuard.RequireSiblingsKept(declaration, name, [], filePath.ToString());
             }
@@ -1231,6 +1268,7 @@ public class MemberEditEngine
     /// </summary>
     public async Task<SyntaxNode?> RequireRemovalTargetAsync(FilePathWrapper filePath, string memberName, string? contextSnippet, string? lineBefore, string? lineAfter, string? containerName, PreferredTarget? preferredTarget = null, CancellationToken cancellationToken = default)
     {
+        (memberName, containerName) = await SplitQualifiedMemberNameAsync(filePath, memberName, containerName, cancellationToken);
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
         var root = await document.GetSyntaxRootAsync(cancellationToken);

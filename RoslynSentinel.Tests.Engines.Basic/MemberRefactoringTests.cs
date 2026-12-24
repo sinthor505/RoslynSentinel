@@ -2442,6 +2442,97 @@ public class SecondAccuracyTests
         Assert.That(secondIndex, Is.GreaterThan(firstIndex));
     }
 
+    private const string TwoTypesSameMembers = """
+        public class First
+        {
+            public int Run() => 1;
+            public int Stop() => 10;
+        }
+
+        public class Second
+        {
+            public int Run() => 2;
+            public int Stop() => 20;
+        }
+        """;
+
+    [Test]
+    public async Task RemoveMember_QualifiedTypeDotMemberName_RemovesMemberFromThatType()
+    {
+        SetSource(TwoTypesSameMembers);
+
+        var result = await _memberEditEngine.RemoveMemberAsync("Test.cs", "Second.Run");
+
+        Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
+        Assert.That(result.UpdatedText, Does.Contain("Run() => 1;"));
+        Assert.That(result.UpdatedText, Does.Not.Contain("Run() => 2;"));
+        Assert.That(result.UpdatedText, Does.Contain("Stop() => 20;"));
+    }
+
+    [Test]
+    public async Task RemoveMember_QualifiedNameConflictingContainer_ReturnsNotFound()
+    {
+        SetSource(TwoTypesSameMembers);
+        var before = await CurrentTextAsync("Test.cs");
+
+        await Assert.ThrowsAsync<NotFoundException>(() => _memberEditEngine.RemoveMemberAsync("Test.cs", "Second.Run", containerName: "First"));
+
+        Assert.That(await CurrentTextAsync("Test.cs"), Is.EqualTo(before));
+    }
+
+    [Test]
+    public async Task ReplaceMember_QualifiedName_ReplacesMemberInThatType()
+    {
+        SetSource(TwoTypesSameMembers);
+
+        var result = await _memberEditEngine.ReplaceMemberAsync("Test.cs", "Second.Run", "public int Run() => 3;");
+
+        Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
+        Assert.That(result.UpdatedText, Does.Contain("Run() => 1;"));
+        Assert.That(result.UpdatedText, Does.Contain("Run() => 3;"));
+        Assert.That(result.UpdatedText, Does.Not.Contain("Run() => 2;"));
+    }
+
+    [Test]
+    public async Task RemoveMemberSet_QualifiedNamesFromTwoTypes_RemovesEach()
+    {
+        SetSource(TwoTypesSameMembers);
+
+        var result = await _memberEditEngine.RemoveMemberSetAsync("Test.cs", ["First.Run", "Second.Stop"], containerName: null);
+
+        Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
+        Assert.That(result.UpdatedText, Does.Not.Contain("Run() => 1;"));
+        Assert.That(result.UpdatedText, Does.Not.Contain("Stop() => 20;"));
+        Assert.That(result.UpdatedText, Does.Contain("Stop() => 10;"));
+        Assert.That(result.UpdatedText, Does.Contain("Run() => 2;"));
+    }
+
+    [Test]
+    public async Task RemoveMemberSet_FieldVariableNamedOnlyForAnotherType_IsRefused()
+    {
+        SetSource("""
+            public class First
+            {
+                private int x, y;
+            }
+
+            public class Second
+            {
+                private int y;
+            }
+            """);
+
+        await Assert.ThrowsAsync<TargetIneligibleException>(() => _memberEditEngine.RemoveMemberSetAsync("Test.cs", ["First.x", "Second.y"], containerName: null));
+    }
+
+    [Test]
+    public async Task GetMemberSource_QualifiedNameConflictingContainer_ThrowsNotFound()
+    {
+        SetSource(TwoTypesSameMembers);
+
+        await Assert.ThrowsAsync<NotFoundException>(() => _symbolNavigationEngine.ReadMemberSourceAsync("Test.cs", "Second.Run", containerName: "First"));
+    }
+
     [Test]
     public async Task RemoveMember_WithContainerName_ScopesToRequestedContainerOnly()
     {
