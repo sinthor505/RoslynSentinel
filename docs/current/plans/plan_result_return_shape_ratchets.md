@@ -100,6 +100,8 @@ Posted to the owner 2026-12-23 and 2026-12-24; no correction was raised.
 - 2026-12-24, final direction check: no change of direction. Related growth: the two tool ratchets get the
   remove-only rewrite and one changed sentence through the shared helper.
 
+- 2026-12-24, owner (run start): present during the run; mode Direct.
+
 ## Grounding (2026-12-23, explore-tier2 sonnet, build fa10897b)
 
 - Sibling pattern: `ToolReturnShapeRatchetTests` and `ToolEnvelopeReturnRatchetTests` in
