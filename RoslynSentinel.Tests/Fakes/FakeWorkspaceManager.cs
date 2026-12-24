@@ -278,14 +278,9 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
         get; private set;
     }
 
-    public async Task<ApplyChangesResult> WriteChangesAsync(Dictionary<FilePathWrapper, string> changes, int retryCount = 3, bool validateChanges = false, bool rollbackOnPartialFailure = false, IProgress<EngineProgress>? progress = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, bool exactRestore = false, string? operationLabel = null, StaleReadPolicy staleReadPolicy = StaleReadPolicy.None, bool verbatim = false)
-    {
-        var result = await ApplyProposedChangesAsync(changes: changes, retryCount: retryCount, validateChanges: validateChanges, rollbackOnPartialFailure: rollbackOnPartialFailure, progress: progress, cancellationToken: cancellationToken, deletePaths: deletePaths, exactRestore: exactRestore, operationLabel: operationLabel, staleReadPolicy: staleReadPolicy, verbatim: verbatim);
-        WriteFailureExceptions.ThrowIfFailed(result, operationLabel, WriteRefusal.LedgerOf(EditAttribution));
-        return result;
-    }
+    public Task<ApplyChangesResult> WriteChangesAsync(Dictionary<FilePathWrapper, string> changes, int retryCount = 3, bool validateChanges = false, bool rollbackOnPartialFailure = false, IProgress<EngineProgress>? progress = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, bool exactRestore = false, string? operationLabel = null, StaleReadPolicy staleReadPolicy = StaleReadPolicy.None, bool verbatim = false)
+        => ApplyProposedChangesAsync(changes: changes, retryCount: retryCount, validateChanges: validateChanges, rollbackOnPartialFailure: rollbackOnPartialFailure, progress: progress, cancellationToken: cancellationToken, deletePaths: deletePaths, exactRestore: exactRestore, operationLabel: operationLabel, staleReadPolicy: staleReadPolicy, verbatim: verbatim);
 
-    [Obsolete("Use WriteChangesAsync")]
     public async Task<ApplyChangesResult> ApplyProposedChangesAsync(Dictionary<FilePathWrapper, string> changes, int retryCount = 3, bool validateChanges = false, bool rollbackOnPartialFailure = false, IProgress<EngineProgress>? progress = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, bool exactRestore = false, string? operationLabel = null, StaleReadPolicy staleReadPolicy = StaleReadPolicy.None, bool verbatim = false) // ignored: the fake does no EOL work
     {
         LastRollbackOnPartialFailure = rollbackOnPartialFailure;
@@ -328,15 +323,14 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
         {
             if (_ledger.IsBlocked(target, out var ledgerBlockReason))
             {
-                return new ApplyChangesResult(
-                    IsError: true,
-                    SucceededFiles: [],
-                    FailedFiles: new Dictionary<FilePathWrapper, string> { [target] = ledgerBlockReason ?? "Blocked by an open scoped operation ledger entry." },
-                    Summary: $"Refused - '{Path.GetFileName(target)}' has an open scoped operation ledger entry: {ledgerBlockReason}",
-                    RefusalCode: FailureCode.ScopedLedgerBlocked)
+                throw Failed(new WriteFailure(
+                    $"Refused - '{Path.GetFileName(target)}' has an open scoped operation ledger entry: {ledgerBlockReason}",
+                    new Dictionary<FilePathWrapper, string> { [target] = ledgerBlockReason ?? "Blocked by an open scoped operation ledger entry." },
+                    RefusalCode: FailureCode.ScopedLedgerBlocked,
+                    SucceededFiles: [])
                 {
                     Facts = [new LedgerHint(LedgerHintKey.List)]
-                };
+                }, operationLabel);
             }
         }
 
@@ -347,12 +341,11 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
             var validationReport = await ValidationEngine.ValidateChangesAsync(solution, changes, deletePaths, cancellationToken);
             if (validationReport.IsError)
             {
-                return new ApplyChangesResult(
-                    IsError: true,
+                throw Failed(new WriteFailure(
+                    $"Validation failed with {validationReport.Diagnostics.Count} new error(s); no files written.",
+                    [],
                     SucceededFiles: [],
-                    FailedFiles: [],
-                    Summary: $"Validation failed with {validationReport.Diagnostics.Count} new error(s); no files written.",
-                    ValidationResult: validationReport);
+                    Diagnostics: validationReport), operationLabel);
             }
         }
 
@@ -384,16 +377,15 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
 
             if (staleFiles.Count > 0)
             {
-                return new ApplyChangesResult(
-                    IsError: true,
+                throw Failed(new WriteFailure(
+                    $"StaleRead: {staleFiles.Count} target file(s) changed after you last read them; nothing was written. {WriteRefusalText.StaleReadNext}",
+                    staleFiles,
+                    RefusalCode: FailureCode.StaleRead,
                     SucceededFiles: [],
-                    FailedFiles: staleFiles,
-                    Summary: $"StaleRead: {staleFiles.Count} target file(s) changed after you last read them; nothing was written. {WriteRefusalText.StaleReadNext}",
-                    WorkspaceInSync: true,
-                    RefusalCode: FailureCode.StaleRead)
+                    WorkspaceInSync: true)
                 {
                     Facts = [.. staleFiles.Keys.Take(3).Select(file => new RoslynSentinel.Engines.Core.NotFound.ReadTargetHint((string)file))]
-                };
+                }, operationLabel);
             }
         }
 
@@ -445,6 +437,9 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
         Interlocked.Increment(ref _workspaceVersion);
         return new ApplyChangesResult(IsError: false, SucceededFiles: succeeded, FailedFiles: [], Summary: ApplyChangesResult.BuildSummary(succeeded.Count, deletePaths?.Count ?? 0, 0, 0, [], []), WorkspaceInSync: true, PreImages: preImages) with { OtherData = ApplyOtherData };
     }
+    private SentinelException Failed(WriteFailure failure, string? operationLabel)
+        => WriteFailureExceptions.Create(failure, operationLabel, _editAttribution.EditAttributions);
+
     // Under limit unless a test sets EnforceRateLimits; then the real ToolCallRateLimiter decides.
     public bool EnforceRateLimits { get; set; }
 
@@ -519,14 +514,9 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     public Task RemoveDocumentByPathAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     public Task<ISymbol?> ResolveByDocCommentIdAsync(string symbolId, string projectName, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     public Task<ISymbol?> ResolveSymbolAsync(SymbolHandle handle, CancellationToken cancellationToken) => throw new NotImplementedException();
-    [Obsolete("Use RetryWriteAsync")]
-    public Task<ApplyChangesResult> RetryFailedChangesAsync(List<string>? specificFiles = null, int retryCount = 3, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-    public async Task<ApplyChangesResult> RetryWriteAsync(List<string>? specificFiles = null, int retryCount = 3, CancellationToken cancellationToken = default, string? operationLabel = null)
-    {
-        var result = await RetryFailedChangesAsync(specificFiles: specificFiles, retryCount: retryCount, cancellationToken: cancellationToken);
-        WriteFailureExceptions.ThrowIfFailed(result, operationLabel, WriteRefusal.LedgerOf(EditAttribution));
-        return result;
-    }
+    public Task<ApplyChangesResult> RetryFailedChangesAsync(List<string>? specificFiles = null, int retryCount = 3, CancellationToken cancellationToken = default, string? operationLabel = null) => throw new NotImplementedException();
+    public Task<ApplyChangesResult> RetryWriteAsync(List<string>? specificFiles = null, int retryCount = 3, CancellationToken cancellationToken = default, string? operationLabel = null)
+        => RetryFailedChangesAsync(specificFiles: specificFiles, retryCount: retryCount, cancellationToken: cancellationToken, operationLabel: operationLabel);
     // Mirrors PersistentWorkspaceManager.ResolveFromWire(): checks CurrentSolution directly (not
     // GetSolutionRoot()) to distinguish "no solution loaded" from "a solution is loaded but has no
     // on-disk root" (e.g. an in-memory SetTestSolution solution) -> the latter must fall through to

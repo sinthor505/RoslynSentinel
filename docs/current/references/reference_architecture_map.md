@@ -242,7 +242,10 @@ default 30) is cancelled and surfaces `SolutionLoadTimeout`.
 one-line forwarder to `WriteChokepoint.ApplyAsync` (`Engines.Core.Workspace/WriteChokepoint.cs`, internal; P7). Every
 `.cs` write must go through it, directly or via a caller that does. `ApplyCoreAsync` reads as the ordered guard list; each
 guard is a named method that refuses by throwing an internal `WriteRefusedException`, caught once in `ApplyCoreAsync` and
-returned as the `ApplyChangesResult` (the halt throws `SessionHaltedException`, which escapes). Order, by lock phase
+rethrown as an `IWriteFailure` exception (`WriteRejectedException`); `BuildResult` throws the same way for a failed or
+partial disk write, so a returned `ApplyChangesResult` means success. The guard catch blocks that fail open let only
+`WriteRefusedException` through, so nothing inside a guard may throw an `IWriteFailure` exception (the halt throws
+`SessionHaltedException`, which escapes). Order, by lock phase
 (pinned by `WriteChokepointGuardOrderTests`):
 - pre-lock: `ThrowIfHalted` (unrecoverable breaker, the only session halt; the old `_sessionHalted` latch no longer
   exists) -> `RefuseIfWorkspaceStale` (failed-reload refusal) -> `RefuseIfOpenerConflict` (`ScopedLedgerOwnedByOtherAgent`)

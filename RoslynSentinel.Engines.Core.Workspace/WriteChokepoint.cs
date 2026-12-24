@@ -63,6 +63,12 @@ internal sealed class WriteAttempt(WriteRequest request)
     internal bool FoldFailed { get; set; }
 
     internal bool WorkspaceInSync { get; set; }
+
+    // The label of a failure's message; differs from Request.OperationLabel only for a retry.
+    internal string? MessageLabel { get; init; }
+
+    // Set when the write waited for another flow's edge-gate lease; reported as a finding, on success and on failure.
+    internal EdgeGateWaitResult? LeaseWait { get; init; }
 }
 
 /// <summary>What the disk steps of one write did: deletes, writes, rollback.</summary>
@@ -85,11 +91,12 @@ internal sealed class DiskWriteResult
 
 /// <summary>
 /// Control flow inside <see cref="WriteChokepoint"/> only: a guard throws it to refuse the write. It is caught in
-/// <c>ApplyCoreAsync</c> and never thrown past it; deliberately not a <c>SentinelException</c>.
+/// <c>ApplyCoreAsync</c> and never thrown past it; deliberately not a <c>SentinelException</c>. The guard catch blocks that
+/// fail open let it through by type, so a guard must throw this and never an <see cref="IWriteFailure"/> exception.
 /// </summary>
-internal sealed class WriteRefusedException(ApplyChangesResult result) : Exception("The write chokepoint refused the change; the refusal is in Result.")
+internal sealed class WriteRefusedException(WriteFailure failure) : Exception("The write chokepoint refused the change; the refusal is in Failure.")
 {
-    internal ApplyChangesResult Result { get; } = result;
+    internal WriteFailure Failure { get; } = failure;
 }
 
 /// <summary>The single write path of a workspace: guards, disk steps, attribution and the in-memory fold.</summary>
@@ -127,8 +134,12 @@ internal sealed class WriteChokepoint(
 
     private readonly ConcurrentDictionary<FilePathWrapper, string> _failedChangesCache = new();
 
-    /// <summary>Builds the refusal result of the write chokepoint: IsError true, nothing written. The extras default to the values the early refusals used.</summary>
-    private static ApplyChangesResult Refuse(
+    /// <summary>
+    /// Builds the failure of a chokepoint refusal: nothing written. The extras default to the values the early refusals used.
+    /// A failing <paramref name="validationResult"/> with no <paramref name="code"/> is a compile rejection; any other report is
+    /// the refusal's own.
+    /// </summary>
+    private static WriteFailure Refuse(
         string? code,
         string summary,
         Dictionary<FilePathWrapper, string> failedFiles,
@@ -137,19 +148,34 @@ internal sealed class WriteChokepoint(
         IReadOnlyDictionary<string, string?>? preImages = null,
         DiagnosticReport? validationResult = null,
         IReadOnlyList<IEngineHint>? facts = null)
-        => new(
-            true,
-            [],
-            failedFiles,
+    {
+        var isCompileRejection = code is null && validationResult is { IsError: true };
+        return new(
             summary,
+            failedFiles,
+            RefusalCode: code,
+            SucceededFiles: [],
+            Diagnostics: isCompileRejection ? validationResult : null,
+            PreImages: preImages,
             WorkspaceInSync: workspaceInSync,
             WorkspaceVersion: workspaceVersion,
-            PreImages: preImages,
-            ValidationResult: validationResult,
-            RefusalCode: code)
+            RefusalReport: isCompileRejection ? null : validationResult)
         {
             Facts = facts ?? []
         };
+    }
+
+    // The exception every failed write of the chokepoint ends with. Never call it from inside a guard's try: the fail-open
+    // catch there would swallow it and let the write proceed.
+    private SentinelException Failed(WriteAttempt attempt, WriteFailure failure)
+    {
+        if (attempt.LeaseWait is { } wait)
+        {
+            failure = failure with { OtherData = [.. failure.OtherData ?? [], wait.ToFinding()] };
+        }
+
+        return WriteFailureExceptions.Create(failure, attempt.MessageLabel, _editAttribution.EditAttributions);
+    }
 
     // At most this many files of one refusal get a re-read fact.
     private const int MaxRereadFacts = 3;
@@ -405,13 +431,19 @@ internal sealed class WriteChokepoint(
             validationResult: validationReport));
     }
 
-    internal async Task<ApplyChangesResult> ApplyAsync(WriteRequest request, CancellationToken cancellationToken)
+    /// <summary>
+    /// Applies one write. A returned result means the whole request landed; a refused, compile-rejected or failed write throws
+    /// an <see cref="IWriteFailure"/> exception. <paramref name="messageLabel"/> labels that message in place of the request's
+    /// operation label.
+    /// </summary>
+    internal async Task<ApplyChangesResult> ApplyAsync(WriteRequest request, CancellationToken cancellationToken, string? messageLabel = null)
     {
         try
         {
             // Waits (bounded by Lease.MaxWait) only while ANOTHER flow holds the edge-gate lease; a no-op otherwise. Holds no workspace lock.
             var leaseWait = await _loadTracker.Lease.WaitForOtherHolderAsync(cancellationToken);
-            var applied = await ApplyCoreAsync(request, cancellationToken);
+            var attempt = new WriteAttempt(request) { MessageLabel = messageLabel ?? request.OperationLabel, LeaseWait = leaseWait };
+            var applied = await ApplyCoreAsync(attempt, cancellationToken);
             return leaseWait is { } waitResult ? waitResult.AppendFindingTo(applied) : applied;
         }
         finally
@@ -426,7 +458,7 @@ internal sealed class WriteChokepoint(
     /// <summary>
     /// Attempts to re-write files that failed in previous attempts using cached content.
     /// </summary>
-    internal async Task<ApplyChangesResult> RetryFailedChangesAsync(List<string>? specificFiles, int retryCount, CancellationToken cancellationToken)
+    internal async Task<ApplyChangesResult> RetryFailedChangesAsync(List<string>? specificFiles, int retryCount, string? operationLabel, CancellationToken cancellationToken)
     {
         var toRetry = new DocumentChangeSet();
 
@@ -450,11 +482,14 @@ internal sealed class WriteChokepoint(
 
         if (toRetry.Count == 0)
         {
-            return new ApplyChangesResult(true, new List<string>(), new Dictionary<FilePathWrapper, string>(), "No matching failed changes found in cache to retry. Nothing was written.", RefusalCode: FailureCode.NotFound);
+            throw WriteFailureExceptions.Create(
+                new WriteFailure("No matching failed changes found in cache to retry. Nothing was written.", [], RefusalCode: FailureCode.NotFound, SucceededFiles: []),
+                operationLabel,
+                _editAttribution.EditAttributions);
         }
 
         // TODO: RetryFailedChangesAsync does not pass its cancellation token to the apply call
-        return await ApplyAsync(new WriteRequest(toRetry, retryCount, false, false, null, [], false, null, StaleReadPolicy.None, false), default);
+        return await ApplyAsync(new WriteRequest(toRetry, retryCount, false, false, null, [], false, null, StaleReadPolicy.None, false), default, operationLabel);
     }
 
     // Unrecoverable blob-integrity halt (see IUnrecoverableBreaker), checked first. It has no reset. Enforced here, at the
@@ -608,9 +643,9 @@ internal sealed class WriteChokepoint(
     }
 
     // The chokepoint body; see ApplyProposedChangesAsync, the public wrapper, for the contract.
-    private async Task<ApplyChangesResult> ApplyCoreAsync(WriteRequest request, CancellationToken cancellationToken)
+    private async Task<ApplyChangesResult> ApplyCoreAsync(WriteAttempt attempt, CancellationToken cancellationToken)
     {
-        var attempt = new WriteAttempt(request);
+        var request = attempt.Request;
         try
         {
             // A long single tool call (batch edits) keeps resetting the idle clock at every write.
@@ -685,7 +720,7 @@ internal sealed class WriteChokepoint(
         }
         catch (WriteRefusedException refused)
         {
-            return refused.Result;
+            throw Failed(attempt, refused.Failure);
         }
     }
 
@@ -978,7 +1013,7 @@ internal sealed class WriteChokepoint(
     // per-file write loop (WriteFilesAsync). If some files failed after others already succeeded,
     // restore the succeeded files to their pre-images so the change doesn't land
     // half-applied. Best-effort: a rollback write failure is logged, not thrown -> the
-    // caller already sees IsError=true and can inspect Summary/FailedFiles.
+    // caller gets the write failure BuildResult throws, which names the files not restored.
     private async Task RollbackAsync(WriteAttempt attempt, Dictionary<string, string?> preImages, DiskWriteResult write, CancellationToken cancellationToken)
     {
         if (attempt.Request.RollbackOnPartialFailure && write.Failed.Count > 0 && write.Succeeded.Count > 0)
@@ -1132,7 +1167,28 @@ internal sealed class WriteChokepoint(
             resultFindings.AddRange(ValidationEngine.BuildUncheckedFindings(writtenSolution, writtenPaths));
         }
 
-        return new ApplyChangesResult(!(write.Failed.Count == 0), write.Succeeded, write.Failed, summary,
+        // A failed or partial write throws here, after the rollback, the observed state, the attribution and the in-memory sync.
+        // Its report is the passing one of the compile gate (RefusalReport), never compile diagnostics.
+        if (write.Failed.Count > 0)
+        {
+            throw Failed(attempt, new WriteFailure(
+                summary,
+                write.Failed,
+                SucceededFiles: write.Succeeded,
+                NoOpFiles: write.NoOp.Count > 0 ? write.NoOp : null,
+                RolledBackFiles: write.RolledBack.Count > 0 ? write.RolledBack : null,
+                RollbackFailedFiles: write.RollbackFailed.Count > 0 ? write.RollbackFailed : null,
+                PreImages: preImages,
+                PostImages: write.PostImages,
+                CreatedFiles: write.CreatedFiles,
+                OtherData: resultFindings is { Count: > 0 } ? resultFindings : null,
+                WorkspaceInSync: attempt.WorkspaceInSync,
+                NeedsFullReload: attempt.NeedsFullReload,
+                WorkspaceVersion: _kernel.Version,
+                RefusalReport: attempt.ValidationReport));
+        }
+
+        return new ApplyChangesResult(false, write.Succeeded, write.Failed, summary,
             attempt.WorkspaceInSync, _kernel.Version, preImages, attempt.ValidationReport,
             write.RolledBack.Count > 0 ? write.RolledBack : null,
             write.NoOp.Count > 0 ? write.NoOp : null,

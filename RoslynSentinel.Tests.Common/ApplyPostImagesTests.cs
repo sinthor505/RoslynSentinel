@@ -275,7 +275,8 @@ public class ApplyPostImagesTests
                 Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
 
                 File.SetAttributes(fileB, FileAttributes.Normal);
-                await manager.RetryFailedChangesAsync(retryCount: 0);
+                var retry = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.RetryFailedChangesAsync(retryCount: 0));
+                Assert.That(retry.ErrorCode, Is.EqualTo(FailureCode.NotFound));
 
                 Assert.That(File.ReadAllText(fileA), Is.EqualTo(MixedSource), "rolled-back A must not be rewritten by a retry");
                 Assert.That(File.ReadAllText(fileB), Is.EqualTo(CrlfSource), "B was never written and must not be written by a retry");

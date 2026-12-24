@@ -32,14 +32,12 @@ public interface IWorkspaceMutator : IEolResolver
     /// a restore to the captured pre-image is intended by definition. Normal edits must leave it false. <paramref name="staleReadPolicy"/> follows operationLabel; <see cref="StaleReadPolicy.None"/> (default) skips the stale-read check.
     /// <paramref name="verbatim"/> writes the given text byte-exact: it skips only EOL/BOM normalization (a leading U+FEFF in the text is written as the UTF-8 BOM, once); all other guards still apply.
     /// Unlike <paramref name="exactRestore"/> it keeps the concurrent-edit, drift, stale-read, fold-pending and ledger guards. For moving a file whose bytes must not change.
+    /// <para>A returned result means the whole request landed: a refused, compile-rejected or failed write throws an
+    /// <see cref="IWriteFailure"/> exception, <see cref="WriteRejectedException"/> or <see cref="PartialWriteException"/>, whose message
+    /// is labelled with <paramref name="operationLabel"/>.</para>
     /// </summary>
-    [Obsolete("Use WriteChangesAsync")]
     Task<ApplyChangesResult> ApplyProposedChangesAsync(Dictionary<FilePathWrapper, string> changes, int retryCount = 3, bool validateChanges = false, bool rollbackOnPartialFailure = false, IProgress<EngineProgress>? progress = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, bool exactRestore = false, string? operationLabel = null, StaleReadPolicy staleReadPolicy = StaleReadPolicy.None, bool verbatim = false); // operationLabel follows exactRestore, not the CancellationToken: the token is already not last here and moving it would break callers. staleReadPolicy follows operationLabel, and verbatim follows staleReadPolicy, for the same reason.
-    /// <summary>
-    /// ApplyProposedChangesAsync (same parameters) for which a returned result means the whole request landed: a failed write throws
-    /// an <see cref="IWriteFailure"/> exception, <see cref="WriteRejectedException"/> or <see cref="PartialWriteException"/>, whose message
-    /// is labelled with <paramref name="operationLabel"/>.
-    /// </summary>
+    /// <summary>Forwards to ApplyProposedChangesAsync (same parameters and contract).</summary>
     Task<ApplyChangesResult> WriteChangesAsync(Dictionary<FilePathWrapper, string> changes, int retryCount = 3, bool validateChanges = false, bool rollbackOnPartialFailure = false, IProgress<EngineProgress>? progress = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, bool exactRestore = false, string? operationLabel = null, StaleReadPolicy staleReadPolicy = StaleReadPolicy.None, bool verbatim = false);
     /// <summary>Loads a solution from the given path into the workspace.</summary>
     Task LoadSolutionAsync(string solutionPath, CancellationToken cancellationToken = default);
@@ -52,13 +50,12 @@ public interface IWorkspaceMutator : IEolResolver
     Task LoadSolutionAsync(string solutionPath, string? baseRepoDir, TimeSpan timeout, CancellationToken cancellationToken = default);
     /// <summary>Removes a document from the workspace and deletes its backing file.</summary>
     Task RemoveDocumentByPathAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default);
-    /// <summary>Retries previously failed writes, optionally scoped to specific files.</summary>
-    [Obsolete("Use RetryWriteAsync")]
-    Task<ApplyChangesResult> RetryFailedChangesAsync(List<string>? specificFiles = null, int retryCount = 3, CancellationToken cancellationToken = default);
     /// <summary>
-    /// RetryFailedChangesAsync for which a failed retry throws an <see cref="IWriteFailure"/> exception, as WriteChangesAsync does.
-    /// <paramref name="operationLabel"/> only labels the message.
+    /// Retries previously failed writes, optionally scoped to specific files. A failed retry, or nothing to retry, throws an
+    /// <see cref="IWriteFailure"/> exception, as ApplyProposedChangesAsync does. <paramref name="operationLabel"/> only labels the message.
     /// </summary>
+    Task<ApplyChangesResult> RetryFailedChangesAsync(List<string>? specificFiles = null, int retryCount = 3, CancellationToken cancellationToken = default, string? operationLabel = null);
+    /// <summary>Forwards to RetryFailedChangesAsync (same parameters and contract).</summary>
     Task<ApplyChangesResult> RetryWriteAsync(List<string>? specificFiles = null, int retryCount = 3, CancellationToken cancellationToken = default, string? operationLabel = null);
 
     /// <summary>
