@@ -1,6 +1,6 @@
 # The server depends on the eval harness through the SubAgent tools - OPEN
 
-**Status:** OPEN 2026-12-14. Parked by the owner for a later design session; nothing decided at that time. Decided 2026-12-20 (slice 6f): the interface is owned by the sub-agent logic in `Services.SubAgent` - see [the roadmap](../plans/plan_roadmap_layering_and_project_splits.md).
+**Status:** APPROVED 2026-12-24. Plan: [plan_subagent_layering_phase6f](../plans/plan_subagent_layering_phase6f.md). Opened 2026-12-14; decided 2026-12-20 (slice 6f): the interface is owned by the sub-agent logic in `Services.SubAgent` - see [the roadmap](../plans/plan_roadmap_layering_and_project_splits.md).
 
 ## Summary
 
