@@ -1,8 +1,10 @@
 using RoslynSentinel.Common.Paths;
 
+using RoslynSentinel.Common.ResultContract;
+
 namespace RoslynSentinel.Engines.Core.Support;
 
-public record BestInsertionResult
+public record BestInsertionResult : IOperationSuccess
 {
     public FilePathWrapper FilePath
     {

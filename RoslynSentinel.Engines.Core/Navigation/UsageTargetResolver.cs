@@ -21,6 +21,8 @@ using RoslynSentinel.Common.Resolution;
 using Microsoft.CodeAnalysis.FindSymbols;
 using RoslynSentinel.Engines.Core.Support;
 
+using RoslynSentinel.Common.ResultContract;
+
 namespace RoslynSentinel.Engines.Core.Navigation;
 
 internal enum UsageTargetPurpose
@@ -67,7 +69,7 @@ public sealed record UsageTarget(
 }
 
 /// <summary>The hits of a usage search, the target they are about, and what an explicit selection hid.</summary>
-public sealed record UsageSearchHits<TItem>(IReadOnlyList<TItem> Items, UsageTarget Target, int HiddenCount, IReadOnlyList<string> HiddenMembers);
+public sealed record UsageSearchHits<TItem>(IReadOnlyList<TItem> Items, UsageTarget Target, int HiddenCount, IReadOnlyList<string> HiddenMembers) : IOperationSuccess;
 
 /// <summary>Resolves the symbol a usage search (references, callers, implementations) is about.</summary>
 internal class UsageTargetResolver

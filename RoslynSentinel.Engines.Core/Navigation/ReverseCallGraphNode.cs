@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.ResultContract;
+
 namespace RoslynSentinel.Engines.Core.Navigation;
 
 public record ReverseCallGraphNode(
@@ -6,4 +8,4 @@ public record ReverseCallGraphNode(
     string? FilePath,
     int? Line,
     List<ReverseCallGraphNode> Callers
-);
+) : IOperationSuccess;

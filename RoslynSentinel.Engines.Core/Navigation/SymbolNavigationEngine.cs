@@ -2392,7 +2392,7 @@ public class SymbolNavigationEngine
     /// as returned by ReadMemberSourceAsync. MemberStartLine/MemberEndLine are the 1-based extent of
     /// the member, unchanged when Source was truncated (IsComplete == false).
     /// </summary>
-    public record MemberSourceInfo(string? Name, string Kind, string Source, int MemberStartLine, int MemberEndLine, bool IsComplete)
+    public record MemberSourceInfo(string? Name, string Kind, string Source, int MemberStartLine, int MemberEndLine, bool IsComplete) : IOperationSuccess
     {
         /// <summary>First file line in Source; set only when Source was cut.</summary>
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]

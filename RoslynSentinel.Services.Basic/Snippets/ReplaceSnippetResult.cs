@@ -3,6 +3,8 @@ using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.EngineHints;
 
+using RoslynSentinel.Common.ResultContract;
+
 namespace RoslynSentinel.Services.Basic.Snippets;
 
 /// <summary>
@@ -19,7 +21,7 @@ public record ReplaceSnippetResult(
     string? DiffContent,
     string? ChangeId = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null
-) : IOtherDataResult, IHasResponseHints, IHasFacts
+) : IOtherDataResult, IHasResponseHints, IOperationSuccess
 {
     /// <summary>The facts of the nested apply result and of its findings, which the renderer does not otherwise see one level down.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

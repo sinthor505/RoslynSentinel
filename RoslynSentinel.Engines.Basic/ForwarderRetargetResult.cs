@@ -2,9 +2,11 @@ using System.Collections.Generic;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.EditApplication;
 
+using RoslynSentinel.Common.ResultContract;
+
 namespace RoslynSentinel.Engines.Basic;
 
-public sealed record ForwarderRetargetResult(DocumentChangeSet Changes, IReadOnlyList<RewrittenCallSite> Retargeted, IReadOnlyList<UnresolvedSite> Unresolved, IReadOnlyList<ForwarderDisposition> Forwarders, IReadOnlyList<string> RefusedMembers, IReadOnlyList<IntroducedField> IntroducedFields, IReadOnlyList<RemovedHolderField> RemovedHolderFields);
+public sealed record ForwarderRetargetResult(DocumentChangeSet Changes, IReadOnlyList<RewrittenCallSite> Retargeted, IReadOnlyList<UnresolvedSite> Unresolved, IReadOnlyList<ForwarderDisposition> Forwarders, IReadOnlyList<string> RefusedMembers, IReadOnlyList<IntroducedField> IntroducedFields, IReadOnlyList<RemovedHolderField> RemovedHolderFields) : IOperationSuccess;
 
 /// <summary>A call site the retarget could not rewrite. Line is the 1-based line of the referenced name; RelatedNames are the candidate field names for Ambiguous, the missing type name for MissingInitializerTemplate, and the planned old field's name for HolderNotSupported rows from the retargeter. IgnoredFixupKey is the callSiteFixups key that matched a method site but was not applied, else null.</summary>
 public sealed record UnresolvedSite(string FilePath, int Line, string CallExpression, RetargetRefusalReason Reason, IReadOnlyList<string> RelatedNames, string? IgnoredFixupKey = null);

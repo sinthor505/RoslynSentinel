@@ -4,6 +4,8 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Navigation;
 
+using RoslynSentinel.Common.ResultContract;
+
 namespace RoslynSentinel.Engines.Basic;
 
 /// <summary>
@@ -14,4 +16,4 @@ namespace RoslynSentinel.Engines.Basic;
 /// and so never has an entry. Null when a producer does not report edits.
 /// <paramref name = "MovedMembers"/> says, per moved member, whether it was detected as static or instance and which route handled it.
 /// </summary>
-public record MoveMemberResult(DocumentChangeSet Changes, List<SkippedCallSite> SkippedCallSites, List<CallSiteLedgerEntry>? PendingLedgerEntries = null, string? PendingLedgerOperationName = null, List<AppliedCallSiteFixup>? AppliedFixups = null, IReadOnlyList<string>? Notes = null, IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>>? AppliedEdits = null, List<RewrittenCallSite>? RewrittenCallSites = null, IReadOnlyList<MovedMemberClassification>? MovedMembers = null);
+public record MoveMemberResult(DocumentChangeSet Changes, List<SkippedCallSite> SkippedCallSites, List<CallSiteLedgerEntry>? PendingLedgerEntries = null, string? PendingLedgerOperationName = null, List<AppliedCallSiteFixup>? AppliedFixups = null, IReadOnlyList<string>? Notes = null, IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>>? AppliedEdits = null, List<RewrittenCallSite>? RewrittenCallSites = null, IReadOnlyList<MovedMemberClassification>? MovedMembers = null) : IOperationSuccess;

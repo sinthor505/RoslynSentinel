@@ -13,6 +13,8 @@ using RoslynSentinel.Engines.Core.Lookup;
 using RoslynSentinel.Engines.Core.OperationLedger;
 using RoslynSentinel.Engines.Core.Snippets;
 
+using RoslynSentinel.Common.ResultContract;
+
 namespace RoslynSentinel.Engines.Core.EditApplication;
 
 public class ValidationEngine
@@ -380,4 +382,4 @@ public class ValidationEngine
 /// </summary>
 /// <param name="Report">The newly introduced errors, identical to what <c>ValidateChangesAsync</c> returns.</param>
 /// <param name="Candidate">The candidate Solution that was compiled; its text for each changed path equals the validated text.</param>
-public sealed record ValidationCandidateResult(DiagnosticReport Report, Solution Candidate);
+public sealed record ValidationCandidateResult(DiagnosticReport Report, Solution Candidate) : IOperationSuccess;

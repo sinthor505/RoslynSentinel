@@ -1,10 +1,11 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Core.Navigation;
 
+using RoslynSentinel.Common.ResultContract;
+
 namespace RoslynSentinel.Engines.Core.Navigation;
 
-// Not an IOperationResult: GetTypeHierarchyAsync throws on a missing type, so a report is always a success.
-public record TypeHierarchyReport : IOtherDataResult, RoslynSentinel.Common.Resolution.ISelectionResult
+public record TypeHierarchyReport : IOtherDataResult, RoslynSentinel.Common.Resolution.ISelectionResult, IOperationSuccess
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<OtherDataItem>? OtherData

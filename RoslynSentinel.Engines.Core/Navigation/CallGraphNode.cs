@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.ResultContract;
+
 namespace RoslynSentinel.Engines.Core.Navigation;
 
 public record CallGraphNode(
@@ -6,4 +8,4 @@ public record CallGraphNode(
     string? FilePath,
     int? Line,
     List<CallGraphNode> Callees
-);
+) : IOperationSuccess;

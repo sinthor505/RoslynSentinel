@@ -3,7 +3,7 @@
 # This file may only shrink. To remove lines that no longer violate, set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run the test.
 # A new line is added by editing this file.
 # Line format: <Type>.<Method> | <class>. Overloads repeat the line. Lines are grouped by assembly.
-# Counts: total 245; collection 131, named-no-root 82, primitive 24, tuple 8
+# Counts: total 222; collection 131, named-no-root 59, primitive 24, tuple 8
 # -- Engines.Advanced (140: collection 101, named-no-root 31, primitive 2, tuple 6)
 AntiPatternEngine.AnalyzeExceptionHandlingAsync | collection
 AntiPatternEngine.AnalyzeSemaphoreUsageAsync | collection
@@ -165,7 +165,7 @@ UsageQueryEngine.FindObjectCreationSitesAsync | collection
 UsageQueryEngine.FindTypesByAttributeAsync | collection
 UsageQueryEngine.ScanThrowSitesAsync | collection
 UsageQueryEngine.ScanTodoCommentsAsync | collection
-# -- Engines.Basic (30: collection 5, named-no-root 19, primitive 5, tuple 1)
+# -- Engines.Basic (25: collection 5, named-no-root 14, primitive 5, tuple 1)
 BasicRefactoringEngine.GetUsingDirectivesAsync | collection
 BasicRefactoringEngine.MoveAllTypesToFilesAsync | named-no-root
 BasicRefactoringEngine.MoveAllTypesToFilesInProjectAsync | named-no-root
@@ -174,19 +174,14 @@ ChangeNamespaceEngine.DeclaredNamespacesAsync | collection
 ChangeNamespaceEngine.PlanAsync | named-no-root
 ChangeNamespaceEngine.PlanAsync | named-no-root
 ChangeNamespaceEngine.PlanAsync | named-no-root
-ChangeSignatureEngine.GetChangeSignatureTargetShapeAsync | named-no-root
-ChangeSignatureEngine.ResolveChangeSignatureTargetAsync | named-no-root
 DocTrailerEngine.CloseDoc | named-no-root
 DocTrailerEngine.ScanTrailers | named-no-root
 DocTrailerEngine.TryFindDocPaths | primitive
 DocTrailerEngine.ValidateId | named-no-root
-ForwarderRetargetEngine.RetargetAsync | named-no-root
 MemberEditEngine.IsDeclarationStillPresentAsync | primitive
 MemberEditEngine.IsLocalFunctionRemovalTargetAsync | primitive
 MemberEditEngine.IsTypeRemovalTargetAsync | primitive
-MemberExtractionEngine.ExtractAsync | named-no-root
 MemberMoveEngine.AddInstanceMoveStructuralEditsAsync | tuple
-MemberMoveEngine.MoveMemberAsync | named-no-root
 MemberMoveEngine.PreviewInstanceMoveCallSitesAsync | collection
 NamedArgumentsEngine.Rewrite | named-no-root
 SemanticReplaceEngine.CollectSitesAsync | named-no-root
@@ -209,49 +204,31 @@ TestRunEngine.ParseFixtureTearDownFailures | collection
 TestRunEngine.ParseHungTestName | primitive
 TestRunEngine.ParseTrx | collection
 TestRunEngine.PrependTearDownFailures | collection
-# -- Engines.Core (42: collection 11, named-no-root 21, primitive 10)
-CompilationWarmupEngine.RunAsync | named-no-root
-DiffEngine.ApplyDiff | named-no-root
+# -- Engines.Core (24: collection 11, named-no-root 3, primitive 10)
 DiffEngine.CreateDiff | primitive
-DiscoveryEngine.FindBestInsertionPointAsync | named-no-root
 DiscoveryEngine.GetPublicApiSurfaceAsync | collection
-DiscoveryEngine.PreviewRenameImpactAsync | named-no-root
 ScopedOperationLedgerEngine.ForceRelease | primitive
 ScopedOperationLedgerEngine.GetOpenEntries | collection
 ScopedOperationLedgerEngine.IsBlocked | primitive
 ScopedOperationLedgerEngine.TryOpen | primitive
 ScopedOperationLedgerEngine.TryRelease | primitive
-StaticConversionEngine.ConvertMembersToStaticAsync | named-no-root
 SymbolNavigationEngine.BuildFindReferencesNextCall | named-no-root
 SymbolNavigationEngine.DescribeCandidateLocations | primitive
 SymbolNavigationEngine.DescribeNameOnlyCandidates | primitive
 SymbolNavigationEngine.EligibleForImplementations | collection
-SymbolNavigationEngine.FindAllImplementationsAsync | named-no-root
 SymbolNavigationEngine.FindCallersOfDeclarationAsync | collection
-SymbolNavigationEngine.FindCallersWithTargetAsync | named-no-root
-SymbolNavigationEngine.FindExtensionMethodsAsync | named-no-root
 SymbolNavigationEngine.FindImplementationsOfDeclarationAsync | collection
-SymbolNavigationEngine.FindImplementationsWithTargetAsync | named-no-root
 SymbolNavigationEngine.FindReadonlyFieldCandidatesAsync | collection
-SymbolNavigationEngine.FindStructuralInterfaceMatchesAsync | named-no-root
-SymbolNavigationEngine.GetCallGraphAsync | named-no-root
 SymbolNavigationEngine.GetContainerMembersAsync | collection
 SymbolNavigationEngine.GetEnclosingTypeNameAsync | primitive
 SymbolNavigationEngine.GetFileUsingContextAsync | named-no-root
 SymbolNavigationEngine.GetNamesInScopeAsync | collection
-SymbolNavigationEngine.GetReverseCallGraphAsync | named-no-root
-SymbolNavigationEngine.GetTypeHierarchyAsync | named-no-root
-SymbolNavigationEngine.GetTypeMembersDetailAsync | named-no-root
 SymbolNavigationEngine.IsEnumContainerAsync | primitive
 SymbolNavigationEngine.LocateSymbolAsync | collection
-SymbolNavigationEngine.ReadMemberSourceAsync | named-no-root
 SymbolNavigationEngine.TryGetEnumMemberContainerNameAsync | primitive
 ValidateAndApplyService.ValidateAndApplyAsync | named-no-root
 ValidationEngine.BuildUncheckedFindings | collection
 ValidationEngine.FindUncheckedPaths | collection
-ValidationEngine.ValidateChangesAgainstBaselineAsync | named-no-root
-ValidationEngine.ValidateChangesWithCandidateAsync | named-no-root
-ValidationEngine.ValidateChangesWithCandidateAsync | named-no-root
 # -- Git (2: collection 1, primitive 1)
 GitEngine.FindIdenticalContentRenames | collection
 GitEngine.TryGetGitRoot | primitive

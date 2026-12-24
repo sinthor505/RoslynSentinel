@@ -7,6 +7,8 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Resolution;
 
+using RoslynSentinel.Common.ResultContract;
+
 namespace RoslynSentinel.Engines.Core.Support;
 
 /// <summary>One member to turn into a static member (one entry of ModifyModifier add static).</summary>
@@ -16,7 +18,7 @@ public sealed record StaticConversionRequest(int Index, FilePathWrapper FilePath
 /// Outcome of a static conversion: the request indexes the conversion took over (any other index still needs the
 /// plain modifier path), the new text of every touched file, and non-fatal notes for the caller.
 /// </summary>
-public sealed record StaticConversionResult(HashSet<int> HandledIndexes, DocumentChangeSet Changes, List<string> Notes);
+public sealed record StaticConversionResult(HashSet<int> HandledIndexes, DocumentChangeSet Changes, List<string> Notes) : IOperationSuccess;
 
 /// <summary>One use of instance state inside a member that was asked to become static.</summary>
 public sealed record InstanceStateUse(string Description, string FileName, int Line)

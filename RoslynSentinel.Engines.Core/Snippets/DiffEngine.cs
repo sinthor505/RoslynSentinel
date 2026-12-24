@@ -7,6 +7,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Core.LineEndings;
 
+using RoslynSentinel.Common.ResultContract;
+
 namespace RoslynSentinel.Engines.Core.Snippets;
 
 public class DiffEngine
@@ -501,4 +503,4 @@ public class DiffEngine
 /// <see cref="DiffHunkAnalyzer"/> report generated for the same call -> so a caller can surface
 /// header/body mismatches and other findings without needing the out-parameter overload.
 /// </summary>
-public sealed record DiffApplyResult(SourceText Text, DiffHunkAnalyzer.DiffReport Report);
+public sealed record DiffApplyResult(SourceText Text, DiffHunkAnalyzer.DiffReport Report) : IOperationSuccess;

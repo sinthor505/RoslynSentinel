@@ -4,6 +4,8 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.EditApplication;
 
+using RoslynSentinel.Common.ResultContract;
+
 namespace RoslynSentinel.Engines.Basic;
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
@@ -30,7 +32,7 @@ public enum ExtractionRefusalReason
 
 public record ExtractionWarning(ExtractionWarningKind Kind, string MemberName, FilePathWrapper FilePath, int Line, string Detail);
 
-public record MemberExtractionResult(DocumentChangeSet Changes, IReadOnlyList<ExtractionWarning> Warnings);
+public record MemberExtractionResult(DocumentChangeSet Changes, IReadOnlyList<ExtractionWarning> Warnings) : IOperationSuccess;
 
 public sealed record ExtractionRefusalDetail(ExtractionRefusalReason Reason, string Detail);
 

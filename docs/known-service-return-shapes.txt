@@ -3,7 +3,7 @@
 # This file may only shrink. To remove lines that no longer violate, set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run the test.
 # A new line is added by editing this file.
 # Line format: <Type>.<Method> | <class>. Overloads repeat the line. Lines are grouped by assembly.
-# Counts: total 99; collection 2, named-no-root 16, object 75, primitive 5, tuple 1
+# Counts: total 96; collection 2, named-no-root 13, object 75, primitive 5, tuple 1
 # -- Services.Advanced (37: named-no-root 4, object 28, primitive 4, tuple 1)
 AdvancedRefactoringService.ConvertAnonymousToNamedTool | object
 AdvancedRefactoringService.InlineClassTool | object
@@ -42,7 +42,7 @@ ScanService.RunScanDetectorTool | object
 ScanService.ScanBreakingChangesTool | object
 ScanService.ScanDuplicateBlocksInClassTool | object
 SubAgentService.ApplyResponseFormat | primitive
-# -- Services.Basic (46: named-no-root 8, object 37, primitive 1)
+# -- Services.Basic (43: named-no-root 5, object 37, primitive 1)
 CoreRefactoringService.DeleteUnusedSymbol | object
 CoreRefactoringService.ExtractClassWithForwardersTool | named-no-root
 CoreRefactoringService.IsRefusalThatMustNotBeMasked | primitive
@@ -69,7 +69,6 @@ RefactoringStructuralService.TypedMember | object
 SearchService.Search | object
 SemanticFindReplaceService.SemanticFindReplaceTool | object
 SymbolRelationshipService.FindReferences | object
-SymbolRelationshipService.GetBestInsertionPoint | named-no-root
 SymbolRelationshipService.PreviewRenameImpact | object
 SymbolRelationshipService.QuerySymbolRelationships | object
 TestCategoryTaggingService.TagAsync | object
@@ -85,8 +84,6 @@ WorkspaceBuildTestService.GetDiagnostics | object
 WorkspaceBuildTestService.RunTest | object
 WorkspaceFileEditService.CreateFile | object
 WorkspaceFileEditService.ReadFile | object
-WorkspaceFileEditService.ReplaceRange | named-no-root
-WorkspaceFileEditService.ReplaceSnippet | named-no-root
 WorkspaceFileEditService.RetryFailedChanges | object
 WorkspaceFileEditService.UndoChange | object
 # -- Services.Core (16: collection 2, named-no-root 4, object 10)

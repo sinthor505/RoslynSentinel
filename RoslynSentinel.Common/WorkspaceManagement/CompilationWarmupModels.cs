@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.ResultContract;
+
 namespace RoslynSentinel.Common.WorkspaceManagement;
 
 /// <summary>How much work a compilation warm-up pass performs.</summary>
@@ -50,7 +52,7 @@ public enum CompilationWarmupState
 /// <param name="TreesBound">Number of syntax trees whose semantic model was bound.</param>
 /// <param name="CompilationsMs">Elapsed milliseconds spent building compilations.</param>
 /// <param name="ModelsMs">Elapsed milliseconds spent binding semantic models.</param>
-public sealed record CompilationWarmupResult(int ProjectsCompiled, int TreesBound, long CompilationsMs, long ModelsMs);
+public sealed record CompilationWarmupResult(int ProjectsCompiled, int TreesBound, long CompilationsMs, long ModelsMs) : IOperationSuccess;
 
 /// <summary>Point-in-time view of the compilation warm-up pass for status reporting.</summary>
 /// <param name="State">Current lifecycle state.</param>
