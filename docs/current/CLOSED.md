@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## PersistentWorkspaceManager split follow-ups F1-F4, F6, F7 - resolved (2026-12-23)
+
+PersistentWorkspaceManager split follow-ups F1-F4, F6, F7 (2026-11-30) - NOT DESIGNED as runs; PWM is 745 lines on 2026-12-23 (`Engines.Core.Workspace`); F1 is DONE and the state-helpers part of F6 is DONE (PWM P4, 2026-12-21: `FileBaseline`, `DriftList`, `PendingFoldQueue`, `WorkspaceLoadTracker`, `PathKeys`); F2 is done (`DebouncedFileWatcher`), F6 is partly done (`WorkspaceKernel`, `ReloadCoordinator` and `SolutionLoader` own the load errors and debounce state; `_failedChangesCache` is a P7 holder); F5 is done (cf7142aed, `_compilationCache` removed); F3 folded into the P7 plan (closed 2026-12-23), F4's `AllowExactRestoreWhenWorkspaceStale` const was removed in 87eafab3b (P7 Step 5), F7 (partial files, goal about 1,450 lines) stays here; F4's dead `_sessionHalted` latch no longer exists in PWM source (see the parked "Remove the dead external-drift session halt" entry); the designs are in the closed split plan and overlap the composition-facade proposal; each needs its own plan-design; effort DS - [plan](plans/closed/plan_split_persistent_workspace_manager.md), [proposal](proposals/proposal_pwm_composition_facade.md)
+
+Evidence: todo review 2026-12-23: split follow-ups done or obsolete - F1/F6 by PWM P3-P6, F2 DebouncedFileWatcher, F3 by the P7 plan, F4 names absent from production source, F5 cf7142aed, F7 replaced by P6/P7 helpers (proposal mapping table); remaining PWM work is the "PWM after P7" entry.
+
 ## ChangeNamespace overlapping mappings - resolved (2026-12-23)
 
 `ChangeNamespace` overlapping mappings (2026-12-23) - a file and its containing folder in one mapping set are refused with a cause but no verified one-call retry (`ChangeNamespaceEngine.cs` `PlanAsync`); add the retry or a test; effort S - [triage](findings/finding_inbox_triage_2026-12-23.md)
