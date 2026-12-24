@@ -6,8 +6,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Engines.Core.Workspace;
@@ -166,10 +168,11 @@ public class EditAttributionRecordingTests
                     [fileB] = CrlfSource.Replace("=> 1", "=> 2"),
                 };
 
-                var result = await manager.ApplyProposedChangesAsync(
-                    changes, retryCount: 0, validateChanges: false, rollbackOnPartialFailure: true);
+                // The rollback restored A and B was refused, so nothing is left changed: a WriteRejectedException.
+                var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+                    changes, retryCount: 0, validateChanges: false, rollbackOnPartialFailure: true));
 
-                Assert.That(result.IsError, Is.True, "B's refused write must fail the batch");
+                Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
                 Assert.That(manager.EditAttribution.EditAttributions.CurrentSeq, Is.EqualTo(0L));
             }
             finally
@@ -203,10 +206,11 @@ public class EditAttributionRecordingTests
                     [fileB] = CrlfSource.Replace("=> 1", "=> 2"),
                 };
 
-                var result = await manager.ApplyProposedChangesAsync(
-                    changes, retryCount: 0, validateChanges: false, rollbackOnPartialFailure: false);
+                // A was written and kept, so the write is partial: a PartialWriteException.
+                var ex = await Assert.ThrowsAsync<PartialWriteException>(async () => await manager.WriteChangesAsync(
+                    changes, retryCount: 0, validateChanges: false, rollbackOnPartialFailure: false));
 
-                Assert.That(result.IsError, Is.True, "B's refused write must fail the batch");
+                Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
                 Assert.That(manager.EditAttribution.EditAttributions.GetHistory(fileA), Has.Count.EqualTo(1));
                 Assert.That(manager.EditAttribution.EditAttributions.GetHistory(fileB), Is.Empty);
             }

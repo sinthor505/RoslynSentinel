@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using NUnit.Framework;
 
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
@@ -71,12 +72,13 @@ public class ApplyDeleteValidationTests
         File.WriteAllText(b, BUsesA);
         using var manager = NewManager((a, ASource), (b, BUsesA));
 
-        var result = await manager.ApplyProposedChangesAsync(
+        // The compile check refuses the delete before anything is written: a WriteRejectedException with diagnostics.
+        var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
             new Dictionary<FilePathWrapper, string>(), retryCount: 0, validateChanges: true,
-            deletePaths: new List<FilePathWrapper> { a });
+            deletePaths: new List<FilePathWrapper> { a }));
 
-        Assert.That(result.IsError, Is.True, result.Summary);
-        Assert.That(result.Code, Is.EqualTo(FailureCode.ValidationFailed));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
+        Assert.That(ex.Failure.Diagnostics, Is.Not.Null);
         Assert.That(File.Exists(a), Is.True);
         Assert.That(File.ReadAllText(a), Is.EqualTo(ASource));
     }

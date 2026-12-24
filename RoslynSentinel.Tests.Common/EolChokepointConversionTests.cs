@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.LineEndings;
@@ -331,12 +332,13 @@ public class EolChokepointConversionTests
                     [fileA] = MixedSourceWithAddedLine,
                     [fileB] = CrlfSource.Replace("=> 1", "=> 2"),
                 };
-                var result = await manager.ApplyProposedChangesAsync(
-                    changes, retryCount: 0, validateChanges: false, rollbackOnPartialFailure: true);
+                // A was rolled back and B was refused, so nothing is left changed: a WriteRejectedException.
+                var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+                    changes, retryCount: 0, validateChanges: false, rollbackOnPartialFailure: true));
 
-                Assert.That(result.IsError, Is.True, "B's refused write must fail the batch");
-                Assert.That(result.FailedFiles.Count, Is.EqualTo(1));
-                Assert.That(result.RolledBackFiles, Does.Contain(fileA));
+                Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
+                Assert.That(ex.Failure.FailedFiles.Count, Is.EqualTo(1));
+                Assert.That(ex.Failure.RolledBackFiles, Does.Contain(fileA));
                 Assert.That(await File.ReadAllBytesAsync(fileA), Is.EqualTo(Encoding.UTF8.GetBytes(MixedSource)));
             }
             finally
@@ -374,12 +376,13 @@ public class EolChokepointConversionTests
                 [fileA] = CrlfSource.Replace("=> 1", "=> 2"),
                 [fileB] = CrlfSource.Replace("=> 1", "=> 2"),
             };
-            var result = await manager.ApplyProposedChangesAsync(
-                changes, retryCount: 0, validateChanges: false, rollbackOnPartialFailure: true);
+            // A was rolled back and B was refused, so nothing is left changed: a WriteRejectedException.
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+                changes, retryCount: 0, validateChanges: false, rollbackOnPartialFailure: true));
 
-            Assert.That(result.IsError, Is.True, "B's refused write must fail the batch");
-            Assert.That(result.FailedFiles.Count, Is.EqualTo(1));
-            Assert.That(result.RolledBackFiles, Does.Contain(fileA));
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
+            Assert.That(ex.Failure.FailedFiles.Count, Is.EqualTo(1));
+            Assert.That(ex.Failure.RolledBackFiles, Does.Contain(fileA));
             Assert.That(await File.ReadAllBytesAsync(fileA), Is.EqualTo(originalBytes), "rollback must restore the UTF-8 BOM");
         }
         finally

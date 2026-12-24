@@ -7,8 +7,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Engines.Core.OperationLedger;
@@ -148,15 +150,16 @@ public class EditEffectChokepointTests
                 using var manager = NewManager();
                 RecordRename(context);
 
-                var result = await manager.ApplyProposedChangesAsync(
+                // The rollback restored A and B was refused, so nothing is left changed: a WriteRejectedException.
+                var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
                     new Dictionary<FilePathWrapper, string>
                     {
                         [fileA] = MixedSourceWithAddedLine,
                         [fileB] = CrlfSource.Replace("=> 1", "=> 2"),
                     },
-                    retryCount: 0, validateChanges: false, rollbackOnPartialFailure: true);
+                    retryCount: 0, validateChanges: false, rollbackOnPartialFailure: true));
 
-                Assert.That(result.IsError, Is.True, "B's refused write must fail the batch");
+                Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
                 Assert.That(manager.EditAttribution.EditEffects.Count, Is.EqualTo(0));
                 Assert.That(context.TakePendingEffects(), Is.Empty);
                 Assert.That(context.StampCommittedEffects("abc12345"), Is.Empty);
@@ -189,16 +192,17 @@ public class EditEffectChokepointTests
                 using var manager = NewManager();
                 RecordRename(context);
 
-                var result = await manager.ApplyProposedChangesAsync(
+                // A was written and kept, so the write is partial: a PartialWriteException.
+                var ex = await Assert.ThrowsAsync<PartialWriteException>(async () => await manager.WriteChangesAsync(
                     new Dictionary<FilePathWrapper, string>
                     {
                         [fileA] = MixedSourceWithAddedLine,
                         [fileB] = CrlfSource.Replace("=> 1", "=> 2"),
                     },
-                    retryCount: 0, validateChanges: false, rollbackOnPartialFailure: false);
+                    retryCount: 0, validateChanges: false, rollbackOnPartialFailure: false));
 
-                Assert.That(result.IsError, Is.True);
-                Assert.That(result.SucceededFiles, Has.Count.EqualTo(1), "file A did land");
+                Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
+                Assert.That(ex.Failure.SucceededFiles, Has.Count.EqualTo(1), "file A did land");
                 Assert.That(manager.EditAttribution.EditEffects.Count, Is.EqualTo(0), "an effect claims a whole operation, so a partly failed batch commits none");
                 Assert.That(context.TakePendingEffects(), Is.Empty);
             }
@@ -226,11 +230,11 @@ public class EditEffectChokepointTests
             RecordRename(context);
 
             // A path given as both a write and a delete target is refused before the chokepoint takes any lock.
-            var result = await manager.ApplyProposedChangesAsync(
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
                 new() { [file] = CrlfSource.Replace("X()", "Z()") }, retryCount: 0, validateChanges: false,
-                deletePaths: new List<FilePathWrapper> { file });
+                deletePaths: new List<FilePathWrapper> { file }));
 
-            Assert.That(result.IsError, Is.True);
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(manager.EditAttribution.EditEffects.Count, Is.EqualTo(0));
             Assert.That(context.TakePendingEffects(), Is.Empty, "a refusal must not leave effects for a later apply in the same call");
         }

@@ -5,7 +5,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using NUnit.Framework;
 
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Engines.Core.OperationLedger;
@@ -229,12 +231,13 @@ public class ApplyPostImagesTests
                     [fileB] = CrlfSource.Replace("=> 1", "=> 2"),
                 };
 
-                var result = await manager.ApplyProposedChangesAsync(
-                    changes, retryCount: 0, validateChanges: false, rollbackOnPartialFailure: true);
+                // A was rolled back and B was refused, so nothing is left changed: a WriteRejectedException.
+                var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+                    changes, retryCount: 0, validateChanges: false, rollbackOnPartialFailure: true));
 
-                Assert.That(result.IsError, Is.True, "B's refused write must fail the batch");
-                Assert.That(result.PostImages, Is.Not.Null);
-                Assert.That(result.PostImages!, Is.Empty);
+                Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
+                Assert.That(ex.Failure.PostImages, Is.Not.Null);
+                Assert.That(ex.Failure.PostImages!, Is.Empty);
             }
             finally
             {
@@ -267,9 +270,9 @@ public class ApplyPostImagesTests
                     [fileB] = CrlfSource.Replace("=> 1", "=> 2"),
                 };
 
-                var result = await manager.ApplyProposedChangesAsync(
-                    changes, retryCount: 0, validateChanges: false, rollbackOnPartialFailure: true);
-                Assert.That(result.IsError, Is.True, "B's refused write must fail the batch");
+                var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+                    changes, retryCount: 0, validateChanges: false, rollbackOnPartialFailure: true));
+                Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
 
                 File.SetAttributes(fileB, FileAttributes.Normal);
                 await manager.RetryFailedChangesAsync(retryCount: 0);
@@ -308,7 +311,7 @@ public class ApplyPostImagesTests
                 [fileB] = CrlfSource.Replace("=> 1", "=> 2"),
             };
 
-            var applyTask = manager.ApplyProposedChangesAsync(
+            var applyTask = manager.WriteChangesAsync(
                 changes, retryCount: 10, validateChanges: false, rollbackOnPartialFailure: true);
 
             // A is written first, but the write chokepoint normalizes line endings, so A never matches MixedSourceWithAddedLine
@@ -327,11 +330,12 @@ public class ApplyPostImagesTests
             }
             File.SetAttributes(fileA, FileAttributes.ReadOnly);
 
-            var result = await applyTask;
+            // The rollback of A could not restore it, so A stays changed: a PartialWriteException.
+            var ex = await Assert.ThrowsAsync<PartialWriteException>(async () => await applyTask);
 
-            Assert.That(result.IsError, Is.True, "B's locked write must fail the batch");
-            Assert.That(result.RollbackFailedFiles, Is.Not.Null);
-            Assert.That(result.RollbackFailedFiles!, Is.EquivalentTo(new[] { fileA }));
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
+            Assert.That(ex.Failure.RollbackFailedFiles, Is.Not.Null);
+            Assert.That(ex.Failure.RollbackFailedFiles!, Is.EquivalentTo(new[] { fileA }));
         }
         finally
         {
@@ -376,13 +380,14 @@ public class ApplyPostImagesTests
                     [fileB] = CrlfSource.Replace("=> 1", "=> 2"),
                 };
 
-                var result = await manager.ApplyProposedChangesAsync(
-                    changes, retryCount: 0, validateChanges: false, rollbackOnPartialFailure: false);
+                // A was written and kept, so the write is partial: a PartialWriteException carrying the images (D12).
+                var ex = await Assert.ThrowsAsync<PartialWriteException>(async () => await manager.WriteChangesAsync(
+                    changes, retryCount: 0, validateChanges: false, rollbackOnPartialFailure: false));
 
-                Assert.That(result.IsError, Is.True, "B's refused write must fail the batch");
-                Assert.That(result.PostImages!.ContainsKey(fileA), Is.True);
-                Assert.That(result.PostImages.ContainsKey(fileB), Is.False);
-                Assert.That(result.PostImages[fileA], Is.EqualTo(await File.ReadAllTextAsync(fileA)));
+                Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
+                Assert.That(ex.Failure.PostImages!.ContainsKey(fileA), Is.True);
+                Assert.That(ex.Failure.PostImages.ContainsKey(fileB), Is.False);
+                Assert.That(ex.Failure.PostImages[fileA], Is.EqualTo(await File.ReadAllTextAsync(fileA)));
             }
             finally
             {
