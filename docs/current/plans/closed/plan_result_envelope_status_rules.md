@@ -9,7 +9,7 @@ an Asyncify batch where every item failed is `isError:false`; `Search` symbol mo
 other query modes do not; `ScanTools` puts failure text in `successData`. Source:
 [proposal_result_envelope_ownership_and_flat_wire.md](../../proposals/proposal_result_envelope_ownership_and_flat_wire.md)
 (section 5 row 5; D1, D2, D4, D6, D9, D15, D27, D30) and
-[finding_result_pipeline_accreted_wire_concerns.md](../../findings/finding_result_pipeline_accreted_wire_concerns.md).
+[finding_result_pipeline_accreted_wire_concerns.md](../../findings/closed/finding_result_pipeline_accreted_wire_concerns.md).
 Roadmap Phase 4.1e.
 
 Goal: `isError:true` means the operation did not do what it exists to do (D1). It worked when each family below follows

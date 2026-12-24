@@ -258,7 +258,7 @@ Rules for every new or migrated scenario:
    RunTest (older scenarios that told the model to run tests saw models do it).
 
 Audit of the first slice against these rules:
-[finding_modeleval_first_slice_scenarios_grade_beyond_their_prompts.md](../findings/finding_modeleval_first_slice_scenarios_grade_beyond_their_prompts.md).
+[finding_modeleval_first_slice_scenarios_grade_beyond_their_prompts.md](../findings/closed/finding_modeleval_first_slice_scenarios_grade_beyond_their_prompts.md).
 
 ### 4. Eval tool surface: `validateOnApply` hidden
 

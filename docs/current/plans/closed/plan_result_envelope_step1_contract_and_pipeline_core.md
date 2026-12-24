@@ -5,7 +5,7 @@
 ## Problem
 
 Step 1 of the seven-step order D50 shared by [proposal_result_envelope_ownership_and_flat_wire.md](../../proposals/proposal_result_envelope_ownership_and_flat_wire.md)
-(ownership, D1-D59) and [proposal_typed_response_pipeline_wire_writer.md](../../proposals/proposal_typed_response_pipeline_wire_writer.md)
+(ownership, D1-D59) and [proposal_typed_response_pipeline_wire_writer.md](../../proposals/closed/proposal_typed_response_pipeline_wire_writer.md)
 (typed pipeline and writer). The envelope has two slots and set-by-hand transport fields; filters and body producers
 serialize and re-parse JSON; the three plain-text refusals have no code. Step 1 builds the envelope contract and the
 pipeline core with `NestedWriter` reproducing today's bytes, plus the ownership prep (factories, constants, collapse,

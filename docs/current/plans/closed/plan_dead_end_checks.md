@@ -528,7 +528,7 @@ against a number.
 - Files: `docs/current/plans/plan_roadmap_layering_and_project_splits.md` (Phase 5.0 entry and Progress row: rewritten at approval;
   set them to done with the commit range), `docs/current/proposals/proposal_engines_report_facts_tool_layer_writes_text.md` (every R8 and Q97 mention, by content),
   `docs/current/TODO.md` (the Phase 5.0 line), `docs/current/references/reference_architecture_map.md` (the R8 lines),
-  `docs/current/findings/finding_hand_kept_tool_classification_lists.md` (the R8 line),
+  `docs/current/findings/closed/finding_hand_kept_tool_classification_lists.md` (the R8 line),
   `RoslynSentinel.Tests.ModelEval/EvalSurfaceCallabilityTests.cs` (stale comment "IsCallable does not read the live snapshot yet")
 - Depends on: Steps 1-9
 - Effect: doc only.

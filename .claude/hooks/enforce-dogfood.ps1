@@ -1289,7 +1289,7 @@ docs/current/blockers/blocking_error_<slug>.md, and end the turn.
             }
             catch {
                 $laneName = $null; $lane = $null; $laneTiers = @(); $laneCurrent = -1
-                $problems.Add("  tier file $tierFileRel is missing, unreadable or invalid ($($_.Exception.Message)). The limits cannot be enforced, so the dispatch is refused. Restore the file (see docs/current/plans/plan_implementer_lanes_tiers_and_tool_gap_reporting.md, Step 1) and dispatch again.")
+                $problems.Add("  tier file $tierFileRel is missing, unreadable or invalid ($($_.Exception.Message)). The limits cannot be enforced, so the dispatch is refused. Restore the file (see docs/current/plans/closed/plan_implementer_lanes_tiers_and_tool_gap_reporting.md, Step 1) and dispatch again.")
             }
 
             if ($model -ne 'haiku') {

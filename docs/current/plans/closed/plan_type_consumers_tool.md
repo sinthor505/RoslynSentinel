@@ -6,7 +6,7 @@
 Architecture cleanup asks "which types declared in project X can move to a lower-visibility project?".
 Today that needs one reference query per type plus manual grouping. A manual audit of 316 Common DTOs cost
 68 tool calls, about 14 minutes and about 260k tokens, and the result was heuristic. Source and evidence:
-[proposal_type_consumers_placement_tool.md](../../proposals/proposal_type_consumers_placement_tool.md).
+[proposal_type_consumers_placement_tool.md](../../proposals/closed/proposal_type_consumers_placement_tool.md).
 
 Goal: one read-only MCP call (`TypeConsumers`) returns, for a declaring project, every named type with where
 it can live (`Placement` plus the narrowest projects every consumer sees, from the real `ProjectReference`
@@ -740,7 +740,7 @@ previous types to compile); then (4, 5), (3a, 7), (6, 9), (8, 10), (11, 12), (13
   DANGEROUS rows, first slice 10 of 10, timing cold 44.5 s and warm 20.0 s (keep D6). The first live call exposed
   a walker bug (symbol-equality on the declaring assembly dropped every cross-project use under retargeting);
   fixed in `ddabfa65` with a regression test. Details and causes:
-  `docs/current/findings/finding_type_consumers_live_acceptance_retargeting_and_audit_agreement.md`.
+  `docs/current/findings/closed/finding_type_consumers_live_acceptance_retargeting_and_audit_agreement.md`.
 
 ### Step 20 - [OUT-OF-RUN, optional, last] Compile check of the first slice
 - Files: scratch worktree only.

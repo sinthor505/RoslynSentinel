@@ -32,7 +32,7 @@ Notes:
 
 - New code: choose from the table; a pick you cannot name is a design question, not an `AnyOne`.
 - The ban (part B): per project, `Microsoft.CodeAnalysis.BannedApiAnalyzers` `RS0030` on the bare `Enumerable` forms, turned on at zero warnings, with `[SuppressMessage]` plus a justification where a bare call is deliberate and for the helper bodies. See plan `plan_explicit_intent_selection_migration` (`../plans/closed/plan_explicit_intent_selection_migration.md`).
-- Design and decisions: [plan_explicit_intent_selection_helpers](../plans/closed/plan_explicit_intent_selection_helpers.md) and [idea_explicit_intent_selection_helpers](../ideas/idea_explicit_intent_selection_helpers.md).
+- Design and decisions: [plan_explicit_intent_selection_helpers](../plans/closed/plan_explicit_intent_selection_helpers.md) and [idea_explicit_intent_selection_helpers](../ideas/closed/idea_explicit_intent_selection_helpers.md).
 
 ## Gotchas
 

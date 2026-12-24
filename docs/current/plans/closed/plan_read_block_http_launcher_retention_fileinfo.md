@@ -1,6 +1,6 @@
 # Plan: block built-in Read on in-repo C#, replace the dead HTTP copy with a launcher, make the control script rebuild on restart, and sweep stale large results
 
-**Status:** IMPLEMENTED 2026-10-09 (steps 1-14 done; step 14 live checks 4, 5a, 5b and 5d were run and passed on a fresh server 2026-10-10 (journal 2026-10-10_1acedb4e), 5c passed: launcher started a throwaway server on 5199, the probe initialize succeeded, then it was stopped and its folder deleted). Full suite 3557 total, 3531 passed, 0 failed, 26 skipped (baseline 3522/0/26, +9 new tests). Previously: READY 2026-10-09 (amended per round-3 decisions). Owner-decided items from `docs/current/proposals/proposal_journal_digest_followup_decisions.md` (decisions #3, #5, #6, #10 and round-3 D-10 .. D-14). Three slices of the original plan are already built (see "Already built"); the ReadFile `lineEndings`/`hasBom` work is dropped (D-13/14). The rest is not built yet.
+**Status:** IMPLEMENTED 2026-10-09 (steps 1-14 done; step 14 live checks 4, 5a, 5b and 5d were run and passed on a fresh server 2026-10-10 (journal 2026-10-10_1acedb4e), 5c passed: launcher started a throwaway server on 5199, the probe initialize succeeded, then it was stopped and its folder deleted). Full suite 3557 total, 3531 passed, 0 failed, 26 skipped (baseline 3522/0/26, +9 new tests). Previously: READY 2026-10-09 (amended per round-3 decisions). Owner-decided items from `docs/current/proposals/closed/proposal_journal_digest_followup_decisions.md` (decisions #3, #5, #6, #10 and round-3 D-10 .. D-14). Three slices of the original plan are already built (see "Already built"); the ReadFile `lineEndings`/`hasBom` work is dropped (D-13/14). The rest is not built yet.
 
 ## Already built (verified against source and git on 2026-10-09; do not redo)
 
@@ -125,7 +125,7 @@ Design choices (all follow the existing patterns, no new mechanisms):
 - Out of scope: `proposal_per_session_mcp_server.md` (historical record, leave as written).
 
 ### Step 10 - Close the open question in the earlier ergonomics plan
-- Files: `docs/current/plans/plan_agent_tooling_hooks_and_small_ergonomics.md`
+- Files: `docs/current/plans/closed/plan_agent_tooling_hooks_and_small_ergonomics.md`
 - Change: at its open question about re-enabling or deleting the HTTP copy refresh (lines about 41-43, 153-156, 241-243) add a one-line resolution: "Resolved 2026-10-09: build.ps1 path deleted; control-script restart builds the copy; see plan_read_block_http_launcher_retention_fileinfo.md steps 5-8." Do not rewrite the rest.
 - Call sites: none.
 - Done when: `Grep` for `plan_read_block_http_launcher_retention_fileinfo` in that plan returns at least 1 match.

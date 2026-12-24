@@ -57,7 +57,7 @@ Counts below are text-search counts on 2026-12-22 unless marked; they are a base
 3. **The typed-exceptions rule and PWM P7 disagree on chokepoint refusals (hypothesis from reading, not traced).**
    The exceptions proposal (Q3, around line 42) says a refusal that changed nothing throws (`EolChangeRefused`,
    `CollateralChangeRefused`, `ConfirmationRequired`). The approved
-   [plan_pwm_p7_write_chokepoint_pipeline.md](../plans/plan_pwm_p7_write_chokepoint_pipeline.md) (lines 87-99) keeps
+   [plan_pwm_p7_write_chokepoint_pipeline.md](../plans/closed/plan_pwm_p7_write_chokepoint_pipeline.md) (lines 87-99) keeps
    guards returning `ApplyChangesResult?` with 11 `Refuse` sites, and Step 2 moves the tool-named "Next: re-read..."
    text from `WriteRefusal.TryMap` into a `WriteRefusalText` in `Common` instead of turning it into facts. The plan
    does not cite the proposal or record a throw-versus-return decision.

@@ -4,7 +4,7 @@
 
 ## Problem
 
-From [proposal_get_file_outline_nesting_filters_signatures.md](../../proposals/proposal_get_file_outline_nesting_filters_signatures.md):
+From [proposal_get_file_outline_nesting_filters_signatures.md](../../proposals/closed/proposal_get_file_outline_nesting_filters_signatures.md):
 `GetFileOutline` returns flat rows that repeat `container` on every member, has no way to scope to one
 type or kind, and gives overloads no parameter list, so they differ only by line range.
 

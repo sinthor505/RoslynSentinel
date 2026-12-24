@@ -1,6 +1,6 @@
 # Plan: Phase 6c - move the seven Common hub families to their area homes
 
-**Status:** DRAFT 2026-12-22, ON HOLD (owner 2026-12-22): re-planned after plan_movefile_set_moves lands, from its Step 5 live dry runs (probe records appended at the end); readiness round 1 findings at the end.
+**Status:** DRAFT 2026-12-22, ON HOLD (owner 2026-12-22): re-planned after plan_movefile_set_moves lands, from its Step 5 live dry runs (probe records appended at the end); readiness round 1 findings at the end. 2026-12-23: plan_movefile_set_moves landed (a5395bb4a), so the hold condition is met; the re-plan has not started.
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 6, slice 6c.
 

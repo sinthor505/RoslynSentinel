@@ -97,7 +97,7 @@ public sealed record MovedMemberIdentity(string DestinationTypeName, string Memb
 public sealed record MoveBindCheckResult(MoveBindOutcome Outcome, ISymbol? BoundSymbol, int CandidateCount, bool AnyCandidateIsMovedMember, TextSpan BoundNodeSpan, string? Note);
 
 /// <summary>
-/// Slice D2.2 of docs/current/proposals/proposal_instance_move_preview_position_map_classification.md: given the trial
+/// Slice D2.2 of docs/current/proposals/closed/proposal_instance_move_preview_position_map_classification.md: given the trial
 /// solution (ValidationEngine.ValidateChangesWithCandidateAsync) and a trial-text offset (from MovePositionMap), binds the
 /// reference at that offset and reports whether it resolves to the moved member on the destination type. The reference's
 /// enclosing invocation is what is bound for a call, so a call wrapped over several lines needs no special handling.

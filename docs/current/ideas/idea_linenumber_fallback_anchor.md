@@ -21,6 +21,6 @@ A zero-match or single weak match has no positional signal to narrow a second at
 
 ## Related
 Widening/member-scope coverage data relevant to line-number anchors:
-[finding_ambiguous_refusals_in_practice_and_widening_coverage](../findings/finding_ambiguous_refusals_in_practice_and_widening_coverage.md).
+[finding_ambiguous_refusals_in_practice_and_widening_coverage](../findings/closed/finding_ambiguous_refusals_in_practice_and_widening_coverage.md).
 Rule for a guard parameter against a known weak-model failure: CLAUDE.md "Agent conduct" (optional or
 mode-enabled; mandatory only if free for strong callers).

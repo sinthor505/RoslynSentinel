@@ -309,11 +309,11 @@ Other risks:
 
 ## Related
 
-- [finding_core_change_cost_causes_and_non_split_remedies.md](../../findings/finding_core_change_cost_causes_and_non_split_remedies.md) (written in parallel; the review this plan answers)
+- [finding_core_change_cost_causes_and_non_split_remedies.md](../../findings/closed/finding_core_change_cost_causes_and_non_split_remedies.md) (written in parallel; the review this plan answers)
 - [finding_tool_surface_usage_review.md](../../findings/finding_tool_surface_usage_review.md)
 - [proposal_throw_typed_exceptions_not_failure_results.md](../../proposals/proposal_throw_typed_exceptions_not_failure_results.md)
 - [proposal_dto_ownership_role_lineage.md](../../proposals/proposal_dto_ownership_role_lineage.md)
-- [proposal_marshaller_owns_echo_and_stamps.md](../../proposals/proposal_marshaller_owns_echo_and_stamps.md)
+- [proposal_marshaller_owns_echo_and_stamps.md](../../proposals/closed/proposal_marshaller_owns_echo_and_stamps.md)
 - [proposal_result_status_and_code_on_the_wire.md](../../proposals/proposal_result_status_and_code_on_the_wire.md)
 - [plan_error_codes_follow_cause.md](plan_error_codes_follow_cause.md)
 - [plan_wrap_unwrapped_tool_returns_in_sentinel_call_tool_result.md](plan_wrap_unwrapped_tool_returns_in_sentinel_call_tool_result.md)

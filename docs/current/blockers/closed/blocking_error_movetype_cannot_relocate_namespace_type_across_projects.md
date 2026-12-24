@@ -168,7 +168,7 @@ The tool gap described above remains open.
 - `.claude/plans/enumerated-jumping-babbage.md` - group 6 plan text, specifically the note "confirm
   ArchitecturalEngine's current state... since it may have grown since the original survey" (it had
   not grown - 950 lines, same shape, confirmed via fresh `GetFileOutline` this session).
-- `docs/current/blockers/blocking_error_movemember_no_retype_tool_for_di_chain_call_sites.md` -
+- `docs/current/blockers/closed/blocking_error_movemember_no_retype_tool_for_di_chain_call_sites.md` -
   sibling group-6 blocker, different root cause (DI-chain constructor-parameter gap, not a
   cross-project namespace-type gap); together these two blockers cover `DependencyEngine`/likely
   `ProjectConsistencyEngine`/`SolutionManagementEngine` (DI-chain) and `ArchitecturalEngine`

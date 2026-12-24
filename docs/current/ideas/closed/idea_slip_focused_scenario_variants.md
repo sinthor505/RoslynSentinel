@@ -1,6 +1,6 @@
 # Idea: Logic-simpler variants of the ImplementationScenarios that keep their slip-prone content
 
-**Status:** IMPLEMENTED 2026-11-26. Plan [plan_slip_focused_scenario_variants.md](../../plans/closed/plan_slip_focused_scenario_variants.md) built the siblings and E1; the slip-rate baseline moves to [idea_slip_first_scenarios.md](../idea_slip_first_scenarios.md).
+**Status:** IMPLEMENTED 2026-11-26. Plan [plan_slip_focused_scenario_variants.md](../../plans/closed/plan_slip_focused_scenario_variants.md) built the siblings and E1; the slip-rate baseline moves to [idea_slip_first_scenarios.md](idea_slip_first_scenarios.md).
 
 ## What happened
 
@@ -85,7 +85,7 @@ Open questions for plan-design:
 ## Related
 
 - `docs/current/plans/closed/plan_plain_text_tool_results_for_eval_model.md` (the A/B and follow-up batches that prompted this)
-- `docs/current/findings/finding_overnight_token_path_slips.md`
+- `docs/current/findings/closed/finding_overnight_token_path_slips.md`
 - `.claude/skills/failure-analysis/SKILL.md` (token-path slip rules, sample size)
 - INBOX lines 2026-11-26 20:05 and 20:30 (tool defects found in these runs; fixes in progress)
 - Memories: `feedback_eval_focus_slip_axis_not_logic`, `project_token_path_slips_eval_rules`

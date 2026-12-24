@@ -2,7 +2,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Guards ThreadPoolMinThreads in Directory.Build.targets. Without it, concurrent MSBuildWorkspace loads exhaust the
 // testhost's pool (the BuildHost pipe reads block pool threads) and the run stalls for about a minute under load.
-// docs/current/findings/finding_test_suite_degradation_under_load.md
+// docs/current/findings/closed/finding_test_suite_degradation_under_load.md
 [TestFixture]
 [Category("AdminTools")]
 public class ThreadPoolMinimumTests

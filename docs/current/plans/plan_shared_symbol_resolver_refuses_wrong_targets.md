@@ -2,13 +2,13 @@
 
 **Status:** IN PROGRESS 2026-12-11. Parent of five plans: plans 1-5 are implemented (plan 5, Basic write residue, 2026-12-11); success criterion D6 (2) holds with exceptions; owner calls remain on D6 (3) and (4) (see D6 check).
 
-**Measured 2026-12-14:** measured refusal causes and recovery after the resolver plans: [finding_ambiguous_refusals_in_practice_and_widening_coverage](../findings/finding_ambiguous_refusals_in_practice_and_widening_coverage.md).
+**Measured 2026-12-14:** measured refusal causes and recovery after the resolver plans: [finding_ambiguous_refusals_in_practice_and_widening_coverage](../findings/closed/finding_ambiguous_refusals_in_practice_and_widening_coverage.md).
 
 ## Problem
 
 Lookups can act on a target the caller did not name, through first-match picks and silent fallbacks.
 Evidence and the site list:
-[finding_lookups_pick_wrong_target_on_first_match_or_fallback](../findings/finding_lookups_pick_wrong_target_on_first_match_or_fallback.md).
+[finding_lookups_pick_wrong_target_on_first_match_or_fallback](../findings/closed/finding_lookups_pick_wrong_target_on_first_match_or_fallback.md).
 
 ## Decision
 
@@ -61,7 +61,7 @@ All entries are owner decisions dated 2026-12-08.
 - **D22 (Q11): Steps 5c-5g of the unknown-parameter plan move into this plan.**
 - **D23 (Q12): this plan runs after the result envelope plan finishes.**
 - **D24 (Q13): build both selectors.** `containerName`/`contextSnippet` where a tool lacks them, and the
-  `selectedHash` design of [plan_ambiguity_selected_hash](./plan_ambiguity_selected_hash.md), which this plan
+  `selectedHash` design of [plan_ambiguity_selected_hash](closed/plan_ambiguity_selected_hash.md), which this plan
   absorbs. The hash starts hidden (owner: "likely start with the selectedHash as JsonIgnore"); evals decide
   which method works best. Reason: untested, and another tool's `confirmationCode` field had models guessing.
 - **D25 (Q14): this plan takes the lookup half of the central-helpers plan;** engines throw facts and the
@@ -126,7 +126,7 @@ Plan 3 design amendments (2026-12-09, [plan_resolver_selector_parameters](./clos
 - **Selector gaps are a documented known issue:** a `CLAUDE.md` bullet and
   [reference_selector_gap_options](../references/reference_selector_gap_options.md) (created by plan 3, Step 1). Tools get a
   missing narrowing parameter when a gap bites; no surface-wide sweep. Evidence:
-  [finding_recorded_ambiguous_results_are_mostly_overloads](../findings/finding_recorded_ambiguous_results_are_mostly_overloads.md).
+  [finding_recorded_ambiguous_results_are_mostly_overloads](../findings/closed/finding_recorded_ambiguous_results_are_mostly_overloads.md).
 
 Plan 4 amendments (2026-12-10, [plan_resolver_reads_and_ratchet](./closed/plan_resolver_reads_and_ratchet.md)):
 
@@ -145,7 +145,7 @@ Plan 4 amendments (2026-12-10, [plan_resolver_reads_and_ratchet](./closed/plan_r
 | 2 [plan_resolver_writing_tools](./closed/plan_resolver_writing_tools.md) | wrong-target write paths, D11-D21 (D19 moved to plan 3), D36 reopened as `Inline` selectors, side defects | done 2026-12-09 | U |
 | 3 [plan_resolver_selector_parameters](./closed/plan_resolver_selector_parameters.md) | signature inside `methodName` for `GetMethodSource` and `ChangeSignature`, `containerName` on `ChangeSignature`, `containingType` on `FindReferences`, D35, selector-gap reference doc and `CLAUDE.md` line | done 2026-12-10 | M |
 | 4 [plan_resolver_reads_and_ratchet](./closed/plan_resolver_reads_and_ratchet.md) | read-side picks, retry call per candidate row, `TraceVariableLifetime` (D19), `Search(references/callers)` signature and `symbolKind`, `containerName` on every tool, ratchet | done 2026-12-11 (`890c7095..13904f54`) | L |
-| 5 [plan_resolver_write_residue](./closed/plan_resolver_write_residue.md) | Basic write-side picks ("Plan 5 inputs" and Q18-Q21 in plan 4): 10 wrong-target write fixes, 35 ad-hoc picks migrated onto shared helpers, the rest of the Basic table classified in [finding_write_capable_symbol_picks_remaining](../findings/finding_write_capable_symbol_picks_remaining.md) | done 2026-12-11 (`04555a45..23abe969`) | L |
+| 5 [plan_resolver_write_residue](./closed/plan_resolver_write_residue.md) | Basic write-side picks ("Plan 5 inputs" and Q18-Q21 in plan 4): 10 wrong-target write fixes, 35 ad-hoc picks migrated onto shared helpers, the rest of the Basic table classified in [finding_write_capable_symbol_picks_remaining](../findings/closed/finding_write_capable_symbol_picks_remaining.md) | done 2026-12-11 (`04555a45..23abe969`) | L |
 
 ## D6 check
 
@@ -155,7 +155,7 @@ at `13904f54`).
 | D6 criterion | Verdict | Evidence |
 | --- | --- | --- |
 | (1) tests for `InlineMethod`, `InlineClass`, Member replace/remove, SafeDelete | holds | The tests exist: `SafeDeleteTargetTests`, `BugFixTests.InlineMethod_InterfaceMemberDeclaredFirst_RemovesOnlyTheInlinedMethod`, `BatteryThirtyOneTests.InlineClass_*` (two), `MemberTargetToolTests.Replace_WrongContainer_IsNotFoundAndWritesNothing` and `.Remove_WrongContainer_IsNotFoundAndWritesNothing`. "Fails before" is as plan 1 recorded it, not re-run. |
-| (2) every write-capable site is on the shared resolver or an approved exception | **holds with exceptions** (re-checked 2026-12-11 after plan 5) | At plan 4's close this did not hold: 123 picks in 89 Basic members were unclassified. Plan 5 classified all 89 ([finding_write_capable_symbol_picks_remaining](../findings/finding_write_capable_symbol_picks_remaining.md), section "Classification of the 89 Basic members"): 35 migrated, 10 real defects fixed (and 3 more outside the 89), 2 wrong refusals fixed and 4 hint-text-only sites marked with a `// TODO:` and an INBOX line, 2 settled by plan 5 Q11, 36 approved exceptions with a one-line reason each (14 excluded by plan 5 Q31, 22 with no lookup to migrate). Exceptions: D32 (low-use tools); plan 4 Q9 (Advanced and Experimental write picks, 86 baselined picks, still baselined); the 36 listed in the finding; the 4 marked hint-text sites. Ratchet baseline `docs/known-symbol-picks.txt`: 214 picks in 163 members (262 in 201 at plan 5's start). Not re-run by this check: the verdict rests on plan 5's Done lines and the finding. |
+| (2) every write-capable site is on the shared resolver or an approved exception | **holds with exceptions** (re-checked 2026-12-11 after plan 5) | At plan 4's close this did not hold: 123 picks in 89 Basic members were unclassified. Plan 5 classified all 89 ([finding_write_capable_symbol_picks_remaining](../findings/closed/finding_write_capable_symbol_picks_remaining.md), section "Classification of the 89 Basic members"): 35 migrated, 10 real defects fixed (and 3 more outside the 89), 2 wrong refusals fixed and 4 hint-text-only sites marked with a `// TODO:` and an INBOX line, 2 settled by plan 5 Q11, 36 approved exceptions with a one-line reason each (14 excluded by plan 5 Q31, 22 with no lookup to migrate). Exceptions: D32 (low-use tools); plan 4 Q9 (Advanced and Experimental write picks, 86 baselined picks, still baselined); the 36 listed in the finding; the 4 marked hint-text sites. Ratchet baseline `docs/known-symbol-picks.txt`: 214 picks in 163 members (262 in 201 at plan 5's start). Not re-run by this check: the verdict rests on plan 5's Done lines and the finding. |
 | (3) the ratchet catches the patterns it missed | holds under plan 4 Q8 | `FirstMatchRatchetTests.SymbolPicks_AreOnlyInTheBaseline` (baseline `docs/known-symbol-picks.txt`). Q8's exception names first-hit `foreach` loops and `??` fallbacks. The rule also skips lambdas that read a position (`IsCountedPick`), so line picks, which the finding listed as a miss, stay undetected; so do picks over a receiver it does not recognise as a symbol set. |
 | (4) correctly targeted calls behave as before; no new mandatory parameter | partly | No new mandatory parameter: the added selectors are optional. Behaviour changed for some correct calls by owner decision: `containingType` renamed with no alias (Q35, Q38), a named container narrows usage hits (Q41), variable trace uses the exact line (Q5). **Open:** a snippet such as `new System.Text.StringBuilder()` is now Ambiguous because namespace parts count as identifiers (plan 4, Risks; recommendation: do not count namespaces). **Plan 5 result (2026-12-11, from its Done lines):** no tool gained a new parameter, mandatory or optional. The optional additions are internal: `FindTypeWithPrimaryConstructor` takes optional `containerName`, `text` and `contextSnippet` (Step 5); `BuildRemovalCandidates` takes optional parameters, a snippet flag in Step 10 replaced in Step 14 by the file path and member name (Steps 10, 14); `MoveMembersToBaseTypeAsync` receives `targetFilePath` (Step 6); `SafeDeleteSymbolAsync` gained a sibling overload taking the selected `SyntaxNode?`, the old overload unchanged (Step 4). Not parameters but changed behaviour for calls that were accepted before (owner-approved or step-recorded): a non-matching `contextSnippet` on a single primary-constructor type is NotFound instead of ignored (Step 5); a same-file partial method definition and implementation pair without a selector is Ambiguous (Step 4); `ModifyAttribute`/`Declaration` single-route replace rejects comments in `newAttribute` (Step 8); `ValidateFieldMap` refuses several same-named fields (Step 20); `NamedArguments` and `QualifyCrefs` results now carry a `FileResolved` finding and `NamedArguments` has a named result type with the same JSON field names (Step 12). The plan 5 tests are not re-run here; the criterion stays "partly" until the owner rules on the namespace-identifier snippet case above. |
 

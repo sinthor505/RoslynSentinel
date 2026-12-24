@@ -4,14 +4,14 @@
 [plan_resolver_selector_parameters](../plans/closed/plan_resolver_selector_parameters.md) and
 [plan_resolver_reads_and_ratchet](../plans/closed/plan_resolver_reads_and_ratchet.md).
 
-**Measured 2026-12-14:** measured refusal frequency, causes and recovery per tool - check before proposing a new selector: [finding_ambiguous_refusals_in_practice_and_widening_coverage](../findings/finding_ambiguous_refusals_in_practice_and_widening_coverage.md).
+**Measured 2026-12-14:** measured refusal frequency, causes and recovery per tool - check before proposing a new selector: [finding_ambiguous_refusals_in_practice_and_widening_coverage](../findings/closed/finding_ambiguous_refusals_in_practice_and_widening_coverage.md).
 
 ## Purpose
 
 Lookups refuse a target that matches several declarations instead of picking one. A tool with no parameter to
 narrow that refusal is a known gap, not a bug to fix across the surface: consult this doc when one tool bites.
 Most real ambiguities are overloads in one type, then the same name in different types
-([finding_recorded_ambiguous_results_are_mostly_overloads](../findings/finding_recorded_ambiguous_results_are_mostly_overloads.md)).
+([finding_recorded_ambiguous_results_are_mostly_overloads](../findings/closed/finding_recorded_ambiguous_results_are_mostly_overloads.md)).
 
 ## How it works
 

@@ -59,7 +59,7 @@ Owner approved 2026-11-15:
 - R1-R25 all approved as written in the finding's table (with the verified corrections above).
 - D1 ChangeSignature supports primary constructors (record positional property policy still to settle:
   open decision O1). D2 Member replace accepts several declarations (proposal option 2,
-  [proposal_member_accepts_multiple_declarations.md](../../proposals/proposal_member_accepts_multiple_declarations.md)).
+  [proposal_member_accepts_multiple_declarations.md](../../proposals/closed/proposal_member_accepts_multiple_declarations.md)).
   D4 ReadFile and GetFileOutline auto-resolve a unique bare file name (behaviour only, no new Search mode).
   D5 Git `log` with `nameOnly` returns hash + subject. D6 McpServerStatus adds `clientProtocolVersion` and a
   `tools/list_changed` count. D7 `McpServerControl(LaunchTestInstance)` gets a `toolsets` param and validates

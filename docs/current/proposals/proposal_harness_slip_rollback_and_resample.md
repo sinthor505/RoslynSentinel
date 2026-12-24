@@ -9,7 +9,7 @@ rare, and a stuck run is cheaper to revert and re-run than to add more crutches.
 ## Motivation
 
 A token-path slip (`ShippingKinds.Oovernight` for `ShippingKinds.Overnight`, see
-[finding_overnight_token_path_slips.md](../findings/finding_overnight_token_path_slips.md)) does its damage
+[finding_overnight_token_path_slips.md](../findings/closed/finding_overnight_token_path_slips.md)) does its damage
 by propagation, not by the first write:
 
 - Slips happen on a sample's first qualified write; 0 of 401 later writes slipped after a correct first
@@ -154,7 +154,7 @@ and skip the injection.
 
 - [proposal_server_slip_recovery.md](closed/proposal_server_slip_recovery.md) - the signal this consumes, and
   recovery for clients we do not own.
-- [finding_overnight_token_path_slips.md](../findings/finding_overnight_token_path_slips.md) - evidence,
+- [finding_overnight_token_path_slips.md](../findings/closed/finding_overnight_token_path_slips.md) - evidence,
   open items 4 and 6.
 - TODO.md "Token-path slip recovery design".
 - Memory: project_token_path_slips_eval_rules.
@@ -168,4 +168,4 @@ Open follow-ups from the TODO.md item "Slip recovery follow-ups (2026-11-19)", N
 4. The eval arms ran on host presets; a defaults-sampler arm (fresh model load) was not run.
 5. Harness-side rollback and resample (this proposal).
 
-Finding: hints and hiding the name do not break a retype loop, auto-correct does ([finding_overnight_token_path_slips.md](../findings/finding_overnight_token_path_slips.md)).
+Finding: hints and hiding the name do not break a retype loop, auto-correct does ([finding_overnight_token_path_slips.md](../findings/closed/finding_overnight_token_path_slips.md)).

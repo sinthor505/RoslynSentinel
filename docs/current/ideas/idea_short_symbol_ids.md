@@ -8,7 +8,7 @@ docCommentId that the server maps back, so models copy 8 characters instead of a
 Plan 3 gives ambiguity candidates a per-ambiguity `candidateId` (a 4-character hash computed from the candidate's own
 fields and recomputed on the retry, no server state). The owner asked whether a solution-wide `symbolId` could do more:
 `Search` returns it for every symbol, and any tool takes it. Evidence that long ids are risky: models fabricate placeholder
-ids and repeat typos in them ([issue_doc_comment_id_description_gap](../issues/issue_doc_comment_id_description_gap.md));
+ids and repeat typos in them ([issue_doc_comment_id_description_gap](../issues/closed/issue_doc_comment_id_description_gap.md));
 method ids run about 200-350 characters. A ready-made corrected call raised first-call-correct from 0/10 to 7/10
 ([eval_scenario_eval_followups](../evals/eval_scenario_eval_followups.md), lines 164-173).
 
@@ -49,6 +49,6 @@ optional params for narrowing", so plan 3 builds narrowing parameters instead. T
 [plan_resolver_selector_parameters](../plans/closed/plan_resolver_selector_parameters.md),
 [plan_symbol_handle_impl](../plans/closed/plan_symbol_handle_impl.md),
 [proposal_universal_symbol_resolver](../proposals/proposal_universal_symbol_resolver.md),
-[finding_ambiguous_refusals_in_practice_and_widening_coverage](../findings/finding_ambiguous_refusals_in_practice_and_widening_coverage.md)
+[finding_ambiguous_refusals_in_practice_and_widening_coverage](../findings/closed/finding_ambiguous_refusals_in_practice_and_widening_coverage.md)
 (refusal data: 493 ambiguous refusals, causes, recovery rates) and
 [idea_refusal_retry_tokens](./idea_refusal_retry_tokens.md) (the parked stateful variant).

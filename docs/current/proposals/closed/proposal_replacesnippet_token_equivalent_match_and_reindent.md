@@ -140,7 +140,7 @@ Eval: re-run the ShippingKind step-5 prompt variants V7-V11 (script aliases from
 ## Related
 
 - `docs/current/plans/closed/plan_replacesnippet_whitespace_tolerant_match.md` - earlier loosen-the-matcher plan, never applied.
-- `docs/current/proposals/proposal_internal_whitespace_tolerance_contract_for_snippet_helpers.md` - the tolerance ladder contract; alternatives (b) and (c) are revisited here.
+- `docs/current/proposals/closed/proposal_internal_whitespace_tolerance_contract_for_snippet_helpers.md` - the tolerance ladder contract; alternatives (b) and (c) are revisited here.
 - `docs/current/findings/finding_member_replace_drops_leading_blank_line_and_verify_gap.md` - open; "Member reformats unrelated content", the reason for indentation-only formatting.
 - `docs/current/TODO.md` line 47 - owner decision: no more optional parameters on `ReplaceSnippet`.
 - `.claude/journal/2026-11-09_a8306ec6.md` - the mid-line double-indent report.

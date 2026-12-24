@@ -7,7 +7,7 @@
 ## Problem
 
 Lookups act on targets the caller did not name. See the
-[finding](../../findings/finding_lookups_pick_wrong_target_on_first_match_or_fallback.md).
+[finding](../../findings/closed/finding_lookups_pick_wrong_target_on_first_match_or_fallback.md).
 
 ## Decision
 

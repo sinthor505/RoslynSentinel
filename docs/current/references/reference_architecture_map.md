@@ -176,7 +176,7 @@ that need it install the hook or a fixture catalog). `McpProgressAdapter` lives 
   `Server.Advanced/ToolSurface/Shipped/*.json` (toolsets; `ToolClassRegistry.ModeToToolClasses` and `ClaudeLean*` still feed the legacy path until P4), `ErrorPolicyIntentTable`
   (lookup or edit), `WriteToolAdviceHelper` (oversize-edit advice), `FailureRouter` (failure -> producing tool via `[Produces]`),
   `SubAgentChildServerLauncher.ExcludedToolClasses`. What each stores, its readers and guards, and what reflection could derive instead:
-  [finding_hand_kept_tool_classification_lists.md](../findings/finding_hand_kept_tool_classification_lists.md).
+  [finding_hand_kept_tool_classification_lists.md](../findings/closed/finding_hand_kept_tool_classification_lists.md).
 
 ### Request pipeline (`WithRequestFilters` in `AddRoslynSentinelToolsBasic`)
 
@@ -368,7 +368,7 @@ call `RecordObserved` explicitly, because the reader is solution-granular and ca
 | Add a tool | The class (registration above); then `McpToolSearch(mode: showList, nameFilter: <name>)` to confirm it is active |
 | Change which tools a mode exposes | The mode's file in `Server.Advanced/ToolSurface/Shipped/` (the legacy `--mode` path still reads `ToolClassRegistry.ModeToToolClasses` until P4; keep both equal) |
 | Expose a tool in claude-lean | `Server.Advanced/ToolSurface/Shipped/claude-lean.json` (always on); otherwise `McpToolsetControl(names)` at runtime |
-| Add or rename a tool: which hand-kept lists to update | [finding_hand_kept_tool_classification_lists.md](../findings/finding_hand_kept_tool_classification_lists.md) (about ten tables; `ErrorPolicyIntentTable` fails a test when missed, `WriteToolAdviceHelper` and the claude-lean lists do not) |
+| Add or rename a tool: which hand-kept lists to update | [finding_hand_kept_tool_classification_lists.md](../findings/closed/finding_hand_kept_tool_classification_lists.md) (about ten tables; `ErrorPolicyIntentTable` fails a test when missed, `WriteToolAdviceHelper` and the claude-lean lists do not) |
 | Persist a source edit | `ValidateAndApplyService.ValidateAndApplyAsync` (inject the service) -> `ApplyProposedChangesAsync` |
 | Get the line ending for engine-built text | `IEolResolver.ResolveEol(path, preImageText)` / `await workspace.ResolveEolAsync(document, ct)`; never a `"\n"` literal or `DetectDominantEol` on the source |
 | Add request-level behaviour, or change a tool response or its paging | [reference_tool_response_pipeline.md](reference_tool_response_pipeline.md): a filter sees text only, the marshaller sees the typed result |

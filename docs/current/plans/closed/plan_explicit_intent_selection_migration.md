@@ -13,7 +13,7 @@ project, bans the bare `System.Linq.Enumerable` calls with `Microsoft.CodeAnalys
 and retires the `FirstMatchRatchetTests` `First*` rules and rule 1's baseline. Owner direction: Q24 (per project at zero), Q25 (slim indexer
 ratchet), D2 (migrate then ban), Q23 (classified, never blanket).
 
-Source idea: [idea_explicit_intent_selection_helpers](../../ideas/idea_explicit_intent_selection_helpers.md).
+Source idea: [idea_explicit_intent_selection_helpers](../../ideas/closed/idea_explicit_intent_selection_helpers.md).
 
 Success: every production project builds with the ban enabled at 0 `RS0030` errors; `FirstMatchRatchetTests` keeps only the indexer and
 named-pick rules with a smaller baseline; a new bare `Enumerable.First*/Last*/Single*` call in a production project fails the build; the test
@@ -299,7 +299,7 @@ Sizing (tiers as in Grounding):
 - Done: 5c35b974 (slim baseline 163 -> 60 members; see the Decision log for the Done-when deviation).
 
 ### Step 10 - Closure
-- Files: `docs/current/INBOX.md`, `docs/current/ideas/idea_explicit_intent_selection_helpers.md`, `docs/current/TODO.md`, `docs/pick-intent-classification.txt` (delete via `DeleteFile`) and this plan.
+- Files: `docs/current/INBOX.md`, `docs/current/ideas/closed/idea_explicit_intent_selection_helpers.md`, `docs/current/TODO.md`, `docs/pick-intent-classification.txt` (delete via `DeleteFile`) and this plan.
 - Depends on: Step 9.
 - Effect: text-neutral.
 - Change: close the INBOX line starting "The two FirstMatchRatchetTests rules keep separate baselines" per its header format; delete the classification file (its use is over) with `DeleteFile`; idea doc Status IMPLEMENTED

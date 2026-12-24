@@ -36,7 +36,7 @@ The time is lost in two places (average running tests per 30 s bucket, from the 
    `GitCommitMessageParityTests` 69 (230 s). Each test builds its own temp repo, so the tests are independent;
    only the fixture-level instance fields (set in `[SetUp]`) stop them running together.
 
-Prior art: `docs/current/plans/plan_full_suite_nightly_and_tail_shard.md` (PARKED) considered running these classes
+Prior art: `docs/current/plans/closed/plan_full_suite_nightly_and_tail_shard.md` (PARKED) considered running these classes
 as a second process (its Q41 asks for a separate project instead) and lists the same helper dependencies. This plan
 takes the separate-project route; the parked plan's list of 8 classes is stale (its 8th, `McpServerStatusGitBackendTests`,
 is not process-state).

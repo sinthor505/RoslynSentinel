@@ -218,7 +218,7 @@ individually reviewable even if the phase stops partway through).
 
 ## Phase 4 — `Build(quickBuild)` phantom error cascade (execute 7th, last — no fix, investigate only)
 
-**Issue #4.** Finding: `docs/current/findings/finding_build_quickbuild_spurious_error_cascade.md`.
+**Issue #4.** Finding: `docs/current/findings/closed/finding_build_quickbuild_spurious_error_cascade.md`.
 
 **No documented recommendation exists** — the finding doc's root cause is an unverified
 hypothesis only ("candidate: quickBuild's scoped/incremental compile picks up

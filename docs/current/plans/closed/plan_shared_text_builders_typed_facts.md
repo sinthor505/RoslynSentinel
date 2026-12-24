@@ -5,7 +5,7 @@ every path, and `RoslynSentinel.Rendering` writes their next steps.
 
 **Part of:** [roadmap: layering and project splits](../plan_roadmap_layering_and_project_splits.md), Phase 5, first plan (shared text builders).
 
-**Measured 2026-12-14:** measured refusal sizes and recovery for the snippet and candidate-row builders this plan touches: [finding_ambiguous_refusals_in_practice_and_widening_coverage](../../findings/finding_ambiguous_refusals_in_practice_and_widening_coverage.md).
+**Measured 2026-12-14:** measured refusal sizes and recovery for the snippet and candidate-row builders this plan touches: [finding_ambiguous_refusals_in_practice_and_widening_coverage](../../findings/closed/finding_ambiguous_refusals_in_practice_and_widening_coverage.md).
 
 ## Problem
 

@@ -372,7 +372,7 @@ Tiers are 0-based in `.claude/implementer-tiers.json`: D1 = 3 files, 15 edits, 3
   (`SemanticFindReplace` has `replaceConstruction` only). About 250 sites in ~190 files go through per-file `ReplaceSnippet`
   batches instead. Suggested: `SemanticFindReplace(operation: replaceInvocation, symbol: <method docCommentId>, factory: <target docCommentId>)`.
 - Prior work: `docs/current/plans/plan_in_memory_test_tier_for_battery.md` (two-tier decision, Battery.Basic slices),
-  `docs/current/findings/finding_battery_basic_slow_test_classification.md`.
-- `docs/current/findings/finding_battery_basic_slow_test_classification.md` is stale in places: the "two-project test
+  `docs/current/findings/closed/finding_battery_basic_slow_test_classification.md`.
+- `docs/current/findings/closed/finding_battery_basic_slow_test_classification.md` is stale in places: the "two-project test
   stays on disk" already uses `SetTestSolution`; the fake's `TryOpen` now delegates to the real ledger engine
   (`FakeWorkspaceManager.cs:414`); test counts have grown. Step 7c/9b supersede its remaining rows.

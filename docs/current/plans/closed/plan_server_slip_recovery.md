@@ -2,7 +2,7 @@
 
 **Status:** IMPLEMENTED 2026-11-19. Steps 1-13 done (hashes under each step; harness fix 0797212a, sampler comments
 eabac51d). Last full run 0 failures (fff004a0). Live results in the Step 13 entry and in
-[finding_overnight_token_path_slips.md](../../findings/finding_overnight_token_path_slips.md).
+[finding_overnight_token_path_slips.md](../../findings/closed/finding_overnight_token_path_slips.md).
 
 **Name trap:** inside `RoslynSentinel.Engines.Basic`, `SymbolCandidate` resolves to an unrelated record in
 `SymbolNavigationEngine.cs`; the `Common` one (`SymbolNotFoundDetail.cs:13`) needs its namespace. Any step

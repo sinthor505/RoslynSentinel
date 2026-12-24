@@ -3,7 +3,7 @@
 **Status:** OPEN 2026-12-14. Owner: a leftover of earlier tool behaviour that needs further review and design per
 tool. Parked by the owner for a later design session; nothing decided.
 
-**Measured 2026-12-14:** data for the per-tool design is in [finding_ambiguous_refusals_in_practice_and_widening_coverage](../findings/finding_ambiguous_refusals_in_practice_and_widening_coverage.md): a server-widened anchor (<=5 lines, usually one side) or member scope resolves 99.85% of snippet ambiguity in this repo; lineBefore/lineAfter misuse was seen in eval models only (13 refused, 18 on ReplaceSnippet), never in Claude sessions. Start from it; do not re-measure.
+**Measured 2026-12-14:** data for the per-tool design is in [finding_ambiguous_refusals_in_practice_and_widening_coverage](../findings/closed/finding_ambiguous_refusals_in_practice_and_widening_coverage.md): a server-widened anchor (<=5 lines, usually one side) or member scope resolves 99.85% of snippet ambiguity in this repo; lineBefore/lineAfter misuse was seen in eval models only (13 refused, 18 on ReplaceSnippet), never in Claude sessions. Start from it; do not re-measure.
 
 ## Summary
 

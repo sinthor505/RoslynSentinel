@@ -46,7 +46,7 @@ Check the literal error's named identifier against the actual source before theo
 
 ## Token-path slips (misspelled identifiers, repeated identical failures)
 
-Evidence and data: `docs/current/findings/finding_overnight_token_path_slips.md`.
+Evidence and data: `docs/current/findings/closed/finding_overnight_token_path_slips.md`.
 
 - **Classify first.** A near-miss of a known identifier (`Oovernight`, `Ownight`, `PrioritOvernight`)
   that persists, often with the model saying it is a typo, is a token-path slip: a sampling and

@@ -50,4 +50,4 @@ The server forgets an offload as soon as the pointer goes out. Nothing connects 
 
 - `docs/current/plans/closed/plan_inline_budget_classes.md` (Q17 scan, Q25, Q29)
 - `docs/current/references/reference_tool_response_pipeline.md` (marshaller, `GetLargeResult`, filters)
-- `docs/current/ideas/idea_tool_attribution.md` (another per-call telemetry idea)
+- `docs/current/ideas/closed/idea_tool_attribution.md` (another per-call telemetry idea)

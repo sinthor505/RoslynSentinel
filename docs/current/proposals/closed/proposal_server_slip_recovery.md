@@ -8,7 +8,7 @@ recovered every slip it saw, hints did not.
 
 Weak models sometimes write a near-miss member name, a token-path slip such as `ShippingKinds.Oovernight`
 for `ShippingKinds.Overnight` (evidence in
-[finding_overnight_token_path_slips.md](../../findings/finding_overnight_token_path_slips.md)). Once a model
+[finding_overnight_token_path_slips.md](../../findings/closed/finding_overnight_token_path_slips.md)). Once a model
 has slipped it usually cannot retype the name correctly, even when it knows the spelling. Tiel received
 the correct name 14 times, said it had made a typo, and still sent `Oovernight` in 16 later edit calls
 (`ModelTestingResults/113/Model_RunsShippingKindStepPromptFinal(4)/20261117-214637-592`). Every recovery
@@ -170,7 +170,7 @@ The default (`show`) keeps today's behaviour.
 ## Related
 
 - [proposal_harness_slip_rollback_and_resample.md](../proposal_harness_slip_rollback_and_resample.md)
-- [finding_overnight_token_path_slips.md](../../findings/finding_overnight_token_path_slips.md) - open item 4.
+- [finding_overnight_token_path_slips.md](../../findings/closed/finding_overnight_token_path_slips.md) - open item 4.
 - [plan_error_codes_follow_cause.md](../../plans/closed/plan_error_codes_follow_cause.md) - error code work (closed).
 - TODO.md "Token-path slip recovery design".
 - Memory: project_token_path_slips_eval_rules.

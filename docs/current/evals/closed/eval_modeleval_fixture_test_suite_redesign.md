@@ -69,7 +69,7 @@ and sidesteps brittleness entirely for anything with test coverage.
 
 **Also decided, separate from the test-suite redesign**: the tool-inserted attribution comment
 (mentioned by the user, marks tool-vs-model-generated code — see
-[../../ideas/idea_tool_attribution.md](../../ideas/idea_tool_attribution.md), still unimplemented as of that
+[../../ideas/idea_tool_attribution.md](../../ideas/closed/idea_tool_attribution.md), still unimplemented as of that
 doc) should be worded into the ModelEval system prompt as expected/correct and not something to
 remove during cleanup. And the "byte-for-byte unchanged" formatting-strictness in general should
 relax: user's reasoning is that over-constraining prompts causes models to omit/overcorrect

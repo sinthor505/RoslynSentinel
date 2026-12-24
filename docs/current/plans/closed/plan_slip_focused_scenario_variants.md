@@ -170,7 +170,7 @@ Entries marked "superseded" are kept for the record; the later entry wins.
 - 2026-11-26 (owner, after E1): close the plan at Step 15. Steps 16 (E2 slip cell) and 17 (finding)
   are superseded. Why: runs make only 2-13 write calls (batched edits), so E2 would need 16-40 runs per
   scenario to reach its power target, and slips cluster per run. The next step is purpose-built slip
-  scenarios graded per site: [idea_slip_first_scenarios.md](../../ideas/idea_slip_first_scenarios.md).
+  scenarios graded per site: [idea_slip_first_scenarios.md](../../ideas/closed/idea_slip_first_scenarios.md).
 
 ### Grounding facts (2026-11-26)
 - The traps are wider than the idea says:

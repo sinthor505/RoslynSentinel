@@ -8,7 +8,7 @@ Sibling: [plan_resolver_selector_parameters](./plan_resolver_selector_parameters
 ## Problem
 
 Read-side lookups still prefer, widen or take the first, and the ratchet misses most pick patterns (parent D6 criterion 3).
-Evidence: [finding_lookups_pick_wrong_target_on_first_match_or_fallback](../../findings/finding_lookups_pick_wrong_target_on_first_match_or_fallback.md).
+Evidence: [finding_lookups_pick_wrong_target_on_first_match_or_fallback](../../findings/closed/finding_lookups_pick_wrong_target_on_first_match_or_fallback.md).
 Grounding at `f6670a40` (2026-12-10), read from source, nothing run:
 
 - File-scoped caller and implementation search treats same-signature members of unrelated types as one (`GetOverloadKey`,
@@ -176,8 +176,8 @@ Owner answers of 2026-12-10 (chat, after re-grounding):
   to `containerName` (owner, 2026-12-10). Owner: tools using
   different terms for the same thing is a problem being eliminated.
 - **Q39: the parameter-rename tool gap is fixed in a separate session, never by hand.** No tool renames a parameter (probe calls
-  and outputs: [blocking_error_no_tool_renames_a_parameter](../../blockers/blocking_error_no_tool_renames_a_parameter.md)).
-  [plan_parameter_rename](../plan_parameter_rename.md) is APPROVED at `5fd36dd6` and being implemented (its Steps 1-3 landed:
+  and outputs: [blocking_error_no_tool_renames_a_parameter](../../blockers/closed/blocking_error_no_tool_renames_a_parameter.md)).
+  [plan_parameter_rename](plan_parameter_rename.md) is APPROVED at `5fd36dd6` and being implemented (its Steps 1-3 landed:
   `54f02c55`, `37161c9d`, `c9fe4ff7`). Its Step 5 delivers `RenameSymbol(filePath, contextSnippet, symbolName, newName)` with
   `renameCounterparts` (default true) updating named arguments in every project (its Step 7 adds tests); string literals and
   goldens come back in `residualMentions` (`String` / `NonSource`) for hand fixes. Step 11 runs after that plan's tool lands.
@@ -342,7 +342,7 @@ step leaves a red golden.
 
 Overlap:
 - [plan_readfile_native_paging](./plan_readfile_native_paging.md) closed at `a468b167`; its files are free.
-- [plan_parameter_rename](../plan_parameter_rename.md) is IMPLEMENTED. Shared files: `SnippetSymbolLocator.cs` (its Step 1 added `FindNamedSymbolInSnippetAsync`,
+- [plan_parameter_rename](plan_parameter_rename.md) is IMPLEMENTED. Shared files: `SnippetSymbolLocator.cs` (its Step 1 added `FindNamedSymbolInSnippetAsync`,
   `GetDeclarationSnippetAsync` at about `:140`, `:178`; this plan's Steps 9 and 19), `AgentIdentityCapture.cs` (its Step 6; this
   plan's Steps 2 and 11), `DiscoveryEngine.PreviewRenameImpactAsync` (its Step 9 owns it, Q43) and the claude-lean budget constants
   (its Step 6 raises caps to measured + 200; this plan's rule stays measured + 20 on whatever caps are current). That plan's
@@ -1155,9 +1155,9 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 ### Step 20 - the ratchet catches symbol picks
 - Done: `13904f54`
   (baseline `docs/known-symbol-picks.txt`: 262 picks; 209 of them reachable from a writing tool, listed in
-  [finding_write_capable_symbol_picks_remaining](../../findings/finding_write_capable_symbol_picks_remaining.md))
+  [finding_write_capable_symbol_picks_remaining](../../findings/closed/finding_write_capable_symbol_picks_remaining.md))
 - Files: `RoslynSentinel.Tests.Engines.Basic/FirstMatchRatchetTests.cs`, `docs/known-symbol-picks.txt` (new),
-  `docs/current/findings/finding_write_capable_symbol_picks_remaining.md` (new)
+  `docs/current/findings/closed/finding_write_capable_symbol_picks_remaining.md` (new)
 - Depends on: 1-19 (Step 11 not required)
 - Lane: implementer-senior
 - Effect: text-neutral (test only)
@@ -1303,7 +1303,7 @@ ready-call rendering for lookups outside this plan (roadmap Phase 5); a wire tra
 Open at close, for plan 5:
 
 - **Plan 5 should first classify the whole Basic table** of
-  [finding_write_capable_symbol_picks_remaining](../../findings/finding_write_capable_symbol_picks_remaining.md) (89 members,
+  [finding_write_capable_symbol_picks_remaining](../../findings/closed/finding_write_capable_symbol_picks_remaining.md) (89 members,
   123 picks) in one read-only pass, because "Plan 5 inputs" names only the write sites known before the ratchet could list
   them. Recommendation: yes.
 

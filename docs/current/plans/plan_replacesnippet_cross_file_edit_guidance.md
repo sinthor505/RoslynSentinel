@@ -21,7 +21,7 @@ and `.../20261019-164409-795`; both cancelled before finishing). Both runs follo
 
 Root-cause trace (subagent, 2026-10-19), with citations re-checked by a second subagent pass the same
 day (corrections applied below; a few lines still unquoted, marked "verify"). Related, already recorded:
-`docs/current/blockers/blocking_error_replacesnippet_schema_invites_anchor_only_edits.md`.
+`docs/current/blockers/closed/blocking_error_replacesnippet_schema_invites_anchor_only_edits.md`.
 
 The larger fix (a semantic edit-impact diagnostic) is a separate proposal:
 `docs/current/proposals/proposal_semantic_edit_impact_diagnostics.md`. Step 4 here is the interim

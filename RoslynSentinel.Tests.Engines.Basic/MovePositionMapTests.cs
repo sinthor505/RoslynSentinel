@@ -8,7 +8,7 @@ using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
-// Slice D2.1 of docs/current/proposals/proposal_instance_move_preview_position_map_classification.md: the source-to-trial
+// Slice D2.1 of docs/current/proposals/closed/proposal_instance_move_preview_position_map_classification.md: the source-to-trial
 // position map built from the engine's own TextChanges. The scenarios are built with the real MoveMemberTextEdits helpers
 // (the same calls the instance route makes), so the map is exercised against genuine engine edits, not hand-written ones.
 [TestFixture]

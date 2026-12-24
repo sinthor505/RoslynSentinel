@@ -257,9 +257,9 @@ The open items are settled in the plan's Decision log: hint shapes (Q5), PlanSte
 
 - `docs/current/proposals/proposal_modeleval_test_axes_and_aligned_grading.md`: test axes and outcome
   grading. This design adds behaviour grading alongside it.
-- `docs/current/findings/finding_modeleval_first_slice_scenarios_grade_beyond_their_prompts.md`: source of
+- `docs/current/findings/closed/finding_modeleval_first_slice_scenarios_grade_beyond_their_prompts.md`: source of
   the grading-defect channel.
 - `docs/current/references/reference_model_eval_procedure.md`: run operations and comparability
   boundaries.
 - `.claude/skills/failure-analysis/SKILL.md`: doctrine, token-path slips, backend usage cautions.
-- `docs/current/findings/finding_overnight_token_path_slips.md`.
+- `docs/current/findings/closed/finding_overnight_token_path_slips.md`.

@@ -216,7 +216,7 @@ rows and commits.
 
 - No C# edits, no package reference changes, no server restart. Only Markdown under `docs/current/` is
   written: the finding doc `docs/current/findings/finding_roslyn_features_engine_audit.md` (new), the
-  proposal `docs/current/proposals/proposal_roslyn_features_host_adapter.md` (new), this plan, `TODO.md`
+  proposal `docs/current/proposals/closed/proposal_roslyn_features_host_adapter.md` (new), this plan, `TODO.md`
   and `INBOX.md`. No `Build`/`RunTest` gate is needed (Markdown only); `Git(status)` before each commit.
 - Lanes: audit slices (Steps 1a, 1b, 2-9, 12) are `explore-tier2` with `model: sonnet`, read-only; each
   returns its rows in its report and the dispatcher (orchestrator) writes them into the finding doc under
@@ -410,7 +410,7 @@ Sizing table (no implementer lanes; tiers in `.claude/implementer-tiers.json` do
 - Done: f916592d (75 candidates ranked: call-public 65 / call-reflection 6 / copy 4; top 10 probed, all call-public: pass 8 (rank 2 with an erroring extra shape), partial 2 (ranks 6, 8), no route change, D19)
 
 ### Step 11 - Proposal: shared Features host adapter
-- Files: `docs/current/proposals/proposal_roslyn_features_host_adapter.md` (new, from `docs/current/templates/proposal.md`)
+- Files: `docs/current/proposals/closed/proposal_roslyn_features_host_adapter.md` (new, from `docs/current/templates/proposal.md`)
 - Depends on: Step 10
 - Pairs with: Step 12
 - Effect: text-neutral (docs only)

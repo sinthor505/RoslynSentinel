@@ -1,6 +1,6 @@
 # Plan: Refuse and report ambiguity instead of silently using the first match
 
-**Status:** IMPLEMENTED 2026-10-25. Steps 1-9 built (see the step 9 status below); closing sweeps committed: A (886610a0, unknown project throws `ToolNotFoundException` in six engines) and B (d95a908956, strict single-file resolution in AntiPatternEngine, ResourceSafetyEngine and `FindStructuralSmellsAsync`). Left alone on purpose: `DeadCodeEngine.GetTargetDocumentsAsync` and `ProjectStructureEngine` ~:1136 (callers pass null) and the fuzzy project-name `Contains` filters. Remaining narrowing gap for `ChangeSignature`/`GetCallGraph` moved to [plan_ambiguity_selected_hash.md](../plan_ambiguity_selected_hash.md).
+**Status:** IMPLEMENTED 2026-10-25. Steps 1-9 built (see the step 9 status below); closing sweeps committed: A (886610a0, unknown project throws `ToolNotFoundException` in six engines) and B (d95a908956, strict single-file resolution in AntiPatternEngine, ResourceSafetyEngine and `FindStructuralSmellsAsync`). Left alone on purpose: `DeadCodeEngine.GetTargetDocumentsAsync` and `ProjectStructureEngine` ~:1136 (callers pass null) and the fuzzy project-name `Contains` filters. Remaining narrowing gap for `ChangeSignature`/`GetCallGraph` moved to [plan_ambiguity_selected_hash.md](plan_ambiguity_selected_hash.md).
 
 ## Problem
 

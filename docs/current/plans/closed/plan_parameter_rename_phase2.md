@@ -2,7 +2,7 @@
 
 **Status:** IMPLEMENTED 2026-12-11. All 13 steps (`8985bb3f` .. `108959fd`, step hashes below); full test run green at `80b809a3`.
 
-**Part of:** [plan_parameter_rename.md](../plan_parameter_rename.md), phase 2 (its decisions D16, D19).
+**Part of:** [plan_parameter_rename.md](plan_parameter_rename.md), phase 2 (its decisions D16, D19).
 
 ## Problem
 

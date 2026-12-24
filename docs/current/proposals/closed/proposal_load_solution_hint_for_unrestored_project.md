@@ -80,7 +80,7 @@ Additive. No `[Obsolete]`. Slice 1 is item 1 only (LoadSolution text); items 2 a
   the write chokepoint. Not pursued; a hint keeps the decision with the caller.
 - **Have `CreateProject` restore after creating the project.** Attractive and arguably the better root fix, since the gap
   appears only after `CreateProject` (see
-  [proposal_create_project_register_own_writes.md](../proposal_create_project_register_own_writes.md)). Not an alternative to the hint:
+  [proposal_create_project_register_own_writes.md](proposal_create_project_register_own_writes.md)). Not an alternative to the hint:
   a project can also be unrestored after a `git clean` or a fresh clone, where `CreateProject` is not involved.
 - **Do nothing; document in a skill.** Contradicts the mission (an agent should not need out-of-band knowledge).
 
@@ -106,5 +106,5 @@ Additive. No `[Obsolete]`. Slice 1 is item 1 only (LoadSolution text); items 2 a
 
 - [plan_tests_support_projects_factory_rollout.md](../../plans/closed/plan_tests_support_projects_factory_rollout.md) (follow-up 3; Steps 3A, 4)
 - [proposal_build_full_build_ignores_project_scope.md](proposal_build_full_build_ignores_project_scope.md) (the recovery call that was used)
-- [proposal_create_project_register_own_writes.md](../proposal_create_project_register_own_writes.md)
+- [proposal_create_project_register_own_writes.md](proposal_create_project_register_own_writes.md)
 - [proposal_workspace_reload_failure_visibility.md](proposal_workspace_reload_failure_visibility.md) (related: load/reload failures not surfaced)

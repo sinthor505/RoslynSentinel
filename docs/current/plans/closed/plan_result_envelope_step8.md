@@ -10,10 +10,10 @@ Phase 4.1e step 8.
 Steps 0-7 are implemented. Step 8 decides three parked pieces (D60):
 
 1. Stamp filters that parse the response JSON and insert keys.
-2. The typed response pipeline ([proposal](../../proposals/proposal_typed_response_pipeline_wire_writer.md), D47).
+2. The typed response pipeline ([proposal](../../proposals/closed/proposal_typed_response_pipeline_wire_writer.md), D47).
 3. The single `data` slot (D44).
 
-Background: [finding_result_pipeline_accreted_wire_concerns.md](../../findings/finding_result_pipeline_accreted_wire_concerns.md).
+Background: [finding_result_pipeline_accreted_wire_concerns.md](../../findings/closed/finding_result_pipeline_accreted_wire_concerns.md).
 
 "It worked" means an APPROVED plan for the pieces worth building, or a recorded decision to drop them with both
 proposals and the TODO line closed.
@@ -538,7 +538,7 @@ the behaviour-changing Steps 12-14.
 ### Step 15 - Docs and close
 - Done: the closing commit of this plan.
 - Files: `docs/current/references/reference_tool_response_pipeline.md`, `docs/current/references/reference_removed_code.md`,
-  `docs/current/proposals/proposal_typed_response_pipeline_wire_writer.md`,
+  `docs/current/proposals/closed/proposal_typed_response_pipeline_wire_writer.md`,
   `docs/current/proposals/proposal_result_envelope_ownership_and_flat_wire.md`
 - Depends on: Steps 1-14. Lane: dispatcher.
 - Effect: docs only.

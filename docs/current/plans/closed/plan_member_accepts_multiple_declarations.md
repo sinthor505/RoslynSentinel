@@ -9,7 +9,7 @@ is rejected by `MemberRefactoringEngine.DetectMultipleMemberDeclarations`
 (`RoslynSentinel.Engines.Basic/MemberRefactoringEngine.cs:2276`). The observed shape is a natural unit of work
 ("a method plus the helper it now calls", "two fields that belong together"), not a malformed call. Evidence, motivation,
 history of the one-member guard (a parser limit, not a design choice) and the rejected alternatives are in
-[proposal_member_accepts_multiple_declarations.md](../../proposals/proposal_member_accepts_multiple_declarations.md):
+[proposal_member_accepts_multiple_declarations.md](../../proposals/closed/proposal_member_accepts_multiple_declarations.md):
 about 8 distinct rejections over 6 distinct runs (addMember 5, replace 3); worst case
 `Model_AppliesTenChainedRefactors/20261112-192512-927` rejected the same two-method payload on turns 8, 9 and 12.
 Fixing it is an environment change: the tool accepts what the model naturally composes instead of making the model
