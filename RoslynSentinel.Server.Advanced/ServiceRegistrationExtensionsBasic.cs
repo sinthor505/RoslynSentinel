@@ -418,22 +418,7 @@ public static class RoslynSentinelServiceExtensionsBasic
         // Deliberately not a registry class, so never counted or excludable.
 
         // Registered in every mode (Q25): ToolsetControlTools is now constructed in every host, so its ToolsetService must resolve.
-        if (activeModes.Contains(ToolClassRegistry.ClaudeLeanMode))
-        {
-            if (surfaceToolClasses.Contains("ToolsetControlTools"))
-            {
-                // Per-tab toolset persistence (toolsets.json in the tab state dir). Only when the tab dir is known;
-                // ApplyStartupToolsets restores from it and subscribes Save to RuntimeNamesChanged.
-                var tabStateDir = ServerInstancePaths.Current.TabStateDir;
-                if (tabStateDir is not null)
-                {
-                    services.AddSingleton(sp => new TabToolsetStateStore(
-                        tabStateDir,
-                        ExternalEnvironmentSettings.ClaudeCodeSessionIdSetting.Value,
-                        sp.GetService<ILoggerFactory>()?.CreateLogger<TabToolsetStateStore>()));
-                }
-            }
-        }
+        AddTabToolsetState(services, surface, ServerInstancePaths.Current.TabStateDir);
 
         services.AddSingleton(sp => new ToolsetService(sp.GetRequiredService<ToolSurfaceController>(), DeclaredToolCatalog.Instance));
 
@@ -469,5 +454,22 @@ public static class RoslynSentinelServiceExtensionsBasic
 
     private static void CreateFreshServerMessage()
     {
+    }
+
+    /// <summary>
+    /// Per-tab toolset persistence (toolsets.json in the tab state dir). Registered when the surface serves
+    /// McpToolsetControl and the tab dir is known; ApplyStartupToolsets restores from it and subscribes Save to RuntimeNamesChanged.
+    /// </summary>
+    internal static void AddTabToolsetState(IServiceCollection services, ToolsetResolveResult surface, string? tabStateDir)
+    {
+        if (!surface.EnabledToolNames.Contains(RoslynSentinel.Common.ToolSurface.ToolSurfaceNames.ControlTool) || string.IsNullOrEmpty(tabStateDir))
+        {
+            return;
+        }
+
+        services.AddSingleton(sp => new TabToolsetStateStore(
+            tabStateDir,
+            ExternalEnvironmentSettings.ClaudeCodeSessionIdSetting.Value,
+            sp.GetService<ILoggerFactory>()?.CreateLogger<TabToolsetStateStore>()));
     }
 }
