@@ -1,6 +1,6 @@
 # Idea: compile-gate report mode - apply semantic edits that leave errors, return the residue
 
-**Status:** DECIDED 2026-12-23, no report mode (see Decisions). Raised 2026-12-01. Owner 90/10 rule: tools or a playbook do most of a task, hand fixes cover the edge cases; all-or-nothing validation should not block that.
+**Status:** PARKED 2026-12-23, revisit later (see Decisions). Raised 2026-12-01. Owner 90/10 rule: tools or a playbook do most of a task, hand fixes cover the edge cases; all-or-nothing validation should not block that.
 
 ## What happened
 
@@ -44,3 +44,4 @@ cannot choose "apply the semantic edit, tell me exactly what is left".
 ## Decisions
 
 - 2026-12-23 (todo review): Q: report mode, separate behaviour, or one setting everywhere? Chose separate behaviour with a stated rule (text tools may leave errors on explicit validateOnApply:false and report them; semantic tools always strict; a batch is one atomic set; item loops skip and report), because only the parked in-server playbook asks for report mode and it would need the call-binding checks reworked. Check: a validateOnApply:false write returns the newly introduced errors.
+- 2026-12-23 (todo review): Owner revisited: report mode is parked, not rejected, as it may be useful sometimes. The separate-behaviour rule holds until then. Revisit when a real task is blocked by a semantic tool refusing errors the caller would hand-fix, or when the in-server playbook runner is unparked.
