@@ -14,6 +14,7 @@ using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.Delivery;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Rendering;

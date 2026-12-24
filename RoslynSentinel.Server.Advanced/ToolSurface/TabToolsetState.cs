@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Server.Advanced.ToolSurface;
 
 /// <summary>
 /// The tool names enabled and disabled at runtime for one tab (relative to the startup surface), as persisted by

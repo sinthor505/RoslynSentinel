@@ -6,10 +6,10 @@ using Microsoft.Extensions.DependencyInjection;
 
 using ModelContextProtocol.Server;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 
 namespace RoslynSentinel.Tests.Harness;
 

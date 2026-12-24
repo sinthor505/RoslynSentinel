@@ -12,7 +12,6 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Snippets;
-using RoslynSentinel.Common.ToolSurface;
 
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.WorkspaceManagement;

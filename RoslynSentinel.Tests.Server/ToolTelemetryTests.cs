@@ -7,6 +7,7 @@ using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.ServerControl;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.Envelope;

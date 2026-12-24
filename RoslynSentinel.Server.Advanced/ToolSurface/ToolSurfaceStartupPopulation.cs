@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
-using RoslynSentinel.Common.ToolSurface;
 
 namespace RoslynSentinel.Server.Advanced.ToolSurface;
 

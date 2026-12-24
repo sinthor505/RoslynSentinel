@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.ToolSurface;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 
 namespace RoslynSentinel.Server.Advanced;
 

@@ -14,6 +14,7 @@ using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.ToolSurface;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Server.Advanced;
 

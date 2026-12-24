@@ -8,6 +8,7 @@ using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Utilities.PlanStepRunner;
 using RoslynSentinel.Tools.Core;
 

@@ -1,4 +1,3 @@
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Services.Core.Hints;

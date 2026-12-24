@@ -10,6 +10,7 @@ using ModelContextProtocol.Protocol;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tests.Harness;
 
 namespace RoslynSentinel.Tests.ModelEval;
@@ -124,15 +125,15 @@ public class EvalToolSurfaceParityTests
     /// </summary>
     private static void RegisterHarnessParameterSurface(IServiceCollection services, bool fullToolSchema)
     {
-        var rules = RoslynSentinel.Common.ToolParameterSurfaceOptions.FromStartup().Visibility
-            .Where(r => r.Source != RoslynSentinel.Common.ParameterRuleSource.EnvOrFlag).ToList();
+        var rules = RoslynSentinel.Server.Advanced.ToolSurface.ToolParameterSurfaceOptions.FromStartup().Visibility
+            .Where(r => r.Source != RoslynSentinel.Server.Advanced.ToolSurface.ParameterRuleSource.EnvOrFlag).ToList();
         if (!fullToolSchema)
         {
-            rules.Add(new RoslynSentinel.Common.ParameterVisibilityRule(null, "validateOnApply", RoslynSentinel.Common.ParameterVisibility.Hide,
-                RoslynSentinel.Common.ParameterRuleSource.Harness, "ModelEvalMcpEnvironment"));
+            rules.Add(new RoslynSentinel.Server.Advanced.ToolSurface.ParameterVisibilityRule(null, "validateOnApply", RoslynSentinel.Server.Advanced.ToolSurface.ParameterVisibility.Hide,
+                RoslynSentinel.Server.Advanced.ToolSurface.ParameterRuleSource.Harness, "ModelEvalMcpEnvironment"));
         }
 
-        services.AddSingleton(new RoslynSentinel.Common.ParameterSurface(new RoslynSentinel.Common.ToolParameterSurfaceOptions(rules)));
+        services.AddSingleton(new RoslynSentinel.Server.Advanced.ToolSurface.ParameterSurface(new RoslynSentinel.Server.Advanced.ToolSurface.ToolParameterSurfaceOptions(rules)));
     }
 
     /// <summary>

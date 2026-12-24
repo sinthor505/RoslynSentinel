@@ -1,8 +1,6 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-using RoslynSentinel.Common;
-using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 

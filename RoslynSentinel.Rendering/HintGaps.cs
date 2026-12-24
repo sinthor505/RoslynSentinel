@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace RoslynSentinel.Common.ToolSurface;
+namespace RoslynSentinel.Rendering;
 
 /// <summary>The kind of gap between a fact and the hints a toolset can render for it.</summary>
 public enum HintGapKind

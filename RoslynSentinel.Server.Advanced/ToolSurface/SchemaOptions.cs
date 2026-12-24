@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Configuration;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Server.Advanced.ToolSurface;
 
 /// <summary>
 /// Startup switch for the optional DataTag vendor extensions in the <c>tools/list</c> input

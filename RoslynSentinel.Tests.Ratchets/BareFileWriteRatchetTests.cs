@@ -45,8 +45,8 @@ public class BareFileWriteRatchetTests
         ["RoslynSentinel.Common/OperationLedger/OperationBlobWriter.cs::MarkUndone"] = 1,
         // Per-tab toolsets.json under <instances root>\tabstate (server state outside any workspace): Save writes a temp file then
         // replaces atomically; Load copies a closed tab's state file on a resume (session-id seed).
-        ["RoslynSentinel.Common/TabToolsetState.cs::Load"] = 1,
-        ["RoslynSentinel.Common/TabToolsetState.cs::Save"] = 1,
+        ["RoslynSentinel.Server.Advanced/ToolSurface/TabToolsetState.cs::Load"] = 1,
+        ["RoslynSentinel.Server.Advanced/ToolSurface/TabToolsetState.cs::Save"] = 1,
         // Per-session tool-call transcript JSONL under the scratch root (server state, not a workspace file; append-only).
         ["RoslynSentinel.Server.Advanced/Delivery/ToolCallTranscript.cs::Record"] = 1,
         // .gitignore inside a throwaway build output directory.

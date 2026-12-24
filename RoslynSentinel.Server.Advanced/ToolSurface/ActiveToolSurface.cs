@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.ToolSurface;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Server.Advanced.ToolSurface;
 
 public record ActiveToolSurface
 {

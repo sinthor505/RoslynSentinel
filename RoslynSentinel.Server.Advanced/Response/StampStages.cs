@@ -6,9 +6,9 @@ using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Rendering;
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Server.Advanced.Lifecycle;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 
 namespace RoslynSentinel.Server.Advanced.Response;
 

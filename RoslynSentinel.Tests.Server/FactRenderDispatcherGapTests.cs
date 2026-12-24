@@ -1,6 +1,5 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
-using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Services.Core.Hints;
 

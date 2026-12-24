@@ -1,6 +1,7 @@
 using RoslynSentinel.Common.Snippets;
+using RoslynSentinel.Common.ToolSurface;
 
-namespace RoslynSentinel.Common.ToolSurface;
+namespace RoslynSentinel.Server.Advanced.ToolSurface;
 
 /// <summary>Resolves a toolset definition's extends, tools and exclude lists into concrete tool names.</summary>
 public static class ToolsetResolver

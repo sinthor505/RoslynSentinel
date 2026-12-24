@@ -5,8 +5,6 @@ using Microsoft.Extensions.Options;
 
 using ModelContextProtocol.Server;
 
-using RoslynSentinel.Common;
-using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Server.Advanced.ToolSurface;

@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Server.Advanced.ToolSurface;
 
 /// <summary>Where a tool entry in the exposed surface came from.</summary>
 public enum ToolSurfaceOrigin

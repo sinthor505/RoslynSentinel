@@ -1,6 +1,7 @@
 // The SchemaOptions.Configure cases split from SchemaHiddenParametersTests.cs: flag and environment variable resolution
 // of --hide-params / ROSLYNSENTINEL_HIDE_PARAMS. They stay serial because their subject is the process-wide state.
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 
 namespace RoslynSentinel.Tests.Server;
 

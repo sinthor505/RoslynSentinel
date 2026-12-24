@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using ModelContextProtocol.Server;
-using RoslynSentinel.Common;
 
 // ToolRegistry.cs - every registered tool, each built once on first use, ordered ordinal by tool name.
 namespace RoslynSentinel.Server.Advanced.ToolSurface;

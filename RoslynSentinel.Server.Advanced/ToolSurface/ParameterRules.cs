@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Server.Advanced.ToolSurface;
 
 /// <summary>Where a parameter visibility rule came from. Later layers win over earlier ones.</summary>
 public enum ParameterRuleSource { Profile, ToolsetFile, EnvOrFlag, Harness }

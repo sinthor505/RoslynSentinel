@@ -1,13 +1,15 @@
 using System.Text.Json;
 using RoslynSentinel.Common.Snippets;
+using RoslynSentinel.Common.ToolSurface;
+using RoslynSentinel.Common.Utilities;
 
-namespace RoslynSentinel.Common.ToolSurface;
+namespace RoslynSentinel.Server.Advanced.ToolSurface;
 
 /// <summary>Loads toolset definitions from embedded shipped JSON, from files, and from inline lists.</summary>
 public static class ToolsetFileLoader
 {
     /// <summary>Manifest resource name prefix for shipped toolset JSON files.</summary>
-    public const string ResourcePrefix = "RoslynSentinel.Common.ToolSurface.Shipped.";
+    public const string ResourcePrefix = "RoslynSentinel.Server.Advanced.ToolSurface.Shipped.";
 
     /// <summary>Options shared by every toolset JSON read: camel-case names, comments skipped, trailing commas allowed.</summary>
     private static readonly JsonSerializerOptions JsonOptions = new()

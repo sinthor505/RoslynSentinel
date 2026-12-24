@@ -5,6 +5,7 @@ using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 
 namespace RoslynSentinel.Tests.Harness;
 

@@ -9,7 +9,6 @@ using Microsoft.Extensions.Options;
 
 using ModelContextProtocol.Server;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 

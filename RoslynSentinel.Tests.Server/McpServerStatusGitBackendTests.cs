@@ -4,6 +4,7 @@ using System.Diagnostics;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Git;
 using RoslynSentinel.Server.Advanced.ServerControl;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.Envelope;

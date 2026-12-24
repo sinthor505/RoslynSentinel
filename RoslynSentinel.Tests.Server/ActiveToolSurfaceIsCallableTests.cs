@@ -1,4 +1,4 @@
-using RoslynSentinel.Common;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 
 namespace RoslynSentinel.Tests.Server;
 

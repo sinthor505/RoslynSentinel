@@ -1,6 +1,6 @@
 // ToolSurfaceFilter.cs - the one enabled-name set (Q18); thread-safe (lock); registered once per host from one
 // resolved surface; the controller is its only runtime writer.
-namespace RoslynSentinel.Common.ToolSurface;
+namespace RoslynSentinel.Server.Advanced.ToolSurface;
 
 /// <summary>The one enabled-name set for the tool surface; thread-safe.</summary>
 public sealed class ToolSurfaceFilter

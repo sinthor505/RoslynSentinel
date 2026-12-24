@@ -1,9 +1,9 @@
 // The SchemaOptions.Configure cases split from SchemaLeanProfileTests.cs: flag and environment variable resolution of
 // --schema-profile, plus the two paths from the process-wide state to the served schema (a host with no pre-registered
 // surface). They stay serial because their subject is the process-wide state.
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 
 using static RoslynSentinel.Tests.Server.SchemaLeanProfileTests;
 

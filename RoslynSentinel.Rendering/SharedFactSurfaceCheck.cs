@@ -1,4 +1,3 @@
-using RoslynSentinel.Common.ToolSurface;
 
 namespace RoslynSentinel.Rendering;
 

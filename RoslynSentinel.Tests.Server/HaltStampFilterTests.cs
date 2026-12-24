@@ -12,6 +12,7 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 

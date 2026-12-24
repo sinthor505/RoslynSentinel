@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.NotFound;
-using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Rendering;

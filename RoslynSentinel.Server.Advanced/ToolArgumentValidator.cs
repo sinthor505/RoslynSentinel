@@ -14,7 +14,7 @@ public static class ToolArgumentValidator
     /// snapshot (toolset toggle, schema change) gets a fresh table, and an old one is collected
     /// together with its snapshot. Cached because this runs on every single tool call.
     /// </summary>
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<RoslynSentinel.Common.ToolSurfaceSnapshot, System.Collections.Concurrent.ConcurrentDictionary<string, (System.Collections.Generic.HashSet<string> All, System.Collections.Generic.List<string> Required, System.Collections.Generic.Dictionary<string, System.Text.Json.JsonElement> Properties, System.Collections.Generic.Dictionary<string, string> CaseInsensitiveLookup)>> SchemaCacheBySnapshot = new();
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<RoslynSentinel.Server.Advanced.ToolSurface.ToolSurfaceSnapshot, System.Collections.Concurrent.ConcurrentDictionary<string, (System.Collections.Generic.HashSet<string> All, System.Collections.Generic.List<string> Required, System.Collections.Generic.Dictionary<string, System.Text.Json.JsonElement> Properties, System.Collections.Generic.Dictionary<string, string> CaseInsensitiveLookup)>> SchemaCacheBySnapshot = new();
     /// <summary>
     /// Reads the declared and required parameter names, plus each declared parameter's own schema
     /// node (for type/enum checks), out of the tool's emitted JSON input schema. Reads the schema
@@ -26,7 +26,7 @@ public static class ToolArgumentValidator
     /// </summary>
     private static (System.Collections.Generic.HashSet<string> All, System.Collections.Generic.List<string> Required, System.Collections.Generic.Dictionary<string, System.Text.Json.JsonElement> Properties, System.Collections.Generic.Dictionary<string, string> CaseInsensitiveLookup)? TryGetSchemaParameters(
         ModelContextProtocol.Server.McpServer? server, string? toolName,
-        RoslynSentinel.Common.ToolSurfaceSnapshot? surface = null)
+        RoslynSentinel.Server.Advanced.ToolSurface.ToolSurfaceSnapshot? surface = null)
     {
         if (server is null || string.IsNullOrEmpty(toolName))
             return null;
@@ -561,7 +561,7 @@ public static class ToolArgumentValidator
         ModelContextProtocol.Server.McpServer? server,
         string? toolName,
         System.Collections.Generic.IDictionary<string, System.Text.Json.JsonElement>? arguments,
-        RoslynSentinel.Common.ToolSurfaceSnapshot? surface = null)
+        RoslynSentinel.Server.Advanced.ToolSurface.ToolSurfaceSnapshot? surface = null)
     {
         if (arguments is null || arguments.Count == 0)
             return;
@@ -771,7 +771,7 @@ public static class ToolArgumentValidator
         ModelContextProtocol.Server.McpServer? server,
         string? toolName,
         System.Collections.Generic.IDictionary<string, System.Text.Json.JsonElement>? arguments,
-        RoslynSentinel.Common.ToolSurfaceSnapshot? surface = null)
+        RoslynSentinel.Server.Advanced.ToolSurface.ToolSurfaceSnapshot? surface = null)
     {
         if (arguments is null || arguments.Count == 0 || string.IsNullOrEmpty(toolName))
             return null;
@@ -874,7 +874,7 @@ public static class ToolArgumentValidator
         ModelContextProtocol.Server.McpServer? server,
         string? toolName,
         System.Collections.Generic.IDictionary<string, System.Text.Json.JsonElement>? arguments,
-        RoslynSentinel.Common.ToolSurfaceSnapshot? surface = null)
+        RoslynSentinel.Server.Advanced.ToolSurface.ToolSurfaceSnapshot? surface = null)
     {
         if (arguments is null || arguments.Count == 0 || string.IsNullOrEmpty(toolName))
             return null;
@@ -1001,7 +1001,7 @@ public static class ToolArgumentValidator
         string? toolName,
         System.Collections.Generic.IDictionary<string, System.Text.Json.JsonElement>? arguments,
         string? solutionRoot,
-        RoslynSentinel.Common.ToolSurfaceSnapshot? surface = null)
+        RoslynSentinel.Server.Advanced.ToolSurface.ToolSurfaceSnapshot? surface = null)
     {
         try
         {
@@ -1029,14 +1029,14 @@ public static class ToolArgumentValidator
     private const string BatchEditsSuffix = "batchEdits";
 
     /// <summary>Resolves the surface a call reads: the captured snapshot when given, else this server's current one. A Version 0 snapshot (the static Empty, nothing built yet) resolves to null.</summary>
-    private static RoslynSentinel.Common.ToolSurfaceSnapshot? ResolveSurface(ModelContextProtocol.Server.McpServer? server, RoslynSentinel.Common.ToolSurfaceSnapshot? captured)
+    private static RoslynSentinel.Server.Advanced.ToolSurface.ToolSurfaceSnapshot? ResolveSurface(ModelContextProtocol.Server.McpServer? server, RoslynSentinel.Server.Advanced.ToolSurface.ToolSurfaceSnapshot? captured)
     {
         var resolved = captured ?? (server?.Services?.GetService(typeof(RoslynSentinel.Server.Advanced.ToolSurface.ToolSurfaceController)) as RoslynSentinel.Server.Advanced.ToolSurface.ToolSurfaceController)?.Current;
         return resolved is { Version: > 0 } ? resolved : null;
     }
 
     /// <summary>True when <paramref name="parameterName"/> is hidden from the tool's emitted schema but still accepted. Reads the captured snapshot; without one nothing is hidden.</summary>
-    private static bool IsHiddenParameter(RoslynSentinel.Common.ToolSurfaceSnapshot? surface, string? toolName, string parameterName)
+    private static bool IsHiddenParameter(RoslynSentinel.Server.Advanced.ToolSurface.ToolSurfaceSnapshot? surface, string? toolName, string parameterName)
     {
         if (string.IsNullOrEmpty(toolName))
             return false;
@@ -1070,7 +1070,7 @@ public static class ToolArgumentValidator
         ModelContextProtocol.Server.McpServer? server,
         string? toolName,
         System.Collections.Generic.IDictionary<string, System.Text.Json.JsonElement>? arguments,
-        RoslynSentinel.Common.ToolSurfaceSnapshot? surface = null)
+        RoslynSentinel.Server.Advanced.ToolSurface.ToolSurfaceSnapshot? surface = null)
     {
         surface = ResolveSurface(server, surface);
         if (arguments is null || arguments.Count == 0 || string.IsNullOrEmpty(toolName))
@@ -1146,7 +1146,7 @@ public static class ToolArgumentValidator
         ModelContextProtocol.Server.McpServer? server,
         string? toolName,
         System.Collections.Generic.IDictionary<string, System.Text.Json.JsonElement>? arguments,
-        RoslynSentinel.Common.ToolSurfaceSnapshot? surface = null)
+        RoslynSentinel.Server.Advanced.ToolSurface.ToolSurfaceSnapshot? surface = null)
     {
         if (arguments is null || arguments.Count == 0 || string.IsNullOrEmpty(toolName))
             return null;
@@ -1315,7 +1315,7 @@ public static class ToolArgumentValidator
         string? toolName,
         System.Collections.Generic.IDictionary<string, System.Text.Json.JsonElement>? arguments,
         System.Func<string, bool>? isCallable = null,
-        RoslynSentinel.Common.ToolSurfaceSnapshot? surface = null)
+        RoslynSentinel.Server.Advanced.ToolSurface.ToolSurfaceSnapshot? surface = null)
     {
         surface = ResolveSurface(server, surface);
         var schema = TryGetSchemaParameters(server, toolName, surface);

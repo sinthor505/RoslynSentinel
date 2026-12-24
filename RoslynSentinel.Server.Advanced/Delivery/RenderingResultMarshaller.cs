@@ -7,6 +7,7 @@ using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Rendering;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Common;
 using RoslynSentinel.Tools.Core.Envelope;

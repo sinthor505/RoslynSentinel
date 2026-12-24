@@ -9,6 +9,7 @@ using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Services.Basic.BatchItems;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Support.Basic;

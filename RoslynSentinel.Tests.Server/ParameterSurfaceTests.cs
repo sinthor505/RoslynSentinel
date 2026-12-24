@@ -1,3 +1,5 @@
+using RoslynSentinel.Server.Advanced.ToolSurface;
+
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]

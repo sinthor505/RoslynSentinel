@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Server;
-using RoslynSentinel.Common;
 
 namespace RoslynSentinel.Server.Advanced.ToolSurface;
 

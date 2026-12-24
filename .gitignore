@@ -8,7 +8,7 @@ bin-vscode/
 *.suo
 publish/
 *.json
-!RoslynSentinel.Common/ToolSurface/Shipped/*.json
+!RoslynSentinel.Server.Advanced/ToolSurface/Shipped/*.json
 *.csv
 
 # The blanket *.json above swallows the Claude Code project config; this negation counters

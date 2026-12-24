@@ -3,6 +3,7 @@
 // helper, which goes through ToolSurfaceGolden.ListToolsAsync.
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 
 namespace RoslynSentinel.Tests.Harness;
 

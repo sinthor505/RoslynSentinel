@@ -2,7 +2,6 @@ using System.Reflection;
 
 using ModelContextProtocol.Server;
 
-using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;

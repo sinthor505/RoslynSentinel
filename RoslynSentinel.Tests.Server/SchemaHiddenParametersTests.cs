@@ -16,6 +16,7 @@ using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Server.Advanced;
 
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Server;
@@ -75,7 +76,7 @@ public class SchemaHiddenParametersTests
 
     // Same host as ListInputSchemasAsync, but also returns the host's ToolSurfaceController snapshot. The controller's
     // first read forces the snapshot build, so it is read after the client has listed tools and before the host is disposed.
-    private static async Task<(List<(string Name, JsonElement InputSchema)> Schemas, RoslynSentinel.Common.ToolSurfaceSnapshot Snapshot)> ListInputSchemasWithSnapshotAsync(SchemaProfile profile, params string[] hiddenParameters)
+    private static async Task<(List<(string Name, JsonElement InputSchema)> Schemas, RoslynSentinel.Server.Advanced.ToolSurface.ToolSurfaceSnapshot Snapshot)> ListInputSchemasWithSnapshotAsync(SchemaProfile profile, params string[] hiddenParameters)
     {
         var clientToServer = new Pipe();
         var serverToClient = new Pipe();

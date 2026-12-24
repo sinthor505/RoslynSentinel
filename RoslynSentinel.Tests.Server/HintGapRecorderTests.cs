@@ -1,4 +1,3 @@
-using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Rendering;
 
 namespace RoslynSentinel.Tests.Server;

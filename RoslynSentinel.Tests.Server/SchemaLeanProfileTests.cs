@@ -19,8 +19,8 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Server.Advanced;
 
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tests.Fakes;
-using RoslynSentinel.Common;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -81,7 +81,7 @@ public class SchemaLeanProfileTests
 
     // Same host as ListInputSchemasAsync, but also returns the host's ToolSurfaceController snapshot. The controller's
     // first read forces the snapshot build, so it is read after the client has listed tools and before the host is disposed.
-    private static async Task<(List<(string Name, JsonElement InputSchema)> Schemas, RoslynSentinel.Common.ToolSurfaceSnapshot Snapshot)> ListInputSchemasWithSnapshotAsync(SchemaProfile? profile)
+    private static async Task<(List<(string Name, JsonElement InputSchema)> Schemas, RoslynSentinel.Server.Advanced.ToolSurface.ToolSurfaceSnapshot Snapshot)> ListInputSchemasWithSnapshotAsync(SchemaProfile? profile)
     {
         var clientToServer = new Pipe();
         var serverToClient = new Pipe();

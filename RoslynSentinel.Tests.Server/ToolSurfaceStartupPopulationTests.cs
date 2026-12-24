@@ -33,7 +33,7 @@ public class ToolSurfaceStartupPopulationTests
     {
         var registry = new RoslynSentinel.Server.Advanced.ToolSurface.ToolRegistry(services, requests);
         var names = registry.Tools.Select(t => t.ProtocolTool.Name);
-        return new ToolSurfaceStartupPopulation(registry, new RoslynSentinel.Common.ToolSurface.ToolSurfaceFilter(names, Array.Empty<string>()));
+        return new ToolSurfaceStartupPopulation(registry, new RoslynSentinel.Server.Advanced.ToolSurface.ToolSurfaceFilter(names, Array.Empty<string>()));
     }
 
     // Reflection mirror of the registry order: every [McpServerTool] method of every request type, named by the
@@ -89,7 +89,7 @@ public class ToolSurfaceStartupPopulationTests
 
         var filtered = new ToolSurfaceStartupPopulation(
             new RoslynSentinel.Server.Advanced.ToolSurface.ToolRegistry(services, requests),
-            new RoslynSentinel.Common.ToolSurface.ToolSurfaceFilter(allowed, Array.Empty<string>()));
+            new RoslynSentinel.Server.Advanced.ToolSurface.ToolSurfaceFilter(allowed, Array.Empty<string>()));
 
         Assert.That(filtered.Tools.Select(t => t.ProtocolTool.Name).ToList(), Is.EqualTo(expectedFiltered));
     }
@@ -103,7 +103,7 @@ public class ToolSurfaceStartupPopulationTests
         var names = ExpectedMethods(StartupRequests()).Select(e => e.Name).ToList();
         var registry = new RoslynSentinel.Server.Advanced.ToolSurface.ToolRegistry(services, StartupRequests());
         var population = new ToolSurfaceStartupPopulation(
-            registry, new RoslynSentinel.Common.ToolSurface.ToolSurfaceFilter([names[0]], Array.Empty<string>()));
+            registry, new RoslynSentinel.Server.Advanced.ToolSurface.ToolSurfaceFilter([names[0]], Array.Empty<string>()));
 
         population.PostConfigure(null, new McpServerOptions());
         Assert.That(registry.IsRegistered(names[1]), Is.True);

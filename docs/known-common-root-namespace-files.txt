@@ -1,7 +1,6 @@
 # Files under RoslynSentinel.Common/ that declare the plain root namespace RoslynSentinel.Common.
 # Shrink-only ratchet for plan_common_family_namespace_sweep (Step 1); enforced by CommonFamilyNamespaceRatchetTests.
 # Remove a line when its file moves to its family folder and namespace. Never add a line.
-RoslynSentinel.Common/ActiveToolSurface.cs
 RoslynSentinel.Common/BatchItemFieldAttribute.cs
 RoslynSentinel.Common/ConsumesAttribute.cs
 RoslynSentinel.Common/DataTag.cs
@@ -23,19 +22,13 @@ RoslynSentinel.Common/ProducesAttribute.cs
 RoslynSentinel.Common/ReadEnvelope.cs
 RoslynSentinel.Common/ResponseHint.cs
 RoslynSentinel.Common/ResultRecordsAttribute.cs
-RoslynSentinel.Common/SchemaOptions.cs
 RoslynSentinel.Common/ResultContract.cs
 RoslynSentinel.Common/SummarizeListResult.cs
 RoslynSentinel.Common/SupportsBatchingAttribute.cs
-RoslynSentinel.Common/TabToolsetState.cs
 RoslynSentinel.Common/ToolEnums.cs
 RoslynSentinel.Common/ToolErrorDetail.cs
 RoslynSentinel.Common/ToolGraph.cs
 RoslynSentinel.Common/ToolGuidanceCollector.cs
 RoslynSentinel.Common/ToolOptionAttribute.cs
-RoslynSentinel.Common/ToolSurface/ParameterRules.cs
-RoslynSentinel.Common/ToolSurface/ParameterSurface.cs
-RoslynSentinel.Common/ToolSurface/ToolSurfaceSnapshot.cs
-RoslynSentinel.Common/ToolSurface/ToolSurfaceStartupRequest.cs
 RoslynSentinel.Common/WirePathOptions.cs
 RoslynSentinel.Common/WirePathRewriter.cs

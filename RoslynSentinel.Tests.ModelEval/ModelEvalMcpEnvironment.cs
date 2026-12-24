@@ -133,12 +133,12 @@ internal sealed class ModelEvalMcpEnvironment : IAsyncDisposable
         // process-static. Tools are built lazily at host start, so these registrations stay before the host starts.
         // ConfigureHiddenParameters used to replace the explicit (--hide-params) set, so the EnvOrFlag layer is dropped and
         // the Profile layer kept; fullToolSchema adds no rule. Exactly the old effective list (R6).
-        var rules = RoslynSentinel.Common.ToolParameterSurfaceOptions.FromStartup().Visibility
-            .Where(r => r.Source != RoslynSentinel.Common.ParameterRuleSource.EnvOrFlag).ToList();
+        var rules = RoslynSentinel.Server.Advanced.ToolSurface.ToolParameterSurfaceOptions.FromStartup().Visibility
+            .Where(r => r.Source != RoslynSentinel.Server.Advanced.ToolSurface.ParameterRuleSource.EnvOrFlag).ToList();
         if (!fullToolSchema)
-            rules.Add(new RoslynSentinel.Common.ParameterVisibilityRule(null, "validateOnApply", RoslynSentinel.Common.ParameterVisibility.Hide, RoslynSentinel.Common.ParameterRuleSource.Harness, "ModelEvalMcpEnvironment"));
+            rules.Add(new RoslynSentinel.Server.Advanced.ToolSurface.ParameterVisibilityRule(null, "validateOnApply", RoslynSentinel.Server.Advanced.ToolSurface.ParameterVisibility.Hide, RoslynSentinel.Server.Advanced.ToolSurface.ParameterRuleSource.Harness, "ModelEvalMcpEnvironment"));
         // Deliberately not restored afterwards: a toolset enabled later in the same world builds tools with the same setting (this singleton lives as long as the world's host).
-        services.AddSingleton(new RoslynSentinel.Common.ParameterSurface(new RoslynSentinel.Common.ToolParameterSurfaceOptions(rules)));
+        services.AddSingleton(new RoslynSentinel.Server.Advanced.ToolSurface.ParameterSurface(new RoslynSentinel.Server.Advanced.ToolSurface.ToolParameterSurfaceOptions(rules)));
 
         if (configureToolSurface is null)
         {

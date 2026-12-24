@@ -4,7 +4,6 @@ using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common.Lifecycle;
-using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tools.Basic;
@@ -138,7 +137,7 @@ public class McpServerStatusToolsetCountTests
         try
         {
             var (service, _) = CreateService();
-            var store = new RoslynSentinel.Common.TabToolsetStateStore(dir, sessionId: null);
+            var store = new RoslynSentinel.Server.Advanced.ToolSurface.TabToolsetStateStore(dir, sessionId: null);
             service.SetEnabled(["testCategories"], true);
 
             ServerControlTools.ApplyStopToolsets(store, service, keepToolsets: true, added: Array.Empty<string>());

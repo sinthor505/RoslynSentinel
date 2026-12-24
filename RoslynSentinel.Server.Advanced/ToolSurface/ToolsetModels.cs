@@ -1,4 +1,7 @@
-namespace RoslynSentinel.Common.ToolSurface;
+using RoslynSentinel.Common;
+using RoslynSentinel.Common.ToolSurface;
+
+namespace RoslynSentinel.Server.Advanced.ToolSurface;
 
 /// <summary>One toolset definition as read from JSON or an inline list.</summary>
 /// <param name="Name">The toolset name.</param>

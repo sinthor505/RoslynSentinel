@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using RoslynSentinel.Common.ToolSurface;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 
 namespace RoslynSentinel.Tests.Server;
 

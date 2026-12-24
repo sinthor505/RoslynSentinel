@@ -4,8 +4,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
-using RoslynSentinel.Common;
-using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
 
 using RoslynSentinel.Server.Advanced.ToolSurface;
