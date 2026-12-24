@@ -62,7 +62,7 @@ Moved out of `Common` to `RoslynSentinel.Engines.Workspace/` (flat, namespace `R
 
 Moved out of `Common` by roadmap slice 6d on 2026-12-23 ([plan](../plans/closed/plan_common_phase6d_delivery_move.md)), and by the SDK removal before it, so they have no row below (the totals above still count them): the delivery files to `Server.Advanced/Delivery/` and `Paging/`, the envelope types to `Tools.Core/Envelope/`, the tool surface to `Server.Advanced/ToolSurface/` (`HintGaps` to `Rendering`, `IToolCallArgs` and `CallArg` to `Tools.Core/CallArgs/`). Files that lower layers use stay in `Common` until slice 6e and carry a `// TODO:` naming the user.
 
-Moved out of `Common` by roadmap slice 6c on 2026-12-24 ([plan](../plans/plan_common_phase6c_hub_families_move.md)): 59 hub-family files, so they have no row in the full table (the totals above still count them); they are listed under "Files moved by phase 6c". `RoslynSentinel.Common` went from 265 to 206 `.cs` files. The hub-family files that stay in `Common` are listed with what holds each in [known-common-hub-stayers.txt](../../known-common-hub-stayers.txt), which `CommonHubStayerRatchetTests` checks.
+Moved out of `Common` by roadmap slice 6c on 2026-12-24 ([plan](../plans/closed/plan_common_phase6c_hub_families_move.md)): 59 hub-family files, so they have no row in the full table (the totals above still count them); they are listed under "Files moved by phase 6c". `RoslynSentinel.Common` went from 265 to 206 `.cs` files. The hub-family files that stay in `Common` are listed with what holds each in [known-common-hub-stayers.txt](../../known-common-hub-stayers.txt), which `CommonHubStayerRatchetTests` checks.
 
 By tier (snapshot):
 - EASY: 143 files, 8894 lines

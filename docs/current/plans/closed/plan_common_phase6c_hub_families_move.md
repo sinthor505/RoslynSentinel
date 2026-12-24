@@ -1,13 +1,13 @@
 # Plan: Phase 6c - move the movable part of the seven Common hub families
 
-**Status:** IN PROGRESS 2026-12-24. Steps 1-7 done, plan not closed (steps 1-4: d25d01dc4, 9620bd23a, 78056b922, b04bd6aa3; step 5: 506f647829, fix 1a43002184; step 6: 7ae217b394). 59 hub files moved out of `Common`; the 64 that stay are listed with what holds each.
-**Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 6, slice 6c.
+**Status:** IMPLEMENTED 2026-12-24 (steps 1-4: d25d01dc4, 9620bd23a, 78056b922, b04bd6aa3; step 5: 506f647829, fix 1a43002184; step 6: 7ae217b394). 59 hub files moved out of `Common`; the 64 that stay are listed with what holds each.
+**Part of:** [plan_roadmap_layering_and_project_splits.md](../plan_roadmap_layering_and_project_splits.md), Phase 6, slice 6c.
 
 ## Problem
 
 `RoslynSentinel.Common` still holds seven hub families that are engine-level functionality, not the small shared core the roadmap's
 "Target state" allows in `Common`: EditApplication, NotFound, OperationLedger, WorkspaceManagement, Snippets, Lookup and LineEndings,
-121 `.cs` files (2026-12-23). Phase 6b ([plan](closed/plan_common_phase6b_operation_context_split.md)) is done. A rehearsal of this move
+121 `.cs` files (2026-12-23). Phase 6b ([plan](plan_common_phase6b_operation_context_split.md)) is done. A rehearsal of this move
 (Decision log, 2026-12-23) shows that 59 files can move today and 52 are held in `Common` by contracts `Common` keeps.
 
 ## Original intent
@@ -33,7 +33,7 @@
   family.
 - **2026-12-22, 6c.9 (implementer default):** `PersistentWorkspaceManagerApiSnapshotTests` and the path-keyed ratchet pins are re-keyed in the
   step that moves the type.
-- **2026-12-22, 6c.10 (owner):** [plan_movefile_set_moves.md](closed/plan_movefile_set_moves.md) runs first (done, a5395bb4a): per-file folder
+- **2026-12-22, 6c.10 (owner):** [plan_movefile_set_moves.md](plan_movefile_set_moves.md) runs first (done, a5395bb4a): per-file folder
   namespaces and `movableSubsetOnly`.
 - **2026-12-23, probes (server 67c363da, dry runs of 111 files):** 26 movable on the tree as is, 34 after two project references, 35 plus the
   files behind `NearMissCorrection.cs` after cheap pin cuts. `namespaceHandling: update` refuses `NearMissCorrection.cs` ("edits that overlap",
@@ -137,7 +137,7 @@ Run mode: Batched (default).
   commit with scope `listed` and the changed project folders and doc files as `paths`.
 - **Do not set `addInternalsVisibleTo`:** it does not add the two needed grants (rehearsal); Step 1 adds them.
 - **Warnings:** the two existing build warnings stay; a new warning is fixed in the step that causes it.
-- **Overlap:** [plan_service_tests_into_service_projects.md](plan_service_tests_into_service_projects.md) (session "Roadmap layering plan Phase
+- **Overlap:** [plan_service_tests_into_service_projects.md](../plan_service_tests_into_service_projects.md) (session "Roadmap layering plan Phase
   5.2b service tests", approved 2026-12-23) runs after this plan. It moves no `Common` source; it shares test files, the roadmap and TODO.md.
 
 ## Move script

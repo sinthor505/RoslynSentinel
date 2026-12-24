@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Phase 6c: movable part of the Common hub families - resolved (2026-12-24)
+
+Phase 6c: move the movable part of the `Common` hub families (2026-12-20) - 59 of 121 files move (52 to `Engines.Core`, 7 to the service projects), 52 stay and get a ratchet baseline naming what holds each; effort M - [plan](plans/closed/plan_common_phase6c_hub_families_move.md)
+
+Evidence: d25d01dc4..172c204988; 59 of 123 files moved, 64 stay under a ratchet (docs/known-common-hub-stayers.txt); Common 265 -> 206 files
+
 ## PWM drift, status and candidate finding moved off the manager - resolved (2026-12-24)
 
 PWM: move drift tracking, status reporting and candidate finding off the manager and mark the views (2026-12-23); effort M - [plan](plans/plan_pwm_extract_drift_status_candidates.md)

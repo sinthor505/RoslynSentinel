@@ -145,7 +145,7 @@ flag or new abstraction; it deletes one override and two static hooks.
 
 Run mode: Batched (ten steps across most projects). Lane: `implementer-senior` for every step except 10.
 
-- **Order:** 6d runs before [6c](../plan_common_phase6c_hub_families_move.md), which re-measures after it. Baseline: HEAD at the run's start. If
+- **Order:** 6d runs before [6c](plan_common_phase6c_hub_families_move.md), which re-measures after it. Baseline: HEAD at the run's start. If
   `proposal_sequence_pager.md` has a running plan at that time, stop before Step 6 and coordinate.
 - **Before Step 1** the dispatcher saves the tool names from `McpToolSearch(mode: showList)` in the tracker; Step 10 compares against them.
 - **Deleted code** (`WireShapeSettings` in Step 2, the two hooks in Step 8) gets its `reference_removed_code.md` entry in the same commit.
