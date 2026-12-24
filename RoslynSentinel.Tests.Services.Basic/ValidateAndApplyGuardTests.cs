@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.EditApplication;
@@ -34,11 +35,13 @@ public sealed class ValidateAndApplyGuardTests
     {
         using var workspace = InMemoryWorkspace.Create((Path.Combine("Existing", "Widget.cs"), ExistingSource));
 
-        var outcome = await DryRunAsync(workspace, workspace.PathOf(Path.Combine("Other", "Widget.cs")), createsFiles: false);
+        var validationEngine = Support.Basic.TestTools.Create<ValidationEngine>(workspace.Manager);
+        var refusal = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).WriteValidatedAsync(
+            validationEngine, workspace.Manager, NullLogger<ValidationEngine>.Instance,
+            new DocumentChangeSet { { workspace.PathOf(Path.Combine("Other", "Widget.cs")), NewSource } }, "GuardTest", dryRun: true, createsFiles: false));
 
-        Assert.That(outcome.Error, Is.Not.Null);
-        Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(outcome.Error.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ExistingFileNameHint>().Count(), Is.EqualTo(1));
+        Assert.That(refusal.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(refusal.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ExistingFileNameHint>().Count(), Is.EqualTo(1));
     }
 
     [Test]

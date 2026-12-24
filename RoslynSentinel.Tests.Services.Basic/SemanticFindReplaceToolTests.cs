@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using System.IO;
 
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
@@ -367,17 +368,17 @@ public class Usage
         };
         const string CallerText = "caller supplied";
 
-        var outcome = await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
+        var refusal = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).WriteValidatedAsync(
             Support.Basic.TestEngines.ValidationEngine(workspace.Manager),
             workspace.Manager,
             NullLogger<SemanticFindReplaceService>.Instance,
             changes,
             "Test",
-            describeValidationFailure: (_, _) => Task.FromResult(ValidationFailureText.TextOnly(CallerText)));
+            describeValidationFailure: (_, _) => Task.FromResult(ValidationFailureText.TextOnly(CallerText))));
 
-        Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
-        Assert.That(outcome.Error.Detail, Is.EqualTo(CallerText));
-        Assert.That(outcome.Error.StructuredDetail![0], Is.TypeOf<EditImpactDetail>(), "the delegate left null is still defaulted");
+        Assert.That(refusal.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
+        Assert.That(refusal.Detail, Is.EqualTo(CallerText));
+        Assert.That(refusal.StructuredDetail![0], Is.TypeOf<EditImpactDetail>(), "the delegate left null is still defaulted");
     }
 
     private const string FixtureRelativePath = "ContosoOrders.Core/SemanticFindReplaceFixture.cs";

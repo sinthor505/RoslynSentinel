@@ -7,6 +7,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.EditApplication;
@@ -95,7 +96,7 @@ public class EditImpactGateWiringTests
         Assert.That(message, Does.Not.Contain(UntouchedSentence), "the analyzer text already names the untouched caller; the fallback sentence would repeat it");
     }
 
-    private static async Task<ResultError> RejectRenameThroughHelperAsync(
+    private static async Task<WriteRejectedException> RejectRenameThroughHelperAsync(
         InMemoryWorkspace workspace, Func<DiagnosticReport, CancellationToken, Task<ImpactDescription>>? describeEditImpact)
     {
         var changes = new Dictionary<FilePathWrapper, string>
@@ -104,12 +105,9 @@ public class EditImpactGateWiringTests
         };
 
         // No describer: these tests cover what the caller's own describeEditImpact (or its absence) does to the rejection.
-        var outcome = await new ValidateAndApplyService(null).ValidateAndApplyAsync(
+        return await Assert.ThrowsAsync<WriteRejectedException>(async () => await new ValidateAndApplyService(null).WriteValidatedAsync(
             new ValidationEngine(workspace.Manager), workspace.Manager, NullLogger.Instance, changes, "TestOperation",
-            dryRun: true, describeEditImpact: describeEditImpact);
-
-        Assert.That(outcome.Error, Is.Not.Null, "the declaration-only rename must be rejected by the compile gate");
-        return outcome.Error!;
+            dryRun: true, describeEditImpact: describeEditImpact));
     }
 
     [Test]

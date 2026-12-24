@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
@@ -378,14 +379,14 @@ public sealed class MoveFileCopyAndObsoleteTests
 
         // The workspace moved on (a different Solution instance): the vouching is void and the wrapper compiles and refuses as before.
         var moved = committed.Projects.First().AddDocument("Spacer.cs", "class Spacer { }").Project.Solution;
-        var refused = await Support.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(spy, manager, NullLogger.Instance, broken, "spy_test", dryRun: true, preValidatedAgainst: moved);
+        var refused = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Support.Basic.TestEngines.ValidateAndApplyService(manager).WriteValidatedAsync(spy, manager, NullLogger.Instance, broken, "spy_test", dryRun: true, preValidatedAgainst: moved));
 
-        Assert.That(refused.Error?.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
+        Assert.That(refused.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
         Assert.That(spy.Compiles, Is.EqualTo(1));
 
-        var unvouched = await Support.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(spy, manager, NullLogger.Instance, broken, "spy_test", dryRun: true);
+        var unvouched = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Support.Basic.TestEngines.ValidateAndApplyService(manager).WriteValidatedAsync(spy, manager, NullLogger.Instance, broken, "spy_test", dryRun: true));
 
-        Assert.That(unvouched.Error?.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed), "Without the parameter every caller compiles as before.");
+        Assert.That(unvouched.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed), "Without the parameter every caller compiles as before.");
         Assert.That(spy.Compiles, Is.EqualTo(2));
     }
 

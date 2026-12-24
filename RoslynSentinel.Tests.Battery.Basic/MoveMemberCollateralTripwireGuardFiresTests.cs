@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic;
@@ -137,25 +138,39 @@ public class MoveMemberCollateralTripwireGuardFiresTests
 
         var normalized = new Dictionary<FilePathWrapper, string>(result.Changes) { [sourcePath] = normalizedText };
 
-        var refused = await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
+        var refusal = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).WriteValidatedAsync(
             validation, workspace.Manager, NullLogger.Instance, normalized, "MoveMember",
-            dryRun: false, expectedEdits: result.AppliedEdits);
+            dryRun: false, expectedEdits: result.AppliedEdits));
 
-        Assert.That(refused.Error, Is.Not.Null, "The guard must refuse text that the declared edits do not explain");
-        Assert.That(refused.Error!.ErrorCode, Is.EqualTo(FailureCode.CollateralChangeRefused));
-        Assert.That(refused.Error.Message, Does.Contain("Source.cs").And.Contain("first difference at line 2"),
+        Assert.That(refusal!.ErrorCode, Is.EqualTo(FailureCode.CollateralChangeRefused));
+        // Line is 1-based (CollateralChangeViolation doc): the first differing line is the blank line after the namespace.
+        var violations = refusal.StructuredDetail.OfType<CollateralChangeViolation>().ToList();
+        Assert.That(violations.Any(v => v.FilePath.EndsWith("Source.cs", StringComparison.Ordinal) && v.Line == 2), Is.True,
             "The refusal must name the file and the first differing line");
         foreach (var (name, content) in originals)
         {
             Assert.That(workspace.ReadText(name), Is.EqualTo(content), $"{name} must be unchanged on disk after a refusal");
         }
 
-        var unguarded = await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
-            validation, workspace.Manager, NullLogger.Instance, normalized, "MoveMember",
-            dryRun: true, expectedEdits: null);
+        // Without expectedEdits the same altered text may succeed or throw another write failure; it must not be the guard's refusal.
+        Exception? unguardedFailure = null;
+        try
+        {
+            await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).WriteValidatedAsync(
+                validation, workspace.Manager, NullLogger.Instance, normalized, "MoveMember",
+                dryRun: true, expectedEdits: null);
+        }
+        catch (Exception ex)
+        {
+            unguardedFailure = ex;
+        }
 
-        Assert.That(unguarded.Error?.ErrorCode, Is.Not.EqualTo(FailureCode.CollateralChangeRefused),
-            "Without expectedEdits the same altered text is not refused by the guard, so the refusal above is the guard's doing");
+        if (unguardedFailure is not null)
+        {
+            Assert.That(unguardedFailure, Is.InstanceOf<IWriteFailure>());
+            Assert.That(((IWriteFailure)unguardedFailure).ErrorCode, Is.Not.EqualTo(FailureCode.CollateralChangeRefused),
+                "Without expectedEdits the same altered text is not refused by the guard, so the refusal above is the guard's doing");
+        }
 
         var control = await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
             validation, workspace.Manager, NullLogger.Instance, result.Changes, "MoveMember",

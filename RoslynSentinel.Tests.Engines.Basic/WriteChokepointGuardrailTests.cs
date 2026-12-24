@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
@@ -230,12 +231,13 @@ public class WriteChokepointGuardrailTests
         // The declared edit only changes 1 to 2; the proposed text also carries an extra blank line it never declared.
         var proposed = TripwireSource.Replace("=> 1;", "=> 2;").Replace("public class A\n", "public class A\n\n");
 
-        var outcome = await ApplyAsync(
-            workspace, new() { [path] = proposed }, expectedEdits: ExpectedFor(path, OneToTwoEdit(TripwireSource)));
+        var validation = Support.Basic.TestTools.Create<ValidationEngine>(workspace.Manager);
+        var refusal = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).WriteValidatedAsync(
+            validation, workspace.Manager, NullLogger.Instance, new Dictionary<FilePathWrapper, string> { [path] = proposed }, "GuardrailTest",
+            expectedEdits: ExpectedFor(path, OneToTwoEdit(TripwireSource))));
 
-        Assert.That(outcome.Error, Is.Not.Null);
-        Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(FailureCode.CollateralChangeRefused));
-        Assert.That(outcome.Error.Message, Does.Contain(path));
+        Assert.That(refusal.ErrorCode, Is.EqualTo(FailureCode.CollateralChangeRefused));
+        Assert.That(refusal.StructuredDetail!.OfType<CollateralChangeViolation>().Select(v => v.FilePath), Does.Contain(path.ToString()));
         Assert.That(workspace.ReadText("A.cs"), Is.EqualTo(TripwireSource), "a refused change must not be written");
     }
 
@@ -260,10 +262,12 @@ public class WriteChokepointGuardrailTests
         var path = workspace.PathOf("A.cs");
         var proposed = TripwireSource.Replace("=> 1;", "=> 2;").Replace("public class A\n", "public class A\n\n");
 
-        var outcome = await ApplyAsync(
-            workspace, new() { [path] = proposed }, dryRun: true, expectedEdits: ExpectedFor(path, OneToTwoEdit(TripwireSource)));
+        var validation = Support.Basic.TestTools.Create<ValidationEngine>(workspace.Manager);
+        var refusal = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).WriteValidatedAsync(
+            validation, workspace.Manager, NullLogger.Instance, new Dictionary<FilePathWrapper, string> { [path] = proposed }, "GuardrailTest",
+            dryRun: true, expectedEdits: ExpectedFor(path, OneToTwoEdit(TripwireSource))));
 
-        Assert.That(outcome.Error?.ErrorCode, Is.EqualTo(FailureCode.CollateralChangeRefused));
+        Assert.That(refusal.ErrorCode, Is.EqualTo(FailureCode.CollateralChangeRefused));
         Assert.That(workspace.ReadText("A.cs"), Is.EqualTo(TripwireSource), "a dry run must not write");
     }
 

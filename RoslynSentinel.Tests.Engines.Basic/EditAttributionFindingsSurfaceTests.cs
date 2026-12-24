@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
@@ -28,7 +29,7 @@ public class EditAttributionFindingsSurfaceTests
         OperationContext.Set(null);
     }
 
-    private static async Task<ApplyOutcome> GateFailureAsync(string? foreignAgentId)
+    private static async Task<WriteRejectedException> GateFailureAsync(string? foreignAgentId)
     {
         const string source = "namespace T;\r\npublic class A\r\n{\r\n    public int X() => 1;\r\n}\r\n";
         var dir = Path.Combine(Path.GetTempPath(), "EditAttributionFindingsSurface", Guid.NewGuid().ToString("n"));
@@ -56,8 +57,8 @@ public class EditAttributionFindingsSurfaceTests
             OperationContext.Set(new OperationContext("agent-a", "implementer", "ReplaceSnippet", "gate failure check", 0));
             var validation = Support.Basic.TestTools.Create<ValidationEngine>(manager);
             var changes = new Dictionary<FilePathWrapper, string> { [file] = source.Replace("=> 1", "=> \"bad\"") };
-            return await new ValidateAndApplyService(stub).ValidateAndApplyAsync(
-                validation, manager, NullLogger.Instance, changes, "EditAttributionFindingsSurfaceTest");
+            return await Assert.ThrowsAsync<WriteRejectedException>(async () => await new ValidateAndApplyService(stub).WriteValidatedAsync(
+                validation, manager, NullLogger.Instance, changes, "EditAttributionFindingsSurfaceTest"));
         }
         finally
         {
@@ -95,16 +96,16 @@ public class EditAttributionFindingsSurfaceTests
     [Test]
     public async Task GateFailure_OnFileLastWrittenByOtherAgent_CarriesAttributionFinding()
     {
-        var outcome = await GateFailureAsync("agent-b");
+        var error = await GateFailureAsync("agent-b");
 
-        Assert.That(outcome.Error, Is.Not.Null);
-        var findings = outcome.Error!.OtherData;
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
+        var findings = error.OtherData;
         Assert.That(findings, Is.Not.Null);
         var attribution = findings!.Where(f => f.Source == "EditAttribution").ToList();
         Assert.That(attribution, Has.Count.EqualTo(1));
         Assert.That(attribution[0].Message, Does.Contain("agent-b"));
 
-        JsonElement root = Wire(new SentinelCallToolResult<object> { IsError = true, ErrorData = outcome.Error });
+        JsonElement root = Wire(new SentinelCallToolResult<object> { IsError = true, ErrorData = ToolErrorDetail.ToResultError(error, "EditAttributionFindingsSurfaceTest") });
         Assert.That(root.GetProperty("errorData").GetProperty("otherData").EnumerateArray()
             .Count(i => i.GetProperty("source").GetString() == "EditAttribution"), Is.EqualTo(1));
     }
@@ -112,10 +113,10 @@ public class EditAttributionFindingsSurfaceTests
     [Test]
     public async Task GateFailure_WithNoForeignEntry_HasNoAttributionFinding()
     {
-        var outcome = await GateFailureAsync(null);
+        var error = await GateFailureAsync(null);
 
-        Assert.That(outcome.Error, Is.Not.Null);
-        var findings = outcome.Error!.OtherData ?? Array.Empty<OtherDataItem>();
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
+        var findings = error.OtherData ?? Array.Empty<OtherDataItem>();
         Assert.That(findings.Any(f => f.Source == "EditAttribution"), Is.False);
     }
 }

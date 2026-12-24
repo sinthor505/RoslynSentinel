@@ -44,7 +44,7 @@ public class ValidateAndApplyServiceTests
     }
 
     [Test]
-    public async Task ValidateAndApplyAsync_RejectedChangeWithAgentAndNullLedger_ReturnsValidationFailed()
+    public async Task WriteValidatedAsync_RejectedChangeWithAgentAndNullLedger_ThrowsValidationFailed()
     {
         const string source = "namespace T;\r\npublic class A\r\n{\r\n    public int X() => 1;\r\n}\r\n";
         using var workspace = InMemoryWorkspace.Create(("A.cs", source));
@@ -57,15 +57,14 @@ public class ValidateAndApplyServiceTests
         var changes = new Dictionary<FilePathWrapper, string> { [file] = source.Replace("=> 1", "=> \"bad\"") };
 
         OperationContext.Set(new OperationContext("agent-a", "implementer", "ReplaceSnippet", "rejected change with null ledger", 0));
-        var result = await service.ValidateAndApplyAsync(
-            validation, manager, NullLogger.Instance, changes, "ValidateAndApplyServiceTest");
+        var exception = await Assert.ThrowsAsync<WriteRejectedException>(async () =>
+            await service.WriteValidatedAsync(validation, manager, NullLogger.Instance, changes, "ValidateAndApplyServiceTest"));
 
-        Assert.That(result.Error, Is.Not.Null);
-        Assert.That(result.Error!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
+        Assert.That(exception!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
     }
 
     [Test]
-    public async Task ValidateAndApplyAsync_PreImageReadThrowsToolExceptionWithFact_CopiesFactOntoError()
+    public async Task WriteValidatedAsync_PreImageReadThrowsToolExceptionWithFact_CopiesFactOntoException()
     {
         const string source = "namespace T;\npublic class A\n{\n}\n";
         using var workspace = InMemoryWorkspace.Create(("A.cs", source));
@@ -78,13 +77,12 @@ public class ValidateAndApplyServiceTests
         ((ThrowingProxy)(object)manager).ToThrow = new PreconditionNotMetException("pre-image read refused") { Facts = [fact] };
         var changes = new Dictionary<FilePathWrapper, string> { [file] = source + "// edit\n" };
 
-        var result = await service.ValidateAndApplyAsync(
-            validation, manager, NullLogger.Instance, changes, "ValidateAndApplyServiceTest");
+        var exception = await Assert.ThrowsAsync<WriteRejectedException>(async () =>
+            await service.WriteValidatedAsync(validation, manager, NullLogger.Instance, changes, "ValidateAndApplyServiceTest"));
 
-        Assert.That(result.Error, Is.Not.Null);
-        Assert.That(result.Error!.ErrorCode, Is.EqualTo(FailureCode.PreconditionNotMet));
-        Assert.That(result.Error.Facts, Has.Count.EqualTo(1));
-        Assert.That(result.Error.Facts[0], Is.EqualTo(fact));
+        Assert.That(exception!.ErrorCode, Is.EqualTo(FailureCode.PreconditionNotMet));
+        Assert.That(exception.Facts, Has.Count.EqualTo(1));
+        Assert.That(exception.Facts[0], Is.EqualTo(fact));
     }
 
     [Test]
