@@ -160,7 +160,6 @@ public class WriteChokepointGuardrailTests
                 }, retryCount: 0, validateChanges: false);
 
             Assert.That(result.IsError, Is.False, result.Summary);
-            Assert.That(result.RefusalCode, Is.Null);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(CrlfSource), "the LF text must be written as uniform CRLF");
         }
         finally

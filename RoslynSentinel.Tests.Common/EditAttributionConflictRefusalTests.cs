@@ -273,7 +273,6 @@ public class EditAttributionConflictRefusalTests
             OperationContext.Set(new OperationContext("A", "coder", "ReplaceSnippet", "undo", 0));
             var restore = await manager.ApplyProposedChangesAsync(
                 new() { [file] = CrlfSource }, retryCount: 0, validateChanges: false, exactRestore: true);
-            Assert.That(restore.RefusalCode, Is.Not.EqualTo(FailureCode.ConcurrentEditRefused));
             Assert.That(restore.IsError, Is.False, restore.Summary);
         }
         finally

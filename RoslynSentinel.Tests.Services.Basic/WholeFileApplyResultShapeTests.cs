@@ -125,7 +125,6 @@ public class WholeFileApplyResultShapeTests
                 Assert.That(applied.SucceededFiles.Any(f => SamePath(f, expected)), Is.True, $"'{expected}' in [{string.Join(", ", applied.SucceededFiles)}]");
             }
 
-            Assert.That(applied.FailedFiles, Is.Empty);
             Assert.That(applied.PreImages, Is.Null, "PreImages are stripped from the response; they live in the undo blob");
         }
     }

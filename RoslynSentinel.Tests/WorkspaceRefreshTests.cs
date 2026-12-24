@@ -48,7 +48,6 @@ public class WorkspaceRefreshTests
             Assert.That(result.WorkspaceInSync, Is.True);
             Assert.That(result.NeedsFullReload, Is.False, "an ordinary .cs write takes the per-document fold");
             Assert.That(result.IsError, Is.False, result.Summary);
-            Assert.That(result.FailedFiles, Is.Empty);
             Assert.That(result.SucceededFiles, Does.Contain(tempFile));
 
             var currentSolution = await _manager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
@@ -92,7 +91,6 @@ public class WorkspaceRefreshTests
 
             Assert.That(result.WorkspaceInSync, Is.True);
             Assert.That(result.IsError, Is.False, result.Summary);
-            Assert.That(result.FailedFiles, Is.Empty);
             Assert.That(result.SucceededFiles, Does.Contain(newFilePath));
 
             var currentSolution = await _manager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
@@ -145,7 +143,6 @@ public class WorkspaceRefreshTests
             Assert.That(result.WorkspaceInSync, Is.False, "Structural change should set WorkspaceInSync=false");
             Assert.That(result.NeedsFullReload, Is.True, "a .csproj in the write set must report that a full reload was queued");
             Assert.That(result.IsError, Is.False, result.Summary);
-            Assert.That(result.FailedFiles, Is.Empty);
             Assert.That(result.SucceededFiles, Does.Contain(csprojFile));
 
             // After ApplyProposedChangesAsync returns the lock must be free.

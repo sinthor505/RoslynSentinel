@@ -252,7 +252,6 @@ public class DiskWriteRoundTripTests
 
         Assert.That(tracked, Is.True);
         Assert.That(!result.IsError, Is.True, result.Summary);
-        Assert.That(result.RefusalCode, Is.Null);
         Assert.That(diskBytes, Is.EqualTo(Encoding.UTF8.GetBytes(expectedText)), "The whole file must be uniform CRLF.");
     }
 

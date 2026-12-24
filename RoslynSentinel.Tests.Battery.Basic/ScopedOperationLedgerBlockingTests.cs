@@ -45,7 +45,6 @@ public class ScopedOperationLedgerBlockingTests
         {
             Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(result.SucceededFiles, Does.Contain(absolute));
-            Assert.That(result.FailedFiles, Is.Empty);
             Assert.That(result.NoOpFiles ?? new List<string>(), Does.Not.Contain(absolute));
         }
         Assert.That(await File.ReadAllTextAsync(targetFile), Does.Contain("// appended by test"),

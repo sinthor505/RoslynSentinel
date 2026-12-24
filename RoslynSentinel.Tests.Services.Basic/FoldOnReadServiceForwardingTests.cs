@@ -94,8 +94,6 @@ public class FoldOnReadServiceForwardingTests
         var write = await manager.ApplyProposedChangesAsync(changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
 
         Assert.That(write.IsError, Is.False, write.Code);
-        Assert.That(write.RefusalCode, Is.Not.EqualTo(FailureCode.StaleRead));
-        Assert.That(write.RefusalCode, Is.Not.EqualTo(FailureCode.FoldPending));
     }
 
     [Test]

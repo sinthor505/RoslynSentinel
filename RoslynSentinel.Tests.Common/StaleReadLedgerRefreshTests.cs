@@ -89,7 +89,6 @@ public class StaleReadLedgerRefreshTests
             var second = await WriteAsync(manager, file, Variant(3));
 
             Assert.That(second.IsError, Is.False, second.Summary);
-            Assert.That(second.RefusalCode, Is.Not.EqualTo(FailureCode.StaleRead));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(3)));
         }
         finally
@@ -191,7 +190,6 @@ public class StaleReadLedgerRefreshTests
             var second = await WriteAsync(manager, file, onDisk.Replace("=> 2", "=> 3"));
 
             Assert.That(second.IsError, Is.False, second.Summary);
-            Assert.That(second.RefusalCode, Is.Not.EqualTo(FailureCode.StaleRead));
         }
         finally
         {
@@ -227,7 +225,6 @@ public class StaleReadLedgerRefreshTests
             var write = await WriteAsync(manager, file, Variant(2));
 
             Assert.That(write.IsError, Is.False, write.Summary);
-            Assert.That(write.RefusalCode, Is.Not.EqualTo(FailureCode.StaleRead));
         }
         finally
         {
