@@ -70,6 +70,18 @@ public class PersistentWorkspaceRegistrationTests
     }
 
     [Test]
+    public void DriftStatusAndCandidates_ResolveToTheManagersObjects()
+    {
+        var provider = TestServiceProviderBuilder.BuildWithRealWorkspace();
+        var manager = provider.GetRequiredService<PersistentWorkspaceManager>();
+
+        Assert.That(provider.GetService<IWorkspaceDrift>(), Is.Not.Null);
+        Assert.That(provider.GetService<IWorkspaceDrift>(), Is.SameAs(manager.Drift));
+        Assert.That(provider.GetService<IWorkspaceStatusReporter>(), Is.Not.Null);
+        Assert.That(provider.GetService<IWorkspaceStatusReporter>(), Is.SameAs(manager.Status));
+    }
+
+    [Test]
     public void LoadAndEditRoles_ResolveNonNullForFake()
     {
         var fake = FakeWorkspaceManager.ReadOnly();

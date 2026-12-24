@@ -137,14 +137,16 @@ public static class EngineServiceCollectionExtensionsBasic
         (typeof(IEdgeGateLeaseSource), m => m.LoadTracking),
         (typeof(IEditAttributionLedgerProvider), m => m.EditAttribution),
         (typeof(IEditEffectIndexProvider), m => m.EditAttribution),
+        (typeof(IWorkspaceDrift), m => m.Drift),
+        (typeof(IWorkspaceStatusReporter), m => m.Status),
     };
 
     /// <summary>
     /// Registers every workspace role interface as a forward to <paramref name="source"/>. A role resolves to
     /// the source instance when that instance implements the role, otherwise to null.
-    /// The seven accessor roles (IManualCircuitBreaker, IAutomaticCircuitBreaker, IUnrecoverableBreaker, IRateLimiter,
-    /// IObservedContentLedger, IScopedOperationLedger, ISymbolResolver) resolve from the manager's Breakers, RateLimiter,
-    /// ObservedContent, OperationLedger and Symbols accessors instead.
+    /// The nine accessor roles (IManualCircuitBreaker, IAutomaticCircuitBreaker, IUnrecoverableBreaker, IRateLimiter,
+    /// IObservedContentLedger, IScopedOperationLedger, ISymbolResolver, IWorkspaceDrift, IWorkspaceStatusReporter) resolve
+    /// from the manager's Breakers, RateLimiter, ObservedContent, OperationLedger, Symbols, Drift and Status accessors instead.
     /// </summary>
     public static IServiceCollection AddWorkspaceRoles(this IServiceCollection services, System.Func<System.IServiceProvider, IWorkspaceManager> source)
     {
@@ -165,9 +167,10 @@ public static class EngineServiceCollectionExtensionsBasic
     /// <summary>
     /// Registers every workspace role interface against a fixed <paramref name="instance"/>. A role the instance
     /// does not implement is registered as null.
-    /// The seven accessor roles (IManualCircuitBreaker, IAutomaticCircuitBreaker, IUnrecoverableBreaker, IRateLimiter,
-    /// IObservedContentLedger, IScopedOperationLedger, ISymbolResolver) are registered from the instance's Breakers,
-    /// RateLimiter, ObservedContent, OperationLedger and Symbols accessors.
+    /// The nine accessor roles (IManualCircuitBreaker, IAutomaticCircuitBreaker, IUnrecoverableBreaker, IRateLimiter,
+    /// IObservedContentLedger, IScopedOperationLedger, ISymbolResolver, IWorkspaceDrift, IWorkspaceStatusReporter) are
+    /// registered from the instance's Breakers, RateLimiter, ObservedContent, OperationLedger, Symbols, Drift and Status
+    /// accessors.
     /// </summary>
     public static IServiceCollection AddWorkspaceRoles(this IServiceCollection services, IWorkspaceManager instance)
     {

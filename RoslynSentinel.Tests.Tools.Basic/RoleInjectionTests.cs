@@ -35,6 +35,8 @@ public class RoleInjectionTests
         typeof(IEditEffectIndexProvider),
         typeof(IEdgeGateLeaseSource),
         typeof(IBackgroundReloadSource),
+        typeof(IWorkspaceDrift),
+        typeof(IWorkspaceStatusReporter),
     };
 
     private static readonly Type[] ConsumerTypes =

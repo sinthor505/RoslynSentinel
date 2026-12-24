@@ -26,6 +26,8 @@ public class ServerStatusRoleInjectionTests
         typeof(IEditEffectIndexProvider),
         typeof(IEdgeGateLeaseSource),
         typeof(IBackgroundReloadSource),
+        typeof(IWorkspaceDrift),
+        typeof(IWorkspaceStatusReporter),
     };
 
     [Test]
