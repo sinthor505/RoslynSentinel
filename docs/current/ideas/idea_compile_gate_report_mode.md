@@ -1,6 +1,6 @@
 # Idea: compile-gate report mode - apply semantic edits that leave errors, return the residue
 
-**Status:** NOT DESIGNED 2026-12-01. Owner 90/10 rule: tools or a playbook do most of a task, hand fixes cover the edge cases; all-or-nothing validation should not block that.
+**Status:** DECIDED 2026-12-23, no report mode (see Decisions). Raised 2026-12-01. Owner 90/10 rule: tools or a playbook do most of a task, hand fixes cover the edge cases; all-or-nothing validation should not block that.
 
 ## What happened
 
@@ -40,3 +40,7 @@ cannot choose "apply the semantic edit, tell me exactly what is left".
 - `ideas/idea_weak_model_tax_audit.md`
 - CLAUDE.md Mission (2026-12-01): "Automate the bulk, hand-fix the edge cases"
 - Memory: project_roslyn_sentinel_purpose (90/10 rule)
+
+## Decisions
+
+- 2026-12-23 (todo review): Q: report mode, separate behaviour, or one setting everywhere? Chose separate behaviour with a stated rule (text tools may leave errors on explicit validateOnApply:false and report them; semantic tools always strict; a batch is one atomic set; item loops skip and report), because only the parked in-server playbook asks for report mode and it would need the call-binding checks reworked. Check: a validateOnApply:false write returns the newly introduced errors.
