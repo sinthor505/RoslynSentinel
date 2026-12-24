@@ -70,7 +70,7 @@ public class EditAttributionConflictRefusalTests
             Assert.That(writeB.IsError, Is.False, writeB.Summary);
 
             OperationContext.Set(new OperationContext("A", "coder", "ReplaceSnippet", "rename the constant", 0));
-            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
@@ -158,7 +158,7 @@ public class EditAttributionConflictRefusalTests
 
             var context = new OperationContext("A", "coder", "ReplaceSnippet", "stamp test", 0);
             OperationContext.Set(context);
-            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
@@ -303,7 +303,7 @@ public class EditAttributionConflictRefusalTests
             var file2Before = await File.ReadAllTextAsync(file2);
 
             OperationContext.Set(new OperationContext("A", "coder", "ReplaceSnippet", "batch", 0));
-            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
                 new() { [file1] = Variant(2), [file2] = Variant(2), [file3] = CrlfSource },
                 retryCount: 0, validateChanges: false));
 

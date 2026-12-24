@@ -162,7 +162,7 @@ public class FoldPendingGuardTests
             using var manager = NewManager((file, Original));
             AsAgent("agentA");
 
-            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.FoldPending));
@@ -198,7 +198,7 @@ public class FoldPendingGuardTests
             using var manager = NewManager((diverged, Original), (clean, Original));
             AsAgent("agentA");
 
-            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
                 new() { [diverged] = Variant(2), [clean] = Variant(2) }, retryCount: 0, validateChanges: false));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.FoldPending));
@@ -308,7 +308,7 @@ public class FoldPendingGuardTests
                 changes[file] = Variant(2);
             }
 
-            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
                 new DocumentChangeSet(changes), retryCount: 0, validateChanges: false,
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale));
 
@@ -372,7 +372,7 @@ public class FoldPendingGuardTests
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, Variant(3));
 
-            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false,
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale));
 
@@ -455,7 +455,7 @@ public class FoldPendingGuardTests
             using var manager = NewManager((file, Original));
             AsAgent("agentA");
 
-            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false,
                 staleReadPolicy: policy));
 

@@ -40,7 +40,7 @@ public class WholeFileWriteService
     private readonly DiffEngine _diffEngine;
     private readonly ILogger _logger;
     private readonly IEdgeGateLeaseSource? _edgeGateLeaseSource;
-    // TODO: unused since the write tools throw through WriteChangesAsync; drop this field and constructor parameter with its caller in WholeFileWriteTools.
+    // TODO: unused since the write tools throw through ApplyProposedChangesAsync; drop this field and constructor parameter with its caller in WholeFileWriteTools.
     private readonly IEditAttributionLedgerProvider? _editAttributionLedgerProvider;
     private readonly ValidateAndApplyService _validateAndApply;
 
@@ -99,7 +99,7 @@ public class WholeFileWriteService
         IReadOnlyList<OtherDataItem>? nearMissFindings = null;
         try
         {
-            result = await _workspaceManager.WriteChangesAsync(changes, validateChanges: validateOnApply, cancellationToken: cancellationToken, operationLabel: "WriteFile", staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+            result = await _workspaceManager.ApplyProposedChangesAsync(changes, validateChanges: validateOnApply, cancellationToken: cancellationToken, operationLabel: "WriteFile", staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
         }
         catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
         {
@@ -145,7 +145,7 @@ public class WholeFileWriteService
         }
 
         await RecordDeleteEffectsAsync(filePath, filePathResolved, cancellationToken);
-        var result = await _workspaceManager.WriteChangesAsync(
+        var result = await _workspaceManager.ApplyProposedChangesAsync(
             changes: [],
             cancellationToken: cancellationToken,
             deletePaths: [filePathResolved],
@@ -1212,7 +1212,7 @@ public class WholeFileWriteService
                 IReadOnlyList<OtherDataItem>? nearMissFindings = null;
                 try
                 {
-                    result = await _workspaceManager.WriteChangesAsync(normalizedChanges, retryCount, validateChanges: validateOnApply, rollbackOnPartialFailure: true, operationLabel: "ApplyDiff", staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+                    result = await _workspaceManager.ApplyProposedChangesAsync(normalizedChanges, retryCount, validateChanges: validateOnApply, rollbackOnPartialFailure: true, operationLabel: "ApplyDiff", staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
                 }
                 catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
                 {
@@ -1315,7 +1315,7 @@ public class WholeFileWriteService
                 IReadOnlyList<OtherDataItem>? nearMissFindings = null;
                 try
                 {
-                    result = await _workspaceManager.WriteChangesAsync(diffChanges, validateChanges: validateOnApply, operationLabel: "ApplyDiff", staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+                    result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, operationLabel: "ApplyDiff", staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
                 }
                 catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
                 {
@@ -1412,7 +1412,7 @@ public class WholeFileWriteService
             IReadOnlyList<OtherDataItem>? nearMissFindings = null;
             try
             {
-                result = await _workspaceManager.WriteChangesAsync(diffChanges, validateChanges: validateOnApply, operationLabel: "ApplyUnifiedDiff", staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+                result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, operationLabel: "ApplyUnifiedDiff", staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
             }
             catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
             {

@@ -232,7 +232,7 @@ public class ApplyPostImagesTests
                 };
 
                 // A was rolled back and B was refused, so nothing is left changed: a WriteRejectedException.
-                var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+                var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
                     changes, retryCount: 0, validateChanges: false, rollbackOnPartialFailure: true));
 
                 Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
@@ -270,7 +270,7 @@ public class ApplyPostImagesTests
                     [fileB] = CrlfSource.Replace("=> 1", "=> 2"),
                 };
 
-                var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+                var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
                     changes, retryCount: 0, validateChanges: false, rollbackOnPartialFailure: true));
                 Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
 
@@ -312,7 +312,7 @@ public class ApplyPostImagesTests
                 [fileB] = CrlfSource.Replace("=> 1", "=> 2"),
             };
 
-            var applyTask = manager.WriteChangesAsync(
+            var applyTask = manager.ApplyProposedChangesAsync(
                 changes, retryCount: 10, validateChanges: false, rollbackOnPartialFailure: true);
 
             // A is written first, but the write chokepoint normalizes line endings, so A never matches MixedSourceWithAddedLine
@@ -382,7 +382,7 @@ public class ApplyPostImagesTests
                 };
 
                 // A was written and kept, so the write is partial: a PartialWriteException carrying the images (D12).
-                var ex = await Assert.ThrowsAsync<PartialWriteException>(async () => await manager.WriteChangesAsync(
+                var ex = await Assert.ThrowsAsync<PartialWriteException>(async () => await manager.ApplyProposedChangesAsync(
                     changes, retryCount: 0, validateChanges: false, rollbackOnPartialFailure: false));
 
                 Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));

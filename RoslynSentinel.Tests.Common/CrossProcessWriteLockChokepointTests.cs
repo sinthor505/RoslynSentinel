@@ -182,7 +182,7 @@ public class CrossProcessWriteLockChokepointTests
         Assert.That(held.Acquired, Is.True, "Test setup: the lock must be free before the other holder takes it.");
         try
         {
-            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
                 new() { [file] = Original.Replace("=> 1", "=> 2") }, retryCount: 0, validateChanges: false));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.WriteLockBusy));
@@ -212,7 +212,7 @@ public class CrossProcessWriteLockChokepointTests
         manager.WriteLockOptions = new() { ChokepointWait = TimeSpan.FromMilliseconds(200) };
         AsAgent("agentA");
 
-        var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+        var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
             new() { [file] = Original.Replace("=> 1", "=> 2") }, retryCount: 0, validateChanges: false));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.FoldPending));
@@ -271,7 +271,7 @@ public class CrossProcessWriteLockChokepointTests
         try
         {
             var broken = "namespace T;\r\npublic class A\r\n{\r\n    public int X() => ;\r\n}\r\n";
-            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
                 new() { [file] = broken }, retryCount: 0, validateChanges: true));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));

@@ -643,7 +643,7 @@ public class AsyncBatchEngine
                             ApplyChangesResult ctApply;
                             try
                             {
-                                ctApply = await _workspaceManager.WriteChangesAsync(
+                                ctApply = await _workspaceManager.ApplyProposedChangesAsync(
                                     new DocumentChangeSet { { candidate.FilePath, ctResult.UpdatedText } }, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                             }
                             catch (Exception writeEx) when (writeEx is IWriteFailure)
@@ -705,7 +705,7 @@ public class AsyncBatchEngine
                                 ApplyChangesResult bodyApply;
                                 try
                                 {
-                                    bodyApply = await _workspaceManager.WriteChangesAsync(
+                                    bodyApply = await _workspaceManager.ApplyProposedChangesAsync(
                                         new DocumentChangeSet { { candidate.FilePath, bodyRewrite.UpdatedText } }, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                                 }
                                 catch (Exception writeEx) when (writeEx is IWriteFailure)
@@ -765,7 +765,7 @@ public class AsyncBatchEngine
                                 {
                                     try
                                     {
-                                        await _workspaceManager.WriteChangesAsync(stripResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                                        await _workspaceManager.ApplyProposedChangesAsync(stripResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                                     }
                                     catch (Exception writeEx) when (writeEx is IWriteFailure)
                                     {
@@ -821,7 +821,7 @@ public class AsyncBatchEngine
                         cancellationToken: cancellationToken);
                     try
                     {
-                        await _workspaceManager.WriteChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                        await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                     }
                     catch (Exception writeEx) when (writeEx is IWriteFailure)
                     {
@@ -859,7 +859,7 @@ public class AsyncBatchEngine
                         cancellationToken: cancellationToken);
                     try
                     {
-                        await _workspaceManager.WriteChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                        await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                     }
                     catch (Exception writeEx) when (writeEx is IWriteFailure)
                     {
@@ -969,7 +969,7 @@ public class AsyncBatchEngine
                         cancellationToken: cancellationToken);
                     try
                     {
-                        await _workspaceManager.WriteChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                        await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                         flagOutcome = "flagged NeedsManualReview";
                     }
                     catch (Exception writeEx) when (writeEx is IWriteFailure)
@@ -1010,7 +1010,7 @@ public class AsyncBatchEngine
             ApplyChangesResult bridgeApply;
             try
             {
-                bridgeApply = await _workspaceManager.WriteChangesAsync(
+                bridgeApply = await _workspaceManager.ApplyProposedChangesAsync(
                     new DocumentChangeSet { { candidate.FilePath, sourceToValidate } }, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
             }
             catch (Exception writeEx) when (writeEx is IWriteFailure)
@@ -1382,7 +1382,7 @@ public class AsyncBatchEngine
                 ApplyChangesResult upliftApply;
                 try
                 {
-                    upliftApply = await _workspaceManager.WriteChangesAsync(
+                    upliftApply = await _workspaceManager.ApplyProposedChangesAsync(
                         new DocumentChangeSet { { callerFilePath, transformed! } },
                         cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                 }
@@ -2198,7 +2198,7 @@ public class AsyncBatchEngine
                                 cancellationToken: cancellationToken);
                             try
                             {
-                                await _workspaceManager.WriteChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                                await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                             }
                             catch (Exception writeEx) when (writeEx is IWriteFailure)
                             {
@@ -2229,7 +2229,7 @@ public class AsyncBatchEngine
 
             try
             {
-                await _workspaceManager.WriteChangesAsync(
+                await _workspaceManager.ApplyProposedChangesAsync(
                     new DocumentChangeSet { { target.FilePath, updatedSource } },
                     cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
             }
@@ -2382,7 +2382,7 @@ public class AsyncBatchEngine
                 cancellationToken: cancellationToken);
             try
             {
-                await _workspaceManager.WriteChangesAsync(flagResult.Changes, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                 flagOutcome = "flagged NeedsManualReview";
             }
             catch (Exception writeEx) when (writeEx is IWriteFailure)

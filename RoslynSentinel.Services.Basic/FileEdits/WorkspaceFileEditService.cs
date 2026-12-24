@@ -342,7 +342,7 @@ public class WorkspaceFileEditService
     public async Task<object> RetryFailedChanges(ToolCallReason reason, List<string>? specificFiles = null,
         int retryCount = 3, CancellationToken cancellationToken = default)
     {
-        return await _workspaceManager.RetryWriteAsync(specificFiles, retryCount, cancellationToken, operationLabel: "RetryFailedChanges");
+        return await _workspaceManager.RetryFailedChangesAsync(specificFiles, retryCount, cancellationToken, operationLabel: "RetryFailedChanges");
     }
 
     public async Task<object> UndoChange(ToolCallReason reason, string changeId, CancellationToken cancellationToken = default)
@@ -461,7 +461,7 @@ public class WorkspaceFileEditService
             // A failed write throws, which leaves before RecordUndo so the ledger keeps these fixes marked as applied.
             try
             {
-                revertResult = await _workspaceManager.WriteChangesAsync(
+                revertResult = await _workspaceManager.ApplyProposedChangesAsync(
                     revertChanges, validateChanges: true, rollbackOnPartialFailure: true, cancellationToken: cancellationToken, deletePaths: deletePaths, exactRestore: true, operationLabel: "UndoChange");
             }
             catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
@@ -1162,7 +1162,7 @@ public class WorkspaceFileEditService
         WriteRejectedException? rejection = null;
         try
         {
-            lifted = await _workspaceManager.WriteChangesAsync(plan.Changes, validateChanges: true, rollbackOnPartialFailure: true, operationLabel: toolName, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+            lifted = await _workspaceManager.ApplyProposedChangesAsync(plan.Changes, validateChanges: true, rollbackOnPartialFailure: true, operationLabel: toolName, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
         }
         catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
         {
@@ -1402,7 +1402,7 @@ public class WorkspaceFileEditService
         WriteRejectedException? rejection = null;
         try
         {
-            result = await _workspaceManager.WriteChangesAsync(snippetChanges, validateChanges: validateOnApply, rollbackOnPartialFailure: true, operationLabel: toolName, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+            result = await _workspaceManager.ApplyProposedChangesAsync(snippetChanges, validateChanges: validateOnApply, rollbackOnPartialFailure: true, operationLabel: toolName, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
         }
         catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
         {
@@ -2415,7 +2415,7 @@ public class WorkspaceFileEditService
         ApplyChangesResult result;
         try
         {
-            result = await _workspaceManager.WriteChangesAsync(changes, validateChanges: true, cancellationToken: cancellationToken, operationLabel: "CreateFile");
+            result = await _workspaceManager.ApplyProposedChangesAsync(changes, validateChanges: true, cancellationToken: cancellationToken, operationLabel: "CreateFile");
         }
         catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
         {

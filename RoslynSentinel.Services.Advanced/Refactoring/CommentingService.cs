@@ -116,7 +116,7 @@ public class CommentingService
         {
             try
             {
-                await _workspaceManager.WriteChangesAsync(seedChanges, validateChanges: true, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                await _workspaceManager.ApplyProposedChangesAsync(seedChanges, validateChanges: true, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
             }
             catch (Exception ex) when (ex is IWriteFailure)
             {
@@ -308,7 +308,7 @@ public class CommentingService
             ApplyChangesResult applyResult;
             try
             {
-                applyResult = await _workspaceManager.WriteChangesAsync(
+                applyResult = await _workspaceManager.ApplyProposedChangesAsync(
                     new DocumentChangeSet { { currentFilePath, finalText } }, validateChanges: true, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
             }
             catch (Exception ex) when (ex is IWriteFailure)

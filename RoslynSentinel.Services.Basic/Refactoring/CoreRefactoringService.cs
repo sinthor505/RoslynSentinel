@@ -1107,7 +1107,7 @@ public class CoreRefactoringService
             ApplyChangesResult apply;
             try
             {
-                apply = await _workspaceManager.WriteChangesAsync(changes, retryCount: 3, validateChanges: true, cancellationToken: cancellationToken, operationLabel: "DeleteUnusedSymbol", staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                apply = await _workspaceManager.ApplyProposedChangesAsync(changes, retryCount: 3, validateChanges: true, cancellationToken: cancellationToken, operationLabel: "DeleteUnusedSymbol", staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
             }
             catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
             {

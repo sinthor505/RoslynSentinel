@@ -97,7 +97,7 @@ public class EditAttributionRevalidationTests
         Assert.That(first.IsError, Is.False);
 
         OperationContext.Set(caller);
-        var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Manager.WriteChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BCallsM }));
+        var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BCallsM }));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
         Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
         // TODO: SIGNAL-GAP: typed writer identity (agent id and tool) on the ConcurrentEditRefused WriteFailure; it is only in the summary text.

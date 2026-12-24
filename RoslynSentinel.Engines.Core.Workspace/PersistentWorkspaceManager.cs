@@ -446,29 +446,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         => _chokepoint.ApplyAsync(new WriteRequest(changes, retryCount, validateChanges, rollbackOnPartialFailure, progress, deletePaths ?? [], exactRestore, operationLabel, staleReadPolicy, verbatim), cancellationToken);
 
     /// <inheritdoc/>
-    public Task<ApplyChangesResult> WriteChangesAsync(
-        Dictionary<FilePathWrapper, string> changes,
-        int retryCount = 3,
-        bool validateChanges = false,
-        bool rollbackOnPartialFailure = false,
-        IProgress<EngineProgress>? progress = default,
-        CancellationToken cancellationToken = default,
-        IReadOnlyCollection<FilePathWrapper>? deletePaths = null,
-        bool exactRestore = false, string? operationLabel = null, StaleReadPolicy staleReadPolicy = StaleReadPolicy.None, bool verbatim = false)
-        => ApplyProposedChangesAsync(
-            changes: changes,
-            retryCount: retryCount,
-            validateChanges: validateChanges,
-            rollbackOnPartialFailure: rollbackOnPartialFailure,
-            progress: progress,
-            cancellationToken: cancellationToken,
-            deletePaths: deletePaths,
-            exactRestore: exactRestore,
-            operationLabel: operationLabel,
-            staleReadPolicy: staleReadPolicy,
-            verbatim: verbatim);
-
-    /// <inheritdoc/>
     public string ResolveEol(string filePath, string? preImageText)
         => _eolPrePass.ResolveEol(filePath, preImageText);
 
@@ -504,10 +481,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// </summary>
     public Task<ApplyChangesResult> RetryFailedChangesAsync(List<string>? specificFiles = null, int retryCount = 3, CancellationToken cancellationToken = default, string? operationLabel = null)
         => _chokepoint.RetryFailedChangesAsync(specificFiles, retryCount, operationLabel, cancellationToken);
-
-    /// <inheritdoc/>
-    public Task<ApplyChangesResult> RetryWriteAsync(List<string>? specificFiles = null, int retryCount = 3, CancellationToken cancellationToken = default, string? operationLabel = null)
-        => RetryFailedChangesAsync(specificFiles: specificFiles, retryCount: retryCount, cancellationToken: cancellationToken, operationLabel: operationLabel);
 
     public void Dispose()
     {

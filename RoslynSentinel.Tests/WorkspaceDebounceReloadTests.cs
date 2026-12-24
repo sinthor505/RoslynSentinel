@@ -216,7 +216,7 @@ public class WorkspaceDebounceReloadTests
         Assert.That(manager.LoadTracking.ReloadFailure!.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.PostWriteReload));
         Assert.That(manager.LoadTracking.ReloadFailure.OldWorkspaceKept, Is.True);
 
-        var second = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(new Dictionary<FilePathWrapper, string> { [new FilePathWrapper(path)] = original + "\n// fold failure test\n// second\n" }));
+        var second = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [new FilePathWrapper(path)] = original + "\n// fold failure test\n// second\n" }));
         Assert.That(second.ErrorCode, Is.EqualTo(FailureCode.WorkspaceStale));
         Assert.That(second.Failure.RefusalCode, Is.EqualTo(FailureCode.WorkspaceStale));
         Assert.That(foldCalls, Is.EqualTo(1));
@@ -359,7 +359,7 @@ public class WorkspaceDebounceReloadTests
         var original = await File.ReadAllTextAsync(path);
         var target = new FilePathWrapper(path);
 
-        var refused = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+        var refused = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
             new Dictionary<FilePathWrapper, string> { [target] = original + "\n// overlap test\n" },
             deletePaths: [target]));
 

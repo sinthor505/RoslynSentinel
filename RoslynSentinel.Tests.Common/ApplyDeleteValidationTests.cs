@@ -73,7 +73,7 @@ public class ApplyDeleteValidationTests
         using var manager = NewManager((a, ASource), (b, BUsesA));
 
         // The compile check refuses the delete before anything is written: a WriteRejectedException with diagnostics.
-        var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+        var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
             new Dictionary<FilePathWrapper, string>(), retryCount: 0, validateChanges: true,
             deletePaths: new List<FilePathWrapper> { a }));
 

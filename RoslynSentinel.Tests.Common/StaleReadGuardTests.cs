@@ -79,7 +79,7 @@ public class StaleReadGuardTests
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, Variant(3));
 
-            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false,
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale));
 
@@ -108,7 +108,7 @@ public class StaleReadGuardTests
             AsAgent("agentA");
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
 
-            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false,
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale));
 
@@ -221,7 +221,7 @@ public class StaleReadGuardTests
             File.WriteAllText(file, Variant(3));
             manager.Breakers.Unrecoverable.Trip("WriteFile", "change-1", "diagnostic");
 
-            await Assert.ThrowsAsync<SessionHaltedException>(async () => await manager.WriteChangesAsync(
+            await Assert.ThrowsAsync<SessionHaltedException>(async () => await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false,
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale));
 
@@ -247,7 +247,7 @@ public class StaleReadGuardTests
             File.WriteAllText(file, Variant(3));
             manager.AddExternalChangeForTest(file);
 
-            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
                 new()
                 {
                     [file] = Variant(2)
@@ -308,7 +308,7 @@ public class StaleReadGuardTests
             File.WriteAllText(file, Variant(3));
             manager.AddExternalChangeForTest(file);
 
-            var refused = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+            var refused = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
                 new()
                 {
                     [file] = Variant(2)
@@ -406,7 +406,7 @@ public class StaleReadGuardTests
             // StartSeq at long.MaxValue means this call started after every recorded write, so the concurrent-edit
             // check cannot fire and only the stale-read guard decides the outcome.
             AsAgent("agentA", startSeq: long.MaxValue);
-            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false,
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale));
 
@@ -436,7 +436,7 @@ public class StaleReadGuardTests
             manager.ObservedContent.RecordObserved(new FilePathWrapper(fresh), Original);
             File.WriteAllText(stale, Variant(3));
 
-            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
                 new() { [stale] = Variant(2), [fresh] = Variant(2) }, retryCount: 0, validateChanges: false,
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale));
 
@@ -614,7 +614,7 @@ public class StaleReadGuardTests
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, Variant(3));
 
-            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
                 new()
                 {
                     [file] = Variant(2)
@@ -705,7 +705,7 @@ public class StaleReadGuardTests
         fake.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
 
         IWorkspaceMutator mutator = fake;
-        var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await mutator.WriteChangesAsync(
+        var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await mutator.ApplyProposedChangesAsync(
             new()
             {
                 [file] = Variant(2)

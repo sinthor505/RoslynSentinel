@@ -157,7 +157,7 @@ public class ScopedOperationLedgerBlockingTests
             [unrelatedPath] = unrelatedOriginal + Environment.NewLine + "// appended by test" + Environment.NewLine
         };
 
-        var refused = await Assert.ThrowsAsync<WriteRejectedException>(async () => await _workspaceManager.WriteChangesAsync(changes, validateChanges: false));
+        var refused = await Assert.ThrowsAsync<WriteRejectedException>(async () => await _workspaceManager.ApplyProposedChangesAsync(changes, validateChanges: false));
 
         using (Assert.EnterMultipleScope())
         {

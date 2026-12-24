@@ -151,7 +151,7 @@ public class EditEffectChokepointTests
                 RecordRename(context);
 
                 // The rollback restored A and B was refused, so nothing is left changed: a WriteRejectedException.
-                var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+                var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
                     new Dictionary<FilePathWrapper, string>
                     {
                         [fileA] = MixedSourceWithAddedLine,
@@ -193,7 +193,7 @@ public class EditEffectChokepointTests
                 RecordRename(context);
 
                 // A was written and kept, so the write is partial: a PartialWriteException.
-                var ex = await Assert.ThrowsAsync<PartialWriteException>(async () => await manager.WriteChangesAsync(
+                var ex = await Assert.ThrowsAsync<PartialWriteException>(async () => await manager.ApplyProposedChangesAsync(
                     new Dictionary<FilePathWrapper, string>
                     {
                         [fileA] = MixedSourceWithAddedLine,
@@ -230,7 +230,7 @@ public class EditEffectChokepointTests
             RecordRename(context);
 
             // A path given as both a write and a delete target is refused before the chokepoint takes any lock.
-            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
                 new() { [file] = CrlfSource.Replace("X()", "Z()") }, retryCount: 0, validateChanges: false,
                 deletePaths: new List<FilePathWrapper> { file }));
 

@@ -49,7 +49,7 @@ public class WorkspaceStaleRefusalTests
         Manager.LoadTrackerForTest.RecordReloadFailure(WorkspaceReloadTriggerKind.ProjectFileChange, "Test.csproj", new InvalidOperationException("boom"), oldWorkspaceKept: true);
         var target = Path.Combine(ProjectDirectory(), "StaleProbe_Refused.cs");
 
-        var refused = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Manager.WriteChangesAsync(NewFileChange(target)));
+        var refused = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Manager.ApplyProposedChangesAsync(NewFileChange(target)));
 
         Assert.That(refused.ErrorCode, Is.EqualTo(FailureCode.WorkspaceStale), "a stale refusal carries the WorkspaceStale code");
         Assert.That(refused.Failure.RefusalCode, Is.EqualTo(FailureCode.WorkspaceStale), "the failure record carries the WorkspaceStale refusal code");
@@ -73,7 +73,7 @@ public class WorkspaceStaleRefusalTests
             [new FilePathWrapper(projTarget)] = "<Project />\n",
         };
 
-        var refused = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Manager.WriteChangesAsync(changes));
+        var refused = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Manager.ApplyProposedChangesAsync(changes));
 
         Assert.That(refused.ErrorCode, Is.EqualTo(FailureCode.WorkspaceStale), "a stale refusal carries the WorkspaceStale code");
         Assert.That(refused.Failure.RefusalCode, Is.EqualTo(FailureCode.WorkspaceStale), "the failure record carries the WorkspaceStale refusal code");
@@ -121,7 +121,7 @@ public class WorkspaceStaleRefusalTests
         Manager.LoadTrackerForTest.RecordReloadFailure(WorkspaceReloadTriggerKind.ProjectFileChange, "Test.csproj", new InvalidOperationException("boom"), oldWorkspaceKept: true);
         var target = Path.Combine(ProjectDirectory(), "StaleProbe_ExactRestore.cs");
 
-        var refused = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Manager.WriteChangesAsync(NewFileChange(target), exactRestore: true));
+        var refused = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Manager.ApplyProposedChangesAsync(NewFileChange(target), exactRestore: true));
 
         Assert.That(refused.ErrorCode, Is.EqualTo(FailureCode.WorkspaceStale), "a stale refusal carries the WorkspaceStale code");
         Assert.That(refused.Failure.RefusalCode, Is.EqualTo(FailureCode.WorkspaceStale), "the failure record carries the WorkspaceStale refusal code");

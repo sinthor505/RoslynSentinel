@@ -278,9 +278,6 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
         get; private set;
     }
 
-    public Task<ApplyChangesResult> WriteChangesAsync(Dictionary<FilePathWrapper, string> changes, int retryCount = 3, bool validateChanges = false, bool rollbackOnPartialFailure = false, IProgress<EngineProgress>? progress = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, bool exactRestore = false, string? operationLabel = null, StaleReadPolicy staleReadPolicy = StaleReadPolicy.None, bool verbatim = false)
-        => ApplyProposedChangesAsync(changes: changes, retryCount: retryCount, validateChanges: validateChanges, rollbackOnPartialFailure: rollbackOnPartialFailure, progress: progress, cancellationToken: cancellationToken, deletePaths: deletePaths, exactRestore: exactRestore, operationLabel: operationLabel, staleReadPolicy: staleReadPolicy, verbatim: verbatim);
-
     public async Task<ApplyChangesResult> ApplyProposedChangesAsync(Dictionary<FilePathWrapper, string> changes, int retryCount = 3, bool validateChanges = false, bool rollbackOnPartialFailure = false, IProgress<EngineProgress>? progress = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, bool exactRestore = false, string? operationLabel = null, StaleReadPolicy staleReadPolicy = StaleReadPolicy.None, bool verbatim = false) // ignored: the fake does no EOL work
     {
         LastRollbackOnPartialFailure = rollbackOnPartialFailure;
@@ -515,8 +512,6 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     public Task<ISymbol?> ResolveByDocCommentIdAsync(string symbolId, string projectName, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     public Task<ISymbol?> ResolveSymbolAsync(SymbolHandle handle, CancellationToken cancellationToken) => throw new NotImplementedException();
     public Task<ApplyChangesResult> RetryFailedChangesAsync(List<string>? specificFiles = null, int retryCount = 3, CancellationToken cancellationToken = default, string? operationLabel = null) => throw new NotImplementedException();
-    public Task<ApplyChangesResult> RetryWriteAsync(List<string>? specificFiles = null, int retryCount = 3, CancellationToken cancellationToken = default, string? operationLabel = null)
-        => RetryFailedChangesAsync(specificFiles: specificFiles, retryCount: retryCount, cancellationToken: cancellationToken, operationLabel: operationLabel);
     // Mirrors PersistentWorkspaceManager.ResolveFromWire(): checks CurrentSolution directly (not
     // GetSolutionRoot()) to distinguish "no solution loaded" from "a solution is loaded but has no
     // on-disk root" (e.g. an in-memory SetTestSolution solution) -> the latter must fall through to

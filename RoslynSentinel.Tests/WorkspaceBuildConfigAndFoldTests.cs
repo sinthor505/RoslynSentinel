@@ -119,7 +119,7 @@ public class WorkspaceBuildConfigAndFoldTests
         Assert.That(failure.Cause, Does.Not.Contain(fixture.SolutionDirectory), "the cause must not leak a path");
 
         // While recorded, a source write is refused (the stale latch), so WorkspaceInSync is not reported true.
-        var refused = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(new Dictionary<FilePathWrapper, string>
+        var refused = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string>
         {
             [Path.Combine(Path.GetDirectoryName(projectFile)!, "FoldProbe_Refused.cs")] = "class FoldProbeRefused { }\n",
         }));

@@ -230,7 +230,7 @@ public class CodeAugmentEngine
         {
             try
             {
-                await _workspaceManager.WriteChangesAsync(
+                await _workspaceManager.ApplyProposedChangesAsync(
                     new DocumentChangeSet { [filePath] = updatedContent },
                     staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet, cancellationToken: cancellationToken);
             }
@@ -352,7 +352,7 @@ public class CodeAugmentEngine
                 // drift detection, pre-image capture, and workspace resync like every other tool.
                 try
                 {
-                    await _workspaceManager.WriteChangesAsync(
+                    await _workspaceManager.ApplyProposedChangesAsync(
                         new DocumentChangeSet { [filePath] = formatted },
                         staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet, cancellationToken: cancellationToken);
                 }

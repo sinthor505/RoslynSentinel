@@ -86,7 +86,7 @@ public class ScopedOperationLedgerRefusalTests
         {
             [_workspaceManager.ResolveFromWire(targetFile)] = original + Environment.NewLine + "// appended by test" + Environment.NewLine
         };
-        return await Assert.ThrowsAsync<WriteRejectedException>(async () => await _workspaceManager.WriteChangesAsync(changes, validateChanges: false));
+        return await Assert.ThrowsAsync<WriteRejectedException>(async () => await _workspaceManager.ApplyProposedChangesAsync(changes, validateChanges: false));
     }
 
     [Test]

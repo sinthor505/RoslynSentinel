@@ -48,7 +48,7 @@ public class NearMissAutoCorrectEngineTests
     private static async Task<(Dictionary<FilePathWrapper, string> Proposed, DiagnosticReport Report)> RejectedAsync(InMemoryWorkspace workspace, string proposedCheckout)
     {
         var proposed = new Dictionary<FilePathWrapper, string> { [new FilePathWrapper(workspace.PathOf(CheckoutRelativePath))] = proposedCheckout };
-        var rejected = await Assert.ThrowsAsync<WriteRejectedException>(async () => await workspace.Manager.WriteChangesAsync(proposed, validateChanges: true));
+        var rejected = await Assert.ThrowsAsync<WriteRejectedException>(async () => await workspace.Manager.ApplyProposedChangesAsync(proposed, validateChanges: true));
         Assert.That(rejected.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed), "precondition: the compile gate must reject the proposed text");
         Assert.That(rejected.Failure.Diagnostics, Is.Not.Null, "precondition: the rejection carries the compile gate's report");
         Assert.That(workspace.ReadText(CheckoutRelativePath), Is.EqualTo(CheckoutSource), "precondition: the rejected apply wrote nothing");

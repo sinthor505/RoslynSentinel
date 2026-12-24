@@ -223,7 +223,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
         ApplyChangesResult applyResult;
         try
         {
-            applyResult = await workspaceManager.WriteChangesAsync(
+            applyResult = await workspaceManager.ApplyProposedChangesAsync(
                 // The chokepoint keeps its Dictionary parameter by design (plan_document_changeset_type, Decision 10), so copy the read-only input.
                 new DocumentChangeSet(changes), retryCount: 3, validateChanges: false, rollbackOnPartialFailure: true,
                 progress: progress, cancellationToken: cancellationToken, deletePaths: deletePaths,

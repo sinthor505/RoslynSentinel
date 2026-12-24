@@ -37,8 +37,6 @@ public interface IWorkspaceMutator : IEolResolver
     /// is labelled with <paramref name="operationLabel"/>.</para>
     /// </summary>
     Task<ApplyChangesResult> ApplyProposedChangesAsync(Dictionary<FilePathWrapper, string> changes, int retryCount = 3, bool validateChanges = false, bool rollbackOnPartialFailure = false, IProgress<EngineProgress>? progress = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, bool exactRestore = false, string? operationLabel = null, StaleReadPolicy staleReadPolicy = StaleReadPolicy.None, bool verbatim = false); // operationLabel follows exactRestore, not the CancellationToken: the token is already not last here and moving it would break callers. staleReadPolicy follows operationLabel, and verbatim follows staleReadPolicy, for the same reason.
-    /// <summary>Forwards to ApplyProposedChangesAsync (same parameters and contract).</summary>
-    Task<ApplyChangesResult> WriteChangesAsync(Dictionary<FilePathWrapper, string> changes, int retryCount = 3, bool validateChanges = false, bool rollbackOnPartialFailure = false, IProgress<EngineProgress>? progress = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, bool exactRestore = false, string? operationLabel = null, StaleReadPolicy staleReadPolicy = StaleReadPolicy.None, bool verbatim = false);
     /// <summary>Loads a solution from the given path into the workspace.</summary>
     Task LoadSolutionAsync(string solutionPath, CancellationToken cancellationToken = default);
     /// <summary>Loads a solution from the given path, resolving relative paths against baseRepoDir.</summary>
@@ -55,8 +53,6 @@ public interface IWorkspaceMutator : IEolResolver
     /// <see cref="IWriteFailure"/> exception, as ApplyProposedChangesAsync does. <paramref name="operationLabel"/> only labels the message.
     /// </summary>
     Task<ApplyChangesResult> RetryFailedChangesAsync(List<string>? specificFiles = null, int retryCount = 3, CancellationToken cancellationToken = default, string? operationLabel = null);
-    /// <summary>Forwards to RetryFailedChangesAsync (same parameters and contract).</summary>
-    Task<ApplyChangesResult> RetryWriteAsync(List<string>? specificFiles = null, int retryCount = 3, CancellationToken cancellationToken = default, string? operationLabel = null);
 
     /// <summary>
     /// Read-path fold for one file: when its in-memory text differs from disk, folds the disk text in under the workspace write lock and the

@@ -313,7 +313,7 @@ public class AsyncifyService
         {
             try
             {
-                await _workspaceManager.WriteChangesAsync(engineResult.Changes, validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                await _workspaceManager.ApplyProposedChangesAsync(engineResult.Changes, validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
             }
             catch (Exception ex) when (ex is IWriteFailure)
             {
@@ -924,7 +924,7 @@ public class AsyncifyService
                     ApplyChangesResult applyResult;
                     try
                     {
-                        applyResult = await _workspaceManager.WriteChangesAsync(
+                        applyResult = await _workspaceManager.ApplyProposedChangesAsync(
                             new DocumentChangeSet { { target.FilePath, updatedSource } }, validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                     }
                     catch (Exception writeEx) when (writeEx is IWriteFailure)
@@ -977,7 +977,7 @@ public class AsyncifyService
                                 ApplyChangesResult? ctApplyResult = null;
                                 try
                                 {
-                                    ctApplyResult = await _workspaceManager.WriteChangesAsync(
+                                    ctApplyResult = await _workspaceManager.ApplyProposedChangesAsync(
                                         new DocumentChangeSet { { target.FilePath, ctResult.UpdatedText } },
                                         validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                                 }
@@ -1211,7 +1211,7 @@ public class AsyncifyService
             string? refusedReason = null;
             try
             {
-                applyResult941 = await _workspaceManager.WriteChangesAsync(allChanges, validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                applyResult941 = await _workspaceManager.ApplyProposedChangesAsync(allChanges, validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
             }
             catch (Exception ex) when (ex is IWriteFailure)
             {
@@ -1654,7 +1654,7 @@ public class AsyncifyService
                     string? writeFailure1126 = null;
                     try
                     {
-                        applyResult1126 = await _workspaceManager.WriteChangesAsync(
+                        applyResult1126 = await _workspaceManager.ApplyProposedChangesAsync(
                             engineResult.Changes, validateChanges: true, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                     }
                     catch (Exception ex) when (ex is IWriteFailure)
@@ -1808,7 +1808,7 @@ public class AsyncifyService
                     string? writeFailure1223 = null;
                     try
                     {
-                        applyResult1223 = await _workspaceManager.WriteChangesAsync(
+                        applyResult1223 = await _workspaceManager.ApplyProposedChangesAsync(
                             allChanges, validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                     }
                     catch (Exception ex) when (ex is IWriteFailure)
@@ -2117,7 +2117,7 @@ public class AsyncifyService
 
                 try
                 {
-                    await _workspaceManager.WriteChangesAsync(
+                    await _workspaceManager.ApplyProposedChangesAsync(
                         new DocumentChangeSet { { candidate.FilePath, extractResult.UpdatedContent! } },
                         validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                 }
@@ -2191,7 +2191,7 @@ public class AsyncifyService
                 string? writeFailure1317 = null;
                 try
                 {
-                    applyResult1317 = await _workspaceManager.WriteChangesAsync(
+                    applyResult1317 = await _workspaceManager.ApplyProposedChangesAsync(
                         flagResult.Changes, validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                 }
                 catch (Exception ex) when (ex is IWriteFailure)
@@ -2362,7 +2362,7 @@ public class AsyncifyService
                     string? writeFailure1421 = null;
                     try
                     {
-                        applyResult1421 = await _workspaceManager.WriteChangesAsync(
+                        applyResult1421 = await _workspaceManager.ApplyProposedChangesAsync(
                             allChanges, validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                     }
                     catch (Exception ex) when (ex is IWriteFailure)
@@ -2703,7 +2703,7 @@ public class AsyncifyService
                     updatedSource = propagatedSource;
                 }
 
-                await _workspaceManager.WriteChangesAsync(
+                await _workspaceManager.ApplyProposedChangesAsync(
                     new DocumentChangeSet { { candidate.FilePath, updatedSource } },
                     validateChanges: true, cancellationToken: state.InnerToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                 state.HandlerBridgedFiles.Add(candidate.FilePath);
@@ -2819,7 +2819,7 @@ public class AsyncifyService
                     .ConvertEventHandlerCallerToAsyncVoidAsync(
                         handler.FilePath, handler.MethodName, cancellationToken: state.InnerToken);
 
-                await _workspaceManager.WriteChangesAsync(
+                await _workspaceManager.ApplyProposedChangesAsync(
                     new DocumentChangeSet { { handler.FilePath, handlerResult.UpdatedText } },
                     validateChanges: true, cancellationToken: state.InnerToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                 state.HandlerConvertedFiles.Add(handler.FilePath);
@@ -2849,7 +2849,7 @@ public class AsyncifyService
                     {
                         try
                         {
-                            await _workspaceManager.WriteChangesAsync(removeResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                            await _workspaceManager.ApplyProposedChangesAsync(removeResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                             stripped = true;
                         }
                         catch (Exception writeEx) when (writeEx is IWriteFailure)
@@ -2890,7 +2890,7 @@ public class AsyncifyService
                     {
                         try
                         {
-                            await _workspaceManager.WriteChangesAsync(removeResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                            await _workspaceManager.ApplyProposedChangesAsync(removeResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                         }
                         catch (Exception writeEx) when (writeEx is IWriteFailure)
                         {
@@ -2906,7 +2906,7 @@ public class AsyncifyService
                         cancellationToken: state.InnerToken);
                     try
                     {
-                        await _workspaceManager.WriteChangesAsync(neeReviewResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                        await _workspaceManager.ApplyProposedChangesAsync(neeReviewResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                         flagged = true;
                     }
                     catch (Exception writeEx) when (writeEx is IWriteFailure)
@@ -2954,7 +2954,7 @@ public class AsyncifyService
                     {
                         try
                         {
-                            await _workspaceManager.WriteChangesAsync(removeResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                            await _workspaceManager.ApplyProposedChangesAsync(removeResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                         }
                         catch (Exception writeEx) when (writeEx is IWriteFailure)
                         {
@@ -2970,7 +2970,7 @@ public class AsyncifyService
                         cancellationToken: state.InnerToken);
                     try
                     {
-                        await _workspaceManager.WriteChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                        await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                     }
                     catch (Exception writeEx) when (writeEx is IWriteFailure)
                     {
@@ -3266,7 +3266,7 @@ public class AsyncifyService
                 ApplyChangesResult applyResult;
                 try
                 {
-                    applyResult = await _workspaceManager.WriteChangesAsync(
+                    applyResult = await _workspaceManager.ApplyProposedChangesAsync(
                         new DocumentChangeSet { { filePath, updatedSource } }, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                 }
                 catch (Exception writeEx) when (writeEx is IWriteFailure)
@@ -3504,7 +3504,7 @@ public class AsyncifyService
                 ApplyChangesResult applyResult;
                 try
                 {
-                    applyResult = await _workspaceManager.WriteChangesAsync(
+                    applyResult = await _workspaceManager.ApplyProposedChangesAsync(
                         new DocumentChangeSet { { target.FilePath, updatedContent } }, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                 }
                 catch (Exception writeEx) when (writeEx is IWriteFailure)

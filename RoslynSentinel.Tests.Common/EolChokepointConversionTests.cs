@@ -333,7 +333,7 @@ public class EolChokepointConversionTests
                     [fileB] = CrlfSource.Replace("=> 1", "=> 2"),
                 };
                 // A was rolled back and B was refused, so nothing is left changed: a WriteRejectedException.
-                var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+                var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
                     changes, retryCount: 0, validateChanges: false, rollbackOnPartialFailure: true));
 
                 Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
@@ -377,7 +377,7 @@ public class EolChokepointConversionTests
                 [fileB] = CrlfSource.Replace("=> 1", "=> 2"),
             };
             // A was rolled back and B was refused, so nothing is left changed: a WriteRejectedException.
-            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
                 changes, retryCount: 0, validateChanges: false, rollbackOnPartialFailure: true));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));

@@ -788,7 +788,7 @@ public class PreviewInstanceMoveCallSitesTests
         {
             [otherPath] = otherText + "\n// unrelated edit\n"
         };
-        var refused = await Assert.ThrowsAsync<WriteRejectedException>(async () => await workspace.Manager.WriteChangesAsync(unrelatedChange, validateChanges: false));
+        var refused = await Assert.ThrowsAsync<WriteRejectedException>(async () => await workspace.Manager.ApplyProposedChangesAsync(unrelatedChange, validateChanges: false));
 
         using (Assert.EnterMultipleScope())
         {
