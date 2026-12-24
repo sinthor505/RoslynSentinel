@@ -64,7 +64,7 @@ public class CreateProjectOwnWritesTests
         Assert.That(File.Exists(templateClass), Is.True, "dotnet new classlib should have written Class1.cs");
 
         await WaitForWatcherToSettleAsync(TimeSpan.FromSeconds(3));
-        Assert.That(workspaceManager.GetExternalFileChanges(), Is.Empty,
+        Assert.That(workspaceManager.Drift.GetExternalFileChanges(), Is.Empty,
             "CreateProject's own writes must not be reported as external drift");
 
         // Follow-up write of the project file plus delete of the template file. A drift halt would throw
@@ -97,18 +97,18 @@ public class CreateProjectOwnWritesTests
 
         // Poll for the watcher to flag the edit (real-watcher path; the DeleteFile drift tests use AddExternalChangeForTest instead).
         var flagDeadline = DateTime.UtcNow.AddSeconds(5);
-        while (!workspaceManager.GetExternalFileChanges().Contains(unrelated, StringComparer.OrdinalIgnoreCase) && DateTime.UtcNow < flagDeadline)
+        while (!workspaceManager.Drift.GetExternalFileChanges().Contains(unrelated, StringComparer.OrdinalIgnoreCase) && DateTime.UtcNow < flagDeadline)
         {
             await Task.Delay(25);
         }
 
-        Assert.That(workspaceManager.GetExternalFileChanges(), Does.Contain(unrelated).IgnoreCase,
+        Assert.That(workspaceManager.Drift.GetExternalFileChanges(), Does.Contain(unrelated).IgnoreCase,
             "precondition: the watcher must flag the unrelated edit before CreateProject runs");
 
         await Support.Basic.TestTools.Create<ProjectSetupEngine>(workspaceManager).CreateProjectAsync("Extra", "classlib");
         await WaitForWatcherToSettleAsync(TimeSpan.FromSeconds(3));
 
-        var changes = workspaceManager.GetExternalFileChanges();
+        var changes = workspaceManager.Drift.GetExternalFileChanges();
         Assert.That(changes, Does.Contain(unrelated).IgnoreCase,
             "CreateProject must not clear drift on paths it did not write");
 
@@ -132,7 +132,7 @@ public class CreateProjectOwnWritesTests
         Assert.That(ex!.Message, Does.Contain("was not created"));
 
         await WaitForWatcherToSettleAsync(TimeSpan.FromSeconds(3));
-        Assert.That(workspaceManager.GetExternalFileChanges().Where(p => p.StartsWith(wouldBeProjectDir, StringComparison.OrdinalIgnoreCase)), Is.Empty,
+        Assert.That(workspaceManager.Drift.GetExternalFileChanges().Where(p => p.StartsWith(wouldBeProjectDir, StringComparison.OrdinalIgnoreCase)), Is.Empty,
             "a failed CreateProject must not register or flag anything under its project directory");
     }
 

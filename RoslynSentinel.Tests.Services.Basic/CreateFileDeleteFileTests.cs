@@ -463,17 +463,17 @@ public class CreateFileDeleteFileTests
 
         // Longer than the 500 ms debounce, so a flagged touch would certainly be recorded by now.
         await Task.Delay(2000);
-        Assert.That(workspaceManager.GetExternalFileChanges(), Does.Not.Contain(targetFile).IgnoreCase);
+        Assert.That(workspaceManager.Drift.GetExternalFileChanges(), Does.Not.Contain(targetFile).IgnoreCase);
 
         // Control: a real content change on the same baseline-less document is still flagged.
         await File.WriteAllTextAsync(targetFile, await File.ReadAllTextAsync(targetFile) + "\n// drift\n");
         var deadline = DateTime.UtcNow.AddSeconds(5);
-        while (!workspaceManager.GetExternalFileChanges().Contains(targetFile, StringComparer.OrdinalIgnoreCase) && DateTime.UtcNow < deadline)
+        while (!workspaceManager.Drift.GetExternalFileChanges().Contains(targetFile, StringComparer.OrdinalIgnoreCase) && DateTime.UtcNow < deadline)
         {
             await Task.Delay(25);
         }
 
-        Assert.That(workspaceManager.GetExternalFileChanges(), Does.Contain(targetFile).IgnoreCase);
+        Assert.That(workspaceManager.Drift.GetExternalFileChanges(), Does.Contain(targetFile).IgnoreCase);
     }
 
     // Project/solution files are watched (.csproj/.sln/.slnx) but are not documents; they used to have
@@ -497,8 +497,8 @@ public class CreateFileDeleteFileTests
 
         // Longer than the 500 ms debounce, so a flagged touch would certainly be recorded by now.
         await Task.Delay(2000);
-        Assert.That(workspaceManager.GetExternalFileChanges(), Does.Not.Contain(projectFile).IgnoreCase);
-        Assert.That(workspaceManager.GetExternalFileChanges(), Does.Not.Contain(fixture.SolutionPath).IgnoreCase);
+        Assert.That(workspaceManager.Drift.GetExternalFileChanges(), Does.Not.Contain(projectFile).IgnoreCase);
+        Assert.That(workspaceManager.Drift.GetExternalFileChanges(), Does.Not.Contain(fixture.SolutionPath).IgnoreCase);
     }
 
     // Control for the test above: a REAL content change to the .csproj must still be flagged, proving the
@@ -521,12 +521,12 @@ public class CreateFileDeleteFileTests
             // A trailing XML comment after the root element keeps the project file well-formed.
             await File.WriteAllTextAsync(projectFile, originalContent + "\n<!-- drift -->\n");
             var deadline = DateTime.UtcNow.AddSeconds(5);
-            while (!workspaceManager.GetExternalFileChanges().Contains(projectFile, StringComparer.OrdinalIgnoreCase) && DateTime.UtcNow < deadline)
+            while (!workspaceManager.Drift.GetExternalFileChanges().Contains(projectFile, StringComparer.OrdinalIgnoreCase) && DateTime.UtcNow < deadline)
             {
                 await Task.Delay(25);
             }
 
-            Assert.That(workspaceManager.GetExternalFileChanges(), Does.Contain(projectFile).IgnoreCase);
+            Assert.That(workspaceManager.Drift.GetExternalFileChanges(), Does.Contain(projectFile).IgnoreCase);
         }
         finally
         {
@@ -560,12 +560,12 @@ public class CreateFileDeleteFileTests
         await File.WriteAllTextAsync(projectFile, originalContent + "\n<!-- drift -->\n");
         var editedContent = await File.ReadAllTextAsync(projectFile);
         var deadline = DateTime.UtcNow.AddSeconds(5);
-        while (!workspaceManager.GetExternalFileChanges().Contains(projectFile, StringComparer.OrdinalIgnoreCase) && DateTime.UtcNow < deadline)
+        while (!workspaceManager.Drift.GetExternalFileChanges().Contains(projectFile, StringComparer.OrdinalIgnoreCase) && DateTime.UtcNow < deadline)
         {
             await Task.Delay(25);
         }
 
-        Assert.That(workspaceManager.GetExternalFileChanges(), Does.Contain(projectFile).IgnoreCase);
+        Assert.That(workspaceManager.Drift.GetExternalFileChanges(), Does.Contain(projectFile).IgnoreCase);
 
         // Poll the baseline entry until the debounce reload records the edited content's hash.
         deadline = DateTime.UtcNow.AddSeconds(30);
@@ -578,12 +578,12 @@ public class CreateFileDeleteFileTests
             "the debounce reload did not re-baseline the project file");
 
         // Drop the content-change flag, then touch the file without changing its content.
-        workspaceManager.ClearExternalFileChanges(new[] { projectFile });
+        workspaceManager.Drift.ClearExternalFileChanges(new[] { projectFile });
         File.SetLastWriteTimeUtc(projectFile, DateTime.UtcNow.AddMinutes(-5));
 
         // Longer than the 500 ms debounce, so a flagged touch would certainly be recorded by now.
         await Task.Delay(2000);
-        Assert.That(workspaceManager.GetExternalFileChanges(), Does.Not.Contain(projectFile).IgnoreCase);
+        Assert.That(workspaceManager.Drift.GetExternalFileChanges(), Does.Not.Contain(projectFile).IgnoreCase);
     }
 
     // .slnx counterpart of the .sln touch test above: a timestamp-only touch of a solution file with
@@ -605,7 +605,7 @@ public class CreateFileDeleteFileTests
 
             // Longer than the 500 ms debounce, so a flagged touch would certainly be recorded by now.
             await Task.Delay(2000);
-            Assert.That(workspaceManager.GetExternalFileChanges(), Does.Not.Contain(slnxPath).IgnoreCase);
+            Assert.That(workspaceManager.Drift.GetExternalFileChanges(), Does.Not.Contain(slnxPath).IgnoreCase);
         }
         finally
         {
@@ -639,12 +639,12 @@ public class CreateFileDeleteFileTests
             await File.WriteAllTextAsync(slnxPath, originalContent + "\n<!-- drift -->\n");
             var editedContent = await File.ReadAllTextAsync(slnxPath);
             var deadline = DateTime.UtcNow.AddSeconds(5);
-            while (!workspaceManager.GetExternalFileChanges().Contains(slnxPath, StringComparer.OrdinalIgnoreCase) && DateTime.UtcNow < deadline)
+            while (!workspaceManager.Drift.GetExternalFileChanges().Contains(slnxPath, StringComparer.OrdinalIgnoreCase) && DateTime.UtcNow < deadline)
             {
                 await Task.Delay(25);
             }
 
-            Assert.That(workspaceManager.GetExternalFileChanges(), Does.Contain(slnxPath).IgnoreCase);
+            Assert.That(workspaceManager.Drift.GetExternalFileChanges(), Does.Contain(slnxPath).IgnoreCase);
 
             // Poll the baseline entry until the debounce reload records the edited content's hash.
             deadline = DateTime.UtcNow.AddSeconds(30);
@@ -657,12 +657,12 @@ public class CreateFileDeleteFileTests
                 "the debounce reload did not re-baseline the .slnx file");
 
             // Drop the content-change flag, then touch the file without changing its content.
-            workspaceManager.ClearExternalFileChanges(new[] { slnxPath });
+            workspaceManager.Drift.ClearExternalFileChanges(new[] { slnxPath });
             File.SetLastWriteTimeUtc(slnxPath, DateTime.UtcNow.AddMinutes(-5));
 
             // Longer than the 500 ms debounce, so a flagged touch would certainly be recorded by now.
             await Task.Delay(2000);
-            Assert.That(workspaceManager.GetExternalFileChanges(), Does.Not.Contain(slnxPath).IgnoreCase);
+            Assert.That(workspaceManager.Drift.GetExternalFileChanges(), Does.Not.Contain(slnxPath).IgnoreCase);
         }
         finally
         {
@@ -709,7 +709,7 @@ public class CreateFileDeleteFileTests
             return condition();
         }
 
-        bool IsFlagged() => workspaceManager.GetExternalFileChanges().Contains(targetFile, StringComparer.OrdinalIgnoreCase);
+        bool IsFlagged() => workspaceManager.Drift.GetExternalFileChanges().Contains(targetFile, StringComparer.OrdinalIgnoreCase);
 
         // Real external edit -> flagged, then folded in by the debounce.
         var foldedContent = await File.ReadAllTextAsync(targetFile) + "\n// drift 1\n";
@@ -726,7 +726,7 @@ public class CreateFileDeleteFileTests
         Assert.That(residentText!.ToString(), Is.EqualTo(foldedContent), "the recoverable text must be exactly the content the baseline hash was taken from");
 
         // Acknowledge the drift, as ExternalFileDrift(Acknowledge) does.
-        workspaceManager.ClearExternalFileChanges([targetFile]);
+        workspaceManager.Drift.ClearExternalFileChanges([targetFile]);
         Assert.That(IsFlagged(), Is.False);
 
         // Identical-content touch of the folded document is not flagged.

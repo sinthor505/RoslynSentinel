@@ -188,7 +188,7 @@ public class WorkspaceLockDisciplineTests
         Assert.That(_manager.SolutionLoadStatus, Is.EqualTo(SolutionLoadStatus.Loaded));
         Assert.That(_manager.LoadTracking.ReloadFailure, Is.Not.Null, "the first-load failure must be recorded");
         Assert.That(_manager.LoadTracking.ReloadFailure!.OldWorkspaceKept, Is.False, "there was no old workspace to keep on a first load");
-        Assert.That(_manager.GetWorkspaceLoadErrors(), Is.Not.Empty);
+        Assert.That(_manager.Status.GetWorkspaceLoadErrors(), Is.Not.Empty);
     }
 
     private async Task LoadFixtureSolutionAsync() => await _manager.LoadSolutionAsync(_fixture.SolutionPath);

@@ -224,7 +224,7 @@ public class WorkspaceReloadFailureStatusTests
 
         await Manager.ApplyDocumentUpdatesForTestAsync(new List<string> { fileA }, CancellationToken.None);
 
-        var status = Manager.GetWorkspaceStatus();
+        var status = Manager.Status.GetWorkspaceStatus();
         Assert.That(status.StaleDocumentCount, Is.EqualTo(1));
         Assert.That(status.SampleStaleFiles, Does.Contain(fileB));
         Assert.That(status.SampleStaleFiles, Does.Not.Contain(fileA));
@@ -241,11 +241,11 @@ public class WorkspaceReloadFailureStatusTests
 
         await Task.Delay(150);
         File.SetLastWriteTimeUtc(fileB, DateTime.UtcNow);
-        Assert.That(Manager.GetWorkspaceStatus().StaleDocumentCount, Is.GreaterThanOrEqualTo(1));
+        Assert.That(Manager.Status.GetWorkspaceStatus().StaleDocumentCount, Is.GreaterThanOrEqualTo(1));
         await Task.Delay(150);
 
         await Manager.LoadSolutionAsync(_fixture.SolutionPath);
 
-        Assert.That(Manager.GetWorkspaceStatus().StaleDocumentCount, Is.EqualTo(0));
+        Assert.That(Manager.Status.GetWorkspaceStatus().StaleDocumentCount, Is.EqualTo(0));
     }
 }

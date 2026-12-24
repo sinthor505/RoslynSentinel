@@ -360,12 +360,12 @@ public class StaleReadGuardTests
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
 
             Assert.That(firstWrite.IsError, Is.False, firstWrite.Summary);
-            Assert.That(manager.GetExternalFileChanges(), Does.Contain(flagged),
+            Assert.That(manager.Drift.GetExternalFileChanges(), Does.Contain(flagged),
                 "A drift flag is visibility only; a write elsewhere must not clear it.");
 
-            manager.ClearExternalFileChanges(new List<string> { flagged });
+            manager.Drift.ClearExternalFileChanges(new List<string> { flagged });
 
-            Assert.That(manager.GetExternalFileChanges(), Is.Empty);
+            Assert.That(manager.Drift.GetExternalFileChanges(), Is.Empty);
 
             var secondWrite = await manager.ApplyProposedChangesAsync(
                 new()

@@ -79,7 +79,7 @@ public sealed class MoveFileCopyAndObsoleteTests
         }
 
         await manager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
-        manager.ClearExternalFileChanges();
+        manager.Drift.ClearExternalFileChanges();
     }
 
     private static async Task<IReadOnlyList<Diagnostic>> CompileCoreAsync(IWorkspaceManager manager)

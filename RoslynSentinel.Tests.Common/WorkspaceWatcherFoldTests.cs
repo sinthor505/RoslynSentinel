@@ -71,7 +71,7 @@ public class WorkspaceWatcherFoldTests
         var file = Path.Combine(NewTempDir(), "A.cs");
         WriteWithBom(file, Original, bomWhenRecorded);
         using var manager = NewManager(file, Original);
-        manager.RegisterOwnWrites([file]);
+        manager.Drift.RegisterOwnWrites([file]);
         WriteWithBom(file, Original, bomOnDisk);
 
         var result = await manager.ApplyProposedChangesAsync(
@@ -87,14 +87,14 @@ public class WorkspaceWatcherFoldTests
         var file = Path.Combine(NewTempDir(), "A.cs");
         File.WriteAllText(file, Original);
         using var manager = NewManager(file, Original);
-        manager.RegisterOwnWrites([file]);
+        manager.Drift.RegisterOwnWrites([file]);
 
         File.Delete(file);
         await manager.ApplyDocumentUpdatesForTestAsync([file], CancellationToken.None);
         File.WriteAllText(file, Original);
         manager.RaiseFileSystemEventForTest(new FileSystemEventArgs(WatcherChangeTypes.Created, Path.GetDirectoryName(file)!, "A.cs"));
 
-        Assert.That(manager.GetExternalFileChanges(), Does.Contain(file));
+        Assert.That(manager.Drift.GetExternalFileChanges(), Does.Contain(file));
     }
 
     [TestCase("B.cs", TestName = "Rename_ToAnotherSourceName_QueuesOldPath")]
@@ -108,7 +108,7 @@ public class WorkspaceWatcherFoldTests
 
         manager.RaiseFileSystemEventForTest(new RenamedEventArgs(WatcherChangeTypes.Renamed, dir, newName, "A.cs"));
 
-        Assert.That(manager.GetExternalFileChanges(), Does.Contain(oldPath));
+        Assert.That(manager.Drift.GetExternalFileChanges(), Does.Contain(oldPath));
     }
 
     [Test]
@@ -142,7 +142,7 @@ public class WorkspaceWatcherFoldTests
         Assert.That(result.IsError, Is.False, result.Summary);
         manager.RaiseFileSystemEventForTest(new FileSystemEventArgs(WatcherChangeTypes.Deleted, Path.GetDirectoryName(file)!, "A.cs"));
 
-        Assert.That(manager.GetExternalFileChanges(), Is.Empty);
+        Assert.That(manager.Drift.GetExternalFileChanges(), Is.Empty);
     }
 
     [Test]
@@ -155,7 +155,7 @@ public class WorkspaceWatcherFoldTests
         File.Delete(file);
         manager.RaiseFileSystemEventForTest(new FileSystemEventArgs(WatcherChangeTypes.Deleted, Path.GetDirectoryName(file)!, "A.cs"));
 
-        Assert.That(manager.GetExternalFileChanges(), Does.Contain(file));
+        Assert.That(manager.Drift.GetExternalFileChanges(), Does.Contain(file));
     }
 
     [Test]
@@ -174,7 +174,7 @@ public class WorkspaceWatcherFoldTests
         Assert.That(result.IsError, Is.False, result.Summary);
         manager.RaiseFileSystemEventForTest(new FileSystemEventArgs(WatcherChangeTypes.Changed, Path.GetDirectoryName(file)!, "A.cs"));
 
-        Assert.That(manager.GetExternalFileChanges(), Is.Empty);
+        Assert.That(manager.Drift.GetExternalFileChanges(), Is.Empty);
     }
 
     [Test]
@@ -183,12 +183,12 @@ public class WorkspaceWatcherFoldTests
         var file = Path.Combine(NewTempDir(), "A.cs");
         File.WriteAllText(file, Original);
         using var manager = NewManager(file, Original);
-        manager.RegisterOwnWrites([file]);
+        manager.Drift.RegisterOwnWrites([file]);
         File.WriteAllText(file, Original.Replace("=> 1", "=> 2"));
 
         manager.RaiseFileSystemEventForTest(new FileSystemEventArgs(WatcherChangeTypes.Changed, Path.GetDirectoryName(file)!, "A.cs"));
 
-        Assert.That(manager.GetExternalFileChanges(), Does.Contain(file));
+        Assert.That(manager.Drift.GetExternalFileChanges(), Does.Contain(file));
     }
 
     [Test]
@@ -203,7 +203,7 @@ public class WorkspaceWatcherFoldTests
         File.WriteAllText(file, Original.Replace("=> 1", "=> 2"));
         manager.RaiseFileSystemEventForTest(new FileSystemEventArgs(WatcherChangeTypes.Created, Path.GetDirectoryName(file)!, "A.cs"));
 
-        Assert.That(manager.GetExternalFileChanges(), Does.Contain(file));
+        Assert.That(manager.Drift.GetExternalFileChanges(), Does.Contain(file));
     }
 
     [Test]
@@ -217,10 +217,10 @@ public class WorkspaceWatcherFoldTests
 
         var deleted = new FileSystemEventArgs(WatcherChangeTypes.Deleted, Path.GetDirectoryName(file)!, "A.cs");
         manager.RaiseFileSystemEventForTest(deleted);
-        Assert.That(manager.GetExternalFileChanges(), Is.Empty, "The first Deleted event must be suppressed.");
+        Assert.That(manager.Drift.GetExternalFileChanges(), Is.Empty, "The first Deleted event must be suppressed.");
         manager.RaiseFileSystemEventForTest(deleted);
 
-        Assert.That(manager.GetExternalFileChanges(), Is.Empty, "The second Deleted event must be suppressed too: entries are never consumed on read.");
+        Assert.That(manager.Drift.GetExternalFileChanges(), Is.Empty, "The second Deleted event must be suppressed too: entries are never consumed on read.");
     }
 
     // The drift list matches on the canonical FilePathWrapper form, so a forward-slash spelling in RegisterOwnWrites
@@ -234,9 +234,9 @@ public class WorkspaceWatcherFoldTests
         manager.AddExternalChangeForTest(file);
         var forwardSlashSpelling = file.Replace('\\', '/');
 
-        manager.RegisterOwnWrites([forwardSlashSpelling]);
+        manager.Drift.RegisterOwnWrites([forwardSlashSpelling]);
 
-        Assert.That(manager.GetExternalFileChanges(), Is.Empty);
+        Assert.That(manager.Drift.GetExternalFileChanges(), Is.Empty);
     }
 
     // A watcher thread can still deliver an event while or after the manager is disposed; the file watcher ignores it.
@@ -265,7 +265,7 @@ public class WorkspaceWatcherFoldTests
         manager.RaiseFileSystemEventForTest(new FileSystemEventArgs(WatcherChangeTypes.Changed, Path.Combine(root, "obj"), "X.cs"));
 
         Assert.That(manager.IsPendingChangeForTest(objFile), Is.False);
-        Assert.That(manager.GetExternalFileChanges(), Is.Empty);
+        Assert.That(manager.Drift.GetExternalFileChanges(), Is.Empty);
     }
 
     [Test]
@@ -276,7 +276,7 @@ public class WorkspaceWatcherFoldTests
         using var manager = NewManager(file, Original);
 
         File.WriteAllText(file, Original.Replace("=> 1", "=> 2"));
-        var drift = await manager.GetContentExternalFileChangesAsync();
+        var drift = await manager.Drift.GetContentExternalFileChangesAsync();
 
         Assert.That(drift, Is.EqualTo(new[] { file }));
     }
@@ -290,7 +290,7 @@ public class WorkspaceWatcherFoldTests
         using var manager = NewManager(Path.Combine(dir, "A.cs"), Original);
         manager.BaseRepoDirectory = dir;
 
-        var candidates = manager.GetSolutionCandidates();
+        var candidates = manager.Candidates.GetSolutionCandidates();
 
         Assert.That(candidates.SearchDirectory, Is.EqualTo(dir));
         Assert.That(candidates.Paths, Is.EqualTo(new[] { solution }));

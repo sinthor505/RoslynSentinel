@@ -34,7 +34,7 @@ public sealed class ChangeNamespaceToolTests
         await fixture.AddFileToSolution(manager, WidgetRelative, WidgetText, reloadSolution: false);
         await fixture.AddFileToSolution(manager, ConsumerRelative, ConsumerText, reloadSolution: false);
         await manager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
-        manager.ClearExternalFileChanges();
+        manager.Drift.ClearExternalFileChanges();
         return manager;
     }
 

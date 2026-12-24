@@ -183,7 +183,7 @@ public class UndoChangeTests
         // needs its own acknowledgment here -> otherwise the revert write below is refused by the drift
         // guard in ApplyProposedChangesAsync (PersistentWorkspaceManager.cs)
         // before it ever reaches undo logic.
-        workspaceManager.ClearExternalFileChanges();
+        workspaceManager.Drift.ClearExternalFileChanges();
 
         var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: changeId));
 
@@ -225,7 +225,7 @@ public class UndoChangeTests
         await File.WriteAllTextAsync(
             Path.Combine(dir, $"apply_diff_20260101T000000Z_{changeId}.json"),
             JsonSerializer.Serialize(payload, PrettyJson));
-        workspaceManager.ClearExternalFileChanges();
+        workspaceManager.Drift.ClearExternalFileChanges();
 
         var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: changeId));
 
@@ -271,7 +271,7 @@ public class UndoChangeTests
             Path.Combine(dir, $"apply_diff_20260101T000000Z_{changeId}.json"),
             JsonSerializer.Serialize(payload, PrettyJson));
 
-        workspaceManager.ClearExternalFileChanges();
+        workspaceManager.Drift.ClearExternalFileChanges();
 
         var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: changeId));
 
@@ -363,7 +363,7 @@ public class UndoChangeTests
 
         var changeId = "change-mixed-eol-damaged";
         await WriteUndoBlobAsync(fixture, changeId, targetFile, MixedEolSource);
-        workspaceManager.ClearExternalFileChanges();
+        workspaceManager.Drift.ClearExternalFileChanges();
 
         var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: changeId));
 
@@ -401,7 +401,7 @@ public class UndoChangeTests
 
         var changeId = "change-mixed-eol-roundtrip";
         await WriteUndoBlobAsync(fixture, changeId, targetFile, apply.PreImages![targetFile]!);
-        workspaceManager.ClearExternalFileChanges();
+        workspaceManager.Drift.ClearExternalFileChanges();
 
         var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: changeId));
 
@@ -432,7 +432,7 @@ public class UndoChangeTests
 
         var changeId = "change-bom-mixed-eol-roundtrip";
         await WriteUndoBlobAsync(fixture, changeId, targetFile, apply.PreImages![targetFile]!);
-        workspaceManager.ClearExternalFileChanges();
+        workspaceManager.Drift.ClearExternalFileChanges();
 
         var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: changeId));
 
@@ -504,7 +504,7 @@ public class UndoChangeTests
         var stamp = DateTime.UtcNow;
         await WriteStampedUndoBlobAsync(fixture, "change-target", stamp, targetFile, originalContent);
         await WriteStampedUndoBlobAsync(fixture, "change-other", stamp.AddMinutes(1), otherFile, otherContent);
-        workspaceManager.ClearExternalFileChanges();
+        workspaceManager.Drift.ClearExternalFileChanges();
 
         var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: "change-target"));
 
@@ -527,7 +527,7 @@ public class UndoChangeTests
         var workspaceTools = BuildTools(workspaceManager);
 
         await WriteStampedUndoBlobAsync(fixture, "change-target", DateTime.UtcNow, targetFile, originalContent);
-        workspaceManager.ClearExternalFileChanges();
+        workspaceManager.Drift.ClearExternalFileChanges();
         File.SetAttributes(targetFile, FileAttributes.ReadOnly);
         try
         {
@@ -561,7 +561,7 @@ public class UndoChangeTests
         await WriteStampedUndoBlobAsync(fixture, "change-older", stamp, targetFile, originalContent);
         var newerBlobPath = await WriteStampedUndoBlobAsync(fixture, "change-newer", stamp.AddMinutes(1), targetFile, firstModified);
         OperationBlobWriter.MarkUndone(newerBlobPath);
-        workspaceManager.ClearExternalFileChanges();
+        workspaceManager.Drift.ClearExternalFileChanges();
 
         var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: "change-older"));
 

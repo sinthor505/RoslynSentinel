@@ -62,7 +62,7 @@ public sealed class ExternalFileDriftMissTests
         Assert.That(RetryInputs(result.ErrorData.Facts), Is.EqualTo(new[] { KeyValuePair.Create("files", "OrderService.cs") }));
         Assert.That(result.ErrorData.Facts, Does.Contain(new DriftHint(DriftHintKey.ListFiles)), "The List option stays.");
         AssertFactsAndOptionsOnly(message);
-        Assert.That(_manager.GetExternalFileChanges(), Is.EqualTo(new[] { TrackedPath }), "A refused Acknowledge must clear nothing.");
+        Assert.That(_manager.Drift.GetExternalFileChanges(), Is.EqualTo(new[] { TrackedPath }), "A refused Acknowledge must clear nothing.");
     }
 
     [Test]
@@ -81,7 +81,7 @@ public sealed class ExternalFileDriftMissTests
         // The mapper appends a fallback fact to every not-found error; it renders only when nothing else does.
         Assert.That(result.ErrorData.Facts.Where(f => f is not IFallbackHint), Is.EqualTo(new[] { new DriftHint(DriftHintKey.ListFiles) }));
         AssertFactsAndOptionsOnly(message);
-        Assert.That(_manager.GetExternalFileChanges(), Is.EqualTo(new[] { TrackedPath }), "A refused Acknowledge must clear nothing.");
+        Assert.That(_manager.Drift.GetExternalFileChanges(), Is.EqualTo(new[] { TrackedPath }), "A refused Acknowledge must clear nothing.");
     }
 
     // ---- LedgerFix ----

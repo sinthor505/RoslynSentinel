@@ -244,6 +244,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     }
 
     /// <inheritdoc/>
+    [System.Obsolete("Use WorkspaceDriftTracker.GetExternalFileChanges")]
     public List<string> GetExternalFileChanges() => _drift.GetExternalFileChanges();
 
     // Test-only seam: flags a path as externally drifted so tests can exercise the drift latch, which runs before the stale-read guard in ApplyProposedChangesAsync.
@@ -280,17 +281,21 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     }
 
     /// <inheritdoc/>
+    [System.Obsolete("Use WorkspaceDriftTracker.ClearExternalFileChanges")]
     public void ClearExternalFileChanges() => _drift.ClearExternalFileChanges();
 
     /// <inheritdoc/>
+    [System.Obsolete("Use WorkspaceDriftTracker.ClearExternalFileChanges")]
     public void ClearExternalFileChanges(IReadOnlyCollection<string> paths) => _drift.ClearExternalFileChanges(paths);
 
     /// <inheritdoc/>
+    [System.Obsolete("Use WorkspaceDriftTracker.RegisterOwnWrites")]
     public void RegisterOwnWrites(IReadOnlyCollection<string> paths) => _drift.RegisterOwnWrites(paths);
 
     internal bool TryGetObservedHash(FilePathWrapper path, out string hash) => _observedLedger.TryGetObservedHash(path, out hash);
 
     /// <inheritdoc/>
+    [System.Obsolete("Use WorkspaceDriftTracker.GetContentExternalFileChangesAsync")]
     public Task<List<string>> GetContentExternalFileChangesAsync(CancellationToken cancellationToken = default)
         => _drift.GetContentExternalFileChangesAsync(cancellationToken);
 
@@ -392,6 +397,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         return _kernel.Workspace?.Diagnostics.Select(d => d.Message) ?? Enumerable.Empty<string>();
     }
 
+    [System.Obsolete("Use WorkspaceStatusReporter.GetWorkspaceLoadErrors")]
     public List<string> GetWorkspaceLoadErrors() => _status.GetWorkspaceLoadErrors();
 
     /// <summary>Forwards to <see cref="DocumentFolder.RemoveDocumentByPathAsync"/>: drops a document's in-memory tracking after its file was deleted from disk; no-op if untracked.</summary>
@@ -443,8 +449,10 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         set => _kernel.WriteLockOptions = value;
     }
 
+    [System.Obsolete("Use WorkspaceStatusReporter.GetHealthComponents")]
     public HealthComponents GetHealthComponents() => _status.GetHealthComponents();
 
+    [System.Obsolete("Use WorkspaceStatusReporter.GetWorkspaceStatus")]
     public WorkspaceStatus GetWorkspaceStatus() => _status.GetWorkspaceStatus();
 
     /// <summary>

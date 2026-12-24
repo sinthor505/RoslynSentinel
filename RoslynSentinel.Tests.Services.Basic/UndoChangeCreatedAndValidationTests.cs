@@ -89,7 +89,7 @@ public class UndoChangeCreatedAndValidationTests
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
 
         var blobPath = await WriteBlobAsync(fixture, "change-breaks-dependent", Edited(helper, HelperWithoutExtra, HelperWithExtra));
-        workspaceManager.ClearExternalFileChanges();
+        workspaceManager.Drift.ClearExternalFileChanges();
 
         var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: "change-breaks-dependent"));
 
@@ -181,7 +181,7 @@ public class UndoChangeCreatedAndValidationTests
         using var workspaceManager = await LoadAsync(fixture);
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
         await WriteBlobAsync(fixture, "change-mixed", Edited(edited, before, after), CreatedItem(created, CreatedTypeSource));
-        workspaceManager.ClearExternalFileChanges();
+        workspaceManager.Drift.ClearExternalFileChanges();
 
         var undo = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: "change-mixed"));
 
@@ -205,7 +205,7 @@ public class UndoChangeCreatedAndValidationTests
         using var workspaceManager = await LoadAsync(fixture);
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
         var blobPath = await WriteBlobAsync(fixture, "change-mixed-refused", Edited(edited, brokenBefore, after), CreatedItem(created, CreatedTypeSource));
-        workspaceManager.ClearExternalFileChanges();
+        workspaceManager.Drift.ClearExternalFileChanges();
 
         var undo = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: "change-mixed-refused"));
 

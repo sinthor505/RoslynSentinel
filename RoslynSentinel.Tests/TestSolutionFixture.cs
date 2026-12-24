@@ -113,7 +113,7 @@ public sealed class TestSolutionFixture : IDisposable
         if (reloadSolution)
         {
             await workspaceManager.LoadSolutionAsync(SolutionPath, null, LoadTimeout, cancellationToken);
-            workspaceManager.ClearExternalFileChanges();
+            workspaceManager.Drift.ClearExternalFileChanges();
         }
     }
 
@@ -136,7 +136,7 @@ public sealed class TestSolutionFixture : IDisposable
         if (reloadSolution)
         {
             await workspaceManager.LoadSolutionAsync(SolutionPath, null, LoadTimeout, cancellationToken);
-            workspaceManager.ClearExternalFileChanges();
+            workspaceManager.Drift.ClearExternalFileChanges();
         }
     }
 
@@ -159,7 +159,7 @@ public sealed class TestSolutionFixture : IDisposable
         if (reloadSolution)
         {
             await workspaceManager.LoadSolutionAsync(SolutionPath, null, LoadTimeout, cancellationToken);
-            workspaceManager.ClearExternalFileChanges();
+            workspaceManager.Drift.ClearExternalFileChanges();
         }
     }
 

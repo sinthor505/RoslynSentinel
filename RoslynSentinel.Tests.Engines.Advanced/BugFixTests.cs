@@ -87,7 +87,7 @@ public class BugFixTests
     {
         // The test process itself has MSBuildLocator registered (tests use Roslyn workspace)
         using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        var components = manager.GetHealthComponents();
+        var components = manager.Status.GetHealthComponents();
         // On any system running .NET SDK (as is the case in CI and developer machines),
         // IsRegistered will be true so MsBuildFound must be true.
         Assert.That(components.MsBuildFound, Is.True, "MsBuildFound should be true when MSBuildLocator.IsRegistered is true");

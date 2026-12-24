@@ -431,7 +431,7 @@ public class UndoChangeConcurrentEditTests
                 [consumersFullPath] = laterText
             }, retryCount: 0, validateChanges: false);
         Assert.That(later.IsError, Is.False, later.Summary);
-        ((PersistentWorkspaceManager)_workspaceManager).ClearExternalFileChanges();
+        _workspaceManager.Drift.ClearExternalFileChanges();
 
         var undo = await TestCall.Run(() => NewEditService().UndoChange(new ToolCallReason("testing undo of a blob item without AfterSource"), changeId));
 
@@ -453,7 +453,7 @@ public class UndoChangeConcurrentEditTests
             : written.Replace("\n", "\r\n");
         Assert.That(flipped, Is.Not.EqualTo(written), "the rewrite must change the line endings, otherwise the test proves nothing");
         File.WriteAllText(consumersFullPath, flipped);
-        ((PersistentWorkspaceManager)_workspaceManager).ClearExternalFileChanges();
+        _workspaceManager.Drift.ClearExternalFileChanges();
 
         var undo = await TestCall.Run(() => NewEditService().UndoChange(new ToolCallReason("testing undo after an EOL-only rewrite"), changeId));
 

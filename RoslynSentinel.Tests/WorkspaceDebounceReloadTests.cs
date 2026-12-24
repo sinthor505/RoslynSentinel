@@ -144,11 +144,11 @@ public class WorkspaceDebounceReloadTests
         await File.WriteAllTextAsync(projectFile, original + "\n<!-- broken -->\n");
 
         await InvokeReloadFromDiskAsync(manager);
-        manager.ClearExternalFileChanges();
+        manager.Drift.ClearExternalFileChanges();
         await File.WriteAllTextAsync(projectFile, original);
         manager.RaiseFileSystemEventForTest(new FileSystemEventArgs(WatcherChangeTypes.Changed, Path.GetDirectoryName(projectFile)!, Path.GetFileName(projectFile)));
 
-        Assert.That(manager.GetExternalFileChanges(), Does.Contain(projectFile).IgnoreCase);
+        Assert.That(manager.Drift.GetExternalFileChanges(), Does.Contain(projectFile).IgnoreCase);
     }
 
     [Test]

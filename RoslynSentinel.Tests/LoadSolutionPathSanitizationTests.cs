@@ -63,7 +63,7 @@ public class LoadSolutionPathSanitizationTests
         Assert.That(currentSolution, Is.Not.Null);
         Assert.That(currentSolution!.Projects.Any(p => p.Name == "ContosoOrders.Core"), Is.True,
             "ContosoOrders.Core should be loaded as a project in the solution.");
-        Assert.That(_workspaceManager.GetWorkspaceLoadErrors(), Is.Empty,
+        Assert.That(_workspaceManager.Status.GetWorkspaceLoadErrors(), Is.Empty,
             "A real, well-formed solution should load without accumulating workspace errors.");
     }
 }

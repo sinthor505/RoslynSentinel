@@ -68,7 +68,7 @@ public class LoadSolutionForceReloadRestoreIntegrationTests
 
         Assert.That(reload.IsError, Is.False, reload.ErrorData?.Message);
         Assert.That(((LoadSolutionResult)reload.SuccessData!).Message, Does.Contain("Restored the solution first"));
-        Assert.That(workspaceManager.GetWorkspaceLoadErrors(), Has.None.Contain("Unable to find project"));
+        Assert.That(workspaceManager.Status.GetWorkspaceLoadErrors(), Has.None.Contain("Unable to find project"));
         var solution = await workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
         Assert.That(solution!.Projects.Select(p => p.Name), Is.SupersetOf(new[] { "A", "B" }));
         Assert.That(File.Exists(Path.Combine(_root, "B", "obj", "project.assets.json")), Is.True, "the forced reload must have restored B");
