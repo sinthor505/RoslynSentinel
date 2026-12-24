@@ -312,4 +312,45 @@ public class StaleReadCommentingTests
             Assert.That(result.SuccessData!.OtherData, Has.Some.Matches<OtherDataItem>(item => item.Source == OtherDataItem.Sources.FileResolved));
         }
     }
+
+    // The seed write goes to disk and fails (read-only target, same fixture idea as the phase-2 disk-failure test):
+    // the call must abort with the seed_write_failed key, not the seed_write_refused key, and write nothing.
+    [Test, CancelAfter(60000)]
+    public async Task BulkComment_File_SeedDiskWriteFails_ReportsSeedWriteFailedAndWritesNothing()
+    {
+        // The attribute is declared up front, so the seed phase injects nothing and the only seeded file is OrderService.cs.
+        var attrPath = PathOf(RoslynSentinel.Common.ContentHash.ContentHashAttributeSource.FullName + ".cs");
+        var attrSource = RoslynSentinel.Common.ContentHash.ContentHashAttributeSource.BuildSource();
+        File.WriteAllText(attrPath, attrSource);
+        var orderSource = Source.Replace("\r\n", "\n");
+        var path = PathOf("OrderService.cs");
+        File.WriteAllText(path, orderSource);
+        var solution = TestSolutionBuilder.CreateSolutionWithProject(
+            "TestProj", Path.Combine(_tempDir, "TestProj.csproj"),
+            [(RoslynSentinel.Common.ContentHash.ContentHashAttributeSource.FullName + ".cs", attrSource, attrPath), ("OrderService.cs", orderSource, path)]);
+        _workspaceManager.SetTestSolution(solution);
+        var original = File.ReadAllText(path);
+        File.SetAttributes(path, FileAttributes.ReadOnly);
+
+        try
+        {
+            var result = await TestCall.Run(() => _commentingTools.BulkCommentTool(
+                reason: "test message", scope: ScopeLevel.file, filePath: path, dryRun: false));
+
+            Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
+            Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
+            Assert.That(result.SuccessData, Is.Not.Null);
+            var reasons = result.SuccessData!.SkippedByReason.Keys.ToList();
+            Assert.That(reasons, Has.Some.Contain("seed_write_failed"),
+                "A disk-failed seed write must abort the call with seed_write_failed. Reasons: " + string.Join(" | ", reasons));
+            Assert.That(reasons, Has.None.Contain("seed_write_refused"),
+                "A disk failure must not be reported as a guard refusal. Reasons: " + string.Join(" | ", reasons));
+            Assert.That(result.SuccessData.Seeded, Is.Zero, "A failed seed phase must not count any seeded member.");
+            Assert.That(File.ReadAllText(path), Is.EqualTo(original), "A failed seed write must leave the file untouched.");
+        }
+        finally
+        {
+            File.SetAttributes(path, FileAttributes.Normal);
+        }
+    }
 }

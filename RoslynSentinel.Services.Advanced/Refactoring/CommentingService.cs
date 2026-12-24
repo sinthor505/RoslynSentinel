@@ -135,11 +135,17 @@ public class CommentingService
                         diagnosticCount);
                     seedAbortReason = $"seed_validation_failed ({diagnosticCount} diagnostic(s)); no seed or comment changes were written this call";
                 }
-                else
+                else if (failure.RefusalCode is not null)
                 {
                     _logger.LogWarning("BulkComment: seed-phase write refused: {Summary}; aborting before the work phase",
                         failure.Summary);
                     seedAbortReason = $"seed_write_refused: {failure.Summary}; no seed or comment changes were written this call";
+                }
+                else
+                {
+                    _logger.LogWarning("BulkComment: seed-phase write failed on disk: {Summary}; aborting before the work phase",
+                        failure.Summary);
+                    seedAbortReason = $"seed_write_failed: writing the seed changes to disk failed: {failure.Summary}; no seed or comment changes were written this call";
                 }
 
                 // Abort here rather than falling through to Phase 2: the seed writes were rejected,
