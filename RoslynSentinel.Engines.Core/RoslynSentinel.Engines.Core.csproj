@@ -21,5 +21,7 @@
 	  <!-- The snippet-matching tests live in RoslynSentinel.Tests and use the area's internals. -->
 	  <InternalsVisibleTo Include="RoslynSentinel.Tests" />
 	  <InternalsVisibleTo Include="RoslynSentinel.Tests.Engines.Core" />
+	  <InternalsVisibleTo Include="RoslynSentinel.Services.Basic" />
+	  <InternalsVisibleTo Include="RoslynSentinel.Tests.Common" />
 	</ItemGroup>
 </Project>
