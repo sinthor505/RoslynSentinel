@@ -1,6 +1,6 @@
 # Plan: per-operation engine result types instead of DocumentEditResult
 
-**Status:** DRAFT 2026-12-23. PARKED by the owner until the root contract is implemented (design stages 3 to 5); plan-design phase 4, 1 of 10 questions open (9).
+**Status:** DRAFT 2026-12-23. PARKED by the owner until the root contract is implemented (design stages 3 to 5 for the Core, Basic, Git and BuildTest projects; owner, 2026-12-24); plan-design phase 4, 1 of 10 questions open (9).
 
 **Part of:** [design_result_taxonomy](../design/design_result_taxonomy.md), stage 6 (Change kind: `ProposedChange` replaces `DocumentEditResult`).
 

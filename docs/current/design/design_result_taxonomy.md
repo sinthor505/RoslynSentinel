@@ -1,6 +1,6 @@
 # Design: result taxonomy - what each layer returns
 
-**Status:** DESIGNED 2026-12-23. Owner approved the outline, the names and the stage order (2026-12-23); nothing is built; open items 2 and 3 are settled in their stage plans, item 6 waits for the owner.
+**Status:** DESIGNED 2026-12-23. Owner approved the outline, the names and the stage order (2026-12-23); nothing is built; open items 2 and 3 are settled in their stage plans; the owner settled items 4 and 6 on 2026-12-24.
 
 ## Progress
 
@@ -11,7 +11,7 @@
 | Result taxonomy stage 3: engine named DTOs gain the root | open, after result taxonomy stage 2; not designed | DS |
 | Result taxonomy stage 4: Query kind (engine bare collections, primitives and tuples) | open, after result taxonomy stage 2; not designed | DS |
 | Result taxonomy stage 5: declared types in place of `object` on services and tools | open, after result taxonomy stage 2; not designed | DS |
-| Result taxonomy stage 6: Change kind (`ProposedChange` replaces `DocumentEditResult`) | open, after result taxonomy stages 3 to 5 and `plan_common_phase6c_hub_families_move`; draft parked: [plan](../plans/plan_per_operation_engine_result_types.md) | DS |
+| Result taxonomy stage 6: Change kind (`ProposedChange` replaces `DocumentEditResult`) | open, after result taxonomy stages 3 to 5 have cleared the Core, Basic, Git and BuildTest projects, and after `plan_common_phase6c_hub_families_move`; draft parked: [plan](../plans/plan_per_operation_engine_result_types.md) | DS |
 | Result taxonomy stage 7: text side channels | open, independent; `plan_otherdata_payload_pruning` (draft, another session) | U |
 
 ## Problem
@@ -53,7 +53,8 @@ a target.
    results, so the name shows that nothing was written.
 6. **The root comes first** (owner, 2026-12-23). The mixture of return shapes is the root cause; too many
    engines returning `DocumentEditResult` is secondary. The Change kind is migrated after the root is
-   implemented (stages 3 to 5).
+   implemented (stages 3 to 5). "Implemented" means the engine and service baselines hold no method of
+   the Core, Basic, Git or BuildTest projects (owner, 2026-12-24).
 
 This refines "How a result travels" in the Target state of
 [plan_roadmap_layering_and_project_splits](../plans/plan_roadmap_layering_and_project_splits.md). That
@@ -72,7 +73,7 @@ section stays the parent: where it and this doc disagree, it wins.
 | `plans/plan_apply_changes_result_outcome.md` (draft) | Owns the write result and how a refused write is reported |
 | `plans/plan_tests_assert_dtos_testcall_retires.md` (draft) | Consistent: tests read typed properties of these results |
 | `plans/plan_single_data_wire_layout.md` (draft) | Independent: the JSON layout is a server choice |
-| `plans/plan_per_operation_engine_result_types.md` (draft) | Stage 6 of this design; parked until stages 3 to 5 are done |
+| `plans/plan_per_operation_engine_result_types.md` (draft) | Stage 6 of this design; parked until stages 3 to 5 have cleared the Core, Basic, Git and BuildTest projects |
 | `plans/plan_result_return_shape_ratchets.md` (approved 2026-12-24) | Stage 2 of this design |
 
 ## Shape
@@ -256,8 +257,11 @@ Violations of rule 2 per project (public methods of `*Engine` and `*Service` cla
 
 - Stage 2 comes first. Stages 3 to 5 implement the root and come before stage 6 (owner, 2026-12-23).
   Stage 7 is independent.
-- Stage 4 does Basic and Core first. Advanced and Experimental methods stay in the baseline until an
-  area is touched (CLAUDE.md, "Edge cases follow likelihood and tier").
+- Stages 3 to 5 do `Engines.Core`, `Engines.Basic`, `Git`, `Engines.BuildTest`, `Services.Core` and
+  `Services.Basic` first: 135 methods (73 engine, 62 service). Stage 6 may start when the two baselines
+  hold none of them (owner, 2026-12-24). The other 196 (`Engines.Advanced` 140, `Engines.Analysis` 19,
+  `Services.Advanced` 37) stay in the baselines until an area is touched (CLAUDE.md, "Edge cases follow
+  likelihood and tier"). Untyped tool returns do not gate stage 6.
 - Stages 3 and 4 first ask whether a higher layer calls the method at all. If none does, it is made
   non-public instead of getting a result type: 47 of the 232 engine violations and 7 of the 99 service
   ones have no caller in a higher layer (reflection probe 2026-12-24; callers in the same layer and in
@@ -286,6 +290,6 @@ Migration. The other numbers are kept.
    either a default `Status` on the root or two lines per type. Settled in the stage 3 plan.
 4. **What the ratchets count.** Settled (owner, 2026-12-24): public methods of `*Engine` and `*Service`
    classes, with Roslyn return types exempt. Detail: `plans/plan_result_return_shape_ratchets.md`.
-6. **When stage 6 may start.** "The root is implemented" is read here as: the engine and service
-   baselines hold no Basic or Core method. Advanced and Experimental methods may remain, under the tier
-   rule. Owner to confirm.
+6. **When stage 6 may start.** Settled (owner, 2026-12-24): when the engine and service baselines hold
+   no method of the Core, Basic, Git or BuildTest projects. Advanced and Analysis methods may remain,
+   under the tier rule. Counts: Migration.

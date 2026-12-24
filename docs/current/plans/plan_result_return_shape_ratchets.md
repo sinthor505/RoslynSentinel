@@ -474,7 +474,8 @@ Run mode: Direct - seven small slices in one test project, no production code.
     has none: the layer baselines are rewritten with `ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1` and a
     filter on `LayerReturnShapeRatchetTests`, and a rewrite only removes lines.
   - TODO.md: one line per later stage of the design that has no entry yet (stages 3, 4 and 5), each with the
-    count from the new baselines.
+    count from the new baselines and its first scope: the Core, Basic, Git and BuildTest projects (design,
+    Migration).
 - Done when: the search is empty; `RunTest(scope: project, scopeName: RoslynSentinel.Tests.Server, filter: "TestCategory=Ratchet")` passes.
 - Defaults: none.
 - Effort: S
@@ -493,4 +494,6 @@ None open.
 
 - `RunTest.environment` is verified by schema only (Step 5 Defaults).
 - The classifier in Step 3 was specified from the probe's classes; the expected totals in Step 5 are the check.
-- Not confirmed by the owner: design open item 6 (when stage 6 may start). It does not affect this plan.
+- Design open item 6 (when stage 6 may start) was settled by the owner on 2026-12-24, after this plan's
+  readiness review: when the two baselines hold no Core, Basic, Git or BuildTest method. It changes only
+  the wording of the TODO.md lines in Step 7.
