@@ -19,6 +19,8 @@ using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Server.Advanced;
 
+using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Services.Core.Hints;
@@ -412,6 +414,58 @@ public class CallToolFailureFilterTests
 
         await host.StopAsync();
     }
+
+    [Test]
+    public async Task ExceptionWithResult_PutsResultAndErrorOnTheWire()
+    {
+        var clientToServer = new Pipe();
+        var serverToClient = new Pipe();
+
+        var services = new ServiceCollection();
+        services.AddRoslynSentinelEnginesBasic();
+
+        var mcpBuilder = services.AddMcpServer();
+        mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Workspace" }));
+        // Built through the replica factory with Services set, as SentinelToolFactoryParityTests.BuildProbeTool does:
+        // a WithTools<T>() tool has no innermost catch, and without Services that catch rethrows.
+        services.AddSingleton<McpServerTool>(sp => SentinelToolFactory.Create(
+            typeof(BuildFailureProbeTool).GetMethod(nameof(BuildFailureProbeTool.BuildFailureProbe))!,
+            typeof(BuildFailureProbeTool),
+            new McpServerToolCreateOptions { Services = sp, Name = "BuildFailureProbe" }));
+
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
+
+        var hostBuilder = Host.CreateApplicationBuilder();
+        foreach (var descriptor in services)
+        {
+            hostBuilder.Services.Add(descriptor);
+        }
+
+        using var host = hostBuilder.Build();
+        _ = host.RunAsync();
+
+        var clientTransport = new StreamClientTransport(
+            serverInput: clientToServer.Writer.AsStream(),
+            serverOutput: serverToClient.Reader.AsStream(),
+            loggerFactory: NullLoggerFactory.Instance);
+        await using var client = await McpClient.CreateAsync(clientTransport, cancellationToken: TestContext.CurrentContext.CancellationToken);
+
+        var result = await client.CallToolAsync(
+            "BuildFailureProbe",
+            new Dictionary<string, object?>(),
+            cancellationToken: TestContext.CurrentContext.CancellationToken);
+
+        Assert.That(result.IsError, Is.True);
+        var body = BodyOf(result);
+        Assert.That(body.ContainsKey("errorCode"), Is.False, "the error code sits in errorData, not at the top level");
+        Assert.That(ErrorDataOf(result)["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.BuildFailed));
+        Assert.That(body["successData"]!["errors"]!.AsArray(), Has.Count.EqualTo(3));
+        Assert.That(body["successData"]!["errorCount"]!.GetValue<int>(), Is.EqualTo(3));
+        Assert.That(body["hints"]!.AsArray(), Is.Not.Empty);
+
+        await host.StopAsync();
+    }
 }
 /// <summary>
 /// Test-only tool that throws instead of returning a result, so the central exception filter is
@@ -423,4 +477,24 @@ public class FailureProbeTool
     [McpServerTool(Name = "FailureProbe")]
     [System.ComponentModel.Description("Test-only probe that always throws an InvalidOperationException.")]
     public string FailureProbe() => throw new InvalidOperationException("probe failure");
+}
+/// <summary>
+/// Test-only tool that throws a <see cref="BuildFailedException"/> carrying a red build with three errors and a
+/// build hint, so the failure envelope's carried result is exercised in position.
+/// </summary>
+[McpServerToolType]
+public class BuildFailureProbeTool
+{
+    [System.ComponentModel.Description("Test-only probe that always throws a BuildFailedException.")]
+    public string BuildFailureProbe()
+    {
+        var errors = Enumerable.Range(1, 3)
+            .Select(i => new DiagnosticInfo(
+                "CS0246", "Error", $"The type or namespace name 'Missing{i}' could not be found.",
+                $"RoslynSentinel.Core/File{i}.cs", i, 1, i, 2, "Core"))
+            .ToList();
+        var facts = new List<RoslynSentinel.Common.EngineHints.IEngineHint> { new BuildHint(BuildHintKey.FixBuildErrors) };
+        var build = new BuildResult(BuildOutcome.Failed, BuildVerifyLevel.fullBuild, ["Core"], true, errors.Count, 0, errors, [], [], [], null, null, TimeSpan.Zero) { Facts = facts };
+        throw new BuildFailedException(build);
+    }
 }

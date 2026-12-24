@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Common.ResultContract;
@@ -292,6 +293,44 @@ public class ToolResultMarshallerOnModeTests
         Assert.That(pointer.ContainsKey("omitted"), Is.False);
         Assert.That(envelope["successData"]!["warnings"]!.AsArray(), Has.Count.EqualTo(5), "warnings are outside the sequence and returned whole");
         Assert.That(envelope["successData"]!["errorCount"]!.GetValue<int>(), Is.EqualTo(2000));
+    }
+
+    // Step 8 (wire tests of the carried result): a failed envelope whose exception carries a red BuildResult pages its errors by record.
+    [Test]
+    public async Task ExceptionWithLongErrorList_IsPagedByRecord()
+    {
+        const int errorCount = 500;
+        var errors = Enumerable.Range(1, errorCount)
+            .Select(i => new DiagnosticInfo(
+                "CS0246", "Error", $"The type or namespace name 'Missing{i}' could not be found (are you missing a using directive or an assembly reference?)",
+                $"RoslynSentinel.Core/Services/File{i % 40}.cs", i, 1, i, 2, "Core"))
+            .ToList();
+        var build = new BuildResult(
+            Outcome: BuildOutcome.Failed,
+            Level: BuildVerifyLevel.fullBuild,
+            ProjectsCompiled: ["Core"],
+            DiagnosticsComplete: true,
+            ErrorCount: errors.Count,
+            WarningCount: 0,
+            Errors: errors,
+            Warnings: [],
+            ErrorSummary: [],
+            WarningSummary: [],
+            StdoutTail: null,
+            StderrTail: null,
+            Duration: TimeSpan.FromSeconds(3));
+        var result = SentinelCallToolResult<object>.Fail(
+            new ResultError(FailureCode.BuildFailed, "build failed"),
+            new BuildFailedException(build));
+
+        var (envelope, pointer, _) = await MarshalPagedAsync(result);
+
+        Assert.That(envelope["isError"]!.GetValue<bool>(), Is.True);
+        Assert.That(envelope["errorData"]!["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.BuildFailed));
+        Assert.That(pointer["resultId"], Is.Not.Null, "the full envelope is stored under a result id");
+        Assert.That(pointer["totalRecords"]!.GetValue<int>(), Is.EqualTo(errorCount));
+        Assert.That(pointer["returned"]!.GetValue<int>(), Is.LessThan(errorCount));
+        Assert.That(envelope["successData"]!["errorCount"]!.GetValue<int>(), Is.EqualTo(errorCount));
     }
 
     // ---- store failure ----
