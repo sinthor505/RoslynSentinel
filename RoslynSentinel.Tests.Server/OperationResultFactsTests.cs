@@ -1,6 +1,9 @@
 using System.Reflection;
 using System.Text.Json.Serialization;
+using RoslynSentinel.Common;
+using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Engines.BuildTest;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -10,6 +13,15 @@ namespace RoslynSentinel.Tests.Server;
 [Category("Ratchet")]
 public class OperationResultFactsTests
 {
+    // These exceptions declare no Facts of their own: the constructor copies the result's facts (Facts = result.Facts), so the
+    // inner facts are forwarded, not dropped. ConstructorForwardingExceptions_CarryTheResultFacts pins this; the scan below
+    // skips only these two types.
+    private static readonly HashSet<Type> ConstructorForwardingExceptions = new HashSet<Type>
+    {
+        typeof(BuildFailedException),
+        typeof(TestRunFailedException),
+    };
+
     [Test]
     public void WrapperResults_OverrideFacts()
     {
@@ -22,7 +34,7 @@ public class OperationResultFactsTests
         // A wrapper holds an inner result (a property, or a collection element) that declares its own Facts; the wrapper must
         // declare its own Facts too, so the inner facts are forwarded rather than silently dropped.
         var offenders = new List<string>();
-        foreach (var wrapper in factTypes.Where(type => !DeclaresFacts(type)))
+        foreach (var wrapper in factTypes.Where(type => !DeclaresFacts(type) && !ConstructorForwardingExceptions.Contains(type)))
         {
             foreach (var property in PublicInstanceProperties(wrapper))
             {
@@ -34,6 +46,22 @@ public class OperationResultFactsTests
         }
 
         Assert.That(offenders, Is.Empty, "a wrapper of a Facts-declaring result must declare its own Facts:\n" + string.Join("\n", offenders));
+    }
+
+    [Test]
+    public void ConstructorForwardingExceptions_CarryTheResultFacts()
+    {
+        var facts = new List<IEngineHint> { new BuildHint(BuildHintKey.FixBuildErrors) };
+        var buildResult = new BuildResult(BuildOutcome.Failed, BuildVerifyLevel.fullBuild, [], true, 1, 0, [], [], [], [], null, null, TimeSpan.Zero) { Facts = facts };
+        var testRunResult = new TestRunResult(TestRunOutcome.TestsFailed, 1, 5, 3, 2, 0, [], [], null, null, TimeSpan.Zero) { Facts = facts };
+
+        var buildException = new BuildFailedException(buildResult);
+        var testRunException = new TestRunFailedException(testRunResult);
+
+        // The exercised types must be exactly the skip set, so a type added to the set without a case here fails.
+        Assert.That(ConstructorForwardingExceptions, Is.EquivalentTo(new[] { buildException.GetType(), testRunException.GetType() }));
+        Assert.That(buildException.Facts, Is.SameAs(buildResult.Facts));
+        Assert.That(testRunException.Facts, Is.SameAs(testRunResult.Facts));
     }
 
     [Test]
