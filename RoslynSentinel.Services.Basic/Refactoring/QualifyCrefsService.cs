@@ -203,7 +203,7 @@ public class QualifyCrefsService
                     files.Clear();
                     if (ex is PartialWriteException partial)
                     {
-                        partialWrite = DescribePartialWrite(group.Key, partial.Failure);
+                        partialWrite = WriteFailureExceptions.DescribePartialWrite(group.Key, partial.Failure);
                     }
                 }
             }
@@ -240,25 +240,6 @@ public class QualifyCrefsService
                 null,
                 ToolErrorMapper.ToResultError(ex, _workspaceManager, ToolName));
         }
-    }
-
-    private static string DescribePartialWrite(string project, WriteFailure failure)
-    {
-        var noOp = failure.NoOpFiles ?? [];
-        var written = (failure.SucceededFiles ?? []).Where(p => !noOp.Contains(p)).ToList();
-        var notRestored = failure.RollbackFailedFiles ?? [];
-        var parts = new List<string>();
-        if (written.Count > 0)
-        {
-            parts.Add($"written: {string.Join(", ", written)}");
-        }
-
-        if (notRestored.Count > 0)
-        {
-            parts.Add($"could not be restored: {string.Join(", ", notRestored)}");
-        }
-
-        return $"{project}: the write was partial ({string.Join("; ", parts)}).";
     }
 
     /// <summary>

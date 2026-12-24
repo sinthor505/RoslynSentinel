@@ -114,22 +114,32 @@ public class CommentingService
 
         if (seedChanges.Count > 0 && !dryRun)
         {
-            var seedApply = await _workspaceManager.ApplyProposedChangesAsync(seedChanges, validateChanges: true, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-            if (seedApply.IsError)
+            try
             {
-                var diagnosticCount = seedApply.ValidationResult?.Diagnostics.Count ?? 0;
+                await _workspaceManager.WriteChangesAsync(seedChanges, validateChanges: true, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+            }
+            catch (Exception ex) when (ex is IWriteFailure)
+            {
+                var failure = ((IWriteFailure)ex).Failure;
                 string seedAbortReason;
-                if (seedApply.RefusalCode != null)
+                if (ex is PartialWriteException)
                 {
-                    _logger.LogWarning("BulkComment: seed-phase write refused: {Summary}; aborting before the work phase",
-                        seedApply.Summary);
-                    seedAbortReason = $"seed_write_refused: {seedApply.Summary}; no seed or comment changes were written this call";
+                    _logger.LogWarning("BulkComment: seed-phase write partially applied: {Summary}; aborting before the work phase",
+                        failure.Summary);
+                    seedAbortReason = WriteFailureExceptions.DescribePartialWrite("seed_write_partial", failure) + " No comment changes were written this call.";
                 }
-                else
+                else if (failure.Diagnostics is not null)
                 {
+                    var diagnosticCount = failure.Diagnostics.Diagnostics.Count;
                     _logger.LogWarning("BulkComment: validation found {Count} error(s) in seed-phase changes; aborting before the work phase",
                         diagnosticCount);
                     seedAbortReason = $"seed_validation_failed ({diagnosticCount} diagnostic(s)); no seed or comment changes were written this call";
+                }
+                else
+                {
+                    _logger.LogWarning("BulkComment: seed-phase write refused: {Summary}; aborting before the work phase",
+                        failure.Summary);
+                    seedAbortReason = $"seed_write_refused: {failure.Summary}; no seed or comment changes were written this call";
                 }
 
                 // Abort here rather than falling through to Phase 2: the seed writes were rejected,
@@ -148,8 +158,8 @@ public class CommentingService
                     Severity = "halt",
                     BreakerOpen = _workspaceManager.Breakers.Manual.GetBreakerStatus().Open,
                     DryRun = false,
-                    FailureCode = seedApply.RefusalCode ?? FailureCode.ValidationFailed,
-                    Facts = seedApply.Facts,
+                    FailureCode = ((IWriteFailure)ex).ErrorCode,
+                    Facts = failure.Facts,
                 };
                 ApplySampling(abortResult, seedChanges.Keys.Select(path => new FailureDetail
                 {
@@ -295,16 +305,20 @@ public class CommentingService
                 continue;
             }
 
-            var applyResult = await _workspaceManager.ApplyProposedChangesAsync(
-                new DocumentChangeSet { { currentFilePath, finalText } }, validateChanges: true, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-
-            if (applyResult.IsError)
+            ApplyChangesResult applyResult;
+            try
             {
-                failedFacts.AddRange(applyResult.Facts.Where(fact => !failedFacts.Contains(fact)).ToList());
-                var reason = applyResult.RefusalCode != null
-                    ? $"write refused: {applyResult.Summary}"
-                    : applyResult.ValidationResult != null
-                    ? $"apply validation failed ({applyResult.ValidationResult.Diagnostics.Count} diagnostic(s))"
+                applyResult = await _workspaceManager.WriteChangesAsync(
+                    new DocumentChangeSet { { currentFilePath, finalText } }, validateChanges: true, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+            }
+            catch (Exception ex) when (ex is IWriteFailure)
+            {
+                var failure = ((IWriteFailure)ex).Failure;
+                failedFacts.AddRange(failure.Facts.Where(fact => !failedFacts.Contains(fact)).ToList());
+                var reason = failure.RefusalCode != null
+                    ? $"write refused: {failure.Summary}"
+                    : failure.Diagnostics is not null
+                    ? $"apply validation failed ({failure.Diagnostics.Diagnostics.Count} diagnostic(s))"
                     : "apply failed";
                 foreach (var site in toProcess.Where(s => succeededSites.Contains(s)))
                 {

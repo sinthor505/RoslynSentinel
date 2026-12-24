@@ -230,6 +230,26 @@ public static class WriteFailureExceptions
         }
     }
 
+    /// <summary>The text of a partial write: the files written (no-ops apart) and the files that could not be restored.</summary>
+    public static string DescribePartialWrite(string subject, WriteFailure failure)
+    {
+        var noOp = failure.NoOpFiles ?? [];
+        var written = (failure.SucceededFiles ?? []).Where(p => !noOp.Contains(p)).ToList();
+        var notRestored = failure.RollbackFailedFiles ?? [];
+        var parts = new List<string>();
+        if (written.Count > 0)
+        {
+            parts.Add($"written: {string.Join(", ", written)}");
+        }
+
+        if (notRestored.Count > 0)
+        {
+            parts.Add($"could not be restored: {string.Join(", ", notRestored)}");
+        }
+
+        return $"{subject}: the write was partial ({string.Join("; ", parts)}).";
+    }
+
     // A rollback clears SucceededFiles, so what is left there (no-ops apart) or could not be restored stays changed.
     private static bool IsPartial(WriteFailure failure)
     {
