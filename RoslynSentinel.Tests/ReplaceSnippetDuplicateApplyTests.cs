@@ -53,6 +53,7 @@ public class ReplaceSnippetDuplicateApplyTests
             Assert.That(second.IsError, Is.False, second.ErrorData?.Message);
             Assert.That(second.SuccessData?.ReplacementResult?.Summary ?? string.Empty, Does.Contain("already applied"));
             Assert.That(second.SuccessData?.ReplacementResult?.Summary ?? string.Empty, Does.Contain("changeId " + first.SuccessData?.ChangeId));
+            Assert.That(second.SuccessData?.ReplacementResult?.NoOpFiles, Is.EquivalentTo(new[] { workspace.PathOf(relativePath) }));
             Assert.That(workspace.ReadText(relativePath), Is.EqualTo(afterFirst));
         }
     }
@@ -165,6 +166,7 @@ public class ReplaceSnippetDuplicateApplyTests
             Assert.That(second.IsError, Is.False, second.ErrorData?.Message);
             Assert.That(second.SuccessData?.ChangeId, Is.Null);
             Assert.That(second.SuccessData?.ReplacementResult?.SucceededFiles, Is.Empty);
+            Assert.That(second.SuccessData?.ReplacementResult?.NoOpFiles, Is.EquivalentTo(new[] { workspace.PathOf(relativePath) }));
             Assert.That(workspace.ReadText(relativePath), Is.EqualTo(afterFirst));
         }
     }

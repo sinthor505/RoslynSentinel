@@ -155,6 +155,72 @@ public class StaleReadCommentingTests
             "A refused per-file write must leave the externally written disk text untouched.");
     }
 
+    // Two files whose members carry a stale [ContentHash] (nothing to seed, so the only writes are per file). The
+    // second file is read-only: its disk write fails after the first file was written. The read-only attribute is the
+    // only difference between the two, so the failed row comes from the disk write and not from an earlier guard.
+    [Test, CancelAfter(60000)]
+    public async Task BulkComment_SecondFileDiskWriteFails_EarlierFileStaysRecordedAsync()
+    {
+        var writableSource = """
+            using System;
+
+            public sealed class ContentHashAttribute(string purpose, string hash) : Attribute { }
+
+            public class OrderService
+            {
+                [ContentHash("Comment", "stale-hash")]
+                public int Count() => 1;
+            }
+            """.Replace("\r\n", "\n");
+        var readOnlySource = """
+            public class InvoiceService
+            {
+                [ContentHash("Comment", "stale-hash")]
+                public int Total() => 2;
+            }
+            """.Replace("\r\n", "\n");
+        var writablePath = PathOf("OrderService.cs");
+        var readOnlyPath = PathOf("InvoiceService.cs");
+        File.WriteAllText(writablePath, writableSource);
+        File.WriteAllText(readOnlyPath, readOnlySource);
+        _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject(
+            "TestProj", Path.Combine(_tempDir, "TestProj.csproj"),
+            [("OrderService.cs", writableSource, writablePath), ("InvoiceService.cs", readOnlySource, readOnlyPath)]));
+        File.SetAttributes(readOnlyPath, FileAttributes.ReadOnly);
+
+        try
+        {
+            var result = await TestCall.Run(() => _commentingTools.BulkCommentTool(
+                reason: "test message", scope: ScopeLevel.solution, dryRun: false));
+
+            Assert.That(result.IsError, Is.False, result.ErrorData?.ToString());
+            var data = result.SuccessData!;
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(data.Seeded, Is.Zero);
+                Assert.That(data.CommentedThisCall, Is.EqualTo(1));
+                Assert.That(data.RemainingStale, Is.EqualTo(1));
+                Assert.That(data.FilesTouched, Is.EqualTo(2));
+                // TODO SIGNAL-GAP: CommentingResult has no typed per-site failure cause, only the SkippedByReason key.
+                Assert.That(data.SkippedByReason, Is.EquivalentTo(new Dictionary<string, int> { ["apply failed"] = 1 }));
+                Assert.That(File.ReadAllText(writablePath), Is.Not.EqualTo(writableSource), "The earlier file must stay written.");
+                Assert.That(File.ReadAllText(readOnlyPath), Is.EqualTo(readOnlySource));
+            }
+
+            var blobPath = Directory.GetFiles(_tempDir, data.BlobName, SearchOption.AllDirectories).Single();
+            using var blob = System.Text.Json.JsonDocument.Parse(File.ReadAllText(blobPath));
+            var items = blob.RootElement.GetProperty("items").EnumerateArray()
+                .Select(e => System.Text.Json.JsonSerializer.Deserialize<OperationItemRecord>(e.GetRawText())!)
+                .ToList();
+            Assert.That(items.Select(i => (i.MethodName, i.Outcome)), Is.EqualTo(new[] { ("Count", ItemRecordOutcome.Succeeded) }),
+                "The write made before the failure must stay in the operation blob.");
+        }
+        finally
+        {
+            File.SetAttributes(readOnlyPath, FileAttributes.Normal);
+        }
+    }
+
     [Test, CancelAfter(60000)]
     public async Task BulkComment_BreakerOpen_IsRefusedWithMutationBreakerOpenAndWritesNothing()
     {

@@ -363,6 +363,59 @@ public class AsyncBatchEngineFlagOutcomeTests
         }
     }
 
+    // RunBridgeBatchAsync: the bridge validates, but the disk write fails because the file is read-only. The skip is
+    // told apart from a precondition skip (no AttemptedSource) and a validation skip (has Diagnostics) by its fields.
+    // The second run over the writable file proves the read-only attribute was the only obstacle.
+    // TODO SIGNAL-GAP: BridgeSkippedInfo has no outcome or cause enum that names a write failure.
+    [Test, CancelAfter(60000)]
+    public async Task RunBridgeBatch_DiskWriteFails_SkippedAsWriteFailureNotPrecondition()
+    {
+        UseRealManager();
+        var source = ("""
+            using System;
+            using System.Threading;
+            using System.Threading.Tasks;
+
+            public class TripService
+            {
+                [MigrationCandidate("AsyncBridgeCandidate", Score = 70, Reason = "calls-CommonSearch:70", FlaggedDate = "2026-06-01")]
+                public int GetTrips(int companyId)
+                {
+                    return companyId;
+                }
+            }
+
+            """ + "\n" + AttrStub).Replace("\r\n", "\n");
+
+        SetSource(workspaceText: source, diskText: source);
+        var path = Path.Combine(_tempDir, "TripService.cs");
+        File.SetAttributes(path, FileAttributes.ReadOnly);
+
+        try
+        {
+            var result = await _batchEngine.RunBridgeBatchAsync(maxBridges: 1);
+
+            Assert.That(result.Applied, Is.Empty, "A failed write must not be reported as applied.");
+            Assert.That(result.Skipped, Has.Count.EqualTo(1));
+            var skip = result.Skipped[0];
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(skip.MethodName, Is.EqualTo("GetTrips"));
+                Assert.That(skip.AttemptedSource, Does.Contain("GetTripsAsync"), "Only a skip after the transform carries the source.");
+                Assert.That(skip.Diagnostics, Is.Empty, "A write failure is not a compile failure.");
+                Assert.That(File.ReadAllText(path), Is.EqualTo(source));
+            }
+        }
+        finally
+        {
+            File.SetAttributes(path, FileAttributes.Normal);
+        }
+
+        var retry = await _batchEngine.RunBridgeBatchAsync(maxBridges: 1);
+
+        Assert.That(retry.Applied, Has.Count.EqualTo(1), "The same bridge must apply once the file is writable.");
+    }
+
     // PropagateCancellationTokenBatchAsync: the forwarded source validates in memory, but the write to disk is
     // refused because the file is read-only. The file must be reported as Failed, never as Applied.
     [Test, CancelAfter(60000)]

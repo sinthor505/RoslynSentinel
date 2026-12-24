@@ -1490,6 +1490,57 @@ public static class DataHelper
         }
     }
 
+    // AddCancellationToken records its items as Succeeded before the one batched write. When that disk write fails they
+    // must turn Failed, without compiler diagnostics (it is not a compile failure). The second run over the writable
+    // file proves the read-only attribute was the only obstacle.
+    [Test, CancelAfter(60000)]
+    public async Task AddCancellationToken_DiskWriteFails_ItemIsFailedNotSucceeded()
+    {
+        UseRealManager();
+        var source = """
+            using System.Threading;
+            using System.Threading.Tasks;
+
+            public class Svc
+            {
+                public async Task DoWorkAsync() { await Task.Delay(1); }
+            }
+            """.Replace("\r\n", "\n");
+        SetSource(source, "Svc.cs");
+        var path = PathOf("Svc.cs");
+        File.SetAttributes(path, FileAttributes.ReadOnly);
+
+        try
+        {
+            var result = await TestCall.Run(() => _asyncifyTools.AddCancellationTokenTool(
+                reason: "test message", targets: [new BatchTarget { FilePath = path }], dryRun: false));
+
+            Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
+            Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.AllItemsFailed));
+            var data = result.SuccessData!;
+            Assert.That(data.Failures, Has.Count.EqualTo(1));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(data.Succeeded, Is.Zero, "A failed write must claim no success.");
+                Assert.That(data.Failed, Is.EqualTo(1));
+                Assert.That(data.Failures[0].Outcome, Is.EqualTo(ItemRecordOutcome.Failed));
+                Assert.That(data.Failures[0].CompilerDiagnostics, Is.Null, "A write failure is not a compile failure.");
+                Assert.That(ReadBlobItems(data.ChangeId).Select(i => i.Outcome), Is.EqualTo(new[] { ItemRecordOutcome.Failed }));
+                Assert.That(File.ReadAllText(path), Is.EqualTo(source));
+            }
+        }
+        finally
+        {
+            File.SetAttributes(path, FileAttributes.Normal);
+        }
+
+        var retry = await TestCall.Run(() => _asyncifyTools.AddCancellationTokenTool(
+            reason: "test message", targets: [new BatchTarget { FilePath = path }], dryRun: false));
+
+        Assert.That(retry.IsError, Is.False, retry.ErrorData?.ToString());
+        Assert.That(retry.SuccessData!.Succeeded, Is.EqualTo(1));
+    }
+
     [Test, CancelAfter(60000)]
     public async Task ClearAsyncMigrationCandidateFlags_ScopeFile_RemovesTheFlagsInThatFile()
     {
