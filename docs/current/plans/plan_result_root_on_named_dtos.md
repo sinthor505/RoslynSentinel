@@ -1,6 +1,6 @@
 # Plan: named result DTOs of the Core and Basic projects implement `IOperationSuccess`
 
-**Status:** IN PROGRESS 2026-12-24 (approved the same day). Clears the 47 `named-no-root` methods of the Core and Basic projects; its precondition, Steps 1 and 4 of the first plan, is met (e3fe0f663).
+**Status:** IN PROGRESS 2026-12-24 (approved the same day). Steps 1-3 done (1623bf1c8, ae5829e11, 79fd46fb1). Clears the 47 `named-no-root` methods of the Core and Basic projects; its precondition, Steps 1 and 4 of the first plan, is met (e3fe0f663).
 
 **Part of:** [design_result_taxonomy](../design/design_result_taxonomy.md), stage 3, second of two plans. The first is
 [plan_operation_success_contract](plan_operation_success_contract.md); this plan needs only its
@@ -77,6 +77,8 @@ Confirmed by the owner 2026-12-24.
   `ValidateAndApplyService.ValidateAndApplyAsync`, returns `ApplyOutcome`, which carries a failure as data until Step 23 of
   [plan_apply_changes_result_outcome](plan_apply_changes_result_outcome.md); that step gives it the interface, so Step 10
   accepts this one line.
+- 2026-12-24, as built (Step 2): `ExtractClassWithForwarders` renders no new hints yet. `AppliedChangeSummary` declares no
+  `Facts` of its own, so the forwarder returns the interface's empty default until that type carries facts.
 
 ## Current design
 
