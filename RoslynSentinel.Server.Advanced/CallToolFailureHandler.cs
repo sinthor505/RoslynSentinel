@@ -12,7 +12,10 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.ToolSurface;
+using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Rendering;
+using RoslynSentinel.Server.Advanced.Response;
 using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Services.Core;
@@ -56,8 +59,30 @@ public static class CallToolFailureHandler
         }
         catch (Exception ex)
         {
-            return ToFailureResult(ex, toolName, services);
+            var failure = ToFailureResult(ex, toolName, services);
+            // A carried result can be large and path-heavy, and the throw skipped the path and offload filters.
+            return ex is SentinelException { CarriedResult: not null }
+                ? await FitCarriedResultAsync(failure, toolName, services, requestCancellationToken)
+                : failure;
         }
+    }
+
+    // Runs the two skipped filter steps in their pipeline order: relative paths first, so the stored text has them too.
+    private static ValueTask<CallToolResult> FitCarriedResultAsync(
+        CallToolResult failure, string? toolName, IServiceProvider? services, CancellationToken cancellationToken)
+    {
+        Func<string?> solutionRoot = () => services?.GetService<ISolutionProvider>()?.GetSolutionRoot();
+        var logger = services?.GetService<ILogger<PersistentWorkspaceManager>>();
+        return LargeResultOffloadFilter.InvokeAsync(
+            toolName,
+            solutionRoot,
+            logger,
+            () =>
+            {
+                OutcomeStages.RelativizeWirePaths(failure, solutionRoot, logger, toolName);
+                return ValueTask.FromResult(failure);
+            },
+            cancellationToken);
     }
 
     /// <summary>
@@ -80,7 +105,6 @@ public static class CallToolFailureHandler
             : ToolFailureMapping.Map(ex, name, CreateLogger(services));
         error = RenderCandidateRows(error, toolName);
         // Carries the exception's result (a red build or test run) as successData, so its rows and counts are not lost.
-        // TODO: a result carried on this path is sent inline and not paged or path-relativized (the outer filter is past those stages)
         var envelope = SentinelCallToolResult<object>.Fail(error, ex);
         var hints = RenderFacts(envelope, name, services);
         FactRenderDispatcher.RecordGuidance(hints);

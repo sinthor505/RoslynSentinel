@@ -145,46 +145,52 @@ public static class OutcomeStages
             async (context, cancellationToken) =>
             {
                 var result = await next(context, cancellationToken);
-
-                try
-                {
-                    if (!RoslynSentinel.Common.WirePathOptions.Enabled || result.Content is null)
-                    {
-                        return result;
-                    }
-
-                    var root = context.Server.Services?.GetService<ISolutionProvider>()?.GetSolutionRoot();
-                    if (string.IsNullOrEmpty(root))
-                    {
-                        return result;
-                    }
-
-                    foreach (var block in result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>())
-                    {
-                        var text = block.Text;
-                        if (string.IsNullOrEmpty(text) || !text.AsSpan().TrimStart().StartsWith("{"))
-                        {
-                            continue;
-                        }
-
-                        var rewritten = RoslynSentinel.Common.WirePathRewriter.RewriteJsonText(text, root, out var rewrites);
-                        if (rewritten is null)
-                        {
-                            continue;
-                        }
-
-                        block.Text = rewritten;
-
-                        var logger = context.Server.Services?.GetService<ILogger<PersistentWorkspaceManager>>();
-                        logger?.LogDebug("Wire path rewrite: tool '{Tool}' rewrote {Count} value(s)", context.Params?.Name, rewrites);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine($"Wire path relativize filter failed: {ex}");
-                }
-
+                RelativizeWirePaths(
+                    result,
+                    () => context.Server.Services?.GetService<ISolutionProvider>()?.GetSolutionRoot(),
+                    context.Server.Services?.GetService<ILogger<PersistentWorkspaceManager>>(),
+                    context.Params?.Name);
                 return result;
             });
+    }
+
+    // The path step of the filter above, also run by CallToolFailureHandler for a body built outside it. Never throws.
+    internal static void RelativizeWirePaths(CallToolResult result, Func<string?> solutionRoot, ILogger? logger, string? toolName)
+    {
+        try
+        {
+            if (!RoslynSentinel.Common.WirePathOptions.Enabled || result.Content is null)
+            {
+                return;
+            }
+
+            var root = solutionRoot();
+            if (string.IsNullOrEmpty(root))
+            {
+                return;
+            }
+
+            foreach (var block in result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>())
+            {
+                var text = block.Text;
+                if (string.IsNullOrEmpty(text) || !text.AsSpan().TrimStart().StartsWith("{"))
+                {
+                    continue;
+                }
+
+                var rewritten = RoslynSentinel.Common.WirePathRewriter.RewriteJsonText(text, root, out var rewrites);
+                if (rewritten is null)
+                {
+                    continue;
+                }
+
+                block.Text = rewritten;
+                logger?.LogDebug("Wire path rewrite: tool '{Tool}' rewrote {Count} value(s)", toolName, rewrites);
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"Wire path relativize filter failed: {ex}");
+        }
     }
 }

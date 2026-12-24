@@ -341,7 +341,8 @@ per-call override) picks the shape.
 14. `WorkspaceNotLoaded` exception catch-all (`CallToolFailureHandler`): an escaped exception becomes a structured
    failure body (`ToolErrorMapper.ToResultError`: `SolutionNotLoadedException` keeps its actionable message, a typed
    `SentinelException` keeps its code) with `IsError=true`; a client abort is rethrown. A thrown error never reaches the
-   marshaller, so `ToFailureResult` adds the `NotFoundEvidence` items itself.
+   marshaller, so `ToFailureResult` adds the `NotFoundEvidence` items itself. A failure carrying a result
+    (`CarriedResult`) is also path-relativized and passed through the offload backstop by the handler.
 15. `Drift`: post-call drift diagnostic (`OutcomeStages.CreateDriftFilter`, `GetContentExternalFileChangesAsync`, log only).
 16. `LargeResultOffload` (`Server.Advanced/LargeResultOffloadFilter.cs`; the logic is the public static
     `InvokeAsync`, unit-tested by `LargeResultOffloadFilterHandlerTests`): the backstop for text the marshaller did not cut
@@ -438,7 +439,8 @@ intended change, rewrite them by running that fixture with `ROSLYNSENTINEL_UPDAT
   (a member view's `memberStartLine`/`memberEndLine` stay the member's extent; its `returnedStartLine`/
   `returnedEndLine`, present only when the source is cut, are narrowed instead).
 - **Text the marshaller never saw is not fitted.** That covers stage-built bodies and pass-through return kinds. Exception
-  bodies come from the `WorkspaceNotLoaded` stage, outside the offload stage, so nothing measures them.
+  bodies come from the `WorkspaceNotLoaded` stage, outside the offload stage, so nothing measures them
+  (except one with a carried result, stage 14).
 - **What outer stages add is not measured.** The echo (about 2.3K) and the stamps (a few hundred chars each) run outside
   the offload filter and are added on top of the body budget by design. "Result marshaller miss" in the server log
   means a hooked tool's body reached the filter over its threshold: a pager is wrong, or an error message is huge.
