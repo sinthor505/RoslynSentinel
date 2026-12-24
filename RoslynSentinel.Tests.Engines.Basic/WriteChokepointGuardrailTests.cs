@@ -46,7 +46,6 @@ public class WriteChokepointGuardrailTests
 
         var outcome = await ApplyAsync(workspace, new() { [path] = edited });
 
-        Assert.That(outcome.Error, Is.Null);
         Assert.That(workspace.ReadText("A.cs"), Is.EqualTo(edited));
         var change = outcome.LineChanges!.Single();
         Assert.That(change.FilePath, Is.EqualTo(path));
@@ -61,9 +60,8 @@ public class WriteChokepointGuardrailTests
         using var workspace = InMemoryWorkspace.Create(("A.cs", mixedSource));
         var edited = mixedSource.Replace("=> 1;", "=> 2;");
 
-        var outcome = await ApplyAsync(workspace, new() { [workspace.PathOf("A.cs")] = edited });
+        await ApplyAsync(workspace, new() { [workspace.PathOf("A.cs")] = edited });
 
-        Assert.That(outcome.Error, Is.Null);
         Assert.That(workspace.ReadText("A.cs"), Is.EqualTo(edited));
     }
 
@@ -76,7 +74,6 @@ public class WriteChokepointGuardrailTests
 
         var outcome = await ApplyAsync(workspace, new() { [newPath] = newContent });
 
-        Assert.That(outcome.Error, Is.Null);
         Assert.That(workspace.ReadText("B.cs"), Is.EqualTo(newContent));
         var change = outcome.LineChanges!.Single();
         Assert.That((change.LinesAdded, change.LinesRemoved), Is.EqualTo((4, 0)), "a new file is all added lines");
@@ -232,12 +229,13 @@ public class WriteChokepointGuardrailTests
         var proposed = TripwireSource.Replace("=> 1;", "=> 2;").Replace("public class A\n", "public class A\n\n");
 
         var validation = Support.Basic.TestTools.Create<ValidationEngine>(workspace.Manager);
-        var refusal = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).WriteValidatedAsync(
+        var refusal = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
             validation, workspace.Manager, NullLogger.Instance, new Dictionary<FilePathWrapper, string> { [path] = proposed }, "GuardrailTest",
             expectedEdits: ExpectedFor(path, OneToTwoEdit(TripwireSource))));
 
         Assert.That(refusal.ErrorCode, Is.EqualTo(FailureCode.CollateralChangeRefused));
         Assert.That(refusal.StructuredDetail!.OfType<CollateralChangeViolation>().Select(v => v.FilePath), Does.Contain(path.ToString()));
+        Assert.That(refusal.Failure.FailedFiles.Keys, Is.EqualTo(new FilePathWrapper[] { path }));
         Assert.That(workspace.ReadText("A.cs"), Is.EqualTo(TripwireSource), "a refused change must not be written");
     }
 
@@ -248,10 +246,9 @@ public class WriteChokepointGuardrailTests
         var path = workspace.PathOf("A.cs");
         var proposed = TripwireSource.Replace("=> 1;", "=> 2;");
 
-        var outcome = await ApplyAsync(
+        await ApplyAsync(
             workspace, new() { [path] = proposed }, expectedEdits: ExpectedFor(path, OneToTwoEdit(TripwireSource)));
 
-        Assert.That(outcome.Error, Is.Null);
         Assert.That(workspace.ReadText("A.cs"), Is.EqualTo(proposed));
     }
 
@@ -263,7 +260,7 @@ public class WriteChokepointGuardrailTests
         var proposed = TripwireSource.Replace("=> 1;", "=> 2;").Replace("public class A\n", "public class A\n\n");
 
         var validation = Support.Basic.TestTools.Create<ValidationEngine>(workspace.Manager);
-        var refusal = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).WriteValidatedAsync(
+        var refusal = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
             validation, workspace.Manager, NullLogger.Instance, new Dictionary<FilePathWrapper, string> { [path] = proposed }, "GuardrailTest",
             dryRun: true, expectedEdits: ExpectedFor(path, OneToTwoEdit(TripwireSource))));
 
@@ -278,9 +275,9 @@ public class WriteChokepointGuardrailTests
         var path = workspace.PathOf("A.cs");
         var proposed = TripwireSource.Replace("=> 1;", "=> 2;").Replace("public class A\n", "public class A\n\n");
 
-        var outcome = await ApplyAsync(workspace, new() { [path] = proposed });
+        // without expectedEdits the tripwire is not run
+        await ApplyAsync(workspace, new() { [path] = proposed });
 
-        Assert.That(outcome.Error, Is.Null, "without expectedEdits the tripwire is not run");
         Assert.That(workspace.ReadText("A.cs"), Is.EqualTo(proposed));
     }
 
@@ -295,12 +292,11 @@ public class WriteChokepointGuardrailTests
         // B.cs is reformatted (extra blank line) but has no expectedEdits entry, so it is not checked.
         var proposedB = sourceB.Replace("=> 1;", "=> 2;").Replace("public class B\n", "public class B\n\n");
 
-        var outcome = await ApplyAsync(
+        await ApplyAsync(
             workspace,
             new() { [pathA] = proposedA, [pathB] = proposedB },
             expectedEdits: ExpectedFor(pathA, OneToTwoEdit(TripwireSource)));
 
-        Assert.That(outcome.Error, Is.Null, "B.cs has no expectedEdits entry, so it must not be checked");
         Assert.That(workspace.ReadText("B.cs"), Is.EqualTo(proposedB));
     }
 }

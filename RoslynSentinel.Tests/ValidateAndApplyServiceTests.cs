@@ -44,7 +44,7 @@ public class ValidateAndApplyServiceTests
     }
 
     [Test]
-    public async Task WriteValidatedAsync_RejectedChangeWithAgentAndNullLedger_ThrowsValidationFailed()
+    public async Task ValidateAndApplyAsync_RejectedChangeWithAgentAndNullLedger_ThrowsValidationFailed()
     {
         const string source = "namespace T;\r\npublic class A\r\n{\r\n    public int X() => 1;\r\n}\r\n";
         using var workspace = InMemoryWorkspace.Create(("A.cs", source));
@@ -58,13 +58,13 @@ public class ValidateAndApplyServiceTests
 
         OperationContext.Set(new OperationContext("agent-a", "implementer", "ReplaceSnippet", "rejected change with null ledger", 0));
         var exception = await Assert.ThrowsAsync<WriteRejectedException>(async () =>
-            await service.WriteValidatedAsync(validation, manager, NullLogger.Instance, changes, "ValidateAndApplyServiceTest"));
+            await service.ValidateAndApplyAsync(validation, manager, NullLogger.Instance, changes, "ValidateAndApplyServiceTest"));
 
         Assert.That(exception!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
     }
 
     [Test]
-    public async Task WriteValidatedAsync_PreImageReadThrowsToolExceptionWithFact_CopiesFactOntoException()
+    public async Task ValidateAndApplyAsync_PreImageReadThrowsToolExceptionWithFact_CopiesFactOntoException()
     {
         const string source = "namespace T;\npublic class A\n{\n}\n";
         using var workspace = InMemoryWorkspace.Create(("A.cs", source));
@@ -78,7 +78,7 @@ public class ValidateAndApplyServiceTests
         var changes = new Dictionary<FilePathWrapper, string> { [file] = source + "// edit\n" };
 
         var exception = await Assert.ThrowsAsync<WriteRejectedException>(async () =>
-            await service.WriteValidatedAsync(validation, manager, NullLogger.Instance, changes, "ValidateAndApplyServiceTest"));
+            await service.ValidateAndApplyAsync(validation, manager, NullLogger.Instance, changes, "ValidateAndApplyServiceTest"));
 
         Assert.That(exception!.ErrorCode, Is.EqualTo(FailureCode.PreconditionNotMet));
         Assert.That(exception.Facts, Has.Count.EqualTo(1));
@@ -86,7 +86,7 @@ public class ValidateAndApplyServiceTests
     }
 
     [Test]
-    public async Task WriteValidatedAsync_CompileRejection_ThrowsWriteRejectedWithDiagnostics()
+    public async Task ValidateAndApplyAsync_CompileRejection_ThrowsWriteRejectedWithDiagnostics()
     {
         const string source = "namespace T;\r\npublic class A\r\n{\r\n    public int X() => 1;\r\n}\r\n";
         using var workspace = InMemoryWorkspace.Create(("A.cs", source));
@@ -99,14 +99,14 @@ public class ValidateAndApplyServiceTests
 
         OperationContext.Set(new OperationContext("agent-a", "implementer", "ReplaceSnippet", "compile rejection throws", 0));
         var exception = await Assert.ThrowsAsync<WriteRejectedException>(async () =>
-            await service.WriteValidatedAsync(validation, manager, NullLogger.Instance, changes, "ValidateAndApplyServiceTest"));
+            await service.ValidateAndApplyAsync(validation, manager, NullLogger.Instance, changes, "ValidateAndApplyServiceTest"));
 
         Assert.That(exception!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
         Assert.That(exception.Failure.Diagnostics, Is.Not.Null);
     }
 
     [Test]
-    public async Task WriteValidatedAsync_FakeStaleReadRefusal_ThrowsWriteRejectedWithOtherData()
+    public async Task ValidateAndApplyAsync_FakeStaleReadRefusal_ThrowsWriteRejectedWithOtherData()
     {
         const string source = "namespace T;\r\npublic class A\r\n{\r\n    public int X() => 1;\r\n}\r\n";
         using var workspace = InMemoryWorkspace.Create(("A.cs", source));
@@ -125,7 +125,7 @@ public class ValidateAndApplyServiceTests
         OperationContext.Set(new OperationContext("agent-a", "implementer", "ReplaceSnippet", "stale read throws", 0));
         fake.RecordObserved(file, "text the workspace does not hold");
         var exception = await Assert.ThrowsAsync<WriteRejectedException>(async () =>
-            await service.WriteValidatedAsync(validation, fake, NullLogger.Instance, changes, "ValidateAndApplyServiceTest"));
+            await service.ValidateAndApplyAsync(validation, fake, NullLogger.Instance, changes, "ValidateAndApplyServiceTest"));
 
         Assert.That(exception!.ErrorCode, Is.EqualTo(FailureCode.StaleRead));
         Assert.That(exception.Failure.FailedFiles.Keys, Has.Member((FilePathWrapper)file));

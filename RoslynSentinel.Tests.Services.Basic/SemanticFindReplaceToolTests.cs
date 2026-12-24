@@ -368,7 +368,7 @@ public class Usage
         };
         const string CallerText = "caller supplied";
 
-        var refusal = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).WriteValidatedAsync(
+        var refusal = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
             Support.Basic.TestEngines.ValidationEngine(workspace.Manager),
             workspace.Manager,
             NullLogger<SemanticFindReplaceService>.Instance,

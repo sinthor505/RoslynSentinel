@@ -124,7 +124,7 @@ public class NamedArgumentsService
             });
         }
 
-        var applyOutcome = await _validateAndApply.WriteValidatedAsync(
+        var applyOutcome = await _validateAndApply.ValidateAndApplyAsync(
             _validationEngine,
             _workspaceManager,
             _logger,

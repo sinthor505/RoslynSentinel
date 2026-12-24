@@ -161,7 +161,7 @@ public sealed class TestCategoryApplyEngine
         ApplyOutcome outcome;
         try
         {
-            outcome = await _validateAndApply.WriteValidatedAsync(
+            outcome = await _validateAndApply.ValidateAndApplyAsync(
                 _validationEngine, _workspaceManager, logger, changes, OperationName,
                 dryRun: false, cancellationToken: cancellationToken);
         }

@@ -105,7 +105,7 @@ public class EditImpactGateWiringTests
         };
 
         // No describer: these tests cover what the caller's own describeEditImpact (or its absence) does to the rejection.
-        return await Assert.ThrowsAsync<WriteRejectedException>(async () => await new ValidateAndApplyService(null).WriteValidatedAsync(
+        return await Assert.ThrowsAsync<WriteRejectedException>(async () => await new ValidateAndApplyService(null).ValidateAndApplyAsync(
             new ValidationEngine(workspace.Manager), workspace.Manager, NullLogger.Instance, changes, "TestOperation",
             dryRun: true, describeEditImpact: describeEditImpact));
     }

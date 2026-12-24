@@ -3,7 +3,7 @@
 # This file may only shrink. To remove lines that no longer violate, set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run the test.
 # A new line is added by editing this file.
 # Line format: <Type>.<Method> | <class>. Overloads repeat the line. Lines are grouped by assembly.
-# Counts: total 203; collection 131, named-no-root 40, primitive 24, tuple 8
+# Counts: total 201; collection 131, named-no-root 38, primitive 24, tuple 8
 # -- Engines.Advanced (140: collection 101, named-no-root 31, primitive 2, tuple 6)
 AntiPatternEngine.AnalyzeExceptionHandlingAsync | collection
 AntiPatternEngine.AnalyzeSemaphoreUsageAsync | collection
@@ -186,7 +186,7 @@ TestRunEngine.ParseFixtureTearDownFailures | collection
 TestRunEngine.ParseHungTestName | primitive
 TestRunEngine.ParseTrx | collection
 TestRunEngine.PrependTearDownFailures | collection
-# -- Engines.Core (23: collection 11, named-no-root 2, primitive 10)
+# -- Engines.Core (21: collection 11, primitive 10)
 DiffEngine.CreateDiff | primitive
 DiscoveryEngine.GetPublicApiSurfaceAsync | collection
 ScopedOperationLedgerEngine.ForceRelease | primitive
@@ -206,8 +206,6 @@ SymbolNavigationEngine.GetNamesInScopeAsync | collection
 SymbolNavigationEngine.IsEnumContainerAsync | primitive
 SymbolNavigationEngine.LocateSymbolAsync | collection
 SymbolNavigationEngine.TryGetEnumMemberContainerNameAsync | primitive
-ValidateAndApplyService.ValidateAndApplyAsync | named-no-root
-ValidateAndApplyService.WriteValidatedAsync | named-no-root
 ValidationEngine.BuildUncheckedFindings | collection
 ValidationEngine.FindUncheckedPaths | collection
 # -- Git (2: collection 1, primitive 1)

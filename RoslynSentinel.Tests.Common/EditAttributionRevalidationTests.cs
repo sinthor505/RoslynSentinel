@@ -187,11 +187,10 @@ public class EditAttributionRevalidationTests
         using var fake = FakeWorkspaceManager.ReadWrite();
         fake.EolModeOverride = EolMode.Crlf;
         fake.SetTestSolution(_solution);
-        var outcome = await new ValidateAndApplyService(new StubEditAttributionLedgerProvider()).ValidateAndApplyAsync(
+        await new ValidateAndApplyService(new StubEditAttributionLedgerProvider()).ValidateAndApplyAsync(
             Support.Basic.TestTools.Create<ValidationEngine>(fake), fake, NullLogger.Instance,
             new Dictionary<FilePathWrapper, string> { [_bPath] = BOk }, "RevalidationTest");
 
-        Assert.That(outcome.Error, Is.Null);
         Assert.That(OperationContext.Current?.GatePassed, Is.True);
     }
 
@@ -202,7 +201,7 @@ public class EditAttributionRevalidationTests
         using var fake = FakeWorkspaceManager.ReadWrite();
         fake.EolModeOverride = EolMode.Crlf;
         fake.SetTestSolution(_solution);
-        var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await new ValidateAndApplyService(new StubEditAttributionLedgerProvider()).WriteValidatedAsync(
+        var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await new ValidateAndApplyService(new StubEditAttributionLedgerProvider()).ValidateAndApplyAsync(
             Support.Basic.TestTools.Create<ValidationEngine>(fake), fake, NullLogger.Instance,
             new Dictionary<FilePathWrapper, string> { [_bPath] = BMissing }, "RevalidationTest"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));

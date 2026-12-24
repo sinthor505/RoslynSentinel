@@ -31,53 +31,12 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
     private readonly IEditAttributionLedgerProvider? _ledgers = ledgers;
     private readonly IValidationRejectionDescriber? _rejectionDescriber = rejectionDescriber;
 
-    [Obsolete("Use WriteValidatedAsync")]
-    public Task<ApplyOutcome> ValidateAndApplyAsync(
-        ValidationEngine validationEngine,
-        IWorkspaceManager workspaceManager,
-        ILogger logger,
-        IReadOnlyDictionary<FilePathWrapper, string> changes,
-        string operationName,
-        bool dryRun = false,
-        bool returnDiff = false,
-        IProgress<EngineProgress>? progress = default,
-        IReadOnlyCollection<FilePathWrapper>? removePaths = null,
-        CancellationToken cancellationToken = default,
-        IReadOnlyCollection<FilePathWrapper>? deletePaths = null,
-        Func<DiagnosticReport, CancellationToken, Task<ValidationFailureText>>? describeValidationFailure = null,
-        IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>>? expectedEdits = null,
-        StaleReadPolicy staleReadPolicy = StaleReadPolicy.RefuseIfObservedStaleQuiet,
-        Func<DiagnosticReport, CancellationToken, Task<ImpactDescription>>? describeEditImpact = null,
-        Action? recordEffects = null,
-        Func<DiagnosticReport, CancellationToken, Task<NearMissCorrection?>>? tryAutoCorrect = null,
-        bool verbatim = false,
-        Solution? preValidatedAgainst = null,
-        bool createsFiles = false) =>
-        ValidateAndApplyCoreAsync(
-            throwOnFailure: false,
-            validationEngine: validationEngine,
-            workspaceManager: workspaceManager,
-            logger: logger,
-            changes: changes,
-            operationName: operationName,
-            dryRun: dryRun,
-            returnDiff: returnDiff,
-            progress: progress,
-            removePaths: removePaths,
-            cancellationToken: cancellationToken,
-            deletePaths: deletePaths,
-            describeValidationFailure: describeValidationFailure,
-            expectedEdits: expectedEdits,
-            staleReadPolicy: staleReadPolicy,
-            describeEditImpact: describeEditImpact,
-            recordEffects: recordEffects,
-            tryAutoCorrect: tryAutoCorrect,
-            verbatim: verbatim,
-            preValidatedAgainst: preValidatedAgainst,
-            createsFiles: createsFiles);
-
-    private async Task<ApplyOutcome> ValidateAndApplyCoreAsync(
-        bool throwOnFailure,
+    /// <summary>
+    /// Validates <paramref name="changes"/> and writes them (nothing is written on a dry run). A returned outcome means success:
+    /// every failure throws, a failed write as an <see cref="IWriteFailure"/> exception (<see cref="PartialWriteException"/> when
+    /// files stay changed, else <see cref="WriteRejectedException"/>).
+    /// </summary>
+    public async Task<ApplyOutcome> ValidateAndApplyAsync(
         ValidationEngine validationEngine,
         IWorkspaceManager workspaceManager,
         ILogger logger,
@@ -135,7 +94,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
         {
             logger.LogError(ex, "ValidateAndApply pre-image read failed for {OperationName}", operationName);
             var error = ToolErrorDetail.ToResultError(ex, $"{operationName} pre-image read");
-            return Fail(throwOnFailure, error with { Facts = ex is RoslynSentinel.Common.EngineHints.IHasFacts h ? h.Facts : [] }, dryRun);
+            throw Failed(error with { Facts = ex is RoslynSentinel.Common.EngineHints.IHasFacts h ? h.Facts : [] });
         }
 
         if (!createsFiles && removePaths is not { Count: > 0 } && deletePaths is not { Count: > 0 })
@@ -153,7 +112,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
                     {
                         Facts = [new ExistingFileNameHint(hit.NewPath, hit.ExistingPath)],
                     };
-                    return Fail(throwOnFailure, ToolErrorDetail.ToResultError(refusal, $"{operationName} new-file check"), dryRun);
+                    throw Failed(ToolErrorDetail.ToResultError(refusal, $"{operationName} new-file check"));
                 }
             }
         }
@@ -165,6 +124,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
         if (expectedEdits != null)
         {
             var collateralViolations = new List<CollateralChangeViolation>();
+            var refusedFiles = new Dictionary<FilePathWrapper, string>();
             foreach (var (key, edits) in expectedEdits)
             {
                 if (!changes.TryGetValue(key, out var proposedText))
@@ -182,16 +142,18 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
                 if (violation != null)
                 {
                     collateralViolations.Add(violation);
+                    refusedFiles[key] = $"text outside the edits changed at line {violation.Line}";
                 }
             }
 
             if (collateralViolations.Count > 0)
             {
                 logger.LogWarning("{OperationName} refused: edits do not explain the proposed text of {Count} file(s)", operationName, collateralViolations.Count);
-                return Fail(throwOnFailure, new ResultError(
+                var collateralError = new ResultError(
                     FailureCode.CollateralChangeRefused,
                     CollateralChangeGuard.BuildMessage(operationName, collateralViolations),
-                    StructuredDetail: collateralViolations.Cast<object>().ToList()), dryRun);
+                    StructuredDetail: collateralViolations.Cast<object>().ToList());
+                throw Failed(collateralError, new WriteFailure(collateralError.Message, refusedFiles));
             }
         }
 
@@ -216,7 +178,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
         {
             logger.LogError(ex, "ValidateAndApply pre-validate failed for {OperationName}", operationName);
             var error = ToolErrorDetail.ToResultError(ex, $"{operationName} pre-validate");
-            return Fail(throwOnFailure, error with { Facts = ex is RoslynSentinel.Common.EngineHints.IHasFacts h ? h.Facts : [] }, dryRun);
+            throw Failed(error with { Facts = ex is RoslynSentinel.Common.EngineHints.IHasFacts h ? h.Facts : [] });
         }
 
         // Eval-only auto-correction. `changes` is reassigned to the corrected COPY on success; the caller's dictionary is never mutated.
@@ -240,7 +202,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
             }
 
             var rejection = await BuildValidationRejectionAsync(operationName, validation, changes, workspaceManager, describeValidationFailure, describeEditImpact, cancellationToken);
-            return Fail(throwOnFailure, rejection, dryRun, validation: validation);
+            throw Failed(rejection, validation: validation);
         }
 
         // The chokepoint re-runs this gate if another agent writes before this change lands.
@@ -252,30 +214,34 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
             // A real apply gets this warning from the write chokepoint; a dry run never reaches it.
             var committed = await workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
             var uncheckedFindings = ValidationEngine.BuildUncheckedFindings(committed, changes.Keys);
-            return new ApplyOutcome(null, null, true, previewDiff,
+            return new ApplyOutcome(null, true, previewDiff,
                 LineChanges: ValidateAndApplyHelper.ComputeLineChanges(changes, deletePaths, p => beforeTexts.GetValueOrDefault(p)),
                 OtherData: OtherDataItem.Merge(OtherDataItem.Merge(null, uncheckedFindings), correction?.Findings));
         }
 
         recordEffects?.Invoke();
-        var applyResult = await workspaceManager.ApplyProposedChangesAsync(
-            // The chokepoint keeps its Dictionary parameter by design (plan_document_changeset_type, Decision 10), so copy the read-only input.
-            new DocumentChangeSet(changes), retryCount: 3, validateChanges: false, rollbackOnPartialFailure: true,
-            progress: progress, cancellationToken: cancellationToken, deletePaths: deletePaths,
-            operationLabel: operationName,
-            staleReadPolicy: staleReadPolicy,
-            verbatim: verbatim);
-
-        if (applyResult.IsError)
+        ApplyChangesResult applyResult;
+        try
         {
-            // validateChanges is false on this write, so the error is never a compile rejection and TryMap always maps it.
-            WriteRefusal.TryMap(operationName, applyResult, out var applyError, WriteRefusal.LedgerOf(_ledgers));
+            applyResult = await workspaceManager.WriteChangesAsync(
+                // The chokepoint keeps its Dictionary parameter by design (plan_document_changeset_type, Decision 10), so copy the read-only input.
+                new DocumentChangeSet(changes), retryCount: 3, validateChanges: false, rollbackOnPartialFailure: true,
+                progress: progress, cancellationToken: cancellationToken, deletePaths: deletePaths,
+                operationLabel: operationName,
+                staleReadPolicy: staleReadPolicy,
+                verbatim: verbatim);
+        }
+        catch (Exception ex) when (ex is IWriteFailure)
+        {
+            // validateChanges is false on this write, so the failure is never a compile rejection.
+            var failure = ((IWriteFailure)ex).Failure;
+            var applyError = WriteRefusal.Map(operationName, failure, WriteRefusal.LedgerOf(_ledgers));
             // ConcurrentEditRefused's Summary already names the writer, so the lookup is skipped for it.
-            var refusedPaths = applyResult.RefusalCode == FailureCode.ConcurrentEditRefused
+            var refusedPaths = failure.RefusalCode == FailureCode.ConcurrentEditRefused
                 ? Array.Empty<string>()
-                : applyResult.FailedFiles.Keys.Select(k => k.ToString());
+                : failure.FailedFiles.Keys.Select(k => k.ToString());
             var refusalFindings = EditAttributionFindings.ForCurrentCaller(_ledgers, refusedPaths);
-            return Fail(throwOnFailure, applyError with { OtherData = refusalFindings.Count > 0 ? refusalFindings.ToList() : null }, false, failure: WriteFailure.From(applyResult));
+            throw Failed(applyError with { OtherData = refusalFindings.Count > 0 ? refusalFindings.ToList() : null }, failure);
         }
 
         // The write stands, so each substitution of the correction is recorded as applied (a dry run or a refused write records nothing).
@@ -314,7 +280,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
             workspaceManager.Breakers.Unrecoverable.Trip(operationName, changeId, reason);
 
             // No changeId: one UndoChange cannot resolve is worse than none.
-            return new ApplyOutcome(null, null, false, appliedDiff, reason, LineChanges: lineChanges, OtherData: successFindings, ReloadPending: applyResult.NeedsFullReload);
+            return new ApplyOutcome(null, false, appliedDiff, reason, LineChanges: lineChanges, OtherData: successFindings, ReloadPending: applyResult.NeedsFullReload);
         }
 
         // Nothing was written, so no changeId should be issued either. Previously one was minted
@@ -329,76 +295,21 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
         // but no blob is applicable. Withholding the changeId there would misreport a real change.
         if (applyResult.SucceededFiles.Count == 0)
         {
-            return new ApplyOutcome(null, null, false, appliedDiff,
+            return new ApplyOutcome(null, false, appliedDiff,
                 $"{operationName} produced no file changes, so nothing was written and there is " +
                 "nothing to undo. If you expected a change, the operation matched no target.",
                 LineChanges: lineChanges, OtherData: successFindings, ReloadPending: applyResult.NeedsFullReload);
         }
 
-        return new ApplyOutcome(changeId, null, false, appliedDiff, LineChanges: lineChanges, OtherData: successFindings, ReloadPending: applyResult.NeedsFullReload);
+        return new ApplyOutcome(changeId, false, appliedDiff, LineChanges: lineChanges, OtherData: successFindings, ReloadPending: applyResult.NeedsFullReload);
     }
 
     /// <summary>
-    /// Same as ValidateAndApplyAsync, but a failure throws an IWriteFailure exception, so a returned outcome means success.
-    /// </summary>
-    public Task<ApplyOutcome> WriteValidatedAsync(
-        ValidationEngine validationEngine,
-        IWorkspaceManager workspaceManager,
-        ILogger logger,
-        IReadOnlyDictionary<FilePathWrapper, string> changes,
-        string operationName,
-        bool dryRun = false,
-        bool returnDiff = false,
-        IProgress<EngineProgress>? progress = default,
-        IReadOnlyCollection<FilePathWrapper>? removePaths = null,
-        CancellationToken cancellationToken = default,
-        IReadOnlyCollection<FilePathWrapper>? deletePaths = null,
-        Func<DiagnosticReport, CancellationToken, Task<ValidationFailureText>>? describeValidationFailure = null,
-        IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>>? expectedEdits = null,
-        StaleReadPolicy staleReadPolicy = StaleReadPolicy.RefuseIfObservedStaleQuiet,
-        Func<DiagnosticReport, CancellationToken, Task<ImpactDescription>>? describeEditImpact = null,
-        Action? recordEffects = null,
-        Func<DiagnosticReport, CancellationToken, Task<NearMissCorrection?>>? tryAutoCorrect = null,
-        bool verbatim = false,
-        Solution? preValidatedAgainst = null,
-        bool createsFiles = false) =>
-        ValidateAndApplyCoreAsync(
-            throwOnFailure: true,
-            validationEngine: validationEngine,
-            workspaceManager: workspaceManager,
-            logger: logger,
-            changes: changes,
-            operationName: operationName,
-            dryRun: dryRun,
-            returnDiff: returnDiff,
-            progress: progress,
-            removePaths: removePaths,
-            cancellationToken: cancellationToken,
-            deletePaths: deletePaths,
-            describeValidationFailure: describeValidationFailure,
-            expectedEdits: expectedEdits,
-            staleReadPolicy: staleReadPolicy,
-            describeEditImpact: describeEditImpact,
-            recordEffects: recordEffects,
-            tryAutoCorrect: tryAutoCorrect,
-            verbatim: verbatim,
-            preValidatedAgainst: preValidatedAgainst,
-            createsFiles: createsFiles);
-
-    /// <summary>
-    /// Ends a failed write. Without <paramref name="throwOnFailure"/> it returns the outcome that carries <paramref name="error"/>
-    /// (today's value). With it, it throws the exception of <see cref="WriteFailureExceptions.From(ResultError, WriteFailure)"/>
+    /// The exception a failed write ends with: that of <see cref="WriteFailureExceptions.From(ResultError, WriteFailure)"/>
     /// built from <paramref name="failure"/>, or, when none is given, from <paramref name="error"/> and <paramref name="validation"/>.
     /// </summary>
-    private static ApplyOutcome Fail(bool throwOnFailure, ResultError error, bool dryRun, WriteFailure? failure = null, DiagnosticReport? validation = null)
-    {
-        if (!throwOnFailure)
-        {
-            return new ApplyOutcome(null, error, dryRun, Validation: validation);
-        }
-
-        throw WriteFailureExceptions.From(error, failure ?? new WriteFailure(error.Message, new Dictionary<FilePathWrapper, string>(), Diagnostics: validation) { Facts = error.Facts });
-    }
+    private static SentinelException Failed(ResultError error, WriteFailure? failure = null, DiagnosticReport? validation = null) =>
+        WriteFailureExceptions.From(error, failure ?? new WriteFailure(error.Message, new Dictionary<FilePathWrapper, string>(), Diagnostics: validation) { Facts = error.Facts });
 
     // Builds the ValidationFailed rejection for a compile-gate failure (shared with tool-level gates; text unchanged).
     internal async Task<ResultError> BuildValidationRejectionAsync(

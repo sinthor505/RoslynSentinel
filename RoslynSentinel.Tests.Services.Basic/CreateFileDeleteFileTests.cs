@@ -1233,7 +1233,7 @@ public class CreateFileDeleteFileTests
             validationEngine, workspace.Manager, NullLogger<ValidationEngine>.Instance,
             new DocumentChangeSet { { outside, BrokenSource } }, "Test", dryRun: true);
 
-        Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
+        Assert.That(outcome.DryRun, Is.True);
         AssertOneUncheckedWarning(outcome.OtherData, outside);
     }
 

@@ -138,7 +138,7 @@ public class MoveMemberCollateralTripwireGuardFiresTests
 
         var normalized = new Dictionary<FilePathWrapper, string>(result.Changes) { [sourcePath] = normalizedText };
 
-        var refusal = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).WriteValidatedAsync(
+        var refusal = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
             validation, workspace.Manager, NullLogger.Instance, normalized, "MoveMember",
             dryRun: false, expectedEdits: result.AppliedEdits));
 
@@ -156,7 +156,7 @@ public class MoveMemberCollateralTripwireGuardFiresTests
         Exception? unguardedFailure = null;
         try
         {
-            await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).WriteValidatedAsync(
+            await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
                 validation, workspace.Manager, NullLogger.Instance, normalized, "MoveMember",
                 dryRun: true, expectedEdits: null);
         }
@@ -172,11 +172,10 @@ public class MoveMemberCollateralTripwireGuardFiresTests
                 "Without expectedEdits the same altered text is not refused by the guard, so the refusal above is the guard's doing");
         }
 
-        var control = await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
+        await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
             validation, workspace.Manager, NullLogger.Instance, result.Changes, "MoveMember",
             dryRun: false, expectedEdits: result.AppliedEdits);
 
-        Assert.That(control.Error, Is.Null, control.Error?.Message);
         Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(engineText),
             "The unaltered engine text must pass the guard with the same edits and be written");
     }

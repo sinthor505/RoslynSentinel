@@ -31,10 +31,10 @@ public static class WriteRefusal
     }
 
     /// <summary>
-    /// The error of a failed write that is not a compile rejection, with the failure's facts. Shared by <see cref="TryMap"/> and
-    /// <see cref="WriteFailureExceptions.Create"/> so both word a failure the same way.
+    /// The error of a failed write that is not a compile rejection, with the failure's facts. Shared by <see cref="TryMap"/>,
+    /// <see cref="WriteFailureExceptions.Create"/> and the validate-and-apply service so all word a failure the same way.
     /// </summary>
-    internal static ResultError Map(string toolName, WriteFailure failure, EditAttributionLedger? ledger)
+    public static ResultError Map(string toolName, WriteFailure failure, EditAttributionLedger? ledger)
     {
         var mapped = failure.RefusalCode switch
         {

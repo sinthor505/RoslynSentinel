@@ -619,7 +619,7 @@ public class CodeTransformTools
                         ApplyOutcome apply;
                         try
                         {
-                            apply = await _validateAndApply.WriteValidatedAsync(
+                            apply = await _validateAndApply.ValidateAndApplyAsync(
                                 _validationEngine, _workspaceManager, _logger, changes, "ApplyMethodCodeTransform",
                                 dryRun: dryRun, cancellationToken: cancellationToken,
                                 describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes));

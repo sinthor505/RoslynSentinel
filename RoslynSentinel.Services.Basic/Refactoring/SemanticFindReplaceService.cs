@@ -171,7 +171,7 @@ public class SemanticFindReplaceService
         }
 
         // Apply mode: validate and apply the changes
-        var applyOutcome = await _validateAndApply.WriteValidatedAsync(
+        var applyOutcome = await _validateAndApply.ValidateAndApplyAsync(
             _validationEngine,
             _workspaceManager,
             _logger,

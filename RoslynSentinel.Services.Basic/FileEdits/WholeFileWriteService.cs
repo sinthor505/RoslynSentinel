@@ -825,7 +825,7 @@ public class WholeFileWriteService
     // preValidatedAgainst: the committed solution the edge gate compiled this exact set against (with its added edges); null compiles as usual.
     private Task<ApplyOutcome> ApplyMoveAsync(
         MoveSetPlanResult plan, IReadOnlyDictionary<FilePathWrapper, string> changes, bool dryRun, Solution? preValidatedAgainst, CancellationToken cancellationToken) =>
-        _validateAndApply.WriteValidatedAsync(
+        _validateAndApply.ValidateAndApplyAsync(
             _validationEngine, _workspaceManager, _logger, changes, MoveFileOperation.Name,
             dryRun: dryRun,
             cancellationToken: cancellationToken,

@@ -57,7 +57,7 @@ public class EditAttributionFindingsSurfaceTests
             OperationContext.Set(new OperationContext("agent-a", "implementer", "ReplaceSnippet", "gate failure check", 0));
             var validation = Support.Basic.TestTools.Create<ValidationEngine>(manager);
             var changes = new Dictionary<FilePathWrapper, string> { [file] = source.Replace("=> 1", "=> \"bad\"") };
-            return await Assert.ThrowsAsync<WriteRejectedException>(async () => await new ValidateAndApplyService(stub).WriteValidatedAsync(
+            return await Assert.ThrowsAsync<WriteRejectedException>(async () => await new ValidateAndApplyService(stub).ValidateAndApplyAsync(
                 validation, manager, NullLogger.Instance, changes, "EditAttributionFindingsSurfaceTest"));
         }
         finally

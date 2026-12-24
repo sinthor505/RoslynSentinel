@@ -83,7 +83,7 @@ internal static class MoveFileCopyAndObsolete
         ApplyOutcome apply;
         try
         {
-            apply = await validateAndApply.WriteValidatedAsync(
+            apply = await validateAndApply.ValidateAndApplyAsync(
                 validationEngine, workspaceManager, logger, changes, OperationName,
                 cancellationToken: cancellationToken,
                 verbatim: true,

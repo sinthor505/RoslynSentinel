@@ -24,7 +24,7 @@ public class AppliedChangeSummaryFromTests
     {
         var lineChanges = SampleLineChanges();
         var findings = SampleFindings();
-        var apply = new ApplyOutcome("abc12345", null, false, "the diff", LineChanges: lineChanges, OtherData: findings);
+        var apply = new ApplyOutcome("abc12345", false, "the diff", LineChanges: lineChanges, OtherData: findings);
 
         var summary = AppliedChangeSummary.From(apply, [File], "described");
 
@@ -44,7 +44,7 @@ public class AppliedChangeSummaryFromTests
     public void FromApplyOutcome_DryRunWithLineChanges_KeepsLineChangesAndIsDryRunOk()
     {
         var lineChanges = SampleLineChanges();
-        var apply = new ApplyOutcome(null, null, true, LineChanges: lineChanges);
+        var apply = new ApplyOutcome(null, true, LineChanges: lineChanges);
 
         var summary = AppliedChangeSummary.From(apply, [File], "described", changedContent: new DocumentChangeSet { { File, "new" } });
 
@@ -59,7 +59,7 @@ public class AppliedChangeSummaryFromTests
     public void FromApplyOutcome_ChangedContentAndValidatedFalse_PassThrough()
     {
         var content = new DocumentChangeSet { { File, "new" } };
-        var apply = new ApplyOutcome("abc", null, false);
+        var apply = new ApplyOutcome("abc", false);
 
         var summary = AppliedChangeSummary.From(apply, [File], "described", changedContent: content, validated: false);
 
@@ -70,7 +70,7 @@ public class AppliedChangeSummaryFromTests
     [Test]
     public void FromApplyOutcome_ValidatedRealApply_DropsChangedContentCentrally()
     {
-        var apply = new ApplyOutcome("abc", null, false);
+        var apply = new ApplyOutcome("abc", false);
 
         var summary = AppliedChangeSummary.From(apply, [File], "described", changedContent: new DocumentChangeSet { { File, "new" } });
 
@@ -83,7 +83,7 @@ public class AppliedChangeSummaryFromTests
     public void FromApplyOutcome_WorkspaceVersionAndEditSpans_PassThrough()
     {
         var spans = new List<AppliedEditSpan> { new("test.cs", 0, 3, "new") };
-        var apply = new ApplyOutcome(null, null, true);
+        var apply = new ApplyOutcome(null, true);
 
         var summary = AppliedChangeSummary.From(apply, [File], "described", workspaceVersion: 7, editSpans: spans);
 
@@ -136,7 +136,7 @@ public class AppliedChangeSummaryFromTests
     [Test]
     public void FromApplyOutcome_DryRunReturnDiffDeclaredFalse_NoteOmitsReturnDiff()
     {
-        var apply = new ApplyOutcome(null, null, true, LineChanges: SampleLineChanges());
+        var apply = new ApplyOutcome(null, true, LineChanges: SampleLineChanges());
 
         var summary = AppliedChangeSummary.From(apply, [File], "described", returnDiffDeclared: false);
 
@@ -148,7 +148,7 @@ public class AppliedChangeSummaryFromTests
     [Test]
     public void FromApplyOutcome_DryRunDefault_NoteNamesReturnDiff()
     {
-        var apply = new ApplyOutcome(null, null, true, LineChanges: SampleLineChanges());
+        var apply = new ApplyOutcome(null, true, LineChanges: SampleLineChanges());
 
         var summary = AppliedChangeSummary.From(apply, [File], "described");
 
@@ -166,7 +166,7 @@ public class AppliedChangeSummaryFromTests
     [Test]
     public void ReturnDiffDeclared_IsNotSerialized()
     {
-        var summary = AppliedChangeSummary.From(new ApplyOutcome(null, null, true), [File], "described", returnDiffDeclared: false);
+        var summary = AppliedChangeSummary.From(new ApplyOutcome(null, true), [File], "described", returnDiffDeclared: false);
 
         Assert.That(System.Text.Json.JsonSerializer.Serialize(summary), Does.Not.Contain("ReturnDiffDeclared").IgnoreCase);
     }

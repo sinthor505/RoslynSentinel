@@ -167,11 +167,10 @@ public class RoslynFeatureWriteEndToEndTests
 
         Assert.That(result.Outcome, Is.EqualTo(FeatureOutcome.Changed));
 
-        var apply = await Support.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(
+        await Support.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(
             Support.Basic.TestEngines.ValidationEngine(manager), manager, NullLogger<IWorkspaceManager>.Instance, result.Changes, "RoslynFeatureTest",
             deletePaths: result.DeletePaths, createsFiles: result.CreatesFiles, cancellationToken: CancellationToken.None);
 
-        Assert.That(apply.Error, Is.Null);
         var disk = await File.ReadAllTextAsync(path);
         Assert.That(disk, Does.Contain("arr[^1]"));
         Assert.That(disk, Does.Not.Contain("Length - 1"));
@@ -218,11 +217,10 @@ public class RoslynFeatureWriteEndToEndTests
         var newPaths = moved.Changes.Keys.Where(k => !string.Equals(k.Absolute, oldPath, StringComparison.OrdinalIgnoreCase)).ToList();
         Assert.That(newPaths, Has.Count.EqualTo(1));
 
-        var apply = await Support.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(
+        await Support.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(
             Support.Basic.TestEngines.ValidationEngine(manager), manager, NullLogger<IWorkspaceManager>.Instance, moved.Changes, "RoslynFeatureTest",
             deletePaths: moved.DeletePaths, createsFiles: moved.CreatesFiles, cancellationToken: CancellationToken.None);
 
-        Assert.That(apply.Error, Is.Null);
         Assert.That(File.Exists(oldPath), Is.False);
         Assert.That(File.Exists(newPaths[0].Absolute), Is.True);
     }
@@ -260,11 +258,10 @@ public class RoslynFeatureWriteEndToEndTests
         Assert.That(result.Outcome, Is.EqualTo(FeatureOutcome.Changed));
         var interfacePath = result.Changes.Keys.Single(k => k.Absolute.EndsWith("IShape.cs", StringComparison.OrdinalIgnoreCase)).Absolute;
 
-        var apply = await Support.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(
+        await Support.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(
             Support.Basic.TestEngines.ValidationEngine(manager), manager, NullLogger<IWorkspaceManager>.Instance, result.Changes, "RoslynFeatureTest",
             deletePaths: result.DeletePaths, createsFiles: result.CreatesFiles, cancellationToken: CancellationToken.None);
 
-        Assert.That(apply.Error, Is.Null);
         Assert.That(File.Exists(interfacePath), Is.True);
         var disk = await File.ReadAllTextAsync(path);
         Assert.That(disk, Does.Contain("IShape"));

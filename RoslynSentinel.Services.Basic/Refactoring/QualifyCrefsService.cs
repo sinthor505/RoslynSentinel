@@ -187,7 +187,7 @@ public class QualifyCrefsService
             {
                 try
                 {
-                    apply = await _validateAndApply.WriteValidatedAsync(
+                    apply = await _validateAndApply.ValidateAndApplyAsync(
                         _validationEngine,
                         _workspaceManager,
                         _logger,

@@ -36,7 +36,7 @@ public sealed class ValidateAndApplyGuardTests
         using var workspace = InMemoryWorkspace.Create((Path.Combine("Existing", "Widget.cs"), ExistingSource));
 
         var validationEngine = Support.Basic.TestTools.Create<ValidationEngine>(workspace.Manager);
-        var refusal = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).WriteValidatedAsync(
+        var refusal = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
             validationEngine, workspace.Manager, NullLogger<ValidationEngine>.Instance,
             new DocumentChangeSet { { workspace.PathOf(Path.Combine("Other", "Widget.cs")), NewSource } }, "GuardTest", dryRun: true, createsFiles: false));
 
@@ -51,7 +51,7 @@ public sealed class ValidateAndApplyGuardTests
 
         var outcome = await DryRunAsync(workspace, workspace.PathOf(Path.Combine("Other", "Gadget.cs")), createsFiles: false);
 
-        Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
+        Assert.That(outcome.DryRun, Is.True);
     }
 
     [Test]
@@ -61,7 +61,7 @@ public sealed class ValidateAndApplyGuardTests
 
         var outcome = await DryRunAsync(workspace, workspace.PathOf(Path.Combine("Other", "Widget.cs")), createsFiles: true);
 
-        Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
+        Assert.That(outcome.DryRun, Is.True);
     }
 
     [Test]
