@@ -1,6 +1,6 @@
 # Plan: make a failed write throw, so a returned write result means success
 
-**Status:** IN PROGRESS 2026-12-24 (approved the same day). A failed or partial write throws and a returned write result means success, in 27 compile-green steps. Steps 1-5 done (30296bdff, d464b597c, f5714bf13, 75f90728c, 2341db53d). As built: Step 23 also removes the `WriteValidatedAsync` line from the engine return-shape baseline, Step 24 also the `[Obsolete]` on the implementers' old members, and Step 27's `WriteRefusal.ThrowIfFailed` does not exist.
+**Status:** IN PROGRESS 2026-12-24 (approved the same day). A failed or partial write throws and a returned write result means success, in 27 compile-green steps. Steps 1-10 done (30296bdff, d464b597c, f5714bf13, 75f90728c, 2341db53d, 698e9ee97, 0ae93ff53, 815100d28, a0d65b21b, f90d4b21d). As built: Step 23 also removes the `WriteValidatedAsync` line from the engine return-shape baseline, Step 24 also the `[Obsolete]` on the implementers' old members, and Step 27's `WriteRefusal.ThrowIfFailed` does not exist.
 
 ## Problem
 
