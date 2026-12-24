@@ -1,7 +1,6 @@
 # Plan: move drift tracking, status reporting and solution-candidate finding off PersistentWorkspaceManager
 
-**Status:** APPROVED 2026-12-24. Drift tracking, status reporting and candidate finding move off the manager in eight
-sequential steps; views are marked.
+**Status:** IN PROGRESS 2026-12-24. Steps 1-2 done (d05bc0c63, e698112d3).
 
 **Part of:** [proposal_pwm_composition_facade](../proposals/proposal_pwm_composition_facade.md), the first plan after P7.
 
@@ -198,6 +197,7 @@ Run mode: Batched - eight dependent steps; a dispatcher builds and tests between
 - Done when: `Build` 0 errors; both tests and `RealWorkspaceManagerRatchetTests` pass.
 - Defaults: a test that fails against current code is reported, not adjusted to pass.
 - Effort: S
+- Done: d05bc0c63
 
 ### Step 2 - Mark the views
 - Files: `WorkspaceViewAttribute.cs` (new), `IWorkspaceManager.cs`, `ISolutionProvider.cs`, `IWorkspaceReader.cs`,
@@ -213,6 +213,7 @@ Run mode: Batched - eight dependent steps; a dispatcher builds and tests between
 - Done when: `Build` 0 errors.
 - Defaults: no wording changes to other doc comments.
 - Effort: S
+- Done: e698112d3
 
 ### Step 3 - Drift object
 - Files: `IWorkspaceDrift.cs` (new), `WorkspaceDriftTracker.cs` (new), `IWorkspaceManager.cs`,
