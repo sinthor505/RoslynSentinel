@@ -341,8 +341,8 @@ entry differs from disk or memory. Opted in: the anchor and whole-file tools (`W
 `ValidateAndApplyService`, whose default is `RefuseIfObservedStaleQuiet` (no "not read first" finding); the direct callers
 (`AsyncifyTools`, `AsyncBatchEngine`, `CommentingTools`, `MsToolAugmentEngine`, `DeleteUnusedSymbol`) pass `Quiet`. Exempt:
 `UndoChange` (`exactRestore`) and `CreateFile`. `StaleReadPolicyRatchetTests` fails a production call site that does not name
-`staleReadPolicy:` (presence, not value). `Common/EditApplication/WriteRefusal.TryMap` turns every failed write except a compile rejection
-into the tool's `ResultError` (a refusal keeps its code; no code is `WriteFailed`). A successful write CREATES the writer's entry after the rollback decision, so a writer is protected
+`staleReadPolicy:` (presence, not value). A failed write throws an `IWriteFailure` exception (`Common/EditApplication/WriteFailureExceptions.cs`)
+that carries the code (a refusal keeps its code; no code is `WriteFailed`). A successful write CREATES the writer's entry after the rollback decision, so a writer is protected
 against later changes to files it wrote. Directly after the stale check, the `FoldPending` guard (every policy except
 `exactRestore`) refuses a write once when a target's in-memory text lags its disk pre-image, folding that file inline; a
 mismatch that persists after the fold proceeds with a Warning finding carrying `WorkspaceReloadHint` (renders `LoadSolution(forceReload: true)`). Detail:

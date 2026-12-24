@@ -75,7 +75,7 @@ Confirmed by the owner 2026-12-24.
   ratchet now scans, which added five `named-no-root` lines. `DiffApplyResult` and `ValidationCandidateResult` (an answer about
   a proposed change, like `WorkspaceHealthReport`) join Step 1 and clear four. The fifth,
   `ValidateAndApplyService.ValidateAndApplyAsync`, returns `ApplyOutcome`, which carries a failure as data until Step 23 of
-  [plan_apply_changes_result_outcome](../plan_apply_changes_result_outcome.md); that step gives it the interface, so Step 10
+  [plan_apply_changes_result_outcome](plan_apply_changes_result_outcome.md); that step gives it the interface, so Step 10
   accepts this one line.
 - 2026-12-24, as built (Step 2): `ExtractClassWithForwarders` renders no new hints yet. `AppliedChangeSummary` declares no
   `Facts` of its own, so the forwarder returns the interface's empty default until that type carries facts.

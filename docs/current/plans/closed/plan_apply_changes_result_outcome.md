@@ -1,6 +1,6 @@
 # Plan: make a failed write throw, so a returned write result means success
 
-**Status:** IN PROGRESS 2026-12-24 (approved the same day). A failed or partial write throws and a returned write result means success, in 27 compile-green steps. Steps 1-24 done (23: fbac8ffed, 24: b1814f93a; 1-22: 30296bdff, d464b597c, f5714bf13, 75f90728c, 2341db53d, 698e9ee97, 0ae93ff53, 815100d28, a0d65b21b, f90d4b21d, a3cca65f3, b4fec4a64 + 71a4fbfac, 7fe6c0f4a, 866a6f7cc, 5d4e3e1dc, ff680f903, a900278d9 + afe2efd72, 14b56632c, e34c5ba45, fdad50944, 42af61eee, 2049db3e0). As built: Step 23 also fills `Failure.FailedFiles` on a collateral-change refusal and makes `WriteRefusal.Map` public; Step 27 also removes `WriteFailure.From` and the `ThrowIfFailed` test in `WriteFailureTests`; Step 27 also drops the unused `_editAttributionLedgerProvider` of `WholeFileWriteService` and `CoreRefactoringService` and corrects the `NoOpFiles` doc comment (a duplicate edit's files are not in `SucceededFiles`); Step 23 also removes the `WriteValidatedAsync` line from the engine return-shape baseline, Step 24 also the `[Obsolete]` on the implementers' old members, and Step 27's `WriteRefusal.ThrowIfFailed` does not exist.
+**Status:** IMPLEMENTED 2026-12-24 (approved the same day). A failed or partial write throws and a returned write result means success, in 27 compile-green steps (1-22: 30296bdff, d464b597c, f5714bf13, 75f90728c, 2341db53d, 698e9ee97, 0ae93ff53, 815100d28, a0d65b21b, f90d4b21d, a3cca65f3, b4fec4a64 + 71a4fbfac, 7fe6c0f4a, 866a6f7cc, 5d4e3e1dc, ff680f903, a900278d9 + afe2efd72, 14b56632c, e34c5ba45, fdad50944, 42af61eee, 2049db3e0; 23: fbac8ffed, 24: b1814f93a, 25: fa0f0e421, 26: 26ed40e56, 27: 8159b6661 + 1e8a4a635). As built: Step 23 also fills `Failure.FailedFiles` on a collateral-change refusal and makes `WriteRefusal.Map` public; Step 27 also removes `WriteFailure.From` and the `ThrowIfFailed` test in `WriteFailureTests`; Step 27 also drops the unused `_editAttributionLedgerProvider` of `WholeFileWriteService` and `CoreRefactoringService` and corrects the `NoOpFiles` doc comment (a duplicate edit's files are not in `SucceededFiles`); Step 23 also removes the `WriteValidatedAsync` line from the engine return-shape baseline, Step 24 also the `[Obsolete]` on the implementers' old members, and Step 27's `WriteRefusal.ThrowIfFailed` does not exist.
 
 ## Problem
 
@@ -13,8 +13,8 @@ This has a live effect (grounding, 0ef7a247c): `WriteChokepoint.BuildResult` att
 to a disk failure, and `AsyncifyService` and `CommentingService` read `ValidationResult != null` as "compile
 rejected", so they report a disk failure as a compile failure.
 
-Sources: Decision Q23 of [plan_pwm_p7_write_chokepoint_pipeline](closed/plan_pwm_p7_write_chokepoint_pipeline.md);
-[proposal_throw_typed_exceptions_not_failure_results](../proposals/proposal_throw_typed_exceptions_not_failure_results.md);
+Sources: Decision Q23 of [plan_pwm_p7_write_chokepoint_pipeline](plan_pwm_p7_write_chokepoint_pipeline.md);
+[proposal_throw_typed_exceptions_not_failure_results](../../proposals/proposal_throw_typed_exceptions_not_failure_results.md);
 the `TODO.md` entry "`ApplyChangesResult` outcome redesign".
 
 ## Original intent
@@ -560,7 +560,7 @@ Overlap: see "Risks and open decisions".
   `WriteValidatedAsync` and the `[Obsolete]`. Remove `Error` and `Validation` from `ApplyOutcome`, the success-side
   `Error` assertions, and the `ApplyOutcome.Error` allowlist line. `ApplyOutcome` then implements `IOperationSuccess`
   (in place of `IHasFacts` if it has it), and the return-shape baselines are rewritten: this clears the last
-  `named-no-root` line of `Engines.Core` ([plan_result_root_on_named_dtos](closed/plan_result_root_on_named_dtos.md), Decision).
+  `named-no-root` line of `Engines.Core` ([plan_result_root_on_named_dtos](plan_result_root_on_named_dtos.md), Decision).
 - Done when: `Build` 0 errors; no `WriteValidatedAsync` left (`Search` text, tests included);
   `OperationResultCodeSweepTests`, `ValidateAndApplyServiceTests` and `AppliedChangeSummaryFromTests` pass.
 - Effort: M
@@ -699,25 +699,25 @@ Implementer defaults and edges:
 
 Overlap (re-ground the named steps if the other lands first):
 
-- [plan_operation_success_contract](closed/plan_operation_success_contract.md) (done 2026-12-24; steps 1 and 4:
+- [plan_operation_success_contract](plan_operation_success_contract.md) (done 2026-12-24; steps 1 and 4:
   e3fe0f663): `IOperationSuccess` replaces `IOperationResult`; it counts implementers in
   `OperationResultCodeSweepTests`, edits `ExceptionFamilyShapeTests` and `scripts/build.ps1` (steps 1, 23, 27).
   `ApplyChangesResult` moving to the new interface is not part of this plan.
-- [plan_tests_assert_dtos_testcall_retires](plan_tests_assert_dtos_testcall_retires.md) (DRAFT): rewrites `IsError`
+- [plan_tests_assert_dtos_testcall_retires](../plan_tests_assert_dtos_testcall_retires.md) (DRAFT): rewrites `IsError`
   and `ErrorData` asserts by script (steps 19-22, 26).
-- [plan_result_root_on_named_dtos](closed/plan_result_root_on_named_dtos.md) (done 2026-12-24): its steps 8 and 9 made the
+- [plan_result_root_on_named_dtos](plan_result_root_on_named_dtos.md) (done 2026-12-24): its steps 8 and 9 made the
   namespace planner and caller rewrite throw, touching `CoreRefactoringService.cs`, `WholeFileWriteService.cs` and
   `OperationResultCodeSweepTests.cs` (steps 8, 23). Those are not write failures; `IWriteFailure` catches skip them.
 - PWM drift/status extraction run: touches `PersistentWorkspaceManager.cs`, `FakeWorkspaceManager.cs` and the API
   snapshot test (steps 2, 24, 25); its step 3 landed at e682e9f84.
-- [plan_pwm_test_double_real_hub](plan_pwm_test_double_real_hub.md) (DRAFT): its Q1 is how the fake handles writes.
-- [plan_per_operation_engine_result_types](plan_per_operation_engine_result_types.md) (DRAFT): shares
+- [plan_pwm_test_double_real_hub](../plan_pwm_test_double_real_hub.md) (DRAFT): its Q1 is how the fake handles writes.
+- [plan_per_operation_engine_result_types](../plan_per_operation_engine_result_types.md) (DRAFT): shares
   `RefactoringToolHelpers.cs` and three `Refactoring*Service.cs` files; its Q5 touches the status contract.
-- [plan_otherdata_payload_pruning](plan_otherdata_payload_pruning.md) (DRAFT): `ApplyChangesResult.OtherData`.
-- [plan_result_return_shape_ratchets](closed/plan_result_return_shape_ratchets.md) (landed, 92de8328d): a step that
+- [plan_otherdata_payload_pruning](../plan_otherdata_payload_pruning.md) (DRAFT): `ApplyChangesResult.OtherData`.
+- [plan_result_return_shape_ratchets](plan_result_return_shape_ratchets.md) (landed, 92de8328d): a step that
   adds, renames or retypes a public `*Engine`/`*Service` method updates `docs/known-engine-return-shapes.txt` or
   `docs/known-service-return-shapes.txt`.
 - Roadmap 6c (done 2026-12-24) keeps `ApplyChangesResult`, `WriteRefusal` and `IWorkspaceMutator` in `Common` and moved
   `ApplyOutcome` and `ValidateAndApplyService` to `Engines.Core`. Its ratchet lists every file left in the hub folders of
   `Common`: step 1 adds a line for `WriteFailureExceptions.cs` to `docs/known-common-hub-stayers.txt` (held by `WriteRefusal`).
-- [design_result_taxonomy](../design/design_result_taxonomy.md): rule 1 (a failure throws) agrees with Q1 and Q3.
+- [design_result_taxonomy](../../design/design_result_taxonomy.md): rule 1 (a failure throws) agrees with Q1 and Q3.

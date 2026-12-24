@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## ApplyChangesResult outcome redesign: a failed or partial write throws - resolved (2026-12-24)
+
+`ApplyChangesResult` outcome redesign (2026-12-24) - a failed or partial write throws and a returned result means success, 27 steps; caller-declared batch intent is a follow-up (INBOX); effort L - [plan](plans/closed/plan_apply_changes_result_outcome.md)
+
+Evidence: 30296bdff..1e8a4a635 (27 steps); 18 test projects with 0 failures; live write check on the new build
+
 ## Result taxonomy stage 3, plan 1 of 2: IOperationSuccess, and a red Build or RunTest throws - resolved (2026-12-24)
 
 Result taxonomy stage 3, plan 1 of 2: `IOperationSuccess` replaces `IOperationResult`, and a red Build or RunTest throws (2026-12-24) - 13 steps, Steps 1 and 4 done (e3fe0f663); `IOperationResult` becomes `[Obsolete]` as the migration tracker; effort L - [plan](plans/closed/plan_operation_success_contract.md)

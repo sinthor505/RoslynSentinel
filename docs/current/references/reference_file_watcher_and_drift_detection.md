@@ -177,18 +177,15 @@ you last read it"). A target with no entry is allowed.
   allowlisted as `<file>::<member>` with a reason (today only `WorkspaceFileEditService::UndoChange` and
   `::CreateFile`); a second test fails when an allowlist key no longer matches, so the list only shrinks. It
   checks that the argument is PRESENT, not which value it carries, and it does not see the helper's default.
-- Mapping to the tool result: `WriteRefusal.TryMap(toolName, result, out ResultError)`
-  (`Common/EditApplication/WriteRefusal.cs`) maps every failed write and returns false only for a success or a compile rejection
-  (`ApplyChangesResult.IsCompileRejection`). A refusal keeps its own code; no refusal code means a failed disk write or
+- Mapping to the tool result: the chokepoint throws an `IWriteFailure` exception for every failed write
+  (`Common/EditApplication/WriteFailureExceptions.cs`; message from `WriteRefusal`, labelled with the operation). A refusal keeps its own code; no refusal code means a failed disk write or
   delete, `ToolErrorCode.WriteFailed`, which names the file and the operating system's reason and lists per-file state
   (`WriteFailureFile`) in `StructuredDetail`. `WriteLockBusy` becomes
   `<tool>: WriteLockBusy: another session (...) is writing; retry in a moment` (section 7). The
   `StaleRead`/`FoldPending` message names at most 10 files then "and N more" (full list in `StructuredDetail`), tolerates an empty
   `FailedFiles`, and for `StaleRead` says to re-read with `ReadFile` and, if refused again, to wait a moment.
-  Callers of `TryMap`: `WriteFile`, `DeleteFile`, `CreateFile`, `ApplyDiff` (both formats), `ApplyUnifiedDiff`,
-  `ReplaceSnippet` (single and batch), `UndoChange`, `RetryFailedChanges`, `DeleteUnusedSymbol`, and
-  `ValidateAndApplyHelper` (so every engine tool). The direct callers `AsyncifyTools`, `AsyncBatchEngine`, `CommentingTools` do not use `TryMap`: they
-  carry the refusal in their summary or per-item text (the chokepoint `Summary` begins `StaleRead:`,
+  The write tools and `ValidateAndApplyService` (so every engine tool) let it through. `AsyncifyService`,
+  `AsyncBatchEngine` and `CommentingService` catch it per item and carry the refusal in their summary or per-item text (the chokepoint `Summary` begins `StaleRead:`,
   `FoldPending:` or `WriteLockBusy:`), and `MsToolAugmentEngine` sort-usings reports it in `UsingsCleanupResult.Error`.
   A `// TODO per-file attribution` in `WriteRefusal.StaleReadError` is the hook where
   `proposal_cross_session_write_journal.md` will name the writer that changed each file. The holder sidecar of
@@ -256,7 +253,7 @@ processes only; an editor, `git` or a shell does not take it.
 
 | Entry point | Wait | On busy |
 | --- | --- | --- |
-| Write chokepoint (`ApplyProposedChangesAsync`) | 10 s | Refuse the batch: `ApplyChangesResult` with `RefusalCode = WriteLockBusy`, every target in `FailedFiles`, summary `WriteLockBusy: another session (<agent>, <tool>, since HH:mm:ss UTC) is writing; retry in a moment`. Nothing written, non-latching |
+| Write chokepoint (`ApplyProposedChangesAsync`) | 10 s | Refuse the batch: `WriteRejectedException` with `ErrorCode` `WriteLockBusy`, every target in `Failure.FailedFiles`, summary `WriteLockBusy: another session (<agent>, <tool>, since HH:mm:ss UTC) is writing; retry in a moment`. Nothing written, non-latching |
 | Debounce fold (`OnDebounceElapsedAsync`) | 2 s | Re-queue the changes, re-arm the timer at 3 s, no disk read (section 3) |
 | Fold-on-read (`SyncFileFromDiskIfStaleAsync`, `FlushPendingFoldsAsync`) | 1 s | Fail open: fold nothing, the read proceeds on in-memory text (section 8) |
 
@@ -280,7 +277,7 @@ processes only; an editor, `git` or a shell does not take it.
   engine's no-solution fallback (`MsToolAugmentEngine.FormatDocumentSafeAsync`, TODO at the write). See
   `reference_code_file_write_paths.md`.
 - Tests (what each covers): `CrossProcessWriteLockTests` exercises the lock TYPE with two leases in ONE process (exclusivity,
-  timeout naming the holder, release on dispose, release when a holder throws, sidecar lifecycle, `WriteRefusal.TryMap` of
+  timeout naming the holder, release on dispose, release when a holder throws, sidecar lifecycle, the exception of
   `WriteLockBusy`); that proves the OS `FileShare.None` behavior, not a second process. `CrossProcessWriteLockChokepointTests`
   exercises the chokepoint with `SetTestSolutionRoot`: success releases the lock, a busy lock refuses `WriteLockBusy` naming the holder
   with nothing written, a refusal before the write releases the lock, a null root takes no lock, a validation failure is reported even

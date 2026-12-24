@@ -56,7 +56,7 @@ A golden file of a complete response may contain message text: a rewording regen
 **No suitable signal (`SIGNAL-GAP`).** When no code or field separates this failure from another one:
 
 - First read the members of the result type, inherited and computed ones included; the signal is often there and unused.
-  Example: a write refusal (`ApplyChangesResult`) has `Code` and `FailedFiles`, so matching "stale" in `Summary` is not needed.
+  Example: a write refusal (`WriteRejectedException`) has `ErrorCode` and `Failure.FailedFiles`, so matching "stale" in `Summary` is not needed.
 - Write the structured asserts that are possible, put `// TODO SIGNAL-GAP: <missing code or field>` in the test, and
   report `SIGNAL-GAP:` with the production `file:line`, the causes that look alike, and the suggested signal. Suggest a
   typed field when the difference is data (a name, a path, a count); a new code only when a caller would react differently.

@@ -72,7 +72,7 @@ section stays the parent: where it and this doc disagree, it wins.
 | `references/reference_design_review_checklist.md` item 13 | Adopted: a note with no clear home is an `otherData` item |
 | `.claude/skills/dto-conventions/SKILL.md` | Updated 2026-12-23: section 3 has the `*Change` suffix, section 4 points here |
 | `plans/plan_otherdata_payload_pruning.md` | Owns the verdict on every existing side-channel member. Rule 3 covers new information only |
-| `plans/plan_apply_changes_result_outcome.md` (draft) | Owns the write result and how a refused write is reported |
+| `plans/closed/plan_apply_changes_result_outcome.md` (done 2026-12-24) | A failed or partial write throws an `IWriteFailure` exception; a returned `ApplyChangesResult` or `ApplyOutcome` means success |
 | `plans/plan_tests_assert_dtos_testcall_retires.md` (draft) | Consistent: tests read typed properties of these results |
 | `plans/plan_single_data_wire_layout.md` (draft) | Independent: the JSON layout is a server choice |
 | `plans/plan_per_operation_engine_result_types.md` (draft) | Stage 6 of this design; parked until stages 3 to 5 have cleared the Core, Basic, Git and BuildTest projects |

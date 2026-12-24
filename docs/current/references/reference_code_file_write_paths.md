@@ -25,7 +25,8 @@ In order, the method:
 1. (Removed.) There is no session-halt latch check any more: the drift halt was removed (see step 5) and the `_sessionHalted` field no
    longer exists in PWM.
 2. Refuses everything if the unrecoverable breaker has tripped (`IUnrecoverableBreaker.StateMessage`); this is the only session halt left.
-3. Refuses any target covered by an open scoped operation ledger entry (`_ledger.IsBlocked`), returning a failed `ApplyChangesResult`.
+3. Refuses any target covered by an open scoped operation ledger entry (`_ledger.IsBlocked`). Every refusal and failed write leaves the method as an
+   `IWriteFailure` exception: `WriteRejectedException` (nothing changed) or `PartialWriteException` (some files changed).
 4. Refuses a path given as both a write and a delete target.
 5. (Removed 2026-11-09.) There is no external-drift check here any more: a target in `GetExternalFileChanges()` is not refused and
    does not latch the session. Drift on a file the writer read or edited is caught per agent by step 7b, and in-memory text that lags
@@ -41,7 +42,7 @@ In order, the method:
    `FoldPending` checks and the writes see a disk no other RoslynSentinel process can change. Wait 10 s
    (`CrossProcessWriteLockOptions.ChokepointWait`); if still busy the whole batch is refused with the non-latching
    `ToolErrorCode.WriteLockBusy` (every target in `FailedFiles`, summary naming the holder from the sidecar
-   `write.lock.holder.json`, nothing written; `WriteRefusal.TryMap` maps it). Released in the method's `finally`, after the
+   `write.lock.holder.json`, nothing written). Released in the method's `finally`, after the
    in-memory resync (step 11) and before the scope is disposed (scope disposal releases the OS lock, then the in-process lock), on success, refusal and exception alike. Root =
    `GetSolutionRoot()` or the `SetTestSolutionRoot` test seam; a null root (a `SetTestSolution` manager with no on-disk solution)
    takes no OS lock. Never held across compile validation (step 6 and `RefuseIfForeignWriteBreaksBuildAsync`) or a full reload (the
@@ -59,9 +60,9 @@ In order, the method:
      `AsyncifyTools`, `AsyncBatchEngine`, `CommentingTools`, `MsToolAugmentEngine` and `DeleteUnusedSymbol`.
    - Exempt (`None`): `UndoChange` (`exactRestore`), `CreateFile`, and `RetryFailedChangesAsync` (a cache replay in `Common`).
    `StaleReadPolicyRatchetTests` fails any production `ApplyProposedChangesAsync(` call outside `Common` that does not name
-   `staleReadPolicy:` unless allowlisted (presence only, not the value). Tools turn every failed write except a compile
-   rejection (`ApplyChangesResult.IsCompileRejection`) into a `ResultError` with `WriteRefusal.TryMap`
-   (`Common/EditApplication/WriteRefusal.cs`): a refusal keeps its own code, and a write with no refusal code is
+   `staleReadPolicy:` unless allowlisted (presence only, not the value). The exception's message is built from the
+   operation label (`Common/EditApplication/WriteRefusal.cs`): a refusal keeps its own code, a compile rejection is
+   `ValidationFailed` with the report in `Failure.Diagnostics`, and a write with no refusal code is
    `ToolErrorCode.WriteFailed`, with one `WriteFailureFile` (path, `NotWritten`/`Written`/`NotRestored`, reason) per file in
    `StructuredDetail`. The Asyncify, batch-engine and commenting callers carry a refusal in summary text instead.
    Details: `reference_file_watcher_and_drift_detection.md` section 5.
@@ -91,11 +92,11 @@ In order, the method:
     creates the writer's entry for every file it wrote (not for no-op writes), so engine and anchor writers are protected against a
     later external change to a file they wrote. A delete creates no entry and drops the path's entries for every agent.
     A rolled-back batch also removes its failed files from `_failedChangesCache` (`RollbackAsync`; the caller repeats the edit, not
-    `RetryFailedChanges`); files whose restore failed are reported in `ApplyChangesResult.RollbackFailedFiles`.
+    `RetryFailedChanges`); files whose restore failed are reported in `WriteFailure.RollbackFailedFiles`.
     Multi-file writes that pass the flag include the `ReplaceSnippet`/`ReplaceRange` apply tail, `ApplyDiff` in files format,
     the rename lift, the near-miss corrector, `UndoChange` and `ValidateAndApplyService`.
 11. Resyncs the in-memory workspace (`ApplyInMemoryDocumentUpdatesAsync`, bumps `_workspaceVersion`; this call never takes the OS
-    lock, it runs under the one step 7a holds) and returns `ApplyChangesResult`. The `finally` then releases the OS write lock (7a)
+    lock, it runs under the one step 7a holds) and returns `ApplyChangesResult` when the whole request landed, else throws. The `finally` then releases the OS write lock (7a)
     and the workspace write lock (`WorkspaceKernel`), in that order, and starts the background full reload if one is needed.
 
 `FileIoHelper.WriteAllTextAsync` is the low-level primitive. Production callers (checked 2026-11-09): the chokepoint (write and
